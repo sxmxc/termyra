@@ -58,46 +58,69 @@ pub(super) async fn directory(
     api: &Api,
     cookie: &str,
 ) -> Result<(Vec<RealmInfo>, Option<String>), Failure> {
-    let response = api
-        .client
-        .get(format!("{}/api/v1/realms", api.origin))
-        .header("cookie", cookie)
-        .send()
-        .await;
-    let username = response
-        .as_ref()
-        .ok()
-        .and_then(|r| r.headers().get("x-account-username"))
-        .and_then(|v| v.to_str().ok())
-        .filter(|v| {
-            (3..=24).contains(&v.len())
-                && v.as_bytes()[0].is_ascii_alphabetic()
-                && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-        })
-        .map(str::to_owned);
-    let bytes = body(response).await?;
-    let entries: Vec<RealmInfo> = serde_json::from_slice(&bytes).map_err(|_| Failure::Offline)?;
-    if !(1..=9).contains(&entries.len())
-        || entries.iter().enumerate().any(|(index, r)| {
-            !protocol::valid_label(&r.name)
-                || !(1..=48).contains(&r.id.len())
-                || !r
-                    .id
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-                || entries[..index].iter().any(|other| other.id == r.id)
-                || r.endpoint.len() > 240
-                || !Url::parse(&r.endpoint).is_ok_and(|u| {
-                    u.scheme() == "wss"
-                        && u.username().is_empty()
-                        && u.password().is_none()
-                        && u.query().is_none()
-                        && u.fragment().is_none()
-                })
-        })
-    {
-        return Err(Failure::Offline);
-    }
+    let mut entries: Vec<RealmInfo> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let username = loop {
+        let response = api
+            .client
+            .get(format!("{}/api/v1/realms", api.origin))
+            .header("x-directory-version", "2")
+            .header(
+                "x-after-realm",
+                entries.last().map_or("", |r| r.id.as_str()),
+            )
+            .header("cookie", cookie)
+            .send()
+            .await;
+        let username = response
+            .as_ref()
+            .ok()
+            .and_then(|r| r.headers().get("x-account-username"))
+            .and_then(|v| v.to_str().ok())
+            .filter(|v| {
+                (3..=24).contains(&v.len())
+                    && v.as_bytes()[0].is_ascii_alphabetic()
+                    && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            })
+            .map(str::to_owned);
+        let more = response
+            .as_ref()
+            .is_ok_and(|r| r.headers().get("x-more-realms").is_some_and(|v| v == "1"));
+        let bytes = body(response).await?;
+        let page: Vec<RealmInfo> = serde_json::from_slice(&bytes).map_err(|_| Failure::Offline)?;
+        if page.len() > 9
+            || entries.len() + page.len() > 4096
+            || (more && page.is_empty())
+            || page.iter().any(|r| {
+                !protocol::valid_label(&r.name)
+                    || !(1..=48).contains(&r.id.len())
+                    || !r
+                        .id
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                    || !seen.insert(r.id.clone())
+                    || r.details.as_ref().is_some_and(|d| {
+                        (d.status == protocol::Availability::Online) != r.available
+                            || d.players.is_some_and(|p| p > d.capacity.get())
+                    })
+                    || r.endpoint.len() > 240
+                    || !Url::parse(&r.endpoint).is_ok_and(|u| {
+                        u.scheme() == "wss"
+                            && u.username().is_empty()
+                            && u.password().is_none()
+                            && u.query().is_none()
+                            && u.fragment().is_none()
+                    })
+            })
+        {
+            return Err(Failure::Offline);
+        }
+        entries.extend(page);
+        if !more {
+            break username;
+        }
+    };
+    entries.sort_by(|a, b| a.name.cmp(&b.name));
     Ok((entries, username))
 }
 

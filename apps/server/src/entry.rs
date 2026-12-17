@@ -7,35 +7,68 @@ use tokio::time::{Instant as Deadline, sleep_until};
 
 pub struct Authority {
     address: String,
-    key: String,
+    instance: String,
+    content: u32,
+    players: Semaphore,
+    capacity: usize,
     http: reqwest::Client,
 }
 impl Authority {
-    pub fn load() -> Result<Option<Self>> {
-        let Some(value) = env::var_os("REALM_SERVICE_KEY") else {
-            return Ok(None);
-        };
-        let key = value
-            .into_string()
-            .map_err(|_| anyhow::anyhow!("Invalid service credential"))?;
+    pub fn load(tls: &service_transport::Identity, content: u32) -> Result<Self> {
+        use rand::{TryRng, rngs::SysRng};
         let address = env::var("ACCOUNT_INTERNAL_URL")?;
         let url = url::Url::parse(&address)?;
         ensure!(
-            url.origin().ascii_serialization() == address
-                && (url.scheme() == "https"
-                    || (url.scheme() == "http"
-                        && (url.host_str() == Some("127.0.0.1")
-                            || env::var("PRIVATE_BRIDGE").as_deref() == Ok("1"))))
-                && key.len() == 64
-                && key.bytes().all(|b| b.is_ascii_hexdigit()),
-            "Invalid private authorization configuration"
+            url.scheme() == "https" && url.origin().ascii_serialization() == address,
+            "Expected private account HTTPS origin"
         );
-        let http = reqwest::Client::builder()
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(3))
-            .build()?;
-        Ok(Some(Self { address, key, http }))
+        let mut bytes = [0; 16];
+        SysRng
+            .try_fill_bytes(&mut bytes)
+            .map_err(|_| anyhow::anyhow!("No system entropy"))?;
+        let instance = format!("{:032x}", u128::from_be_bytes(bytes));
+        let capacity = env::var("PLAYER_CAPACITY")?.parse::<std::num::NonZeroU16>()?;
+        Ok(Self {
+            http: tls.client()?,
+            address,
+            instance,
+            content,
+            players: Semaphore::new(usize::from(capacity.get())),
+            capacity: usize::from(capacity.get()),
+        })
+    }
+    pub async fn report(&self, app: &Arc<App>, operation: &str) -> Result<reqwest::StatusCode> {
+        let ready = operation != "stop" && super::ready(State(app.clone())).await == StatusCode::OK;
+        let r = &app.realm;
+        let response=self.http.post(format!("{}/internal/instances/{}/{}",self.address,r.realm,operation)).json(&serde_json::json!({
+ "instance":self.instance,"population":self.capacity-self.players.available_permits(),"version":env!("CARGO_PKG_VERSION"),"protocol":protocol::ENTRY_VERSION,"content":self.content,"ruleset":r.ruleset.key(),"slots":r.slots,"ready":ready
+ })).send().await?;
+        Ok(response.status())
+    }
+    pub async fn maintain(&self, app: &Arc<App>) {
+        let mut operation = "register";
+        let mut delay = 1;
+        loop {
+            match self.report(app, operation).await {
+                Ok(StatusCode::NO_CONTENT) => {
+                    operation = "heartbeat";
+                    delay = 10;
+                }
+                Ok(StatusCode::CONFLICT) if operation == "register" => {
+                    operation = "heartbeat";
+                    delay = 1;
+                }
+                Ok(StatusCode::CONFLICT) => {
+                    operation = "register";
+                    delay = 10;
+                }
+                _ => {
+                    delay = (delay * 2).min(15);
+                    tracing::warn!("registry unavailable or refused service identity");
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(delay)).await;
+        }
     }
     async fn exchange(
         &self,
@@ -50,7 +83,7 @@ impl Authority {
                 "{}/internal/realms/{}/{action}",
                 self.address, realm.realm
             ))
-            .header("x-realm-key", &self.key)
+            .header("x-realm-instance", &self.instance)
             .header("x-ruleset", realm.ruleset.key())
             .body(secret)
             .send()
@@ -96,6 +129,9 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
         return reply(socket, Admission::Rejected).await;
     }
     let Some(authority) = &app.authority else {
+        return reply(socket, Admission::Unavailable).await;
+    };
+    let Ok(_player) = authority.players.try_acquire() else {
         return reply(socket, Admission::Unavailable).await;
     };
     let realm = &app.realm;

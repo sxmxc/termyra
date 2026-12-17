@@ -3,6 +3,7 @@ mod limits;
 mod realms;
 mod recovery;
 mod registration;
+mod registry;
 mod sessions;
 use anyhow::{Context, Result, ensure};
 use axum::routing::post;
@@ -20,7 +21,7 @@ use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
-    directory: realms::Directory,
+    public: String,
     title: String,
     abbreviation: String,
     mailer: Arc<accounts::email::Mailer>,
@@ -92,6 +93,10 @@ fn router(app: Arc<App>) -> Router {
         .route("/api/v1/realms", get(realms::list))
         .route("/api/v1/realms/{id}/ticket", post(realms::issue))
         .route("/internal/realms/{id}/{action}", post(realms::redeem))
+        .route(
+            "/internal/instances/{id}/{operation}",
+            post(registry::report),
+        )
         .route("/api/v1/auth/refresh", post(sessions::refresh))
         .route(protocol::account::Login::PATH, post(sessions::login))
         .route("/api/v1/account", get(sessions::current))
@@ -129,14 +134,7 @@ fn origin(value: &str) -> Result<HeaderValue> {
 async fn main() -> Result<()> {
     if env::args().nth(1).as_deref() == Some("healthcheck") {
         let addr: std::net::SocketAddr = env::var("ACCOUNT_LISTEN")?.parse()?;
-        reqwest::Client::builder()
-            .no_proxy()
-            .timeout(std::time::Duration::from_secs(3))
-            .build()?
-            .get(format!("http://127.0.0.1:{}/api/v1/ready", addr.port()))
-            .send()
-            .await?
-            .error_for_status()?;
+        service_transport::probe(addr, "/api/v1/ready").await?;
         return Ok(());
     }
     let args = env::args().skip(1).collect::<Vec<_>>();
@@ -150,7 +148,7 @@ async fn main() -> Result<()> {
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(8)
         .acquire_timeout(Duration::from_secs(2))
-        .connect(&database)
+        .connect_with(service_transport::database(&database)?)
         .await
         .ok()
         .context("Account database unavailable")?;
@@ -197,7 +195,7 @@ async fn main() -> Result<()> {
     let app = Arc::new(App {
         title,
         abbreviation,
-        directory: realms::Directory::load(&public)?,
+        public: public.clone(),
         mailer,
         recovery,
         passwords: credentials::Passwords::new().await?,
@@ -207,11 +205,9 @@ async fn main() -> Result<()> {
         permits: Semaphore::new(32),
     });
     let listener = tokio::net::TcpListener::bind(address).await?;
-    let server = axum::serve(listener, router(app))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .into_future();
+    let server = service_transport::Identity::load()?.serve(listener, router(app), async {
+        let _ = tokio::signal::ctrl_c().await;
+    });
     tokio::select! {
         result = server => result?,
         () = worker => (), // The router dropped its last sender during shutdown.

@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
 export const realms = JSON.parse(readFileSync("config/directory.json", "utf8"));
 const bindings = new Set(),
   paths = new Set();
-if (!Array.isArray(realms) || !realms.length || realms.length > 9)
-  throw new Error("Expected one to nine realms");
+if (!Array.isArray(realms) || !realms.length)
+  throw new Error("Expected initial migration realms");
 for (const entry of realms) {
   if (
     typeof entry.service !== "string" ||
@@ -74,10 +74,10 @@ export function config() {
 }
 
 export function databaseUrl(name, values = config()) {
-  const password = values[key(name)];
+  const password = values[key(name)] ?? (name!=="accounts" && /^[a-z][a-z0-9-]*$/.test(name) && existsSync(".runtime/realms/"+name+"/password") ? readFileSync(".runtime/realms/"+name+"/password","utf8"):null);
   if (!password || /[\r\n]/.test(password))
     throw new Error("Run setup for " + name);
-  return `postgres://sud_${name}:${encodeURIComponent(password)}@127.0.0.1:${values.DB_PORT || 55432}/sud_${name}`;
+  return `postgres://sud_${name}:${encodeURIComponent(password)}@127.0.0.1:${values.DB_PORT || 55432}/sud_${name}?sslmode=verify-full&sslrootcert=${encodeURIComponent(process.env.INTERNAL_CA || ".runtime/pki/trust/ca.crt")}`;
 }
 
 export function cleanEnvironment() {

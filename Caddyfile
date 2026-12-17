@@ -15,10 +15,13 @@
 	}
 }
 
-(realm) {
-	reverse_proxy {args[0]} {
-		header_up -Cookie
-		header_up -Authorization
+(private) {
+	transport http {
+		tls
+		tls_trust_pool file {
+			pem_file {$INTERNAL_CA:/trust/ca.crt}
+		}
+		tls_server_name {args[0]}
 	}
 }
 
@@ -34,28 +37,30 @@
 		request_body {
 			max_size 4096
 		}
-		reverse_proxy {$ACCOUNT_UPSTREAM:127.0.0.1:8090}
+		reverse_proxy {$ACCOUNT_UPSTREAM:accounts:8090} {
+			import private accounts
+		}
 	}
-	@normal {
-		path /realms/normal/ws
-		header Upgrade websocket
+	@realm {
 		method GET
-	}
-	handle @normal {
-		rewrite * /ws
-		import realm {$NORMAL_UPSTREAM:127.0.0.1:8080}
-	}
-	@hardcore {
-		path /realms/hardcore/ws
 		header Upgrade websocket
-		method GET
+		path_regexp route ^/realms/([a-z](?:[a-z0-9-]{0,46}[a-z0-9])?)/ws$
+		expression `{http.request.orig_uri} == {http.request.uri.path} && !{http.request.orig_uri}.contains("%")`
 	}
-	handle @hardcore {
+	handle @realm {
 		rewrite * /ws
-		import realm {$HARDCORE_UPSTREAM:127.0.0.1:8081}
+		reverse_proxy realm-{re.route.1}:8080 {
+			import private realm-{re.route.1}
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+	handle /realms/* {
+		respond 404
 	}
 	handle {
-		reverse_proxy {$WEB_UPSTREAM:127.0.0.1:8091} {
+		reverse_proxy {$WEB_UPSTREAM:web:8080} {
+			import private web
 			header_up -Cookie
 			header_up -Authorization
 		}

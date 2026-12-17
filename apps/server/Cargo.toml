@@ -8,10 +8,12 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+service-transport.workspace = true
 engine = { path = "../../crates/engine" }
 game-content = { path = "../../crates/content" }
 url = "2"
 reqwest.workspace = true
+rand = "0.10.5"
 serde_json.workspace = true
 protocol.workspace = true
 tokio.workspace = true

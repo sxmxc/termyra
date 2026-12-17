@@ -71,9 +71,9 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P4-A3 Retain upgraded Cargo versions and verify existing password and vault compatibility, HTTPS, WSS and isolated account journeys.
 - [x] INFRA-01 Inventory static assumptions and record approved deployment boundaries.
 - [~] INFRA-02 Issue, verify, renew and export deployment PKI with isolated identities, protected state and scheduled renewal.
-- [ ] INFRA-03 Require verified service and PostgreSQL TLS and mutual realm authentication.
-- [ ] INFRA-04 Persist permanent registry and fenced instance leases. Verify heartbeats, availability, revocation and both dynamic clients.
-- [ ] INFRA-05 Provision independent realms and optional bundled or external ingress. Verify lifecycle, backup and recovery.
+- [~] INFRA-03 Require verified service and PostgreSQL TLS and mutual realm authentication.
+- [~] INFRA-04 Persist permanent registry and fenced instance leases. Verify heartbeats, availability, revocation and both dynamic clients.
+- [~] INFRA-05 Provision independent realms and optional bundled or external ingress. Verify lifecycle, backup and recovery.
 - [ ] INFRA-06 Rehearse populated migration and rollback. Verify live battle during third realm creation, restart, persistence and renewal. Notify owner before disruption.
 - [ ] P4-F1 Measure seed and class distributions for basic attacks after resources run out. A Bard fight passed round 13. Verify ordinary and boss pacing, healing, loot and survivability across custom builds.
 - [x] P4-B1 Show actual attack probabilities and support one quick tonic before the main action. Check old saves, repeated use, healing caps, RNG and round continuation.

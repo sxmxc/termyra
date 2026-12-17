@@ -202,14 +202,7 @@ async fn upgrade(
 async fn main() -> Result<()> {
     if env::args().nth(1).as_deref() == Some("healthcheck") {
         let addr: std::net::SocketAddr = env::var("LISTEN_ADDR")?.parse()?;
-        reqwest::Client::builder()
-            .no_proxy()
-            .timeout(std::time::Duration::from_secs(3))
-            .build()?
-            .get(format!("http://127.0.0.1:{}/ready", addr.port()))
-            .send()
-            .await?
-            .error_for_status()?;
+        service_transport::probe(addr, "/ready").await?;
         return Ok(());
     }
     tracing_subscriber::fmt().json().init();
@@ -220,7 +213,7 @@ async fn main() -> Result<()> {
     let pool = PgPoolOptions::new()
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(3))
-        .connect(&env::var("DATABASE_URL")?)
+        .connect_with(service_transport::database(&env::var("DATABASE_URL")?)?)
         .await?;
     sqlx::migrate!("../../migrations").run(&pool).await?;
     if env::args().nth(1).as_deref() == Some("migrate") {
@@ -229,6 +222,7 @@ async fn main() -> Result<()> {
     cfg.register(&pool).await?;
     let catalog = game_content::load("content").map_err(anyhow::Error::msg)?;
     let book = game_content::load_play("content", catalog.data()).map_err(anyhow::Error::msg)?;
+    let content = book.release.version;
     let world = server::characters::play::World::load(
         &pool,
         &cfg.realm,
@@ -255,16 +249,22 @@ async fn main() -> Result<()> {
     let mut app = App::new(pool, cfg, transport.origins);
     app.play = Some(world);
     app.characters = Some(characters);
-    app.authority = entry::Authority::load()?;
+    let tls = service_transport::Identity::load()?;
+    app.authority = Some(entry::Authority::load(&tls, content)?);
     let app = Arc::new(app);
     let mut stopping = app.stopping.subscribe();
-    let server = axum::serve(listener, router(app.clone())).with_graceful_shutdown(async move {
+    let authority = app
+        .authority
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("Missing authority"))?;
+    let server = tls.serve(listener, router(app.clone()), async move {
         let _ = stopping.changed().await;
     });
     let serving = std::future::IntoFuture::into_future(server);
     tokio::pin!(serving);
     tokio::select! {
-        result = &mut serving => return Ok(result?),
+        result = &mut serving => return result,
+        ()=authority.maintain(&app)=>anyhow::bail!("Registration stopped"),
         signal = tokio::signal::ctrl_c() => signal?,
     }
     tracing::info!("draining connections");
@@ -276,6 +276,12 @@ async fn main() -> Result<()> {
         Ok::<_, anyhow::Error>(())
     })
     .await??;
+    if !matches!(
+        authority.report(&app, "stop").await,
+        Ok(StatusCode::NO_CONTENT)
+    ) {
+        tracing::warn!("registry stop unavailable, waiting for lease expiry");
+    }
     Ok(())
 }
 

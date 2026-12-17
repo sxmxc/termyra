@@ -88,6 +88,7 @@ mod tests {
             endpoint: "wss://west.example.org:9443/play".into(),
             ruleset: Ruleset::NormalV1,
             available: true,
+            details: None,
         })
         .unwrap();
         let fields = value.as_object().unwrap();
@@ -157,6 +158,29 @@ pub struct RealmInfo {
     pub name: String,
     pub ruleset: Ruleset,
     pub available: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub details: Option<RealmStatus>,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct RealmStatus {
+    pub status: Availability,
+    pub players: Option<u16>,
+    pub capacity: std::num::NonZeroU16,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum Availability {
+    Provisioning,
+    Starting,
+    Online,
+    Full,
+    Draining,
+    Maintenance,
+    Offline,
+    Disabled,
+    Stale,
 }
 
 #[derive(Serialize, Deserialize, TS)]

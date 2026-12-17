@@ -12,7 +12,7 @@ import {
 } from "./config.mjs";
 import { run } from "./run.mjs";
 
-function sql(database, input) {
+export function sql(database, input) {
   return execFileSync(
     "docker",
     [
@@ -34,7 +34,7 @@ function sql(database, input) {
 }
 
 // Provision only a SCRAM verifier in SQL, never a plaintext password.
-function verifier(password) {
+export function verifier(password) {
   const salt = randomBytes(16);
   const key = pbkdf2Sync(password, salt, 4096, 32, "sha256");
   const derive = (label) => createHmac("sha256", key).update(label).digest();
@@ -59,35 +59,8 @@ export function provision(legacy) {
   cleanEnvironment();
   for (const name of services) {
     const db = "sud_" + name;
-    const password = saved[key(name)];
-    if (!sql("game", `SELECT 1 FROM pg_roles WHERE rolname='${db}'`))
-      sql("game", `CREATE ROLE ${db} LOGIN PASSWORD '${verifier(password)}'`);
-    if (!sql("game", `SELECT 1 FROM pg_database WHERE datname='${db}'`))
-      sql("game", `CREATE DATABASE ${db} OWNER ${db}`);
-    if (
-      sql(
-        "game",
-        `SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='${db}'`,
-      ) !== db
-    )
-      throw new Error("Unexpected database owner");
-    sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
-    // Force TCP (not socket trust) and pass the password only through stdin.
-    execFileSync(
-      "docker",
-      [
-        "compose",
-        "exec",
-        "-T",
-        "db",
-        "sh",
-        "-ec",
-        'IFS= read -r PGPASSWORD; export PGPASSWORD; psql -X -h db -U "$1" -d "$1" -c "SELECT 1"',
-        "verify",
-        db,
-      ],
-      { input: password + "\n", stdio: ["pipe", "ignore", "inherit"] },
-    );
+    const password = saved[key(name)] ?? readFileSync(".runtime/realms/"+name+"/password","utf8");
+    provisionDatabase(db,password);
     if (
       process.argv.includes("--base") ||
       process.argv.includes("--database-only")
@@ -142,4 +115,37 @@ export function provision(legacy) {
       throw new Error("Configuration changed during setup");
     unlinkSync(file);
   }
+}
+
+export function provisionDatabase(db,password){
+ if(!/^sud_[a-z0-9_]{1,48}$/.test(db)||!password||/[\r\n]/.test(password))throw Error("Invalid database binding")
+    if (!sql("game", `SELECT 1 FROM pg_roles WHERE rolname='${db}'`))
+      sql("game", `CREATE ROLE ${db} LOGIN PASSWORD '${verifier(password)}'`);
+    if (!sql("game", `SELECT 1 FROM pg_database WHERE datname='${db}'`))
+      sql("game", `CREATE DATABASE ${db} OWNER ${db}`);
+    if (
+      sql(
+        "game",
+        `SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='${db}'`,
+      ) !== db
+    )
+      throw new Error("Unexpected database owner");
+    sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
+    // Force TCP (not socket trust) and pass the password only through stdin.
+    execFileSync(
+      "docker",
+      [
+        "compose",
+        "exec",
+        "-T",
+        "db",
+        "sh",
+        "-ec",
+        'IFS= read -r PGPASSWORD; export PGPASSWORD; PGSSLMODE=verify-full PGSSLROOTCERT=/trust/ca.crt psql -X -h db -U "$1" -d "$1" -c "SELECT 1"',
+        "verify",
+        db,
+      ],
+      { input: password + "\n", stdio: ["pipe", "ignore", "inherit"] },
+    );
+if(sql("game",`SELECT 1 FROM pg_roles WHERE rolname='${db}' AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)`))throw Error("Unsafe database role")
 }

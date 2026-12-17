@@ -1,18 +1,3 @@
-x-realm: &realm
-  build:
-    context: .
-    dockerfile: config/docker/Dockerfile
-    target: realm
-  image: sud-realm:local
-  depends_on: &database
-    db:
-      condition: service_healthy
-  healthcheck:
-    test: ["CMD", "server", "healthcheck"]
-    interval: 5s
-    timeout: 4s
-    retries: 12
-
 services:
   db:
     image: postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
@@ -20,7 +5,14 @@ services:
       POSTGRES_USER: game
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: game
+    entrypoint: ["sh", "/etc/postgresql/secure.sh"]
+    tmpfs:
+      - /run/db-tls
     volumes:
+      - ./.runtime/services/db:/identity:ro
+      - ./.runtime/pki/trust:/trust:ro
+      - ./config/docker/postgres.sh:/etc/postgresql/secure.sh:ro
+      - ./config/docker/realm-hba.conf:/etc/postgresql/realm-hba.conf:ro
       - data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U game -d game"]
@@ -29,12 +21,21 @@ services:
       retries: 20
 
   accounts:
+    user: "${SERVICE_UID:-65534}"
+    volumes:
+      - ./.runtime/services/accounts:/identity:ro
+      - ./.runtime/pki/trust:/trust:ro
     build:
       context: .
       dockerfile: config/docker/Dockerfile
       target: accounts
-    depends_on: *database
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
+      INTERNAL_CA: /trust/ca.crt
+      SERVICE_TLS_DIR: /identity
+      SERVICE_DNS: accounts
       ACCOUNT_DATABASE_URL: postgres://sud_accounts@db/sud_accounts
       PGPASSWORD: ${ACCOUNTS_DB_PASSWORD:?Missing accounts password}
       ACCOUNT_LISTEN: 0.0.0.0:8090
@@ -48,43 +49,17 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME:
       SMTP_PASSWORD:
-      NORMAL_INTERNAL_URL: http://normal:8080
-      HARDCORE_INTERNAL_URL: http://hardcore:8080
-      NORMAL_PUBLIC_URL:
-      HARDCORE_PUBLIC_URL:
-      NORMAL_SERVICE_KEY: ${NORMAL_SERVICE_KEY:?Missing normal key}
-      HARDCORE_SERVICE_KEY: ${HARDCORE_SERVICE_KEY:?Missing hardcore key}
     healthcheck:
       test: ["CMD", "account-service", "healthcheck"]
       interval: 5s
       timeout: 4s
       retries: 12
 
-  normal:
-    <<: *realm
-    environment:
-      DATABASE_URL: postgres://sud_normal@db/sud_normal
-      PGPASSWORD: ${NORMAL_DB_PASSWORD:?Missing normal password}
-      REALM_CONFIG: config/realms/normal.json
-      LISTEN_ADDR: 0.0.0.0:8080
-      PRIVATE_BRIDGE: "1"
-      ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://localhost:8443}
-      ACCOUNT_INTERNAL_URL: http://accounts:8090
-      REALM_SERVICE_KEY: ${NORMAL_SERVICE_KEY:?Missing normal key}
-
-  hardcore:
-    <<: *realm
-    environment:
-      DATABASE_URL: postgres://sud_hardcore@db/sud_hardcore
-      PGPASSWORD: ${HARDCORE_DB_PASSWORD:?Missing hardcore password}
-      REALM_CONFIG: config/realms/hardcore.json
-      LISTEN_ADDR: 0.0.0.0:8080
-      PRIVATE_BRIDGE: "1"
-      ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://localhost:8443}
-      ACCOUNT_INTERNAL_URL: http://accounts:8090
-      REALM_SERVICE_KEY: ${HARDCORE_SERVICE_KEY:?Missing hardcore key}
-
   web:
+    user: "${SERVICE_UID:-65534}"
+    volumes:
+      - ./.runtime/services/web:/identity:ro
+      - ./.runtime/pki/trust:/trust:ro
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -94,39 +69,10 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-
-  caddy:
-    image: caddy:2.11@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
-    command: ["sh", "/etc/caddy/edge.sh"]
-    ports:
-      - "${EDGE_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:${HTTPS_PORT:-8443}"
-      - "${EDGE_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
-    environment:
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8443}
-      EDGE_LISTEN: 0.0.0.0
-      HTTPS_PORT: ${HTTPS_PORT:-8443}
-      EDGE_HTTP_PORT: "80"
-      WEB_UPSTREAM: web:8080
-      ACCOUNT_UPSTREAM: accounts:8090
-      NORMAL_UPSTREAM: normal:8080
-      HARDCORE_UPSTREAM: hardcore:8080
-      TLS_ISSUER: ${TLS_ISSUER:-internal}
-      NORMAL_PUBLIC_URL:
-      HARDCORE_PUBLIC_URL:
-    volumes:
-      - ca:/data
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./config/docker/edge.sh:/etc/caddy/edge.sh:ro
-    healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:2018/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8181/health"]
       interval: 5s
       timeout: 3s
       retries: 12
 
 volumes:
   data:
-  ca:

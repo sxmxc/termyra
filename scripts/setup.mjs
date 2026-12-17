@@ -1,3 +1,4 @@
+import {prepare} from "./lib/runtime.mjs";
 import { reconcile } from "./lib/environment.mjs";
 import { provision } from "./lib/provision.mjs";
 import { run } from "./lib/run.mjs";
@@ -37,6 +38,7 @@ console.log(
     : "Development configuration uses Mailpit",
 );
 if (!check) {
+  prepare();
   const files = [
     "-f",
     "compose.yaml",

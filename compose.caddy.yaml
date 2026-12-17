@@ -1,0 +1,29 @@
+services:
+  caddy:
+    image: caddy:2.11@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    command: ["sh", "/etc/caddy/edge.sh"]
+    ports:
+      - "${EDGE_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:${HTTPS_PORT:-8443}"
+      - "${EDGE_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8443}
+      EDGE_LISTEN: 0.0.0.0
+      HTTPS_PORT: ${HTTPS_PORT:-8443}
+      EDGE_HTTP_PORT: "80"
+      WEB_UPSTREAM: web:8080
+      ACCOUNT_UPSTREAM: accounts:8090
+      TLS_ISSUER: ${TLS_ISSUER:-internal}
+      REALM_CONNECT_SOURCES:
+      INTERNAL_CA: /trust/ca.crt
+    volumes:
+      - ca:/data
+      - ./.runtime/pki/trust:/trust:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./config/docker/edge.sh:/etc/caddy/edge.sh:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:2018/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  ca:

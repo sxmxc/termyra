@@ -21,11 +21,43 @@ function secureEndpoint(value: unknown) {
 	);
 }
 
+function validStatus(d: unknown, available: boolean) {
+	return (
+		!!d &&
+		typeof d === "object" &&
+		Object.keys(d).length === 3 &&
+		"status" in d &&
+		typeof d.status === "string" &&
+		[
+			"online",
+			"offline",
+			"full",
+			"starting",
+			"provisioning",
+			"disabled",
+			"draining",
+			"maintenance",
+			"stale",
+		].includes(d.status) &&
+		(d.status === "online") === available &&
+		"capacity" in d &&
+		typeof d.capacity === "number" &&
+		Number.isInteger(d.capacity) &&
+		d.capacity >= 1 &&
+		d.capacity <= 65535 &&
+		"players" in d &&
+		(d.players === null ||
+			(typeof d.players === "number" &&
+				Number.isInteger(d.players) &&
+				d.players >= 0 &&
+				d.players <= d.capacity))
+	);
+}
 function valid(value: unknown): value is RealmInfo {
 	if (
 		typeof value !== "object" ||
 		value === null ||
-		Object.keys(value).length !== 5
+		Object.keys(value).length !== ("details" in value ? 6 : 5)
 	)
 		return false;
 	return (
@@ -40,7 +72,8 @@ function valid(value: unknown): value is RealmInfo {
 		typeof value.name === "string" &&
 		/^[ -~]{1,48}$/.test(value.name) &&
 		"available" in value &&
-		typeof value.available === "boolean"
+		typeof value.available === "boolean" &&
+		(!("details" in value) || validStatus(value.details, value.available))
 	);
 }
 
@@ -108,7 +141,10 @@ export function realms(
 		const buttons = entries.map((entry) => {
 			const row = action(entry.name, () => select());
 			const availability = document.createElement("span");
-			availability.textContent = entry.available ? "Available" : "Offline";
+			const state = entry.details?.status ?? "offline";
+			availability.textContent = entry.available
+				? "Available"
+				: state[0]?.toUpperCase() + state.slice(1);
 			availability.className = entry.available ? "online" : "offline";
 			const name = document.createElement("span");
 			name.textContent = entry.name;
@@ -132,9 +168,18 @@ export function realms(
 				label.textContent = entry.name;
 				rule.className = "mode";
 				detail.replaceChildren(label, rule, description);
+				if (
+					entry.details &&
+					entry.details.players !== null &&
+					["online", "draining", "full"].includes(state)
+				) {
+					const population = document.createElement("p");
+					population.textContent = `${entry.details.players}/${entry.details.capacity} players`;
+					detail.append(population);
+				}
 				if (!entry.available) {
 					const offline = document.createElement("p");
-					offline.textContent = "Offline. Refresh to check again.";
+					offline.textContent = `${availability.textContent}. Refresh to check again.`;
 					offline.className = "offline";
 					detail.append(offline);
 				}
@@ -179,32 +224,51 @@ export function realms(
 		status.className = "";
 		status.textContent = "Finding realms…";
 		try {
-			const response = await fetch("/api/v1/realms", {
-				redirect: "error",
-				signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
-			});
-			if (controller.signal.aborted) return;
-			ui.service(response.status < 500);
-			if (response.status === 401) return expired();
-			if (
-				response.status !== 200 ||
-				Number(response.headers.get("content-length") ?? Infinity) > LIMIT
-			)
-				throw new Error();
-			const data: unknown = await response.json();
-			if (controller.signal.aborted) return;
-			if (
-				!Array.isArray(data) ||
-				!data.length ||
-				data.length > 9 ||
-				!data.every(valid) ||
-				new Set(data.map((r) => r.id)).size !== data.length
-			)
-				throw new Error();
-			ui.service(true);
-			ui.directory(response.headers.get("x-account-username"));
-			entries = data;
-			list();
+			const found: RealmInfo[] = [];
+			const seen = new Set<string>();
+			const signal = AbortSignal.any([
+				controller.signal,
+				AbortSignal.timeout(10000),
+			]);
+			for (;;) {
+				const response = await fetch("/api/v1/realms", {
+					headers: {
+						"X-Directory-Version": "2",
+						"X-After-Realm": found.at(-1)?.id ?? "",
+					},
+					redirect: "error",
+					signal,
+				});
+				if (controller.signal.aborted) return;
+				ui.service(response.status < 500);
+				if (response.status === 401) return expired();
+				if (
+					response.status !== 200 ||
+					Number(response.headers.get("content-length") ?? Infinity) > LIMIT
+				)
+					throw new Error();
+				const data: unknown = await response.json();
+				if (controller.signal.aborted) return;
+				if (
+					!Array.isArray(data) ||
+					found.length + data.length > 4096 ||
+					data.length > 9 ||
+					!data.every(valid) ||
+					data.some((r) => seen.has(r.id) || !seen.add(r.id))
+				)
+					throw new Error();
+				ui.service(true);
+				ui.directory(response.headers.get("x-account-username"));
+				found.push(...data);
+				if (response.headers.get("x-more-realms") !== "1") break;
+				if (!data.length) throw new Error();
+			}
+			entries = found.sort((a, b) =>
+				a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+			);
+			list(
+				entries.length ? "" : "No realms registered. Refresh to check again.",
+			);
 		} catch {
 			if (!controller.signal.aborted) {
 				ui.service(false);

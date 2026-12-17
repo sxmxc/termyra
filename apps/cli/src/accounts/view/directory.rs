@@ -47,7 +47,26 @@ impl Form {
         if wide && room >= 14 {
             details.insert(details.len() - if hard { 2 } else { 1 }, Span::raw(""));
         }
-        if !current.available && (wide || room >= 13) {
+        if let Some(d) = &current.details {
+            use protocol::Availability::*;
+            let label = match d.status {
+                Provisioning => "Provisioning",
+                Starting => "Starting",
+                Online => "Online",
+                Full => "Full",
+                Draining => "Draining",
+                Maintenance => "Maintenance",
+                Offline => "Offline",
+                Disabled => "Disabled",
+                Stale => "Awaiting heartbeat",
+            };
+            details.push(Span::raw(match d.players {
+                Some(n) if matches!(d.status, Online | Full | Draining) => {
+                    format!("{label} · {n}/{} players", d.capacity)
+                }
+                _ => label.into(),
+            }));
+        } else if !current.available && (wide || room >= 13) {
             details.push(Span::styled("Offline. Try refresh.", t.danger));
         }
         let top = lines.len();
@@ -68,10 +87,16 @@ impl Form {
             } else {
                 "Normal"
             };
-            let state = if entry.available {
-                "Available"
-            } else {
-                "Offline"
+            use protocol::Availability::*;
+            let state = match entry.details.as_ref().map(|d| d.status) {
+                Some(Full) => "Full",
+                Some(Draining) => "Draining",
+                Some(Disabled) => "Disabled",
+                Some(Maintenance) => "Maint.",
+                Some(Starting | Provisioning) => "Starting",
+                Some(Stale) => "Stale",
+                _ if entry.available => "Available",
+                _ => "Offline",
             };
             // Validated protocol labels are printable ASCII.
             let name = if entry.name.len() > size {
@@ -120,6 +145,7 @@ mod tests {
                 id: i.to_string(),
                 ruleset: protocol::Ruleset::HardcoreV1,
                 available: false,
+                details: None,
                 endpoint: String::new(),
             })
             .collect();

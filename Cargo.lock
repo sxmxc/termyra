@@ -10,15 +10,13 @@ dependencies = [
  "anyhow",
  "argon2",
  "axum",
- "futures-util",
  "protocol",
  "rand 0.10.5",
- "reqwest",
  "serde",
  "serde_json",
+ "service-transport",
  "sha2 0.11.3",
  "sqlx",
- "subtle",
  "tokio",
  "url",
 ]
@@ -2983,15 +2981,31 @@ dependencies = [
  "futures-util",
  "game-content",
  "protocol",
+ "rand 0.10.5",
  "reqwest",
  "serde",
  "serde_json",
+ "service-transport",
  "sqlx",
  "tokio",
  "tokio-tungstenite 0.30.0",
  "tracing",
  "tracing-subscriber",
  "url",
+]
+
+[[package]]
+name = "service-transport"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "futures-util",
+ "reqwest",
+ "sha2 0.11.3",
+ "sqlx",
+ "tokio",
+ "tokio-rustls",
 ]
 
 [[package]]
@@ -3175,6 +3189,8 @@ dependencies = [
  "log",
  "memchr",
  "percent-encoding",
+ "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "sha2 0.11.3",

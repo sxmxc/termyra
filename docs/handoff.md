@@ -14,7 +14,7 @@ Built local realm and web images from committed dependency versions. The develop
 
 ## First tactical increment
 
-P4-B1 (d82ac35) adds hit chances and a quick tonic before the main action. Tests cover a save with no quick-action field, rejection after serialization, unchanged time and the next turn. Captured the boss after using a tonic with the main action still available. The new realm image is tagged locally for the next just up. Existing P4-A instances remain running to avoid interrupting play.
+P4-B1 (d82ac35) adds hit chances and a quick tonic before the main action. Tests cover a save with no quick-action field, rejection after serialization, unchanged time and the next turn. Captured the boss after using a tonic with the main action still available. The new realm image is tagged locally for the next just up. Read-only image inspection during the audit confirmed that both running realms now match sud-realm:p4-b-quick (7eb99cf72733). This supersedes the earlier P4-A-only runtime note.
 
 ## Dependency and client verification
 
@@ -24,9 +24,9 @@ A fresh isolated run with upgraded dependencies completed separate native and Ch
 
 Linux format, workspace Clippy with warnings denied, 14 account and CLI unit tests, locked workspace build and isolated --e2e passed. Checked legacy password verification, failure and dummy comparisons, new salts, token format, email recovery, TLS rejection, both WSS routes and logout. A disposable D-Bus and GNOME Keyring session verified reading a v3 credential, replacing it through the CLI vault and deleting it. Windows remains unverified. Cargo audit reported no vulnerability and three unmaintained transitive crates in the Linux keyring path (RUSTSEC-2026-0370 through 0372). Recheck when upstream releases a replacement.
 
-## Continue
+## Paused by owner
 
-Complete approved P4-INFRA before resuming P4-B. Use disposable projects and notify the owner before any disruptive cutover. Keep the current solo loop and pinned saves compatible. Next implement persistent recruit choices and manual party turns. Preserve solo outcomes. Continue P4-C through F, including the Bard pacing follow-up P4-F1. No unresolved owner decision blocks these steps.
+Await corrective direction after the P4-A implementation audit. All infrastructure expansion, cutover and gameplay implementation are paused. Preserve active play and notify the owner before any disruption.
 
 ## CLI diagnostic review
 
@@ -57,3 +57,11 @@ Deploy realms before character v3 clients. Admission remains v2. After interrupt
 [ADR 007](decisions/007-realm-provisioning.md) records the approved target and static inventory. The running stack is still on P4-A. Checkpoint 0b0109c is the dependency-compatible source baseline.
 
 Operator PKI commands issue separate service credentials in protected generations. Isolated Linux tests verified idempotence, forced renewal, root preservation, missing issuer refusal, mismatched keys and a real TLS client and server with hostname, trust and peer rejection. Live deployment activation, scheduling and registry checks remain open. No working credentials generated or changed.
+
+## Paused infrastructure checkpoint
+
+The working installation has not been migrated. Do not run setup, up, rebuild or maintenance from this intermediate checkout against it. Keep using the pinned client above and the existing browser deployment. Source baseline 0b0109c remains available for play. The next step is owner review, not rollout.
+
+Preserved incomplete edits to TLS listeners, account registry, discovery pages, clients, independent Compose files and operator tooling. Locked workspace build and browser build succeeded. A separate synthetic project ran two registered realms on TLS, PostgreSQL reported encrypted account connections and rejected cleartext. The pinned Caddy returned 101 on both WSS routes and rejected encoded paths and queries. This was before the final directory detail changes. Removed only that project, its two realm projects and owned volumes.
+
+Open work includes legacy configuration migration, setup and stack command wiring, native development and CI fixtures, PKI activation and renewal recovery, registry fencing and admission review, endpoint restrictions, client runtime checks, third-realm live-battle scenario, populated rollback rehearsal, external proxy support and documentation. The interim source is not deployable as a verified upgrade. Do not resume until directed.

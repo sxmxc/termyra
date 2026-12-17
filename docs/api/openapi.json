@@ -452,6 +452,10 @@
     },
     "/api/v1/realms": {
       "get": {
+        "parameters": [
+          {"name":"X-Directory-Version","in":"header","schema":{"type":"string","enum":["2"]}},
+          {"name":"X-After-Realm","in":"header","schema":{"type":"string","maxLength":48}}
+        ],
         "security": [
           {
             "session": []
@@ -459,8 +463,9 @@
         ],
         "responses": {
           "200": {
-            "description": "Official realms in configured display order",
+            "description": "Up to six realms in ID order. Pass the final ID as X-After-Realm when X-More-Realms is 1. Version 2 includes details.",
             "headers": {
+              "X-More-Realms":{"schema":{"type":"string","enum":["1"]}},
               "X-Account-Username": { "description": "Authenticated display name", "schema": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{2,23}$" } }
             },
             "content": {
@@ -688,6 +693,14 @@
               "normal_v1",
               "hardcore_v1"
             ]
+          },
+          "details": {
+            "type":"object", "additionalProperties":false, "required":["status","players","capacity"],
+            "properties":{
+              "status":{"type":"string","enum":["provisioning","starting","online","offline","disabled","draining","maintenance","stale","full"]},
+              "players":{"type":["integer","null"],"minimum":0,"maximum":65535},
+              "capacity":{"type":"integer","minimum":1,"maximum":65535}
+            }
           },
           "available": {
             "type": "boolean"
