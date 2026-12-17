@@ -62,19 +62,30 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
 - [x] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
 - [x] P3-13 Refine the shared sheets, creation and management flows. Validate both live clients, pinned grants, dependent edits, safe confirmations, full rosters and interrupted review. Inspect the before-and-after gallery.
-- [ ] DESIGN-01 Owner discussion before combat and progression work. Confirm class play styles, primary and secondary attribute guidance, resource and ability rules, skill descriptions and the behavior of unavailable race, background and trait effects. Item categories require authored classification. Keep existing grants and recommendations distinct from these proposals.
 
-## P4–P14 · Stable IDs retained across roadmap moves
+## Pre-P4 owner review
 
-- [ ] P4-01 (P4) Extend P3 attributes with dice and check resolution after mechanics review. Verify bounds, modifiers, invalid syntax, overflow prevention and deterministic RNG continuation.
-- [ ] P5-02 (P5) After P4, deliver authoring schemas, versioned loading, registry and diagnostics. Validate references, weights and constraints with neutral fixtures.
-- [ ] P8-01 (P6) After P5-02, construct authored and procedural layouts through common operations. Validate reachability and objective solvability across a seed corpus. Reproduce identical layouts.
-- [ ] P5-01 (P6–P7) After P8-01 and P3, persist both layout sources. Verify one active run, legal transitions, resume, replay, terminal history and duplicate outcome protection. Exercise an authored objective via P7 commands.
-- [ ] P6-01 (P7–P8) After P6 persistence, explore and interact through parsed commands. Reject invalid targets and offer contextual actions, aliases and help. Extend to inventory in P8.
-- [ ] P8-02 (P8) After exploration, complete inventory, equipment and loot. Verify atomic transfers and replay.
-- [ ] P7-01 (P9) After P8, resolve turn-based encounters with creatures, effects and selected class abilities. Replay a fixed transcript.
-- [ ] P9-01 (P10) After P9, resolve game master objectives and authored consequences with alternate routes for failed checks.
-- [ ] P10-01 (P11) After P3 and moderation review, implement realm-local guild and tavern messaging. Prove social events cannot mutate adventures or interrupt input.
-- [ ] P11-01 (P12) After P5-01 and P7-01, apply progression and rewards once. Verify Normal recovery and Hardcore memorial archival with slot release.
-- [ ] P12-01 (P13) After P8-01 and P11-01, show scoped history and daily seed rankings. Test boundaries and duplicate submissions.
-- [ ] P13-01 (P14) After P1–P13 integration, record playtest findings and verify keyboard access, balance, security, agreed load targets, backup restore and release rollback in a rehearsal.
+- [ ] DESIGN-01 Start with the [P4 decision register](docs/product/mechanics.md). Approve foundational choices before P4. Revisit later mechanics at their owning milestones. Confirm class play styles, primary and secondary attribute guidance, resource and ability rules, skill descriptions and the behavior of unavailable race, background and trait effects. Item categories require authored classification. Keep existing grants and recommendations distinct from these proposals.
+
+## P4–P14 · Ordered by delivery, original IDs retained
+
+Apply [milestone acceptance](docs/roadmap.md) to each item. Parentheses map previous placement to current delivery. All future work is pending. No implicit approval from ordering.
+
+- [!] P4-01 (P4) Blocked on explicit owner approval after DESIGN-01. Extend approved P3 statistics with bounded dice, checks and deterministic continuation. Verify headless transcripts, failure, invalid syntax, overflow, save and resume and independent streams.
+- [ ] LOC-01 (new P5) After P4-01, resolve realm-specific starting locations and persist context. Verify direct selection, real sheet access, existing character placement, restart and shared presets.
+- [ ] FUNDS-01 (conditional P6 dependency) After LOC-01 and owner approval of paid hiring, implement the minimum atomic currency operation before enabling that action. Verify insufficient funds and duplicate retry. If hiring requires no payment, defer the currency work to TRADE-01.
+- [ ] PARTY-01 (new P6) After LOC-01 and capacity review, persist private generated recruits, recruitment and active/reserve management. Verify duplicate and foreign rejection, solo play and resume. Paid hiring depends on FUNDS-01.
+- [ ] P8-02 (P8 → P7, loot P11) After PARTY-01, extend starting possessions into inventory, storage and equipment. Test atomic moves, proficiency, custody and replay. Integrate earned loot with P11-01.
+- [ ] TRADE-01 (new P7) After P8-02 deliver currency, merchant and room actions, reusing FUNDS-01 where applicable. Verify balances, insufficient funds and deliberate recovery.
+- [ ] P5-02 (P5 → P8) After P4-01, LOC-01 and game master review, extend authoring schemas and registry to objectives, encounters and layouts. Check versioned loading, references, weights, constraints and diagnostics with neutral fixtures.
+- [ ] P8-01 (P6 → P8) After P5-02, construct authored and procedural layouts through common operations. Validate reachability, objective alternatives, bounded retries and reproducibility over seeds.
+- [ ] BOARD-01 (new P8) After P8-01 and preparation rules, present private opportunities and barkeep information. Verify persistent choices, event refresh, acceptance and preparation with both clients.
+- [ ] P5-01 (P6–P7 → P8) After BOARD-01 and P3, persist both layout sources and authoritative start. Race entries, enforce one active run, resume and replay. Extend verification to terminal history and duplicate outcome protection under P11-01.
+- [ ] P6-01 (P7–P8 → P9) After P5-01 and P8-02, explore and interact through parsed commands, including inventory. Verify invalid targets, aliases, completion, contextual help, actions, journal and interruption.
+- [ ] P11-01a (P11 prerequisite for playable P9) After P5-01 and approved route consequences, verify one durable terminal transaction, safe return, history and deduplication before public departure. If deferred, keep the route private to integration tests.
+- [ ] P9-01 (P10 → P8 design and P9 delivery) After P6-01, resolve game master objectives and authored consequences. Exercise failed checks, alternate routes and an authored objective through both clients. Require P11-01a before enabling departure.
+- [ ] P7-01 (P9 → P10) After P9-01, resolve turn-based encounters with creatures, effects and class abilities. Replay a fixed transcript, verify party control, resume and measure encounter lengths.
+- [ ] P11-01 (P12 → P11) After P11-01a, P9-01 and P7-01 complete rewards, history, recovery, progression, specialization, reputation and permanent Hardcore memorials. Verify retries, terminal races, withdrawal, partial and failed outcomes and slot release.
+- [ ] P10-01 (P11 → P12) After LOC-01, P11-01 and moderation review, implement optional location presence, tavern chat and approved realm or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
+- [ ] P12-01 (P13) After P8-01 and P11-01, show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
+- [ ] P13-01 (P14) After P1–P13 integration, expand content and record playtests. Verify keyboard access, balance, security, load targets, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.

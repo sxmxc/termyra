@@ -48,7 +48,9 @@ Review validates the complete identity and build. The server retains the exact r
 
 [ADR 002](../decisions/002-content.md) defines one construction and validation path for both layout sources.
 
-The adventure engine will take validated commands and returns state and structured domain events. Persist initial state, seed, RNG algorithm and state, engine/content/ruleset versions and ordered commands for reproducibility. Isolate presentation randomness. Save on suspension and resume without time simulation. Serialize mutations and atomically commit final history, rewards and death with deduplication before acknowledgment.
+[ADR 006](../decisions/006-location-and-time.md) separates durable location context, private adventures and optional presence. P3 stores a founder and an adventure reference for lifecycle guards. It has no playable tavern, recruits or adventure runtime.
+
+The adventure engine will take validated commands and return state and structured domain events. Persist initial state, seed, RNG algorithm and state, engine/content/ruleset versions and ordered commands for reproducibility. Isolate presentation randomness. Save on suspension and resume without time simulation. Serialize mutations and atomically commit final history, rewards and death with deduplication before acknowledgment.
 
 ## Registration
 
