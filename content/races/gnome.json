@@ -1,0 +1,15 @@
+{
+  "id": "gnome",
+  "display_name": "Gnome",
+  "lore": "The bellwrights hear where a mechanism slips or an enchantment frays.",
+  "name_pool": "gnome",
+  "trained_skills": [
+    "engineering"
+  ],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Mechanical aptitude",
+    "Resistance to magic"
+  ],
+  "description": "Trained in Engineering."
+}

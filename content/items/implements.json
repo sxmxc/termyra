@@ -1,0 +1,58 @@
+[
+  {
+    "id": "spellbook",
+    "display_name": "Spellbook",
+    "required_proficiencies": [
+      "arcane"
+    ]
+  },
+  {
+    "id": "glass_focus",
+    "display_name": "Glass Focus",
+    "required_proficiencies": [
+      "arcane"
+    ]
+  },
+  {
+    "id": "sun_icon",
+    "display_name": "Sun Icon",
+    "required_proficiencies": [
+      "holy"
+    ]
+  },
+  {
+    "id": "thorn_focus",
+    "display_name": "Thorn Focus",
+    "required_proficiencies": [
+      "primal"
+    ]
+  },
+  {
+    "id": "bone_focus",
+    "display_name": "Bone Focus",
+    "required_proficiencies": [
+      "pact"
+    ]
+  },
+  {
+    "id": "pact_scroll",
+    "display_name": "Pact Scroll",
+    "required_proficiencies": [
+      "pact"
+    ]
+  },
+  {
+    "id": "travel_lute",
+    "display_name": "Travel Lute",
+    "required_proficiencies": [
+      "instruments"
+    ]
+  },
+  {
+    "id": "bone_flute",
+    "display_name": "Bone Flute",
+    "required_proficiencies": [
+      "instruments"
+    ]
+  }
+]

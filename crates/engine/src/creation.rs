@@ -1,7 +1,7 @@
 //! Recommendations and custom choices pass through the same grant resolver.
 use crate::{
     Allocation, AllocationError, NameError, Rank,
-    content::{Background, Class, Race, Registry},
+    content::{Background, Class, Definitions, Race},
     name_key,
 };
 use serde::{Deserialize, Serialize};
@@ -94,14 +94,14 @@ struct Origins<'a> {
     class: &'a Class,
     background: &'a Background,
 }
-impl Registry {
+impl Definitions {
     fn origins(
         &self,
         race: &str,
         class: &str,
         background: Option<&str>,
     ) -> Result<Origins<'_>, Invalid> {
-        let d = self.data();
+        let d = self;
         let race = d.races.iter().find(|r| r.id == race).ok_or(Invalid::Race)?;
         let class = d
             .classes
@@ -111,7 +111,7 @@ impl Registry {
         let background = d
             .backgrounds
             .iter()
-            .find(|b| b.id == background.unwrap_or(&class.background))
+            .find(|b| b.id == background.unwrap_or(&class.recommended_background))
             .ok_or(Invalid::Background)?;
         Ok(Origins {
             race,
@@ -122,16 +122,23 @@ impl Registry {
     /// Input is a caller-supplied draw. The realm must still check name availability.
     pub fn suggest(&self, race: &str, draw: u64) -> Result<String, Invalid> {
         let r = self
-            .data()
             .races
             .iter()
             .find(|r| r.id == race)
             .ok_or(Invalid::Race)?;
-        let count = r.names.len() as u64;
+        let pool = self
+            .names
+            .iter()
+            .find(|pool| pool.id == r.name_pool)
+            .ok_or(Invalid::Race)?;
+        let count = pool.given_names.len() as u64;
+        if count == 0 || pool.surnames.is_empty() {
+            return Err(Invalid::Race);
+        }
         Ok(format!(
             "{} {}",
-            r.names[(draw % count) as usize],
-            r.surnames[(draw / count % r.surnames.len() as u64) as usize]
+            pool.given_names[(draw % count) as usize],
+            pool.surnames[(draw / count % pool.surnames.len() as u64) as usize]
         ))
     }
     pub fn recommend(
@@ -151,8 +158,13 @@ impl Registry {
             race: race.into(),
             class: class.into(),
             background: origins.background.id.clone(),
-            allocation: origins.class.recommended.clone(),
-            package: origins.class.packages[0].clone(),
+            allocation: origins.class.recommended_attributes.allocation(),
+            package: origins
+                .class
+                .starting_packages
+                .first()
+                .ok_or(Invalid::Package)?
+                .clone(),
             skills,
             traits: vec![],
         })
@@ -167,9 +179,9 @@ impl Registry {
         let mut grants: Vec<Training> = vec![];
         let mut open = vec![Source::Class];
         for (source, fixed) in [
-            (Source::Race, o.race.trained.as_slice()),
-            (Source::Class, &o.class.trained),
-            (Source::Background, &o.background.trained),
+            (Source::Race, o.race.trained_skills.as_slice()),
+            (Source::Class, &o.class.trained_skills),
+            (Source::Background, &o.background.trained_skills),
         ] {
             for skill in fixed {
                 if grants.iter().any(|g| g.skill == *skill) {
@@ -184,7 +196,7 @@ impl Registry {
                 }
             }
         }
-        if o.race.extra == 1 {
+        if o.race.additional_trained_skill_choices == 1 {
             open.push(Source::Race)
         }
         if choices.is_some_and(|v| v.len() != open.len()) {
@@ -192,15 +204,9 @@ impl Registry {
         }
         for (index, source) in open.into_iter().enumerate() {
             let free = |s: &&String| !grants.iter().any(|g| g.skill == **s);
-            let mut eligible: Vec<_> = o.class.choices.iter().filter(free).collect();
+            let mut eligible: Vec<_> = o.class.skill_options.iter().filter(free).collect();
             if index != 0 || eligible.is_empty() {
-                eligible = self
-                    .data()
-                    .skills
-                    .iter()
-                    .map(|s| &s.id)
-                    .filter(free)
-                    .collect();
+                eligible = self.skills.iter().map(|s| &s.id).filter(free).collect();
             }
             let skill = match choices {
                 Some(values) if eligible.contains(&&values[index]) => values[index].clone(),
@@ -230,7 +236,7 @@ impl Registry {
         let o = self.origins(&b.race, &b.class, Some(&b.background))?;
         let attributes = b.allocation.starting().map_err(Invalid::Allocation)?;
         let training = self.training(&o, Some(&b.skills))?;
-        let d = self.data();
+        let d = self;
         if b.traits.len() > 2 {
             return Err(Invalid::Traits);
         }
@@ -247,7 +253,7 @@ impl Registry {
                 return Err(Invalid::Conflict);
             }
         }
-        if !o.class.packages.contains(&b.package) {
+        if !o.class.starting_packages.contains(&b.package) {
             return Err(Invalid::Package);
         }
         let kit = d
@@ -262,7 +268,7 @@ impl Registry {
                 item: item.clone(),
                 source: Source::Class,
             })
-            .chain(o.background.possessions.iter().map(|item| Grant {
+            .chain(o.background.starting_possessions.iter().map(|item| Grant {
                 item: item.clone(),
                 source: Source::Background,
             }))
@@ -273,7 +279,7 @@ impl Registry {
             actor: Actor {
                 attributes,
                 training,
-                equipment_proficiencies: o.class.proficiencies.clone(),
+                equipment_proficiencies: o.class.equipment_proficiencies.clone(),
             },
             grants,
             version: d.version,

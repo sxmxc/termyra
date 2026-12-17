@@ -1,0 +1,14 @@
+{
+  "id": "dwarf",
+  "display_name": "Dwarf",
+  "lore": "Their deep halls record each oath in a different vein of stone.",
+  "name_pool": "dwarf",
+  "trained_skills": [],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Resilience",
+    "Poison resistance",
+    "Knowledge of stonework"
+  ],
+  "description": "Stoneworkers and keepers of the deep roads."
+}

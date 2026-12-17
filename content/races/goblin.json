@@ -1,0 +1,14 @@
+{
+  "id": "goblin",
+  "display_name": "Goblin",
+  "lore": "No one else sees a bridge in a heap of broken siege engines.",
+  "name_pool": "goblin",
+  "trained_skills": [],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Scavenging",
+    "Improvised tools",
+    "Trap handling"
+  ],
+  "description": "Salvagers who prize a clever repair."
+}

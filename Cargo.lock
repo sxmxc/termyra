@@ -842,7 +842,6 @@ name = "engine"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -1107,6 +1106,15 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "game-content"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2866,6 +2874,7 @@ dependencies = [
  "axum",
  "engine",
  "futures-util",
+ "game-content",
  "protocol",
  "reqwest",
  "serde",

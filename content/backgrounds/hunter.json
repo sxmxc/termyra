@@ -1,0 +1,16 @@
+{
+  "id": "hunter",
+  "display_name": "Hunter",
+  "lore": "You followed the herds beyond the last watchtower.",
+  "trained_skills": [
+    "survival",
+    "animal_handling"
+  ],
+  "starting_possessions": [
+    "snare_wire",
+    "scent_lure"
+  ],
+  "starting_knowledge": "Local migration paths",
+  "pending_capability": "Read spoor",
+  "adventure_hook": "Every trail turns back from a silent grove."
+}

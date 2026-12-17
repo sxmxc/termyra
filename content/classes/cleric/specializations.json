@@ -1,0 +1,14 @@
+[
+  {
+    "id": "life",
+    "display_name": "Life"
+  },
+  {
+    "id": "judgment",
+    "display_name": "Judgment"
+  },
+  {
+    "id": "death",
+    "display_name": "Death"
+  }
+]

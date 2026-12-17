@@ -1,0 +1,14 @@
+[
+  {
+    "id": "guardian",
+    "display_name": "Guardian"
+  },
+  {
+    "id": "berserker",
+    "display_name": "Berserker"
+  },
+  {
+    "id": "duelist",
+    "display_name": "Duelist"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "id": "hermit",
+  "display_name": "Hermit",
+  "lore": "You kept a lonely vigil above the old pass.",
+  "trained_skills": [
+    "survival",
+    "medicine"
+  ],
+  "starting_possessions": [
+    "herb_pouch",
+    "wool_blanket"
+  ],
+  "starting_knowledge": "Wild remedies",
+  "pending_capability": "Find secluded shelter",
+  "adventure_hook": "Someone has moved the boundary cairns."
+}

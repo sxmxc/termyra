@@ -36,6 +36,7 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 - [~] P3-01 Character domain through management. After P2, introduce shared actors and permanent player identity. Deliver create, list, inspect, select and manage with explicit class, realm-unique names, slot enforcement and fencing. Close after P3-12.
 - [x] P3-02 After actor foundations, validate versioned content and document authoring. Reject duplicates, broken references and incompatible data.
+- [x] P3-02a Split authored sources by domain. Verify deterministic discovery, named presets, reference diagnostics, file moves, original grants and pinned prior releases. Keep future effects explicit.
 - [x] P3-03 After actor foundations, verify signed modifiers, all point costs, flexible bonuses, rank values and grant provenance.
 - [x] P3-04 After P3-02/03, deliver the approved races, skill mappings, classes, specializations, backgrounds, traits and race-specific name pools.
 - [x] P3-05 After P3-02, define shared items, proficiency requirements, selectable kits, possessions and an allocation plan with distinct owned items.

@@ -1,0 +1,42 @@
+{
+  "id": "druid",
+  "display_name": "Druid",
+  "description": "Turn wild forces against foes and read changes in a blighted ecosystem.",
+  "trained_skills": [
+    "nature",
+    "survival"
+  ],
+  "skill_options": [
+    "medicine",
+    "animal_handling",
+    "perception"
+  ],
+  "equipment_proficiencies": [
+    "leather",
+    "polearms",
+    "primal",
+    "staves"
+  ],
+  "specializations": [
+    "shapeshifter",
+    "stormcaller",
+    "warden"
+  ],
+  "starting_packages": [
+    "druid_ash_staff",
+    "druid_spear"
+  ],
+  "recommended_background": "hermit",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 8,
+      "dexterity": 13,
+      "constitution": 14,
+      "intelligence": 12,
+      "wisdom": 15,
+      "charisma": 10
+    },
+    "plus_two": "wisdom",
+    "plus_one": "constitution"
+  }
+}

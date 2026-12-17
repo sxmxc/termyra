@@ -1,0 +1,18 @@
+[
+  {
+    "id": "mage_ash_staff",
+    "display_name": "Mage Ash Staff",
+    "items": [
+      "ash_staff",
+      "spellbook"
+    ]
+  },
+  {
+    "id": "mage_dirk",
+    "display_name": "Mage Dirk",
+    "items": [
+      "dirk",
+      "glass_focus"
+    ]
+  }
+]

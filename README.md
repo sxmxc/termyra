@@ -10,7 +10,7 @@ The server's rule-based game master will resolve commands against authored conte
 
 ## Project status
 
-Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Connected realm sessions stop before character creation. Characters and adventures remain planned. See [the backlog](TODO.md).
+Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Connected clients currently stop at realm entry. The headless engine and realm storage support character creation and lifecycle operations internally. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
 
 ## Architecture and technology
 
@@ -28,6 +28,7 @@ flowchart LR
 | Component | Technology and responsibility |
 | --- | --- |
 | Server | Rust, Tokio, Axum, SQLx and tracing. One configured realm per process. |
+| Character content | The game-content crate loads [authored sources](content/manifest.json) once per realm startup. The Rust engine resolves creation choices without I/O. |
 | Native client | Rust, Ratatui, Crossterm and Tokio Tungstenite for terminal input, rendering and connection management. |
 | Browser client | Strict TypeScript, Vite, HTML, CSS and browser WebSockets. |
 | Protocol | Rust and Serde define wire messages. ts-rs generates TypeScript declarations. Both clients validate received data. |
@@ -40,7 +41,7 @@ flowchart LR
 | [apps/server](apps/server/) | HTTP routes, WebSocket sessions, realm registration and server tests |
 | [apps/cli](apps/cli/) | Native client and key-handling tests |
 | [apps/web](apps/web/) | Browser client, generated protocol types and decoder tests |
-| [crates/engine](crates/engine/) and [content](content/README.md) | Headless creation rules and validated versioned definitions |
+| [crates/engine](crates/engine/), [crates/content](crates/content/) and [content](content/README.md) | Headless creation rules and validated versioned definitions |
 | [crates/protocol](crates/protocol/) | Shared contract, tests and type generator |
 | [config/realms](config/realms/) | Example realm settings |
 | [migrations](migrations/) and [compose.yaml](compose.yaml) | Versioned SQL and local PostgreSQL service |
@@ -187,7 +188,7 @@ An exported `DATABASE_URL` takes precedence over the Node scripts' local setting
 | [normal.json](config/realms/normal.json) | `local-normal` | `normal_v1` | Recoverable death |
 | [hardcore.json](config/realms/hardcore.json) | `local-hardcore` | `hardcore_v1` | Permanent death, memorial archival and slot release |
 
-The server enforces the ruleset binding now. Character death and recovery are planned. Both examples use the same four fields.
+The server enforces the ruleset binding. Storage enforces permanent Hardcore death and timed deletion recovery. Client actions and adventure resolution remain pending. Both examples use the same four fields.
 
 ```json
 {
@@ -201,7 +202,7 @@ The server enforces the ruleset binding now. Character death and recovery are pl
 - `realm` accepts 1–48 lowercase ASCII letters, digits or hyphens. A new ID registers a separate realm.
 - `title` accepts 1–48 printable ASCII characters without leading or trailing spaces.
 - `ruleset` must match a supported version. Changing an existing binding requires explicit migration.
-- `slots` accepts integers from 1 through 255. The server reads the title and slot count at startup. Only the realm ID and ruleset are persisted.
+- `slots` accepts integers from 1 through 255. The server reads the title and slot count at startup. The realm binding persists its ID and ruleset. Slot limits apply when creating or restoring a character.
 
 Unknown fields fail validation. Native launchers select the corresponding file.
 

@@ -1,0 +1,12 @@
+{
+  "id": "orc",
+  "display_name": "Orc",
+  "lore": "Orc caravans carry their wounded across the salt wastes without breaking stride.",
+  "name_pool": "orc",
+  "trained_skills": [],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Exceptional endurance under physical strain"
+  ],
+  "description": "Orc endurance is the subject of many a marching song."
+}

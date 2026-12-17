@@ -1,0 +1,41 @@
+{
+  "id": "bard",
+  "display_name": "Bard",
+  "description": "Rally allies with verse and win an audience in a hostile hall.",
+  "trained_skills": [
+    "performance",
+    "persuasion"
+  ],
+  "skill_options": [
+    "deception",
+    "history",
+    "acrobatics"
+  ],
+  "equipment_proficiencies": [
+    "blades",
+    "bows",
+    "instruments"
+  ],
+  "specializations": [
+    "lorekeeper",
+    "troubadour",
+    "bladesinger"
+  ],
+  "starting_packages": [
+    "bard_sword",
+    "bard_shortbow"
+  ],
+  "recommended_background": "charlatan",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 8,
+      "dexterity": 14,
+      "constitution": 13,
+      "intelligence": 10,
+      "wisdom": 12,
+      "charisma": 15
+    },
+    "plus_two": "charisma",
+    "plus_one": "dexterity"
+  }
+}

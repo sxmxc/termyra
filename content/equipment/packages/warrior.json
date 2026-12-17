@@ -1,0 +1,18 @@
+[
+  {
+    "id": "warrior_sword",
+    "display_name": "Warrior Sword",
+    "items": [
+      "sword",
+      "round_shield"
+    ]
+  },
+  {
+    "id": "warrior_warhammer",
+    "display_name": "Warrior Warhammer",
+    "items": [
+      "warhammer",
+      "mail_coat"
+    ]
+  }
+]

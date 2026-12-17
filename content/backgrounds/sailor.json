@@ -1,0 +1,16 @@
+{
+  "id": "sailor",
+  "display_name": "Sailor",
+  "lore": "You sailed the lantern ships through the drowned coast.",
+  "trained_skills": [
+    "athletics",
+    "perception"
+  ],
+  "starting_possessions": [
+    "knot_cord",
+    "brass_compass"
+  ],
+  "starting_knowledge": "Coastal hazards",
+  "pending_capability": "Read tides and soundings",
+  "adventure_hook": "A ship returns under the flag of a dead port."
+}

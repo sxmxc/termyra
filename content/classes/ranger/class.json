@@ -1,0 +1,42 @@
+{
+  "id": "ranger",
+  "display_name": "Ranger",
+  "description": "Pick off distant threats and guide a party by spoor and weather.",
+  "trained_skills": [
+    "survival",
+    "perception"
+  ],
+  "skill_options": [
+    "animal_handling",
+    "stealth",
+    "nature"
+  ],
+  "equipment_proficiencies": [
+    "bows",
+    "leather",
+    "polearms",
+    "shields"
+  ],
+  "specializations": [
+    "hunter",
+    "marksman",
+    "beastmaster"
+  ],
+  "starting_packages": [
+    "ranger_longbow",
+    "ranger_spear"
+  ],
+  "recommended_background": "hunter",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 12,
+      "dexterity": 15,
+      "constitution": 13,
+      "intelligence": 10,
+      "wisdom": 14,
+      "charisma": 8
+    },
+    "plus_two": "dexterity",
+    "plus_one": "wisdom"
+  }
+}

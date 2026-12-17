@@ -1,0 +1,42 @@
+{
+  "id": "warrior",
+  "display_name": "Warrior",
+  "description": "Hold a breach with steel and judge a fortification's weakest point.",
+  "trained_skills": [
+    "athletics",
+    "intimidation"
+  ],
+  "skill_options": [
+    "survival",
+    "perception",
+    "insight"
+  ],
+  "equipment_proficiencies": [
+    "blades",
+    "hammers",
+    "mail",
+    "shields"
+  ],
+  "specializations": [
+    "guardian",
+    "berserker",
+    "duelist"
+  ],
+  "starting_packages": [
+    "warrior_sword",
+    "warrior_warhammer"
+  ],
+  "recommended_background": "soldier",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 15,
+      "dexterity": 8,
+      "constitution": 14,
+      "intelligence": 13,
+      "wisdom": 10,
+      "charisma": 12
+    },
+    "plus_two": "strength",
+    "plus_one": "constitution"
+  }
+}

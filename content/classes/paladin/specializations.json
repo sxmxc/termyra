@@ -1,0 +1,14 @@
+[
+  {
+    "id": "devotion",
+    "display_name": "Devotion"
+  },
+  {
+    "id": "vengeance",
+    "display_name": "Vengeance"
+  },
+  {
+    "id": "conquest",
+    "display_name": "Conquest"
+  }
+]

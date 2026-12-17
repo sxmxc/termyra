@@ -1,0 +1,42 @@
+{
+  "id": "paladin",
+  "display_name": "Paladin",
+  "description": "Stand between danger and allies and broker oaths between rivals.",
+  "trained_skills": [
+    "athletics",
+    "persuasion"
+  ],
+  "skill_options": [
+    "religion",
+    "intimidation",
+    "insight"
+  ],
+  "equipment_proficiencies": [
+    "blades",
+    "hammers",
+    "holy",
+    "shields"
+  ],
+  "specializations": [
+    "devotion",
+    "vengeance",
+    "conquest"
+  ],
+  "starting_packages": [
+    "paladin_sword",
+    "paladin_warhammer"
+  ],
+  "recommended_background": "noble",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 15,
+      "dexterity": 10,
+      "constitution": 13,
+      "intelligence": 8,
+      "wisdom": 12,
+      "charisma": 14
+    },
+    "plus_two": "strength",
+    "plus_one": "charisma"
+  }
+}

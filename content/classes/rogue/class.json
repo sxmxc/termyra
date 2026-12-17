@@ -1,0 +1,42 @@
+{
+  "id": "rogue",
+  "display_name": "Rogue",
+  "description": "Exploit a distracted foe and open routes through locked districts.",
+  "trained_skills": [
+    "stealth",
+    "sleight_of_hand"
+  ],
+  "skill_options": [
+    "acrobatics",
+    "deception",
+    "investigation"
+  ],
+  "equipment_proficiencies": [
+    "blades",
+    "bows",
+    "leather",
+    "shields"
+  ],
+  "specializations": [
+    "assassin",
+    "thief",
+    "trickster"
+  ],
+  "starting_packages": [
+    "rogue_dirk",
+    "rogue_shortbow"
+  ],
+  "recommended_background": "criminal",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 10,
+      "dexterity": 15,
+      "constitution": 8,
+      "intelligence": 14,
+      "wisdom": 12,
+      "charisma": 13
+    },
+    "plus_two": "dexterity",
+    "plus_one": "intelligence"
+  }
+}

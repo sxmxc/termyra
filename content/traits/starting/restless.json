@@ -1,0 +1,9 @@
+{
+  "id": "restless",
+  "display_name": "Restless",
+  "pending_benefit": "First to notice movement while camped.",
+  "pending_drawback": "Light sleep makes recovery vulnerable to noise.",
+  "conflicts": [
+    "deep_sleeper"
+  ]
+}

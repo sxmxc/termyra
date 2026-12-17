@@ -1,0 +1,194 @@
+use game_content::load;
+use serde_json::{Value, json};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+// Isolate mutation tests from each other and from author edits.
+struct Tree(PathBuf);
+impl Tree {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        fn copy(from: &Path, to: &Path) {
+            fs::create_dir(to).unwrap();
+            for entry in fs::read_dir(from).unwrap() {
+                let entry = entry.unwrap();
+                let dest = to.join(entry.file_name());
+                if entry.file_type().unwrap().is_dir() {
+                    copy(&entry.path(), &dest)
+                } else if entry.file_type().unwrap().is_file() {
+                    fs::copy(entry.path(), dest).unwrap();
+                }
+            }
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "sud-content-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        copy(Path::new("../../content"), &dir);
+        Self(dir)
+    }
+    fn edit(&self, path: &str, change: impl FnOnce(&mut Value)) {
+        let path = self.0.join(path);
+        let mut value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        change(&mut value);
+        fs::write(path, serde_json::to_vec(&value).unwrap()).unwrap();
+    }
+    fn rejected(&self, file: &str, reason: &str) {
+        let message = load(&self.0).unwrap_err();
+        assert!(
+            message.contains(file) && message.contains(reason),
+            "{message} (expected {file}, {reason})"
+        );
+    }
+}
+impl Drop for Tree {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+#[test]
+fn deterministic_across_moves_and_reordering() {
+    let tree = Tree::new();
+    let baseline = serde_json::to_vec(&load(&tree.0).unwrap()).unwrap();
+    for list in [
+        "skills/core.json",
+        "items/weapons.json",
+        "equipment/packages/bard.json",
+    ] {
+        tree.edit(list, |v| v.as_array_mut().unwrap().reverse());
+    }
+    tree.edit("manifest.json", |v| {
+        v["sources"].as_array_mut().unwrap().reverse()
+    });
+    for (a, b) in [
+        ("races/elf.json", "races/z.json"),
+        ("classes/bard", "classes/zed"),
+        ("names/human.json", "names/a.json"),
+    ] {
+        fs::rename(tree.0.join(a), tree.0.join(b)).unwrap();
+    }
+    assert_eq!(
+        baseline,
+        serde_json::to_vec(&load(&tree.0).unwrap()).unwrap()
+    );
+}
+
+#[test]
+fn reject_unexpected_sources_and_duplicate_ids() {
+    let t = Tree::new();
+    let bad = t.0.join("items/extra.json");
+    fs::copy(t.0.join("items/armor.json"), &bad).unwrap();
+    t.rejected("extra.json", "duplicate items id");
+    fs::write(&bad, "[").unwrap();
+    t.rejected("extra.json", "line 1");
+    fs::rename(bad, t.0.join("items/notes.txt")).unwrap();
+    t.rejected("notes.txt", "expected .json");
+}
+
+#[test]
+fn invalid_data() {
+    let class = "classes/warrior/class.json";
+    let race = "races/elf.json";
+    for (file, field, value, reason) in [
+        ("manifest.json", "/schema_version", json!(0), "unsupported"),
+        ("manifest.json", "/content_version", json!(2), "unsupported"),
+        (
+            class,
+            "/recommended_attributes/purchased/strength",
+            json!(16),
+            "warrior.recommended_attributes",
+        ),
+        (
+            class,
+            "/recommended_attributes/plus_one",
+            json!("strength"),
+            "warrior.recommended_attributes",
+        ),
+        (
+            class,
+            "/starting_packages/0",
+            json!("absent"),
+            "warrior.starting_packages",
+        ),
+        (class, "/equipment_proficiencies", json!([]), "cannot use"),
+        (
+            "items/weapons.json",
+            "/0/required_proficiencies/0",
+            json!("absent"),
+            "required_proficiencies",
+        ),
+        (
+            "equipment/packages/warrior.json",
+            "/0/items/0",
+            json!("absent"),
+            "missing items",
+        ),
+        (
+            "backgrounds/soldier.json",
+            "/starting_possessions/0",
+            json!("sword"),
+            "soldier.starting_possessions",
+        ),
+        (
+            race,
+            "/additional_trained_skill_choices",
+            json!(2),
+            "elf.additional_trained_skill_choices",
+        ),
+        (
+            race,
+            "/trained_skills/0",
+            json!("absent"),
+            "elf.trained_skills",
+        ),
+        (
+            "names/human.json",
+            "/given_names/0",
+            json!("GM"),
+            "invalid suggestion",
+        ),
+        (
+            "traits/starting/restless.json",
+            "/conflicts/0",
+            json!("restless"),
+            "cannot conflict with itself",
+        ),
+    ] {
+        let t = Tree::new();
+        t.edit(file, |v| *v.pointer_mut(field).unwrap() = value);
+        t.rejected(file, reason);
+    }
+    let t = Tree::new();
+    t.edit(race, |v| v["extra"] = json!(1));
+    t.rejected(race, "unknown field");
+    t.edit(race, |v| {
+        v.as_object_mut().unwrap().remove("extra");
+        v.as_object_mut().unwrap().remove("display_name");
+    });
+    t.rejected(race, "missing field");
+    let t = Tree::new();
+    fs::remove_file(t.0.join("names/elf.json")).unwrap();
+    t.rejected(race, "elf.name_pool");
+}
+
+#[test]
+fn new_definition_needs_no_manifest_entry() {
+    let t = Tree::new();
+    let path = "races/new.json";
+    fs::copy(t.0.join("races/elf.json"), t.0.join(path)).unwrap();
+    t.edit(path, |v| {
+        v["id"] = json!("new_race");
+        v["display_name"] = json!("Test race");
+    });
+    let registry = load(&t.0).unwrap();
+    let data = registry.data();
+    assert_eq!(
+        data.recommend("new_race", "bard", None).unwrap().skills,
+        data.recommend("elf", "bard", None).unwrap().skills
+    );
+}

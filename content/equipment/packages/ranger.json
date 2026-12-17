@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ranger_longbow",
+    "display_name": "Ranger Longbow",
+    "items": [
+      "longbow",
+      "leather_coat"
+    ]
+  },
+  {
+    "id": "ranger_spear",
+    "display_name": "Ranger Spear",
+    "items": [
+      "spear",
+      "buckler"
+    ]
+  }
+]

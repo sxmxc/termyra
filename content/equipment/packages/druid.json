@@ -1,0 +1,18 @@
+[
+  {
+    "id": "druid_ash_staff",
+    "display_name": "Druid Ash Staff",
+    "items": [
+      "ash_staff",
+      "thorn_focus"
+    ]
+  },
+  {
+    "id": "druid_spear",
+    "display_name": "Druid Spear",
+    "items": [
+      "spear",
+      "leather_coat"
+    ]
+  }
+]

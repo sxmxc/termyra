@@ -1,0 +1,16 @@
+{
+  "id": "charlatan",
+  "display_name": "Charlatan",
+  "lore": "You sold omens until one came true.",
+  "trained_skills": [
+    "deception",
+    "sleight_of_hand"
+  ],
+  "starting_possessions": [
+    "loaded_dice",
+    "disguise_case"
+  ],
+  "starting_knowledge": "Street performance circuits",
+  "pending_capability": "Stage a convincing diversion",
+  "adventure_hook": "A customer returns with proof of your prophecy."
+}

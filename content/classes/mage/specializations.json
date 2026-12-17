@@ -1,0 +1,14 @@
+[
+  {
+    "id": "elementalist",
+    "display_name": "Elementalist"
+  },
+  {
+    "id": "illusionist",
+    "display_name": "Illusionist"
+  },
+  {
+    "id": "battlemage",
+    "display_name": "Battlemage"
+  }
+]

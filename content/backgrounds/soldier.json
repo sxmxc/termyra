@@ -1,0 +1,16 @@
+{
+  "id": "soldier",
+  "display_name": "Soldier",
+  "lore": "You held the ford until the dead fell still.",
+  "trained_skills": [
+    "athletics",
+    "intimidation"
+  ],
+  "starting_possessions": [
+    "company_token",
+    "whetstone"
+  ],
+  "starting_knowledge": "Military routes",
+  "pending_capability": "Read field signals",
+  "adventure_hook": "An old signal fire calls a disbanded company."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "iron_memory",
+  "display_name": "Iron Memory",
+  "pending_benefit": "Recall details of routes and conversations.",
+  "pending_drawback": "Distressing encounters leave longer-lasting fear.",
+  "conflicts": [
+    "unburdened"
+  ]
+}

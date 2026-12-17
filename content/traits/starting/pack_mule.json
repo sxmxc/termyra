@@ -1,0 +1,7 @@
+{
+  "id": "pack_mule",
+  "display_name": "Pack Mule",
+  "pending_benefit": "Carry more supplies.",
+  "pending_drawback": "Fatigue sooner during long journeys.",
+  "conflicts": []
+}

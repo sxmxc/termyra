@@ -32,7 +32,7 @@ COPY config/realms config/realms
 COPY --from=rust /usr/local/bin/account-service /usr/local/bin/
 ENTRYPOINT ["account-service"]
 FROM base AS realm
-COPY content/creation-v1.json content/creation-v1.json
+COPY content content
 COPY config/realms config/realms
 COPY --from=rust /usr/local/bin/server /usr/local/bin/
 ENTRYPOINT ["server"]

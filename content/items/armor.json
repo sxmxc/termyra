@@ -1,0 +1,30 @@
+[
+  {
+    "id": "round_shield",
+    "display_name": "Round Shield",
+    "required_proficiencies": [
+      "shields"
+    ]
+  },
+  {
+    "id": "mail_coat",
+    "display_name": "Mail Coat",
+    "required_proficiencies": [
+      "mail"
+    ]
+  },
+  {
+    "id": "buckler",
+    "display_name": "Buckler",
+    "required_proficiencies": [
+      "shields"
+    ]
+  },
+  {
+    "id": "leather_coat",
+    "display_name": "Leather Coat",
+    "required_proficiencies": [
+      "leather"
+    ]
+  }
+]

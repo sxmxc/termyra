@@ -1,0 +1,16 @@
+{
+  "id": "noble",
+  "display_name": "Noble",
+  "lore": "You learned the cost of courtesy in a failing house.",
+  "trained_skills": [
+    "persuasion",
+    "history"
+  ],
+  "starting_possessions": [
+    "signet",
+    "silken_gloves"
+  ],
+  "starting_knowledge": "Heraldry",
+  "pending_capability": "Invoke court etiquette",
+  "adventure_hook": "A nameless heir wears your family's seal."
+}

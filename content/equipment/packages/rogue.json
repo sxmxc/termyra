@@ -1,0 +1,18 @@
+[
+  {
+    "id": "rogue_dirk",
+    "display_name": "Rogue Dirk",
+    "items": [
+      "dirk",
+      "buckler"
+    ]
+  },
+  {
+    "id": "rogue_shortbow",
+    "display_name": "Rogue Shortbow",
+    "items": [
+      "shortbow",
+      "leather_coat"
+    ]
+  }
+]

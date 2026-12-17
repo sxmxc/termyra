@@ -1,0 +1,41 @@
+{
+  "id": "warlock",
+  "display_name": "Warlock",
+  "description": "Bind enemies with pact magic and uncover the price hidden in a bargain.",
+  "trained_skills": [
+    "arcana",
+    "deception"
+  ],
+  "skill_options": [
+    "intimidation",
+    "insight",
+    "religion"
+  ],
+  "equipment_proficiencies": [
+    "blades",
+    "pact",
+    "staves"
+  ],
+  "specializations": [
+    "infernal",
+    "eldritch",
+    "necromancer"
+  ],
+  "starting_packages": [
+    "warlock_dirk",
+    "warlock_ash_staff"
+  ],
+  "recommended_background": "gravekeeper",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 8,
+      "dexterity": 13,
+      "constitution": 14,
+      "intelligence": 12,
+      "wisdom": 10,
+      "charisma": 15
+    },
+    "plus_two": "charisma",
+    "plus_one": "constitution"
+  }
+}

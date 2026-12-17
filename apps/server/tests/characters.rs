@@ -21,8 +21,7 @@ async fn store(pool: &PgPool, realm: &str) -> Store {
         pool.clone(),
         realm.into(),
         1.try_into().unwrap(),
-        "creation-v1.json",
-        include_bytes!("../../../content/creation-v1.json"),
+        game_content::load("../../content").unwrap(),
     )
     .await
     .unwrap()
@@ -254,4 +253,78 @@ async fn populated_upgrade_and_session_replacement(pool: PgPool) {
     let mut tx = pool.begin().await.unwrap();
     reconnected.lock(&mut tx).await.unwrap();
     tx.commit().await.unwrap();
+}
+
+// A minimal prior release and its resolved v1 snapshot. The old background and
+// item are deliberately absent from the current registry.
+#[sqlx::test(migrations = "../../migrations")]
+async fn old_release_stays_pinned(pool: PgPool) {
+    sqlx::query("INSERT INTO realms VALUES ('west','normal_v1')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let legacy = serde_json::json!({
+        "version":1,
+        "backgrounds":[{"id":"courier","knowledge":"Lost roads"}],
+        "items":[{"id":"sealed_letter","requires":null}]
+    });
+    let snapshot = serde_json::json!({
+        "version":1,"level":1,
+        "draft":{"name":"Fara","pronouns":null,"build":{
+            "race":"elf","class":"ranger","background":"courier",
+            "allocation":{"purchased":[12,15,13,10,14,8],"plus_two":"dexterity","plus_one":"wisdom"},
+            "skills":["stealth"],"traits":[],"package":"road"}},
+        "actor":{"attributes":[12,17,13,10,15,8],"training":[{"skill":"stealth","rank":"Trained","source":"class","selected":true}],"equipment_proficiencies":["bows"]},
+        "grants":[{"item":"sealed_letter","source":"background"}]
+    });
+    let id: i64 = sqlx::query_scalar(
+        "WITH release AS (
+        INSERT INTO creation_releases SELECT 'west',sha256(convert_to(d::text,'UTF8')),d
+        FROM (SELECT $1::text::jsonb d) source RETURNING digest)
+        INSERT INTO characters(realm,owner,name,release,creation)
+        SELECT 'west',1,'Fara',digest,$2::text::jsonb FROM release RETURNING id",
+    )
+    .bind(legacy.to_string())
+    .bind(snapshot.to_string())
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO companies VALUES ('west',$1)")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO owned_items(realm,character_id,item,creation_index)
+        VALUES ('west',$1,'sealed_letter',0)",
+    )
+    .bind(id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let s = store(&pool, "west").await;
+    let roster = s.for_account(1).unwrap();
+    let id = engine::CharacterId(u64::try_from(id).unwrap().try_into().unwrap());
+    roster.manage(key(2), id, Delete).await.unwrap();
+    roster.manage(key(3), id, Restore).await.unwrap();
+    roster.enter(id).await.unwrap().leave().await.unwrap();
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT r.definitions::text,c.creation::text,i.item FROM characters c
+         JOIN creation_releases r ON r.realm=c.realm AND r.digest=c.release
+         JOIN owned_items i ON i.realm=c.realm AND i.character_id=c.id
+         WHERE c.realm='west' AND c.owner=1",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&rows[0].0).unwrap(),
+        legacy
+    );
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&rows[0].1).unwrap(),
+        snapshot
+    );
+    assert_eq!(rows[0].2, "sealed_letter");
 }

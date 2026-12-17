@@ -1,0 +1,10 @@
+{
+  "id": "human",
+  "display_name": "Human",
+  "lore": "The roads of the drowned empire still follow human survey stones.",
+  "name_pool": "human",
+  "trained_skills": [],
+  "additional_trained_skill_choices": 1,
+  "pending_capabilities": [],
+  "description": "Adaptable: choose another trained skill."
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "hunter",
+    "display_name": "Hunter"
+  },
+  {
+    "id": "marksman",
+    "display_name": "Marksman"
+  },
+  {
+    "id": "beastmaster",
+    "display_name": "Beastmaster"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "id": "acolyte",
+  "display_name": "Acolyte",
+  "lore": "You rang the dawn bell while the town slept.",
+  "trained_skills": [
+    "religion",
+    "insight"
+  ],
+  "starting_possessions": [
+    "prayer_beads",
+    "incense"
+  ],
+  "starting_knowledge": "Orders and observances",
+  "pending_capability": "Request temple hospitality",
+  "adventure_hook": "A familiar hymn echoes from a sealed crypt."
+}

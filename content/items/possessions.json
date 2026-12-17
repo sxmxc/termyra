@@ -1,0 +1,122 @@
+[
+  {
+    "id": "company_token",
+    "display_name": "Company Token",
+    "required_proficiencies": []
+  },
+  {
+    "id": "whetstone",
+    "display_name": "Whetstone",
+    "required_proficiencies": []
+  },
+  {
+    "id": "false_seal",
+    "display_name": "False Seal",
+    "required_proficiencies": []
+  },
+  {
+    "id": "lockpick",
+    "display_name": "Lockpick",
+    "required_proficiencies": []
+  },
+  {
+    "id": "field_journal",
+    "display_name": "Field Journal",
+    "required_proficiencies": []
+  },
+  {
+    "id": "inkpot",
+    "display_name": "Inkpot",
+    "required_proficiencies": []
+  },
+  {
+    "id": "pocket_scale",
+    "display_name": "Pocket Scale",
+    "required_proficiencies": []
+  },
+  {
+    "id": "trade_ledger",
+    "display_name": "Trade Ledger",
+    "required_proficiencies": []
+  },
+  {
+    "id": "herb_pouch",
+    "display_name": "Herb Pouch",
+    "required_proficiencies": []
+  },
+  {
+    "id": "wool_blanket",
+    "display_name": "Wool Blanket",
+    "required_proficiencies": []
+  },
+  {
+    "id": "signet",
+    "display_name": "Signet",
+    "required_proficiencies": []
+  },
+  {
+    "id": "silken_gloves",
+    "display_name": "Silken Gloves",
+    "required_proficiencies": []
+  },
+  {
+    "id": "knot_cord",
+    "display_name": "Knot Cord",
+    "required_proficiencies": []
+  },
+  {
+    "id": "brass_compass",
+    "display_name": "Brass Compass",
+    "required_proficiencies": []
+  },
+  {
+    "id": "grave_key",
+    "display_name": "Grave Key",
+    "required_proficiencies": []
+  },
+  {
+    "id": "beeswax_candle",
+    "display_name": "Beeswax Candle",
+    "required_proficiencies": []
+  },
+  {
+    "id": "snare_wire",
+    "display_name": "Snare Wire",
+    "required_proficiencies": []
+  },
+  {
+    "id": "scent_lure",
+    "display_name": "Scent Lure",
+    "required_proficiencies": []
+  },
+  {
+    "id": "fine_file",
+    "display_name": "Fine File",
+    "required_proficiencies": []
+  },
+  {
+    "id": "folding_rule",
+    "display_name": "Folding Rule",
+    "required_proficiencies": []
+  },
+  {
+    "id": "prayer_beads",
+    "display_name": "Prayer Beads",
+    "required_proficiencies": []
+  },
+  {
+    "id": "incense",
+    "display_name": "Incense",
+    "required_proficiencies": []
+  },
+  {
+    "id": "loaded_dice",
+    "display_name": "Loaded Dice",
+    "required_proficiencies": []
+  },
+  {
+    "id": "disguise_case",
+    "display_name": "Disguise Case",
+    "required_proficiencies": []
+  }
+]

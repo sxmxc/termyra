@@ -215,19 +215,14 @@ async fn main() -> Result<()> {
         return Ok(());
     }
     cfg.register(&pool).await?;
-    let path = "content/creation-v1.json";
-    let characters = server::characters::Store::load(
-        pool.clone(),
-        cfg.realm.clone(),
-        cfg.slots,
-        path,
-        &fs::read(path)?,
-    )
-    .await
-    .map_err(|error| match error {
-        server::characters::Error::Content(message) => anyhow::anyhow!("{message}"),
-        _ => anyhow::anyhow!("could not register character content"),
-    })?;
+    let catalog = game_content::load("content").map_err(anyhow::Error::msg)?;
+    let characters =
+        server::characters::Store::load(pool.clone(), cfg.realm.clone(), cfg.slots, catalog)
+            .await
+            .map_err(|error| match error {
+                server::characters::Error::Content(message) => anyhow::anyhow!("{message}"),
+                _ => anyhow::anyhow!("could not register character content"),
+            })?;
     let listener = tokio::net::TcpListener::bind(transport.address).await?;
     tracing::info!(
         realm = %cfg.realm,

@@ -1,0 +1,42 @@
+{
+  "id": "cleric",
+  "display_name": "Cleric",
+  "description": "Channel sacred power to sustain allies and interpret forgotten rites.",
+  "trained_skills": [
+    "religion",
+    "medicine"
+  ],
+  "skill_options": [
+    "insight",
+    "history",
+    "persuasion"
+  ],
+  "equipment_proficiencies": [
+    "hammers",
+    "holy",
+    "mail",
+    "staves"
+  ],
+  "specializations": [
+    "life",
+    "judgment",
+    "death"
+  ],
+  "starting_packages": [
+    "cleric_warhammer",
+    "cleric_ash_staff"
+  ],
+  "recommended_background": "acolyte",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 13,
+      "dexterity": 8,
+      "constitution": 14,
+      "intelligence": 10,
+      "wisdom": 15,
+      "charisma": 12
+    },
+    "plus_two": "wisdom",
+    "plus_one": "constitution"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "artisan",
+  "display_name": "Artisan",
+  "lore": "Your hands rebuilt the broken locks of the canal.",
+  "trained_skills": [
+    "engineering",
+    "investigation"
+  ],
+  "starting_possessions": [
+    "fine_file",
+    "folding_rule"
+  ],
+  "starting_knowledge": "Guild workshops",
+  "pending_capability": "Identify maker marks",
+  "adventure_hook": "A missing apprentice sends a gear cast in bone."
+}

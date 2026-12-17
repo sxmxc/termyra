@@ -1,0 +1,18 @@
+[
+  {
+    "id": "cleric_warhammer",
+    "display_name": "Cleric Warhammer",
+    "items": [
+      "warhammer",
+      "sun_icon"
+    ]
+  },
+  {
+    "id": "cleric_ash_staff",
+    "display_name": "Cleric Ash Staff",
+    "items": [
+      "ash_staff",
+      "mail_coat"
+    ]
+  }
+]

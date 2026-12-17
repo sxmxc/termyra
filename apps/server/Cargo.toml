@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 engine = { path = "../../crates/engine" }
+game-content = { path = "../../crates/content" }
 url = "2"
 reqwest = {version="0.12",default-features=false,features=["json","rustls-tls"]}
 serde_json.workspace = true

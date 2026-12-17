@@ -1,0 +1,9 @@
+{
+  "id": "unburdened",
+  "display_name": "Unburdened",
+  "pending_benefit": "Shake off lingering fear sooner.",
+  "pending_drawback": "Remember fewer details of explored routes.",
+  "conflicts": [
+    "iron_memory"
+  ]
+}

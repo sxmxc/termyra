@@ -1,0 +1,18 @@
+[
+  {
+    "id": "warlock_dirk",
+    "display_name": "Warlock Dirk",
+    "items": [
+      "dirk",
+      "bone_focus"
+    ]
+  },
+  {
+    "id": "warlock_ash_staff",
+    "display_name": "Warlock Ash Staff",
+    "items": [
+      "ash_staff",
+      "pact_scroll"
+    ]
+  }
+]

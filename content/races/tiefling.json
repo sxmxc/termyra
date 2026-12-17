@@ -1,0 +1,14 @@
+{
+  "id": "tiefling",
+  "display_name": "Tiefling",
+  "lore": "Their ancestors pledged to guard the last gate of the burning court.",
+  "name_pool": "tiefling",
+  "trained_skills": [],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Infernal heritage",
+    "Fire resistance",
+    "Innate magic"
+  ],
+  "description": "Heirs to an old infernal pact."
+}

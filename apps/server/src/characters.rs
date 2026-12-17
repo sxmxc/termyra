@@ -2,9 +2,10 @@
 mod session;
 use engine::{
     CharacterId,
-    content::Registry,
+    content::Definitions,
     creation::{Draft, Invalid},
 };
+use game_content::Registry;
 use serde::Serialize;
 pub use session::Session;
 use sqlx::{PgPool, Postgres, Transaction};
@@ -65,11 +66,9 @@ impl Store {
         pool: PgPool,
         realm: String,
         slots: NonZeroU8,
-        source: &str,
-        bytes: &[u8],
+        catalog: Registry,
     ) -> Result<Self, Error> {
-        let catalog = Registry::parse(source, bytes).map_err(Error::Content)?;
-        let json = std::str::from_utf8(bytes).map_err(|e| Error::Content(e.to_string()))?;
+        let json = serde_json::to_string(&catalog).map_err(|e| Error::Content(e.to_string()))?;
         let release = sqlx::query_scalar(
             "INSERT INTO creation_releases(realm,digest,definitions)
             SELECT $1,sha256(convert_to(d::text,'UTF8')),d FROM (SELECT $2::text::jsonb d) source
@@ -88,8 +87,8 @@ impl Store {
             release,
         })
     }
-    pub fn catalog(&self) -> &Registry {
-        &self.catalog
+    pub fn catalog(&self) -> &Definitions {
+        self.catalog.data()
     }
     pub fn for_account(&self, account: i64) -> Result<Roster<'_>, Error> {
         if account <= 0 {
@@ -198,7 +197,7 @@ impl Roster<'_> {
         let realm = &self.store.realm;
         let character = self
             .store
-            .catalog
+            .catalog()
             .review(draft.clone())
             .map_err(Error::Invalid)?;
         let snapshot =

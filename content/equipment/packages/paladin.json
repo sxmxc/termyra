@@ -1,0 +1,18 @@
+[
+  {
+    "id": "paladin_sword",
+    "display_name": "Paladin Sword",
+    "items": [
+      "sword",
+      "round_shield"
+    ]
+  },
+  {
+    "id": "paladin_warhammer",
+    "display_name": "Paladin Warhammer",
+    "items": [
+      "warhammer",
+      "sun_icon"
+    ]
+  }
+]

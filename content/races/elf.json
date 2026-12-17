@@ -1,0 +1,15 @@
+{
+  "id": "elf",
+  "display_name": "Elf",
+  "lore": "Far above the flooded nave, elves tend orchards by starlight.",
+  "name_pool": "elf",
+  "trained_skills": [
+    "perception"
+  ],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Darkvision",
+    "Resistance to magical sleep"
+  ],
+  "description": "Trained in Perception."
+}

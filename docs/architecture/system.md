@@ -24,13 +24,21 @@ The base Compose stack publishes only edge. Each container has a distinct namesp
 
 Accounts loads the official directory from validated operator JSON. The authenticated response combines configured identity, ruleset and public WSS URL with concurrent readiness checks of each registered ID and ruleset. The browser uses same-origin API requests. The native client takes an explicit or saved HTTPS origin. Both obtain a one-use ticket by authenticated POST and send it only in the first WSS v2 frame. The corresponding realm exchanges it using its own key. One conditional SQL update binds the account and rotates the grant digest. Each renewal rotates it again. No client-supplied account ID is trusted.
 
-Leases last at most 30 seconds, bounded by session idle and absolute expiry. Renewal starts ten seconds before expiry. Logout, reset and suspension block redemption and renewal. An active socket can therefore survive revocation for the balance of one lease. Outage or lost renewal closes the session. Disconnection discards the in-memory lease and a new selection gets a new ticket. There are no character operations yet.
+Leases last at most 30 seconds, bounded by session idle and absolute expiry. Renewal starts ten seconds before expiry. Logout, reset and suspension block redemption and renewal. An active socket can therefore survive revocation for the balance of one lease. Outage or lost renewal closes the session. Disconnection discards the in-memory lease and a new selection gets a new ticket. The socket does not yet expose character commands.
+
+## Character storage and content
+
+Native and container startup load the same [source tree](../../content/README.md) from the working directory. After registration, game-content checks the manifest, discovers sources, decodes closed types and validates IDs, references, combinations, text and limits. It publishes immutable, deterministically ordered definitions. The engine resolves recommendations and reviews drafts without file access. Data from client protocols must be mapped to domain commands independently.
+
+The storage library accepts a trusted realm and account. A transaction takes a realm/account advisory lock before receipt lookup and slot counting. A partial unique index arbitrates case-insensitive names across owners. A new claim releases expired reservations or a same-owner Hardcore reservation in that transaction. Expired deletions remain historical rows with no right to restore. Terminal rows, ownership, original snapshots and release references are protected by a trigger. Companies and item instances remain attached to the immutable founder even after archival.
+
+Creation stores the exact release digest, snapshot, company, owned items and history receipt atomically. Receipt keys are scoped to realm and account. Matching retries return the original ID. Changed input is rejected. Last committed character entry wins. Each authorized gameplay transaction must lock the current epoch. Replacement, lifecycle changes and matching disconnect invalidate older capabilities. The storage contract is tested independently of the pending socket integration. Only trusted adventure resolution may finalize Hardcore death.
 
 ## Future boundaries
 
 [ADR 002](../decisions/002-content.md) defines one construction and validation path for both layout sources.
 
-The future headless Rust engine takes validated commands and returns state and structured domain events. Persist initial state, seed, RNG algorithm and state, engine/content/ruleset versions and ordered commands for reproducibility. Isolate presentation randomness. Save on suspension and resume without time simulation. Serialize mutations and atomically commit final history, rewards and death with deduplication before acknowledgment. Future deployments may split account and realm roles.
+The adventure engine will take validated commands and returns state and structured domain events. Persist initial state, seed, RNG algorithm and state, engine/content/ruleset versions and ordered commands for reproducibility. Isolate presentation randomness. Save on suspension and resume without time simulation. Serialize mutations and atomically commit final history, rewards and death with deduplication before acknowledgment.
 
 ## Registration
 

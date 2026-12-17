@@ -1,0 +1,12 @@
+{
+  "id": "halfling",
+  "display_name": "Halfling",
+  "lore": "Ferrymen of the reed sea learn to wait for a second wind.",
+  "name_pool": "halfling",
+  "trained_skills": [],
+  "additional_trained_skill_choices": 0,
+  "pending_capabilities": [
+    "Luck: limited rerolls"
+  ],
+  "description": "Travellers who trust their luck at a crossroads."
+}

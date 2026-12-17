@@ -1,0 +1,9 @@
+{
+  "id": "deep_sleeper",
+  "display_name": "Deep Sleeper",
+  "pending_benefit": "Rest soundly even in noisy quarters.",
+  "pending_drawback": "Slow to notice a threat while resting.",
+  "conflicts": [
+    "restless"
+  ]
+}

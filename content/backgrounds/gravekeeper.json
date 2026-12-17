@@ -1,0 +1,16 @@
+{
+  "id": "gravekeeper",
+  "display_name": "Gravekeeper",
+  "lore": "You kept the names of those the river took.",
+  "trained_skills": [
+    "investigation",
+    "medicine"
+  ],
+  "starting_possessions": [
+    "grave_key",
+    "beeswax_candle"
+  ],
+  "starting_knowledge": "Funeral rites",
+  "pending_capability": "Identify burial customs",
+  "adventure_hook": "A freshly cut stone bears tomorrow's date."
+}

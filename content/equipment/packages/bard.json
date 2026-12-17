@@ -1,0 +1,18 @@
+[
+  {
+    "id": "bard_sword",
+    "display_name": "Bard Sword",
+    "items": [
+      "sword",
+      "travel_lute"
+    ]
+  },
+  {
+    "id": "bard_shortbow",
+    "display_name": "Bard Shortbow",
+    "items": [
+      "shortbow",
+      "bone_flute"
+    ]
+  }
+]

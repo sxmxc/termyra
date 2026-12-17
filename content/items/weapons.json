@@ -1,0 +1,51 @@
+[
+  {
+    "id": "sword",
+    "display_name": "Sword",
+    "required_proficiencies": [
+      "blades"
+    ]
+  },
+  {
+    "id": "warhammer",
+    "display_name": "Warhammer",
+    "required_proficiencies": [
+      "hammers"
+    ]
+  },
+  {
+    "id": "dirk",
+    "display_name": "Dirk",
+    "required_proficiencies": [
+      "blades"
+    ]
+  },
+  {
+    "id": "shortbow",
+    "display_name": "Shortbow",
+    "required_proficiencies": [
+      "bows"
+    ]
+  },
+  {
+    "id": "longbow",
+    "display_name": "Longbow",
+    "required_proficiencies": [
+      "bows"
+    ]
+  },
+  {
+    "id": "spear",
+    "display_name": "Spear",
+    "required_proficiencies": [
+      "polearms"
+    ]
+  },
+  {
+    "id": "ash_staff",
+    "display_name": "Ash Staff",
+    "required_proficiencies": [
+      "staves"
+    ]
+  }
+]

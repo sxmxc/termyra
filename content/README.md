@@ -1,19 +1,32 @@
 # Authoring character creation
 
-Edit [creation-v1.json](creation-v1.json) and run `cargo test --locked -p engine`. The registry accepts ordered JSON arrays with unique IDs per category. IDs use 1–48 lowercase ASCII letters, digits or underscores. Use readable words separated by underscores. Order matters for recommendations. Display strings must be trimmed, free of control characters and at most 200 bytes. Unknown fields fail. Validation errors name the file and definition or JSON location.
+Edit the source files here. From the repository root run `cargo test --locked -p game-content`. This validates the entire collection and exercises the production creation rules without a server, database or network. The workspace and unit checks include it. Restart native realms after successful validation. Rebuild realm images for Docker.
 
-| Category | Fields and references |
+## Layout and examples
+
+[manifest.json](manifest.json) declares schema and content compatibility and the required source directories. Both versions are 1. Add files directly to these directories. There is no per-file index. Each source must be a regular UTF-8 JSON file up to 1 MiB with a lowercase .json extension. Keep notes outside the source directories. The loader rejects missing or unexpected source entries, unknown fields and broken references. Allow up to 1,024 definitions per category.
+
+| Add or change | Complete examples and contract |
 | --- | --- |
-| skills | id and attribute. The six attribute keys are strength, dexterity, constitution, intelligence, wisdom and charisma. |
-| races | id, lore, capabilities, fixed trained skill IDs, extra open picks (0 or 1), names and surnames. Every pair must pass name validation. Suggestions still need live availability checks. |
-| classes | id, lore, trained, choices for one selectable skill, proficiencies, three distinct specialization IDs, package IDs, default background ID and recommended allocation. |
-| recommended | purchased in attribute order, plus_two and plus_one attribute keys. Presets spend 27 points. |
-| backgrounds | id, lore, two distinct trained skills, capability, possessions, knowledge and hook. Possessions must work with every class. |
-| traits | id, benefit, drawback and conflicts. A conflict declared on either side is binding. |
-| items | id and requires, either null or a proficiency ID. |
-| packages | id and ordered items. Each member must be usable with the class proficiencies. |
-| specializations and proficiencies | Independent ID lists. A specialization belongs to one class. |
+| Race | Copy [Elf](races/elf.json), change id, display_name, description and lore. Reference a [pool](names/elf.json) by ID, or add a file in names. Choose trained_skills and zero or one additional_trained_skill_choices as in [Human](races/human.json). Describe future features in pending_capabilities. No racial attribute requirements. |
+| Class | Copy the [Warrior directory](classes/warrior/). Edit [class.json](classes/warrior/class.json), with fixed training, options for one pick, equipment proficiencies, packages, default background and a 27-point preset. Use all six named purchased scores, 8–15 each, with distinct plus_two and plus_one keys. Give the class three unique [specializations](classes/warrior/specializations.json). These are independent named entries grouped per class until they have more than an ID and label. |
+| Background | Copy [Gravekeeper](backgrounds/gravekeeper.json). Set two different trained skills and unrestricted starting possessions. Record starting knowledge, personal lore, an adventure hook and the pending capability separately. |
+| Trait | Copy [Restless](traits/starting/restless.json). Describe both sides of the trade-off in pending fields. List incompatible starting trait IDs in conflicts. Either direction blocks the pair. Mutual conflicts are valid. Self conflicts are invalid. A build accepts zero to two distinct traits. |
+| Equipment | Add an object to [weapons](items/weapons.json), [armor](items/armor.json), [implements](items/implements.json) or [possessions](items/possessions.json). Use an empty required_proficiencies list for unrestricted items. Otherwise every listed [proficiency](proficiencies/equipment.json) is required. Add its ID to a [class package](equipment/packages/warrior.json) and reference that package in starting_packages. New category files can use the same list schema. |
+| Skill | Add a [skill](skills/core.json) with an attribute and unique positive recommendation_order. Lower numbers come first for open picks. Equipment proficiencies are separate from skill ranks. |
 
-Quick Create selects the recommended background, allocation, first package, first eligible class skill, no traits and available replacements in catalog order. Resolve fixed grants in race, class and background order. A duplicate gives a replacement tied to the original source. If all offered class choices were already granted, choose any remaining skill. Human adaptability adds another choice. The exact presets, kit contents, trait pairs and replacement order are provisional authoring decisions.
+Use unique, stable IDs within each category, 1–48 lowercase ASCII letters, digits or underscores. Labels can change independently. Text must be trimmed, free of controls and 1–200 bytes. Name pools have 1–128 distinct entries per list. Every given name and surname pair must satisfy character naming rules. Availability is decided at creation.
 
-Version 1 describes creation only. Preserve released IDs and existing grants. Store the resolved build, trained sources, version and item instances at confirmation. Never issue grants again on login. Keep a prior definition release available before changing semantics. Changes incompatible with existing data require a new version and explicit migration. The loader rejects unknown versions. Racial capabilities beyond training, traits, hooks, equipment effects and specialization abilities are descriptive until their relevant mechanics are approved and implemented.
+## What works now
+
+The loader sorts paths for diagnostics and definitions by ID, except for explicit skill priority. File moves and collection order have no gameplay meaning. Keep order within a definition deliberate. The first package and eligible class option are recommended. Name lists determine draw mapping. Grant order determines which source records an overlap.
+
+The engine resolves fixed skills from race, class and background in that order. A repeated grant earns an alternative pick for that source. Resolve the class option first, then overlap replacements, then additional racial choices. If all class options are taken the pick opens to remaining skills. Both creation modes use the same point buy, bonuses, training, restrictions and item grants. The realm persists a distinct instance for each grant at confirmation.
+
+Narrative text never executes. Only training and extra choices currently affect racial mechanics. Background knowledge is descriptive information in the pinned release. Checks against knowledge, hooks, pending capabilities, trait trade-offs, combat uses of equipment and specialization abilities have no gameplay effects yet. Do not present these as active powers. There is no recursive effect or inheritance system.
+
+## Balance review and compatibility
+
+The current primary scores favor Strength for Warrior and Paladin, Dexterity for Rogue and Ranger, Intelligence for Mage, Wisdom for Cleric and Druid and Charisma for Warlock and Bard. All kits meet their class requirements. Presets, kit contents, overlap priority and trait designs are provisional. Review the Rogue's low Constitution, duplicate training in Warrior/Soldier and whether parties can avoid camping or travel drawbacks when those systems exist. Most racial features await their corresponding systems. Each original pool has 24 combinations, so popular races can run out of suggested names. Authored names can still be entered directly.
+
+The realm saves a canonical registry per release in PostgreSQL and pins the digest on each character with its resolved build and grants. This stored release is derived data. Never edit it as source. The prior flat JSON release remains attached to prior characters. No character rewrite or item regrant is needed for this source migration. Keep IDs stable. For incompatible changes introduce explicit version support and test a migration against populated databases before changing the manifest. Never reinterpret existing characters using current defaults.

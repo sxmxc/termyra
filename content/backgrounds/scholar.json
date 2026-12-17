@@ -1,0 +1,16 @@
+{
+  "id": "scholar",
+  "display_name": "Scholar",
+  "lore": "You salvaged a library from rising black water.",
+  "trained_skills": [
+    "history",
+    "arcana"
+  ],
+  "starting_possessions": [
+    "field_journal",
+    "inkpot"
+  ],
+  "starting_knowledge": "Lost alphabets",
+  "pending_capability": "Decipher antique scripts",
+  "adventure_hook": "A drowned book has begun to dry."
+}

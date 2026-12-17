@@ -1,0 +1,116 @@
+[
+  {
+    "id": "athletics",
+    "display_name": "Athletics",
+    "attribute": "strength",
+    "recommendation_order": 1
+  },
+  {
+    "id": "acrobatics",
+    "display_name": "Acrobatics",
+    "attribute": "dexterity",
+    "recommendation_order": 2
+  },
+  {
+    "id": "stealth",
+    "display_name": "Stealth",
+    "attribute": "dexterity",
+    "recommendation_order": 3
+  },
+  {
+    "id": "sleight_of_hand",
+    "display_name": "Sleight of Hand",
+    "attribute": "dexterity",
+    "recommendation_order": 4
+  },
+  {
+    "id": "arcana",
+    "display_name": "Arcana",
+    "attribute": "intelligence",
+    "recommendation_order": 5
+  },
+  {
+    "id": "history",
+    "display_name": "History",
+    "attribute": "intelligence",
+    "recommendation_order": 6
+  },
+  {
+    "id": "investigation",
+    "display_name": "Investigation",
+    "attribute": "intelligence",
+    "recommendation_order": 7
+  },
+  {
+    "id": "nature",
+    "display_name": "Nature",
+    "attribute": "intelligence",
+    "recommendation_order": 8
+  },
+  {
+    "id": "engineering",
+    "display_name": "Engineering",
+    "attribute": "intelligence",
+    "recommendation_order": 9
+  },
+  {
+    "id": "religion",
+    "display_name": "Religion",
+    "attribute": "intelligence",
+    "recommendation_order": 10
+  },
+  {
+    "id": "perception",
+    "display_name": "Perception",
+    "attribute": "wisdom",
+    "recommendation_order": 11
+  },
+  {
+    "id": "survival",
+    "display_name": "Survival",
+    "attribute": "wisdom",
+    "recommendation_order": 12
+  },
+  {
+    "id": "medicine",
+    "display_name": "Medicine",
+    "attribute": "wisdom",
+    "recommendation_order": 13
+  },
+  {
+    "id": "insight",
+    "display_name": "Insight",
+    "attribute": "wisdom",
+    "recommendation_order": 14
+  },
+  {
+    "id": "animal_handling",
+    "display_name": "Animal Handling",
+    "attribute": "wisdom",
+    "recommendation_order": 15
+  },
+  {
+    "id": "persuasion",
+    "display_name": "Persuasion",
+    "attribute": "charisma",
+    "recommendation_order": 16
+  },
+  {
+    "id": "deception",
+    "display_name": "Deception",
+    "attribute": "charisma",
+    "recommendation_order": 17
+  },
+  {
+    "id": "intimidation",
+    "display_name": "Intimidation",
+    "attribute": "charisma",
+    "recommendation_order": 18
+  },
+  {
+    "id": "performance",
+    "display_name": "Performance",
+    "attribute": "charisma",
+    "recommendation_order": 19
+  }
+]

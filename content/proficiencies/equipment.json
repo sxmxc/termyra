@@ -1,0 +1,54 @@
+[
+  {
+    "id": "arcane",
+    "display_name": "Arcane"
+  },
+  {
+    "id": "blades",
+    "display_name": "Blades"
+  },
+  {
+    "id": "bows",
+    "display_name": "Bows"
+  },
+  {
+    "id": "hammers",
+    "display_name": "Hammers"
+  },
+  {
+    "id": "holy",
+    "display_name": "Holy"
+  },
+  {
+    "id": "instruments",
+    "display_name": "Instruments"
+  },
+  {
+    "id": "leather",
+    "display_name": "Leather"
+  },
+  {
+    "id": "mail",
+    "display_name": "Mail"
+  },
+  {
+    "id": "pact",
+    "display_name": "Pact"
+  },
+  {
+    "id": "polearms",
+    "display_name": "Polearms"
+  },
+  {
+    "id": "primal",
+    "display_name": "Primal"
+  },
+  {
+    "id": "shields",
+    "display_name": "Shields"
+  },
+  {
+    "id": "staves",
+    "display_name": "Staves"
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "id": "mage",
+  "display_name": "Mage",
+  "description": "Shape volatile magic and read the workings of ancient wards.",
+  "trained_skills": [
+    "arcana",
+    "investigation"
+  ],
+  "skill_options": [
+    "history",
+    "nature",
+    "engineering"
+  ],
+  "equipment_proficiencies": [
+    "arcane",
+    "blades",
+    "staves"
+  ],
+  "specializations": [
+    "elementalist",
+    "illusionist",
+    "battlemage"
+  ],
+  "starting_packages": [
+    "mage_ash_staff",
+    "mage_dirk"
+  ],
+  "recommended_background": "scholar",
+  "recommended_attributes": {
+    "purchased": {
+      "strength": 8,
+      "dexterity": 13,
+      "constitution": 14,
+      "intelligence": 15,
+      "wisdom": 12,
+      "charisma": 10
+    },
+    "plus_two": "intelligence",
+    "plus_one": "constitution"
+  }
+}
