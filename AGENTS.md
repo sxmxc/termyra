@@ -71,6 +71,12 @@ Implement original game content and systems under the owner’s creative directi
 
 Start with cohesive modules. Split when responsibilities change independently or a dependency boundary needs enforcement. Add a crate only with meaningful behavior and tests. Give substantial new components scoped instructions when introduced.
 
+## Development tooling
+
+Keep one ignored root .env and a tracked .env.example. Scope credentials to the consuming service in native and Compose launches. Preserve and verify existing values during migrations. Keep game configuration in versioned files. Avoid new root configuration files.
+
+Review existing setup, dev and check commands before extending tooling. Keep commands stable and documented, helpers in scripts/lib and test implementations outside scripts. Keep component tests with their owners. Reuse tests/e2e/system and tests/support for cross-service flows instead of adding one-off runners. Justify new tooling languages. Put captures and generated build artifacts under ignored target, except reviewed contract declarations.
+
 ## Implementation standards
 
 - Name domain concepts and units precisely. Keep functions focused on one operation. Split code when unrelated state, branching or effects obscure invariants or independent testing. Use judgment rather than length quotas.
@@ -241,7 +247,7 @@ Run from the repository root. Use [README](README.md) for setup and [verificatio
 | Documentation | Inspect links, paths, commands and claims against source. Run `git diff --check` and inspect new files. No unrelated build required. |
 | Rust server | `cargo test --locked -p server` with disposable PostgreSQL. Exercise affected routes and failures. |
 | Configuration | `cargo test --locked -p server closed_configuration` plus startup with valid and invalid settings. |
-| Migration | `node scripts/server.mjs migrate` on clean and populated disposable databases, then server tests and data checks. |
+| Migration | `node scripts/dev.mjs normal migrate` on clean and populated disposable databases, then server tests and data checks. |
 | Native CLI | `cargo test --locked -p cli` and a real terminal session for interaction changes. |
 | Browser | `npm --prefix apps/web run lint`, `npm --prefix apps/web test`, `npm --prefix apps/web run build` and browser inspection for UI changes. |
 | Protocol | `cargo test --locked -p protocol`, `cargo run --locked -p protocol --example types -- --check` and both client paths against the server. |

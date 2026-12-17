@@ -54,14 +54,13 @@ flowchart LR
 
 ## Secure local stack
 
-Install Caddy 2.11 and run the following from the root after setup. Keep the original Compose volume. The isolation step generates private ignored .env.accounts, .env.normal and .env.hardcore files. Keep them with the volume. It creates three limited roles and databases, migrates them, copies matching example bindings from game and rejects conflicting versions. Custom IDs stay in game for manual migration. Rerun after migration changes. Use the local launcher only with disposable Mailpit data.
+For native service development use Caddy 2.11 after setup. Setup imports standard generated credentials from legacy service files, refuses conflicts and verifies each login and database isolation before removing the old copies. Back up .env with the PostgreSQL volume. Never regenerate a password for an existing role. Custom IDs stay in game. Use only disposable Mailpit data.
 
 ```sh
-node scripts/isolate.mjs
 npm --prefix apps/web run build
-node scripts/local.mjs accounts
-node scripts/local.mjs normal
-node scripts/local.mjs hardcore
+node scripts/dev.mjs accounts
+node scripts/dev.mjs normal
+node scripts/dev.mjs hardcore
 XDG_DATA_HOME="$PWD/target/pki" caddy run --config Caddyfile
 ```
 
@@ -103,7 +102,7 @@ Setup creates an ignored `.env` with a random database password if the file is a
 ### 2. Start the server
 
 ```sh
-node scripts/server.mjs
+node scripts/dev.mjs diagnostic
 ```
 
 Startup validates configuration, applies migrations and registers the realm. Look for the `listening` log entry. Check `http://127.0.0.1:8080/health` for HTTP liveness and `http://127.0.0.1:8080/ready` for a matching database record. Both should return HTTP 200.
@@ -173,14 +172,13 @@ Unknown fields fail validation. To try Hardcore on the default port, stop the ru
 **Linux**
 
 ```sh
-REALM_CONFIG=config/realms/hardcore.json node scripts/server.mjs
+node scripts/dev.mjs hardcore
 ```
 
 **PowerShell**
 
 ```powershell
-$env:REALM_CONFIG = "config/realms/hardcore.json"
-node scripts/server.mjs
+node scripts/dev.mjs hardcore
 ```
 
 The PowerShell setting lasts for that session. Use a new terminal to return to the default.
@@ -194,7 +192,7 @@ The accounts library reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from th
 ### Database migrations
 
 ```sh
-node scripts/server.mjs migrate
+node scripts/dev.mjs normal migrate
 ```
 
 This optional command validates the realm configuration, applies embedded migrations and exits before realm registration. Normal startup also applies migrations. Use a regular server start to check an existing realm binding.

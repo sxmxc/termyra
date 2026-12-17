@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-ORIGIN = "https://localhost:8443"
+ORIGIN = os.environ["ACCOUNT_ORIGIN"]
 MAIL = "http://127.0.0.1:8025/api/v1/"
 TLS = ssl.create_default_context(cafile=os.environ["ACCOUNT_CA"])
 

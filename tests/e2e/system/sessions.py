@@ -1,4 +1,5 @@
-"""Exercise account restarts with Caddy running and the local account port free."""
+"""Exercise account restarts with private test listeners."""
+import os
 from concurrent.futures import ThreadPoolExecutor
 import json
 import re
@@ -7,16 +8,16 @@ import socket
 import subprocess
 import time
 from contextlib import ExitStack
-from pathlib import Path
+
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-from lifecycle import process
-from registration import ORIGIN, TLS, identity, mail_code, post
+from support.runtime import process
+from .registration import ORIGIN, TLS, identity, mail_code, post
 
 
 def start(stack, port="1025"):
-    db = Path(".env.accounts").read_text().strip().split("=",1)[1]
+    db = os.environ["ACCOUNTS_TEST_URL"]
     assert db.endswith("@127.0.0.1:55432/sud_accounts")
     child = stack.enter_context(process(
         ["target/debug/account-service"], ACCOUNT_DATABASE_URL=db,
@@ -67,7 +68,7 @@ def expire(name, assignment):
 
 def exercise():
     with socket.socket() as probe:
-        assert probe.connect_ex(("127.0.0.1",8090)) != 0, "Stop local account service first"
+        assert probe.connect_ex(("127.0.0.1",int(os.environ["ACCOUNT_LISTEN"].split(":")[1]))) != 0, "Stop local account service first"
     name,email,password=identity()
     with ExitStack() as stack:
         start(stack,"1")

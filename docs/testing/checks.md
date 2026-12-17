@@ -10,7 +10,7 @@ Workspace tests also require the Compose Mailpit SMTP listener on 127.0.0.1:1025
 
 For database work, confirm any exported DATABASE_URL points to a disposable development instance. SQLx tests create isolated databases and require database creation rights. Direct Cargo invocations do not use the Node password-to-URL helper. Supply DATABASE_URL in the environment for the full server or workspace suite. Alternatively run `node scripts/check.mjs` to derive the local URL from POSTGRES_PASSWORD in .env when DATABASE_URL is absent. Never print credentials or use a production instance.
 
-[CI](../../.github/workflows/check.yml) runs setup, `node scripts/server.mjs migrate` and `node scripts/check.mjs`. The [check script](../../scripts/check.mjs) stops at the first failing command. Rerun after fixes. The table lists each stage.
+[CI](../../.github/workflows/check.yml) runs setup, `node scripts/dev.mjs normal migrate` and `node scripts/check.mjs`. The [check script](../../scripts/check.mjs) stops at the first failing command. Rerun after fixes. The table lists each stage.
 
 | Command | Evidence |
 | --- | --- |
@@ -30,9 +30,9 @@ The check script does not launch either client, inspect visuals, test an upgrade
 After the full check, use a Python 3.14 virtual environment. CI installs Playwright for Chromium, pyte for terminal screen assertions and websockets for controlled negotiation and close observation.
 
 ```sh
-python3 -m pip install -r scripts/requirements.txt
+python3 -m pip install -r tests/requirements.txt
 python3 -m playwright install --with-deps chromium
-node scripts/lifecycle.mjs
+node scripts/check.mjs --e2e
 ```
 
 An installed Chromium can be selected with CHROMIUM_PATH. The check uses ephemeral loopback ports, launches Vite and debug binaries, registers both example IDs in the disposable development database and terminates its children. Expect a narrow terminal capture, probe timings and a lifecycle success message. Local Linux debug baseline on 2026-12-17 with both clients connected, 100 alternating health/readiness requests and four workers measured p50 4.09 ms and p95 10.23 ms. This measures local request overhead including connection setup. No release target has been set.
@@ -59,10 +59,8 @@ For defects reproduce the original failure, add a regression test where practica
 4. For realm changes, restart with REALM_CONFIG pointing to the Hardcore example. Verify its distinct identity. Change only the ruleset of a registered ID in a temporary copy. Expect startup rejection. Restore the original settings and confirm the original binding still works.
 5. Record platform, scenarios and observations. Stop test processes and preserve local data.
 
-## Secure stack
+## Secure stack and test ownership
 
-After the secure local launch in README, run `ACCOUNT_CA="$PWD/target/pki/caddy/pki/authorities/local/root.crt" python3 scripts/secure.py` with the lifecycle dependencies and NSS certutil on Linux. The harness imports only the development root into temporary Chromium trust storage, tests both rejection and trusted access, and exercises both WSS paths. Keep generated captures in target.
+Run `node scripts/check.mjs --unit` for database-free checks, `--integration` for the Rust workspace with SQLx and Mailpit, or omit the flag for both. Run `--e2e` on Linux after setup with Caddy 2.11, NSS certutil and the Python environment above. The suite owns ephemeral listeners and a private CA. It deliberately expires only generated records in sud_accounts and leaves synthetic messages and identities in place. It covers SMTP failure, retries, restarts, registration, verification, recovery, races, invalid login, CSRF, revocation and both clients.
 
-With ACCOUNT_CA exported, `python3 scripts/registration.py` runs real HTTPS races and Mailpit checks against the local stack. It deliberately expires only its own random synthetic record in sud_accounts. The secure harness also registers and verifies via keyboard on both clients. These tests leave synthetic accounts and messages in place. A burst of reruns may require a minute for the source limit to reset.
-
-Stop the local account process only. With Caddy running, debug binaries built and ACCOUNT_CA exported, run `python3 scripts/sessions.py`. It owns the account listener, exercises a failed SMTP port, restarts the service and tests invalid login, concurrent sessions, CSRF, revocation, idle and absolute expiry and throttling. It uses random synthetic records and leaves the account service stopped.
+Keep Rust tests close to services and browser tests in apps/web. Python remains limited to cross-process checks. Its Linux PTY, termios, pyte and Playwright support terminal restoration, browser focus and real services in one process tree. Windows lacks these PTY APIs. Maintain pinned test dependencies in tests/requirements.txt together. Replacing this harness with separate browser and terminal frameworks would duplicate process and failure cleanup.

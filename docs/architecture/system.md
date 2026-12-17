@@ -24,7 +24,7 @@ The future headless Rust engine takes validated commands and returns state and s
 
 ## Registration
 
-[OpenAPI](../api/openapi.json) owns closed account request shapes. Run `node scripts/account-types.mjs` after changes. CI checks generated Rust and TypeScript. Both clients use server validation. POSTs have a 4096 byte limit. Caddy replaces the forwarded source address on untrusted connections. One process limits each source to 30 POSTs per minute, each email to five registrations and ten pending checks, and authenticated resends to three. Fixed windows reset at restart. Use one account instance on the trusted proxy host.
+[OpenAPI](../api/openapi.json) owns closed account request shapes. Run `node scripts/lib/account-types.mjs` after changes. CI checks generated Rust and TypeScript. Both clients use server validation. POSTs have a 4096 byte limit. Caddy replaces the forwarded source address on untrusted connections. One process limits each source to 30 POSTs per minute, each email to five registrations and ten pending checks, and authenticated resends to three. Fixed windows reset at restart. Use one account instance on the trusted proxy host.
 
 Registration accepts 15–128 Unicode scalar values without controls. Four blocking workers at most perform salted Argon2id hashing or comparison, including dummy comparisons for missing addresses. One transaction inserts identity, password hash and the SHA-256 digest of a 128-bit random verification code. SMTP runs after commit. On uncertain delivery, use password-protected resend. Only the latest code is valid for 30 minutes. Conditional updates consume it once. Verification grants no session. Legacy identity rows without credentials cannot authenticate.
 
