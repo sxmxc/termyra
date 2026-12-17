@@ -1,5 +1,13 @@
 # Engineering guide for the terminal RPG
 
+## Environment Independence
+
+The development environment must accommodate the application architecture. The application architecture must not be constrained by the agent's development environment.
+
+Follow [ADR 004](docs/decisions/004-environment-independence.md) throughout. Distinguish product and architecture decisions from deployment settings, test prerequisites and execution limits. Investigate blockers, adapt isolated tooling, seek representative evidence, continue independent work and disclose gaps. Never reduce functionality, weaken security or change production architecture for sandbox permissions, dependencies, resources or platform restrictions.
+
+Review remote clients, independent services, changed names and ports, other operating systems and operation without test infrastructure or development dependencies. Separate bind, service DNS, proxy and public addresses. Use ordinary bridge networking. Keep Mailpit optional and verify realm failures independently. Localhost is one deployment choice.
+
 ## What we are building
 
 Players use a native terminal or a browser to explore private, seeded text adventures and meet other players in a realm community. Keep the game title configurable. Favor understandable choices, reliable outcomes and keyboard access on both clients.
@@ -41,7 +49,7 @@ Correct stale descriptions against verified behavior. If code violates a clear r
 2. **Design.** Identify the authority, state transitions, trust boundaries and affected clients. Make routine implementation choices autonomously. Seek clarification before adding new mechanics, infrastructure or consequential dependencies outside the agreed design.
 3. **Implement.** Deliver a working path through the affected layers. Avoid speculative scaffolding. Fix defects required for acceptance and record unrelated findings separately.
 4. **Test.** Exercise success, rejection, interruption and retry where applicable. Investigate failures, distinguish baseline issues from regressions, fix causes and rerun affected checks.
-5. **Review.** Compare actual behavior with acceptance criteria. Inspect compatibility, security, data integrity and both client experiences. Finish with the completion workflow below.
+5. **Review.** Apply the environment independence review proportionally and identify test assumptions leaking into runtime behavior. Compare actual behavior with acceptance criteria. Inspect compatibility, security, data integrity and both client experiences. Finish with the completion workflow below.
 
 For blocked work, record the blocker, evidence and condition for resuming in TODO.md. Continue useful independent work within scope. For debt, name the affected path, consequence, remedy and verification. Explain temporary compromises and their removal condition. Avoid unexplained TODOs, production bypasses, disabled checks and speculative rewrites. Characterize existing behavior before risky refactors.
 
@@ -263,6 +271,8 @@ Keep setup in README, enduring workflow here, local pitfalls in scoped guides an
 Respect the user's branch and commit workflow. Review ignore rules, lockfiles and generated diffs. Exclude secrets, build output and unrelated formatting. Never discard user work or use destructive Git shortcuts. Do not assume permission to push, publish or deploy.
 
 ## Definition of done
+
+- [ ] Relevant environment independence scenarios were reviewed and verified scenarios, gaps, environment limits and architectural concerns reported.
 
 - [ ] The requested outcome works and meets acceptance criteria, including failure paths.
 - [ ] Implementation quality and maintainability were reviewed. Responsibilities remain cohesive and the change leaves no avoidable structural debt.
