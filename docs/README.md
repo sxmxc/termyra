@@ -1,0 +1,18 @@
+# Documentation
+
+[Start here](../README.md) · [Play](playing.md) · [Development and change impact](development.md) · [Command reference](../scripts/README.md) · [Settings and realms](configuration.md) · [Deployment and recovery](deployment.md) · [Diagnostics](testing/diagnostics.md)
+
+[Architecture decisions](decisions/) · [Player interface](engineering/interface.md) · [Content authoring](../content/README.md) · [Account API](api/openapi.json)
+
+| Document | Responsibility |
+| --- | --- |
+| [Product requirements](product/requirements.md) | Approved player experience and constraints |
+| [Provisional mechanics](product/mechanics.md) | Design proposals for playtesting |
+| [System architecture](architecture/system.md) | Runtime behavior and planned boundaries |
+| [Foundation decision](decisions/001-foundation.md) | Rationale for the local architecture |
+| [Engineering guide](../AGENTS.md) | Development workflow, component guidance and completion criteria |
+| [Security and persistence](engineering/security.md) | Trust boundaries and data integrity |
+| [Verification procedures](testing/checks.md) | Test prerequisites, coverage and smoke checks |
+| [Roadmap](roadmap.md) | Milestone sequence |
+| [Backlog](../TODO.md) | Task IDs, dependencies and acceptance criteria |
+| [Handoff](handoff.md) | Verified state, limitations and next objective |

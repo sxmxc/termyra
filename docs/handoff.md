@@ -24,12 +24,12 @@ The comparison uses ignored target/p3-before and target/review. Set REVIEW_BASEL
 
 ## Prior deployment evidence
 
-DEP-01 passed the full workspace check, isolated deployment suite and Linux browser and terminal journeys. The old edge stack had 66 accounts before baseline tests. All 70 IDs at migration, the CA certificate and .env checksum matched immediately after migration. The new seven-service development stack passed registration, recovery, browser restart and WSS entry. The separate-network suite tested changed origin, verified TLS, MIME, caching and outages. Native Hardcore entry succeeded without web and a Normal socket answered a ping across web replacement on a different IP. Replacing Caddy itself may disconnect sockets. Preserve the data and ca volumes and the ignored configuration. See [operator instructions](../README.md#independent-updates).
+DEP-01 passed the full workspace check, isolated deployment suite and Linux browser and terminal journeys. The old edge stack had 66 accounts before baseline tests. All 70 IDs at migration, the CA certificate and .env checksum matched immediately after migration. The new seven-service development stack passed registration, recovery, browser restart and WSS entry. The separate-network suite tested changed origin, verified TLS, MIME, caching and outages. Native Hardcore entry succeeded without web and a Normal socket answered a ping across web replacement on a different IP. Replacing Caddy itself may disconnect sockets. Preserve the data and ca volumes and the ignored configuration. See [operator instructions](deployment.md#independent-updates).
 
 Setup accepts explicit SMTP_MODE matching the selected stack. Omit it for automatic defaults. The isolated deployment suite generates its own settings. See OPS-01/02 and TEST-01 for external verification gaps and fixed host test ports.
 
 Run browser and Docker replacement tests sequentially. Docker network changes can interrupt Chromium. Keep all database fixtures disposable and separate from operational data.
 
-## Pre-P4 verification checkpoint
+## Pre-P4 engineering checkpoint
 
-P3 evidence above is inherited. The original interruption remains unexplained. Use isolated checks in [verification procedures](testing/checks.md). This pass ran --fast, Python syntax checks and --integration accounts mailpit_accepts_both_purposes with private ports and observed cleanup. No P3 rerun. Next implement the developer command surface before planning.
+P3 evidence above is inherited. Its interruption remains unexplained. Use [impact tiers](testing/checks.md) and [developer commands](../scripts/README.md). Fast checks, targeted Clippy, filtered mail delivery and web Roster, concurrent fixture isolation with failure cleanup, development setup twice, backup, health, web and shared realm rebuilds, restart and down/up preservation passed on Linux. Compared CA, synthetic row and .env bytes. Verified native Caddy with Vite CSS update over WSS and account readiness over HTTPS. No acceptance rerun, full suite or gallery. DX-02 remains open. Next align gameplay planning only.

@@ -1,0 +1,211 @@
+set windows-shell := ["cmd.exe", "/D", "/C"]
+
+[private]
+default:
+    @just --list
+
+# Provision development databases, migrate and install web dependencies
+[group('environment')]
+setup:
+    node scripts/setup.mjs
+
+# Inspect prerequisites, settings, ports and health
+[group('environment')]
+doctor:
+    node scripts/stack.mjs doctor
+
+# Start the development stack and wait for readiness
+[group('environment')]
+up:
+    node scripts/stack.mjs up
+
+# Stop development containers and preserve volumes
+[group('environment')]
+down:
+    node scripts/stack.mjs down
+
+# Restart existing containers without rebuilding
+[group('environment')]
+restart:
+    node scripts/stack.mjs restart
+
+# Show development containers, ports and health
+[group('environment')]
+status:
+    node scripts/stack.mjs status
+
+# Follow the last 100 lines for all or one service
+[group('environment')]
+logs service='':
+    node scripts/stack.mjs logs {{if service =~ '^[a-zA-Z0-9_:.-]*$' { service } else { error('Invalid service') }}}
+
+# Run native HTTPS/WSS ingress for iterative development
+[group('development')]
+dev:
+    node scripts/dev.mjs proxy
+
+# Run private Vite with hot reload
+[group('development')]
+dev-web:
+    node scripts/dev.mjs web
+
+# Run the native account service
+[group('development')]
+dev-accounts:
+    node scripts/dev.mjs accounts
+
+# Connect the terminal client
+[group('development')]
+cli:
+    node scripts/dev.mjs cli
+
+# Copy the Compose public CA to target
+[group('development')]
+ca:
+    node scripts/dev.mjs ca
+
+# Run a configured realm natively
+[group('development')]
+dev-realm service:
+    node scripts/dev.mjs --realm {{if service =~ '^[a-z][a-z0-9_]*$' { service } else { error('Invalid service') }}}
+
+# Build application images without replacing services
+[group('images')]
+build:
+    node scripts/stack.mjs build
+
+# Update all apps or web, accounts or realms and verify image IDs
+[group('images')]
+rebuild scope='':
+    node scripts/stack.mjs rebuild {{if scope =~ '^[a-zA-Z0-9_:.-]*$' { scope } else { error('Invalid scope') }}}
+
+# Inspect database connections
+[group('database')]
+db-status:
+    node scripts/stack.mjs db-status
+
+# Write a private cluster SQL dump under backups
+[group('database')]
+db-backup:
+    node scripts/stack.mjs db-backup
+
+# Apply embedded migrations to all development databases
+[group('database')]
+db-migrate:
+    node scripts/dev.mjs migrate
+
+# Check tooling, docs, formatting and generated contracts without services
+[group('verification')]
+check:
+    node scripts/check.mjs --fast
+
+# Run routine tooling, Rust and web tests
+[group('verification')]
+test:
+    node --test tests/config.test.mjs tests/tooling.test.mjs
+    just test-rust
+    just test-web
+
+# Run service-free Rust packages with an optional name filter
+[group('verification')]
+test-rust filter='':
+    cargo test --locked -p engine -p game-content -p cli -p protocol -p account-service {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter engine tests
+[group('verification')]
+test-engine filter='':
+    cargo test --locked -p engine {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter game-content tests
+[group('verification')]
+test-content filter='':
+    cargo test --locked -p game-content {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter cli tests
+[group('verification')]
+test-cli filter='':
+    cargo test --locked -p cli {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter account-service tests
+[group('verification')]
+test-accounts filter='':
+    cargo test --locked -p account-service {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter protocol tests
+[group('verification')]
+test-protocol filter='':
+    cargo test --locked -p protocol {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter server tests on disposable PostgreSQL
+[group('verification')]
+test-server filter='':
+    node scripts/check.mjs --integration server {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Filter browser component tests by name
+[group('verification')]
+test-web pattern='.*':
+    node --test --test-name-pattern="{{if pattern =~ '^[a-zA-Z0-9_ .*|^-]+$' { pattern } else { error('Invalid pattern') }}}" "apps/web/test/*.test.mjs"
+
+# Run isolated Rust tests for workspace, server or accounts
+[group('verification')]
+test-integration package='' filter='':
+    node scripts/check.mjs --integration {{if package =~ '^[a-zA-Z0-9_:.-]*$' { package } else { error('Invalid package') }}} {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+
+# Drive real Linux clients on disposable services
+[group('verification')]
+test-e2e:
+    node scripts/check.mjs --e2e
+
+# Build isolated images and exercise remote outages
+[group('verification')]
+test-deployment:
+    node scripts/check.mjs --deployment
+
+# Run static, component, build and isolated workspace checks
+[group('verification')]
+check-full:
+    node scripts/check.mjs
+
+# Run Linux journeys and capture the comparison gallery
+[group('verification')]
+review:
+    node scripts/check.mjs --review
+
+# Check Rust and browser code
+[group('verification')]
+lint:
+    cargo clippy --workspace --all-targets --locked -- -D warnings
+    npm --prefix apps/web run lint
+
+# Apply Rust formatting and browser Biome fixes
+[group('verification')]
+fmt:
+    cargo fmt --all
+    npm --prefix apps/web run format
+
+# Check Rust and browser formatting without edits
+[group('verification')]
+fmt-check:
+    cargo fmt --all --check
+    npm --prefix apps/web run fmt-check
+
+# Write account request types from OpenAPI
+[group('artifacts')]
+generate-accounts:
+    node scripts/lib/account-types.mjs
+
+# Write browser declarations from Rust
+[group('artifacts')]
+generate-protocol:
+    cargo run --locked -p protocol --example types
+
+# Regenerate both contracts
+[group('artifacts')]
+generate:
+    just generate-accounts
+    just generate-protocol
+
+# Remove Cargo incremental caches only
+[group('artifacts')]
+clean:
+    node scripts/stack.mjs clean

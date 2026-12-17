@@ -32,12 +32,17 @@ export function testEnvironment(source) {
 }
 
 export function localDocker(env) {
+  const context = execFileSync("docker", ["context", "show"], {
+    env,
+    encoding: "utf8",
+  }).trim();
+  env.DOCKER_CONTEXT = context;
   const endpoint = execFileSync(
     "docker",
     ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
     { env, encoding: "utf8" },
   ).trim();
-  if (!/^(unix:\/\/\/|npipe:\/\/\.\/pipe\/)/.test(endpoint))
+  if (!/^(unix:\/\/\/|npipe:\/\/\/?\.\/pipe\/)/.test(endpoint))
     throw Error("Tests require local Docker");
 }
 
@@ -94,9 +99,6 @@ export async function isolated(env, work) {
   localDocker(env);
   const dir = mkdtempSync(join(tmpdir(), "sud-"));
   const project = "sudtest" + randomBytes(12).toString("hex");
-  const context = execFileSync("docker", ["context","show"], {env,encoding:"utf8"}).trim();
-  env.DOCKER_CONTEXT=context;
-  localDocker(env);
   const opts = { env: { ...env, COMPOSE_PROJECT_NAME: project }, cwd: dir };
   const compose = [
     "compose",

@@ -27,9 +27,9 @@ def capture(term,name,*labels):
     term.expect(*labels)
     while select.select([term.master],[],[],.08)[0]:
         term.read()
+    view = term.expect(*labels)
     if os.environ["SUD_CAPTURE"] == "1":
-        (OUT/(name+".txt")).write_text(term.expect(*labels)+"\n")
-    if os.environ["SUD_CAPTURE"] == "1":
+        (OUT/(name+".txt")).write_text(view+"\n")
         (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name in ("mono","light")))
 
 def capabilities():

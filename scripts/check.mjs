@@ -18,21 +18,24 @@ Default: static checks, web build/tests and Rust workspace with disposable Postg
 Unset Docker/Compose and database overrides. Builds write target and apps/web/dist.
 Example: node scripts/check.mjs --integration accounts mailpit`;
 const [mode, pkg, filter, ...extra] = process.argv.slice(2);
-if (mode === "--help" && !pkg) {
+const modes = [
+  "--fast",
+  "--unit",
+  "--integration",
+  "--e2e",
+  "--review",
+  "--deployment",
+  "--ci",
+];
+if (
+  (mode === "--help" && pkg === undefined) ||
+  (modes.includes(mode) && pkg === "--help" && filter === undefined)
+) {
   console.log(help);
   process.exit(0);
 }
 if (
-  ![
-    undefined,
-    "--fast",
-    "--unit",
-    "--integration",
-    "--e2e",
-    "--review",
-    "--deployment",
-    "--ci",
-  ].includes(mode) ||
+  (mode !== undefined && !modes.includes(mode)) ||
   (pkg !== undefined &&
     (mode !== "--integration" || !["server", "accounts"].includes(pkg))) ||
   filter?.startsWith("-") ||
@@ -62,7 +65,10 @@ if (full || mode === "--unit" || mode === "--fast") {
     "--",
     "--check",
   );
-  if (mode === "--fast") process.exit(0);
+  if (mode === "--fast") {
+    run("npm", "--prefix", "apps/web", "run", "fmt-check");
+    process.exit(0);
+  }
   run(
     "cargo",
     "clippy",
@@ -137,8 +143,13 @@ if (deploy) {
     PYTHONDONTWRITEBYTECODE: "1",
     DBUS_SESSION_BUS_ADDRESS: "unix:path=/nonexistent",
   };
-  const child = spawn("python3", ["-m", "e2e.system.deployment"], {env:python,stdio:"inherit"});
-  process.once("SIGTERM",()=>child.kill("SIGTERM"));
-  process.once("SIGINT",()=>child.kill("SIGINT"));
-  child.once("exit",code=>{process.exitCode=code??1;});
+  const child = spawn("python3", ["-m", "e2e.system.deployment"], {
+    env: python,
+    stdio: "inherit",
+  });
+  process.once("SIGTERM", () => child.kill("SIGTERM"));
+  process.once("SIGINT", () => child.kill("SIGINT"));
+  child.once("exit", (code) => {
+    process.exitCode = code ?? 1;
+  });
 }

@@ -10,26 +10,112 @@ import {
 } from "./lib/config.mjs";
 import { database, run } from "./lib/run.mjs";
 
-const name = process.argv[2] ?? "cli";
+const realmOnly = process.argv[2] === "--realm";
+const name = realmOnly ? process.argv[3] : (process.argv[2] ?? "cli");
 const env = process.env;
+const args = process.argv.slice(realmOnly ? 4 : 3);
+const usage = `Usage: node scripts/dev.mjs [cli [--server HTTPS] [--ca PEM] [--save-server] | ca | accounts | ${services.slice(1).join(" | ")} | diagnostic | proxy | web | migrate | --realm SERVICE]
+Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to target/development-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
+ca copies only that public certificate. Rust services require setup and migrate on startup. Append migrate to a service for migration only.
+diagnostic uses DATABASE_URL or the bootstrap DB and grants no access.
+proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private Vite on WEB_UPSTREAM (127.0.0.1:8091).
+Requires Node 24+, Cargo for native programs, Docker for ca, npm ci for web.
+Example: node scripts/dev.mjs normal migrate`;
+if (realmOnly && !realms.some((r) => r.service === name) && name !== "--help")
+  throw Error(usage);
+if (
+  (name === "--help" && !args.length) ||
+  (["cli", "ca", "proxy", "web", "diagnostic", "migrate", ...services].includes(
+    name,
+  ) &&
+    args.length === 1 &&
+    args[0] === "--help")
+) {
+  console.log(usage);
+  process.exit(0);
+}
+if (name === "cli") {
+  const seen = new Set();
+  for (let i = 0; i < args.length; i++) {
+    const flag = args[i];
+    if (!["--server", "--ca", "--save-server"].includes(flag) || seen.has(flag))
+      throw Error(usage);
+    seen.add(flag);
+    if (flag !== "--save-server" && (!args[++i] || args[i].startsWith("-")))
+      throw Error(usage);
+  }
+  if (args.length && !seen.has("--server") && !env.ACCOUNT_ORIGIN)
+    throw Error(usage);
+} else if (
+  args.length &&
+  !(
+    args.length === 1 &&
+    args[0] === "migrate" &&
+    [...services, "diagnostic"].includes(name)
+  )
+)
+  throw Error(usage);
+if (name === "migrate") {
+  for (const service of services)
+    run(process.execPath, "scripts/dev.mjs", service, "migrate");
+  process.exit(0);
+}
+if (name === "web" || name === "proxy") {
+  const settings = config();
+  cleanEnvironment();
+  const origin = new URL(settings.PUBLIC_ORIGIN);
+  const address = env.WEB_UPSTREAM || "127.0.0.1:8091";
+  if (
+    !/^127\.0\.0\.1:[1-9]\d{0,4}$/.test(address) ||
+    Number(address.split(":")[1]) > 65535
+  )
+    throw Error("Use loopback WEB_UPSTREAM with a valid port");
+  if (name === "web") {
+    env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS = origin.hostname;
+    run(
+      "node",
+      "apps/web/node_modules/vite/bin/vite.js",
+      "apps/web",
+      "--host",
+      "127.0.0.1",
+      "--strictPort",
+      "--port",
+      address.split(":")[1],
+    );
+  } else {
+    Object.assign(env, {
+      PUBLIC_ORIGIN: origin.origin,
+      EDGE_SNI: origin.hostname,
+      EDGE_LISTEN: settings.EDGE_BIND,
+      EDGE_HTTP_PORT: settings.HTTP_PORT,
+      TLS_ISSUER: settings.TLS_ISSUER,
+      WEB_UPSTREAM: address,
+      ACCOUNT_UPSTREAM:
+        env.ACCOUNT_UPSTREAM || env.ACCOUNT_LISTEN || "127.0.0.1:8090",
+      REALM_CONNECT_SOURCES: realms
+        .map(({ service }) => settings[service.toUpperCase() + "_PUBLIC_URL"])
+        .filter(Boolean)
+        .map((url) => new URL(url).origin)
+        .join(" "),
+    });
+    for (const [i, { service }] of realms.entries()) {
+      const prefix = service.toUpperCase();
+      env[prefix + "_UPSTREAM"] ??=
+        env[prefix + "_LISTEN"] || "127.0.0.1:" + (8080 + i);
+    }
+    run("caddy", "run", "--config", "Caddyfile");
+  }
+  process.exit(0);
+}
 if (name === "diagnostic") {
   const override = env.DATABASE_URL;
   cleanEnvironment();
   if (override) env.DATABASE_URL = override;
   database();
-  run(
-    "cargo",
-    "run",
-    "--locked",
-    "-p",
-    "server",
-    "--",
-    ...process.argv.slice(3),
-  );
+  run("cargo", "run", "--locked", "-p", "server", "--", ...args);
 } else if (["cli", "ca"].includes(name)) {
   cleanEnvironment();
   const file = "target/development-root.crt";
-  const args = process.argv.slice(3);
   const local = !args.length && !env.ACCOUNT_ORIGIN;
   if (
     name === "ca" ||
@@ -41,6 +127,10 @@ if (name === "diagnostic") {
     run(
       "docker",
       "compose",
+      "-f",
+      "compose.yaml",
+      "-f",
+      "compose.dev.yaml",
       "cp",
       "caddy:/data/caddy/pki/authorities/local/root.crt",
       file,
@@ -57,8 +147,7 @@ if (name === "diagnostic") {
     run("cargo", "run", "--locked", "-p", "cli", "--", ...args);
   }
 } else {
-  if (!services.includes(name))
-    throw new Error("Choose cli, ca, accounts, normal, hardcore or diagnostic");
+  if (!services.includes(name)) throw new Error(usage);
   const values = config();
   const url = databaseUrl(name, values);
   cleanEnvironment();
@@ -84,15 +173,7 @@ if (name === "diagnostic") {
       SMTP_PORT: values.MAIL_SMTP_PORT,
       SMTP_FROM: "game@example.test",
     });
-    run(
-      "cargo",
-      "run",
-      "--locked",
-      "-p",
-      "account-service",
-      "--",
-      ...process.argv.slice(3),
-    );
+    run("cargo", "run", "--locked", "-p", "account-service", "--", ...args);
   } else {
     env.DATABASE_URL = url;
     env.ACCOUNT_INTERNAL_URL ??=
@@ -104,14 +185,6 @@ if (name === "diagnostic") {
       name,
       realms.findIndex((r) => r.service === name),
     );
-    run(
-      "cargo",
-      "run",
-      "--locked",
-      "-p",
-      "server",
-      "--",
-      ...process.argv.slice(3),
-    );
+    run("cargo", "run", "--locked", "-p", "server", "--", ...args);
   }
 }

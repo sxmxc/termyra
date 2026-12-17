@@ -418,3 +418,7 @@ Follow [ADR 005](docs/decisions/005-deployment.md). Independently deployed appli
 ## RPG presentation
 
 Follow the [character interface conventions](docs/engineering/interface.md#roster-and-control) on both clients. Reuse structured sheet sections, expose grant sources and separate unavailable effects. Preserve valid draft choices, distinguish inspection from control and keep lifecycle operations behind Manage with a safe confirmation default. Check selection, overflow, notification meaning and real client captures before closing a player-facing change.
+
+## Workflow documentation
+
+Evaluate documentation impact before completion. In the same increment update [command help and reference](scripts/README.md), [daily workflows](docs/development.md), setup, configuration defaults and example, deployment, migration and verification procedures affected by changes to scripts, arguments, prerequisites, recipes, services, paths, Compose, environment, generated artifacts or automation. Update player controls and architecture boundaries with the behavior. Check links, help, rejected arguments and command previews. Keep just optional for deployment.

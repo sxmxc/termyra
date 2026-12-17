@@ -1,3 +1,15 @@
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { plan } from "../scripts/lib/environment.mjs";
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
@@ -8,7 +20,7 @@ test("help and malformed invocations need no executables", () => {
     ["--help"],
     ["--fast", "--deployment"],
     ["--deployment", "typo"],
-    ["--integration", "server", "--help"],
+    ["--integration", "server", "--typo"],
   ]) {
     const child = spawnSync(process.execPath, ["scripts/check.mjs", ...args], {
       env: { PATH: "", DATABASE_URL: "forbidden" },
@@ -58,4 +70,125 @@ test("cleanup eligibility requires private project, mounts, tags and volumes", (
     );
   model.volumes.data.name = "sud_data";
   assert.throws(() => validate(model, name, "."));
+});
+
+const source = (file) => readFileSync(file, "utf8");
+test("public help and invalid arguments work before setup and cannot run external tools", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sud-help-"));
+  try {
+    for (const file of ["scripts", "config", ".env.example", "tests/support"])
+      cpSync(file, join(dir, file), { recursive: true });
+    for (const tool of [
+      "setup",
+      "dev",
+      "stack",
+      "check",
+      "lib/account-types",
+    ]) {
+      const file = "scripts/" + tool + ".mjs";
+      const invoke = (...args) =>
+        spawnSync(process.execPath, [file, ...args], {
+          cwd: dir,
+          env: { PATH: "" },
+          encoding: "utf8",
+        });
+      const help = invoke("--help");
+      assert.equal(help.status, 0, help.stderr);
+      assert.match(help.stdout, /Usage:/);
+      assert.equal(invoke("--typo").status, 1);
+      assert.ok(source("scripts/README.md").includes(file));
+      const invalid = {
+        setup: ["--base", "--database-only"],
+        dev: ["normal", "migarte"],
+        stack: ["down", "--volumes"],
+        check: ["--fast", "--deployment"],
+      }[tool];
+      if (invalid) assert.equal(invoke(...invalid).status, 1);
+    }
+    assert.deepEqual(readdirSync(dir).sort(), [
+      ".env.example",
+      "config",
+      "scripts",
+      "tests",
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("documentation paths, anchors, script references and operator template", () => {
+  const files = spawnSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
+    { encoding: "utf8" },
+  );
+  assert.equal(files.status, 0);
+  for (const file of files.stdout.trim().split("\n")) {
+    if (!existsSync(file)) continue;
+    const body = source(file);
+    for (const [, link] of body.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (link.includes("://")) continue;
+      const [path, hash] = link.split("#");
+      const target = path ? resolve(dirname(file), path) : file;
+      assert.ok(existsSync(target), file + " -> " + link);
+      if (hash && target.endsWith(".md")) {
+        const headings = Array.from(
+          source(target).matchAll(/^#+ (.+)$/gm),
+          (m) =>
+            m[1]
+              .toLowerCase()
+              .replace(/[^\w -]/g, "")
+              .replaceAll(" ", "-"),
+        );
+        assert.ok(headings.includes(hash), file + " -> " + link);
+      }
+    }
+    for (const [script] of body.matchAll(/\bscripts\/[\w/-]+\.mjs/g))
+      assert.ok(existsSync(script), script);
+  }
+  const template = plan(source(".env.example"));
+  assert.deepEqual(template.updates, {});
+  for (const key of template.missing)
+    assert.ok(source(".env.example").includes("# " + key + "="));
+  const list = spawnSync("just", ["--list"], { encoding: "utf8" });
+  if (list.error?.code !== "ENOENT") assert.equal(list.status, 0, list.stderr);
+});
+
+test("fast selection never invokes Docker, migrations, Python or deployment", () => {
+  const stub = `
+ import cp from "node:child_process";
+ import {syncBuiltinESMExports} from "node:module";
+ cp.spawnSync=(cmd,args)=>{console.log(JSON.stringify([cmd,...args]));return {status:0};};
+ cp.execFileSync=cp.spawn=()=>{throw Error("Unexpected external command");};
+ syncBuiltinESMExports();`;
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "data:text/javascript," + encodeURIComponent(stub),
+      "scripts/check.mjs",
+      "--fast",
+    ],
+    {
+      encoding: "utf8",
+      env: {
+        PATH: "",
+        DATABASE_URL: "forbidden",
+        COMPOSE_PROJECT_NAME: "live",
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const calls = result.stdout
+    .trim()
+    .split("\n")
+    .map((row) => JSON.parse(row));
+  assert.ok(calls.some((call) => call.includes("--check")));
+  for (const [cmd, ...args] of calls) {
+    assert.ok(["node", "npm", "cargo"].includes(cmd));
+    assert.doesNotMatch(
+      args.join(" "),
+      /deployment|docker|setup|migrate|python/,
+    );
+  }
 });

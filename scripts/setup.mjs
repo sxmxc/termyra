@@ -3,10 +3,31 @@ import { provision } from "./lib/provision.mjs";
 import { run } from "./lib/run.mjs";
 
 const flags = process.argv.slice(2);
+const usage = `Usage: node scripts/setup.mjs [--base | --database-only] [--check]
+Reconcile .env and provision PostgreSQL with Docker Compose (Node 24+).
+Default development starts Mailpit, migrates via Cargo and installs web dependencies via npm ci.
+--database-only skips migrations and npm. --base provisions only db with external SMTP settings.
+--check validates without writes or Docker. Unset COMPOSE_FILE and conflicting exports.
+Preserves existing secrets and writes protected backups on change.
+Example: node scripts/setup.mjs --base --check`;
 if (
+  flags.includes("--help") &&
+  new Set(flags).size === flags.length &&
+  flags.length <= 2 &&
+  flags.every((f) =>
+    ["--help", "--base", "--database-only", "--check"].includes(f),
+  )
+) {
+  console.log(usage);
+  process.exit(0);
+}
+if (
+  new Set(flags).size !== flags.length ||
+  (flags.includes("--check") && flags.includes("--database-only")) ||
+  (flags.includes("--base") && flags.includes("--database-only")) ||
   flags.some((flag) => !["--database-only", "--base", "--check"].includes(flag))
 )
-  throw new Error("Use --check, --database-only or --base");
+  throw new Error(usage);
 const base = flags.includes("--base"),
   check = flags.includes("--check");
 const legacy = reconcile({ base, check });
