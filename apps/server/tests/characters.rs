@@ -308,6 +308,11 @@ async fn old_release_stays_pinned(pool: PgPool) {
     roster.manage(key(2), id, Delete).await.unwrap();
     roster.manage(key(3), id, Restore).await.unwrap();
     roster.enter(id).await.unwrap().leave().await.unwrap();
+    let page = roster.list(false, None).await.unwrap();
+    assert_eq!(page.entries[0].race, "elf");
+    assert_eq!(page.entries[0].class, "ranger");
+    assert_eq!(page.entries[0].race_name, None);
+    assert_eq!(page.entries[0].class_name, None);
     let prior = roster.inspect(id).await.unwrap();
     assert_eq!(prior.draft.build.background, "courier");
     assert_eq!(prior.inventory, ["sealed_letter"]);
@@ -356,6 +361,8 @@ async fn scoped_roster_and_live_suggestions(pool: PgPool) {
         let active = a.list(false, None).await.unwrap();
         assert_eq!(active.entries.len(), 1);
         assert_eq!(active.entries[0].id, id);
+        assert_eq!(active.entries[0].race_name.as_deref(), Some("Human"));
+        assert_eq!(active.entries[0].class_name.as_deref(), Some("Warrior"));
         assert_eq!(active.entries[0].status, Status::Active);
         if n == 0 {
             assert!(matches!(b.inspect(id).await, Err(Error::Unavailable)));
@@ -400,4 +407,37 @@ async fn scoped_roster_and_live_suggestions(pool: PgPool) {
         b.suggest("human", u64::MAX).await.unwrap().as_ref(),
         names.first()
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn roster_labels_follow_the_archived_release(pool: PgPool) {
+    let store = store(&pool, "west").await;
+    // Two revisions of the same definitions may use different display names.
+    sqlx::query(
+        "WITH source AS (
+        INSERT INTO creation_releases SELECT 'west',sha256(convert_to(d::text,'UTF8')),d
+        FROM (SELECT $1::text::jsonb d) data RETURNING digest)
+        INSERT INTO characters(realm,owner,name,release,creation)
+        SELECT 'west',1,'Risa',digest,$2::text::jsonb FROM source",
+    )
+    .bind(
+        serde_json::json!({"schema_version":1,"definitions":{
+            "races":[{"id":"human","display_name":"Prior ancestry"}],
+            "classes":[{"id":"warrior","display_name":"Prior class"}]
+        }})
+        .to_string(),
+    )
+    .bind(serde_json::json!({"draft":draft(&store,"Risa")}).to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let roster = store.for_account(1).unwrap();
+    let active = roster.list(false, None).await.unwrap();
+    let entry = &active.entries[0];
+    assert_eq!(entry.race_name.as_deref(), Some("Prior ancestry"));
+    assert_eq!(entry.class_name.as_deref(), Some("Prior class"));
+    roster.manage(key(1), entry.id, Retire).await.unwrap();
+    let archived = roster.list(true, None).await.unwrap();
+    assert_eq!(archived.entries[0].race_name, entry.race_name);
+    assert_eq!(archived.entries[0].class_name, entry.class_name);
 }

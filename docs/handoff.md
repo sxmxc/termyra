@@ -1,6 +1,6 @@
 # Independent deployment and player interface priority
 
-P2 is accepted. Both clients reach authorized realm entry. P3 storage, engine and content are in place through P3-10a. P3-10 socket operations and P3-11/12 clients and verification remain open. No character screens exist yet. Resume P3-10 with bounded reads before mutations. Keep P4 and unresolved mechanics on hold.
+P2 is accepted. Both clients reach authorized realm entry. P3 storage, engine and content are in place through P3-10b. P3-10 socket operations and P3-11/12 clients and verification remain open. No character screens exist yet. Resume P3-10 with bounded reads before mutations. Keep P4 and unresolved mechanics on hold.
 
 ## Deployment evidence this session
 
@@ -16,4 +16,4 @@ The workspace check and deployment suite passed with the redesigned clients. Lin
 
 ## P3 boundary
 
-Storage already supports ownership checks, timed recovery, fencing and pinned snapshots. The v2 admission loop currently accepts only control frames after entry. Keep diagnostic v1 and existing admission replies compatible. Add versioned, correlated requests scoped to the active lease and configured realm. Bound reads and writes by lease deadlines. Resolve display labels from pinned definitions and keep internal IDs out of the UI. Require explicit replay-safe confirmation, content release binding and stale-session rejection before mutations. Follow with P3-11 and P3-12. No P4.
+Storage already supports ownership checks, timed recovery, fencing and pinned snapshots. The v2 admission loop currently accepts only control frames after entry. Keep diagnostic v1 and existing admission replies compatible. Add versioned, correlated requests scoped to the active lease and configured realm. Bound reads and writes by lease deadlines. P3-10b resolved roster labels from pinned releases. Server tests passed for current, differently named, archived and unlabeled legacy records. Map absent labels explicitly and keep internal IDs out of the UI. Require explicit replay-safe confirmation, content release binding and stale-session rejection before mutations. Follow with P3-11 and P3-12. No P4.

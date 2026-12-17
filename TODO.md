@@ -51,6 +51,7 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-09 After P3-01 foundations, verify company ownership, empty initial roster, capacity and solo parties. Integrate with P3-07.
 - [~] P3-10 After persistence, expose bounded management commands, replay-safe confirmations and exclusive character sessions. Check stale connections and reconnect.
 - [x] P3-10a Verify database session replacement, scoped active and archive pages, pinned snapshot inspection and live suggestions including exhausted pools. Socket integration remains in P3-10.
+- [x] P3-10b Read authored race and class labels from each pinned release on active and archive pages. Preserve IDs internally and distinguish missing legacy labels.
 - [ ] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
 - [ ] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
 

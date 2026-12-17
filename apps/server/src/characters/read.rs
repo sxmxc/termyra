@@ -18,6 +18,10 @@ pub struct Summary {
     pub name: String,
     pub race: String,
     pub class: String,
+    /// Authored labels from the creation release. Pre-split releases have no
+    /// display names. Never substitute a content ID or a later release's label.
+    pub race_name: Option<String>,
+    pub class_name: Option<String>,
     pub status: Status,
 }
 
@@ -66,22 +70,57 @@ impl Roster<'_> {
         const SIZE: usize = 8;
         let cursor =
             i64::try_from(after.map_or(0, |n| n.0.get())).map_err(|_| Error::Unavailable)?;
-        let rows:Vec<(i64,String,String,String,String,bool)>=sqlx::query_as(
-            "SELECT id,name,creation#>>'{draft,build,race}',creation#>>'{draft,build,class}',status,
-                    coalesce(reserved_until<=statement_timestamp(),false)
-             FROM characters WHERE realm=$1 AND owner=$2 AND (status<>'active')=$3 AND id>$4
-             ORDER BY id LIMIT $5")
-            .bind(&self.store.realm).bind(self.owner).bind(archive).bind(cursor).bind((SIZE+1) as i64)
-            .fetch_all(&self.store.pool).await?;
+        #[derive(sqlx::FromRow)]
+        struct Row {
+            id: i64,
+            name: String,
+            race_id: String,
+            class_id: String,
+            race_name: Option<String>,
+            class_name: Option<String>,
+            status: String,
+            expired: bool,
+        }
+        // Page before expanding release JSON. Only send the requested labels
+        // across the database boundary, even when each row pins a different release.
+        let rows = sqlx::query_as::<_, Row>(
+            "WITH page AS (
+                SELECT id, realm, name, release, status,
+                       creation#>>'{draft,build,race}' AS race_id,
+                       creation#>>'{draft,build,class}' AS class_id,
+                       coalesce(reserved_until<=statement_timestamp(),false) AS expired
+                FROM characters
+                WHERE realm=$1 AND owner=$2 AND (status<>'active')=$3 AND id>$4
+                ORDER BY id LIMIT $5
+             )
+             SELECT p.id, p.name, p.race_id, p.class_id, p.status, p.expired,
+                (SELECT race->>'display_name'
+                 FROM jsonb_array_elements(r.definitions#>'{definitions,races}') race
+                 WHERE race->>'id'=p.race_id) AS race_name,
+                (SELECT class->>'display_name'
+                 FROM jsonb_array_elements(r.definitions#>'{definitions,classes}') class
+                 WHERE class->>'id'=p.class_id) AS class_name
+             FROM page p JOIN creation_releases r ON r.realm=p.realm AND r.digest=p.release
+             ORDER BY p.id",
+        )
+        .bind(&self.store.realm)
+        .bind(self.owner)
+        .bind(archive)
+        .bind(cursor)
+        .bind((SIZE + 1) as i64)
+        .fetch_all(&self.store.pool)
+        .await?;
         let more = rows.len() > SIZE;
         let mut entries = Vec::new();
-        for (id, name, race, class, state, expired) in rows.into_iter().take(SIZE) {
+        for row in rows.into_iter().take(SIZE) {
             entries.push(Summary {
-                id: character_id(id)?,
-                name,
-                race,
-                class,
-                status: status(&state, expired)?,
+                id: character_id(row.id)?,
+                name: row.name,
+                race: row.race_id,
+                class: row.class_id,
+                race_name: row.race_name,
+                class_name: row.class_name,
+                status: status(&row.status, row.expired)?,
             });
         }
         Ok(Page { entries, more })
