@@ -77,3 +77,47 @@ test("Character data must be safe, bounded and tied to the selected row", () => 
 		assert.ok(!preview({ ...build, ...invalid }));
 	}
 });
+
+import { breakdown, brief, context } from "../src/character-data.ts";
+
+test("Character details reject unsafe or mixed grant and choice data", () => {
+	const race = { kind: "race", lore: "Oaths", training: [], extra: 1 };
+	assert.ok(context(race));
+	assert.ok(!context({ ...race, extra: 2 }));
+	assert.ok(!context({ ...race, lore: "\x1b" }));
+	assert.ok(!context({ ...race, eligible: false }));
+	const data = {
+		training: [
+			{
+				skill: "Lore",
+				attribute: "Intelligence",
+				source: "race",
+				chosen: false,
+			},
+		],
+		equipment: ["Staff"],
+		inventory: [],
+		possessions: [],
+		knowledge: "Routes",
+		tradeoffs: [],
+	};
+	assert.ok(breakdown(data));
+	assert.ok(
+		!breakdown({
+			...data,
+			training: [{ ...data.training[0], source: "actor" }],
+		}),
+	);
+	assert.ok(!breakdown({ ...data, inventory: ["\n"] }));
+	const row = {
+		background: null,
+		package: null,
+		attributes: null,
+		trained: null,
+		items: 1,
+		recover_until: null,
+	};
+	assert.ok(brief(row));
+	assert.ok(!brief({ ...row, items: -1 }));
+	assert.ok(!brief({ ...row, package: "\x1b" }));
+});

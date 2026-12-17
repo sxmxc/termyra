@@ -110,9 +110,11 @@ export function accounts(main: HTMLElement) {
 		active = undefined;
 		panel.replaceChildren();
 		status.textContent = message;
-		status.className =
-			screen === "menu" && message.startsWith("Session ended")
-				? "offline"
+		status.className = message.startsWith("Session ended")
+			? "offline"
+			: message.startsWith("Check your inbox") ||
+					message.startsWith("If eligible")
+				? ""
 				: "online";
 		signed = screen === "signed";
 		ui.screen(screen);

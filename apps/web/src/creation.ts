@@ -1,3 +1,4 @@
+import { breakdown, context, safe, scores, strings } from "./character-data.ts";
 import { button, navigation } from "./controls.ts";
 import type {
 	Category,
@@ -5,25 +6,25 @@ import type {
 	Choice,
 	Preview,
 } from "./protocol.ts";
+import {
+	allocation,
+	attributes,
+	describe,
+	line,
+	pair,
+	spread,
+	summary,
+	training,
+} from "./sheet.ts";
 import { hint, type shell } from "./shell.ts";
 
-function safe(v: unknown): v is string {
-	return (
-		typeof v === "string" &&
-		v.trim() === v &&
-		v.length > 0 &&
-		new TextEncoder().encode(v).length <= 200 &&
-		!/\p{Cc}/u.test(v)
-	);
-}
-function strings(v: unknown) {
-	return Array.isArray(v) && v.every(safe);
-}
 function option(v: unknown, i: number): v is Choice {
 	return (
 		!!v &&
 		typeof v === "object" &&
-		Object.keys(v).length === 4 &&
+		("context" in v
+			? Object.keys(v).length === 5 && context(v.context)
+			: Object.keys(v).length === 4) &&
 		"index" in v &&
 		v.index === i &&
 		"name" in v &&
@@ -35,14 +36,12 @@ function option(v: unknown, i: number): v is Choice {
 	);
 }
 export function preview(v: unknown): v is Preview {
-	const scores = (a: unknown, max: number, min = 8) =>
-		Array.isArray(a) &&
-		a.length === 6 &&
-		a.every((n) => Number.isInteger(n) && n >= min && n <= max);
 	return (
 		!!v &&
 		typeof v === "object" &&
-		Object.keys(v).length === 16 &&
+		("details" in v
+			? Object.keys(v).length === 17 && breakdown(v.details)
+			: Object.keys(v).length === 16) &&
 		"race" in v &&
 		safe(v.race) &&
 		"class" in v &&
@@ -82,7 +81,6 @@ export function preview(v: unknown): v is Preview {
 		strings(v.pending)
 	);
 }
-const attributes = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 const labels: Record<Category, string> = {
 	race: "Race",
 	class: "Class",
@@ -93,19 +91,6 @@ const labels: Record<Category, string> = {
 	purchase: "Attributes",
 	plus_one: "+1 bonus",
 	plus_two: "+2 bonus",
-};
-const hints: Record<Category, string> = {
-	race: "Pending capabilities",
-	class: "Specializations at level 5",
-	trait: "Pending drawback",
-	skill:
-		"Choose an untrained skill. The first choice uses class options when available.",
-	package: "Starting items",
-	background:
-		"Pending capability and starting knowledge. Incompatible training will reset.",
-	purchase: "Point cost",
-	plus_one: "Choosing the +2 attribute swaps the bonuses.",
-	plus_two: "Choosing the +1 attribute swaps the bonuses.",
 };
 const errors: Record<string, string> = {
 	invalid_name:
@@ -128,26 +113,37 @@ export function creation(
 	clear: () => void,
 	exit: (id?: string) => void,
 	custom: boolean,
+	hard: boolean,
 ) {
+	let customized = custom;
 	let race = 0,
 		slot = 0,
 		name = "",
 		pronouns = "",
 		build: Preview | undefined;
 	const options = (category: Category, offset = 0) =>
-		ask({ type: "options", category, offset });
-	function start(title: string) {
+		ask({ type: "explore", category, offset, slot });
+	function start(title: string, stage = "Customize") {
 		clear();
 		ui.status.textContent = "";
-		const h = document.createElement("h2");
-		h.textContent = title;
-		box.replaceChildren(h);
-	}
-	function line(parent: HTMLElement, text: string, style = "") {
-		const p = document.createElement("p");
-		p.className = style;
-		p.textContent = text;
-		parent.append(p);
+		ui.status.className = "";
+		const steps = ["Race", "Class"];
+		if (customized) steps.push("Customize");
+		steps.push("Identity", "Review");
+		const i = steps.indexOf(stage);
+		box.replaceChildren();
+		const progress = line(box, "", "progress mode", "div");
+		line(progress, custom ? "Custom creation" : "Quick creation", "", "span");
+		line(progress, ` ${i + 1}/${steps.length}  `, "", "span");
+		for (const [j, name] of steps.entries()) {
+			line(
+				progress,
+				`${j < i ? "+" : j === i ? ">" : ""}${name}  `,
+				j < i ? "online" : j === i ? "current" : "",
+				"span",
+			);
+		}
+		line(box, title, "", "h2");
 	}
 	function list(
 		title: string,
@@ -155,10 +151,11 @@ export function creation(
 		show: (i: number, pane: HTMLElement) => void,
 		choose: (i: number) => void,
 		back: () => void,
+		stage = "Customize",
 	) {
-		start(title);
+		start(title, stage);
 		const grid = document.createElement("div");
-		grid.className = "directory";
+		grid.className = "directory rpg";
 		const buttons = document.createElement("div");
 		buttons.className = "rows choices";
 		navigation(buttons);
@@ -172,6 +169,7 @@ export function creation(
 				for (const child of buttons.children)
 					child.setAttribute("aria-pressed", String(child === el));
 				pane.replaceChildren();
+				pane.scrollTop = 0;
 				show(i, pane);
 			};
 			buttons.append(el);
@@ -182,21 +180,8 @@ export function creation(
 		if (!rows.length) line(pane, "No choices available.");
 		(buttons.querySelector("button") ?? cancel).focus();
 	}
-	function summary(b: Preview, pane: HTMLElement) {
-		line(pane, [b.race, b.class, b.background].join(" · "));
-		line(pane, attributes.map((a, i) => `${a} ${b.attributes[i]}`).join("  "));
-		line(pane, `Unspent points  ${b.remaining}`, "mode");
-		for (const [label, values] of Object.entries({
-			Training: b.skills,
-			Traits: b.traits,
-			Proficiencies: b.proficiencies,
-			[b.package]: b.items,
-			"Pending capabilities": b.pending,
-		})) {
-			line(pane, `${label} · ${values.join(", ") || "None"}`);
-		}
-	}
 	function edit(b: Preview) {
+		customized = true;
 		const categories: Category[] = [
 			"background",
 			"purchase",
@@ -207,7 +192,7 @@ export function creation(
 			"package",
 		];
 		list(
-			"Custom creation",
+			"Customize build",
 			[
 				"Identity and review",
 				...categories.map((c) => labels[c]),
@@ -234,7 +219,20 @@ export function creation(
 						(a, i) =>
 							`${a}  ${b.purchased[i]} +${b.bonuses[i]} = ${b.attributes[i]}  mod ${b.modifiers[i]}  ${b.costs[i]}pt`,
 					),
-			(_, pane) => summary(b, pane),
+			(_, pane) => {
+				if (category === "purchase") {
+					pair(pane, "Remaining", b.remaining);
+					line(
+						pane,
+						"Choose a base score from 8 to 15. Lower a score to free points.",
+						"mode",
+					);
+					allocation(pane, b);
+				} else {
+					line(pane, `${b.choices.length} editable · all filled`);
+					training(pane, b);
+				}
+			},
 			(i) => {
 				slot = i;
 				options(category);
@@ -255,19 +253,13 @@ export function creation(
 			(i, pane) => {
 				const item = rows[i];
 				if (!item) return;
-				if (b && category === "purchase")
-					line(pane, `${attributes[slot]} · ${b.remaining} points left`);
-				if (b && category === "trait")
-					line(pane, `Selected · ${b.traits.join(", ") || "None"}`);
-				if (category === "purchase") line(pane, `Cost · ${item.description}`);
-				else {
-					line(pane, item.description);
-					line(pane, hints[category], "mode");
-					for (const text of item.effects)
-						line(pane, text, category === "trait" ? "warning" : "");
-				}
-				if (b && (category === "class" || category === "race"))
-					line(pane, "A new pair resets build choices.", "warning");
+				describe(pane, item, b, slot);
+				if (b && ["class", "race", "background"].includes(category))
+					line(
+						pane,
+						"Only compatible training and equipment carry over.",
+						"warning",
+					);
 			},
 			(i) => {
 				const item = rows[i];
@@ -280,16 +272,43 @@ export function creation(
 					return ask({ type: "recommend", race, class: item.index });
 				ask({ type: "edit", category, index: item.index, slot });
 			},
-			() => (category === "class" ? options("race") : b ? edit(b) : exit()),
+			() =>
+				category === "class"
+					? options("race")
+					: b
+						? category === "skill" || category === "purchase"
+							? slots(b, category)
+							: edit(b)
+						: exit(),
+			category === "race" || category === "class"
+				? labels[category]
+				: "Customize",
 		);
+		const buttons = box.querySelectorAll(".choices button");
+		rows.forEach((item, i) => {
+			const btn = buttons[i];
+			if (!btn) return;
+			const c = item.context;
+			if (c?.kind === "purchase") {
+				const note = `${item.description} pt${c.affordable ? "" : "  over budget"}`;
+				btn.textContent = `${item.name.padStart(2)}    ${note}`;
+				btn.setAttribute("aria-description", note);
+			}
+			if (c?.kind === "skill" && !c.eligible) {
+				btn.textContent = `${item.name}  – unavailable`;
+				btn.setAttribute("aria-description", "Unavailable for this slot");
+			}
+		});
 		if (more)
-			command("N", "Next", () => options(category, offset + rows.length));
-		if (offset) command("F", "First", () => options(category));
+			command("N", category === "class" ? "More classes" : "More choices", () =>
+				options(category, offset + rows.length),
+			);
+		if (offset) command("F", "First page", () => options(category));
 	}
 	function identity(b: Preview) {
-		start("Character identity");
+		start("Character identity", "Identity");
 		const grid = document.createElement("div");
-		grid.className = "directory";
+		grid.className = "directory rpg";
 		const form = document.createElement("form");
 		const pane = document.createElement("section");
 		grid.append(form, pane);
@@ -319,7 +338,7 @@ export function creation(
 		});
 		line(
 			form,
-			"3–24 letters with internal hyphens, apostrophes or one surname space.",
+			"3–24 characters. Letters, internal hyphens or apostrophes and one optional surname space.",
 			"mode",
 		);
 		const review = () =>
@@ -343,16 +362,21 @@ export function creation(
 		first.focus();
 	}
 	function review(b: Preview, token: string) {
-		start(`Create ${name}?`);
-		line(box, [name, pronouns].filter(Boolean).join(" · "));
-		summary(b, box);
+		start(`Create ${name}?`, "Review");
+		const [left, right] = spread(box);
+		line(left, "One slot. Class and background are permanent.", "warning");
 		line(
-			box,
-			"Class and background are permanent. Creation uses one slot.",
-			"warning",
+			left,
+			hard
+				? "Hardcore · death archives permanently."
+				: "Normal · recovery after death",
+			hard ? "offline" : "mode",
 		);
-		command("Enter", "Confirm", () => ask({ type: "confirm", token })).focus();
-		command("Esc", "Back", () => identity(b));
+		if (pronouns) pair(left, "Pronouns", pronouns);
+		summary(b, left, right);
+		command("Y", "Create", () => ask({ type: "confirm", token }));
+		command("X", "Cancel", () => exit());
+		command("Esc", "Edit", () => identity(b)).focus();
 	}
 	options("race");
 	return (q: CharacterCommand, v: object): boolean => {
@@ -368,13 +392,14 @@ export function creation(
 				if (q.type === "edit") edit(build);
 				else identity(build);
 			} else exit();
+			ui.status.className = v.code === "rate_limited" ? "warning" : "offline";
 			ui.status.textContent = Object.hasOwn(errors, v.code)
 				? (errors[v.code] ?? "Invalid choice.")
 				: "Request failed. Try again.";
 			return true;
 		}
 		if (
-			q.type === "options" &&
+			q.type === "explore" &&
 			v.type === "options" &&
 			n === 4 &&
 			"choices" in v &&
@@ -401,14 +426,18 @@ export function creation(
 		) {
 			const old = build;
 			build = v.build;
-			if (custom || q.type === "edit") edit(build);
+			if (custom || old || q.type === "edit") edit(build);
 			else identity(build);
-			if (
-				q.type === "edit" &&
-				q.category === "background" &&
-				old?.choices.join() !== build.choices.join()
-			)
-				ui.status.textContent = "Training reset to match the background.";
+			if (old && (q.type === "recommend" || q.category === "background")) {
+				const changed = [];
+				if (old.choices.join() !== build.choices.join())
+					changed.push("Training");
+				if (old.package !== build.package) changed.push("Equipment");
+				if (changed.length) {
+					ui.status.className = "warning";
+					ui.status.textContent = `${changed.join(" and ")} adjusted to fit the new choices.`;
+				}
+			}
 			return true;
 		}
 		if (

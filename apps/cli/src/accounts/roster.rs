@@ -5,12 +5,14 @@ use realms::Failure;
 #[derive(Clone)]
 pub(super) enum Mode {
     List,
+    Manage,
     Create(Box<creation::Editor>),
     Sheet(Sheet, bool),
     Confirm(Lifecycle, String),
 }
 #[derive(Clone)]
 pub(super) struct Roster {
+    pub scroll: std::cell::Cell<usize>,
     pub page: RosterPage,
     pub selected: usize,
     pub after: String,
@@ -27,9 +29,37 @@ impl Roster {
             archive: self.page.archive,
             after: self.after.clone(),
         };
+        if !matches!(self.mode, Mode::Create(_)) {
+            match key {
+                KeyCode::PageDown => {
+                    self.scroll.set(self.scroll.get().saturating_add(3));
+                    return None;
+                }
+                KeyCode::PageUp => {
+                    self.scroll.set(self.scroll.get().saturating_sub(3));
+                    return None;
+                }
+                _ => self.scroll.set(0),
+            }
+        }
         match &mut self.mode {
+            Mode::Manage if key != KeyCode::Esc => {
+                let KeyCode::Char(c) = key else { return None };
+                let row = self.page.rows.get(self.selected)?;
+                let change = match (c.to_ascii_lowercase(), row.state) {
+                    ('d', CharacterState::Active) => Lifecycle::Delete,
+                    ('t', CharacterState::Active) => Lifecycle::Retire,
+                    ('u', CharacterState::Recoverable) => Lifecycle::Restore,
+                    _ => return None,
+                };
+                return Some(Prepare {
+                    id: row.id.clone(),
+                    change,
+                });
+            }
+
             Mode::Create(editor) => return editor.input(key),
-            Mode::Confirm(_, token) if key == KeyCode::Enter => {
+            Mode::Confirm(_, token) if matches!(key, KeyCode::Char('y' | 'Y')) => {
                 return Some(Confirm {
                     token: token.clone(),
                 });
@@ -38,6 +68,17 @@ impl Roster {
             _ => return (key == KeyCode::Esc).then(reload),
         }
         let row = self.page.rows.get(self.selected);
+        if self.page.rows.is_empty()
+            && !self.page.archive
+            && self.page.used < u32::from(self.page.slots)
+        {
+            if navigation::navigate(key, &mut self.selected, 3) {
+                return None;
+            }
+            if key == KeyCode::Enter {
+                return self.input(KeyCode::Char(['q', 'c', 'a'][self.selected]));
+            }
+        }
         match key {
             KeyCode::Char(c @ ('q' | 'Q' | 'c' | 'C'))
                 if !self.page.archive && self.page.used < u32::from(self.page.slots) =>
@@ -45,7 +86,8 @@ impl Roster {
                 let mut editor = creation::Editor::default();
                 editor.custom = c.eq_ignore_ascii_case(&'c');
                 self.mode = Mode::Create(Box::new(editor));
-                Some(Options {
+                Some(Explore {
+                    slot: 0,
                     category: protocol::creation::Category::Race,
                     offset: 0,
                 })
@@ -67,18 +109,16 @@ impl Roster {
                 id: row?.id.clone(),
                 select: key == KeyCode::Enter && !self.page.archive,
             }),
-            KeyCode::Char(c) if row.is_some() => {
-                let row = row?;
-                let change = match (c.to_ascii_lowercase(), row.state) {
-                    ('d', CharacterState::Active) => Lifecycle::Delete,
-                    ('t', CharacterState::Active) => Lifecycle::Retire,
-                    ('u', CharacterState::Recoverable) => Lifecycle::Restore,
-                    _ => return None,
-                };
-                Some(Prepare {
-                    id: row.id.clone(),
-                    change,
-                })
+            KeyCode::Char('m' | 'M')
+                if row.is_some_and(|r| {
+                    matches!(
+                        r.state,
+                        CharacterState::Active | CharacterState::Recoverable
+                    )
+                }) =>
+            {
+                self.mode = Mode::Manage;
+                None
             }
             _ => {
                 if row.is_some() {
@@ -99,7 +139,7 @@ pub(super) async fn load(
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
-            version: protocol::ENTRY_VERSION,
+            version: protocol::creation::CHARACTER_VERSION,
             request,
             command,
         };
@@ -134,6 +174,7 @@ pub(super) async fn load(
                     .position(|r| Some(&r.id) == saved.as_ref().or_else(|| old.map(|r| &r.id)))
                     .unwrap_or_default();
                 return Ok(Roster {
+                    scroll: Default::default(),
                     page,
                     selected,
                     after,

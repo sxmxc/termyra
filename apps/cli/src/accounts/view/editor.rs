@@ -1,23 +1,32 @@
 use super::super::creation::{ATTRS, EDITS, Editor, Step, label};
+use super::sheet::{Pane, fit};
 use super::*;
-use protocol::creation::{Category::*, Preview};
+use protocol::creation::{Category::*, Context};
 
 impl Editor {
     pub(super) fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
         match &self.step {
-            Step::Review(_) => out.push(("Enter", "Confirm", false)),
+            Step::Review(_) => out.extend([("Y", "Create", false), ("X", "Cancel", false)]),
             Step::Identity => out.extend([("Tab", "Next", false), ("Enter", "Select", false)]),
             _ => out.extend([("Up/Down", "Move", false), ("Enter", "Select", false)]),
         }
-        if let Step::Options(_, rows, more) = &self.step {
+        if let Step::Options(c, rows, more) = &self.step {
             if *more {
-                out.push(("N", "Next", false))
+                out.push((
+                    "N",
+                    if *c == Class {
+                        "More classes"
+                    } else {
+                        "More choices"
+                    },
+                    false,
+                ))
             }
             if rows.first().is_some_and(|r| r.index > 0) {
-                out.push(("F", "First", false))
+                out.push(("F", "First page", false))
             }
         }
-        out.push(("PgUp/Dn", "Details", false));
+
         out.push((
             "Esc",
             if matches!(self.step, Step::Customize) {
@@ -34,68 +43,91 @@ impl Editor {
         w: usize,
         room: usize,
         lines: &mut Vec<Line<'static>>,
+        hard: bool,
     ) -> Option<(usize, usize)> {
         if self.build.is_none() && matches!(self.step, Step::Identity) {
             lines.push(Line::styled("Character creation", t.title));
             return None;
         }
         let mut left = vec![];
-        let mut details = vec![];
         let mut cursor = None;
-        let wide = w >= 66 && !matches!(self.step, Step::Review(_));
-        let col = if wide { (w * 2 / 5).max(30) } else { w };
-        let mut row = |name: &str| {
-            let mut text = String::new();
-            for g in name.graphemes(true) {
-                if text.width() + g.width() > col - 3 {
-                    break;
-                }
-                text.push_str(g)
-            }
-            left.push(t.row(text, left.len() == self.focus))
+        let wide = w >= 66;
+        let col = if wide { (w * 2 / 5).max(31) } else { w };
+        let mut details = Pane::new(t, if wide { w - col - 3 } else { w });
+        let path = if self.custom { "Custom" } else { "Quick" };
+        let mut stages = vec!["Race", "Class"];
+        if self.custom || self.customized {
+            stages.push("Customize")
+        }
+        stages.extend(["Identity", "Review"]);
+        let current = match self.step {
+            Step::Options(Race, ..) => 0,
+            Step::Options(Class, ..) => 1,
+            Step::Identity => stages.len() - 2,
+            Step::Review(_) => stages.len() - 1,
+            _ => 2,
         };
+        let mut progress = Line::styled(
+            format!("{path} creation  {}/{}  ", current + 1, stages.len()),
+            t.muted,
+        );
+        for (i, name) in stages.iter().enumerate() {
+            progress.push_span(Span::styled(
+                format!(
+                    "{}{}  ",
+                    if i < current {
+                        "+"
+                    } else if i == current {
+                        ">"
+                    } else {
+                        ""
+                    },
+                    name
+                ),
+                match i.cmp(&current) {
+                    std::cmp::Ordering::Less => t.success,
+                    std::cmp::Ordering::Equal => t.title,
+                    _ => t.muted,
+                },
+            ))
+        }
+        if progress.width() > w {
+            progress = Line::styled(
+                format!(
+                    "{path}  {}/{}  {}",
+                    current + 1,
+                    stages.len(),
+                    stages[current]
+                ),
+                t.title,
+            )
+        }
+        lines.push(progress);
+        let mut row = |s: &str| left.push(t.row(fit(s, col - 3), left.len() == self.focus));
         let heading = match &self.step {
             Step::Options(c, rows, _) => {
-                for choice in rows {
-                    row(&choice.name)
+                for r in rows {
+                    match &r.context {
+                        Some(Context::Purchase { affordable }) => row(&format!(
+                            "{:>2}   {:>2} pt  {}",
+                            r.name,
+                            r.description,
+                            if *affordable { "" } else { "over budget" }
+                        )),
+                        Some(Context::Skill { eligible: false }) => row(&format!("{}  -", r.name)),
+                        _ => row(&r.name),
+                    }
                 }
-                if let Some(choice) = rows.get(self.focus) {
-                    details.push((choice.name.clone(), t.title));
-                    if *c == Purchase {
-                        details.push((
-                            format!(
-                                "{}  Cost {} points",
-                                ATTRS.get(usize::from(self.slot)).unwrap_or(&""),
-                                choice.description
-                            ),
-                            t.ink,
-                        ))
-                    } else {
-                        details.push((choice.description.clone(), t.ink))
-                    }
-                    let hint = match c {
-                        Race => "Pending capabilities",
-                        Class => "Specializations at level 5",
-                        Trait => "Pending drawback",
-                        Background => {
-                            "Pending capability and knowledge. Incompatible training resets."
-                        }
-                        Package => "Starting items",
-                        Skill => {
-                            "Choose an untrained skill. The first choice uses class options when available."
-                        }
-                        Purchase => "Lower a purchase to free points.",
-                        PlusTwo | PlusOne => "Choosing the other bonus swaps them.",
-                    };
-                    details.push((hint.into(), t.muted));
-                    for effect in &choice.effects {
-                        details.push((effect.clone(), if *c == Trait { t.warning } else { t.ink }))
-                    }
-                    if self.build.is_some() && matches!(c, Race | Class) {
-                        details.push(("A new pair resets build choices.".into(), t.warning))
+                if let Some(r) = rows.get(self.focus) {
+                    details.choice(r, self.build.as_deref(), self.slot.into());
+                    if self.build.is_some() && matches!(c, Race | Class | Background) {
+                        details.text(
+                            "Only compatible training and equipment carry over.",
+                            t.warning,
+                        )
                     }
                 } else {
-                    details.push(("No choices available.".into(), t.muted))
+                    details.text("No choices available.", t.muted)
                 }
                 format!("Choose {}", label(*c))
             }
@@ -105,7 +137,12 @@ impl Editor {
                     row(label(c))
                 }
                 row("Change race and class");
-                "Custom creation".into()
+                if let Some(b) = &self.build {
+                    details.origin(b);
+                    details.allocation(b);
+                    details.features(b, false)
+                }
+                "Customize build".into()
             }
             Step::Slot(c) => {
                 if let Some(b) = &self.build {
@@ -120,8 +157,15 @@ impl Editor {
                                 b.costs[i]
                             ))
                         }
-                        details.push(("Base + bonus = total, modifier and cost.".into(), t.muted));
+                        details.title(format!("{} points remaining", b.remaining));
+                        details.text(
+                            "Choose a base score from 8 to 15. Lower a score to free points.",
+                            t.ink,
+                        );
+                        details.allocation(b);
                     } else {
+                        details.title(format!("{} editable · all filled", b.choices.len()));
+                        details.training(b);
                         for skill in &b.choices {
                             row(skill)
                         }
@@ -142,7 +186,7 @@ impl Editor {
                     );
                     let prefix = format!("{marker} {name:8} [");
                     if focus {
-                        cursor = Some((prefix.len() + pos, 1 + left.len()))
+                        cursor = Some((prefix.len() + pos, 2 + left.len()))
                     }
                     left.push(Line::styled(
                         format!("{prefix}{visible:width$}]"),
@@ -150,112 +194,57 @@ impl Editor {
                     ));
                 }
                 for name in ["Review", "Suggest name", "Customize"] {
-                    left.push(t.row(name, left.len() == self.focus))
+                    left.push(t.row(fit(name, col - 3), left.len() == self.focus))
                 }
-                details.push(("3-24 letters with internal hyphens, apostrophes or one surname space. Pronouns optional.".into(),t.muted));
+                if room > 13 && wide {
+                    left.push(Line::default());
+                    for s in [
+                        "3-24 letters and separators.",
+                        "Internal - or ' and one space",
+                        "between names.",
+                        "Pronouns optional.",
+                    ] {
+                        left.push(Line::styled(s, t.muted))
+                    }
+                } else {
+                    details.text("3-24 letters with internal hyphens, apostrophes or one surname space. Pronouns optional.",t.muted)
+                }
+                if let Some(b) = &self.build {
+                    details.origin(b);
+                    details.allocation(b);
+                    details.features(b, false)
+                }
                 "Character identity".into()
             }
             Step::Review(_) => {
-                if !self.fields[1].is_empty() {
-                    details.push((self.fields[1].clone(), t.ink))
-                }
-                details.push((
-                    "Class and background are permanent. Creation uses one slot.".into(),
-                    t.warning,
-                ));
-                format!("Create {}?", self.fields[0])
-            }
-        };
-        if let Some(b) = &self.build {
-            summary(b, t, &mut details)
-        }
-        lines.push(Line::styled(heading, t.title));
-        let height = room.saturating_sub(1);
-        let max_left = if wide {
-            height
-        } else {
-            height.saturating_sub(3).max(1)
-        };
-        let skip = self.focus.saturating_sub(max_left.saturating_sub(1));
-        let mut visible: Vec<_> = left.into_iter().skip(skip).take(max_left).collect();
-        if let Some((_, y)) = &mut cursor {
-            *y = y.saturating_sub(skip)
-        }
-        let width = if wide { w - col - 3 } else { w };
-        let mut wrapped = vec![];
-        for (text, color) in details {
-            let mut line = String::new();
-            for word in text.split_whitespace() {
-                if !line.is_empty() && line.width() + word.width() + 1 > width {
-                    wrapped.push(Line::styled(std::mem::take(&mut line), color))
-                }
-                if !line.is_empty() {
-                    line.push(' ')
-                }
-                for g in word.graphemes(true) {
-                    if line.width() + g.width() > width {
-                        wrapped.push(Line::styled(std::mem::take(&mut line), color))
-                    }
-                    line.push_str(g)
-                }
-            }
-            wrapped.push(Line::styled(line, color))
-        }
-        let limit = if wide {
-            height
-        } else {
-            height.saturating_sub(visible.len())
-        };
-        let start = self.scroll.min(wrapped.len().saturating_sub(limit));
-        let shown = wrapped.into_iter().skip(start).take(limit);
-        if wide {
-            for (i, line) in shown.enumerate() {
-                if i == visible.len() {
-                    visible.push(Line::default())
-                }
-                let pad = col.saturating_sub(visible[i].width());
-                visible[i].push_span(Span::styled(format!("{:pad$} {} ", "", t.bar), t.edge));
-                visible[i].spans.extend(line.spans)
-            }
-        } else {
-            visible.extend(shown)
-        }
-        lines.extend(visible);
-        cursor
-    }
-}
-fn summary(b: &Preview, t: &Theme, out: &mut Vec<(String, Color)>) {
-    out.push((
-        format!("{} / {} / {}", b.race, b.class, b.background),
-        t.title,
-    ));
-    for i in [0, 3] {
-        out.push((
-            (i..i + 3)
-                .map(|j| format!("{} {:2}", ATTRS[j], b.attributes[j]))
-                .collect::<Vec<_>>()
-                .join("  "),
-            t.ink,
-        ))
-    }
-    out.push((format!("{} points left", b.remaining), t.muted));
-    for (name, list) in [
-        ("Training", &b.skills),
-        ("Traits", &b.traits),
-        ("Proficiencies", &b.proficiencies),
-        (&b.package, &b.items),
-        ("Pending capabilities", &b.pending),
-    ] {
-        out.push((
-            format!(
-                "{name}  {}",
-                if list.is_empty() {
-                    "None".into()
+                let b = self.build.as_deref()?;
+                let mut info = Pane::new(t, col);
+                info.text("One slot. Class and background are permanent.", t.warning);
+                if hard {
+                    info.text("Hardcore · death archives permanently.", t.danger)
                 } else {
-                    list.join(", ")
+                    info.text("Normal · recovery after death", t.muted)
                 }
-            ),
-            t.ink,
-        ))
+                if !self.fields[1].is_empty() {
+                    info.pair("Pronouns", &self.fields[1])
+                }
+                info.origin(b);
+                info.allocation(b);
+                details.features(b, false);
+                lines.push(Line::styled(format!("Create {}?", self.fields[0]), t.title));
+                info.spread(details, lines, room.saturating_sub(2), w, &self.scroll);
+                return None;
+            }
+        };
+        lines.push(Line::styled(heading, t.title));
+        let skip = details.draw(
+            lines,
+            left,
+            self.focus,
+            room.saturating_sub(2),
+            w,
+            &self.scroll,
+        );
+        cursor.map(|(x, y)| (x, y.saturating_sub(skip)))
     }
 }

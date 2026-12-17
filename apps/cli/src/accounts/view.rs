@@ -1,5 +1,6 @@
 mod editor;
 mod roster;
+mod sheet;
 use super::*;
 use ratatui::{
     layout::Rect,
@@ -31,7 +32,14 @@ impl Form {
                 editor.hints(&mut commands)
             } else if !matches!(r.mode, Mode::List) {
                 if matches!(r.mode, Mode::Confirm(..)) {
-                    commands.push(("Enter", "Confirm", false))
+                    commands.push(("Y", "Confirm", false))
+                }
+                if matches!(r.mode, Mode::Manage) {
+                    if r.page.archive {
+                        commands.push(("U", "Restore", false))
+                    } else {
+                        commands.extend([("D", "Delete", false), ("T", "Retire", false)])
+                    }
                 }
                 commands.push(("Esc", "Back", false));
             } else {
@@ -39,20 +47,24 @@ impl Form {
                     if r.page.archive {
                         commands.push(("Enter", "Inspect", false));
                         if row.state == protocol::roster::CharacterState::Recoverable {
-                            commands.push(("U", "Restore", false))
+                            commands.push(("M", "Manage", false))
                         }
                     } else {
                         commands.extend([
                             ("Enter", "Select", false),
                             ("I", "Inspect", false),
-                            ("D", "Delete", false),
-                            ("T", "Retire", false),
+                            ("M", "Manage", false),
                         ]);
                     }
                     commands.push(("Up/Down", "Move", false))
                 }
                 if !r.page.archive && r.page.used < u32::from(r.page.slots) {
-                    commands.extend([("Q", "Quick create", false), ("C", "Custom create", false)])
+                    if r.page.rows.is_empty() {
+                        commands.extend([("Up/Down", "Move", false), ("Enter", "Select", false)])
+                    } else {
+                        commands
+                            .extend([("Q", "Quick create", false), ("C", "Custom create", false)])
+                    }
                 }
                 commands.push((
                     "A",
@@ -223,7 +235,15 @@ impl Form {
             let mut cursor = None;
             if let Some(roster) = &self.roster {
                 if let super::roster::Mode::Create(editor) = &roster.mode {
-                    cursor = editor.render(&t, w, room, &mut lines)
+                    cursor = editor.render(
+                        &t,
+                        w,
+                        room,
+                        &mut lines,
+                        self.inside
+                            .and_then(|i| self.list.as_ref()?.get(i))
+                            .is_some_and(|entry| entry.ruleset.permanent_death()),
+                    )
                 } else {
                     roster.render(&t, w, room, &mut lines)
                 }

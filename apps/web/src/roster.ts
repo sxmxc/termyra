@@ -1,39 +1,33 @@
+import { brief, count, safe } from "./character-data.ts";
 import { button, navigation } from "./controls.ts";
-import { creation } from "./creation.ts";
+import { creation, preview } from "./creation.ts";
 import {
+	CHARACTER_VERSION,
 	type CharacterCommand,
 	type CharacterRequest,
 	type CharacterRow,
-	ENTRY_VERSION,
 	type Lifecycle,
 	type RosterPage,
 	type Sheet,
 } from "./protocol.ts";
+import { line, overview, pair, spread, summary, watchPanes } from "./sheet.ts";
 import { hint, type shell } from "./shell.ts";
 
-function label(value: unknown) {
-	return (
-		value === null ||
-		(typeof value === "string" &&
-			value.trim() === value &&
-			value.length > 0 &&
-			new TextEncoder().encode(value).length <= 200 &&
-			!/\p{Cc}/u.test(value))
-	);
-}
 function row(r: unknown, archive: boolean): r is CharacterRow {
 	return (
 		!!r &&
 		typeof r === "object" &&
-		Object.keys(r).length === 6 &&
+		("summary" in r
+			? Object.keys(r).length === 7 && brief(r.summary)
+			: Object.keys(r).length === 6) &&
 		"name" in r &&
 		typeof r.name === "string" &&
 		/^[ -~]{3,24}$/.test(r.name) &&
 		r.name.trim() === r.name &&
 		"race" in r &&
-		label(r.race) &&
+		(r.race === null || safe(r.race)) &&
 		"class" in r &&
-		label(r.class) &&
+		(r.class === null || safe(r.class)) &&
 		"id" in r &&
 		typeof r.id === "string" &&
 		/^[1-9][0-9]{0,18}$/.test(r.id) &&
@@ -105,12 +99,12 @@ export function decodeRoster(
 }
 
 export function validSheet(v: unknown, id: string): v is Sheet {
-	const count = (x: unknown) =>
-		typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 4294967295;
 	return (
 		!!v &&
 		typeof v === "object" &&
-		Object.keys(v).length === 5 &&
+		("profile" in v
+			? Object.keys(v).length === 6 && preview(v.profile)
+			: Object.keys(v).length === 5) &&
 		"id" in v &&
 		v.id === id &&
 		"attributes" in v &&
@@ -138,7 +132,9 @@ export function roster(
 	box: HTMLElement,
 	send: (query: CharacterRequest) => void,
 	back: () => void,
+	hard: boolean,
 ) {
+	let saved = false;
 	let serial = 0,
 		archive = false,
 		after = "",
@@ -156,11 +152,12 @@ export function roster(
 	function ask(query: CharacterCommand) {
 		if (pending) return;
 		pending = query;
+		ui.status.className = "";
 		ui.status.textContent = query.type === "confirm" ? "Saving…" : "Loading…";
 		box.inert = true;
 		ui.commands.replaceChildren();
 		keys.clear();
-		send({ version: ENTRY_VERSION, request: ++serial, command: query });
+		send({ version: CHARACTER_VERSION, request: ++serial, command: query });
 	}
 	function load(history: boolean, cursor = "") {
 		archive = history;
@@ -177,17 +174,35 @@ export function roster(
 			el.textContent = line;
 			box.append(el);
 		}
-		const confirm = token
-			? command("Enter", "Confirm", () => ask({ type: "confirm", token }))
-			: undefined;
-		const cancel = command("Esc", "Back", () => load(archive, after));
-		(confirm ?? cancel).focus();
+		if (token) command("Y", "Confirm", () => ask({ type: "confirm", token }));
+		command("Esc", "Back", () => load(archive, after)).focus();
+	}
+	function manage(item: CharacterRow) {
+		keys.clear();
+		ui.commands.replaceChildren();
+		detail(`Manage ${item.name}`, []);
+		const action = (key: string, name: string, change: Lifecycle) => {
+			const el = command(key, name, () =>
+				ask({ type: "prepare", change, id: item.id }),
+			);
+			el.className =
+				change === "restore" ? "" : change === "delete" ? "warning" : "offline";
+			box.append(el);
+			line(box, consequences[change], "mode");
+		};
+		if (item.state === "active") {
+			action("D", "Delete", "delete");
+			action("T", "Retire", "retire");
+		} else {
+			action("U", "Restore", "restore");
+			pair(box, "Until", item.summary?.recover_until);
+		}
 	}
 	function render(page: RosterPage) {
 		const heading = document.createElement("h2");
 		heading.textContent = `${archive ? "Archives" : "Characters"}   ${page.used}/${page.slots} active`;
 		const grid = document.createElement("div");
-		grid.className = "directory";
+		grid.className = "directory rpg roster";
 		box.replaceChildren(heading, grid);
 		const rows = document.createElement("div");
 		rows.className = "rows";
@@ -195,16 +210,21 @@ export function roster(
 		details.setAttribute("aria-live", "polite");
 		navigation(rows);
 		if (!page.rows.length) {
-			grid.textContent = after
-				? "No further characters."
-				: archive
-					? "No archived characters."
-					: "No active characters.";
+			line(
+				box,
+				after
+					? "No further characters."
+					: archive
+						? "No archived characters."
+						: "No active characters.",
+				"mode",
+			);
+			grid.remove();
 		} else {
 			grid.append(rows, details);
 			const labels = document.createElement("div");
 			labels.className = "columns";
-			for (const text of ["Name", "Class", "Level"]) {
+			for (const text of ["Name", "Lv", "Class", "Status"]) {
 				const col = document.createElement("span");
 				col.textContent = text;
 				labels.append(col);
@@ -217,13 +237,9 @@ export function roster(
 				selected = item.id;
 				for (const child of rows.querySelectorAll("button"))
 					child.setAttribute("aria-pressed", String(child === el));
-				const title = document.createElement("h3");
-				title.textContent = item.name;
-				const info = document.createElement("p");
-				info.textContent = `${item.race ?? "Race unavailable"} · ${item.class ?? "Class unavailable"}`;
-				const state = document.createElement("p");
-				state.textContent = `Level ${item.level ?? "unavailable"} · ${item.state}`;
-				details.replaceChildren(title, info, state);
+				details.replaceChildren();
+				details.scrollTop = 0;
+				overview(details, item);
 				actions(item);
 			};
 			const el = button(item.name, () => {
@@ -234,8 +250,9 @@ export function roster(
 			el.replaceChildren();
 			for (const text of [
 				item.name,
-				item.class ?? "Unknown",
 				String(item.level ?? "--"),
+				item.class ?? "Unknown",
+				item.state,
 			]) {
 				const col = document.createElement("span");
 				col.textContent = text;
@@ -250,8 +267,6 @@ export function roster(
 			ui.commands.replaceChildren();
 			if (item) {
 				const id = item.id;
-				const prepare = (change: Lifecycle) =>
-					ask({ type: "prepare", change, id });
 				command("Enter", archive ? "Inspect" : "Select", () =>
 					ask({ type: "inspect", id, select: !archive }),
 				);
@@ -259,10 +274,9 @@ export function roster(
 					command("I", "Inspect", () =>
 						ask({ type: "inspect", id, select: false }),
 					);
-					command("D", "Delete", () => prepare("delete"));
-					command("T", "Retire", () => prepare("retire"));
-				} else if (item.state === "recoverable")
-					command("U", "Restore", () => prepare("restore"));
+				}
+				if (!archive || item.state === "recoverable")
+					command("M", "Manage", () => manage(item));
 			}
 			if (!archive && page.used < page.slots) {
 				const begin = (custom: boolean) => {
@@ -277,14 +291,34 @@ export function roster(
 						},
 						(id) => {
 							editor = undefined;
-							if (id) selected = id;
+							if (id) {
+								selected = id;
+								saved = true;
+							}
 							load(false);
 						},
 						custom,
+						hard,
 					);
 				};
-				command("Q", "Quick create", () => begin(false));
-				command("C", "Custom create", () => begin(true));
+				const q = command("Q", "Quick create", () => begin(false));
+				const c = command("C", "Custom create", () => begin(true));
+				if (!item) {
+					const menu = line(box, "", "new-character", "div");
+					navigation(menu);
+					menu.append(q);
+					line(
+						menu,
+						"Choose race and class, then edit a recommended build.",
+						"mode",
+					);
+					menu.append(c);
+					line(
+						menu,
+						"Choose your background, scores, training, traits and equipment.",
+						"mode",
+					);
+				}
 			}
 			const toggle = command("A", archive ? "Active" : "Archives", () =>
 				load(!archive),
@@ -297,10 +331,14 @@ export function roster(
 			return toggle;
 		}
 		if (focus) focus.focus();
-		else actions().focus();
+		else {
+			const toggle = actions();
+			(box.querySelector("button") ?? toggle).focus();
+		}
 	}
 	load(false);
 	return {
+		stop: watchPanes(box),
 		key: (key: string) => {
 			if (key === "Escape") {
 				if (pending) back();
@@ -342,6 +380,8 @@ export function roster(
 					"stale",
 				].includes(value.code)
 			) {
+				ui.status.className =
+					value.code === "rate_limited" ? "warning" : "offline";
 				ui.status.textContent =
 					value.code === "no_slot"
 						? "No free slot."
@@ -355,6 +395,11 @@ export function roster(
 				const page = decodeRoster(value, serial, archive, after);
 				if (!page) return false;
 				current = page;
+				if (saved) {
+					saved = false;
+					ui.status.className = "online";
+					ui.status.textContent = "Character saved.";
+				}
 				render(page);
 				return true;
 			}
@@ -387,6 +432,7 @@ export function roster(
 				"id" in value &&
 				value.id === selected
 			) {
+				saved = true;
 				load(false);
 				return true;
 			}
@@ -400,22 +446,21 @@ export function roster(
 				validSheet(value.sheet, item.id)
 			) {
 				const sheet = value.sheet;
-				detail((query.select ? "Selected · " : "Inspection · ") + item.name, [
-					[
-						sheet.pronouns,
-						item.race,
-						item.class,
-						`Level ${item.level ?? "unknown"}`,
-					]
-						.filter(Boolean)
-						.join(" · "),
-					sheet.attributes
-						.map(
-							(n, i) => `${["STR", "DEX", "CON", "INT", "WIS", "CHA"][i]} ${n}`,
-						)
-						.join(" · "),
-					`${sheet.trained} trained skills · ${sheet.items} items`,
-				]);
+				detail(
+					(query.select ? "Selected · " : "Inspection · ") + item.name,
+					[],
+				);
+				const [left, right] = spread(box);
+				pair(left, "Pronouns", sheet.pronouns);
+				if (sheet.profile) {
+					pair(left, "Status", item.state);
+					pair(left, "Level", item.level);
+					summary(sheet.profile, left, right, true);
+				} else {
+					overview(left, item);
+					line(right, `${sheet.trained} trained skills · ${sheet.items} items`);
+					line(right, "Detailed grants unavailable.", "mode");
+				}
 				return true;
 			}
 			return false;

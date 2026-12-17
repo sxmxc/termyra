@@ -85,11 +85,15 @@ fn context(
             }
         }
         Trait => Context::Trait {
-            conflicts: d.traits[i]
-                .conflicts
+            conflicts: d
+                .traits
                 .iter()
-                .map(|id| Ok(label!(d.traits, *id)))
-                .collect::<Result<_>>()?,
+                .filter(|other| {
+                    d.traits[i].conflicts.contains(&other.id)
+                        || other.conflicts.contains(&d.traits[i].id)
+                })
+                .map(|other| other.display_name.clone())
+                .collect(),
         },
         Skill | Purchase => {
             let next = edit(

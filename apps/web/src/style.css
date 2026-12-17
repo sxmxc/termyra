@@ -293,9 +293,7 @@ label:has(input[type="checkbox"]) {
 		margin-bottom: 0.6rem;
 	}
 }
-.commands button:enabled:hover {
-	background: var(--field);
-}
+
 .rows button > span:first-child {
 	padding-right: 0.5ch;
 }
@@ -317,10 +315,7 @@ header .identity:empty {
 [role="status"].online {
 	color: var(--success);
 }
-[role="status"].offline,
-[data-screen="account"] button:last-child:not(:focus) {
-	color: var(--danger);
-}
+
 [data-screen="menu"] button::after {
 	float: right;
 	color: var(--accent);
@@ -421,4 +416,149 @@ header .identity:empty {
 [data-screen="signed"] h2:has(+ p) {
 	text-transform: none;
 	margin-bottom: 1rem;
+}
+
+.progress {
+	white-space: pre-wrap;
+	margin-bottom: 0.45rem;
+}
+.progress .current {
+	color: var(--accent);
+}
+[data-screen="signed"] .progress + h2,
+[data-screen="signed"] h2:has(+ .rpg) {
+	margin-bottom: 1rem;
+	text-transform: none;
+}
+.rpg {
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	align-items: start;
+}
+.rpg.roster {
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.rpg .rows:not(.choices) :is(button, .columns) {
+	grid-template-columns: 2ch minmax(0, 1fr) 4ch 11ch 11ch;
+}
+.rpg dl {
+	display: grid;
+	grid-template-columns: minmax(0, 11ch) minmax(0, 1fr);
+	gap: 1ch;
+	margin: 0;
+}
+.rpg dd {
+	margin: 0;
+}
+.rpg table {
+	border-spacing: 0;
+	margin: 0 0 0.6rem;
+	max-width: 100%;
+	font-variant-numeric: tabular-nums;
+}
+.rpg :is(th, td) {
+	text-align: left;
+	padding: 0 1.4ch 0 0;
+	font-weight: normal;
+}
+.rpg :is(td, th):last-child {
+	padding-right: 0;
+}
+.rpg :is(section, .record) h3 {
+	margin: 0.75rem 0 0.15rem;
+}
+.rpg :is(section, .record) h3:first-child {
+	margin-top: 0;
+}
+.rpg :is(section, .record) {
+	max-height: 58dvh;
+	overflow: auto;
+	padding-block: 0.35rem;
+	scrollbar-color: var(--support) var(--night);
+}
+.rpg table:last-child {
+	margin-bottom: 0;
+}
+.rpg .record > .warning {
+	margin-bottom: 0.5rem;
+}
+.rpg .record > p:last-of-type {
+	margin-bottom: 1rem;
+}
+.rpg .rows > :is(button) {
+	margin-bottom: 0.15rem;
+	padding-block: 0.42rem;
+	scroll-margin-block: 3rem 1rem;
+}
+.rpg .choices > :is(button) {
+	white-space: pre-wrap;
+}
+.rpg :focus-visible {
+	outline-offset: -2px;
+}
+.new-character > :is(button) {
+	display: block;
+	margin: 1.2rem 0 0.2rem;
+	width: min(30ch, 100%);
+}
+.new-character > :is(button):focus {
+	background: var(--selected);
+	color: var(--selected-ink);
+}
+[role="status"].warning {
+	color: var(--warning);
+}
+@media (max-width: 52rem) {
+	.rpg,
+	.rpg.roster {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.rpg :is(section, .record) {
+		max-height: none;
+	}
+	.rpg .rows:not(.choices) :is(button, .columns) {
+		grid-template-columns: 2ch minmax(0, 1fr) 3ch 8ch;
+	}
+	.progress span:nth-child(n + 3):not(.current) {
+		display: none;
+	}
+	.rpg .rows:not(.choices) :is(button, .columns) > span:last-child {
+		display: none;
+	}
+}
+@media (max-width: 37rem) {
+	.rpg :is(th, td) {
+		padding-right: 0.6ch;
+	}
+	.rpg table {
+		font-size: 0.84rem;
+	}
+}
+h2[data-overflow]:not([data-overflow=""])::after {
+	content: attr(data-overflow);
+	font-size: 0.85rem;
+	color: var(--muted);
+	letter-spacing: normal;
+	margin-left: 2ch;
+	text-transform: none;
+}
+h2[data-overflow][data-overflow*="Details"]::after {
+	content: attr(data-overflow) " [PgUp/Dn]";
+}
+
+.commands button:enabled:hover {
+	background: var(--field);
+}
+
+[role="status"].offline,
+[data-screen="account"] button:last-child:not(:focus) {
+	color: var(--danger);
+}
+.rpg:has(.choices) section h3:not(:first-child) {
+	margin-top: 0.55rem;
+}
+.rpg:has(.choices) section table {
+	margin-bottom: 0;
+}
+.rpg:has(.choices) section {
+	line-height: 1.38;
 }

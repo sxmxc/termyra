@@ -69,7 +69,14 @@ export function shell(main: HTMLElement) {
 			hint("Shift+Tab", "Previous"),
 			checkbox
 				? hint("Space", "Toggle")
-				: hint("Enter", secondary ? "Select" : "Submit"),
+				: hint(
+						"Enter",
+						secondary
+							? "Select"
+							: target instanceof HTMLElement && target.closest(".rpg")
+								? "Review"
+								: "Submit",
+					),
 			hint("Esc", "Back"),
 		);
 	}

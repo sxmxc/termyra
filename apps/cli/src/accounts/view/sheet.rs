@@ -1,0 +1,428 @@
+use super::super::creation::ATTRS;
+use super::*;
+use protocol::creation::{Choice, Context, Preview};
+use std::cell::Cell;
+pub(super) type Lines = Vec<Line<'static>>;
+pub(super) fn fit(text: &str, width: usize) -> String {
+    let mut s = String::new();
+    for g in text.graphemes(true) {
+        if s.width() + g.width() > width {
+            break;
+        }
+        s.push_str(g)
+    }
+    s.push_str(&" ".repeat(width - s.width()));
+    s
+}
+pub(super) struct Pane<'a> {
+    t: &'a Theme,
+    width: usize,
+    lines: Lines,
+}
+impl<'a> Pane<'a> {
+    pub fn new(t: &'a Theme, width: usize) -> Self {
+        Self {
+            t,
+            width,
+            lines: vec![],
+        }
+    }
+    pub fn text(&mut self, text: impl AsRef<str>, color: Color) {
+        let mut line = String::new();
+        for word in text.as_ref().split_inclusive(' ') {
+            if !line.trim().is_empty() && line.width() + word.trim_end().width() > self.width {
+                self.lines
+                    .push(Line::styled(line.trim_end().to_owned(), color));
+                line.clear()
+            }
+            for g in word.graphemes(true) {
+                if line.width() + g.width() > self.width {
+                    self.lines
+                        .push(Line::styled(std::mem::take(&mut line), color));
+                    if g == " " {
+                        continue;
+                    }
+                }
+                line.push_str(g)
+            }
+        }
+        self.lines
+            .push(Line::styled(line.trim_end().to_owned(), color))
+    }
+    pub fn title(&mut self, s: impl AsRef<str>) {
+        if !self.lines.is_empty() {
+            self.lines.push(Line::default())
+        }
+        self.text(s, self.t.title)
+    }
+    pub fn pair(&mut self, k: &str, v: impl ToString) {
+        let v = v.to_string();
+        if k.width() <= 11 && v.width() + 12 <= self.width {
+            self.lines.push(Line::from(vec![
+                Span::styled(fit(k, 12), self.t.muted),
+                Span::styled(v, self.t.ink),
+            ]))
+        } else {
+            self.text(k, self.t.muted);
+            self.text(v, self.t.ink)
+        }
+    }
+    fn group(&mut self, label: &str, items: &[String]) {
+        if !items.is_empty() {
+            self.title(label);
+            self.text(items.join(", "), self.t.ink)
+        }
+    }
+    pub fn stats(&mut self, a: &[u8; 6]) {
+        for i in [0, 3] {
+            self.text(
+                (i..i + 3)
+                    .map(|j| format!("{} {:2}", ATTRS[j], a[j]))
+                    .collect::<Vec<_>>()
+                    .join("  "),
+                self.t.ink,
+            )
+        }
+    }
+    pub fn allocation(&mut self, b: &Preview) {
+        self.title("Attributes");
+        self.text("     Base Add Total Mod Cost", self.t.muted);
+        for (i, a) in ATTRS.iter().enumerate() {
+            self.text(
+                format!(
+                    "{a}    {:2}  +{}    {:2}  {:+}   {:2}",
+                    b.purchased[i], b.bonuses[i], b.attributes[i], b.modifiers[i], b.costs[i]
+                ),
+                self.t.ink,
+            )
+        }
+        if b.remaining > 0 {
+            self.text(format!("{} points unspent", b.remaining), self.t.warning)
+        }
+    }
+    pub fn origin(&mut self, b: &Preview) {
+        self.pair("Race", &b.race);
+        self.pair("Class", &b.class);
+        self.pair("Background", &b.background)
+    }
+    fn items(&mut self, heading: &str, values: &[String]) {
+        if values.is_empty() {
+            return;
+        }
+        self.title(heading);
+        let mut counts = std::collections::BTreeMap::new();
+        for name in values {
+            *counts.entry(name).or_insert(0) += 1
+        }
+        for (name, count) in counts {
+            self.text(format!("{count:2} x {name}"), self.t.ink)
+        }
+    }
+    pub fn training(&mut self, b: &Preview) {
+        if let Some(d) = &b.details {
+            self.title(format!("{} trained skills", d.training.len()));
+            for l in &d.training {
+                let name = format!("{} ({})", l.skill, l.attribute);
+                let grant = format!(
+                    "{} {}",
+                    match l.source {
+                        protocol::creation::Origin::Class => "Class",
+                        protocol::creation::Origin::Race => "Race",
+                        protocol::creation::Origin::Background => "Background",
+                    },
+                    if l.chosen { "choice" } else { "grant" }
+                );
+                if name.width() + 18 <= self.width {
+                    self.lines.push(Line::from(vec![
+                        Span::styled(fit(&name, self.width - 16), self.t.ink),
+                        Span::styled(grant, self.t.muted),
+                    ]))
+                } else {
+                    self.text(name, self.t.ink);
+                    self.text(format!("  {grant}"), self.t.muted)
+                }
+            }
+        } else {
+            self.group("Training", &b.skills)
+        }
+        self.group("Proficiencies", &b.proficiencies);
+    }
+    pub fn features(&mut self, b: &Preview, saved: bool) {
+        self.training(b);
+        self.title("Starting package");
+        self.text(&b.package, self.t.ink);
+        if let Some(d) = &b.details {
+            self.items("Equipment", &d.equipment);
+            self.items("Background possessions", &d.possessions);
+            if saved {
+                self.items("Current inventory", &d.inventory)
+            }
+            self.title("Starting knowledge");
+            self.text(&d.knowledge, self.t.ink);
+            self.title("Traits");
+            if d.tradeoffs.is_empty() {
+                self.text("None", self.t.muted)
+            }
+            for x in &d.tradeoffs {
+                self.text(&x.name, self.t.ink);
+                self.text("Not active yet", self.t.muted);
+                self.text(format!("Benefit   {}", x.benefit), self.t.muted);
+                self.text(format!("Drawback  {}", x.drawback), self.t.muted)
+            }
+        } else {
+            self.items("Items", &b.items);
+            self.group("Traits", &b.traits)
+        }
+        if !b.pending.is_empty() {
+            self.title("Features · not active yet");
+            for v in &b.pending {
+                self.text(v, self.t.muted)
+            }
+        }
+    }
+    pub fn choice(&mut self, c: &Choice, b: Option<&Preview>, slot: usize) {
+        let t = self.t;
+        self.title(&c.name);
+        match &c.context {
+            Some(Context::Race {
+                lore,
+                training,
+                extra,
+            }) => {
+                self.text(&c.description, t.ink);
+                self.text(lore, t.muted);
+                self.group("Trained skills", training);
+                if *extra > 0 {
+                    self.pair("Extra skill", extra)
+                }
+                if !c.effects.is_empty() {
+                    self.title("Not active yet");
+                    for v in &c.effects {
+                        self.text(v, t.muted)
+                    }
+                }
+            }
+            Some(Context::Class {
+                training,
+                options,
+                proficiencies,
+                packages,
+                recommended,
+                specialization_level,
+            }) => {
+                self.text(&c.description, t.ink);
+                self.title("Recommended scores");
+                self.stats(recommended);
+                for (title, list) in [
+                    ("Trained skills", training),
+                    ("Training options", options),
+                    ("Proficiencies", proficiencies),
+                    ("Starting packages", packages),
+                ] {
+                    if !list.is_empty() {
+                        self.text(title, t.title);
+                        self.text(list.join(", "), t.ink)
+                    }
+                }
+                self.group(
+                    &format!("Specializations · level {specialization_level}"),
+                    &c.effects,
+                )
+            }
+            Some(Context::Background {
+                training,
+                possessions,
+            }) => {
+                self.text(&c.description, t.ink);
+                self.group("Trained skills", training);
+                self.items("Possessions", possessions);
+                if let Some(s) = c.effects.get(1) {
+                    self.title("Knowledge");
+                    self.text(s, t.ink)
+                }
+                if let Some(s) = c.effects.first() {
+                    self.title("Not active yet");
+                    self.text(s, t.muted)
+                }
+            }
+            Some(Context::Trait { conflicts }) => {
+                self.text("Effects not active yet", t.muted);
+                self.pair("Benefit", &c.description);
+                self.pair("Drawback", c.effects.join(", "));
+                self.group("Incompatible with", conflicts);
+                self.title("Choose up to two · repeat to remove");
+                if let Some(b) = b {
+                    self.text(
+                        if b.traits.is_empty() {
+                            "None".into()
+                        } else {
+                            b.traits.join(", ")
+                        },
+                        t.ink,
+                    )
+                }
+            }
+            Some(Context::Purchase { affordable }) => {
+                self.pair("Point cost", &c.description);
+                if let Some(b) = b {
+                    if let Some(a) = ATTRS.get(slot) {
+                        self.pair("Editing", a)
+                    }
+                    self.pair("Remaining", b.remaining);
+                    if !affordable {
+                        self.text("Over budget. Lower another score first.", t.warning)
+                    }
+                    self.allocation(b)
+                }
+            }
+            Some(Context::Skill { eligible }) => {
+                self.pair("Attribute", &c.description);
+                if *eligible {
+                    self.text("Available for this slot", t.success)
+                }
+                if !eligible {
+                    self.text(
+                        "Already granted or outside this slot's training options.",
+                        t.warning,
+                    )
+                }
+                if let Some(b) = b {
+                    if let Some(s) = b.choices.get(slot) {
+                        self.pair("Replacing", s)
+                    }
+                    self.training(b)
+                }
+            }
+            None => {
+                if c.effects.is_empty() {
+                    self.text("Choosing the other bonus swaps them.", t.muted);
+                    if let Some(b) = b {
+                        self.allocation(b)
+                    }
+                } else {
+                    self.pair("Class", &c.description);
+                    self.items("Package contents", &c.effects)
+                }
+            }
+        }
+    }
+    // A fixed list tracks focus. The adjacent reading pane has its own bounded offset.
+    pub fn draw(
+        self,
+        out: &mut Lines,
+        mut left: Lines,
+        focus: usize,
+        height: usize,
+        w: usize,
+        scroll: &Cell<usize>,
+    ) -> usize {
+        let wide = w != self.width;
+        let cap = if wide {
+            height
+        } else {
+            height.saturating_sub(4).min(6)
+        }
+        .max(1);
+        let overflow = left.len() > cap;
+        let take = cap.saturating_sub(usize::from(overflow && cap > 1));
+        let skip = (focus + 1).saturating_sub(take);
+        let len = left.len();
+        left = left.into_iter().skip(skip).take(take).collect();
+        if overflow && cap > 1 {
+            left.push(Line::styled(
+                format!("{}-{} of {len}", skip + 1, skip + take),
+                self.t.muted,
+            ))
+        }
+        let room = if wide {
+            height
+        } else {
+            height.saturating_sub(left.len())
+        };
+        let total = self.lines.len();
+        let hint = total > room && room > 1;
+        let count = room.saturating_sub(usize::from(hint));
+        let start = scroll.get().min(total.saturating_sub(count));
+        scroll.set(start);
+        let mut right: Lines = self.lines.into_iter().skip(start).take(count).collect();
+        if hint {
+            right.push(Line::styled(
+                format!("PgUp/Dn  {}-{}/{total}", start + 1, start + count),
+                self.t.action,
+            ))
+        }
+        if wide {
+            left.resize(left.len().max(right.len()), Line::default());
+            for (l, r) in left.iter_mut().zip(right) {
+                let pad = (w - self.width - 3).saturating_sub(l.width());
+                l.push_span(Span::styled(
+                    format!("{:pad$} {} ", "", self.t.bar),
+                    self.t.edge,
+                ));
+                l.spans.extend(r.spans)
+            }
+        } else {
+            left.extend(right)
+        }
+        out.extend(left);
+        skip
+    }
+    pub fn spread(
+        mut self,
+        mut right: Self,
+        out: &mut Lines,
+        height: usize,
+        w: usize,
+        scroll: &Cell<usize>,
+    ) {
+        if w == self.width {
+            self.lines.append(&mut right.lines);
+            self.draw(out, vec![], 0, height, w, scroll);
+            return;
+        }
+        let len = self.lines.len().max(right.lines.len());
+        let hint = len > height && height > 1;
+        let n = height - usize::from(hint);
+        let skip = scroll.get().min(len.saturating_sub(n));
+        scroll.set(skip);
+        self.lines = self.lines.into_iter().skip(skip).take(n).collect();
+        right.lines = right.lines.into_iter().skip(skip).take(n).collect();
+        right.draw(out, self.lines, 0, n, w, &Cell::new(0));
+        if hint {
+            out.push(Line::styled(
+                format!("PgUp/Dn  {}-{}/{len}", skip + 1, skip + n),
+                self.t.action,
+            ))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bounded_panes_preserve_graphemes_and_expose_only_real_overflow() {
+        let theme = Theme::detect();
+        assert_eq!(fit("a界", 2), "a ");
+        assert_eq!(fit("e\u{301}界", 3), "e\u{301}界");
+        let offset = Cell::new(usize::MAX);
+        for (width, height) in [(32, 7), (76, 16), (96, 20), (110, 42)] {
+            let right = if width == 32 { width } else { width - 34 };
+            let mut pane = Pane::new(&theme, right);
+            pane.text("界".repeat(180), theme.ink);
+            pane.text("Final item", theme.ink);
+            let list = (0..8)
+                .map(|i| theme.row(fit(&format!("Choice {i}"), 28), i == 7))
+                .collect();
+            let mut lines = vec![];
+            offset.set(usize::MAX);
+            pane.draw(&mut lines, list, 7, height, width, &offset);
+            assert!(lines.len() <= height);
+            assert!(lines.iter().all(|line| line.width() <= width));
+            let text = lines.iter().map(ToString::to_string).collect::<String>();
+            assert!(text.contains("> Choice 7") && text.contains("Final item"));
+            assert_eq!(text.contains("PgUp/Dn"), offset.get() > 0);
+        }
+    }
+}

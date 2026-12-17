@@ -121,14 +121,24 @@ impl Theme {
     }
     pub(super) fn feedback(&self, message: &str) -> Color {
         match message {
-            "Signed out." | "Email verified." | "Password changed. Log in again." => self.success,
+            "Character saved."
+            | "Signed out."
+            | "Email verified."
+            | "Password changed. Log in again." => self.success,
             s if s.starts_with("Connecting")
                 || s.starts_with("Check your inbox")
                 || s.starts_with("If eligible") =>
             {
                 self.muted
             }
-            s if s.starts_with("Cancelled") || s.starts_with("Secure storage") => self.warning,
+            s if s.contains("adjusted")
+                || s.starts_with("Package replaced")
+                || s.starts_with("Wait a moment")
+                || s.starts_with("Cancelled")
+                || s.starts_with("Secure storage") =>
+            {
+                self.warning
+            }
             _ => self.danger,
         }
     }

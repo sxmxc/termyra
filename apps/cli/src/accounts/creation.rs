@@ -34,18 +34,20 @@ pub(super) enum Step {
 #[derive(Clone, Default)]
 pub(super) struct Editor {
     pub custom: bool,
+    pub customized: bool,
     pub step: Step,
     pub build: Option<Box<Preview>>,
     pub fields: [String; 2],
     pub focus: usize,
-    pub scroll: usize,
+    pub scroll: std::cell::Cell<usize>,
     pub cursor: usize,
     race: u16,
     pub slot: u16,
 }
-fn options(category: Category) -> Cmd {
-    Cmd::Options {
+fn options(category: Category, slot: u16) -> Cmd {
+    Cmd::Explore {
         category,
+        slot,
         offset: 0,
     }
 }
@@ -57,9 +59,10 @@ fn exit() -> Cmd {
 }
 impl Editor {
     fn show(&mut self, step: Step) {
+        self.customized |= matches!(step, Step::Customize);
         self.step = step;
         self.focus = 0;
-        self.scroll = 0;
+        self.scroll.set(0);
         self.cursor = self.fields[0].len()
     }
     pub fn receive(
@@ -71,7 +74,9 @@ impl Editor {
         let mut note = "";
         match (command, reply) {
             (
-                Cmd::Options { category, offset },
+                Cmd::Explore {
+                    category, offset, ..
+                },
                 Reply::Options {
                     request,
                     choices,
@@ -90,21 +95,26 @@ impl Editor {
             (q @ (Cmd::Recommend { .. } | Cmd::Edit { .. }), Reply::Preview { request, build })
                 if request == serial && build.valid() =>
             {
-                if matches!(
-                    q,
-                    Cmd::Edit {
-                        category: Background,
-                        ..
-                    }
-                ) && self
-                    .build
-                    .as_ref()
-                    .is_some_and(|b| b.choices != build.choices)
+                let editing = self.build.is_some();
+                if let Some(old) = &self.build
+                    && matches!(
+                        q,
+                        Cmd::Recommend { .. }
+                            | Cmd::Edit {
+                                category: Background,
+                                ..
+                            }
+                    )
                 {
-                    note = "Training reset to match the background."
+                    note = match (old.choices != build.choices, old.package != build.package) {
+                        (true, true) => "Training and package adjusted to fit the new choices.",
+                        (true, false) => "Training adjusted to fit the new grants.",
+                        (false, true) => "Package replaced to match the new class.",
+                        _ => "",
+                    };
                 }
                 self.build = Some(build);
-                self.show(if self.custom || matches!(q, Cmd::Edit { .. }) {
+                self.show(if self.custom || editing {
                     Step::Customize
                 } else {
                     Step::Identity
@@ -133,7 +143,7 @@ impl Editor {
                 }
                 note = match code {
                     CharacterError::InvalidName => {
-                        "Use 3-24 letters with internal separators. Avoid reserved names."
+                        "Use 3-24 characters. Check separators and reserved names."
                     }
                     CharacterError::InvalidPronouns => "Check pronouns for outer spaces.",
                     CharacterError::Conflict => {
@@ -155,33 +165,39 @@ impl Editor {
     }
     pub fn input(&mut self, key: KeyCode) -> Option<Cmd> {
         if key == KeyCode::PageDown {
-            self.scroll = self.scroll.saturating_add(3);
+            self.scroll.set(self.scroll.get().saturating_add(3));
             return None;
         }
         if key == KeyCode::PageUp {
-            self.scroll = self.scroll.saturating_sub(3);
+            self.scroll.set(self.scroll.get().saturating_sub(3));
             return None;
         }
         match &self.step {
             Step::Options(category, rows, more) => match key {
-                KeyCode::Esc if *category == Class => return Some(options(Race)),
+                KeyCode::Esc if matches!(category, Skill | Purchase) => {
+                    let c = *category;
+                    self.show(Step::Slot(c));
+                    self.focus = self.slot.into()
+                }
+                KeyCode::Esc if *category == Class => return Some(options(Race, 0)),
                 KeyCode::Esc if self.build.is_none() => return Some(exit()),
                 KeyCode::Esc => self.show(Step::Customize),
                 KeyCode::Char('n' | 'N') if *more => {
-                    return Some(Cmd::Options {
+                    return Some(Cmd::Explore {
                         category: *category,
+                        slot: self.slot,
                         offset: rows.last()?.index.checked_add(1)?,
                     });
                 }
                 KeyCode::Char('f' | 'F') if rows.first()?.index > 0 => {
-                    return Some(options(*category));
+                    return Some(options(*category, self.slot));
                 }
                 KeyCode::Enter => {
                     let index = rows.get(self.focus)?.index;
                     return Some(match category {
                         Race => {
                             self.race = index;
-                            options(Class)
+                            options(Class, 0)
                         }
                         Class => Cmd::Recommend {
                             race: self.race,
@@ -196,7 +212,7 @@ impl Editor {
                 }
                 _ if !rows.is_empty() => {
                     navigation::navigate(key, &mut self.focus, rows.len());
-                    self.scroll = 0;
+                    self.scroll.set(0);
                 }
                 _ => {}
             },
@@ -205,8 +221,8 @@ impl Editor {
                 KeyCode::Enter if self.focus == 0 => self.show(Step::Identity),
                 KeyCode::Enter => match EDITS.get(self.focus - 1) {
                     Some(c @ (Skill | Purchase)) => self.show(Step::Slot(*c)),
-                    Some(c) => return Some(options(*c)),
-                    None => return Some(options(Race)),
+                    Some(c) => return Some(options(*c, self.slot)),
+                    None => return Some(options(Race, 0)),
                 },
                 _ => {
                     navigation::navigate(key, &mut self.focus, EDITS.len() + 2);
@@ -216,7 +232,7 @@ impl Editor {
                 KeyCode::Esc => self.show(Step::Customize),
                 KeyCode::Enter => {
                     self.slot = u16::try_from(self.focus).ok()?;
-                    return Some(options(*c));
+                    return Some(options(*c, self.slot));
                 }
                 _ => {
                     let count = if *c == Purchase {
@@ -232,7 +248,8 @@ impl Editor {
             Step::Identity => return self.identity(key),
             Step::Review(token) => match key {
                 KeyCode::Esc => self.show(Step::Identity),
-                KeyCode::Enter => {
+                KeyCode::Char('x' | 'X') => return Some(exit()),
+                KeyCode::Char('y' | 'Y') => {
                     return Some(Cmd::Confirm {
                         token: token.clone(),
                     });
@@ -329,6 +346,7 @@ mod tests {
         );
         assert!(matches!(editor.step, Step::Identity));
         editor.show(Step::Review("1".repeat(32)));
+        assert!(editor.input(KeyCode::Enter).is_none());
         assert!(editor.input(KeyCode::Esc).is_none());
         assert_eq!(editor.fields, ["Qrctdae", "I"]);
         assert_eq!(editor.cursor, 7);
@@ -342,12 +360,14 @@ mod tests {
                 name: name.into(),
                 description: "Race".into(),
                 effects: vec![],
+                context: None,
             }];
             assert!(
                 editor
                     .receive(
-                        Cmd::Options {
+                        Cmd::Explore {
                             category: Race,
+                            slot: 0,
                             offset: 8
                         },
                         Reply::Options {

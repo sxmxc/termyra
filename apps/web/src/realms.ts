@@ -58,6 +58,8 @@ export function realms(
 	let characters: ReturnType<typeof roster> | undefined;
 	let entries: RealmInfo[] = [];
 	function stop() {
+		characters?.stop();
+		box.inert = false;
 		characters = undefined;
 		request?.abort();
 		request = undefined;
@@ -296,6 +298,7 @@ export function realms(
 							ws.send(JSON.stringify(query));
 						},
 						() => void refresh(),
+						entry.ruleset === "hardcore_v1",
 					);
 				} catch {
 					fail();

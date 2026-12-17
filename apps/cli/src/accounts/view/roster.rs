@@ -1,19 +1,16 @@
-use super::super::roster::Roster;
+use super::super::roster::{Mode, Roster};
+use super::sheet::{Pane, fit};
 use super::*;
-use protocol::roster::CharacterState;
-
-fn fit(text: &str, width: usize) -> String {
-    let mut out = String::new();
-    for g in text.graphemes(true) {
-        if out.width() + g.width() > width {
-            break;
-        }
-        out.push_str(g);
+use protocol::roster::{CharacterState, Lifecycle};
+fn status(state: CharacterState) -> &'static str {
+    match state {
+        CharacterState::Active => "Active",
+        CharacterState::Expired => "Expired",
+        CharacterState::Recoverable => "Recoverable",
+        CharacterState::Retired => "Retired",
+        CharacterState::Deceased => "Deceased",
     }
-    out.push_str(&" ".repeat(width - out.width()));
-    out
 }
-
 impl Roster {
     pub(super) fn render(&self, t: &Theme, w: usize, room: usize, lines: &mut Vec<Line<'static>>) {
         let page = &self.page;
@@ -26,9 +23,9 @@ impl Roster {
             format!("{heading}   {}/{} active", page.used, page.slots),
             t.title,
         ));
-        if room >= 12 {
-            lines.push(Line::default())
-        }
+        let wide = w >= 66;
+        let col = if wide { (w * 55 / 100).min(w - 31) } else { w };
+        let mut pane = Pane::new(t, if wide { w - col - 3 } else { w });
         let Some(selected) = page.rows.get(self.selected) else {
             lines.push(Line::styled(
                 if !self.after.is_empty() {
@@ -40,39 +37,71 @@ impl Roster {
                 },
                 t.muted,
             ));
+            if !page.archive && page.used < u32::from(page.slots) {
+                let choices = ["[Q] Quick create", "[C] Custom create", "[A] Archives"];
+                let help = [
+                    "Choose race and class, then edit a recommended build.",
+                    "Choose your background, scores, training, traits and equipment.",
+                    "Inspect past characters or restore a recent deletion.",
+                ];
+                if room >= 11 {
+                    lines.push(Line::default())
+                }
+                for (i, s) in choices.iter().enumerate() {
+                    lines.push(t.row(fit(s, 20), self.selected == i));
+                    if room >= 12 && w >= 66 || i == self.selected {
+                        lines.push(Line::styled(format!("  {}", help[i]), t.muted))
+                    }
+                    if room >= 12 {
+                        lines.push(Line::default())
+                    }
+                }
+            }
             return;
         };
-        let state = match selected.state {
-            CharacterState::Active => "Active",
-            CharacterState::Expired => "Expired",
-            CharacterState::Recoverable => "Recoverable",
-            CharacterState::Retired => "Retired",
-            CharacterState::Deceased => "Deceased",
-        };
-        use super::super::roster::Mode;
-        use protocol::roster::Lifecycle;
+        let summary = selected.summary.as_deref();
+        let state = status(selected.state);
+        let level = selected
+            .level
+            .map_or_else(|| "--".to_owned(), |n| n.to_string());
         match &self.mode {
             Mode::Sheet(sheet, active) => {
+                let mut info = Pane::new(t, col);
                 let title = if *active { "Selected" } else { "Inspection" };
                 lines.push(Line::styled(format!("{title}  {}", selected.name), t.title));
-                if let Some(text) = &sheet.pronouns {
-                    lines.push(Line::raw(text.clone()))
+                info.pair("Status", state);
+                info.pair("Level", level);
+                if let Some(pronouns) = &sheet.pronouns {
+                    info.pair("Pronouns", pronouns)
                 }
-                lines.push(Line::raw(format!(
-                    "{}  {}  Lv {}",
-                    selected.race.as_deref().unwrap_or("Unknown"),
-                    selected.class.as_deref().unwrap_or("Unknown"),
-                    selected
-                        .level
-                        .map_or_else(|| "--".to_owned(), |n| n.to_string())
-                )));
-                let [s, d, c, i, w, h] = sheet.attributes;
-                lines.push(Line::raw(format!("STR {s:2}   DEX {d:2}   CON {c:2}")));
-                lines.push(Line::raw(format!("INT {i:2}   WIS {w:2}   CHA {h:2}")));
-                lines.push(Line::raw(format!(
-                    "{} trained skills   {} items",
-                    sheet.trained, sheet.items
-                )));
+                if let Some(b) = sheet.profile.as_deref() {
+                    info.origin(b);
+                    info.allocation(b);
+                    pane.features(b, true)
+                } else {
+                    info.pair("Race", selected.race.as_deref().unwrap_or("Unknown"));
+                    info.pair("Class", selected.class.as_deref().unwrap_or("Unknown"));
+                    info.stats(&sheet.attributes);
+                    pane.text(
+                        format!("{} trained skills   {} items", sheet.trained, sheet.items),
+                        t.ink,
+                    );
+                    pane.text("Detailed grants unavailable.", t.muted)
+                }
+                info.spread(pane, lines, room.saturating_sub(2), w, &self.scroll);
+                return;
+            }
+            Mode::Manage => {
+                lines.push(Line::styled(format!("Manage {}", selected.name), t.title));
+                if page.archive {
+                    lines.push(Line::raw("[U] Restore to a free slot"));
+                    if let Some(s) = summary.and_then(|s| s.recover_until.as_ref()) {
+                        lines.push(Line::raw(format!("Recover until {s}")))
+                    }
+                } else {
+                    lines.push(Line::styled("[D] Delete   Recover for 7 days", t.warning));
+                    lines.push(Line::styled("[T] Retire   Permanent", t.danger))
+                }
                 return;
             }
             Mode::Confirm(change, _) => {
@@ -100,62 +129,67 @@ impl Roster {
             Mode::Create(_) => return,
             Mode::List => {}
         }
-        let wide = w >= 72;
-        let col = if wide { w * 3 / 5 } else { w };
-        let size = (col - 6).min(24);
-        let label = |name: &str, level: &str| format!("{name:size$} {level:>2}");
-        let top = lines.len();
-        lines.push(Line::styled(
+        pane.title(&selected.name);
+        pane.pair("Race", selected.race.as_deref().unwrap_or("Unknown"));
+        pane.pair("Class", selected.class.as_deref().unwrap_or("Unknown"));
+        pane.pair("Status", state);
+        if let Some(s) = summary {
+            if let Some(bg) = &s.background {
+                pane.pair("Background", bg)
+            }
+            if let Some(a) = &s.attributes {
+                pane.title("Attributes");
+                pane.stats(a)
+            }
+            if let Some(n) = s.trained {
+                pane.pair("Trained", format!("{n} skills"))
+            }
+            if let Some(p) = &s.package {
+                pane.pair("Package", p)
+            }
+            pane.pair("Inventory", format!("{} items", s.items));
+            if let Some(d) = &s.recover_until {
+                pane.pair("Until", d)
+            }
+        }
+        let status_width = if page.archive { 11 } else { 6 };
+        let name = (col - status_width - 16).clamp(8, 24);
+        let class = col - name - status_width - 8;
+        let format_row = |n: &str, lv: &str, c: &str, state: &str| {
             format!(
-                "  {}{}",
-                label("NAME", "LV"),
-                if col >= 45 { "  CLASS" } else { "" }
-            ),
+                "{} {lv:>2} {} {}",
+                fit(n, name),
+                fit(c, class),
+                fit(state, status_width)
+            )
+        };
+        lines.push(Line::styled(
+            format!("  {}", format_row("NAME", "LV", "CLASS", "STATUS")),
             t.muted,
         ));
-        let visible = room
-            .saturating_sub(lines.len() + if wide { 0 } else { 4 })
-            .max(1);
-        let start = self.selected.saturating_sub(visible - 1);
-        for (i, row) in page.rows.iter().enumerate().skip(start).take(visible) {
-            let mut text = label(
-                &row.name,
-                &row.level
-                    .map_or_else(|| "--".to_owned(), |value| value.to_string()),
-            );
-            if col >= 45 {
-                text.push_str("  ");
-                text.push_str(&fit(
-                    row.class.as_deref().unwrap_or("Unknown"),
-                    col - text.len() - 3,
-                ));
-            }
-            lines.push(t.row(text, i == self.selected));
-        }
-        let width = if wide { w - col - 3 } else { w };
-        let details = [
-            Span::styled(selected.name.clone(), t.title),
-            Span::raw(fit(
-                selected.race.as_deref().unwrap_or("Race unavailable"),
-                width,
-            )),
-            Span::raw(fit(
-                selected.class.as_deref().unwrap_or("Class unavailable"),
-                width,
-            )),
-            Span::styled(state, t.muted),
-        ];
-        if wide {
-            lines.resize(lines.len().max(top + details.len()), Line::default());
-            for (i, line) in lines[top..].iter_mut().enumerate() {
-                let pad = col + 1 - line.width();
-                line.push_span(Span::styled(format!("{:pad$}{} ", "", t.bar), t.edge));
-                if let Some(part) = details.get(i) {
-                    line.push_span(part.clone())
-                }
-            }
-        } else {
-            lines.extend(details.into_iter().map(Line::from))
-        }
+        let left = page
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                t.row(
+                    format_row(
+                        &r.name,
+                        &r.level.map_or_else(|| "--".into(), |n| n.to_string()),
+                        r.class.as_deref().unwrap_or("Unknown"),
+                        status(r.state),
+                    ),
+                    i == self.selected,
+                )
+            })
+            .collect();
+        pane.draw(
+            lines,
+            left,
+            self.selected,
+            room.saturating_sub(2),
+            w,
+            &self.scroll,
+        );
     }
 }
