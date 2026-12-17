@@ -40,10 +40,10 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-04 After P3-02/03, deliver the approved races, skill mappings, classes, specializations, backgrounds, traits and race-specific name pools.
 - [x] P3-05 After P3-02, define shared items, proficiency requirements, selectable kits, possessions and an allocation plan with distinct owned items.
 - [x] P3-06 After P3-04/05, validate Quick and Custom builds with the same rules. Exercise all 72 pairs and 864 triples, replacements, invalid choices and recommendation changes.
-- [ ] P3-07 After P3-06, commit realm and account ownership, content version, equipment and idempotent creation. Race slots and names. Verify rollback and restart.
-- [ ] P3-08 After P3-07, enforce lifecycle, timed reservations, recovery, history, active adventure blocks and permanent Hardcore death.
-- [ ] P3-09 After P3-01 foundations, verify company ownership, empty initial roster, capacity and solo parties. Integrate with P3-07.
-- [ ] P3-10 After persistence, expose bounded management commands, replay-safe confirmations and exclusive character sessions. Check stale connections and reconnect.
+- [x] P3-07 After P3-06, commit realm and account ownership, content version, equipment and idempotent creation. Race slots and names. Verify rollback and restart.
+- [x] P3-08 After P3-07, enforce lifecycle, timed reservations, recovery, history, active adventure blocks and permanent Hardcore death.
+- [x] P3-09 After P3-01 foundations, verify company ownership, empty initial roster, capacity and solo parties. Integrate with P3-07.
+- [~] P3-10 After persistence, expose bounded management commands, replay-safe confirmations and exclusive character sessions. Check stale connections and reconnect.
 - [ ] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
 - [ ] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
 

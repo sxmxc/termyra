@@ -125,6 +125,10 @@ pub fn name_key(name: &str) -> Result<String, NameError> {
     ]
     .iter()
     .any(|role| joined.contains(role))
+        || key.split(' ').any(|part| {
+            let compact: String = part.chars().filter(char::is_ascii_alphabetic).collect();
+            matches!(compact.as_str(), "gm" | "dm" | "mod" | "root" | "dev")
+        })
         || key
             .split([' ', '-', char::from(39)])
             .any(|word| matches!(word, "gm" | "dm" | "mod" | "root" | "dev"))
@@ -213,6 +217,8 @@ mod tests {
             "A'd-min",
             "Game Master",
             "GM Tal",
+            "G-M Tal",
+            "M-od",
             "Support",
             "Lord MoDerAtOr",
             "abcdefghijklmnopqrstuvwxyz",

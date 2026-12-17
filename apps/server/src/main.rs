@@ -66,6 +66,7 @@ impl Realm {
 
 const SOCKETS: u32 = 64;
 struct App {
+    characters: Option<server::characters::Store>,
     authority: Option<entry::Authority>,
     origins: Vec<String>,
     stopping: tokio::sync::watch::Sender<bool>,
@@ -79,6 +80,7 @@ struct App {
 impl App {
     fn new(pool: PgPool, realm: Realm, origins: Vec<String>) -> Self {
         Self {
+            characters: None,
             authority: None,
             pool,
             realm,
@@ -213,6 +215,19 @@ async fn main() -> Result<()> {
         return Ok(());
     }
     cfg.register(&pool).await?;
+    let path = "content/creation-v1.json";
+    let characters = server::characters::Store::load(
+        pool.clone(),
+        cfg.realm.clone(),
+        cfg.slots,
+        path,
+        &fs::read(path)?,
+    )
+    .await
+    .map_err(|error| match error {
+        server::characters::Error::Content(message) => anyhow::anyhow!("{message}"),
+        _ => anyhow::anyhow!("could not register character content"),
+    })?;
     let listener = tokio::net::TcpListener::bind(transport.address).await?;
     tracing::info!(
         realm = %cfg.realm,
@@ -222,6 +237,7 @@ async fn main() -> Result<()> {
         "listening"
     );
     let mut app = App::new(pool, cfg, transport.origins);
+    app.characters = Some(characters);
     app.authority = entry::Authority::load()?;
     let app = Arc::new(app);
     let mut stopping = app.stopping.subscribe();
