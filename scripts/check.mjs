@@ -1,6 +1,7 @@
 import { database, run } from "./run.mjs";
 
 database();
+run("node", "scripts/account-types.mjs", "--check");
 run("cargo", "fmt", "--all", "--check");
 run("cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings");
 run("cargo", "build", "--workspace", "--locked");

@@ -62,3 +62,49 @@ button:focus-visible {
 	outline: 2px solid white;
 	outline-offset: 5px;
 }
+
+.gate {
+	width: min(88%, 26rem);
+	margin: clamp(1rem, 10vh, 7rem) auto;
+}
+.gate h1 {
+	font-family: Georgia, serif;
+	color: #f2d392;
+	letter-spacing: 0.03em;
+	border-bottom: 1px solid #796746;
+	padding-bottom: 0.5rem;
+	margin: 0 0 1.5rem;
+	overflow-wrap: anywhere;
+}
+.gate div,
+.gate form {
+	display: grid;
+	gap: 1rem;
+}
+.gate button {
+	text-align: left;
+}
+.gate button:not(:first-of-type) {
+	background: transparent;
+	color: #b7dcd3;
+}
+.gate button:hover {
+	background: #37524d;
+	color: white;
+}
+.gate input {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.35rem 0.55rem;
+	font: inherit;
+	border: 1px solid #587870;
+	background: #172324;
+	color: white;
+}
+.gate input:focus-visible {
+	outline: 2px solid #f2d392;
+}
+.gate p {
+	margin-top: 1rem;
+	color: #f2d392;
+}

@@ -25,49 +25,287 @@ impl Api {
             origin,
         })
     }
-    async fn ready(&self) -> bool {
+    async fn send(
+        &self,
+        path: &str,
+        body: impl serde::Serialize,
+    ) -> Result<reqwest::Response, reqwest::Error> {
         self.client
-            .get(format!("{}/api/v1/ready", self.origin))
+            .post(format!("{}{path}", self.origin))
+            .json(&body)
             .send()
             .await
-            .is_ok_and(|r| r.status() == 204)
+    }
+    async fn submit(&self, form: &Form) -> Result<reqwest::Response, reqwest::Error> {
+        let [username, email, password, code] = form.values.clone();
+        match form.screen {
+            Screen::Menu => {
+                self.client
+                    .get(format!("{}/api/v1/ready", self.origin))
+                    .send()
+                    .await
+            }
+            Screen::Register => {
+                self.send(
+                    Register::PATH,
+                    Register {
+                        username,
+                        email,
+                        password,
+                    },
+                )
+                .await
+            }
+            Screen::Verify => {
+                self.send(
+                    Verify::PATH,
+                    Verify {
+                        email,
+                        password,
+                        code,
+                    },
+                )
+                .await
+            }
+            Screen::Resend => self.send(Resend::PATH, Resend { email, password }).await,
+        }
+    }
+}
+use protocol::account::{Register, Resend, Verify};
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Screen {
+    #[default]
+    Menu,
+    Register,
+    Verify,
+    Resend,
+}
+impl Screen {
+    fn range(self) -> std::ops::Range<usize> {
+        match self {
+            Self::Menu => 0..0,
+            Self::Register => 0..3,
+            Self::Verify => 1..4,
+            Self::Resend => 1..3,
+        }
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Self::Menu => "Main menu",
+            Self::Register => "Create account",
+            Self::Verify => "Verify email",
+            Self::Resend => "Resend code",
+        }
+    }
+}
+
+#[derive(Default)]
+struct Form {
+    screen: Screen,
+    field: usize,
+    values: [String; 4],
+    status: &'static str,
+}
+impl Form {
+    fn open(&mut self, screen: Screen) {
+        *self = Self {
+            screen,
+            field: screen.range().start,
+            ..Self::default()
+        };
+    }
+    fn draw(&self, term: &mut DefaultTerminal, title: &str, busy: bool) -> Result<()> {
+        term.draw(|frame| {
+            let mut lines = vec![
+                Line::from(title.yellow().bold()),
+                self.screen.name().cyan().into(),
+                Line::default(),
+            ];
+            if self.screen == Screen::Menu {
+                for item in [
+                    "[1] Create account",
+                    "[2] Verify email",
+                    "[3] Resend code",
+                    "[Enter] Check connection",
+                    "[q] Quit",
+                ] {
+                    lines.push(item.into())
+                }
+            } else {
+                for index in self.screen.range() {
+                    let label = ["Username", "Email", "Password", "Email code"][index];
+                    let value = &self.values[index];
+                    let display = if index >= 2 {
+                        "*".repeat(value.chars().count())
+                    } else {
+                        value.clone()
+                    };
+                    let width = usize::from(frame.area().width).saturating_sub(label.len() + 5);
+                    let text = display
+                        .chars()
+                        .rev()
+                        .take(width)
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect::<String>();
+                    let line = format!(
+                        "{} {label}  {text}",
+                        if index == self.field { ">" } else { " " }
+                    );
+                    lines.push(if index == self.field {
+                        line.cyan().into()
+                    } else {
+                        line.into()
+                    });
+                }
+                if self.screen == Screen::Register {
+                    lines.push("Password · 15–128 characters".into());
+                }
+                lines.push("[Enter] Next / submit   [Esc] Back".into());
+            }
+            let message = if busy {
+                "Connecting…  [Esc] Cancel"
+            } else {
+                self.status
+            };
+            lines.push(message.yellow().into());
+            frame.render_widget(
+                Paragraph::new(lines).wrap(Wrap { trim: false }),
+                frame.area(),
+            );
+        })?;
+        Ok(())
+    }
+    fn edit(&mut self, key: KeyCode) -> bool {
+        if key == KeyCode::Esc {
+            self.open(Screen::Menu);
+            return false;
+        }
+        if self.screen == Screen::Menu {
+            match key {
+                KeyCode::Char('1') => self.open(Screen::Register),
+                KeyCode::Char('2') => self.open(Screen::Verify),
+                KeyCode::Char('3') => self.open(Screen::Resend),
+                KeyCode::Enter => return true,
+                _ => {}
+            }
+            return false;
+        }
+        let range = self.screen.range();
+        let value = &mut self.values[self.field];
+        match key {
+            KeyCode::Enter if self.field + 1 == range.end => return true,
+            KeyCode::Tab | KeyCode::Down | KeyCode::Enter => {
+                self.field = if self.field + 1 == range.end {
+                    range.start
+                } else {
+                    self.field + 1
+                }
+            }
+            KeyCode::BackTab | KeyCode::Up => {
+                self.field = if self.field == range.start {
+                    range.end - 1
+                } else {
+                    self.field - 1
+                }
+            }
+            KeyCode::Backspace => {
+                value.pop();
+            }
+            KeyCode::Char(c) if !c.is_control() && value.len() < 1024 => value.push(c),
+            _ => {}
+        }
+        false
+    }
+    fn complete(&mut self, result: Result<reqwest::Response, reqwest::Error>) {
+        let Ok(response) = result else {
+            self.status = "Unavailable · check connection and certificate";
+            return;
+        };
+        self.status = match response.status().as_u16() {
+            204 => match self.screen {
+                Screen::Menu => "Service available",
+                Screen::Verify => {
+                    self.open(Screen::Menu);
+                    "Email verified."
+                }
+                Screen::Register | Screen::Resend => {
+                    let email = std::mem::take(&mut self.values[1]);
+                    self.open(Screen::Verify);
+                    self.values[1] = email;
+                    self.field = 2;
+                    "Check your inbox. Use the newest code within 30 minutes."
+                }
+            },
+            422 => match response
+                .headers()
+                .get("x-invalid-field")
+                .and_then(|h| h.to_str().ok())
+            {
+                Some("username") => {
+                    "Use 3–24 ASCII letters, digits or underscores. Start with a letter. Avoid reserved names, double or final underscores."
+                }
+                Some("email") => "Enter a valid email address.",
+                _ => "Use 15–128 characters without control characters.",
+            },
+            401 => "Check your email, password and latest code.",
+            409 => "Username or email unavailable. If registered, try Resend code.",
+            429 => "Too many attempts. Wait one minute and retry.",
+            502 => "Delivery uncertain. Try Resend code.",
+            _ => "Service unavailable. Retry later.",
+        }
     }
 }
 
 pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
+    let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Adventurer's Gate".into());
+    ensure!(protocol::valid_label(&title), "Invalid title");
     let mut input = EventStream::new();
-    let mut status = "Check account service";
+    let mut form = Form::default();
     loop {
-        term.draw(|frame| {
-            frame.render_widget(
-                Paragraph::new(vec![
-                    Line::from("ACCOUNTS".bold()),
-                    Line::default(),
-                    status.cyan().into(),
-                    Line::default(),
-                    "[Enter] Check connection    [q] Quit".into(),
-                ])
-                .wrap(Wrap { trim: false }),
-                frame.area(),
-            );
-        })?;
-        match input.next().await.transpose()?.map(action) {
-            None | Some(Action::Quit) => return Ok(()),
-            Some(Action::Connect) => {
-                let ready = api.ready();
-                tokio::pin!(ready);
-                status = loop {
-                    tokio::select! {
-                    ok=&mut ready=>break if ok{"Service available"}else{"Unavailable · check connection and certificate"},
-                    event=input.next()=>match event.transpose()?.map(action){
-                    None|Some(Action::Quit)=>return Ok(()),
-                    Some(Action::Disconnect)=>break "Cancelled",
-                    _=>{}
-                    }
-                    }
-                };
+        form.draw(term, &title, false)?;
+        let Some(event) = input.next().await.transpose()? else {
+            return Ok(());
+        };
+        let Event::Key(key) = event else { continue };
+        if key.kind == KeyEventKind::Release {
+            continue;
+        }
+        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
+            || form.screen == Screen::Menu && key.code == KeyCode::Char('q')
+        {
+            return Ok(());
+        }
+        if key.kind == KeyEventKind::Repeat && key.code != KeyCode::Backspace {
+            continue;
+        }
+        if !form.edit(key.code) {
+            continue;
+        }
+        let result = {
+            let pending = api.submit(&form);
+            tokio::pin!(pending);
+            loop {
+                form.draw(term, &title, true)?;
+                tokio::select! {
+                response=&mut pending=>break Some(response),
+                event=input.next()=>match event.transpose()?{
+                None=>return Ok(()),
+                Some(Event::Key(key)) if key.kind==KeyEventKind::Press=>match key.code{
+                KeyCode::Esc=>break None,
+                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL)=>return Ok(()),
+                _=>{}
+                },
+                _=>{}
+                }
+                }
             }
-            _ => {}
+        };
+        if let Some(response) = result {
+            form.complete(response)
+        } else {
+            form.status = "Cancelled. Check your inbox before retrying."
         }
     }
 }

@@ -1,4 +1,8 @@
+mod credentials;
+mod limits;
+mod registration;
 use anyhow::{Context, Result, ensure};
+use axum::routing::post;
 use axum::{
     Router,
     extract::{DefaultBodyLimit, Request, State},
@@ -7,11 +11,15 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
+use protocol::account::{Register, Resend, Verify};
 use sqlx::PgPool;
 use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
+    mailer: accounts::email::Mailer,
+    passwords: credentials::Passwords,
+    limits: limits::Limits,
     pool: PgPool,
     origin: HeaderValue,
     permits: Semaphore,
@@ -24,6 +32,18 @@ async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Respo
         || req.uri().query().is_some()
     {
         return StatusCode::FORBIDDEN.into_response();
+    }
+    if req.method() == axum::http::Method::POST {
+        let source = req
+            .headers()
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<std::net::IpAddr>().ok())
+            .map(|ip| ip.to_string())
+            .unwrap_or_default();
+        if let Err(status) = app.limits.admit("source", &source, 30) {
+            return status.into_response();
+        }
     }
     let Ok(_permit) = app.permits.try_acquire() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
@@ -52,6 +72,9 @@ async fn ready(State(app): State<Arc<App>>) -> StatusCode {
 fn router(app: Arc<App>) -> Router {
     Router::new()
         .route("/api/v1/ready", get(ready))
+        .route(Register::PATH, post(registration::register))
+        .route(Verify::PATH, post(registration::verify))
+        .route(Resend::PATH, post(registration::resend))
         .layer(DefaultBodyLimit::max(4096))
         .layer(middleware::from_fn_with_state(app.clone(), protect))
         .with_state(app)
@@ -110,6 +133,11 @@ async fn main() -> Result<()> {
         "Expected loopback listener"
     );
     let app = Arc::new(App {
+        mailer: accounts::email::Mailer::from_env()
+            .ok()
+            .context("Invalid SMTP settings")?,
+        passwords: credentials::Passwords::new().await?,
+        limits: limits::Limits::new(),
         pool,
         origin: origin(&env::var("ACCOUNT_ORIGIN")?)?,
         permits: Semaphore::new(32),

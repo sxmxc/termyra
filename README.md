@@ -10,11 +10,11 @@ The server's rule-based game master will resolve commands against authored conte
 
 ## Project status
 
-**P2 · Account foundations.** Both clients can connect to independently configured local realms. The accounts library validates identifiers, persists unique identities in separate PostgreSQL tests and sends email through SMTP. Player account screens and authentication are pending.
+**P2 · Account foundations.** Both clients can connect to independently configured local realms. The accounts library validates identifiers, persists unique identities in separate PostgreSQL tests and sends email through SMTP. The isolated stack supports HTTPS registration, verification and protected resend on both clients.
 
 | Implemented | Planned |
 | --- | --- |
-| Versioned WebSocket handshake, compatibility feedback, disconnect and manual retry | Registration, authentication and realm selection |
+| Versioned WebSocket handshake, compatibility feedback, disconnect and manual retry | Authentication and realm selection |
 | PostgreSQL migrations and persistent realm ID and ruleset binding | Character creation, classes, slot enforcement and death handling |
 | HTTP probes and structured JSON logs | Seeded adventures, saves, combat and social features |
 
@@ -71,6 +71,8 @@ Run each long-lived command in its own terminal. Caddy generates its development
 export ACCOUNT_CA="$PWD/target/pki/caddy/pki/authorities/local/root.crt"
 ACCOUNT_ORIGIN=https://localhost:8443 cargo run --locked -p cli
 ```
+
+Choose **Create account** (native key 1), enter a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Use **Verify email** (2) or **Resend code** (3) after interruption. Escape returns to the menu. Set GAME_TITLE for native and VITE_GAME_TITLE before web build.
 
 Use PUBLIC_HOST (host and optional port), ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN consistently for Caddy and launchers. The latter three default to loopback ports 8090, 8080 and 8081. Public deployments require a trusted certificate, private upstreams and separate service environments. Replace the internal TLS directive with managed public TLS and set PUBLIC_BIND for the edge. Never expose the development stack publicly. The original Vite and ws commands below are diagnostic only.
 
@@ -183,7 +185,7 @@ The PowerShell setting lasts for that session. Use a new terminal to return to t
 
 Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages after workspace tests. Use disposable addresses only. The inbox is local and unauthenticated. Account tests always use loopback port 1025.
 
-The accounts library reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment via Mailer::from_env. Local mode (local) requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and Vite environments. No account service consumes these settings yet.
+The accounts library reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment via Mailer::from_env. Local mode (local) requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and Vite environments. The local account launcher sets these for Mailpit.
 
 ### Database migrations
 

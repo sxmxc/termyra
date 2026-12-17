@@ -1,13 +1,231 @@
 {
   "openapi": "3.1.0",
-  "info": {"title": "Account service", "version": "1.0.0"},
+  "info": {
+    "title": "Account service",
+    "version": "1.0.0"
+  },
   "paths": {
     "/api/v1/ready": {
       "get": {
         "responses": {
-          "204": {"description": "Account store reachable. Grants no access."},
-          "403": {"description": "Unexpected origin or query string"},
-          "503": {"description": "Busy or unavailable"}
+          "204": {
+            "description": "Account store reachable. Grants no access."
+          },
+          "403": {
+            "description": "Unexpected origin or query string"
+          },
+          "503": {
+            "description": "Busy or unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "Register",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Invalid credentials or expired code"
+          },
+          "403": {
+            "description": "Unexpected origin or query"
+          },
+          "409": {
+            "description": "Identifiers unavailable"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "422": {
+            "description": "Invalid field indicated by X-Invalid-Field"
+          },
+          "429": {
+            "description": "Retry after one minute"
+          },
+          "502": {
+            "description": "Account saved. Request another code."
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "operationId": "Verify",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verify"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Invalid credentials or expired code"
+          },
+          "403": {
+            "description": "Unexpected origin or query"
+          },
+          "409": {
+            "description": "Identifiers unavailable"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "422": {
+            "description": "Invalid field indicated by X-Invalid-Field"
+          },
+          "429": {
+            "description": "Retry after one minute"
+          },
+          "502": {
+            "description": "Account saved. Request another code."
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "operationId": "Resend",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Invalid credentials or expired code"
+          },
+          "403": {
+            "description": "Unexpected origin or query"
+          },
+          "409": {
+            "description": "Identifiers unavailable"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "422": {
+            "description": "Invalid field indicated by X-Invalid-Field"
+          },
+          "429": {
+            "description": "Retry after one minute"
+          },
+          "502": {
+            "description": "Account saved. Request another code."
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Register": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "email": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          }
+        }
+      },
+      "Verify": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "code": {
+            "type": "string",
+            "writeOnly": true
+          }
+        }
+      },
+      "Resend": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          }
         }
       }
     }

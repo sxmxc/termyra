@@ -62,3 +62,5 @@ For defects reproduce the original failure, add a regression test where practica
 ## Secure stack
 
 After the secure local launch in README, run `ACCOUNT_CA="$PWD/target/pki/caddy/pki/authorities/local/root.crt" python3 scripts/secure.py` with the lifecycle dependencies and NSS certutil on Linux. The harness imports only the development root into temporary Chromium trust storage, tests both rejection and trusted access, and exercises both WSS paths. Keep generated captures in target.
+
+With ACCOUNT_CA exported, `python3 scripts/registration.py` runs real HTTPS races and Mailpit checks against the local stack. It deliberately expires only its own random synthetic record in sud_accounts. The secure harness also registers and verifies via keyboard on both clients. These tests leave synthetic accounts and messages in place. A burst of reruns may require a minute for the source limit to reset.

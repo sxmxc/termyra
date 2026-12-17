@@ -9,6 +9,7 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
 from websockets.sync.client import connect
 from lifecycle import Terminal
+from registration import identity, mail_code
 
 ORIGIN = "https://localhost:8443"
 CA = os.environ["ACCOUNT_CA"]
@@ -27,9 +28,21 @@ for trusted in [False, True]:
         else:
             os.environ.pop("ACCOUNT_CA", None)
         term = Terminal(stack, "127.0.0.1:8080")
-        term.expect("Check account service")
+        term.expect("Main menu")
         os.write(term.master,b"\r")
         print(term.expect("Service available" if trusted else "Unavailable"))
+        if trusted:
+            name, email, password = identity()
+            term.resize(15, 46)
+            os.write(term.master,b"1")
+            capture = term.expect("Create account","> Username")
+            Path("target/terminal.txt").write_text(capture+"\n")
+            os.write(term.master,f"{name}\r{email}\r{password}\r".encode())
+            term.expect("Check your inbox")
+            code = mail_code(email)
+            os.write(term.master,f"{password}\r{code}\r".encode())
+            term.expect("Email verified.")
+            assert password.encode() not in term.output and code.encode() not in term.output
         term.quit()
 
     with tempfile.TemporaryDirectory() as home, sync_playwright() as pw:
@@ -49,9 +62,22 @@ for trusted in [False, True]:
             assert not trusted and "ERR_CERT_AUTHORITY_INVALID" in str(error), error
         else:
             assert trusted
-            page.keyboard.press("Tab")
+            page.get_by_role("button", name="Check connection").focus()
             page.keyboard.press("Enter")
             page.get_by_text("Service available").wait_for()
             page.screenshot(path="target/secure.png")
+            name, email, password = identity()
+            page.get_by_role("button", name="Create account").press("Enter")
+            page.screenshot(path="target/register.png")
+            for value in [name, email, password]:
+                page.keyboard.type(value)
+                page.keyboard.press("Tab")
+            page.keyboard.press("Enter")
+            page.get_by_text("Check your inbox.",exact=False).wait_for()
+            page.keyboard.type(password)
+            page.keyboard.press("Tab")
+            page.keyboard.type(mail_code(email))
+            page.keyboard.press("Enter")
+            page.get_by_text("Email verified.").wait_for()
         browser.close()
 print("HTTPS, untrusted CA rejection and both WSS routes passed")

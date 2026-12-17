@@ -99,6 +99,11 @@ impl Login {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct AccountId(i64);
+impl AccountId {
+    pub fn value(&self) -> i64 {
+        self.0
+    }
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum StorageError {
