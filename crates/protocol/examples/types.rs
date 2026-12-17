@@ -21,7 +21,9 @@ fn main() -> std::io::Result<()> {
         Admission::decl(&cfg)
     );
     use protocol::creation::*;
+    use protocol::play::*;
     use protocol::roster::*;
+    output.push_str(&format!("export const PLAY_VERSION = {PLAY_VERSION}\n"));
     output.push_str(&format!(
         "export const CHARACTER_VERSION = {CHARACTER_VERSION};\n"
     ));
@@ -35,6 +37,9 @@ fn main() -> std::io::Result<()> {
         Category::decl(&cfg),
         Choice::decl(&cfg),
         Preview::decl(&cfg),
+        Move::decl(&cfg),
+        ChoiceView::decl(&cfg),
+        Scene::decl(&cfg),
         CharacterRequest::decl(&cfg),
         CharacterCommand::decl(&cfg),
         Lifecycle::decl(&cfg),

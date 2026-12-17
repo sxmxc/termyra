@@ -31,6 +31,9 @@ impl Form {
             if let Mode::Create(editor) = &r.mode {
                 editor.hints(&mut commands)
             } else if !matches!(r.mode, Mode::List) {
+                if matches!(r.mode, Mode::Play(_, _, false)) {
+                    commands.push(("I", "Sheet", false));
+                }
                 if matches!(r.mode, Mode::Confirm(..)) {
                     commands.push(("Y", "Confirm", false))
                 }

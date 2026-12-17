@@ -2,9 +2,9 @@
 use super::{CharacterId, Error, Roster, Tx};
 
 pub struct Session<'a> {
-    roster: Roster<'a>,
-    id: i64,
-    epoch: i64,
+    pub(super) roster: Roster<'a>,
+    pub(super) id: i64,
+    pub(super) epoch: i64,
 }
 
 impl<'a> Roster<'a> {

@@ -1,0 +1,292 @@
+//! Only discovered facts cross this boundary.
+use super::*;
+use engine::combat::{Action, Strike};
+use protocol::play::ChoiceView;
+pub(super) fn command(action: Move) -> Command {
+    use Move::*;
+    match action {
+        Depart0 => Command::Depart(0),
+        Depart1 => Command::Depart(1),
+        Depart2 => Command::Depart(2),
+        Depart3 => Command::Depart(3),
+        North => Command::Walk(Direction::North),
+        South => Command::Walk(Direction::South),
+        East => Command::Walk(Direction::East),
+        West => Command::Walk(Direction::West),
+        Attack => Command::Fight(Action::Attack),
+        Ability => Command::Fight(Action::Ability),
+        Defend => Command::Fight(Action::Defend),
+        Take => Command::Take,
+        Drink => Command::Drink,
+        Extract => Command::Extract,
+        Rest => Command::Rest,
+        DeathSave => Command::DeathSave,
+    }
+}
+fn strike(who: &str, s: &Strike) -> String {
+    let result = if s.roll.kept == 20 {
+        "critical"
+    } else if s.roll.hits() {
+        "hit"
+    } else {
+        "miss"
+    };
+    format!(
+        "{who} · {} {:+} vs {} · {result} · {} damage",
+        s.roll.kept, s.roll.bonus, s.roll.target, s.damage
+    )
+}
+fn history(events: &[Event], hard: bool) -> Vec<String> {
+    let mut log = vec![];
+    for event in events {
+        match event {
+            Event::Arrived { opening, save } => {
+                if let Some(roll) = save {
+                    log.push(format!(
+                        "Falling stone · DEX {} {:+} vs 10 · {}",
+                        roll.kept,
+                        roll.bonus,
+                        if roll.kept + roll.bonus >= 10 {
+                            "avoided"
+                        } else {
+                            "1 damage"
+                        }
+                    ))
+                }
+                if let Some(hit) = opening {
+                    log.push(strike("Enemy", hit))
+                }
+            }
+            Event::Fought(turn) => {
+                log.push(
+                    turn.player
+                        .as_ref()
+                        .map_or_else(|| "You defend.".into(), |s| strike("You", s)),
+                );
+                if turn.healed > 0 {
+                    log.push(format!("Recovered {} HP.", turn.healed))
+                }
+                if let Some(hit) = &turn.enemy {
+                    log.push(strike("Enemy", hit))
+                } else {
+                    log.push("Enemy defeated.".into())
+                }
+            }
+            Event::Returned {
+                gold,
+                xp,
+                completed,
+            } => log.push(format!(
+                "{} · +{gold} gold · +{xp} XP",
+                if *completed { "Complete" } else { "Extracted" }
+            )),
+            Event::Taken(n, tonic) => log.push(format!(
+                "Packed {n} gold{}.",
+                if tonic.is_some() { " and a tonic" } else { "" }
+            )),
+            Event::Drank(n) => log.push(format!("Recovered {n} HP.")),
+            Event::Rested => log.push("Rested for eight hours.".into()),
+            Event::Downed => log.push(
+                "Incapacitated. Three saves stabilize you. Three failures mean death.".into(),
+            ),
+            Event::Saved { roll, result } => log.push(format!(
+                "Death save {} vs 10 · {}",
+                roll.kept,
+                match result {
+                    Some(Fate::Died) if hard => "Permanent death",
+                    Some(Fate::Died) => "Revived at the tavern. Expedition spoils lost.",
+                    Some(Fate::Stabilized) => "Rescued. Expedition spoils lost.",
+                    None if roll.kept >= 10 => "Success",
+                    None => "Failure",
+                }
+            )),
+            Event::Departed => log.push("Find and defeat the keeper of the crypt.".into()),
+        }
+    }
+    log
+}
+pub(super) fn project(
+    book: &Book,
+    game: &Game,
+    revision: i64,
+    events: &[Event],
+    hard: bool,
+) -> Result<Scene, Error> {
+    use Move::*;
+    let hero = &game.hero;
+    let class = book
+        .classes
+        .iter()
+        .find(|c| c.id == hero.class)
+        .ok_or(Error::Unavailable)?;
+    let mut details = vec![];
+    let mut choices = vec![];
+    details.push(format!("Tonics {}/8", game.pack.len()));
+    let mut offer = |action, label: String| choices.push(ChoiceView { action, label });
+    let (location, description) = match &game.context {
+        Context::Fallen => (
+            "Memorial".into(),
+            "Your expedition has ended. Return to the roster.".into(),
+        ),
+        Context::Tavern(options) => {
+            let home = book
+                .locations
+                .iter()
+                .find(|l| l.id == game.home)
+                .ok_or(Error::Unavailable)?;
+            let boss = book
+                .enemies
+                .iter()
+                .find(|e| e.id == book.release.boss)
+                .ok_or(Error::Unavailable)?;
+            details.push(format!(
+                "Dungeon board · {} · Defeat {}",
+                book.release.theme, boss.name
+            ));
+            if hard {
+                details.push("Hardcore · Death permanently archives this character.".into())
+            }
+            for ((action, threat), spec) in [
+                (Depart0, "Low"),
+                (Depart1, "Even"),
+                (Depart2, "Hard"),
+                (Depart3, "Deadly"),
+            ]
+            .into_iter()
+            .zip(options)
+            {
+                offer(
+                    action,
+                    format!("{threat} · {} rooms · {} gold", spec.size, spec.bounty),
+                )
+            }
+            offer(Rest, "Rest upstairs · free".into());
+            (home.name.clone(), home.description.clone())
+        }
+        Context::Dungeon(run) => {
+            let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
+            let name = book
+                .rooms
+                .iter()
+                .find(|f| f.id == room.archetype)
+                .ok_or(Error::Unavailable)?;
+            let feature = book
+                .features
+                .iter()
+                .find(|f| f.id == room.feature)
+                .ok_or(Error::Unavailable)?;
+            details.push(format!(
+                "{} · Floor 1 · {} gold carried · {}",
+                book.release.theme,
+                run.gold,
+                if run.boss_defeated {
+                    "Boss slain"
+                } else {
+                    "Hunt the boss"
+                }
+            ));
+            if hero.hp == 0 {
+                details.push(format!(
+                    "{} saves · {} failures",
+                    run.saves[1], run.saves[0]
+                ));
+                offer(DeathSave, "Roll death save".into());
+            } else if let Some(b) = &run.battle {
+                let e = book
+                    .enemies
+                    .iter()
+                    .find(|e| e.id == b.enemy)
+                    .ok_or(Error::Unavailable)?;
+                details.push(format!("{} · {}/{} HP · AC {}", e.name, b.hp, e.hp, e.ac));
+                details.push(format!(
+                    "Round {} · Your turn · Initiative {} (you {}, foe {})",
+                    b.round,
+                    if b.enemy_first {
+                        "foe first"
+                    } else {
+                        "you first"
+                    },
+                    b.initiative[0],
+                    b.initiative[1]
+                ));
+                details.push(if b.charging(e) {
+                    "Charged blow · double damage. Defend to block.".into()
+                } else {
+                    "Intent · Attack".into()
+                });
+                offer(
+                    Attack,
+                    format!("Attack · {:?} {:+}", hero.weapon, hero.weapon_modifier),
+                );
+                if hero.points >= class.cost {
+                    offer(
+                        Ability,
+                        format!(
+                            "{} · {} · costs {}",
+                            class.ability, class.damage, class.cost
+                        ),
+                    )
+                }
+                offer(Defend, "Defend · hinder incoming attacks".into());
+            } else {
+                for (action, direction) in [
+                    (North, Direction::North),
+                    (South, Direction::South),
+                    (East, Direction::East),
+                    (West, Direction::West),
+                ] {
+                    if let Some(next) = run.rooms.iter().find(|r| r.at == room.at.step(direction)) {
+                        offer(
+                            action,
+                            format!(
+                                "{action:?} · {}",
+                                if next.visited {
+                                    "visited"
+                                } else {
+                                    "unexplored"
+                                }
+                            ),
+                        )
+                    }
+                }
+                if let Some(t) = book
+                    .tonics
+                    .iter()
+                    .find(|t| room.tonic.as_ref() == Some(&t.id))
+                    && game.pack.len() < 8
+                {
+                    offer(Take, format!("Take {} gold + {}", room.gold, t.name))
+                } else if room.gold > 0 {
+                    offer(Take, format!("Take {} gold", room.gold))
+                }
+                if hero.hp < hero.max_hp
+                    && let Some(t) = book.tonics.iter().find(|t| game.pack.last() == Some(&t.id))
+                {
+                    offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
+                }
+                if run.boss_defeated {
+                    offer(Extract, "Complete and return".into())
+                } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
+                    offer(Extract, "Extract · forfeit bounty".into())
+                }
+            }
+            (name.text.clone(), feature.text.clone())
+        }
+    };
+    Ok(Scene {
+        revision: revision.to_string(),
+        location,
+        description,
+        hp: hero.hp.try_into().map_err(|_| Error::Unavailable)?,
+        max_hp: hero.max_hp.try_into().map_err(|_| Error::Unavailable)?,
+        armor: hero.ac.try_into().map_err(|_| Error::Unavailable)?,
+        resource: format!("{:?}", class.resource),
+        points: hero.points,
+        capacity: class.capacity,
+        gold: game.gold.to_string(),
+        xp: game.xp.to_string(),
+        choices,
+        details,
+        log: history(events, hard),
+    })
+}

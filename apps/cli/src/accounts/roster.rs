@@ -8,6 +8,7 @@ pub(super) enum Mode {
     Manage,
     Create(Box<creation::Editor>),
     Sheet(Sheet, bool),
+    Play(Box<protocol::play::Scene>, Sheet, bool),
     Confirm(Lifecycle, String),
 }
 #[derive(Clone)]
@@ -43,6 +44,24 @@ impl Roster {
             }
         }
         match &mut self.mode {
+            Mode::Play(scene, sheet, reading) if key != KeyCode::Esc || *reading => {
+                if matches!(key, KeyCode::Char('i' | 'I') | KeyCode::Esc) {
+                    *reading = !*reading;
+                    return None;
+                }
+                if *reading {
+                    return None;
+                }
+                let KeyCode::Char(c) = key else { return None };
+                let choice = scene
+                    .choices
+                    .get(c.to_digit(10)?.checked_sub(1)? as usize)?;
+                return Some(Play {
+                    id: sheet.id.clone(),
+                    revision: Some(scene.revision.clone()),
+                    action: Some(choice.action),
+                });
+            }
             Mode::Manage if key != KeyCode::Esc => {
                 let KeyCode::Char(c) = key else { return None };
                 let row = self.page.rows.get(self.selected)?;
@@ -136,10 +155,15 @@ pub(super) async fn load(
 ) -> Result<Roster, Failure> {
     let mut request = current.map_or(0, |r| r.serial);
     let mut saved = None;
+    let mut selected_sheet = None;
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
-            version: protocol::creation::CHARACTER_VERSION,
+            version: if matches!(command, CharacterCommand::Play { .. }) {
+                protocol::play::PLAY_VERSION
+            } else {
+                protocol::creation::CHARACTER_VERSION
+            },
             request,
             command,
         };
@@ -195,7 +219,30 @@ pub(super) async fn load(
                     selected,
                 },
             ) if n == request && sheet.id == id && selected == select && sheet.valid() => {
+                if selected {
+                    selected_sheet = Some(sheet);
+                    command = CharacterCommand::Play {
+                        id,
+                        revision: None,
+                        action: None,
+                    };
+                    continue;
+                }
                 Mode::Sheet(sheet, selected)
+            }
+            (CharacterCommand::Play { id, .. }, CharacterReply::Playing { request: n, scene })
+                if n == request && scene.valid() =>
+            {
+                let sheet = selected_sheet
+                    .or_else(|| match &current?.mode {
+                        Mode::Play(_, sheet, _) => Some(sheet.clone()),
+                        _ => None,
+                    })
+                    .ok_or(Failure::Rejected)?;
+                if sheet.id != id {
+                    return Err(Failure::Rejected);
+                }
+                Mode::Play(scene, sheet, false)
             }
             (
                 CharacterCommand::Prepare { change, .. },
@@ -224,6 +271,21 @@ pub(super) async fn load(
                 if editor.build.is_none() && matches!(editor.step, creation::Step::Identity) {
                     next.mode = Mode::List;
                 }
+                return Ok(next);
+            }
+            (CharacterCommand::Play { .. }, CharacterReply::Failed { request: n, code })
+                if n == request =>
+            {
+                let mut next = current.ok_or(Failure::Rejected)?.clone();
+                next.serial = request;
+                if let Some(sheet) = selected_sheet {
+                    next.mode = Mode::Sheet(sheet, true)
+                }
+                next.notice = if code == CharacterError::RateLimited {
+                    "Wait a moment and retry."
+                } else {
+                    "Action unavailable. Esc to roster and reselect."
+                };
                 return Ok(next);
             }
             (_, CharacterReply::Failed { request: n, code }) if n == request => {

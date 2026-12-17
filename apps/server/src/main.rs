@@ -26,6 +26,7 @@ use transport::Transport;
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 struct Realm {
+    starting_location: Option<String>,
     realm: String,
     title: String,
     ruleset: Ruleset,
@@ -34,6 +35,14 @@ struct Realm {
 impl Realm {
     fn parse(bytes: &[u8]) -> Result<Self> {
         let cfg: Self = serde_json::from_slice(bytes)?;
+        ensure!(
+            cfg.starting_location
+                .as_ref()
+                .is_none_or(|s| (1..=48).contains(&s.len())
+                    && s.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')),
+            "invalid starting location"
+        );
         ensure!(protocol::valid_label(&cfg.title), "invalid title");
         ensure!(
             (1..=48).contains(&cfg.realm.len())
@@ -67,6 +76,7 @@ impl Realm {
 
 const SOCKETS: u32 = 64;
 struct App {
+    play: Option<server::characters::play::World>,
     characters: Option<server::characters::Store>,
     authority: Option<entry::Authority>,
     origins: Vec<String>,
@@ -82,6 +92,7 @@ impl App {
     fn new(pool: PgPool, realm: Realm, origins: Vec<String>) -> Self {
         Self {
             characters: None,
+            play: None,
             authority: None,
             pool,
             realm,
@@ -217,6 +228,15 @@ async fn main() -> Result<()> {
     }
     cfg.register(&pool).await?;
     let catalog = game_content::load("content").map_err(anyhow::Error::msg)?;
+    let book = game_content::load_play("content", catalog.data()).map_err(anyhow::Error::msg)?;
+    let world = server::characters::play::World::load(
+        &pool,
+        &cfg.realm,
+        cfg.starting_location.as_deref(),
+        book,
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("invalid location or gameplay release"))?;
     let characters =
         server::characters::Store::load(pool.clone(), cfg.realm.clone(), cfg.slots, catalog)
             .await
@@ -233,6 +253,7 @@ async fn main() -> Result<()> {
         "listening"
     );
     let mut app = App::new(pool, cfg, transport.origins);
+    app.play = Some(world);
     app.characters = Some(characters);
     app.authority = entry::Authority::load()?;
     let app = Arc::new(app);

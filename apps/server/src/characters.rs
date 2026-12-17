@@ -1,6 +1,7 @@
 //! Scope every operation to a trusted realm configuration and redeemed lease.
 mod read;
 pub use read::{Inspection, Page, Status, Summary};
+pub mod play;
 mod session;
 use engine::{
     CharacterId,

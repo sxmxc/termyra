@@ -58,6 +58,42 @@ pub(super) async fn handle<'a>(
     if limited {
         return fail(CharacterError::RateLimited);
     }
+    if let CharacterCommand::Play {
+        id,
+        revision,
+        action,
+    } = &input.command
+    {
+        if input.version != protocol::play::PLAY_VERSION {
+            return fail(CharacterError::Incompatible);
+        }
+        let (Some(session), Some(world), Some(key)) =
+            (&connection.active, &app.play, character_key(id))
+        else {
+            return fail(CharacterError::Invalid);
+        };
+        let decision = match (revision, action) {
+            (None, None) => None,
+            (Some(s), Some(a)) => match s.parse::<i64>() {
+                Ok(n) if n >= 0 && n.to_string() == *s => Some((n, *a)),
+                _ => return fail(CharacterError::Invalid),
+            },
+            _ => return fail(CharacterError::Invalid),
+        };
+        if request == 0 {
+            return fail(CharacterError::Invalid);
+        }
+        return match session
+            .play(world, engine::CharacterId(key), decision)
+            .await
+        {
+            Ok(scene) => Ok(serde_json::to_string(&CharacterReply::Playing {
+                request,
+                scene: Box::new(scene),
+            })?),
+            Err(e) => fail(rejection(e)),
+        };
+    }
     let rich = input.version == protocol::creation::CHARACTER_VERSION;
     if !rich && input.version != protocol::ENTRY_VERSION {
         return fail(CharacterError::Incompatible);
@@ -85,6 +121,7 @@ pub(super) async fn handle<'a>(
     }
     let catalog = store.catalog();
     let output = match input.command {
+        CharacterCommand::Play { .. } => return fail(CharacterError::Invalid),
         CharacterCommand::Explore {
             category,
             offset,

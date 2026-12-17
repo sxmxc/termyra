@@ -9,6 +9,8 @@ from playwright.sync_api import expect
 def exercise(page,term,capture,output):
     character="Ar"+''.join(chr(97+int(c,16)) for c in os.urandom(5).hex())
     browser_quick(page,character,output)
+    expedition(page,term,character,capture,output)
+    time.sleep(1.05)
     native_management(term,character,capture)
     native_custom(term,character,capture)
     browser_custom(page,output)
@@ -168,8 +170,13 @@ def browser_quick(page,character,output):
     page.keyboard.press("Escape")
     page.get_by_role("button",name=character,exact=True).wait_for()
     page.keyboard.press("Enter")
+    page.get_by_text(character+" · The Tin Bell").wait_for()
+    screenshot(page,path=output/"tavern.png")
+    page.keyboard.press("i")
     page.get_by_text("Selected · "+character).wait_for()
     screenshot(page, path=output/"selected.png")
+    page.keyboard.press("Escape")
+    page.get_by_text(character+" · The Tin Bell").wait_for()
     page.keyboard.press("Escape")
     page.get_by_role("button",name=character,exact=True).wait_for()
     page.keyboard.press("m")
@@ -184,10 +191,13 @@ def browser_quick(page,character,output):
 
 
 def native_management(term,character,capture):
-    os.write(term.master,b"r")
     capture(term,"roster",character,"1/5 active")
     os.write(term.master,b"\r")
+    capture(term,"tavern",character,"The Tin Bell","Dungeon board")
+    os.write(term.master,b"i")
     capture(term,"selected","Selected",character,"they/them")
+    os.write(term.master,b"\x1b")
+    term.expect("The Tin Bell")
     os.write(term.master,b"\x1b")
     term.expect("1/5 active","[M] Manage")
     os.write(term.master,b"m")
@@ -300,3 +310,72 @@ def native_custom(term,character,capture):
     term.expect("[Y] Create")
     os.write(term.master,b"y")
     capture(term,"saved","1/5 active","Character saved.")
+
+
+def expedition(page,term,character,capture,output):
+    """Hand an unfinished encounter to the other client and explore by visible exits."""
+    page.get_by_role("button",name="Ashenfall · Available").press("Enter")
+    page.get_by_role("button",name=character,exact=True).press("Enter")
+    page.get_by_text(character+" · The Tin Bell").wait_for()
+    page.keyboard.press("1")
+    page.get_by_text("Find and defeat",exact=False).wait_for()
+    screenshot(page,path=output/"crypt.png")
+    first=page.locator(".rpg section button").first.inner_text().split()[1]
+    page.keyboard.press("1")
+    page.get_by_text("Round 1 ·",exact=False).wait_for()
+    screenshot(page,path=output/"battle.png")
+    page.set_viewport_size({"width":360,"height":640})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    screenshot(page,path=output/"battle-narrow.png")
+    page.set_viewport_size({"width":1200,"height":760})
+    page.keyboard.press("Escape")
+    page.get_by_role("button",name=character,exact=True).wait_for()
+    page.keyboard.press("Escape")
+    page.get_by_text("Choose a realm",exact=True).wait_for()
+
+    if not any(character in line for line in term.screen.display):
+        os.write(term.master,b"r")
+    term.expect(character,"1/5 active","[M] Manage")
+    os.write(term.master,b"\r")
+    capture(term,"battle","Round 1","Attack","Defend")
+    os.write(term.master,b"1")
+    term.expect("You ·")
+    os.write(term.master,b"\x1b")
+    term.expect("1/5 active","[M] Manage")
+
+    page.get_by_role("button",name="Ashenfall · Available").press("Enter")
+    page.get_by_role("button",name=character,exact=True).press("Enter")
+    page.get_by_text("You ·",exact=False).wait_for()
+    opposite={"North":"South","East":"West","South":"North","West":"East"}
+    route=[opposite[first]]
+    for _ in range(100):
+        buttons=page.locator(".rpg section button")
+        buttons.first.wait_for()
+        labels=buttons.all_text_contents()
+        if "The Tin Bell" in page.locator("h2").first.inner_text():
+            assert any(word in page.locator(".rpg").inner_text() for word in ("Complete","Rescued","Revived"))
+            screenshot(page,path=output/"settled.png")
+            break
+        choice=next((s for s in labels if any(word in s for word in ("Roll death","Take ","Complete and return","costs","Drink "))),None)
+        if any("Attack" in s for s in labels):
+            if "Charged blow" in page.locator(".rpg").inner_text():
+                choice=next(s for s in labels if "Defend" in s)
+            elif not choice:
+                choice=labels[0]
+        if not choice:
+            choice=next((s for s in labels if "unexplored" in s),None)
+            if choice:
+                route.append(opposite[choice.split()[1]])
+            else:
+                back=route.pop()
+                choice=next(s for s in labels if back in s)
+        old=buttons.first.element_handle()
+        page.keyboard.press(choice[1])
+        old.wait_for_element_state("hidden")
+        time.sleep(.1)
+    else:
+        raise AssertionError("expedition did not settle")
+    page.keyboard.press("Escape")
+    page.get_by_role("button",name=character,exact=True).wait_for()
+    page.keyboard.press("Escape")
+    page.get_by_text("Choose a realm",exact=True).wait_for()

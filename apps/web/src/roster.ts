@@ -1,13 +1,16 @@
 import { brief, count, safe } from "./character-data.ts";
 import { button, navigation } from "./controls.ts";
 import { creation, preview } from "./creation.ts";
+import { validScene } from "./play.ts";
 import {
 	CHARACTER_VERSION,
 	type CharacterCommand,
 	type CharacterRequest,
 	type CharacterRow,
 	type Lifecycle,
+	PLAY_VERSION,
 	type RosterPage,
+	type Scene,
 	type Sheet,
 } from "./protocol.ts";
 import { line, overview, pair, spread, summary, watchPanes } from "./sheet.ts";
@@ -135,6 +138,8 @@ export function roster(
 	hard: boolean,
 ) {
 	let saved = false;
+	let controlled: Sheet | undefined;
+	let lastScene: Scene | undefined;
 	let serial = 0,
 		archive = false,
 		after = "",
@@ -157,9 +162,15 @@ export function roster(
 		box.inert = true;
 		ui.commands.replaceChildren();
 		keys.clear();
-		send({ version: CHARACTER_VERSION, request: ++serial, command: query });
+		send({
+			version: query.type === "play" ? PLAY_VERSION : CHARACTER_VERSION,
+			request: ++serial,
+			command: query,
+		});
 	}
 	function load(history: boolean, cursor = "") {
+		controlled = undefined;
+		lastScene = undefined;
 		archive = history;
 		after = cursor;
 		ask({ type: "list", archive, after });
@@ -176,6 +187,64 @@ export function roster(
 		}
 		if (token) command("Y", "Confirm", () => ask({ type: "confirm", token }));
 		command("Esc", "Back", () => load(archive, after)).focus();
+	}
+	function showSheet(sheet: Sheet, item: CharacterRow, active: boolean) {
+		keys.clear();
+		ui.commands.replaceChildren();
+		detail((active ? "Selected · " : "Inspection · ") + item.name, []);
+		const [left, right] = spread(box);
+		pair(left, "Pronouns", sheet.pronouns);
+		if (sheet.profile) {
+			pair(left, "Status", item.state);
+			pair(left, "Level", item.level);
+			summary(sheet.profile, left, right, true);
+		} else {
+			overview(left, item);
+			line(right, `${sheet.trained} trained skills · ${sheet.items} items`);
+			line(right, "Detailed grants unavailable.", "mode");
+		}
+
+		if (active && lastScene) {
+			const scene = lastScene;
+			keys.clear();
+			ui.commands.replaceChildren();
+			command("Esc", "Return", () => play(scene, item)).focus();
+		}
+	}
+	function play(scene: Scene, item: CharacterRow) {
+		lastScene = scene;
+		keys.clear();
+		ui.commands.replaceChildren();
+		detail(`${item.name} · ${scene.location}`, []);
+		const [left, right] = spread(box);
+		line(
+			left,
+			`HP ${scene.hp}/${scene.max_hp}   AC ${scene.armor}   ${scene.resource} ${scene.points}/${scene.capacity}`,
+			"",
+			"h3",
+		);
+		line(left, `${scene.gold} gold · ${scene.xp} XP`, "mode");
+		line(left, scene.description);
+		for (const entry of scene.details) line(left, entry);
+		for (const entry of scene.log) line(left, entry, "mode");
+		right.classList.add("rows", "choices");
+		navigation(right);
+		for (const [i, c] of scene.choices.entries()) {
+			const key = String(i + 1);
+			const move = () =>
+				ask({
+					type: "play",
+					id: item.id,
+					revision: scene.revision,
+					action: c.action,
+				});
+			keys.set(key, move);
+			right.append(button(`[${key}] ${c.label}`, move));
+		}
+		command("I", "Sheet", () => {
+			if (controlled) showSheet(controlled, item, true);
+		});
+		right.querySelector("button")?.focus();
 	}
 	function manage(item: CharacterRow) {
 		keys.clear();
@@ -388,7 +457,15 @@ export function roster(
 						: value.code === "rate_limited"
 							? "Wait a moment and retry."
 							: "Request failed. Refresh the roster.";
-				render(current);
+				if (query.type === "play") {
+					const item = current.rows.find((row) => row.id === selected);
+					if (!item) return false;
+					if (lastScene) play(lastScene, item);
+					else
+						detail("Gameplay unavailable", [
+							"Return to the roster and reselect.",
+						]);
+				} else render(current);
 				return true;
 			}
 			if (query.type === "list") {
@@ -405,6 +482,16 @@ export function roster(
 			}
 			const item = current?.rows.find((row) => row.id === selected);
 			if (!item) return false;
+			if (
+				query.type === "play" &&
+				value.type === "playing" &&
+				Object.keys(value).length === 3 &&
+				"scene" in value &&
+				validScene(value.scene)
+			) {
+				play(value.scene, item);
+				return true;
+			}
 			if (
 				query.type === "prepare" &&
 				value.type === "prepared" &&
@@ -445,22 +532,10 @@ export function roster(
 				"sheet" in value &&
 				validSheet(value.sheet, item.id)
 			) {
-				const sheet = value.sheet;
-				detail(
-					(query.select ? "Selected · " : "Inspection · ") + item.name,
-					[],
-				);
-				const [left, right] = spread(box);
-				pair(left, "Pronouns", sheet.pronouns);
-				if (sheet.profile) {
-					pair(left, "Status", item.state);
-					pair(left, "Level", item.level);
-					summary(sheet.profile, left, right, true);
-				} else {
-					overview(left, item);
-					line(right, `${sheet.trained} trained skills · ${sheet.items} items`);
-					line(right, "Detailed grants unavailable.", "mode");
-				}
+				if (query.select) {
+					controlled = value.sheet;
+					ask({ type: "play", id: item.id, revision: null, action: null });
+				} else showSheet(value.sheet, item, false);
 				return true;
 			}
 			return false;

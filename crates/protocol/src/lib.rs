@@ -1,5 +1,6 @@
 pub mod account;
 pub mod creation;
+pub mod play;
 pub mod roster;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

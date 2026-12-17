@@ -54,12 +54,12 @@ pub struct Inspection {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CreationRecord {
-    version: u32,
-    draft: Draft,
-    level: u8,
-    actor: Actor,
-    grants: Vec<Grant>,
+pub(super) struct CreationRecord {
+    pub(super) version: u32,
+    pub(super) draft: Draft,
+    pub(super) level: u8,
+    pub(super) actor: Actor,
+    pub(super) grants: Vec<Grant>,
 }
 
 fn status(value: &str, expired: bool) -> Result<Status, Error> {

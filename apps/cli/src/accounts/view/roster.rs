@@ -65,9 +65,46 @@ impl Roster {
             .level
             .map_or_else(|| "--".to_owned(), |n| n.to_string());
         match &self.mode {
-            Mode::Sheet(sheet, active) => {
+            Mode::Play(scene, _, false) => {
+                lines.pop();
+                lines.push(Line::styled(
+                    format!("{} · {}", selected.name, scene.location),
+                    t.title,
+                ));
                 let mut info = Pane::new(t, col);
-                let title = if *active { "Selected" } else { "Inspection" };
+                info.text(
+                    format!(
+                        "HP {}/{}  AC {}  {} {}/{}",
+                        scene.hp,
+                        scene.max_hp,
+                        scene.armor,
+                        scene.resource,
+                        scene.points,
+                        scene.capacity
+                    ),
+                    t.ink,
+                );
+                info.text(format!("{} gold   {} XP", scene.gold, scene.xp), t.muted);
+                info.text(&scene.description, t.ink);
+                for detail in &scene.details {
+                    info.text(detail, t.title)
+                }
+                for entry in &scene.log {
+                    info.text(entry, t.ink)
+                }
+                for (i, c) in scene.choices.iter().enumerate() {
+                    pane.text(format!("[{}] {}", i + 1, c.label), t.action)
+                }
+                info.spread(pane, lines, room.saturating_sub(1), w, &self.scroll);
+                return;
+            }
+            Mode::Sheet(sheet, _) | Mode::Play(_, sheet, true) => {
+                let mut info = Pane::new(t, col);
+                let title = if matches!(self.mode, Mode::Sheet(_, true) | Mode::Play(..)) {
+                    "Selected"
+                } else {
+                    "Inspection"
+                };
                 lines.push(Line::styled(format!("{title}  {}", selected.name), t.title));
                 info.pair("Status", state);
                 info.pair("Level", level);

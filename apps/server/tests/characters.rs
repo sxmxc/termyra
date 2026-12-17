@@ -325,6 +325,18 @@ async fn old_release_stays_pinned(pool: PgPool) {
     assert_eq!(page.entries[0].class, "ranger");
     assert_eq!(page.entries[0].race_name, None);
     assert_eq!(page.entries[0].class_name, None);
+    let world = server::characters::play::World::load(
+        &pool,
+        "west",
+        None,
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let actor = roster.enter(id).await.unwrap();
+    let view = actor.play(&world, id, None).await.unwrap();
+    assert_eq!(view.max_hp, 11); // Ranger d10 and saved Constitution 13.
+    actor.leave().await.unwrap();
     let prior = roster.inspect(id).await.unwrap();
     assert_eq!(prior.draft.build.background, "courier");
     assert_eq!(prior.inventory, ["sealed_letter"]);
@@ -455,4 +467,171 @@ async fn roster_labels_follow_the_archived_release(pool: PgPool) {
     let archived = roster.list(true, None).await.unwrap();
     assert_eq!(archived.entries[0].race_name, entry.race_name);
     assert_eq!(archived.entries[0].class_name, entry.class_name);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_resume(pool: PgPool) {
+    use protocol::play::Move;
+    use server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let world = World::load(
+        &pool,
+        "west",
+        Some("ferryman"),
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    assert!(s.for_account(2).unwrap().enter(id).await.is_err());
+    let first = roster.enter(id).await.unwrap();
+    let home = first.play(&world, id, None).await.unwrap();
+    assert_eq!(home.location, "Ferryman’s Rest");
+    assert_eq!(home.revision, "0");
+    let command = Some((0, Move::Depart0));
+    let (a, b) = tokio::join!(
+        first.play(&world, id, command),
+        first.play(&world, id, command)
+    );
+    let room = a.unwrap();
+    assert_eq!(room.revision, "1");
+    assert_eq!(room.location, b.unwrap().location);
+    assert!(
+        first
+            .play(&world, id, Some((0, Move::Depart1)))
+            .await
+            .is_err()
+    );
+    assert!(
+        first
+            .play(&world, id, Some((1, Move::Extract)))
+            .await
+            .is_err()
+    );
+    let again = store(&pool, "west").await;
+    let replacement = again.for_account(1).unwrap().enter(id).await.unwrap();
+    let next = Some((1, room.choices[0].action));
+    assert!(first.play(&world, id, next).await.is_err());
+    let resumed = replacement.play(&world, id, None).await.unwrap();
+    assert_eq!(
+        serde_json::to_value(&resumed).unwrap(),
+        serde_json::to_value(&room).unwrap()
+    );
+    let battle = replacement.play(&world, id, next).await.unwrap();
+    assert_eq!(battle.revision, "2");
+    assert!(battle.choices.iter().any(|c| c.action == Move::Attack));
+    sqlx::query("ALTER TABLE play_history ADD CONSTRAINT reject_turn CHECK (revision<3)")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let attack = Some((2, Move::Attack));
+    assert!(matches!(
+        replacement.play(&world, id, attack).await,
+        Err(Error::Storage(_))
+    ));
+    let retry = replacement.play(&world, id, None).await.unwrap();
+    assert_eq!(
+        serde_json::to_value(&retry).unwrap(),
+        serde_json::to_value(&battle).unwrap()
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_settlement(pool: PgPool) {
+    use engine::adventure::{Command, Context, Event, Fate, Game};
+    use protocol::play::Move;
+    use server::characters::{Status, play::World};
+    for realm in ["west", "iron"] {
+        let s = store(&pool, realm).await;
+        let roster = s.for_account(1).unwrap();
+        let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+        let session = roster.enter(id).await.unwrap();
+        let world = World::load(
+            &pool,
+            realm,
+            None,
+            game_content::load_play("../../content", s.catalog()).unwrap(),
+        )
+        .await
+        .unwrap();
+        session.play(&world, id, None).await.unwrap();
+        session
+            .play(&world, id, Some((0, Move::Depart0)))
+            .await
+            .unwrap();
+        let encoded: String =
+            sqlx::query_scalar("SELECT state::text FROM play_states WHERE realm=$1 AND owner=1")
+                .bind(realm)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        let mut game: Game = serde_json::from_str(&encoded).unwrap();
+        // Arrange the final decision in the isolated database. The actual
+        // resolution, receipt, slot release and archival use the realm transaction.
+        let action = if realm == "west" {
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
+            run.boss_defeated = true;
+            run.gold = 7;
+            Move::Extract
+        } else {
+            let book = game_content::load_play("../../content", s.catalog()).unwrap();
+            let mut terminal = None;
+            for seed in 0..100 {
+                let mut attempt = Game::new(game.home.clone(), game.hero.clone(), seed, &book);
+                attempt.apply(&book, Command::Depart(0)).unwrap();
+                attempt.hero.hp = 0;
+                let Context::Dungeon(run) = &mut attempt.context else {
+                    panic!()
+                };
+                run.saves = [2, 0];
+                let mut probe = attempt.clone();
+                if matches!(
+                    probe.apply(&book, Command::DeathSave).unwrap()[0],
+                    Event::Saved {
+                        result: Some(Fate::Died),
+                        ..
+                    }
+                ) {
+                    terminal = Some(attempt);
+                    break;
+                }
+            }
+            game = terminal.unwrap();
+            Move::DeathSave
+        };
+        sqlx::query("UPDATE play_states SET state=$2::text::jsonb WHERE realm=$1 AND owner=1")
+            .bind(realm)
+            .bind(serde_json::to_string(&game).unwrap())
+            .execute(&pool)
+            .await
+            .unwrap();
+        let cmd = Some((1, action));
+        let result = session.play(&world, id, cmd).await.unwrap();
+        if realm == "west" {
+            assert_eq!((result.gold.as_str(), result.xp.as_str()), ("17", "50"));
+            assert_eq!(session.play(&world, id, cmd).await.unwrap().gold, "17");
+            assert_eq!(
+                roster
+                    .enter(id)
+                    .await
+                    .unwrap()
+                    .play(&world, id, None)
+                    .await
+                    .unwrap()
+                    .xp,
+                "50"
+            );
+        } else {
+            assert!(session.play(&world, id, cmd).await.is_err());
+            assert!(roster.enter(id).await.is_err());
+            assert!(matches!(
+                roster.inspect(id).await.unwrap().status,
+                Status::Deceased
+            ));
+            assert_eq!(roster.list(false, None).await.unwrap().used, 0);
+        }
+    }
 }

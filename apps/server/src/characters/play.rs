@@ -1,0 +1,182 @@
+//! Lock order is character then context. The prior revision identifies a single
+//! decision, including retries across socket replacement or lost replies.
+mod scene;
+use super::*;
+use engine::{adventure::*, combat::Hero};
+use protocol::play::{Move, Scene};
+
+pub struct World {
+    book: Book,
+    home: String,
+    digest: Vec<u8>,
+    realm: String,
+}
+fn json<T: Serialize>(v: &T) -> Result<String, Error> {
+    serde_json::to_string(v).map_err(|_| Error::Unavailable)
+}
+fn decode<T: serde::de::DeserializeOwned>(v: &str) -> Result<T, Error> {
+    serde_json::from_str(v).map_err(|_| Error::Unavailable)
+}
+impl World {
+    pub async fn load(
+        pool: &PgPool,
+        realm: &str,
+        home: Option<&str>,
+        book: Book,
+    ) -> Result<Self, Error> {
+        let home = home.unwrap_or(&book.release.starting_location).to_owned();
+        if !book.locations.iter().any(|l| l.id == home) {
+            return Err(Error::Unavailable);
+        }
+        let digest = sqlx::query_scalar(
+            "INSERT INTO play_releases(realm,digest,definitions)
+            SELECT $1,sha256(convert_to(d::text,'UTF8')),d FROM (SELECT $2::text::jsonb d) source
+            ON CONFLICT(realm,digest) DO UPDATE SET realm=excluded.realm
+            WHERE play_releases.definitions=excluded.definitions RETURNING digest",
+        )
+        .bind(realm)
+        .bind(json(&book)?)
+        .fetch_one(pool)
+        .await?;
+        Ok(Self {
+            realm: realm.into(),
+            book,
+            home,
+            digest,
+        })
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct Save {
+    revision: i64,
+    state: String,
+    events: String,
+    old: Option<String>,
+}
+impl Session<'_> {
+    async fn initialize(&self, tx: &mut Tx<'_>, world: &World) -> Result<Game, Error> {
+        let (snapshot, seed): (String, i64) = sqlx::query_as(
+            "SELECT creation::text,hashtextextended(gen_random_uuid()::text,0) FROM characters
+            WHERE realm=$1 AND owner=$2 AND id=$3 AND adventure_id IS NULL",
+        )
+        .bind(&world.realm)
+        .bind(self.roster.owner)
+        .bind(self.id)
+        .fetch_one(&mut **tx)
+        .await?;
+        let record: super::read::CreationRecord = decode(&snapshot)?;
+        if record.version != world.book.release.creation_version {
+            return Err(Error::Unavailable);
+        }
+        let class = world
+            .book
+            .classes
+            .iter()
+            .find(|c| c.id == record.draft.build.class)
+            .ok_or(Error::Unavailable)?;
+        let hero = Hero::initialize(
+            &record.actor,
+            &record.grants,
+            record.level,
+            class,
+            &world.book.gear,
+        )
+        .map_err(|_| Error::Unavailable)?;
+        let game = Game::new(world.home.clone(), hero, seed as u64, &world.book);
+        let state = json(&game)?;
+        sqlx::query("INSERT INTO play_states VALUES ($1,$2,$3,$4,0,$5::text::jsonb,'[]')")
+            .bind(&world.realm)
+            .bind(self.roster.owner)
+            .bind(self.id)
+            .bind(&world.digest)
+            .bind(&state)
+            .execute(&mut **tx)
+            .await?;
+        sqlx::query("INSERT INTO play_history VALUES ($1,$2,$3,0,'null','[]',$4::text::jsonb)")
+            .bind(&world.realm)
+            .bind(self.roster.owner)
+            .bind(self.id)
+            .bind(state)
+            .execute(&mut **tx)
+            .await?;
+        Ok(game)
+    }
+    pub async fn play(
+        &self,
+        world: &World,
+        id: CharacterId,
+        decision: Option<(i64, Move)>,
+    ) -> Result<Scene, Error> {
+        if self.roster.store.realm != world.realm || character_id(self.id)? != id {
+            return Err(Error::Unavailable);
+        }
+        let realm = &world.realm;
+        let owner = self.roster.owner;
+        let mut tx = self.roster.store.pool.begin().await?;
+        self.lock(&mut tx).await?;
+        let row:Option<Save>=sqlx::query_as("SELECT revision,state::text,events::text,
+          CASE WHEN release<>$4 THEN definitions::text END AS old FROM play_states s JOIN play_releases r
+          ON r.realm=s.realm AND r.digest=s.release WHERE s.realm=$1 AND owner=$2 AND character_id=$3")
+          .bind(realm).bind(owner).bind(self.id).bind(&world.digest).fetch_optional(&mut *tx).await?;
+        let (mut rev, mut game, mut events, old): (i64, Game, Vec<Event>, Option<Book>) = match row
+        {
+            Some(row) => (
+                row.revision,
+                decode(&row.state)?,
+                decode(&row.events)?,
+                row.old.as_deref().map(decode).transpose()?,
+            ),
+            None if decision.is_none() => (0, self.initialize(&mut tx, world).await?, vec![], None),
+            None => return Err(Error::Unavailable),
+        };
+        let book = old.as_ref().unwrap_or(&world.book);
+        if game.version != 1 || game.release != book.release.version {
+            return Err(Error::Unavailable);
+        }
+        let (hard,active):(bool,Option<i64>)=sqlx::query_as("SELECT ruleset='hardcore_v1',adventure_id FROM characters c JOIN realms r ON r.id=c.realm WHERE realm=$1 AND owner=$2 AND c.id=$3")
+            .bind(realm).bind(owner).bind(self.id).fetch_one(&mut *tx).await?;
+        if active.is_some() != matches!(game.context, Context::Dungeon(_)) {
+            return Err(Error::Unavailable);
+        }
+        if let Some((expected, action)) = decision {
+            if expected == rev {
+                rev = rev.checked_add(1).ok_or(Error::Unavailable)?;
+                let command = scene::command(action);
+                events = game
+                    .apply(book, command)
+                    .map_err(|_| Error::RequestConflict)?;
+                if matches!(game.context, Context::Fallen) && !hard {
+                    game.revive().map_err(|_| Error::Unavailable)?
+                }
+                let state = json(&game)?;
+                let log = json(&events)?;
+                if matches!(game.context, Context::Fallen) {
+                    self.roster
+                        .transition(&mut tx, id, None, active, Some(self.epoch))
+                        .await?;
+                } else if active.is_some() != matches!(game.context, Context::Dungeon(_)) {
+                    sqlx::query("UPDATE characters SET adventure_id=$4 WHERE realm=$1 AND owner=$2 AND id=$3")
+                    .bind(realm).bind(owner).bind(self.id).bind(active.is_none().then_some(rev)).execute(&mut *tx).await?;
+                }
+                sqlx::query("INSERT INTO play_history VALUES ($1,$2,$3,$4,$5::text::jsonb,$6::text::jsonb,$7::text::jsonb)")
+                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).bind(&log)
+                    .bind(matches!(command,Command::Depart(_)).then_some(&state)).execute(&mut *tx).await?;
+                sqlx::query("UPDATE play_states SET revision=$4,state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
+                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).execute(&mut *tx).await?;
+            } else {
+                let duplicate:bool=sqlx::query_scalar("SELECT command=$5::text::jsonb FROM play_history WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision=$4")
+                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).fetch_one(&mut *tx).await?;
+                if expected != rev - 1 || !duplicate {
+                    return Err(Error::RequestConflict);
+                }
+            }
+        }
+        let view = scene::project(book, &game, rev, &events, hard)?;
+        if !view.valid() || json(&view)?.len() > protocol::LIMIT - 100 {
+            return Err(Error::Unavailable);
+        }
+        tx.commit().await?;
+        Ok(view)
+    }
+}
