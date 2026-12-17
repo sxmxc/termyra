@@ -40,6 +40,7 @@ flowchart LR
 | [apps/server](apps/server/) | HTTP routes, WebSocket sessions, realm registration and server tests |
 | [apps/cli](apps/cli/) | Native client and key-handling tests |
 | [apps/web](apps/web/) | Browser client, generated protocol types and decoder tests |
+| [crates/engine](crates/engine/) and [content](content/README.md) | Headless creation rules and validated versioned definitions |
 | [crates/protocol](crates/protocol/) | Shared contract, tests and type generator |
 | [config/realms](config/realms/) | Example realm settings |
 | [migrations](migrations/) and [compose.yaml](compose.yaml) | Versioned SQL and local PostgreSQL service |
@@ -193,7 +194,7 @@ The server enforces the ruleset binding now. Character death and recovery are pl
   "realm": "local-normal",
   "title": "Development server",
   "ruleset": "normal_v1",
-  "slots": 4
+  "slots": 5
 }
 ```
 

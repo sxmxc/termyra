@@ -30,10 +30,26 @@ All player-facing items require the same keyboard flows, safe error feedback and
 - [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.
 - [ ] TEST-01 The Linux service suite uses the standard host Mailpit and database port defaults. Parameterize the remaining test fixtures before running parallel host suites on alternate ports. Verify two isolated runs without shared messages or database access. The deployment suite already selects ephemeral ports.
 
-## P3–P14 · Stable IDs retained across roadmap moves
+## P3 · Characters
 
-- [ ] P3-01 (P3) After P2 and agreement on classes and character naming, create, list, manage and select characters with explicit class and realm-unique names. Verify ownership, concurrent slot limits, realm isolation and one active gameplay connection per character with stale mutations rejected.
-- [ ] P4-01 (P4) After mechanics review, implement headless attributes, dice and check resolution. Verify bounds, modifiers, invalid syntax, overflow prevention and deterministic RNG continuation.
+The owner approved classes, name policy, reservation and creation choices. P3-01 retains the original character management outcome. Its dependent increments specify acceptance. P2 platform checks remain open independently.
+
+- [~] P3-01 Character domain through management. After P2, introduce shared actors and permanent player identity. Deliver create, list, inspect, select and manage with explicit class, realm-unique names, slot enforcement and fencing. Close after P3-12.
+- [x] P3-02 After actor foundations, validate versioned content and document authoring. Reject duplicates, broken references and incompatible data.
+- [x] P3-03 After actor foundations, verify signed modifiers, all point costs, flexible bonuses, rank values and grant provenance.
+- [x] P3-04 After P3-02/03, deliver the approved races, skill mappings, classes, specializations, backgrounds, traits and race-specific name pools.
+- [x] P3-05 After P3-02, define shared items, proficiency requirements, selectable kits, possessions and an allocation plan with distinct owned items.
+- [x] P3-06 After P3-04/05, validate Quick and Custom builds with the same rules. Exercise all 72 pairs and 864 triples, replacements, invalid choices and recommendation changes.
+- [ ] P3-07 After P3-06, commit realm and account ownership, content version, equipment and idempotent creation. Race slots and names. Verify rollback and restart.
+- [ ] P3-08 After P3-07, enforce lifecycle, timed reservations, recovery, history, active adventure blocks and permanent Hardcore death.
+- [ ] P3-09 After P3-01 foundations, verify company ownership, empty initial roster, capacity and solo parties. Integrate with P3-07.
+- [ ] P3-10 After persistence, expose bounded management commands, replay-safe confirmations and exclusive character sessions. Check stale connections and reconnect.
+- [ ] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
+- [ ] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
+
+## P4–P14 · Stable IDs retained across roadmap moves
+
+- [ ] P4-01 (P4) Extend P3 attributes with dice and check resolution after mechanics review. Verify bounds, modifiers, invalid syntax, overflow prevention and deterministic RNG continuation.
 - [ ] P5-02 (P5) After P4, deliver authoring schemas, versioned loading, registry and diagnostics. Validate references, weights and constraints with neutral fixtures.
 - [ ] P8-01 (P6) After P5-02, construct authored and procedural layouts through common operations. Validate reachability and objective solvability across a seed corpus. Reproduce identical layouts.
 - [ ] P5-01 (P6–P7) After P8-01 and P3, persist both layout sources. Verify one active run, legal transitions, resume, replay, terminal history and duplicate outcome protection. Exercise an authored objective via P7 commands.

@@ -5,6 +5,8 @@
 !apps/**
 !crates
 !crates/**
+!content
+!content/**
 !migrations
 !migrations/**
 !config

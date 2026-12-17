@@ -4,7 +4,7 @@ Players use a keyboard-first native or browser terminal to play private, action-
 
 ## Intended flow
 
-Local menu → connect → register or authenticate → choose a realm → select or create a character → Adventurers’ Guild → adventure or social activity. Account registration, verification, login, logout and recovery work in the secure stack. Realm connections remain diagnostic and grant no access to characters.
+Local menu → connect → register or authenticate → choose a realm → select or create a character → Adventurers’ Guild → adventure or social activity. Account registration, verification, login, logout and recovery work in the secure stack. Realm entry requires a one-use grant. A diagnostic handshake grants no access.
 
 - One account spans official realms. Each realm has persistent identity, independent state, community and a predefined versioned ruleset. No transfers, cross-realm trading, inventories or progression.
 - Allow multiple persistent characters within realm slot limits. Players explicitly choose a class. Validate names, ownership and identifying data server-side.
@@ -33,10 +33,72 @@ Authenticate with the account service before accessing its official directory. A
 
 The development agent implements systems and original content under the owner’s creative direction. The owner can author and extend content independently without engine changes within supported mechanics. Support explicitly authored and procedurally generated layouts through common definitions, construction, validation and simulation. Reproduce seeded construction under compatible versions. See [ADR 002](../decisions/002-content.md).
 
-## Character and party direction
+## Characters and ownership
 
-Use traditional structured classes with specializations and tabletop mechanics comparable in complexity to D&D 5e. Persistent conditions should require little routine upkeep. Private solo adventures must accommodate one player character and multiple recruitable NPC companions. Share actor mechanics where appropriate. This remains single-player. Creation details, companion rules, numerical mechanics, setting and progression remain open.
+The setting is traditional high fantasy with dark fantasy elements. Build a headless, deterministic actor model shared by players, persistent companions, NPCs, creatures and summons through composition. Keep account/session concerns outside simulation. Version data-driven content and expose authoring and validation to the owner.
 
-## Deferred and open
+Each account defaults to five active slots per realm, configurable by that realm. Each character exclusively owns one adventuring company, progression, equipment, inventory, currency, personal storage, companions, reputation, knowledge and adventure history. No transfers, inheritance or shared gameplay inventory. Confirm creation once, grant starting items atomically and prevent retries from duplicating effects. Support one controlling connection per character with safe reconnect and fencing.
 
-Guild, tavern, presence, messaging, discoveries, memorials, rankings, shared seeds and daily challenges follow core play. Seasons remain an independent future option. Open decisions include character naming syntax, class roster, progression, equipment retention, Normal penalties and moderation. See [mechanics](mechanics.md). Local limits and example slot counts are engineering defaults.
+Names preserve capitalization. Enforce transactional lowercase uniqueness per realm, 3–24 ASCII letters and separators combined. Permit internal apostrophes and hyphens and an optional surname separated by one ordinary space. No consecutive or outer separators, digits, underscores or other punctuation. Reserve system and administrative identities and misleading variants. Race-specific generated suggestions undergo the same availability checks. Pronouns are optional. Exclude appearance customization, portraits, generated descriptions and mandatory biographies. Acquired features may emerge in play.
+
+Deletion releases the slot, with seven days for recovery and name reservation. Restore only with a valid available name and a free slot. Voluntary retirement is permanent, archives history, releases the slot and reserves the name for 30 days. Final Hardcore death archives character and company permanently and releases the slot. Reserve the name for seven days except for immediate reuse by the originating account. Keep immutable internal IDs across name reuse. Never bypass Hardcore death via deletion or retirement. Block both during active adventures. Require clear confirmation for destructive actions.
+
+## Creation
+
+Both clients provide a compact keyboard-first roster, empty state, Quick and Custom creation, contextual help, inspection, review, selection, entry, deletion, recovery, retirement and archive access. Quick selects race and class, applies editable recommendations, takes a name or suggestion and requires review and confirmation. Custom also selects background, attributes, skills, zero to two compatible starting traits, equipment and identity. Show costs, remaining points, capabilities, grants and consequences in context. Navigate back without unnecessarily losing work, explain invalidated choices and recalculate dependencies. Both paths use one server validator. Persist only after explicit confirmation.
+
+All race, class and background combinations are valid. Races confer no mandatory attribute distribution. Human adaptability grants an extra skill. Elf grants perception, darkvision and magical sleep resistance. Dwarf grants resilience, poison resistance and stonework knowledge. Halfling offers luck with limited rerolls. Orc offers exceptional endurance. Gnome grants mechanical aptitude and magical resistance. Goblin grants scavenging, improvisation and trap interaction. Tiefling grants infernal heritage, fire resistance and innate magic. Vampirism, undeath and lycanthropy are acquired transformations.
+
+One permanent base class, no multiclassing. Start at level 1. Unlock specialization at 5 with initial level cap 30. Equipment access depends on proficiency. Cross-class skill learning is permitted.
+
+| Class | Specializations |
+| --- | --- |
+| Warrior | Guardian, Berserker, Duelist |
+| Rogue | Assassin, Thief, Trickster |
+| Ranger | Hunter, Marksman, Beastmaster |
+| Mage | Elementalist, Illusionist, Battlemage |
+| Cleric | Life, Judgment, Death |
+| Paladin | Devotion, Vengeance, Conquest |
+| Druid | Shapeshifter, Stormcaller, Warden |
+| Warlock | Infernal, Eldritch, Necromancer |
+| Bard | Lorekeeper, Troubadour, Bladesinger |
+
+Purchase scores 8 through 15 at costs 0, 1, 2, 3, 4, 5, 7, 9 with a budget of 27. Add +2 and +1 to different attributes. Starting maximum 17 and natural cap 20. Use floor((score − 10) / 2). Track purchases, bonuses, permanent improvements, equipment and temporary modifiers separately.
+
+| Attribute | Skills |
+| --- | --- |
+| Strength | Athletics |
+| Dexterity | Acrobatics, Stealth, Sleight of Hand |
+| Constitution | None initially |
+| Intelligence | Arcana, History, Investigation, Nature, Engineering, Religion |
+| Wisdom | Perception, Survival, Medicine, Insight, Animal Handling |
+| Charisma | Persuasion, Deception, Intimidation, Performance |
+
+Untrained, Trained, Expert and Master grant +0, +2, +4 and +6 respectively. Track race, class, background and player selection sources. Resolve duplicates with alternative eligible selections. Keep skills, equipment proficiencies and abilities distinct. No unlimited advancement from repetition.
+
+| Permanent background | Starting skills |
+| --- | --- |
+| Soldier | Athletics, Intimidation |
+| Criminal | Stealth, Deception |
+| Scholar | History, Arcana |
+| Merchant | Persuasion, Insight |
+| Hermit | Survival, Medicine |
+| Noble | Persuasion, History |
+| Sailor | Athletics, Perception |
+| Gravekeeper | Investigation, Medicine |
+| Hunter | Survival, Animal Handling |
+| Artisan | Engineering, Investigation |
+| Acolyte | Religion, Insight |
+| Charlatan | Deception, Sleight of Hand |
+
+Each background provides a capability, possessions, knowledge, narrative identity and potential hooks. Starting traits pair meaningful benefits and costs across builds and may conflict. Keep acquired traits, conditions, diseases, curses, injuries and transformations separate.
+
+## Companies and future play
+
+Characters begin alone. Allow solo play or up to three active companions from a roster of twelve. Guild recruitment is immediately available with the first recruit free. No recurring wages or passive upkeep. Companions have generated identities, individual equipment, progression, personality, loyalty and relationships. Active companions earn 100% of eligible XP and inactive members 50%. No offline progression. Normal companion death permits resurrection. Final Hardcore companion death is permanent.
+
+Use tabletop complexity comparable to D&D 5e, turn-based JRPG party combat with D20 resolution, health, mana and stamina. Players control the whole party by default with optional configurable tactics. Target two to four rounds in ordinary encounters. Conditions should matter without excessive maintenance. Combat formulas, positioning, initiative, resource recovery and action economy remain open.
+
+Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through the guild is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
+
+Detailed advancement, equipment retention, Normal penalties and moderation remain open. See [mechanics](mechanics.md) for proposals only.

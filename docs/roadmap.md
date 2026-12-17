@@ -7,9 +7,9 @@ Use [TODO](../TODO.md) for state and acceptance criteria. Ship small increments 
 | P0 | Repository foundation and reproducible quality checks |
 | P1 | Real server connectivity, protocol compatibility and connection resilience |
 | P2 | Global accounts, authentication and authorized realm selection |
-| P3 | Realm-owned characters, versioned rulesets and persistence |
-| P4 | Headless mechanics, checks and dice |
-| P5 | Content architecture, registry, validation and authoring |
+| P3 | Headless actor and creation rules, versioned JSON content, realm-owned characters, equipment, companies, persistence and both management clients |
+| P4 | Extend the engine with checks and dice |
+| P5 | Extend content and authoring to adventures and layout validation |
 | P6 | Adventure construction, procedural generation and persistence |
 | P7 | Commands, exploration and environmental interactions |
 | P8 | Inventory, equipment and loot |

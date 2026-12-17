@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/accounts", "apps/server", "apps/cli", "crates/protocol", "crates/accounts"]
+members = ["apps/accounts", "apps/server", "apps/cli", "crates/protocol", "crates/accounts", "crates/engine"]
 resolver = "3"
 
 [workspace.package]

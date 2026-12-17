@@ -18,7 +18,7 @@ if (!mode || mode==="--unit") {
   run("cargo","clippy","--workspace","--all-targets","--locked","--","-D","warnings");
   run("cargo","run","--locked","-p","protocol","--example","types","--","--check");
   for(const task of ["lint","test","build"])run("npm","--prefix","apps/web","run",task);
-  if(mode)run("cargo","test","--locked","-p","protocol","-p","cli","-p","account-service");
+  if(mode)run("cargo","test","--locked","-p","engine","-p","protocol","-p","cli","-p","account-service");
 }
 if(mode!=="--unit"){
   run("cargo","build","--workspace","--locked");
