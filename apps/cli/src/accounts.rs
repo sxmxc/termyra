@@ -213,7 +213,7 @@ impl Form {
         };
         self.status = match response.status().as_u16() {
             204 => match self.screen {
-                Screen::Menu => "Service available",
+                Screen::Menu => "Online",
                 Screen::Login => {
                     let value = response
                         .headers()
@@ -352,7 +352,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         let event = tokio::select! {
             response=&mut probe,if checking=>{
               checking=false;
-              form.status=if response.is_ok_and(|r|r.status()==204){"Service available"}else{"Unavailable - check connection and certificate"};
+              form.status=if response.is_ok_and(|r|r.status()==204){"Online"}else{"Unavailable - check connection and certificate"};
               continue
             }
             event=input.next()=>match event.transpose()?{Some(event)=>event,None=>return Ok(())},

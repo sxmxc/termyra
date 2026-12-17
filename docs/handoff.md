@@ -2,7 +2,7 @@
 
 P2 is accepted. Both clients reach authorized realm entry. P3 storage, engine and content are in place through P3-10b. P3-10 socket operations and P3-11/12 clients and verification remain open. No character screens exist yet. Resume P3-10 with bounded reads before mutations. Keep P4 and unresolved mechanics on hold.
 
-## Deployment evidence this session
+## Prior deployment evidence
 
 DEP-01 passed the full workspace check, isolated deployment suite and Linux browser and terminal journeys. The old edge stack had 66 accounts before baseline tests. All 70 IDs at migration, the CA certificate and .env checksum matched immediately after migration. The new seven-service development stack passed registration, recovery, browser restart and WSS entry. The separate-network suite tested changed origin, verified TLS, MIME, caching and outages. Native Hardcore entry succeeded without web and a Normal socket answered a ping across web replacement on a different IP. Replacing Caddy itself may disconnect sockets. Preserve the data and ca volumes and the ignored configuration. See [operator instructions](../README.md#independent-updates).
 
@@ -10,9 +10,9 @@ Setup accepts explicit SMTP_MODE matching the selected stack. Omit it for automa
 
 ## Player interface
 
-The baseline exposed connection diagnostics and recovery on the main menu, unmarked terminal fields and duplicate rules alongside session controls. Both clients now have a centered title, contextual verification and recovery, a separate account menu and selectable realm details. Follow the [interface guide](engineering/interface.md). The browser uses a same-origin crest and semantic controls. Native supports color overrides, ASCII and cell-aware editing. Real Linux PTY buffers and Chromium screenshots are combined in ignored target/review/index.html using target/before. Copy the gallery before cleaning build outputs.
+UI-02 supersedes the centered crest and gold treatment. See the [interface guide](engineering/interface.md). Native and browser clients share a compact title path, adaptive workspace, contextual keys and a realm table with separate details. Only the directory fields available today are shown. This session passed node scripts/check.mjs and Linux --e2e with disposable Secret Service, Chromium restart, account recovery, real outages, reconnect and terminal restoration. The first resize check sent a key during repaint. Waiting for the resized footer resolved it. Verified PTY cells from 38×18 to 160×50 plus smaller resize messaging, ANSI, NO_COLOR, light and dark, ASCII and Unicode. Chromium checks included 320–1200 pixels, a 48-character title and CSS zoom. No physical terminal, screen reader or Windows validation.
 
-The workspace check and deployment suite passed with the redesigned clients. Linux journeys exercised login failure, registration, recovery, credential restoration under disposable Secret Service and Chromium, both realms, directory interruption, an actual Hardcore outage, resizing and terminal restoration. A repeat with request interception timed out at browser registration. The subsequent full rerun passed with the unmodified request and an explicit assertion of its real response. Browser checks used 320, 360 and 1200 pixel widths, including a 48-character runtime title and a separate CSS zoom check. PTY review used 80×24 through 160×50 plus smaller resizes, ANSI, indexed color, true color and monochrome. No physical terminal or screen-reader verification. Hosted CI and external platforms remain open.
+Compare ignored target/revision-baseline and target/review in target/review/index.html. Set REVIEW_BASELINE=target/revision-baseline to regenerate the comparison. Keep captures before cleaning build artifacts.
 
 ## P3 boundary
 

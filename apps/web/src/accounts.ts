@@ -14,6 +14,7 @@ import {
 } from "./account-api.ts";
 import { button, navigation } from "./controls.ts";
 import { realms } from "./realms.ts";
+import { shell } from "./shell.ts";
 
 type Screen =
 	| "forgot"
@@ -59,10 +60,9 @@ function error(response: Response): string {
 }
 
 export function accounts(main: HTMLElement) {
-	const title = "Adventurer's Gate";
-	document.title = title;
-	const heading = document.createElement("h1");
-	heading.textContent = title;
+	const ui = shell(main);
+	const { panel, status } = ui;
+	ui.title("Adventurer's Gate");
 	void fetch("/api/v1/title", {
 		redirect: "error",
 		signal: AbortSignal.timeout(5000),
@@ -75,18 +75,12 @@ export function accounts(main: HTMLElement) {
 				return;
 			const label = await response.text();
 			if (/^[ -~]{1,48}$/.test(label) && label.trim() === label) {
-				heading.textContent = label;
-				document.title = label;
+				ui.title(label);
 			}
 		})
 		.catch(() => {
 			/* Keep the default during account outages. */
 		});
-	const panel = document.createElement("div");
-	const status = document.createElement("p");
-	status.role = "status";
-	main.className = "gate";
-	main.replaceChildren(heading, panel, status);
 	let active: AbortController | undefined;
 	let address = "";
 	let signed = false;
@@ -104,7 +98,7 @@ export function accounts(main: HTMLElement) {
 			button("Log out", () => void session("POST")),
 			button("Log out everywhere", () => void session("DELETE")),
 		);
-		main.dataset.screen = "account";
+		ui.screen("account");
 		panel.querySelector("button")?.focus();
 		back = () => show("signed");
 	}
@@ -117,7 +111,7 @@ export function accounts(main: HTMLElement) {
 		panel.replaceChildren();
 		status.textContent = message;
 		signed = screen === "signed";
-		main.dataset.screen = screen;
+		ui.screen(screen);
 		const parent =
 			screen === "verify" || screen === "forgot"
 				? "login"
@@ -129,6 +123,7 @@ export function accounts(main: HTMLElement) {
 		back = () => show(parent);
 		if (screen === "signed") {
 			dispose = realms(
+				ui.commands,
 				panel,
 				status,
 				() => show("menu", "Session ended. Log in again."),
@@ -138,7 +133,10 @@ export function accounts(main: HTMLElement) {
 		}
 		if (screen === "menu") {
 			address = "";
+			const heading = document.createElement("h2");
+			heading.textContent = "Main menu";
 			panel.append(
+				heading,
 				button(labels.login, () => show("login")),
 				button(labels.register, () => show("register")),
 			);
@@ -363,9 +361,10 @@ export function accounts(main: HTMLElement) {
 			if (response.status === 204) {
 				if (method === "GET") show("signed");
 				else show("menu", "Signed out.");
-			} else if (response.status === 401)
+			} else if (response.status === 401) {
 				show("menu", initial ? "" : "Session ended. Log in again.");
-			else throw new Error();
+				if (initial) ui.connection.textContent = "* Online";
+			} else throw new Error();
 		} catch {
 			if (!controller.signal.aborted)
 				status.textContent =

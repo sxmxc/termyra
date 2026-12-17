@@ -114,6 +114,9 @@ impl Form {
         let count = self.submit_index() + 2 + self.links().len() - start;
         let mut i = self.field - start;
         if navigate(key, &mut i, count) {
+            if self.screen == Screen::Login && !self.available && i + start == 3 {
+                navigate(key, &mut i, count);
+            }
             self.field = start + i;
             self.cursor = self.values.get(self.field).map_or(0, String::len);
         }

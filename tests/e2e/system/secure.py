@@ -25,21 +25,30 @@ def capture(term,name,*labels):
     while select.select([term.master],[],[],.08)[0]:
         term.read()
     (OUT/(name+".txt")).write_text(term.expect(*labels)+"\n")
-    (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name=="mono"))
+    (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name in ("mono","light")))
 
 def capabilities():
     for name, rows, cols, settings in (
         ("ansi",24,80,dict(SUD_COLOR="ansi",SUD_ASCII="1")),
+        ("light",24,80,dict(SUD_COLOR="truecolor",SUD_BACKGROUND="light")),
         ("mono",30,100,dict(NO_COLOR="1",SUD_ASCII="1")),
         ("wide",40,120,dict(SUD_COLOR="256")),
         ("long",50,160,dict(SUD_COLOR="truecolor",SUD_BACKGROUND="dark",GAME_TITLE="A"*48)),
     ):
         with ExitStack() as stack:
             term=Terminal(stack,"127.0.0.1:8080",**settings)
-            term.expect("Service available")
+            term.expect("Online")
             term.resize(rows,cols)
+            while select.select([term.master],[],[],.1)[0]:
+                term.read()
+            assert "[Enter] Select" in term.screen.display[-1]
             os.write(term.master,b"\x1b[B")
             capture(term,name,"> Create account")
+            cell=next(c for row in term.screen.buffer.values() for c in row.values() if c.data==">")
+            if name=="mono":
+                assert cell.reverse and cell.fg==cell.bg=="default"
+            elif not os.getenv("NO_COLOR"):
+                assert not cell.reverse and cell.bg!="default" and cell.fg!="default"
             if "SUD_ASCII" in settings:
                 assert all(line.isascii() for line in term.screen.display)
             os.write(term.master,b"\x1b[A\r")
@@ -62,7 +71,7 @@ def exercise(hardcore):
         for args in [("--server",ORIGIN,"--ca",CA,"--save-server"),()]:
             term=Terminal(stack,None,args=args,XDG_CONFIG_HOME=profile)
             term.expect("Main menu")
-            term.expect("Service available")
+            term.expect("Online")
             term.quit()
         assert set(json.loads(Path(profile,"sud/connection.json").read_text()))=={"server","ca"}
     for realm in ["normal", "hardcore"]:
@@ -88,7 +97,7 @@ def exercise(hardcore):
                 capture(term,"failure","Unavailable")
             if trusted:
                 capabilities()
-                capture(term,"menu","Main menu","Service available")
+                capture(term,"menu","Main menu","Online")
                 os.write(term.master,b"\r")
                 capture(term,"login","Username or email","Forgot password")
                 os.write(term.master,b"MissingUser\rincorrect-password\r")
@@ -137,7 +146,17 @@ def exercise(hardcore):
                 os.write(term.master,b"\x1b[B")
                 capture(term,"realms","> Hardcore","Death is permanent")
                 term.resize(24,80)
-                capture(term,"compact","> Hardcore","Death is permanent")
+                capture(term,"compact","> Hardcore","Death is permanent","REALM","RULESET","STATE")
+                y=next(i for i,line in enumerate(term.screen.display) if "> Hardcore" in line)
+                line=term.screen.display[y]
+                if not os.getenv("NO_COLOR"):
+                    assert term.screen.buffer[y][line.index(">")].bg != term.screen.buffer[y][line.index("│")].bg
+                term.resize(40,120)
+                capture(term,"large","> Hardcore","Death is permanent")
+                term.resize(18,38)
+                capture(term,"stacked","> Hardcore","Death is permanent")
+                term.resize(24,80)
+                term.expect("> Hardcore","Death is permanent")
                 os.write(term.master,b"\x1b")
                 capture(term,"account","Log out everywhere")
                 os.write(term.master,b"\x1b")
@@ -258,6 +277,17 @@ def exercise(hardcore):
                 page.set_viewport_size({"width":1200,"height":760})
                 assert page.evaluate("document.activeElement.getAttribute('aria-pressed')")=="true"
                 page.screenshot(path=OUT/"realms.png")
+                assert page.evaluate("""() => {
+                    const row=document.querySelector('[aria-pressed=true]');
+                    return row.getBoundingClientRect().right < document.querySelector('.directory section').getBoundingClientRect().left
+                        && [...row.children].every((c,i)=>c.offsetLeft===document.querySelector('.columns').children[i].offsetLeft);
+                }""")
+                page.keyboard.press("r")
+                page.locator(".rows button[aria-pressed=true]").filter(has_text="Hardcore").wait_for()
+                page.keyboard.press("a")
+                page.get_by_role("button", name="Return to realms").wait_for()
+                page.keyboard.press("Escape")
+                page.get_by_text("Choose a realm",exact=True).wait_for()
                 page.keyboard.press("Escape")
                 page.screenshot(path=OUT/"account.png",full_page=True)
                 page.get_by_role("button",name="Return to realms").press("Enter")
@@ -319,5 +349,5 @@ def exercise(hardcore):
                 assert session(second,"DELETE")==204 and session(first)==401
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
-    review_gallery(Path("target/before"), OUT)
+    review_gallery(Path(os.getenv("REVIEW_BASELINE","target/before")), OUT)
     print("HTTPS, untrusted CA rejection and both WSS routes passed")

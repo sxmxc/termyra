@@ -5,6 +5,7 @@ import {
 	LIMIT,
 	type RealmInfo,
 } from "./protocol.ts";
+import { hint } from "./shell.ts";
 
 function secureEndpoint(value: unknown) {
 	if (typeof value !== "string" || value.length > 240 || !URL.canParse(value))
@@ -43,6 +44,7 @@ function valid(value: unknown): value is RealmInfo {
 }
 
 export function realms(
+	commands: HTMLElement,
 	panel: HTMLElement,
 	status: HTMLElement,
 	expired: () => void,
@@ -87,17 +89,30 @@ export function realms(
 				const entry = entries[i];
 				if (entry?.available) void enter(entry, i);
 			},
-			"primary",
+			"join",
 		);
+		const columns = document.createElement("div");
+		columns.className = "columns";
+		for (const text of ["Realm", "Ruleset", "State"]) {
+			const label = document.createElement("span");
+			label.textContent = text;
+			columns.append(label);
+		}
+		if (entries.length) rows.append(columns);
 		const buttons = entries.map((entry) => {
 			const row = action(entry.name, () => select());
 			const availability = document.createElement("span");
 			availability.textContent = entry.available ? "Available" : "Offline";
 			availability.className = entry.available ? "online" : "offline";
-			row.append(availability);
+			const name = document.createElement("span");
+			name.textContent = entry.name;
+			const mode = document.createElement("span");
+			mode.textContent =
+				entry.ruleset === "hardcore_v1" ? "Hardcore" : "Normal";
+			row.replaceChildren(name, mode, availability);
 			function select() {
 				selected = entry.id;
-				for (const child of rows.children)
+				for (const child of rows.querySelectorAll("button"))
 					child.setAttribute("aria-pressed", String(child === row));
 				const hard = entry.ruleset === "hardcore_v1";
 				const rule = document.createElement("h3");
@@ -107,10 +122,14 @@ export function realms(
 					? "Death is permanent. Fallen characters are archived in the memorial."
 					: "Characters can recover after death.";
 				description.className = hard ? "warning" : "";
-				detail.replaceChildren(rule, description);
+				const label = document.createElement("h3");
+				label.textContent = entry.name;
+				rule.className = "mode";
+				detail.replaceChildren(label, rule, description);
 				join.disabled = !entry.available;
 			}
 			row.onfocus = select;
+			row.setAttribute("aria-description", mode.textContent);
 			row.setAttribute(
 				"aria-label",
 				`${entry.name} · ${availability.textContent}`,
@@ -124,19 +143,26 @@ export function realms(
 			rows.append(row);
 			return row;
 		});
-		const actions = document.createElement("div");
-		actions.className = "actions";
-		if (entries.length) actions.append(join);
+		commands.replaceChildren();
+		if (entries.length) {
+			join.replaceChildren(hint("Enter", "Join"));
+			commands.append(hint("↑/↓", "Select"), join);
+		}
 		const refreshButton = action("Refresh realms", () => void refresh());
-		actions.append(refreshButton, action("Account", account));
+		refreshButton.replaceChildren(hint("R", "Refresh"));
+		const manage = action("Account", account);
+		manage.replaceChildren(hint("A/Esc", "Account"));
+		commands.append(refreshButton, manage);
 		grid.append(rows, detail);
-		box.replaceChildren(title, grid, actions);
+		box.replaceChildren(title, grid);
 		(buttons[focus] ?? buttons[0] ?? refreshButton).focus();
 	}
 	async function refresh() {
 		stop();
 		const controller = new AbortController();
 		request = controller;
+		box.replaceChildren();
+		commands.replaceChildren(action("Cancel", () => list()));
 		status.textContent = "Finding realms…";
 		try {
 			const response = await fetch("/api/v1/realms", {
@@ -173,6 +199,7 @@ export function realms(
 		stop();
 		const controller = new AbortController();
 		request = controller;
+		commands.replaceChildren(hint("Esc", "Cancel"));
 		box.replaceChildren(action("Cancel", () => list("", index)));
 		box.querySelector("button")?.focus();
 		status.textContent = `Connecting to ${entry.name}…`;
@@ -238,6 +265,7 @@ export function realms(
 					connected = true;
 					window.clearTimeout(timer);
 					const heading = document.createElement("h2");
+					commands.replaceChildren(hint("Esc", "Back"));
 					heading.textContent = `Connected to ${entry.name}`;
 					box.replaceChildren(
 						heading,
@@ -255,13 +283,24 @@ export function realms(
 	}
 	function key(event: KeyboardEvent) {
 		if (
-			event.key === "Escape" &&
-			!event.altKey &&
-			!event.ctrlKey &&
-			!event.metaKey
-		) {
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.isComposing ||
+			event.repeat
+		)
+			return;
+		if (event.key === "Escape") {
 			if (socket || request) list();
 			else account();
+		} else if (
+			!socket &&
+			!request &&
+			event.target instanceof Node &&
+			panel.parentElement?.contains(event.target)
+		) {
+			if (event.key.toLowerCase() === "r") void refresh();
+			if (event.key.toLowerCase() === "a") account();
 		}
 	}
 	window.addEventListener("keydown", key);

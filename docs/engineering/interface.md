@@ -1,21 +1,26 @@
 # Player interface
 
-The title screen pairs a sword and mountain silhouettes with the configured game title. Keep the artwork independent of the name. Use straight edges, compact monospaced text, one prominent action and short, specific feedback. Leave diagnostics in their separate connection mode. Show only actions that work.
+**The world is fantasy. The interface is a terminal.** Both clients share this identity. Let narrative, characters and decisions convey atmosphere. Build hierarchy with alignment, spacing, selection and contextual actions. Artwork is optional. Keep the workspace dense enough to compare decisions and sparse enough to scan them. Show working actions and meaningful technical information. Keep developer diagnostics separate.
 
-## Shared roles
+## Shell and navigation
 
-[Browser styles](../../apps/web/src/style.css) and the [terminal theme](../../apps/cli/src/accounts/view.rs) own presentation. Dark surfaces use #10131A and #191E29, selected rows #293B50, text #D5D9E0 and secondary text #A4AFC3. Use gold #D6AD60 for titles and focus, blue #83BDE8 for actions, green #82C69A for availability and amber #E9AC56 for caution. Pair color with labels, a selection marker and visible input boundaries. Keep secrets masked, including codes. Use headings, native controls, accessible names and polite status updates in the browser.
+- Use the viewport. A compact header identifies the configured title and current context. Derive initials from the title. Omit optional context first on small displays. Only report observed service or session state.
+- Center compact menus and forms as a unit. Use equal menu widths, a visible > cursor, aligned labels, bounded input regions, a clear submit action and quieter recovery links. Mask passwords and codes. Keep unavailable optional storage out of the focus order.
+- Put feedback and bracketed commands near the bottom. Show valid actions for the current focus. Arrows navigate, Home/End or Page Up/Down reach the ends, Tab and Shift+Tab move focus, Space toggles, Enter selects or submits and Esc backs out or cancels. Keep browser editing, zoom, shortcuts and mouse access intact.
+- For management, align rows under headings. Keep selection inside the list. Update adjacent details immediately and stack them on narrow displays. Preserve identity through refresh, scroll the cursor into view, and retain drafts on resize. In the directory Enter joins an available realm, R refreshes and A or Esc opens Account. Offline rows remain inspectable.
 
-The terminal uses the player's background by default. SUD_BACKGROUND=dark opts into an application background. SUD_COLOR supports truecolor, 256, ansi and mono. A nonempty NO_COLOR takes precedence. Otherwise use COLORTERM and TERM hints. SUD_ASCII=1 replaces Unicode ornamentation. Never change terminal preferences. Use ordinary cell widths and grapheme boundaries. Preserve raw mode cleanup and cursor restoration.
+## Presentation
 
-## Layout and input
+[Browser CSS](../../apps/web/src/style.css) and [terminal theme](../../apps/cli/src/accounts/view/theme.rs) own semantic colors. Use #10151C for the dark ground, #202A36 for fields, #26435A for selection, #D5DFE9 for ordinary text and #9EB0C4 for secondary text. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Pair color with text. Reserve red, blue, green, violet and gold for health, mana, stamina, experience and currency respectively.
 
-- Center title and authentication screens. Bound field widths and keep the active cursor in view. On small screens omit ornamentation before hiding information. Retain drafts and selection through resize. Give a resize instruction when the view cannot fit.
-- Pair realm rows with contextual rules. Stack details below the list when narrow. Keep offline rows inspectable. Only join available realms. Use the same pattern for P3 rosters and creation choices with server-provided names, values and comparisons. Keep the review editable before confirmation.
-- Future gameplay separates status, narrative, contextual actions and command input. Preserve scroll position and drafts as messages arrive. Social input must never advance an adventure.
+Use ordinary monospace fonts in the browser, semantic controls, visible focus and polite status updates. Respect terminal defaults. SUD_BACKGROUND=dark opts into a painted surface and SUD_BACKGROUND=light adjusts accents without painting the background. SUD_COLOR accepts truecolor, 256, ansi and mono. A nonempty NO_COLOR wins. Otherwise detect COLORTERM and TERM. SUD_ASCII=1 uses simple separators. Measure terminal cells at grapheme boundaries. Restore terminal state on exit. No essential action may depend on color, font weight, glyph set or theme.
 
-Use arrows to move through menus, Home/End and Page Up/Down for list bounds, Tab and Shift+Tab for focus, Enter for selection or submission, Space for toggles and Escape for back or cancellation. Keep text editing and browser shortcuts intact. Reuse [terminal navigation](../../apps/cli/src/accounts/navigation.rs) and [browser controls](../../apps/web/src/controls.ts). Treat shortcuts as optional.
+## Character and gameplay direction
 
-## Review
+On authorization go directly to the roster once supported. Show realm, slot use, name, race, class, applicable specialization, level and status when known. Pair selection with contextual inspection and aligned statistics. Provide entry, creation, archives, restore, deletion and retirement as supported. Distinguish and confirm destructive actions. Keep Quick and Custom drafts editable through review. Use server-provided choices and consequences. Compare equipment and paired trait effects. Align purchased attributes, flexible bonuses, totals, modifiers, adjustment costs and remaining points.
 
-Run the [Linux journeys](../testing/checks.md#environment-independence-and-deployment). Review the actual browser captures and styled PTY buffers in target/review/index.html. Keep baseline captures under target/before for comparison. Exercise narrow and desktop browser widths, zoom, 80×24 through 160×50 terminals, smaller resizes, monochrome, light and dark backgrounds, long labels, failed login, missing secure storage and offline realms. Never include secret input or raw session streams in a review.
+Future gameplay keeps narrative and searchable history beside party resources, objectives, exits and contextual actions. Preserve command drafts and scroll position. Provide history, contextual completion, targets, aliases, help, discoverable actions, structured feedback and separate journal and chat access. Only game commands belong here. Never execute operating system commands or advance the adventure through chat.
+
+## Visual review
+
+Run the [Linux journeys](../testing/checks.md) before and after. Save the first target/review directory separately and set REVIEW_BASELINE to that copy for the second run. Inspect target/review/index.html. Distinguish live Chromium screenshots from styled PTY cells reconstructed by pyte. Exclude secrets and raw streams. Inspect 80×24, 100×30, 120×40, 160×50 and smaller resizes, light and dark backgrounds, ASCII, Unicode, reduced color, desktop and narrow browser widths and zoom. Exercise keyboard focus, recovery, outages, long labels, empty states and interrupted input.

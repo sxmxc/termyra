@@ -8,266 +8,95 @@ use ratatui::{
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
-#[derive(Clone, Copy)]
-enum Depth {
-    Mono,
-    Basic,
-    Indexed,
-    Rgb,
-}
-struct Theme {
-    title: Color,
-    action: Color,
-    muted: Color,
-    warning: Color,
-    selected: Style,
-    base: Style,
-    rule: &'static str,
-}
-impl Theme {
-    fn detect() -> Self {
-        let term = env::var("TERM").unwrap_or_default();
-        let depth = if env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty()) {
-            Depth::Mono
-        } else {
-            match env::var("SUD_COLOR").as_deref() {
-                Ok("mono") => Depth::Mono,
-                Ok("ansi") => Depth::Basic,
-                Ok("256") => Depth::Indexed,
-                Ok("truecolor") => Depth::Rgb,
-                _ if term == "dumb" => Depth::Mono,
-                _ if matches!(env::var("COLORTERM").as_deref(), Ok("truecolor" | "24bit")) => {
-                    Depth::Rgb
-                }
-                _ if term.contains("256color") => Depth::Indexed,
-                _ => Depth::Basic,
-            }
-        };
-        let color = |rgb: u32, index, basic| match depth {
-            Depth::Mono => Color::Reset,
-            Depth::Basic => basic,
-            Depth::Indexed => Color::Indexed(index),
-            Depth::Rgb => Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
-        };
-        let dark =
-            env::var("SUD_BACKGROUND").as_deref() == Ok("dark") && !matches!(depth, Depth::Mono);
-        let base = if dark {
-            Style::new()
-                .fg(color(0xd5d9e0, 253, Color::White))
-                .bg(color(0x10131a, 233, Color::Black))
-        } else {
-            Style::new()
-        };
-        let selected = if dark {
-            base.bg(color(0x293b50, 24, Color::Blue)).bold()
-        } else {
-            Style::new().bold().reversed()
-        };
-        Self {
-            base,
-            selected,
-            title: color(0xd6ad60, 179, Color::Yellow),
-            action: color(0x83bde8, 110, Color::Cyan),
-            muted: if dark {
-                color(0xa4afc3, 146, Color::White)
-            } else {
-                Color::Reset
-            },
-            warning: color(0xe9ac56, 215, Color::Yellow),
-            rule: if env::var_os("SUD_ASCII").is_some() || term == "dumb" {
-                "----- <+> -----"
-            } else {
-                "───── ◇ ─────"
-            },
-        }
-    }
-    fn row(&self, text: impl Into<String>, focus: bool) -> Line<'static> {
-        let text = format!("{} {} ", if focus { ">" } else { " " }, text.into());
-        Line::styled(
-            text,
-            if focus {
-                self.selected
-            } else {
-                Style::new().fg(self.action)
-            },
-        )
-    }
-}
-
-fn window(value: &str, cursor: usize, secret: bool, width: usize) -> (String, usize) {
-    let mut left = Vec::new();
-    let mut used = 0;
-    let mask = |g: &str| if secret { "*".to_owned() } else { g.to_owned() };
-    for g in value[..cursor].graphemes(true).rev() {
-        let part = mask(g);
-        if used + part.width() >= width {
-            break;
-        }
-        used += part.width();
-        left.push(part);
-    }
-    let mut text = left.into_iter().rev().collect::<String>();
-    for g in value[cursor..].graphemes(true) {
-        let part = mask(g);
-        if text.width() + part.width() > width {
-            break;
-        }
-        text.push_str(&part)
-    }
-    (text, used)
-}
+mod fields;
+mod theme;
+use theme::Theme;
+mod directory;
 
 impl Form {
-    fn fields(
-        &self,
-        theme: &Theme,
-        w: usize,
-        lines: &mut Vec<Line<'static>>,
-    ) -> Option<(usize, usize)> {
-        let mut cursor = None;
-        let compact = w < 43;
-        for i in self.screen.range() {
-            let label = match (self.screen, i) {
-                (Screen::Login, 1) => "Username or email",
-                (Screen::Reset, 2) => "New password",
-                _ => ["Username", "Email", "Password", "Email code"][i],
-            };
-            let focused = self.field == i;
-            let value = &self.values[i];
-            let prefix = if compact {
-                lines.push(Line::from(label));
-                3
-            } else {
-                21
-            };
-            let width = w - prefix - 1;
-            let (mut text, x) = window(
-                value,
-                if focused { self.cursor } else { value.len() },
-                i >= 2,
-                width,
-            );
-            if focused {
-                cursor = Some((prefix + x, lines.len()))
-            }
-            text.push_str(&" ".repeat(width - text.width()));
-            let lead = if compact {
-                String::new()
-            } else {
-                format!("{label:18}")
-            };
-            let mark = if focused { ">" } else { " " };
-            let color = if focused { theme.title } else { theme.muted };
-            lines.push(Line::from(vec![
-                Span::styled(format!("{mark} {lead}["), color),
-                Span::raw(text),
-                Span::styled("]", color),
-            ]));
-        }
-        if self.screen == Screen::Login {
-            let label = if !self.available {
-                "[-] Remember unavailable"
-            } else if self.remember {
-                "[x] Remember me"
-            } else {
-                "[ ] Remember me"
-            };
-            lines.push(theme.row(label, self.field == 3))
-        }
-        if matches!(self.screen, Screen::Register | Screen::Reset) {
-            lines.push(Line::from("Password: 15-128 characters").fg(theme.muted))
-        }
-        lines.push(Line::default());
-        let submit = self.submit_index();
-        for (i, label) in [self.screen.name(), "Back"]
-            .into_iter()
-            .chain(self.links().iter().map(|s| s.name()))
-            .enumerate()
-        {
-            lines.push(theme.row(label, self.field == submit + i))
-        }
-        cursor
+    fn directory_open(&self) -> bool {
+        self.screen == Screen::SignedIn && !self.account && self.inside.is_none()
     }
 
-    fn directory(&self, t: &Theme, w: usize, h: usize, lines: &mut Vec<Line<'static>>) {
-        let list = self.list.as_deref().unwrap_or_default();
-        if self.account {
-            for (i, label) in ["Return to realms", "Log out", "Log out everywhere"]
-                .into_iter()
-                .enumerate()
-            {
-                lines.push(t.row(label, self.field == i))
-            }
-            return;
-        }
-        if let Some(i) = self.inside {
-            if let Some(entry) = list.get(i) {
-                lines.push(
-                    Line::from(format!("Connected to {}", entry.name))
-                        .bold()
-                        .centered(),
-                );
-            }
-            lines.push(t.row("Return to realms", true).centered());
-            return;
-        }
-        let wide = w >= 74;
-        let col = if wide { w - 32 } else { w };
-        let visible = h.saturating_sub(14).max(1);
-        let start = self.selected.saturating_sub(visible - 1);
-        let top = lines.len();
-        for (i, entry) in list.iter().enumerate().skip(start).take(visible) {
-            let label = if entry.available {
-                "Available"
-            } else {
-                "Offline"
-            };
-            let size = col - 15;
-            let name = if entry.name.len() > size {
-                format!("{}...", &entry.name[..size - 3])
-            } else {
-                entry.name.clone()
-            };
-            let mut row = t.row(format!("{name:size$} {label:<9}"), self.field == i);
-            if i == self.selected && self.field != i {
-                row = row.bold()
-            }
-            lines.push(row)
-        }
-        if let Some(entry) = list.get(self.selected) {
-            let hard = entry.ruleset.permanent_death();
-            let details = if hard {
-                ["Hardcore rules", "Death is permanent.", "Memorial archive."]
-            } else {
-                ["Normal rules", "Recover after death.", ""]
-            };
-            for (i, label) in details.into_iter().enumerate() {
-                let color = if i == 0 {
-                    t.title
-                } else if hard {
-                    t.warning
-                } else {
-                    t.muted
-                };
-                if wide {
-                    if lines.len() <= top + i {
-                        lines.push(Line::default())
-                    }
-                    let line = &mut lines[top + i];
-                    let pad = col.saturating_sub(line.width());
-                    line.spans
-                        .push(Span::styled(format!("{:pad$} |  {label}", ""), color));
-                } else if !label.is_empty() {
-                    lines.push(Line::styled(label, color))
+    fn commands(&self, t: &Theme, w: usize, busy: bool) -> Vec<Line<'static>> {
+        let mut commands = vec![];
+        if busy {
+            commands.push(("Esc", "Cancel", false))
+        } else if self.directory_open() {
+            let list = self.list.as_deref().unwrap_or_default();
+            if !list.is_empty() {
+                commands.push(("Up/Down", "Select", false));
+                if self.field >= list.len() {
+                    commands.push(("Enter", "Select", false))
+                } else if list[self.field].available {
+                    commands.push(("Enter", "Join", false))
                 }
             }
-            if entry.name.len() > col - 15 {
-                lines.push(Line::from(entry.name.clone()))
+            commands.push(("R", "Refresh", self.field == list.len()));
+            commands.push(("A/Esc", "Account", self.field == list.len() + 1));
+        } else if self.screen == Screen::Menu || self.screen == Screen::SignedIn {
+            if self.inside.is_none() {
+                commands.push(("Up/Down", "Move", false));
+            }
+            commands.push(("Enter", "Select", false));
+            if self.screen == Screen::SignedIn {
+                commands.push(("Esc", "Back", false))
+            }
+        } else {
+            commands.push(("Tab", "Move", false));
+            if self.screen == Screen::Login && self.field == 3 {
+                commands.push(("Space", "Toggle", false))
+            } else {
+                let label = if self.field + 1 < self.screen.range().end {
+                    "Next"
+                } else if self.field <= self.submit_index() {
+                    "Submit"
+                } else {
+                    "Select"
+                };
+                commands.push(("Enter", label, false));
+            }
+            commands.push(("Esc", "Back", false))
+        }
+        let mut lines = vec![];
+        let mut line = Line::default();
+        for (key, label, focus) in commands {
+            let key = format!("[{key}]");
+            if line.width() + key.len() + label.len() + 4 > w {
+                lines.push(line);
+                line = Line::default()
+            }
+            if line.width() > 0 {
+                line.push_span("   ")
+            }
+            if focus {
+                line.push_span(Span::styled(format!(">{key} {label}"), t.selected))
+            } else {
+                line.push_span(Span::styled(key, t.title));
+                line.push_span(Span::styled(format!(" {label}"), t.muted))
             }
         }
-        lines.push(Line::default());
-        lines.push(t.row("Refresh realms", self.field == list.len()));
-        lines.push(t.row("Account", self.field == list.len() + 1));
+        lines.push(line);
+        lines
+    }
+
+    fn menu(&self, t: &Theme, w: usize, room: usize, lines: &mut Vec<Line<'static>>) {
+        let items = if self.account {
+            [
+                ("Return to realms", "Esc"),
+                ("Log out", "L"),
+                ("Log out everywhere", ""),
+            ]
+        } else {
+            [("Log in", "L"), ("Create account", "1"), ("Quit", "q")]
+        };
+        for (i, (label, key)) in items.into_iter().enumerate() {
+            if room >= 12 {
+                lines.push(Line::default())
+            }
+            let size = w - 7;
+            lines.push(t.row(format!("{label:size$} {key:>3}"), self.field == i))
+        }
     }
     pub(super) fn draw(&self, term: &mut DefaultTerminal, title: &str, busy: bool) -> Result<()> {
         let t = Theme::detect();
@@ -281,113 +110,105 @@ impl Form {
                 );
                 return;
             }
-            let signed = self.screen == Screen::SignedIn;
-            let menu = self.screen == Screen::Menu;
-            let max = if signed && !self.account && self.inside.is_none() {
-                88
-            } else if menu {
-                48
-            } else {
-                52
-            };
-            let w = usize::from(area.width.min(max));
-            let h = usize::from(area.height);
-            let mut lines = Vec::new();
-            if menu && h >= 21 {
-                for art in [
-                    "       /\\       ",
-                    "  *    ||    *  ",
-                    " /\\  ==++==  /\\ ",
-                    "/  \\   ||   /  \\",
-                    "       \\/       ",
-                ] {
-                    lines.push(Line::styled(art, t.title).centered())
-                }
-                lines.push(Line::default());
-            }
-            lines.push(Line::from(title.to_owned()).fg(t.title).bold().centered());
-            if h >= 18 {
-                lines.push(Line::styled(t.rule, t.title).centered());
-            }
-            let heading = if self.inside.is_some() {
-                "Realm"
+            let inset = u16::from(area.width >= 50) * 2;
+            let width = area.width - 2 * inset;
+            let full = usize::from(width);
+            let menu = self.screen == Screen::Menu || self.account;
+            let directory = self.directory_open();
+            let context = if directory {
+                "Realms"
             } else if self.account {
                 "Account"
-            } else if signed {
-                "Choose a realm"
-            } else {
-                self.screen.name()
-            };
-            lines.push(Line::from(heading).fg(t.muted).centered());
-            lines.push(Line::default());
-            let mut cursor = None;
-            if menu {
-                for (i, label) in ["Log in", "Create account", "Quit"].into_iter().enumerate() {
-                    lines.push(t.row(format!("{label:16}"), self.field == i).centered());
-                }
-            } else if signed {
-                self.directory(&t, w, h, &mut lines)
-            } else {
-                cursor = self.fields(&t, w, &mut lines)
-            }
-            lines.push(Line::default());
-            let hint = if busy {
-                "Esc Cancel"
+            } else if self.inside.is_some() {
+                "Realm"
             } else if menu {
-                "Up/Down Move   Enter Select"
-            } else if signed && self.inside.is_none() && !self.account && w < 40 {
-                "Enter Join  Esc Account"
-            } else if signed && !self.account && self.inside.is_none() {
-                "Enter Join   R Refresh   Esc Account"
-            } else if signed {
-                "Enter Select   Esc Back"
-            } else if self.screen == Screen::Login && self.field == 3 && self.available {
-                "Space Toggle   Esc Back"
-            } else if w < 40 {
-                "Tab Move  Enter Next  Esc Back"
+                ""
             } else {
-                "Tab Move   Enter Next/submit   Esc Back"
+                "Authentication"
             };
-            lines.push(Line::styled(hint, t.muted).centered());
-            let message = if busy {
-                "Connecting..."
-            } else if self.screen == Screen::Login && !self.available && self.status.is_empty() {
-                "Secure storage unavailable. Log in normally."
-            } else {
-                self.status
-            };
-            lines.push(
-                Line::styled(
-                    message,
-                    if message == "Service available" {
-                        t.muted
-                    } else {
-                        t.warning
-                    },
-                )
-                .centered(),
-            );
-            if h < 18 {
-                if let Some((_, cy)) = &mut cursor {
-                    *cy = lines[..*cy].iter().filter(|l| !l.spans.is_empty()).count();
-                }
-                lines.retain(|l| !l.spans.is_empty());
+            let initials = title
+                .split_whitespace()
+                .filter_map(|s| s.chars().next())
+                .take(3)
+                .collect::<String>()
+                .to_ascii_uppercase();
+            let mut header = Line::default();
+            let online = self.status == "Online" && !busy;
+            let space = full.saturating_sub(if online { 10 } else { 0 });
+            if title.len() + initials.len() + 3 <= space {
+                header.push_span(Span::styled(format!("{initials} / "), t.title))
             }
-            // Input labels and fields fit one row. A long title can wrap on compact terminals.
-            let extra = if title.len() > w {
-                Paragraph::new(title)
-                    .wrap(Wrap { trim: false })
-                    .line_count(w as u16)
-                    .saturating_sub(1)
+            header.push_span(Span::raw(title.to_owned()).bold());
+            if !context.is_empty() && header.width() + context.len() + 3 <= space {
+                header.push_span(Span::styled(format!(" / {context}"), t.muted));
+            }
+            if online {
+                let gap = full.saturating_sub(header.width() + 8).max(1);
+                header.push_span(Span::styled(format!("{:gap$}* Online", ""), t.success))
+            }
+            let head = Paragraph::new(header).wrap(Wrap { trim: false });
+            let top = head.line_count(width) as u16;
+            let mut foot = vec![];
+            if busy || !online && !self.status.is_empty() {
+                foot.push(Line::styled(
+                    if busy { "Connecting..." } else { self.status },
+                    if busy { t.muted } else { t.warning },
+                ))
+            }
+            foot.push(t.divider(full));
+            foot.extend(self.commands(&t, full, busy));
+            let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
+            let bottom = area.height.saturating_sub(foot.line_count(width) as u16);
+            let room = usize::from(bottom.saturating_sub(top + 1));
+            let w = full.min(if directory {
+                110
+            } else if menu {
+                40
             } else {
-                0
-            };
-            let content = Paragraph::new(lines).wrap(Wrap { trim: false });
-            let height = content.line_count(w as u16);
-            let x = area.x + (area.width - w as u16) / 2;
-            let y = area.y + h.saturating_sub(height) as u16 / 2;
-            let rect = Rect::new(x, y, w as u16, area.bottom() - y);
-            if height > h {
+                56
+            });
+            let mut lines = vec![];
+            let mut cursor = None;
+            if let Some(i) = self.inside {
+                if let Some(entry) = self.list.as_ref().and_then(|l| l.get(i)) {
+                    lines.push(Line::styled(
+                        format!("Connected to {}", entry.name),
+                        t.title,
+                    ));
+                }
+                lines.push(t.row("Return to realms", true));
+            } else {
+                let heading = if directory {
+                    "Choose a realm"
+                } else if self.account {
+                    "Account"
+                } else {
+                    self.screen.name()
+                };
+                lines.push(Line::styled(heading, t.title).bold());
+                if room >= 11 {
+                    lines.push(Line::default())
+                }
+                if menu {
+                    self.menu(&t, w, room, &mut lines)
+                } else if directory {
+                    self.directory(&t, w, room, &mut lines)
+                } else {
+                    cursor = self.fields(&t, w, &mut lines)
+                }
+            }
+            if lines.len() > room {
+                if let Some((_, cy)) = &mut cursor {
+                    *cy = lines[..*cy]
+                        .iter()
+                        .filter(|line| !line.spans.is_empty())
+                        .count();
+                }
+                lines.retain(|line| !line.spans.is_empty());
+            }
+            let body = Paragraph::new(lines).wrap(Wrap { trim: false });
+            let height = body.line_count(w as u16);
+            if height > room {
                 frame.render_widget(
                     Paragraph::new("More room needed. Enlarge terminal to continue.")
                         .wrap(Wrap { trim: false }),
@@ -395,27 +216,17 @@ impl Form {
                 );
                 return;
             }
+            frame.render_widget(head, Rect::new(inset, 0, width, top));
+            frame.render_widget(t.divider(full), Rect::new(inset, top, width, 1));
+            frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
+            let gap = (room - height) / 2;
+            let x = (area.width - w as u16) / 2;
+            let y = top + 1 + if directory { gap.min(2) } else { gap } as u16;
+            frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
             if !busy && let Some((cx, cy)) = cursor {
-                let offset = cy + extra;
-                frame.set_cursor_position((x + cx as u16, y + offset as u16));
+                frame.set_cursor_position((x + cx as u16, y + cy as u16))
             }
-            frame.render_widget(content, rect)
         })?;
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn input_window_preserves_cells_and_hides_secrets() {
-        let value = "abc界e\u{301}";
-        assert_eq!(
-            window(value, value.len(), false, 4),
-            ("界e\u{301}".to_owned(), 3)
-        );
-        assert_eq!(window(value, value.len(), true, 4), ("***".to_owned(), 3));
-        assert_eq!(window(value, 3, false, 5), ("abc界".to_owned(), 3));
     }
 }

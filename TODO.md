@@ -34,6 +34,7 @@ All player-facing items require the same keyboard flows, safe error feedback and
 
 - [x] DEP-01 Split web delivery from Caddy. Verify populated migration, independent rebuild, new IP, live WSS, native admission and remote outages.
 - [x] UI-01 Redesign and inspect the existing account and realm flows in both clients before resuming P3-10. Apply the same conventions in P3-11.
+- [x] UI-02 Apply the approved terminal shell, theme, form and selection patterns. Verify both clients, resize, color fallbacks, offline recovery and the comparison gallery.
 
 ## P3 · Characters
 
