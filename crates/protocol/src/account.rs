@@ -28,3 +28,12 @@ pub struct Resend {
 impl Resend {
     pub const PATH: &'static str = "/api/v1/auth/resend-verification";
 }
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Login {
+    pub identifier: String,
+    pub password: String,
+}
+impl Login {
+    pub const PATH: &'static str = "/api/v1/auth/login";
+}

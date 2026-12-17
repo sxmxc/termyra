@@ -1,6 +1,7 @@
 mod credentials;
 mod limits;
 mod registration;
+mod sessions;
 use anyhow::{Context, Result, ensure};
 use axum::routing::post;
 use axum::{
@@ -72,6 +73,13 @@ async fn ready(State(app): State<Arc<App>>) -> StatusCode {
 fn router(app: Arc<App>) -> Router {
     Router::new()
         .route("/api/v1/ready", get(ready))
+        .route(protocol::account::Login::PATH, post(sessions::login))
+        .route("/api/v1/account", get(sessions::current))
+        .route("/api/v1/auth/logout", post(sessions::logout))
+        .route(
+            "/api/v1/account/sessions",
+            axum::routing::delete(sessions::revoke),
+        )
         .route(Register::PATH, post(registration::register))
         .route(Verify::PATH, post(registration::verify))
         .route(Resend::PATH, post(registration::resend))

@@ -42,6 +42,12 @@ for trusted in [False, True]:
             code = mail_code(email)
             os.write(term.master,f"{password}\r{code}\r".encode())
             term.expect("Email verified.")
+            os.write(term.master,f"l{name.lower()}\r{password}\r".encode())
+            Path("target/signed.txt").write_text(term.expect("Signed in","Log out everywhere")+"\n")
+            os.write(term.master,b"\r")
+            term.expect("Session active.")
+            os.write(term.master,b"l")
+            term.expect("Signed out.")
             assert password.encode() not in term.output and code.encode() not in term.output
         term.quit()
 
@@ -62,6 +68,7 @@ for trusted in [False, True]:
             assert not trusted and "ERR_CERT_AUTHORITY_INVALID" in str(error), error
         else:
             assert trusted
+            page.wait_for_function("document.querySelector('[role=status]')?.textContent === ''")
             page.get_by_role("button", name="Check connection").focus()
             page.keyboard.press("Enter")
             page.get_by_text("Service available").wait_for()
@@ -79,5 +86,16 @@ for trusted in [False, True]:
             page.keyboard.type(mail_code(email))
             page.keyboard.press("Enter")
             page.get_by_text("Email verified.").wait_for()
+            page.get_by_role("button", name="Log in").press("Enter")
+            page.keyboard.type(email.lower())
+            page.keyboard.press("Tab")
+            page.keyboard.type(password)
+            page.keyboard.press("Enter")
+            page.get_by_text("Signed in",exact=True).wait_for()
+            page.reload()
+            page.get_by_text("Signed in",exact=True).wait_for()
+            page.screenshot(path="target/signed.png")
+            page.get_by_role("button", name="Log out everywhere").press("Enter")
+            page.get_by_text("Signed out.").wait_for()
         browser.close()
 print("HTTPS, untrusted CA rejection and both WSS routes passed")

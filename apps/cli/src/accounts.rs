@@ -45,6 +45,29 @@ impl Api {
                     .send()
                     .await
             }
+            Screen::Login => {
+                self.send(
+                    Login::PATH,
+                    Login {
+                        identifier: email,
+                        password,
+                    },
+                )
+                .await
+            }
+            Screen::SignedIn => {
+                let (method, path) = match form.operation {
+                    Operation::Check => (reqwest::Method::GET, "/api/v1/account"),
+                    Operation::Logout => (reqwest::Method::POST, "/api/v1/auth/logout"),
+                    Operation::Revoke => (reqwest::Method::DELETE, "/api/v1/account/sessions"),
+                };
+                self.client
+                    .request(method, format!("{}{path}", self.origin))
+                    .header("cookie", &form.cookie)
+                    .header("x-account-request", "1")
+                    .send()
+                    .await
+            }
             Screen::Register => {
                 self.send(
                     Register::PATH,
@@ -71,11 +94,13 @@ impl Api {
         }
     }
 }
-use protocol::account::{Register, Resend, Verify};
+use protocol::account::{Login, Register, Resend, Verify};
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Screen {
     #[default]
     Menu,
+    Login,
+    SignedIn,
     Register,
     Verify,
     Resend,
@@ -83,15 +108,17 @@ enum Screen {
 impl Screen {
     fn range(self) -> std::ops::Range<usize> {
         match self {
-            Self::Menu => 0..0,
+            Self::Menu | Self::SignedIn => 0..0,
             Self::Register => 0..3,
             Self::Verify => 1..4,
-            Self::Resend => 1..3,
+            Self::Login | Self::Resend => 1..3,
         }
     }
     fn name(self) -> &'static str {
         match self {
             Self::Menu => "Main menu",
+            Self::Login => "Log in",
+            Self::SignedIn => "Signed in",
             Self::Register => "Create account",
             Self::Verify => "Verify email",
             Self::Resend => "Resend code",
@@ -99,8 +126,17 @@ impl Screen {
     }
 }
 
+#[derive(Default, Clone, Copy, PartialEq)]
+enum Operation {
+    #[default]
+    Check,
+    Logout,
+    Revoke,
+}
 #[derive(Default)]
 struct Form {
+    cookie: String,
+    operation: Operation,
     screen: Screen,
     field: usize,
     values: [String; 4],
@@ -123,6 +159,7 @@ impl Form {
             ];
             if self.screen == Screen::Menu {
                 for item in [
+                    "[L] Log in",
                     "[1] Create account",
                     "[2] Verify email",
                     "[3] Resend code",
@@ -131,9 +168,22 @@ impl Form {
                 ] {
                     lines.push(item.into())
                 }
+            } else if self.screen == Screen::SignedIn {
+                for item in [
+                    "Realm selection is not available yet.",
+                    "[Enter] Check session",
+                    "[L] Log out",
+                    "[A] Log out everywhere",
+                ] {
+                    lines.push(item.into());
+                }
             } else {
                 for index in self.screen.range() {
-                    let label = ["Username", "Email", "Password", "Email code"][index];
+                    let label = if self.screen == Screen::Login && index == 1 {
+                        "Username or email"
+                    } else {
+                        ["Username", "Email", "Password", "Email code"][index]
+                    };
                     let value = &self.values[index];
                     let display = if index >= 2 {
                         "*".repeat(value.chars().count())
@@ -178,12 +228,22 @@ impl Form {
         Ok(())
     }
     fn edit(&mut self, key: KeyCode) -> bool {
+        if self.screen == Screen::SignedIn {
+            self.operation = match key {
+                KeyCode::Char('l' | 'L') => Operation::Logout,
+                KeyCode::Char('a' | 'A') => Operation::Revoke,
+                KeyCode::Enter => Operation::Check,
+                _ => return false,
+            };
+            return true;
+        }
         if key == KeyCode::Esc {
             self.open(Screen::Menu);
             return false;
         }
         if self.screen == Screen::Menu {
             match key {
+                KeyCode::Char('l' | 'L') => self.open(Screen::Login),
                 KeyCode::Char('1') => self.open(Screen::Register),
                 KeyCode::Char('2') => self.open(Screen::Verify),
                 KeyCode::Char('3') => self.open(Screen::Resend),
@@ -226,6 +286,27 @@ impl Form {
         self.status = match response.status().as_u16() {
             204 => match self.screen {
                 Screen::Menu => "Service available",
+                Screen::Login => {
+                    let value = response
+                        .headers()
+                        .get("set-cookie")
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|s| s.split(';').next())
+                        .and_then(|s| s.strip_prefix("__Host-session="))
+                        .filter(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()));
+                    if let Some(token) = value {
+                        self.open(Screen::SignedIn);
+                        self.cookie = format!("__Host-session={token}");
+                        ""
+                    } else {
+                        "Invalid session. Retry login."
+                    }
+                }
+                Screen::SignedIn if self.operation == Operation::Check => "Session active.",
+                Screen::SignedIn => {
+                    self.open(Screen::Menu);
+                    "Signed out."
+                }
                 Screen::Verify => {
                     self.open(Screen::Menu);
                     "Email verified."
@@ -249,6 +330,12 @@ impl Form {
                 Some("email") => "Enter a valid email address.",
                 _ => "Use 15–128 characters without control characters.",
             },
+            401 if self.screen == Screen::SignedIn => {
+                self.open(Screen::Menu);
+                "Session ended. Log in again."
+            }
+            401 if self.screen == Screen::Login => "Check your username or email and password.",
+            403 if self.screen == Screen::Login => "Verify your email before logging in.",
             401 => "Check your email, password and latest code.",
             409 => "Username or email unavailable. If registered, try Resend code.",
             429 => "Too many attempts. Wait one minute and retry.",

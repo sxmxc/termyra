@@ -33,7 +33,7 @@ async fn deliver(app: &App, email: &str, code: &str) -> Reply {
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn payload<T>(data: Result<Json<T>, JsonRejection>) -> Result<T, StatusCode> {
+pub(super) fn payload<T>(data: Result<Json<T>, JsonRejection>) -> Result<T, StatusCode> {
     data.map(|Json(v)| v).map_err(|e| {
         if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
             e.status()

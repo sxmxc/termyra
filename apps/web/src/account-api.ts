@@ -16,3 +16,8 @@ export type Resend = {
 	email: string;
 	password: string;
 };
+export const LoginPath = "/api/v1/auth/login";
+export type Login = {
+	identifier: string;
+	password: string;
+};
