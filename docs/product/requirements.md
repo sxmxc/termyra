@@ -31,7 +31,11 @@ Authenticate with the account service before accessing its official directory. A
 
 ## Content ownership and layouts
 
-The owner writes production content. Support explicitly authored and procedurally generated layouts through common definitions, construction, validation and simulation. Reproduce seeded construction under compatible versions. See [ADR 002](../decisions/002-content.md).
+The development agent implements systems and original content under the owner’s creative direction. The owner can author and extend content independently without engine changes within supported mechanics. Support explicitly authored and procedurally generated layouts through common definitions, construction, validation and simulation. Reproduce seeded construction under compatible versions. See [ADR 002](../decisions/002-content.md).
+
+## Character and party direction
+
+Use traditional structured classes with specializations and tabletop mechanics comparable in complexity to D&D 5e. Persistent conditions should require little routine upkeep. Private solo adventures must accommodate one player character and multiple recruitable NPC companions. Share actor mechanics where appropriate. This remains single-player. Creation details, companion rules, numerical mechanics, setting and progression remain open.
 
 ## Deferred and open
 

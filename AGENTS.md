@@ -49,7 +49,7 @@ For blocked work, record the blocker, evidence and condition for resuming in TOD
 
 Build the intended game in working increments. Implement missing foundations or record the dependency. Never ship guest bypasses, fake services, temporary persistence, demonstration protocols, hardcoded adventures or client adjudication. Keep test doubles and neutral fixtures isolated from production paths.
 
-The owner authors production RPG content and balance. Build authoring tools, schemas, validation and documentation. Route authored and seeded layouts through the same construction, validation and runtime contracts. Keep immutable definitions separate from mutable state. Follow [ADR 002](docs/decisions/002-content.md).
+Implement original game content and systems under the owner’s creative direction. Provide tools, schemas, validation and documentation so the owner can independently extend content within existing mechanics. Route authored and seeded layouts through the same construction, validation and runtime contracts. Keep immutable definitions separate from mutable state. Follow [ADR 002](docs/decisions/002-content.md).
 
 ## Repository map and boundaries
 
