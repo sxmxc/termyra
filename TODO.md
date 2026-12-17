@@ -28,7 +28,7 @@ All player-facing items require the same keyboard flows, safe error feedback and
 
 - [ ] OPS-01 Before public release, exercise the installed sud client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.
 - [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.
-- [ ] TEST-01 The Linux service suite uses the standard host Mailpit and database port defaults. Parameterize the remaining test fixtures before running parallel host suites on alternate ports. Verify two isolated runs without shared messages or database access. The deployment suite already selects ephemeral ports.
+- [ ] TEST-01 The Linux fixtures now select private ports and projects. Verify two isolated runs without shared messages or database access. The deployment suite already selects ephemeral ports.
 
 ## Deployment and player interface priority
 

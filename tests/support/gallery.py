@@ -73,3 +73,9 @@ a{display:inline-block;color:#83bde8;margin-right:1.5em}
 <nav><a href="#menu">Menu</a><a href="#login">Login</a><a href="#realms">Realms</a><a href="#roster">Characters</a><a href="#race">Creation</a><a href="#warrior">Classes</a><a href="#identity">Identity</a><a href="#review">Review</a><a href="#delete">Management</a><a href="#registration">Registration</a><a href="#offline">Outages</a><a href="#compact">80×24</a><a href="#large">120×40</a><a href="#ansi">Terminal modes</a></nav>
 <p>Browser screenshots and styled terminal buffers from live sessions. The Linux PTY runs the real client. Pyte reconstructs styled cells with illustrative terminal defaults and an ordinary monospace font. Scroll wide buffers horizontally.</p>
 """ + "".join(sections) + "</html>")
+
+
+def screenshot(page, **options):
+    import os
+    if os.environ["SUD_CAPTURE"] == "1":
+        page.screenshot(**options)

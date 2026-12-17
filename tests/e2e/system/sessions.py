@@ -16,14 +16,14 @@ from support.runtime import process
 from .registration import ORIGIN, TLS, identity, mail_code, post
 
 
-def start(stack, port="1025", **settings):
+def start(stack, port=None, **settings):
     db = os.environ["ACCOUNTS_TEST_URL"]
-    assert db.endswith("@127.0.0.1:55432/sud_accounts")
+    assert db.endswith("@127.0.0.1:"+os.environ["DB_PORT"]+"/sud_accounts")
     child = stack.enter_context(process(
         ["target/debug/account-service"], ACCOUNT_DATABASE_URL=db,
         NORMAL_SERVICE_KEY=os.environ["NORMAL_SERVICE_KEY"],HARDCORE_SERVICE_KEY=os.environ["HARDCORE_SERVICE_KEY"],
         ACCOUNT_ORIGIN=ORIGIN, SMTP_MODE="local", SMTP_HOST="127.0.0.1",
-        SMTP_FROM="game@example.test", SMTP_PORT=port, **settings))
+        SMTP_FROM="game@example.test", SMTP_PORT=port or os.environ["MAIL_SMTP_PORT"], **settings))
     for _ in range(100):
         assert child.poll() is None
         try:
@@ -61,7 +61,7 @@ def session(cookie, method="GET", csrf=True):
 
 def expire(name, assignment):
     assert re.fullmatch("Test[0-9a-f]{12}", name)
-    subprocess.run(["docker","compose","exec","-T","db","psql","-U","game","-d",
+    subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
                     "sud_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
                    input=f"""UPDATE sessions SET {assignment}
                    WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
@@ -108,7 +108,7 @@ def exercise():
         assert post("forgot-password",email=identity()[1])==post("forgot-password",email=email.lower())==204
         old=mail_code(email,subject="Reset your password")
         assert re.fullmatch("Test[0-9a-f]{12}", name)
-        subprocess.run(["docker","compose","exec","-T","db","psql","-U","game","-d",
+        subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
                         "sud_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
                        input=f"""UPDATE credentials SET reset_expires=now()
                        WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
@@ -190,7 +190,7 @@ def realm_checks(cookie):
     token=ticket()
     import hashlib
     digest=hashlib.sha256(token.encode()).hexdigest()
-    subprocess.run(["docker","compose","exec","-T","db","psql","-U","game","-d","sud_accounts","-v","ON_ERROR_STOP=1"],
+    subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d","sud_accounts","-v","ON_ERROR_STOP=1"],
                    check=True,text=True,input=f"UPDATE realm_grants SET expires_at=now() WHERE digest=decode('{digest}','hex');")
     assert enter("normal",token)=="rejected"
     # Disconnect after entry. A fresh ticket is required even after an unclean close.

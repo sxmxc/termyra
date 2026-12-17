@@ -1,38 +1,144 @@
-import {delimiter} from "node:path";
-import { database,run } from "./lib/run.mjs";
-import { cleanEnvironment, databaseUrl,services } from "./lib/config.mjs";
+import { spawn } from "node:child_process";
+import { run } from "./lib/run.mjs";
+import {
+  isolated,
+  localDocker,
+  testEnvironment,
+} from "../tests/support/isolation.mjs";
 
-const mode = process.argv[2];
-if(mode==="--deployment" && process.argv.length===3){
-  run("cargo","build","--locked","-p","cli");
-  process.env.PYTHONPATH=["tests",process.env.PYTHONPATH].filter(Boolean).join(delimiter);
-  process.env.PYTHONDONTWRITEBYTECODE="1";
-  run("python3","-m","e2e.system.deployment");
+const help = `Usage: node scripts/check.mjs [--fast|--unit|--integration [server|accounts [filter]]|--e2e|--review|--deployment|--ci]
+Default: static checks, web build/tests and Rust workspace with disposable PostgreSQL and Mailpit.
+--fast  formatting and contract drift only (Node 24+, stable Rust, installed web dependencies)
+--unit  static checks, web and service-free Rust packages
+--integration  Rust workspace or selected package and optional test name (local Docker Compose)
+--e2e  Linux browser and PTY journeys (Docker, Python test dependencies, Chromium, certutil, Caddy)
+--review  same with target/review captures (optional REVIEW_BASELINE)
+--deployment  Linux Compose builds and outage probes (Docker, Python test dependencies)
+--ci  default plus e2e and deployment, reuse builds
+Unset Docker/Compose and database overrides. Builds write target and apps/web/dist.
+Example: node scripts/check.mjs --integration accounts mailpit`;
+const [mode, pkg, filter, ...extra] = process.argv.slice(2);
+if (mode === "--help" && !pkg) {
+  console.log(help);
   process.exit(0);
 }
-if (process.argv.length>3 || ![undefined,"--unit","--integration","--e2e"].includes(mode))
-  throw new Error("Choose --unit, --integration, --deployment, --e2e or no arguments");
-if (!mode || mode==="--unit") {
-  run("node","--test","tests/config.test.mjs");
-  run("node","scripts/lib/account-types.mjs","--check");
-  run("cargo","fmt","--all","--check");
-  run("cargo","clippy","--workspace","--all-targets","--locked","--","-D","warnings");
-  run("cargo","run","--locked","-p","protocol","--example","types","--","--check");
-  for(const task of ["lint","test","build"])run("npm","--prefix","apps/web","run",task);
-  if(mode)run("cargo","test","--locked","-p","engine","-p","game-content","-p","protocol","-p","cli","-p","account-service");
+if (
+  ![
+    undefined,
+    "--fast",
+    "--unit",
+    "--integration",
+    "--e2e",
+    "--review",
+    "--deployment",
+    "--ci",
+  ].includes(mode) ||
+  (pkg !== undefined &&
+    (mode !== "--integration" || !["server", "accounts"].includes(pkg))) ||
+  filter?.startsWith("-") ||
+  extra.length
+)
+  throw Error(help);
+
+const full = !mode || mode === "--ci";
+const journey = ["--e2e", "--review", "--ci"].includes(mode);
+const deploy = ["--deployment", "--ci"].includes(mode);
+const env =
+  full || journey || deploy || mode === "--integration"
+    ? testEnvironment(process.env)
+    : {};
+if (full || mode === "--unit" || mode === "--fast") {
+  run("node", "--test", "tests/config.test.mjs", "tests/tooling.test.mjs");
+  run("node", "scripts/lib/account-types.mjs", "--check");
+  run("cargo", "fmt", "--all", "--check");
+  run(
+    "cargo",
+    "run",
+    "--locked",
+    "-p",
+    "protocol",
+    "--example",
+    "types",
+    "--",
+    "--check",
+  );
+  if (mode === "--fast") process.exit(0);
+  run(
+    "cargo",
+    "clippy",
+    "--workspace",
+    "--all-targets",
+    "--locked",
+    "--",
+    "-D",
+    "warnings",
+  );
+  for (const task of ["lint", "test", "build"])
+    run("npm", "--prefix", "apps/web", "run", task);
+  if (!full)
+    run(
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "engine",
+      "-p",
+      "game-content",
+      "-p",
+      "protocol",
+      "-p",
+      "cli",
+      "-p",
+      "account-service",
+    );
 }
-if(mode!=="--unit"){
-  run("cargo","build","--workspace","--locked");
-  database();
-  if(mode!=="--e2e")run("cargo","test","--workspace","--locked");
+Object.assign(env, { PYTHONPATH: "tests", PYTHONDONTWRITEBYTECODE: "1" });
+if (env.TEST_KEYRING !== "1")
+  env.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
+if (full || journey) run("cargo", "build", "--workspace", "--locked");
+if (journey && !full) run("npm", "--prefix", "apps/web", "run", "build");
+if (full || journey || mode === "--integration") {
+  await isolated(env, async (execute) => {
+    if (mode === "--ci") {
+      const bootstrap = env.DATABASE_URL;
+      env.ACCOUNT_DATABASE_URL = env.ACCOUNTS_TEST_URL;
+      await execute("target/debug/account-service", "migrate");
+      delete env.ACCOUNT_DATABASE_URL;
+      for (const name of ["normal", "hardcore", "normal"]) {
+        env.DATABASE_URL = env[name.toUpperCase() + "_TEST_URL"];
+        env.REALM_CONFIG = "config/realms/" + name + ".json";
+        await execute("target/debug/server", "migrate");
+      }
+      delete env.REALM_CONFIG;
+      env.DATABASE_URL = bootstrap;
+    }
+    if (full || mode === "--integration")
+      await execute(
+        "cargo",
+        "test",
+        "--locked",
+        ...(pkg ? ["-p", pkg, ...(filter ? [filter] : [])] : ["--workspace"]),
+      );
+    if (journey) {
+      env.SUD_CAPTURE = mode === "--review" ? "1" : "0";
+      await execute("python3", "tests/e2e/system/lifecycle.py");
+      delete env.DATABASE_URL;
+      await execute("python3", "-m", "e2e.system");
+    }
+  });
 }
-if(mode==="--e2e"){
-  for(const name of ["ACCOUNT_ORIGIN","ACCOUNT_CA","NORMAL_PUBLIC_URL","HARDCORE_PUBLIC_URL","PRIVATE_BRIDGE","TLS_ISSUER","BROWSER_ORIGIN","REALM_DIRECTORY"])delete process.env[name];
-  run("npm","--prefix","apps/web","run","build");
-  process.env.PYTHONPATH=["tests",process.env.PYTHONPATH].filter(Boolean).join(delimiter);
-  process.env.PYTHONDONTWRITEBYTECODE="1";
-  run("python3","tests/e2e/system/lifecycle.py");
-  cleanEnvironment();
-  for(const name of services)process.env[name.toUpperCase()+"_TEST_URL"]=databaseUrl(name);
-  run("python3","-m","e2e.system");
+if (deploy) {
+  const clean = testEnvironment(process.env);
+  localDocker(clean);
+  if (!full) run("cargo", "build", "--locked", "-p", "cli");
+  const python = {
+    ...clean,
+    PYTHONPATH: "tests",
+    PYTHONDONTWRITEBYTECODE: "1",
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/nonexistent",
+  };
+  const child = spawn("python3", ["-m", "e2e.system.deployment"], {env:python,stdio:"inherit"});
+  process.once("SIGTERM",()=>child.kill("SIGTERM"));
+  process.once("SIGINT",()=>child.kill("SIGINT"));
+  child.once("exit",code=>{process.exitCode=code??1;});
 }

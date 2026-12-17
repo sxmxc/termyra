@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 ORIGIN = os.environ["ACCOUNT_ORIGIN"]
-MAIL = "http://127.0.0.1:8025/api/v1/"
+MAIL = "http://127.0.0.1:"+os.environ["MAIL_UI_PORT"]+"/api/v1/"
 TLS = ssl.create_default_context(cafile=os.environ["ACCOUNT_CA"])
 
 
@@ -66,7 +66,7 @@ def exercise():
         assert post("verify-email", code=old, **account) == 401
         # Expire only this run's synthetic record in the dedicated Compose database.
         assert re.fullmatch("Test[0-9a-f]{12}", name)
-        subprocess.run(["docker","compose","exec","-T","db","psql","-U","game","-d",
+        subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
                         "sud_accounts","-v","ON_ERROR_STOP=1"], check=True, text=True,
                        input=f"""UPDATE credentials SET verification_expires=now()
                        WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")

@@ -210,7 +210,7 @@ hypothetical deployment scenarios outside the approved product scope.
 
 - Name domain concepts and units precisely. Keep functions focused on one operation. Split code when unrelated state, branching or effects obscure invariants or independent testing. Use judgment rather than length quotas.
 - Model valid states explicitly. Validate configuration once, reject unknown fields and explain limits. Document public contracts, failure modes and non-obvious invariants. Remove dead paths, unused options, duplicate logic and wrappers without a purpose.
-- **Rust.** Borrow when practical, justify hot-path clones and allocations, use distinct identifiers where mix-ups matter, and match enums exhaustively. Use typed domain errors when callers must distinguish outcomes. Propagate recoverable errors with context. Avoid panics, unchecked unwraps and silent failures. Run rustfmt and Clippy. Never suppress lints broadly. Justify narrow exceptions. Workspace unsafe code is forbidden. Any proposed exception needs a demonstrated need, reviewed safety invariant and verification before changing policy.
+- **Rust.** Borrow when practical, justify hot-path clones and allocations, use distinct identifiers where mix-ups matter, and match enums exhaustively. Use typed domain errors when callers must distinguish outcomes. Propagate recoverable errors with context. Avoid panics, unchecked unwraps and silent failures. Use rustfmt and Clippy on affected Rust surfaces. Never suppress lints broadly. Justify narrow exceptions. Workspace unsafe code is forbidden. Any proposed exception needs a demonstrated need, reviewed safety invariant and verification before changing policy.
 - **TypeScript.** Preserve strict checking. Narrow unknown input at runtime and avoid uncontrolled `any`. Separate connection ownership, explicit application state and DOM updates. Use generated types, safe text rendering and deterministic listener cleanup.
 - **Dependencies.** Inspect manifests and existing capabilities first. Check maintenance, license, security, toolchain compatibility and cost. Explain consequential additions. Keep Cargo.lock and apps/web/package-lock.json synchronized. Remove obsolete dependencies and avoid unrelated upgrades or large frameworks for small tasks.
 
@@ -375,22 +375,13 @@ Prefer meaningful implementation progress over administrative activity.
 
 ## Verification matrix
 
-Run from the repository root. Use [README](README.md) for setup and [verification procedures](docs/testing/checks.md) for database prerequisites, test design and smoke steps. Combine applicable rows.
+From the root choose the smallest evidence covering the change under [verification procedures](docs/testing/checks.md). T0 checks edited surfaces, T1 tests behavior, T2 exercises affected boundaries, T3 covers substantial client journeys and T4 proves infrastructure guarantees. These are independent choices. Filter by test name, crate, view and risk. Check generated contracts and affected consumers together. Exercise affected security, migration and failure guarantees. Keep engine and content checks service-free.
 
-| Change | Targeted verification |
-| --- | --- |
-| Documentation | Inspect links, paths, commands and claims against source. Run `git diff --check` and inspect new files. No unrelated build required. |
-| Rust server | `cargo test --locked -p server` with disposable PostgreSQL. Exercise affected routes and failures. |
-| Deployment and networking | Run `node scripts/check.mjs --deployment` with Docker and the Linux test dependencies. Verify remote entry, trust and independent failure. Report external deployment gaps. |
-| Configuration | `cargo test --locked -p server closed_configuration` plus startup with valid and invalid settings. |
-| Migration | `node scripts/dev.mjs normal migrate` on clean and populated disposable databases, then server tests and data checks. |
-| Native CLI | `cargo test --locked -p cli` and a real terminal session for interaction changes. |
-| Browser | `npm --prefix apps/web run lint`, `npm --prefix apps/web test`, `npm --prefix apps/web run build` and browser inspection for UI changes. |
-| Protocol | `cargo test --locked -p protocol`, `cargo run --locked -p protocol --example types -- --check` and both client paths against the server. |
-| Cross-component | `node scripts/check.mjs` plus affected end-to-end scenarios. |
-| Engine | Add headless command, replay, property and generation tests to the workspace as applicable. Run `cargo test --workspace --locked` with database prerequisites for workspace tests. |
+Never verify against a working installation. Use owned disposable projects for mutations including setup, mail, sessions, migrations, restarts and outages. Validate selectors, endpoints, ports, mounts, images and cleanup ownership before starting. Fail closed on uncertainty. Preserve developer data, credentials, CA, inbox and availability.
 
-Run applicable formatting and lint checks for code. Before closing an implementation milestone run the full check and relevant runtime scenarios. Read the verification procedures when designing tests. Unit tests isolate rules. Integration tests exercise real boundaries. Preserve meaningful integration coverage. Add regression coverage for defects where practical. Never mock the subject, weaken assertions just to pass, remove tests to hide failures or substitute test counts or compilation for observed behavior. Report blocked checks with the command, blocker, remaining uncertainty and checks that did run.
+Record which revisions checks cover and timings when available. Batch broad checks once when justified. After a fix rerun failures and invalidated evidence only. Investigate flakes. Skip unchanged suites at commit and handoff. Review relevant dimensions separately from functional tests. Reserve full galleries for explicit review or redesign. Preserve mandatory CI coverage.
+
+Unit tests isolate rules. Integration tests exercise real boundaries. Preserve meaningful integration coverage. Add regression coverage for defects where practical. Never mock the subject, weaken assertions just to pass, remove tests to hide failures or substitute test counts or compilation for observed behavior. Report blocked checks with the command, blocker, remaining uncertainty and checks that did run.
 
 ## Documentation and repository care
 
@@ -414,7 +405,7 @@ Respect the user's branch and commit workflow. Review ignore rules, lockfiles an
 
 1. Review the result against the objective and definition of done.
 2. Inspect Git status, staged and unstaged diffs and all new untracked files.
-3. Run applicable checks. Investigate failures, correct and retest.
+3. Reuse valid results and run outstanding applicable checks. Investigate failures, correct and retest.
 4. Update affected documentation and decisions.
 5. Reconcile TODO.md states and dependencies. Mark only verified work complete.
 6. Replace the handoff with current milestone, functionality, evidence, debt, blockers, pending decisions and next task. Distinguish inherited results from this session's checks.

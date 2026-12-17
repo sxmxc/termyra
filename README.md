@@ -188,7 +188,7 @@ Exit the clients and stop Vite and the server with **Ctrl+C** in their respectiv
 | Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is an optional runtime label served through /api/v1/title and used by the local CLI launcher. |
 | Directory | [directory.json](config/directory.json) maps up to nine service slugs to names and paths. Each matching realm file owns identity, ruleset and slots. NORMAL_PUBLIC_URL and HARDCORE_PUBLIC_URL optionally override derived WSS URLs. Compose Caddy derives its CSP from these URLs. Native Caddy needs the corresponding space-separated WSS origins in REALM_CONNECT_SOURCES. Configure the external edge to strip credentials and enforce the browser origin. |
 | Base mail | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The development overlay uses mailpit:1025 instead. |
-| Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Standard host integration checks expect these defaults. |
+| Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Automated checks select disposable ports. |
 | Internal | Compose sets PRIVATE_BRIDGE=1 for private application listeners. Native ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN default to IPv4 loopback ports 8090, 8080 and 8081. WEB_UPSTREAM defaults to 127.0.0.1:8091. Caddy ACCOUNT_UPSTREAM, NORMAL_UPSTREAM and HARDCORE_UPSTREAM default to those addresses. Set ACCOUNT_INTERNAL_URL for realms and each service prefix plus _INTERNAL_URL for accounts. Cross-host services require HTTPS. BROWSER_ORIGIN defaults to PUBLIC_ORIGIN. |
 
 Setup reconciles missing settings, renames PUBLIC_HOST, PUBLIC_BIND and VITE_GAME_TITLE, and removes recognized Compose selectors and redundant CSP lists. A protected .env.backup-* is created before replacement. Restrict the project directory and backups to the operator, including Windows ACLs. Check mode reads only and rejects duplicates, unknown variables, invalid origins, conflicting ports and incomplete credentials. Setup checks for the project's data volume before generating credentials. Restore missing secrets from backup on an existing installation. Use one literal per line without interpolation. Credentials and their backups are ignored.
@@ -206,7 +206,7 @@ Direct server and diagnostic settings follow.
 | `POSTGRES_PASSWORD` | Initializes the Compose database and supplies the local URL helper | Random value in `.env` on first setup | Required by Compose and by the helper when no URL is exported |
 | `DATABASE_URL` | PostgreSQL connection URL for the server and SQLx tests | Node scripts construct a URL for user and database `game` on `127.0.0.1:55432` | Required in the environment for direct server and database test commands. Optional with Node scripts. |
 
-An exported `DATABASE_URL` takes precedence over the Node scripts' local settings. Check the target before running migrations or tests. Never commit credentials. Set `REALM_CONFIG` in the server process environment when overriding the default.
+Only the diagnostic launcher accepts an exported `DATABASE_URL`. Stateful verification rejects it. Check the target before running migrations or tests. Never commit credentials. Set `REALM_CONFIG` in the server process environment when overriding the default.
 
 ### Realm examples and rulesets
 
@@ -235,7 +235,7 @@ Unknown fields fail validation. Native launchers select the corresponding file.
 
 ### Account email
 
-Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages after workspace tests. Use disposable addresses only. The inbox is local and unauthenticated. Account tests always use loopback port 1025.
+Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages during manual development. Use disposable addresses only. The inbox is local and unauthenticated. Automated tests use a separate inbox.
 
 The accounts library reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment via Mailer::from_env. Local mode (local) requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and Vite environments. The local account launcher sets these for Mailpit.
 
@@ -272,7 +272,7 @@ This runs Rust formatting, Clippy, a locked debug build, Rust tests, generated p
 To run suites separately, supply `DATABASE_URL` to Cargo for the workspace tests.
 
 ```sh
-cargo test --workspace --locked
+node scripts/check.mjs --integration
 npm --prefix apps/web test
 ```
 

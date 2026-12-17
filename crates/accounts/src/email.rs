@@ -182,7 +182,11 @@ mod tests {
 
     #[tokio::test]
     async fn mailpit_accepts_both_purposes() {
-        let mailer = Mailer::configure(local_settings).unwrap();
+        let mailer = Mailer::configure(|name| match name {
+            "SMTP_PORT" => std::env::var("MAIL_SMTP_PORT").ok(),
+            _ => local_settings(name),
+        })
+        .unwrap();
         for purpose in [Purpose::VerifyEmail, Purpose::ResetPassword] {
             mailer.send(TO, purpose, "synthetic-fixture").await.unwrap();
         }

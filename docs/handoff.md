@@ -29,3 +29,7 @@ DEP-01 passed the full workspace check, isolated deployment suite and Linux brow
 Setup accepts explicit SMTP_MODE matching the selected stack. Omit it for automatic defaults. The isolated deployment suite generates its own settings. See OPS-01/02 and TEST-01 for external verification gaps and fixed host test ports.
 
 Run browser and Docker replacement tests sequentially. Docker network changes can interrupt Chromium. Keep all database fixtures disposable and separate from operational data.
+
+## Pre-P4 verification checkpoint
+
+P3 evidence above is inherited. The original interruption remains unexplained. Use isolated checks in [verification procedures](testing/checks.md). This pass ran --fast, Python syntax checks and --integration accounts mailpit_accepts_both_purposes with private ports and observed cleanup. No P3 rerun. Next implement the developer command surface before planning.

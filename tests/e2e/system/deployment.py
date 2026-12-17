@@ -82,19 +82,38 @@ MAIL_UI_PORT={ui}
 
     ca = tmp/"ca.crt"
     network = project+"-client"
-    run("docker","network","create",network)
-    try:
-        run("node","scripts/setup.mjs","--database-only",cwd=tmp)
+    os.environ["XDG_CONFIG_HOME"]=str(tmp)
+    os.environ["MAIL_UI_PORT"]=str(ui)
+    for resource in ("volume","network","container","image"):
+        flags = ["-a"] if resource in ("container","image") else []
+        if project in run("docker",resource,"ls",*flags,stdout=subprocess.PIPE):
+            raise RuntimeError("Test project already exists")
+    def preflight():
         for base in (True,False):
             model=json.loads(compose("config","--format","json",base=base,stdout=subprocess.PIPE))
             validate(model["services"],not base)
+            assert model["name"] == project
+            for group in ("volumes","networks"):
+                for key,item in model[group].items():
+                    assert item["name"]==project+"_"+key and not item.get("external") and not item.get("driver_opts")
+            for key,item in model["services"].items():
+                assert not item.get("container_name") and not item.get("volumes_from")
+                if "build" in item:
+                    assert item.get("image",realm_image)==realm_image
+                for mount in item.get("volumes",[]):
+                    assert (mount["type"]=="volume" and mount["source"] in model["volumes"]) or (
+                        key=="caddy" and mount["type"]=="bind" and mount["read_only"] and
+                        mount["source"] in (str(ROOT/"Caddyfile"),str(ROOT/"config/docker/edge.sh")))
+    preflight()
+    run("docker","network","create",network)
+    try:
+        run("node","scripts/setup.mjs","--database-only",cwd=tmp)
         compose("build")
         up()
         compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
         original=ca.read_bytes()
         os.environ.update(ACCOUNT_CA=str(ca),ACCOUNT_ORIGIN=origin)
         from . import registration
-        registration.MAIL=f"http://127.0.0.1:{ui}/api/v1/"
         name,email,password=registration.identity()
         assert registration.post("register",username=name,email=email,password=password)==204
         assert registration.post("verify-email",email=email,password=password,code=registration.mail_code(email))==204
@@ -209,5 +228,7 @@ MAIL_UI_PORT={ui}
             run("docker","network","rm",network)
 
 
+if not __debug__:
+    raise RuntimeError("Assertions required")
 with tempfile.TemporaryDirectory() as directory:
     exercise(Path(directory))

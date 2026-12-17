@@ -13,6 +13,10 @@ from urllib.request import urlopen
 
 import pyte
 
+def interrupt(*_):
+    raise KeyboardInterrupt
+
+signal.signal(signal.SIGTERM, interrupt)
 HOST = "127.0.0.1"
 HELLO = {"type": "hello", "version": 1}
 

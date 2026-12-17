@@ -1,6 +1,7 @@
 """Run against isolated services and Caddy, with a disposable NSS trust store."""
 import json
 import os
+from support.gallery import screenshot
 import ssl
 import select
 import subprocess
@@ -19,14 +20,17 @@ CA = os.environ["ACCOUNT_CA"]
 os.environ["ACCOUNT_ORIGIN"] = ORIGIN
 
 OUT=Path("target/review")
-OUT.mkdir(parents=True,exist_ok=True)
+if os.environ["SUD_CAPTURE"] == "1":
+    OUT.mkdir(parents=True,exist_ok=True)
 
 def capture(term,name,*labels):
     term.expect(*labels)
     while select.select([term.master],[],[],.08)[0]:
         term.read()
-    (OUT/(name+".txt")).write_text(term.expect(*labels)+"\n")
-    (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name in ("mono","light")))
+    if os.environ["SUD_CAPTURE"] == "1":
+        (OUT/(name+".txt")).write_text(term.expect(*labels)+"\n")
+    if os.environ["SUD_CAPTURE"] == "1":
+        (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name in ("mono","light")))
 
 def capabilities():
     for name, rows, cols, settings in (
@@ -227,9 +231,9 @@ def exercise(hardcore):
             else:
                 assert trusted
                 page.wait_for_function("document.querySelector('[role=status]')?.textContent === ''")
-                page.screenshot(path=OUT/"menu.png",full_page=True)
+                screenshot(page, path=OUT/"menu.png",full_page=True)
                 page.set_viewport_size({"width":1200,"height":760})
-                page.screenshot(path=OUT/"desktop.png")
+                screenshot(page, path=OUT/"desktop.png")
                 page.keyboard.press("Shift+C")
                 page.get_by_label("Username",exact=True).wait_for()
                 page.keyboard.press("Escape")
@@ -242,7 +246,7 @@ def exercise(hardcore):
                 page.keyboard.press("ArrowUp")
                 page.keyboard.press("Enter")
                 assert page.evaluate("document.activeElement.autocomplete")=="username"
-                page.screenshot(path=OUT/"login.png")
+                screenshot(page, path=OUT/"login.png")
                 page.keyboard.type("Draft")
                 page.set_viewport_size({"width":360,"height":640})
                 assert page.evaluate("document.activeElement.value")=="Draft"
@@ -251,21 +255,21 @@ def exercise(hardcore):
                 assert page.evaluate("document.activeElement.type")=="password"
                 page.keyboard.press("Enter")
                 page.get_by_text("Connecting…",exact=True).wait_for()
-                page.screenshot(path=OUT/"pending.png",full_page=True)
+                screenshot(page, path=OUT/"pending.png",full_page=True)
                 page.get_by_text("Check your username",exact=False).wait_for()
-                page.screenshot(path=OUT/"invalid.png",full_page=True)
+                screenshot(page, path=OUT/"invalid.png",full_page=True)
                 page.keyboard.press("Escape")
                 page.keyboard.press("Enter")
                 for action,screen in [("Verify email","verification"),("Resend code","resend"),("Forgot password","recovery"),("Reset password","reset")]:
                     page.get_by_role("button",name=action).press("Enter")
-                    page.screenshot(path=OUT/(screen+".png"),full_page=True)
+                    screenshot(page, path=OUT/(screen+".png"),full_page=True)
                     if screen in ("resend","reset"):
                         page.keyboard.press("Escape")
                         page.keyboard.press("Escape")
                 page.keyboard.press("Escape")
                 name, email, password = identity()
                 page.get_by_role("button", name="Create account").press("Enter")
-                page.screenshot(path=OUT/"registration.png",full_page=True)
+                screenshot(page, path=OUT/"registration.png",full_page=True)
                 for value in [name, email, password]:
                     page.keyboard.type(value,delay=12)
                     page.keyboard.press("Tab")
@@ -302,14 +306,14 @@ def exercise(hardcore):
                 page.get_by_text("Choose a realm",exact=True).wait_for()
                 page.get_by_role("button",name="Blackmarsh · Available").wait_for()
                 page.get_by_text("@"+name,exact=True).wait_for()
-                page.screenshot(path=OUT/"ashenfall.png",full_page=True)
+                screenshot(page, path=OUT/"ashenfall.png",full_page=True)
                 page.keyboard.press("ArrowDown")
                 page.get_by_text("Death is permanent.",exact=False).wait_for()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                page.screenshot(path=OUT/"compact.png",full_page=True)
+                screenshot(page, path=OUT/"compact.png",full_page=True)
                 page.set_viewport_size({"width":1200,"height":760})
                 assert page.evaluate("document.activeElement.getAttribute('aria-pressed')")=="true"
-                page.screenshot(path=OUT/"realms.png")
+                screenshot(page, path=OUT/"realms.png")
                 assert page.evaluate("""() => {
                     const row=document.querySelector('[aria-pressed=true]');
                     return row.getBoundingClientRect().right < document.querySelector('.directory section').getBoundingClientRect().left
@@ -322,7 +326,7 @@ def exercise(hardcore):
                 page.keyboard.press("Escape")
                 page.get_by_text("Choose a realm",exact=True).wait_for()
                 page.keyboard.press("Escape")
-                page.screenshot(path=OUT/"account.png",full_page=True)
+                screenshot(page, path=OUT/"account.png",full_page=True)
                 page.get_by_role("button",name="Return to realms").press("Enter")
                 for label in ["Ashenfall","Blackmarsh"]:
                     page.get_by_role("button",name=label+" · Available").press("Enter")
@@ -330,7 +334,7 @@ def exercise(hardcore):
                     page.get_by_text("No active characters.").wait_for()
                     page.get_by_text("* Realm online").wait_for()
                     page.get_by_text("@"+name).wait_for()
-                    page.screenshot(path=OUT/(("normal" if label=="Ashenfall" else "hardcore")+".png"),full_page=True)
+                    screenshot(page, path=OUT/(("normal" if label=="Ashenfall" else "hardcore")+".png"),full_page=True)
                     page.keyboard.press("a")
                     page.get_by_text("No archived characters.").wait_for()
                     page.keyboard.press("a")
@@ -343,7 +347,7 @@ def exercise(hardcore):
                         page.get_by_label("Name",exact=True).fill("Storm Haven")
                         page.keyboard.press("Enter")
                         page.get_by_text("Hardcore · death archives permanently.").wait_for()
-                        page.screenshot(path=OUT/"permanence.png")
+                        screenshot(page, path=OUT/"permanence.png")
                         page.keyboard.press("Enter")
                         assert page.get_by_label("Name",exact=True).input_value()=="Storm Haven"
                         page.keyboard.press("Enter")
@@ -355,7 +359,7 @@ def exercise(hardcore):
                 browser.set_offline(True)
                 page.get_by_role("button",name="Refresh realms").press("Enter")
                 page.get_by_text("Directory unavailable.",exact=False).wait_for()
-                page.screenshot(path=OUT/"failure.png",full_page=True)
+                screenshot(page, path=OUT/"failure.png",full_page=True)
                 browser.set_offline(False)
                 page.get_by_role("button",name="Refresh realms").press("Enter")
                 page.get_by_role("button",name="Blackmarsh · Available").wait_for()
@@ -394,7 +398,7 @@ def exercise(hardcore):
                     page.get_by_role("button",name="Refresh realms").click()
                     page.get_by_role("button",name="Blackmarsh · Offline").click()
                     assert page.get_by_role("button",name="Join realm").is_disabled()
-                    page.screenshot(path=OUT/"offline.png")
+                    screenshot(page, path=OUT/"offline.png")
                     from . import characters
                     characters.exercise(page,term,capture,OUT)
                     os.write(term.master,b"\x03")
@@ -426,10 +430,11 @@ def exercise(hardcore):
                 page.get_by_role("button",name="Refresh realms").click()
                 page.get_by_text("Session ended. Log in again.").wait_for()
                 assert not page.get_by_text("@"+name).count()
-                page.screenshot(path=OUT/"expired.png")
+                screenshot(page, path=OUT/"expired.png")
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
-    review_gallery(Path(os.getenv("REVIEW_BASELINE","target/before")), OUT)
+    if os.environ["SUD_CAPTURE"] == "1":
+        review_gallery(Path(os.getenv("REVIEW_BASELINE","target/before")), OUT)
     print("HTTPS, untrusted CA rejection and both WSS routes passed")
 
 def trust_local_ca(home):
@@ -471,12 +476,12 @@ def inspect_directory(name,password,last):
             page.keyboard.press("Enter")
         assert login.value.status==204,login.value.status
         page.get_by_text("Choose a realm",exact=True).wait_for()
-        page.screenshot(path=OUT/"dense.png")
+        screenshot(page, path=OUT/"dense.png")
         page.set_viewport_size({"width":320,"height":640})
         page.keyboard.press("End")
         page.get_by_role("heading",name=last,exact=True).wait_for()
         assert page.evaluate("document.querySelector('.rows').scrollTop > 0 && document.documentElement.scrollWidth <= innerWidth")
-        page.screenshot(path=OUT/"scroll.png",full_page=True)
+        screenshot(page, path=OUT/"scroll.png",full_page=True)
         page.keyboard.press("r")
         page.get_by_role("heading",name=last,exact=True).wait_for()
         assert page.get_by_role("button",name="Join realm").is_disabled()
