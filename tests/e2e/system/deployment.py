@@ -144,8 +144,8 @@ MAIL_UI_PORT={ui}
             os.write(term.master,b"\r")
             term.expect("Character identity")
             os.write(term.master,b"Morn Vale\r\r\r")
-            term.expect("Create Morn Vale?","[Enter] Confirm")
-            os.write(term.master,b"\r")
+            term.expect("Create Morn Vale?","[Y] Create","Hardcore")
+            os.write(term.master,b"y")
             term.expect("Morn Vale","1/5 active","Character saved.")
             ws.send(json.dumps(dict(version=2,request=1,command=dict(type="list",archive=False,after=""))))
             assert json.loads(ws.recv(timeout=5))["page"]["rows"]==[]

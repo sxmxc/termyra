@@ -123,6 +123,7 @@ button {
 	overflow-wrap: anywhere;
 }
 .directory form > :is(label) {
+	grid-template-columns: minmax(0, 1fr);
 	display: grid;
 	gap: 0.35rem;
 	margin-bottom: 1rem;
@@ -561,4 +562,18 @@ h2[data-overflow][data-overflow*="Details"]::after {
 }
 .rpg:has(.choices) section {
 	line-height: 1.38;
+}
+
+@media (min-height: 26rem) {
+	/* Anchor the shell to the visible edges when the document is magnified. */
+	.gate:has(.rpg) {
+		position: fixed;
+		inset: 0;
+		min-height: 0;
+		height: auto;
+	}
+	.gate:has(.rpg) > div {
+		padding-block: clamp(0.8rem, 4vh, 2.5rem);
+		margin-block: 0;
+	}
 }

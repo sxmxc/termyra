@@ -198,6 +198,15 @@ def realm_checks(cookie):
     with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
         ws.send(json.dumps({"version":2,"ticket":interrupted}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
+        # Leave an unconfirmed v3 draft behind. Its token must die with the socket.
+        for index,cmd in enumerate([{"type":"recommend","race":0,"class":0},
+                                    {"type":"review","name":"Winter Rain","pronouns":None}],1):
+            ws.send(json.dumps(dict(version=3,request=index,command=cmd)))
+            draft=json.loads(ws.recv(timeout=6))
+            if index==1:
+                assert draft["build"]["details"]["training"]
+            else:
+                assert draft["type"]=="prepared"
         ws.socket.shutdown(socket.SHUT_RDWR)
     assert enter("normal",interrupted)=="rejected"
     token=ticket()
@@ -216,7 +225,9 @@ def realm_checks(cookie):
             reply=json.loads(connection.recv(timeout=6))
             assert reply["request"]==43
             return reply
-        assert command(ws,"recommend",race=0,**{"class":0})["type"]=="preview"
+        assert command(ws,"confirm",token=draft["token"])["code"]=="stale"
+        legacy=command(ws,"recommend",race=0,**{"class":0})
+        assert legacy["type"]=="preview" and "details" not in legacy["build"]
         assert command(ws,"review",name="12",pronouns=None)["code"]=="invalid_name"
         name="Tor"+"".join(chr(97+int(c,16)) for c in secrets.token_hex(6))
         review=command(ws,"review",name=name,pronouns=None)

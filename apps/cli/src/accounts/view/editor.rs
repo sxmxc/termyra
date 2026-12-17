@@ -114,7 +114,9 @@ impl Editor {
                             r.description,
                             if *affordable { "" } else { "over budget" }
                         )),
-                        Some(Context::Skill { eligible: false }) => row(&format!("{}  -", r.name)),
+                        Some(Context::Skill { eligible: false }) => {
+                            row(&format!("{}  unavailable", r.name))
+                        }
                         _ => row(&r.name),
                     }
                 }
