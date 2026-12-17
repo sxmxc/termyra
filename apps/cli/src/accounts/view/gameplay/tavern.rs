@@ -76,6 +76,12 @@ impl Play {
         let count = home.services.len() as u16;
         let spacious = main.height >= 19 && wide;
         let step = if spacious { 2 } else { 1 };
+        // On tall terminals keep services beside status and reserve room for long receipts.
+        let intro_rows = (8 + 2 * s.log.len() as u16).min(18);
+        let main = Rect {
+            height: main.height.min(2 + intro_rows + 1 + count * step + 2),
+            ..main
+        };
         let [heading, description, label, choices, hint] = Layout::vertical([
             Length(2),
             Fill(1),
