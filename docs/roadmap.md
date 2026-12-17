@@ -9,6 +9,7 @@
 | P2 | Global accounts, protected authentication and authorized realm choice | P2-01–10 |
 | P3 | Headless creation rules, content, persistent character, founder, starting equipment and both management clients | P3-01–13 including lettered increments |
 | P4-A | Select, resume, tavern, private board, small procedural dungeon, combat, boss, loot and settlement on both clients | P4-01, LOC-01, BOARD-01, solo parts of P5-01/02, P8-01, P6-01, P9-01, P7-01, P11-01a |
+| P4-INFRA | Provision independent realms, register instances, separate internal PKI from player TLS and verify populated migration before cutover | INFRA-01–06 |
 | P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
 | P4-C | Equipment, merchants, storage, rest, supplies and journal | FUNDS-01, P8-02, TRADE-01 |
 | P4-D | Themes, floors, secrets, objectives, hazards, interactions and bosses | P5-02, P8-01, P6-01, P9-01 |

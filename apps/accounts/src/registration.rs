@@ -56,7 +56,7 @@ pub async fn register(
     app.limits
         .admit("register", &input.email.to_lowercase(), 5)?;
     let hash = app.passwords.create(input.password).await?;
-    let code = token();
+    let code = token()?;
     let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
     let id = identity::insert(&mut tx, &name, &email)
         .await
@@ -109,7 +109,7 @@ pub async fn resend(
     let input = payload(data)?;
     let (id, email, hash) = pending(&app, &input.email, input.password).await?;
     app.limits.admit("resend", &email, 3)?;
-    let code = token();
+    let code = token()?;
     let updated = sqlx::query(
         "UPDATE credentials SET verification_digest=$1,
  verification_expires=clock_timestamp()+interval '30 minutes'

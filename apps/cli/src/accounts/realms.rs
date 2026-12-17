@@ -4,10 +4,6 @@ use rustls::pki_types::{CertificateDer, pem::PemObject};
 use std::sync::Arc;
 use tokio_tungstenite::{Connector, connect_async_tls_with_config};
 
-#[expect(
-    deprecated,
-    reason = "Keep the existing reqwest ring provider for both TLS clients until their coordinated provider upgrade"
-)]
 fn tls(api: &Api) -> Result<Connector> {
     let mut roots =
         rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -15,7 +11,7 @@ fn tls(api: &Api) -> Result<Connector> {
         roots.add(CertificateDer::from_pem_file(file)?)?;
     }
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
+        rustls::crypto::aws_lc_rs::default_provider(),
     ))
     .with_safe_default_protocol_versions()?
     .with_root_certificates(roots)

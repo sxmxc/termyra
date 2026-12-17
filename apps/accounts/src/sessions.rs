@@ -91,8 +91,9 @@ pub async fn login(
     let remember = headers
         .get("x-remember")
         .is_some_and(|v| v == "1")
-        .then(token);
-    let secret = token();
+        .then(token)
+        .transpose()?;
+    let secret = token()?;
     let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
     // Serialize new sessions with suspension and password replacement.
     let owner: i64 = sqlx::query_scalar(
@@ -248,8 +249,8 @@ pub async fn refresh(
     if seconds <= 0 {
         return Err(DENIED);
     }
-    let access = token();
-    let next = token();
+    let access = token()?;
+    let next = token()?;
     sqlx::query("INSERT INTO spent_logins(digest,session_id) VALUES ($1,$2)")
         .bind(old)
         .bind(id)

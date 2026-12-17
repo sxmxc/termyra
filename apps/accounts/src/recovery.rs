@@ -38,7 +38,10 @@ pub async fn forgot(
 
 pub async fn worker(mut inbox: Receiver<String>, pool: PgPool, mailer: Arc<Mailer>) {
     while let Some(address) = inbox.recv().await {
-        let code = token();
+        let Ok(code) = token() else {
+            eprintln!("Recovery token generation unavailable");
+            continue;
+        };
         let recipient: Result<Option<String>, _> = sqlx::query_scalar(
             r#"UPDATE credentials c SET reset_digest=$1,
  reset_expires=clock_timestamp()+interval '15 minutes'

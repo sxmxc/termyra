@@ -2,7 +2,7 @@
 
 ## Secure local stack
 
-Use Node.js 24 and recent Docker Compose with Linux containers and support for YAML reset tags. Run from the root in PowerShell or a Linux shell. Setup generates secrets, explicitly selects the development files for setup, provisions roles and checks isolation. The first build downloads the pinned build images and locked dependencies. The host needs neither Caddy nor Rust for browser play.
+Use Node.js 24 and recent Docker Compose with Linux containers and support for YAML reset tags. Run from the root in PowerShell or a Linux shell. Setup generates secrets, explicitly selects the development files for setup, provisions roles and checks isolation. The first build downloads the pinned build images and locked dependencies. The host needs neither Caddy nor Rust for browser play. The account and realm images copy the distribution CA bundle from the pinned Rust builder. Native service hosts also need a system CA bundle because reqwest initializes platform trust when creating its HTTP client, including for readiness checks.
 
 ```sh
 node scripts/setup.mjs --database-only

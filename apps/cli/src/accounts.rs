@@ -25,7 +25,7 @@ impl Api {
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(18));
         if let Some(file) = &ca {
-            builder = builder.add_root_certificate(Certificate::from_pem(&fs::read(file)?)?);
+            builder = builder.tls_certs_merge([Certificate::from_pem(&fs::read(file)?)?]);
         }
         Ok(Self {
             client: builder.build()?,

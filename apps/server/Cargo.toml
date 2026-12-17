@@ -11,7 +11,7 @@ workspace = true
 engine = { path = "../../crates/engine" }
 game-content = { path = "../../crates/content" }
 url = "2"
-reqwest = {version="0.12",default-features=false,features=["json","rustls-tls"]}
+reqwest.workspace = true
 serde_json.workspace = true
 protocol.workspace = true
 tokio.workspace = true

@@ -208,7 +208,7 @@ pub async fn issue(
     if !app.directory.probe(realm).await.available {
         return Err(DOWN);
     }
-    let ticket = token();
+    let ticket = token()?;
     let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
     sqlx::query("DELETE FROM realm_grants WHERE expires_at<=now()")
         .execute(&mut *tx)
@@ -255,7 +255,7 @@ pub async fn redeem(
     {
         return Err(DENIED);
     }
-    let next = token();
+    let next = token()?;
     // Conditional replacement serializes concurrent redemptions. Lease deadlines
     // can never outlive the parent session, including its idle deadline.
     const SQL:&str="UPDATE realm_grants g SET digest=$1,leased=true,

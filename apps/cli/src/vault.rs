@@ -1,5 +1,5 @@
-//! The keyring crate has a mock fallback. Only compile the native backends
-//! selected explicitly in Cargo.toml. Never use a file as a fallback.
+//! Use only the platform Secret Service or Windows Credential Manager.
+//! Unavailable stores disable remembering without a file fallback.
 use std::time::Duration;
 pub enum Change {
     Read,

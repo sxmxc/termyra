@@ -1,14 +1,38 @@
-# Pre-P4 handoff
+# P4 solo checkpoint
 
-P0–P3 are complete. Both clients support accounts, authorized realm entry, creation, inspection, control and lifecycle management. Selection ends at the controlled sheet. No playable location, recruitment, adventure, combat or chat exists. [Roadmap](roadmap.md) and [backlog](../TODO.md) govern delivery.
+P4-A is playable. The [player guide](playing.md#first-expedition) covers both clients. Select an existing character, enter the tavern or resume, choose a contract and explore. Solo manual attacks, class abilities, defense, tonics, boss charges, loot, XP, gold, death saves, settlement and rest are live. No companions, merchant, leveling, map or chat yet.
 
-## Next action
+## Current evidence
 
-Hold P4 implementation. Begin DESIGN-01 with the owner using [discussion 1](product/mechanics.md#1-dice-and-resolution). Walk a meaningful check, tie, rejected action and alternate path. Continue with RNG and replay, actor statistics, consequences and party compatibility. Record explicit scope, deferrals and approval before P4-01. Do not assume recommendations are approved.
+a1ab632 and 542c372 implement save version 1 and authenticated play v4 after v3 selection. The P4 owner assignment supersedes the earlier approval gate. The [backlog](../TODO.md) and [roadmap](roadmap.md) sequence the rest.
 
-[Gameplay](product/gameplay.md) and [ADR 006](decisions/006-location-and-time.md) replace the mandatory guild landing with a configurable starting tavern and direct resume. Keep the founder as ownership root. P3 capacity checks remain in code. Reconcile reopened companion policy before P6. Decide initial placement for existing characters at P5. Gate paid hiring on currency support and public departure on real terminal settlement. Preserve old content and receipt semantics.
+Earlier P4 checks used the prior locked dependencies. Cargo formatting, targeted Clippy with warnings denied, generated contract check, engine, content, protocol, CLI, web build, web lint and Node tests passed. Server tests passed across serial disposable runs. Parallel database setup saw unexpected EOF. Fixed the new test expectation for a legacy Ranger with Constitution 13 and verified the prior snapshot stayed pinned.
 
-## Command reference and CLI follow-up
+Focused isolated HTTPS run used the existing system fixtures with fresh accounts, real verification mail, Chromium and an 80×24 PTY. Opened the first battle in the browser, resumed and attacked in the CLI, then returned to the browser. Observed rescue and a separate completion with 21 gold and 50 XP. Reviewed 360px and desktop combat captures and terminal output under target/p4.m9Tmim/target/review. A focused follow-up on d82ac35 used the same setup to finish a terminal expedition (+33 gold and 50 XP) and a browser expedition (+16 gold and 50 XP) with the same Bard. Restarted the isolated Normal process between leaving and rejoining a battle and compared the full rendered first round. The two victories and restart used additional steps in the isolated fixture copy. The tracked test covers the cross-client handoff and settlement. Windows, full CI and production deployment remain unverified.
+
+Built local realm and web images from committed dependency versions. The development stack started with the existing volumes after just db-backup. Previous image tags are retained. The pinned local client for use during migration is ./target/sud-playable --server https://localhost:8443 --ca target/development-root.crt. Do not test against the working stack.
+
+## First tactical increment
+
+P4-B1 (d82ac35) adds hit chances and a quick tonic before the main action. Tests cover a save with no quick-action field, rejection after serialization, unchanged time and the next turn. Captured the boss after using a tonic with the main action still available. The new realm image is tagged locally for the next just up. Existing P4-A instances remain running to avoid interrupting play.
+
+## Dependency and client verification
+
+Locked reqwest 0.13.5, keyring 4.2.0, argon2 0.6.0, rand 0.10.5 and sha2 0.11.3. The service images include the pinned builder's distribution CA bundle for platform trust. Private service identities will require their own trust domain. Both release images built under separate security-update tags. Their probes reached the expected connection refusal without a listener. The active Compose stack remains on its original images.
+
+A fresh isolated run with upgraded dependencies completed separate native and Chromium expeditions on the same Bard. Both awarded 30 gold and 50 XP. The terminal victory took seven attempts. Restarted Normal mid-battle and compared the rendered first round before continuing in Chromium. See target/security-update/review.
+
+Linux format, workspace Clippy with warnings denied, 14 account and CLI unit tests, locked workspace build and isolated --e2e passed. Checked legacy password verification, failure and dummy comparisons, new salts, token format, email recovery, TLS rejection, both WSS routes and logout. A disposable D-Bus and GNOME Keyring session verified reading a v3 credential, replacing it through the CLI vault and deleting it. Windows remains unverified. Cargo audit reported no vulnerability and three unmaintained transitive crates in the Linux keyring path (RUSTSEC-2026-0370 through 0372). Recheck when upstream releases a replacement.
+
+## Continue
+
+Complete approved P4-INFRA before resuming P4-B. Use disposable projects and notify the owner before any disruptive cutover. Keep the current solo loop and pinned saves compatible. Next implement persistent recruit choices and manual party turns. Preserve solo outcomes. Continue P4-C through F, including the Bard pacing follow-up P4-F1. No unresolved owner decision blocks these steps.
+
+## CLI diagnostic review
+
+At d6bef9e the five reported account view errors did not reproduce on disk. The editor accepts the Hardcore flag, pane offsets use Cell, the roster handles Manage and the sheet maps Origin explicitly. Locked CLI checks for all targets, Clippy with warnings denied, formatting and all 10 CLI tests passed. The IDE buffer and diagnostic refresh remain unverified. No source or backlog change was needed.
+
+## Inherited command reference and CLI follow-up
 
 The [root guide](../README.md#launch-the-native-cli) links to [individual recipe entries](../scripts/README.md). The tooling test checks coverage against just and falls back to grouped recipes when just is unavailable. All 40 recipes passed dry runs. The coverage test passed with and without just. The fast check, CLI tests, rustfmt and CLI Clippy passed.
 
