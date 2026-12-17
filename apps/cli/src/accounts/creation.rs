@@ -1,0 +1,364 @@
+use super::*;
+use Category::*;
+use protocol::{
+    creation::*,
+    roster::{CharacterCommand as Cmd, CharacterError, CharacterReply as Reply},
+};
+
+pub(super) const ATTRS: [&str; 6] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+pub(super) const EDITS: [Category; 7] = [
+    Background, Purchase, PlusTwo, PlusOne, Skill, Trait, Package,
+];
+pub(super) fn label(c: Category) -> &'static str {
+    match c {
+        Race => "Race",
+        Class => "Class",
+        Background => "Background",
+        Purchase => "Attributes",
+        PlusTwo => "+2 bonus",
+        PlusOne => "+1 bonus",
+        Skill => "Training",
+        Trait => "Traits",
+        Package => "Equipment",
+    }
+}
+#[derive(Clone, Default)]
+pub(super) enum Step {
+    #[default]
+    Identity,
+    Options(Category, Vec<Choice>, bool),
+    Customize,
+    Slot(Category),
+    Review(String),
+}
+#[derive(Clone, Default)]
+pub(super) struct Editor {
+    pub custom: bool,
+    pub step: Step,
+    pub build: Option<Box<Preview>>,
+    pub fields: [String; 2],
+    pub focus: usize,
+    pub scroll: usize,
+    pub cursor: usize,
+    race: u16,
+    pub slot: u16,
+}
+fn options(category: Category) -> Cmd {
+    Cmd::Options {
+        category,
+        offset: 0,
+    }
+}
+fn exit() -> Cmd {
+    Cmd::List {
+        archive: false,
+        after: String::new(),
+    }
+}
+impl Editor {
+    fn show(&mut self, step: Step) {
+        self.step = step;
+        self.focus = 0;
+        self.scroll = 0;
+        self.cursor = self.fields[0].len()
+    }
+    pub fn receive(
+        &mut self,
+        command: Cmd,
+        reply: Reply,
+        serial: u32,
+    ) -> Result<&'static str, realms::Failure> {
+        let mut note = "";
+        match (command, reply) {
+            (
+                Cmd::Options { category, offset },
+                Reply::Options {
+                    request,
+                    choices,
+                    more,
+                },
+            ) if request == serial
+                && choices.len() <= 8
+                && (!more || !choices.is_empty())
+                && choices
+                    .iter()
+                    .enumerate()
+                    .all(|(i, c)| c.valid() && usize::from(c.index) == usize::from(offset) + i) =>
+            {
+                self.show(Step::Options(category, choices, more));
+            }
+            (q @ (Cmd::Recommend { .. } | Cmd::Edit { .. }), Reply::Preview { request, build })
+                if request == serial && build.valid() =>
+            {
+                if matches!(
+                    q,
+                    Cmd::Edit {
+                        category: Background,
+                        ..
+                    }
+                ) && self
+                    .build
+                    .as_ref()
+                    .is_some_and(|b| b.choices != build.choices)
+                {
+                    note = "Training reset to match the background."
+                }
+                self.build = Some(build);
+                self.show(if self.custom || matches!(q, Cmd::Edit { .. }) {
+                    Step::Customize
+                } else {
+                    Step::Identity
+                })
+            }
+            (Cmd::Review { .. }, Reply::Prepared { request, token })
+                if request == serial && protocol::valid_secret(&token) =>
+            {
+                self.show(Step::Review(token))
+            }
+            (Cmd::Suggest, Reply::Suggestion { request, name }) if request == serial => {
+                match name {
+                    Some(name)
+                        if (3..=24).contains(&name.len()) && protocol::valid_label(&name) =>
+                    {
+                        self.fields[0] = name
+                    }
+                    None => note = "No names available. Enter your own.",
+                    _ => return Err(realms::Failure::Rejected),
+                }
+                self.show(Step::Identity)
+            }
+            (_, Reply::Failed { request, code }) if request == serial => {
+                if matches!(self.step, Step::Review(_)) {
+                    self.show(Step::Identity)
+                }
+                note = match code {
+                    CharacterError::InvalidName => {
+                        "Use 3-24 letters with internal separators. Avoid reserved names."
+                    }
+                    CharacterError::InvalidPronouns => "Check pronouns for outer spaces.",
+                    CharacterError::Conflict => {
+                        "Choose up to two compatible traits. Select again to remove."
+                    }
+                    CharacterError::InvalidSkill => {
+                        "Already trained or outside class options. Pick another skill."
+                    }
+                    CharacterError::OverBudget => "Over 27 points. Lower another purchase first.",
+                    CharacterError::NameTaken => "Name taken. Choose another name.",
+                    CharacterError::RateLimited => "Wait a moment and retry.",
+                    CharacterError::NoSlot => "No free slot. Return to the roster.",
+                    _ => "Request failed. Try again.",
+                }
+            }
+            _ => return Err(realms::Failure::Rejected),
+        }
+        Ok(note)
+    }
+    pub fn input(&mut self, key: KeyCode) -> Option<Cmd> {
+        if key == KeyCode::PageDown {
+            self.scroll = self.scroll.saturating_add(3);
+            return None;
+        }
+        if key == KeyCode::PageUp {
+            self.scroll = self.scroll.saturating_sub(3);
+            return None;
+        }
+        match &self.step {
+            Step::Options(category, rows, more) => match key {
+                KeyCode::Esc if *category == Class => return Some(options(Race)),
+                KeyCode::Esc if self.build.is_none() => return Some(exit()),
+                KeyCode::Esc => self.show(Step::Customize),
+                KeyCode::Char('n' | 'N') if *more => {
+                    return Some(Cmd::Options {
+                        category: *category,
+                        offset: rows.last()?.index.checked_add(1)?,
+                    });
+                }
+                KeyCode::Char('f' | 'F') if rows.first()?.index > 0 => {
+                    return Some(options(*category));
+                }
+                KeyCode::Enter => {
+                    let index = rows.get(self.focus)?.index;
+                    return Some(match category {
+                        Race => {
+                            self.race = index;
+                            options(Class)
+                        }
+                        Class => Cmd::Recommend {
+                            race: self.race,
+                            class: index,
+                        },
+                        _ => Cmd::Edit {
+                            category: *category,
+                            index,
+                            slot: self.slot,
+                        },
+                    });
+                }
+                _ if !rows.is_empty() => {
+                    navigation::navigate(key, &mut self.focus, rows.len());
+                    self.scroll = 0;
+                }
+                _ => {}
+            },
+            Step::Customize => match key {
+                KeyCode::Esc => return Some(exit()),
+                KeyCode::Enter if self.focus == 0 => self.show(Step::Identity),
+                KeyCode::Enter => match EDITS.get(self.focus - 1) {
+                    Some(c @ (Skill | Purchase)) => self.show(Step::Slot(*c)),
+                    Some(c) => return Some(options(*c)),
+                    None => return Some(options(Race)),
+                },
+                _ => {
+                    navigation::navigate(key, &mut self.focus, EDITS.len() + 2);
+                }
+            },
+            Step::Slot(c) => match key {
+                KeyCode::Esc => self.show(Step::Customize),
+                KeyCode::Enter => {
+                    self.slot = u16::try_from(self.focus).ok()?;
+                    return Some(options(*c));
+                }
+                _ => {
+                    let count = if *c == Purchase {
+                        6
+                    } else {
+                        self.build.as_ref()?.choices.len()
+                    };
+                    if count > 0 {
+                        navigation::navigate(key, &mut self.focus, count);
+                    }
+                }
+            },
+            Step::Identity => return self.identity(key),
+            Step::Review(token) => match key {
+                KeyCode::Esc => self.show(Step::Identity),
+                KeyCode::Enter => {
+                    return Some(Cmd::Confirm {
+                        token: token.clone(),
+                    });
+                }
+                _ => {}
+            },
+        }
+        None
+    }
+    fn identity(&mut self, key: KeyCode) -> Option<Cmd> {
+        match key {
+            KeyCode::Esc => self.show(Step::Customize),
+            KeyCode::Enter if self.focus == 3 => return Some(Cmd::Suggest),
+            KeyCode::Enter if self.focus == 4 => self.show(Step::Customize),
+            KeyCode::Enter if self.focus == 2 => {
+                return Some(Cmd::Review {
+                    name: self.fields[0].clone(),
+                    pronouns: (!self.fields[1].is_empty()).then(|| self.fields[1].clone()),
+                });
+            }
+            KeyCode::Enter | KeyCode::Up | KeyCode::Down | KeyCode::Tab | KeyCode::BackTab => {
+                navigation::navigate(
+                    if key == KeyCode::Enter {
+                        KeyCode::Tab
+                    } else {
+                        key
+                    },
+                    &mut self.focus,
+                    5,
+                );
+                self.cursor = self.fields.get(self.focus).map_or(0, String::len)
+            }
+            _ => {
+                let field = self.fields.get_mut(self.focus)?;
+                let pos = &mut self.cursor;
+                match key {
+                    KeyCode::Left => *pos = pos.saturating_sub(1),
+                    KeyCode::Right => *pos = (*pos + 1).min(field.len()),
+                    KeyCode::Home => *pos = 0,
+                    KeyCode::End => *pos = field.len(),
+                    KeyCode::Backspace if *pos > 0 => {
+                        *pos -= 1;
+                        field.remove(*pos);
+                    }
+                    KeyCode::Delete if *pos < field.len() => {
+                        field.remove(*pos);
+                    }
+                    KeyCode::Char(c)
+                        if (c.is_ascii_graphic() || c == ' ')
+                            && field.len() < [24, 48][self.focus] =>
+                    {
+                        field.insert(*pos, c);
+                        *pos += 1
+                    }
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn typing_cannot_trigger_shortcuts_or_commit() {
+        let mut editor = Editor::default();
+        for c in "Qrctdal".chars() {
+            assert!(editor.input(KeyCode::Char(c)).is_none())
+        }
+        editor.input(KeyCode::Left);
+        editor.input(KeyCode::Delete);
+        editor.input(KeyCode::End);
+        editor.input(KeyCode::Char('e'));
+        assert_eq!(editor.fields[0], "Qrctdae");
+        editor.input(KeyCode::Tab);
+        editor.input(KeyCode::Char('I'));
+        editor.input(KeyCode::Tab);
+        let Some(cmd @ Cmd::Review { .. }) = editor.input(KeyCode::Enter) else {
+            panic!("expected review")
+        };
+        assert!(
+            editor
+                .receive(
+                    cmd,
+                    Reply::Prepared {
+                        request: 1,
+                        token: "0".repeat(32)
+                    },
+                    2
+                )
+                .is_err()
+        );
+        assert!(matches!(editor.step, Step::Identity));
+        editor.show(Step::Review("1".repeat(32)));
+        assert!(editor.input(KeyCode::Esc).is_none());
+        assert_eq!(editor.fields, ["Qrctdae", "I"]);
+        assert_eq!(editor.cursor, 7);
+    }
+    #[test]
+    fn option_cursors_and_text_are_checked_before_display() {
+        for (index, name) in [(0, "Elf"), (8, "Bad\x1b")] {
+            let mut editor = Editor::default();
+            let choices = vec![Choice {
+                index,
+                name: name.into(),
+                description: "Race".into(),
+                effects: vec![],
+            }];
+            assert!(
+                editor
+                    .receive(
+                        Cmd::Options {
+                            category: Race,
+                            offset: 8
+                        },
+                        Reply::Options {
+                            request: 1,
+                            choices,
+                            more: false
+                        },
+                        1
+                    )
+                    .is_err()
+            );
+        }
+    }
+}

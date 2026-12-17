@@ -1,5 +1,5 @@
 use super::*;
-fn window(value: &str, cursor: usize, secret: bool, width: usize) -> (String, usize) {
+pub(super) fn window(value: &str, cursor: usize, secret: bool, width: usize) -> (String, usize) {
     let mut left = Vec::new();
     let mut used = 0;
     let mask = |g: &str| if secret { "*".to_owned() } else { g.to_owned() };

@@ -137,10 +137,30 @@ MAIL_UI_PORT={ui}
             term.expect("Blackmarsh","Hardcore","Available","@"+name)
             os.write(term.master,b"2")
             term.expect("Blackmarsh","Realm online","No active characters.")
+            os.write(term.master,b"q")
+            term.expect("Choose Race","[Enter] Select")
+            os.write(term.master,b"\r")
+            term.expect("Choose Class")
+            os.write(term.master,b"\r")
+            term.expect("Character identity")
+            os.write(term.master,b"Morn Vale\r\r\r")
+            term.expect("Create Morn Vale?","[Enter] Confirm")
+            os.write(term.master,b"\r")
+            term.expect("Morn Vale","1/5 active","Character saved.")
+            ws.send(json.dumps(dict(version=2,request=1,command=dict(type="list",archive=False,after=""))))
+            assert json.loads(ws.recv(timeout=5))["page"]["rows"]==[]
             compose("up","-d","--wait","--build","--no-deps","web")
             assert container("caddy")==proxy and address()!=previous
             with urlopen(origin,context=registration.TLS,timeout=5) as page:
                 assert page.status==200
+            assert ws.ping().wait(5)
+            compose("stop","hardcore")
+            term.expect("Connection lost.")
+            up("hardcore")
+            os.write(term.master,b"2")
+            term.expect("Blackmarsh","Realm online","Morn Vale","1/5 active")
+            os.write(term.master,b"\r")
+            term.expect("Selected","Morn Vale","trained skills")
             assert ws.ping().wait(5)
             os.write(term.master,b"\x03")
             assert term.child.wait(5)==0

@@ -61,13 +61,14 @@ pub enum AllocationError {
     OverBudget,
     SameAttribute,
 }
+pub const PURCHASE_COSTS: [u8; 8] = [0, 1, 2, 3, 4, 5, 7, 9];
 impl Allocation {
     pub fn remaining(&self) -> Result<u8, AllocationError> {
         if self.plus_one == self.plus_two {
             return Err(AllocationError::SameAttribute);
         }
         self.purchased.iter().try_fold(27u8, |left, score| {
-            let cost = [0, 1, 2, 3, 4, 5, 7, 9]
+            let cost = PURCHASE_COSTS
                 .get(usize::from(score.wrapping_sub(8)))
                 .ok_or(AllocationError::OutOfRange)?;
             left.checked_sub(*cost).ok_or(AllocationError::OverBudget)

@@ -38,7 +38,7 @@ def review_gallery(before, after):
 
     sections = []
     for name in ("menu", "desktop", "login", "keyring", "ashenfall", "realms", "hardcore", "normal",
-                 "account", "registration", "verification", "resend", "recovery",
+                 "roster", "selected", "race", "custom", "identity", "draft", "review", "delete", "archive", "account", "registration", "verification", "resend", "recovery",
                  "reset", "failure", "invalid", "pending", "expired", "offline",
                  "compact", "large", "stacked", "dense", "scroll", "ansi", "mono", "light", "wide", "long"):
         browsers, terminals = [], []
@@ -53,6 +53,7 @@ def review_gallery(before, after):
                                f'{cells.read_text()}</figure>')
         if browsers or terminals:
             sizes={"compact":"80×24", "large":"120×40", "stacked":"38×18", "wide":"120×40 · indexed", "long":"160×50 · true color", "ansi":"80×24 · basic ANSI / ASCII", "mono":"100×30 · NO_COLOR / ASCII", "light":"80×24 · light / true color"}
+            sizes.update(roster="Active characters",selected="Character selection",race="Creation · race",custom="Creation · Custom",identity="Creation · identity",draft="Draft after resize · 320 px and 38×18",review="Creation · final review",delete="Deletion confirmation",archive="Archive and recovery")
             sizes.update(desktop="Main menu · desktop",keyring="Login without secure storage",ashenfall="Ashenfall · Normal",realms="Blackmarsh · Hardcore",normal="Normal realm entry",hardcore="Hardcore realm entry",dense="Nine realms",scroll="Last selection · 48-character name",failure="Connection failure",invalid="Rejected login",expired="Session expired")
             sections.append(f'<h2 id="{name}">{sizes.get(name,name.title())}</h2>')
             for pair in (browsers, terminals):
@@ -66,6 +67,6 @@ figure{min-width:0;margin:0;overflow:auto}figcaption{padding:.6rem 0}img{max-wid
 @media(max-width:980px){section{grid-template-columns:minmax(0,1fr)}pre{zoom:.8}}
 a{display:inline-block;color:#83bde8;margin-right:1.5em}
 </style><h1>Player interface review</h1>
-<nav><a href="#menu">Menu</a><a href="#login">Login</a><a href="#realms">Realms</a><a href="#registration">Registration</a><a href="#offline">Outages</a><a href="#compact">80×24</a><a href="#large">120×40</a><a href="#ansi">Terminal modes</a></nav>
+<nav><a href="#menu">Menu</a><a href="#login">Login</a><a href="#realms">Realms</a><a href="#roster">Characters</a><a href="#race">Creation</a><a href="#registration">Registration</a><a href="#offline">Outages</a><a href="#compact">80×24</a><a href="#large">120×40</a><a href="#ansi">Terminal modes</a></nav>
 <p>Browser screenshots and styled terminal buffers from live sessions. The Linux PTY runs the real client. Pyte reconstructs styled cells with illustrative terminal defaults and an ordinary monospace font. Scroll wide buffers horizontally.</p>
 """ + "".join(sections) + "</html>")

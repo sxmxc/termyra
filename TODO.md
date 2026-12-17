@@ -42,7 +42,7 @@ All player-facing items require the same keyboard flows, safe error feedback and
 
 The owner approved classes, name policy, reservation and creation choices. P3-01 retains the original character management outcome. Its dependent increments specify acceptance. P2 platform checks remain open independently.
 
-- [~] P3-01 Character domain through management. After P2, introduce shared actors and permanent player identity. Deliver create, list, inspect, select and manage with explicit class, realm-unique names, slot enforcement and fencing. Close after P3-12.
+- [x] P3-01 Character domain through management. After P2, introduce shared actors and permanent player identity. Deliver create, list, inspect, select and manage with explicit class, realm-unique names, slot enforcement and fencing. Close after P3-12.
 - [x] P3-02 After actor foundations, validate versioned content and document authoring. Reject duplicates, broken references and incompatible data.
 - [x] P3-02a Split authored sources by domain. Verify deterministic discovery, named presets, reference diagnostics, file moves, original grants and pinned prior releases. Keep future effects explicit.
 - [x] P3-03 After actor foundations, verify signed modifiers, all point costs, flexible bonuses, rank values and grant provenance.
@@ -52,13 +52,13 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-07 After P3-06, commit realm and account ownership, content version, equipment and idempotent creation. Race slots and names. Verify rollback and restart.
 - [x] P3-08 After P3-07, enforce lifecycle, timed reservations, recovery, history, active adventure blocks and permanent Hardcore death.
 - [x] P3-09 After P3-01 foundations, verify company ownership, empty initial roster, capacity and solo parties. Integrate with P3-07.
-- [~] P3-10 After persistence, expose bounded management commands, replay-safe confirmations and exclusive character sessions. Check stale connections and reconnect.
-- [x] P3-10a Verify database session replacement, scoped active and archive pages, pinned snapshot inspection and live suggestions including exhausted pools. Socket integration remains in P3-10.
+- [x] P3-10 After persistence, expose bounded management commands, replay-safe confirmations and exclusive character sessions. Check stale connections and reconnect.
+- [x] P3-10a Verify database session replacement, scoped active and archive pages, pinned snapshot inspection and live suggestions including exhausted pools. Socket integration passed under P3-10.
 - [x] P3-10b Read authored race and class labels from each pinned release on active and archive pages. Preserve IDs internally and distinguish missing legacy labels.
 - [x] P3-10c Expose lease-bounded active and archive reads with pinned labels and slot usage. Exercise both clients, rejection and expiry.
-- [~] P3-10d Confirm lifecycle changes, inspect and select on both clients. Storage replay and replacement passed. Exercise populated clients with creation.
-- [ ] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
-- [ ] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
+- [x] P3-10d Confirm lifecycle changes, inspect and select on both clients. Verified replay, replacement and populated clients with creation.
+- [x] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
+- [x] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
 
 ## P4–P14 · Stable IDs retained across roadmap moves
 

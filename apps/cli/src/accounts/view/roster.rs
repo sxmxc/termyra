@@ -62,7 +62,9 @@ impl Roster {
                     "{}  {}  Lv {}",
                     selected.race.as_deref().unwrap_or("Unknown"),
                     selected.class.as_deref().unwrap_or("Unknown"),
-                    selected.level.unwrap_or_default()
+                    selected
+                        .level
+                        .map_or_else(|| "--".to_owned(), |n| n.to_string())
                 )));
                 let [s, d, c, i, w, h] = sheet.attributes;
                 lines.push(Line::raw(format!("STR {s:2}   DEX {d:2}   CON {c:2}")));
@@ -95,6 +97,7 @@ impl Roster {
                 lines.push(Line::raw(detail));
                 return;
             }
+            Mode::Create(_) => return,
             Mode::List => {}
         }
         let wide = w >= 72;

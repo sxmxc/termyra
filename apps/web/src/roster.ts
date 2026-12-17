@@ -1,4 +1,5 @@
 import { button, navigation } from "./controls.ts";
+import { creation } from "./creation.ts";
 import {
 	type CharacterCommand,
 	type CharacterRequest,
@@ -143,11 +144,12 @@ export function roster(
 		after = "",
 		selected = "";
 	let pending: CharacterCommand | undefined, current: RosterPage | undefined;
+	let editor: ReturnType<typeof creation> | undefined;
 	const keys = new Map<string, () => void>();
 	function command(key: string, name: string, action: () => void) {
 		keys.set(key.toLowerCase(), action);
 		const el = button(name, action);
-		el.replaceChildren(hint(key, name));
+		if (key) el.replaceChildren(hint(key, name));
 		ui.commands.append(el);
 		return el;
 	}
@@ -262,6 +264,28 @@ export function roster(
 				} else if (item.state === "recoverable")
 					command("U", "Restore", () => prepare("restore"));
 			}
+			if (!archive && page.used < page.slots) {
+				const begin = (custom: boolean) => {
+					editor = creation(
+						ui,
+						box,
+						ask,
+						command,
+						() => {
+							keys.clear();
+							ui.commands.replaceChildren();
+						},
+						(id) => {
+							editor = undefined;
+							if (id) selected = id;
+							load(false);
+						},
+						custom,
+					);
+				};
+				command("Q", "Quick create", () => begin(false));
+				command("C", "Custom create", () => begin(true));
+			}
 			const toggle = command("A", archive ? "Active" : "Archives", () =>
 				load(!archive),
 			);
@@ -281,7 +305,11 @@ export function roster(
 			if (key === "Escape") {
 				if (pending) back();
 				else keys.get("esc")?.();
-			} else if (key !== "Enter") keys.get(key.toLowerCase())?.();
+			} else if (
+				key !== "Enter" &&
+				!(document.activeElement instanceof HTMLInputElement)
+			)
+				keys.get(key.toLowerCase())?.();
 		},
 		receive: (value: unknown) => {
 			const query = pending;
@@ -297,6 +325,7 @@ export function roster(
 			pending = undefined;
 			box.inert = false;
 			ui.status.textContent = "";
+			if (editor) return editor(query, value);
 			if (
 				value.type === "failed" &&
 				current &&
@@ -376,16 +405,16 @@ export function roster(
 						sheet.pronouns,
 						item.race,
 						item.class,
-						"Level " + (item.level ?? "unknown"),
+						`Level ${item.level ?? "unknown"}`,
 					]
 						.filter(Boolean)
 						.join(" · "),
 					sheet.attributes
 						.map(
-							(n, i) => ["STR", "DEX", "CON", "INT", "WIS", "CHA"][i] + " " + n,
+							(n, i) => `${["STR", "DEX", "CON", "INT", "WIS", "CHA"][i]} ${n}`,
 						)
 						.join(" · "),
-					sheet.trained + " trained skills · " + sheet.items + " items",
+					`${sheet.trained} trained skills · ${sheet.items} items`,
 				]);
 				return true;
 			}

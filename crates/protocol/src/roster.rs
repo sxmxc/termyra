@@ -1,6 +1,7 @@
 //! Request/response extension after authenticated v2 admission. IDs are decimal
 //! strings because a database key can exceed JavaScript's safe integer range.
 use super::*;
+use crate::creation::*;
 
 #[derive(Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -12,10 +13,39 @@ pub struct CharacterRequest {
 #[derive(Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
-    List { archive: bool, after: String },
-    Inspect { id: String, select: bool },
-    Prepare { id: String, change: Lifecycle },
-    Confirm { token: String },
+    List {
+        archive: bool,
+        after: String,
+    },
+    Inspect {
+        id: String,
+        select: bool,
+    },
+    Prepare {
+        id: String,
+        change: Lifecycle,
+    },
+    Confirm {
+        token: String,
+    },
+    Options {
+        category: Category,
+        offset: u16,
+    },
+    Recommend {
+        race: u16,
+        class: u16,
+    },
+    Edit {
+        category: Category,
+        index: u16,
+        slot: u16,
+    },
+    Suggest,
+    Review {
+        name: String,
+        pronouns: Option<String>,
+    },
 }
 #[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -83,6 +113,19 @@ pub enum CharacterReply {
         request: u32,
         page: RosterPage,
     },
+    Options {
+        request: u32,
+        choices: Vec<Choice>,
+        more: bool,
+    },
+    Preview {
+        request: u32,
+        build: Box<Preview>,
+    },
+    Suggestion {
+        request: u32,
+        name: Option<String>,
+    },
     Inspected {
         request: u32,
         sheet: Sheet,
@@ -111,6 +154,11 @@ pub enum CharacterError {
     NoSlot,
     NameTaken,
     Stale,
+    InvalidName,
+    InvalidPronouns,
+    OverBudget,
+    Conflict,
+    InvalidSkill,
 }
 
 pub fn character_key(text: &str) -> Option<std::num::NonZeroU64> {

@@ -5,6 +5,7 @@ use realms::Failure;
 #[derive(Clone)]
 pub(super) enum Mode {
     List,
+    Create(Box<creation::Editor>),
     Sheet(Sheet, bool),
     Confirm(Lifecycle, String),
 }
@@ -26,7 +27,8 @@ impl Roster {
             archive: self.page.archive,
             after: self.after.clone(),
         };
-        match &self.mode {
+        match &mut self.mode {
+            Mode::Create(editor) => return editor.input(key),
             Mode::Confirm(_, token) if key == KeyCode::Enter => {
                 return Some(Confirm {
                     token: token.clone(),
@@ -37,6 +39,17 @@ impl Roster {
         }
         let row = self.page.rows.get(self.selected);
         match key {
+            KeyCode::Char(c @ ('q' | 'Q' | 'c' | 'C'))
+                if !self.page.archive && self.page.used < u32::from(self.page.slots) =>
+            {
+                let mut editor = creation::Editor::default();
+                editor.custom = c.eq_ignore_ascii_case(&'c');
+                self.mode = Mode::Create(Box::new(editor));
+                Some(Options {
+                    category: protocol::creation::Category::Race,
+                    offset: 0,
+                })
+            }
             KeyCode::Char('a' | 'A') => Some(List {
                 archive: !self.page.archive,
                 after: String::new(),
@@ -148,7 +161,10 @@ pub(super) async fn load(
                 CharacterReply::Prepared { request: n, token },
             ) if n == request && protocol::valid_secret(&token) => Mode::Confirm(change, token),
             (CharacterCommand::Confirm { .. }, CharacterReply::Saved { request: n, id })
-                if n == request && old.is_some_and(|r| r.id == id) =>
+                if n == request
+                    && character_key(&id).is_some()
+                    && (old.is_some_and(|r| r.id == id)
+                        || current.is_some_and(|r| matches!(r.mode, Mode::Create(_)))) =>
             {
                 saved = Some(id);
                 command = CharacterCommand::List {
@@ -156,6 +172,18 @@ pub(super) async fn load(
                     after: String::new(),
                 };
                 continue;
+            }
+            (cmd, reply) if current.is_some_and(|r| matches!(r.mode, Mode::Create(_))) => {
+                let mut next = current.ok_or(Failure::Rejected)?.clone();
+                let Mode::Create(editor) = &mut next.mode else {
+                    return Err(Failure::Rejected);
+                };
+                next.serial = request;
+                next.notice = editor.receive(cmd, reply, request)?;
+                if editor.build.is_none() && matches!(editor.step, creation::Step::Identity) {
+                    next.mode = Mode::List;
+                }
+                return Ok(next);
             }
             (_, CharacterReply::Failed { request: n, code }) if n == request => {
                 let mut next = current.ok_or(Failure::Offline)?.clone();

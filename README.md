@@ -4,13 +4,15 @@ This monorepo contains a Rust realm server, a native terminal client and a brows
 
 ## Gameplay concept
 
-Players will sign in, choose a realm and create or select a persistent character. Each realm has its own characters, rules and community. A player can leave the social space for a private adventure generated from a reproducible seed.
+Players sign in, choose a realm and create or select a persistent character. Each realm has its own characters, rules and community. A player can leave the social space for a private adventure generated from a reproducible seed.
 
 The server's rule-based game master will resolve commands against authored content and simulation rules. Adventures advance through player actions and pause while the player is disconnected.
 
 ## Project status
 
-Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Upgrade realm servers before clients that request roster pages. Enter selects a character, I inspects it, D deletes it and T retires it. Use U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
+Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Choose Q for Quick creation or C for Custom. Pick race and class, then review the recommended build or edit it. Use Tab to move through identity fields and actions. Suggestions do not reserve names. Only confirmation saves the character. If a connection drops during confirmation, rejoin the realm and check the roster. Unconfirmed drafts end on disconnect.
+
+Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Upgrade realm servers before clients that request roster pages. Enter selects a character, I inspects it, D deletes it and T retires it. Use U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
 
 ## Architecture and technology
 

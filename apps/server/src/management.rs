@@ -1,5 +1,11 @@
 //! Only the admitted socket supplies the owner. Never deserialize owner or realm.
+mod creation;
 use super::*;
+use engine::creation::{Build, Draft};
+enum Pending<'a> {
+    Lifecycle(Review<'a>),
+    Create(Box<Draft>),
+}
 use protocol::roster::*;
 use server::characters::{Change, Error, Review, Session, Status};
 use std::num::NonZeroU128;
@@ -7,7 +13,8 @@ use std::num::NonZeroU128;
 #[derive(Default)]
 pub(super) struct Connection<'a> {
     active: Option<Session<'a>>,
-    pending: Option<(NonZeroU128, Review<'a>)>,
+    pending: Option<(NonZeroU128, Pending<'a>)>,
+    build: Option<Build>,
 }
 impl Connection<'_> {
     pub async fn current(&self, app: &App) -> Result<()> {
@@ -75,7 +82,92 @@ pub(super) async fn handle<'a>(
             return fail(rejection(e));
         }
     }
+    let catalog = store.catalog();
     let output = match input.command {
+        CharacterCommand::Options { category, offset } => match creation::options(
+            catalog,
+            connection.build.as_ref(),
+            category,
+            offset,
+            request,
+        ) {
+            Ok(page) => page,
+            Err(code) => return fail(code),
+        },
+        CharacterCommand::Suggest => {
+            let Some(build) = &connection.build else {
+                return fail(CharacterError::Invalid);
+            };
+            let draw = nonce(app).await?.get() as u64;
+            let name = match roster.suggest(&build.race, draw).await {
+                Ok(name) => name,
+                Err(e) => return fail(rejection(e)),
+            };
+            CharacterReply::Suggestion { request, name }
+        }
+        CharacterCommand::Review { name, pronouns } => {
+            let Some(build) = connection.build.clone() else {
+                return fail(CharacterError::Invalid);
+            };
+            let draft = Draft {
+                name,
+                pronouns,
+                build,
+            };
+            if let Err(e) = catalog.review(draft.clone()) {
+                return fail(creation::invalid(e));
+            }
+            let key = nonce(app).await?;
+            connection.pending = Some((key, Pending::Create(Box::new(draft))));
+            CharacterReply::Prepared {
+                request,
+                token: format!("{key:032x}"),
+            }
+        }
+        change @ (CharacterCommand::Recommend { .. } | CharacterCommand::Edit { .. }) => {
+            let candidate = match change {
+                CharacterCommand::Recommend { race, class } => {
+                    let (Some(r), Some(c)) = (
+                        catalog.races.get(usize::from(race)),
+                        catalog.classes.get(usize::from(class)),
+                    ) else {
+                        return fail(CharacterError::Invalid);
+                    };
+                    catalog
+                        .recommend(&r.id, &c.id, None)
+                        .map_err(creation::invalid)
+                }
+                CharacterCommand::Edit {
+                    category,
+                    index,
+                    slot,
+                } => {
+                    let Some(b) = &connection.build else {
+                        return fail(CharacterError::Invalid);
+                    };
+                    creation::edit(catalog, b, category, index, slot)
+                }
+                _ => return fail(CharacterError::Invalid),
+            };
+            let build = match candidate {
+                Ok(b) => b,
+                Err(code) => return fail(code),
+            };
+            let preview = match creation::preview(catalog, &build) {
+                Ok(p) => p,
+                Err(code) => return fail(code),
+            };
+            let reply = CharacterReply::Preview {
+                request,
+                build: Box::new(preview),
+            };
+            let text = serde_json::to_string(&reply)?;
+            if text.len() > LIMIT {
+                return fail(CharacterError::Unavailable);
+            }
+            connection.build = Some(build);
+            return Ok(text);
+        }
         CharacterCommand::Inspect { id, select } => {
             let Some(key) = character_key(&id).map(engine::CharacterId) else {
                 return fail(CharacterError::Invalid);
@@ -120,7 +212,7 @@ pub(super) async fn handle<'a>(
                 Err(e) => return fail(rejection(e)),
             };
             let token = nonce(app).await?;
-            connection.pending = Some((token, review));
+            connection.pending = Some((token, Pending::Lifecycle(review)));
             CharacterReply::Prepared {
                 request,
                 token: format!("{token:032x}"),
@@ -133,7 +225,11 @@ pub(super) async fn handle<'a>(
             if format!("{key:032x}") != token {
                 return fail(CharacterError::Stale);
             }
-            match review.confirm(*key).await {
+            let result = match review {
+                Pending::Lifecycle(review) => review.confirm(*key).await,
+                Pending::Create(draft) => roster.create(*key, draft).await,
+            };
+            match result {
                 Ok(id) => CharacterReply::Saved {
                     request,
                     id: id.0.to_string(),
@@ -142,6 +238,7 @@ pub(super) async fn handle<'a>(
             }
         }
         CharacterCommand::List { archive, after } => {
+            connection.build = None;
             let cursor = if after.is_empty() {
                 None
             } else if let Some(key) = character_key(&after) {

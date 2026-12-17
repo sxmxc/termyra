@@ -1,3 +1,4 @@
+mod editor;
 mod roster;
 use super::*;
 use ratatui::{
@@ -26,7 +27,9 @@ impl Form {
             commands.push(("Esc", "Cancel", false))
         } else if let Some(r) = &self.roster {
             use super::roster::Mode;
-            if !matches!(r.mode, Mode::List) {
+            if let Mode::Create(editor) = &r.mode {
+                editor.hints(&mut commands)
+            } else if !matches!(r.mode, Mode::List) {
                 if matches!(r.mode, Mode::Confirm(..)) {
                     commands.push(("Enter", "Confirm", false))
                 }
@@ -47,6 +50,9 @@ impl Form {
                         ]);
                     }
                     commands.push(("Up/Down", "Move", false))
+                }
+                if !r.page.archive && r.page.used < u32::from(r.page.slots) {
+                    commands.extend([("Q", "Quick create", false), ("C", "Custom create", false)])
                 }
                 commands.push((
                     "A",
@@ -216,7 +222,11 @@ impl Form {
             let mut lines = vec![];
             let mut cursor = None;
             if let Some(roster) = &self.roster {
-                roster.render(&t, w, room, &mut lines)
+                if let super::roster::Mode::Create(editor) = &roster.mode {
+                    cursor = editor.render(&t, w, room, &mut lines)
+                } else {
+                    roster.render(&t, w, room, &mut lines)
+                }
             } else {
                 let heading = if directory {
                     "Choose a realm"

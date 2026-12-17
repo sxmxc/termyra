@@ -245,7 +245,18 @@ impl Definitions {
         }) {
             return Err(Invalid::Pronouns);
         }
-        let b = &draft.build;
+        let (actor, grants) = self.resolve(&draft.build)?;
+        Ok(Character {
+            draft,
+            level: 1,
+            actor,
+            grants,
+            version: self.version,
+        })
+    }
+
+    /// Resolve a build before identity entry, using the same rules as confirmation.
+    pub fn resolve(&self, b: &Build) -> Result<(Actor, Vec<Grant>), Invalid> {
         let o = self.origins(&b.race, &b.class, Some(&b.background))?;
         let attributes = b.allocation.starting().map_err(Invalid::Allocation)?;
         let training = self.training(&o, Some(&b.skills))?;
@@ -286,16 +297,13 @@ impl Definitions {
                 source: Source::Background,
             }))
             .collect();
-        Ok(Character {
-            draft,
-            level: 1,
-            actor: Actor {
+        Ok((
+            Actor {
                 attributes,
                 training,
                 equipment_proficiencies: o.class.equipment_proficiencies.clone(),
             },
             grants,
-            version: d.version,
-        })
+        ))
     }
 }

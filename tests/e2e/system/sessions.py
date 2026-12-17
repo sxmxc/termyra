@@ -98,6 +98,11 @@ def exercise():
         expire(name,"expires_at=now()")
         assert session(fifth)==401
         remembered(name,password)
+    # The ticket, session and recovery journeys together exceed the 30 POST
+    # source window. Give recovery its own service lifetime and retain the DB.
+    with ExitStack() as stack:
+        start(stack)
+        assert session(fifth)==401
         before=login(name,password)
         other=login(email,password)
         assert post("forgot-password",email=identity()[1])==post("forgot-password",email=email.lower())==204
@@ -206,6 +211,30 @@ def realm_checks(cookie):
                 assert result==dict(type="failed",request=42,code=error)
             else:
                 assert result==dict(type="roster",request=42,page=dict(slots=5,used=0,archive=False,rows=[],more=False))
+        def command(connection,kind,**fields):
+            connection.send(json.dumps(dict(version=2,request=43,command=dict(type=kind,**fields))))
+            reply=json.loads(connection.recv(timeout=6))
+            assert reply["request"]==43
+            return reply
+        assert command(ws,"recommend",race=0,**{"class":0})["type"]=="preview"
+        assert command(ws,"review",name="12",pronouns=None)["code"]=="invalid_name"
+        name="Tor"+"".join(chr(97+int(c,16)) for c in secrets.token_hex(6))
+        review=command(ws,"review",name=name,pronouns=None)
+        assert command(ws,"confirm",token="0"*32)["code"]=="stale"
+        saved=command(ws,"confirm",token=review["token"])
+        assert saved["type"]=="saved"
+        assert command(ws,"confirm",token=review["token"])==saved
+        assert command(ws,"list",archive=False,after="")["page"]["used"]==1
+        key=saved["id"]
+        with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as other:
+            other.send(json.dumps(dict(version=2,ticket=ticket())))
+            assert json.loads(other.recv(timeout=6))["type"]=="entered"
+            assert command(other,"confirm",token=review["token"])["code"]=="stale"
+            pending=command(ws,"prepare",id=key,change="delete")
+            assert command(other,"inspect",id=key,select=True)["selected"]
+            assert command(ws,"confirm",token=pending["token"])["code"]=="stale"
+            assert command(ws,"inspect",id=key,select=True)["selected"]
+            assert command(other,"list",archive=False,after="")["page"]["rows"][0]["name"]==name
         assert session(cookie,"POST")==204
         assert json.loads(ws.recv(timeout=31))["type"]=="rejected"
     print("Directory, realm scope, expiry, race, replay and active revocation passed")

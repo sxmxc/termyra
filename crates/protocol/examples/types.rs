@@ -11,8 +11,12 @@ fn main() -> std::io::Result<()> {
         Entry::decl(&cfg),
         Admission::decl(&cfg)
     );
+    use protocol::creation::*;
     use protocol::roster::*;
     for declaration in [
+        Category::decl(&cfg),
+        Choice::decl(&cfg),
+        Preview::decl(&cfg),
         CharacterRequest::decl(&cfg),
         CharacterCommand::decl(&cfg),
         Lifecycle::decl(&cfg),

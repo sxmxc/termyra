@@ -20,6 +20,6 @@ Use [TODO](../TODO.md) for state and acceptance criteria. Ship small increments 
 | P13 | Challenges, rankings and adventure history |
 | P14 | Balancing, usability, performance and release readiness |
 
-Before further P3 client work, complete DEP-01, UI-01, UI-02 and UI-03 in order. Resume P3-10 before character screens.
+DEP-01 and UI-01 through UI-03 preceded P3 client work. Verify character management on both clients before closing P3. Hold P4 for owner review.
 
 Priorities allow dependencies to move earlier. P1 already binds realm identity and rulesets. Establish shared definitions and both construction paths before exploration. Backlog IDs survive milestone moves.

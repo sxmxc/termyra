@@ -1,6 +1,6 @@
-# Independent deployment and player interface priority
+# Character management and terminal interface
 
-P2 is accepted. Both clients reach authorized realm entry. P3 storage, engine and content are in place through P3-10c. P3-10 socket operations and P3-11/12 clients and verification remain open. Realm entry now opens the live roster. Continue with selection and confirmed mutations. Keep P4 and unresolved mechanics on hold.
+P2 is accepted. P3 is implemented and verified on Linux. The deployment split and UI-01 through UI-03 are complete. Both clients enter the authorized roster and support Quick and Custom creation, inspection, selection, recovery and archives. No P4 work is authorized.
 
 ## Prior deployment evidence
 
@@ -16,6 +16,14 @@ UI-02 supersedes the centered crest and gold treatment. See the [interface guide
 
 Compare ignored target/refinement-baseline and target/review in target/review/index.html. Set REVIEW_BASELINE=target/refinement-baseline to regenerate the comparison. Keep captures before cleaning build artifacts.
 
-## P3 boundary
+## P3 verification
 
-P3-10c passed the workspace check with RUST_TEST_THREADS=2 and the Linux --e2e suite sequentially. Install realm servers before clients that request pages after v2 entry. Both clients can browse active and archived characters, including unknown legacy labels and levels. Empty pages and archive switching passed in the running clients. Verify populated pages after creation is connected. Keep confirmation bound to the reviewed action, authenticated lease and pinned content. Exercise replacement and stale requests before closing P3-10.
+Deploy the upgraded realm image to each realm before releasing clients that request character commands after v2 entry. Older clients still receive the same admission. Use [the client guide](../README.md#project-status) and [verification instructions](testing/checks.md#character-creation-and-storage). Selection holds a fenced character session. It stops at character information. Adventures, progression and pending capabilities remain future milestones.
+
+This session passed node scripts/check.mjs with RUST_TEST_THREADS=2, including SQLx concurrency and rollback, creation catalog coverage, both clients and generated types. The disposable --deployment run created a Hardcore character through the CLI with web offline, checked an empty Normal roster, replaced web at a new IP, restarted Hardcore and reselected the saved character. The remote origin passed independent service failures. The local development stack was preserved. Run the database suite, --deployment and --e2e sequentially. A concurrent PostgreSQL interruption recovered without a reset.
+
+The extended socket tests consume more tickets. The original combined journey hit the 30 POST source limit. The recovery journey now uses a fresh supervised account process on the same database. The clients reconnect between automated command bursts. The shared-address client test waits for the source window before password recovery. Existing production limits still apply. A reviewed build lives only on its admitted socket. Recheck the roster after interrupted confirmation. The current authored combinations fit the wire budget. Oversized future content needs pagination or revision before release.
+
+The final --e2e run passed with disposable Secret Service and Chromium. Browser Quick creation, shared native selection, deletion, recovery, retirement, reconnect, Custom creation, a reserved name rejection, suggestion retry, browser Custom cancellation and 320 px and 38×18 draft preservation passed. Both clients returned to normal authentication flows. The refreshed gallery passed image and layout checks at 1440 and 360 pixels. A final browser heading adjustment preserves character capitalization and passed lint, tests, build and visual review.
+
+Next owner decision is P4 scope and mechanics approval. Do not start P4 without it. Existing platform and external deployment gaps remain in the backlog.

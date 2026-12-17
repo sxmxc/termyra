@@ -1,3 +1,4 @@
+mod creation;
 mod navigation;
 mod realms;
 mod roster;
@@ -443,6 +444,14 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                         }
                         None => return Ok(()),
                     }
+                    continue;
+                }
+                if form
+                    .roster
+                    .as_ref()
+                    .is_some_and(|r| !matches!(r.mode, roster::Mode::List))
+                {
+                    form.status = "";
                     continue;
                 }
                 if !matches!(key.code, KeyCode::Esc | KeyCode::Char('l' | 'L')) {

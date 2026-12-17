@@ -5,6 +5,7 @@ import ssl
 import select
 import subprocess
 import tempfile
+import time
 from contextlib import ExitStack
 from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
@@ -67,6 +68,9 @@ def capabilities():
 
 
 def exercise(hardcore):
+    # All clients share one source address. This journey now has more than
+    # 30 POSTs. Cross the real source window before the final recovery burst.
+    recovery_window=time.monotonic()+61
     with tempfile.TemporaryDirectory() as profile, ExitStack() as stack:
         for args in [("--server",ORIGIN,"--ca",CA,"--save-server"),()]:
             term=Terminal(stack,None,args=args,XDG_CONFIG_HOME=profile)
@@ -138,6 +142,7 @@ def exercise(hardcore):
                 term.expect("> [C] Create account")
                 name, email, password = identity()
                 term.resize(15, 46)
+                term.expect("─"*46,"> [C] Create account","[Enter] Select")
                 os.write(term.master,b"\r")
                 capture(term,"registration","Create account","> Username")
                 os.write(term.master,f"{name}\r{email}\r{password}\r".encode())
@@ -367,8 +372,11 @@ def exercise(hardcore):
                     page.get_by_role("button",name="Blackmarsh · Offline").click()
                     assert page.get_by_role("button",name="Join realm").is_disabled()
                     page.screenshot(path=OUT/"offline.png")
+                    from . import characters
+                    characters.exercise(page,term,capture,OUT)
                     os.write(term.master,b"\x03")
                     assert term.child.wait(5)==0
+                time.sleep(max(0,recovery_window-time.monotonic()))
                 page.get_by_role("button",name="Account").click()
                 page.get_by_role("button", name="Log out",exact=True).press("Enter")
                 page.get_by_text("Signed out.").wait_for()
