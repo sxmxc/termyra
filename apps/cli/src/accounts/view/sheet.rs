@@ -49,17 +49,6 @@ impl<'a> Pane<'a> {
         self.lines
             .push(Line::styled(line.trim_end().to_owned(), color))
     }
-    pub fn option(&mut self, s: &str, current: bool) {
-        let prefix = if current { "> " } else { "  " };
-        self.lines.push(Line::from(Span::styled(
-            fit(&format!("{prefix}{s}"), self.width),
-            if current {
-                self.t.selected
-            } else {
-                Style::new().fg(self.t.ink)
-            },
-        )))
-    }
     pub fn title(&mut self, s: impl AsRef<str>) {
         if !self.lines.is_empty() {
             self.lines.push(Line::default())

@@ -65,11 +65,7 @@ impl Roster {
             .level
             .map_or_else(|| "--".to_owned(), |n| n.to_string());
         match &self.mode {
-            Mode::Play(controller) => {
-                lines.pop();
-                controller.render(t, selected, w, room, lines, &self.scroll);
-                return;
-            }
+            Mode::Play(_) => return,
             Mode::Sheet(sheet, _) => {
                 let mut info = Pane::new(t, col);
                 let title = if matches!(self.mode, Mode::Sheet(_, true)) {

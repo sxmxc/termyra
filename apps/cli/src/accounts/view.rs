@@ -227,6 +227,17 @@ impl Form {
             let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
             let bottom = area.height.saturating_sub(foot.line_count(width) as u16);
             let room = usize::from(bottom.saturating_sub(top + 1));
+            frame.render_widget(head, Rect::new(inset, 0, width, top));
+            frame.render_widget(t.divider(full), Rect::new(inset, top, width, 1));
+            frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
+            if let Some(roster) = &self.roster
+                && let super::roster::Mode::Play(play) = &roster.mode
+                && let Some(row) = roster.page.rows.get(roster.selected)
+            {
+                let area = Rect::new(inset, top + 1, width, room as u16);
+                play.draw_game(frame, area, &t, row, &roster.scroll);
+                return;
+            }
             let w = full.min(if directory || self.roster.is_some() {
                 110
             } else if menu {
@@ -282,6 +293,7 @@ impl Form {
             let body = Paragraph::new(lines).wrap(Wrap { trim: false });
             let height = body.line_count(w as u16);
             if height > room {
+                frame.render_widget(ratatui::widgets::Clear, area);
                 frame.render_widget(
                     Paragraph::new("More room needed. Enlarge terminal to continue.")
                         .wrap(Wrap { trim: false }),
@@ -289,9 +301,6 @@ impl Form {
                 );
                 return;
             }
-            frame.render_widget(head, Rect::new(inset, 0, width, top));
-            frame.render_widget(t.divider(full), Rect::new(inset, top, width, 1));
-            frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
             let gap = (room - height) / 2;
             let x = (area.width - w as u16) / 2;
             let y = top

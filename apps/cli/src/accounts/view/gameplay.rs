@@ -1,6 +1,6 @@
-use super::super::play::{Play, ScreenMode, service_info};
+use super::super::play::{Play, ScreenMode};
 use super::{
-    sheet::{Lines, Pane, fit},
+    sheet::{Lines, Pane},
     *,
 };
 use protocol::{
@@ -8,6 +8,7 @@ use protocol::{
     roster::CharacterRow,
 };
 use std::cell::Cell;
+mod tavern;
 
 fn gauge(label: &str, value: u16, total: u16) -> String {
     let fill = usize::from(value) * 10 / usize::from(total);
@@ -57,7 +58,47 @@ fn tier(n: u8) -> &'static str {
     }
 }
 impl Play {
-    pub(super) fn render(
+    pub(super) fn draw_game(
+        &self,
+        frame: &mut ratatui::Frame<'_>,
+        mut area: Rect,
+        t: &Theme,
+        row: &CharacterRow,
+        scroll: &Cell<usize>,
+    ) {
+        if area.width > 118 {
+            area.x += (area.width - 118) / 2;
+            area.width = 118;
+        }
+        if area.height >= 18 {
+            area.y += 1;
+            area.height -= 1;
+        }
+        if let PlayState::Tavern(home) = &self.scene.state {
+            match self.mode {
+                ScreenMode::Main => return self.tavern(frame, area, t, row, home, scroll),
+                ScreenMode::Board => area = self.contracts(frame, area, t, home),
+                ScreenMode::Prepare => {
+                    frame.render_widget(Line::styled("PREPARE EXPEDITION", t.title), area);
+                    let gap = area.height.min(2);
+                    area.y += gap;
+                    area.height -= gap
+                }
+                _ => {}
+            }
+        }
+        let mut lines = vec![];
+        self.render(
+            t,
+            row,
+            usize::from(area.width),
+            usize::from(area.height),
+            &mut lines,
+            scroll,
+        );
+        frame.render_widget(Paragraph::new(lines), area);
+    }
+    fn render(
         &self,
         t: &Theme,
         row: &CharacterRow,
@@ -115,7 +156,6 @@ impl Play {
                 status(&mut b, t, row, s)
             }
             (Board | Prepare, PlayState::Tavern(home)) => {
-                self.board(t, home, w, height, out);
                 let board = &home.board;
                 if let Some(c) = board.contracts.get(self.contract) {
                     a.text(format!("{}  /  {}", board.theme, tier(c.threat)), t.title);
@@ -132,7 +172,7 @@ impl Play {
                     if self.mode == Prepare {
                         a.title("[D] Depart on this contract")
                     }
-                    b.text("Readiness", t.title);
+                    b.text("READINESS", t.title);
                     b.text(format!("{}  /  Solo", row.name), t.ink);
                     b.text(gauge("HP", s.hp, s.max_hp), t.success);
                     b.text(
@@ -164,46 +204,6 @@ impl Play {
                 a.title("[R] Confirm rest");
                 status(&mut b, t, row, s)
             }
-            (_, PlayState::Tavern(home)) => {
-                a.text(format!("{}  /  Tavern", s.location), t.title);
-                a.text("Safe location", t.success);
-                a.text("", t.ink);
-                a.text(&s.description, t.ink);
-                a.title("SERVICES");
-                for (i, service) in home.services.iter().enumerate() {
-                    if height >= 20 && w >= 66 {
-                        a.text("", t.ink)
-                    }
-                    let (key, name, _) = service_info(*service);
-                    a.option(
-                        &format!("[{}] {name}", key.to_ascii_uppercase()),
-                        self.service == i,
-                    )
-                }
-                a.text("", t.ink);
-                match home.services[self.service] {
-                    protocol::play::Service::Board => a.text(
-                        format!("Browse {} expeditions", home.board.contracts.len()),
-                        t.muted,
-                    ),
-                    protocol::play::Service::Rest => a.text(
-                        format!(
-                            "{} hours / {} gold",
-                            home.rest_seconds / 3600,
-                            home.rest_gold
-                        ),
-                        t.muted,
-                    ),
-                    other => a.text(service_info(other).2, t.muted),
-                }
-                if home.rested {
-                    a.title("Rest complete. HP restored.")
-                }
-                for event in &s.log {
-                    a.text(event, t.success)
-                }
-                status(&mut b, t, row, s)
-            }
             (_, state) => {
                 a.text(format!("{} / {}", row.name, s.location), t.title);
                 a.text(
@@ -229,60 +229,5 @@ impl Play {
             }
         }
         a.spread(b, out, height.saturating_sub(out.len()), w, scroll)
-    }
-    fn board(&self, t: &Theme, home: &Tavern, w: usize, height: usize, out: &mut Lines) {
-        let board = &home.board;
-        let count = board.contracts.len();
-        let spacious = height >= 20 && w >= 66;
-        let visible = height.saturating_sub(if spacious { 15 } else { 11 }).max(1);
-        let start = (self.contract + 1).saturating_sub(visible);
-        let width = w.saturating_sub(31);
-        let compact = w < 49;
-        out.push(Line::styled(
-            format!(
-                "{}  /  {} contracts",
-                if self.mode == ScreenMode::Prepare {
-                    "Prepare expedition"
-                } else {
-                    "Dungeon board"
-                },
-                count
-            ),
-            t.title,
-        ));
-        if self.mode == ScreenMode::Board {
-            if spacious {
-                out.push(Line::default());
-            }
-            out.push(Line::styled(
-                if compact {
-                    "  Rooms   Threat     Bounty".into()
-                } else {
-                    format!("  {}Rooms    Threat     Bounty", fit("Dungeon", width))
-                },
-                t.muted,
-            ));
-            if spacious {
-                out.push(Line::default());
-            }
-            for (i, c) in board.contracts.iter().enumerate().skip(start).take(visible) {
-                let name = if compact {
-                    String::new()
-                } else {
-                    fit(&board.theme, width)
-                };
-                out.push(t.row(
-                    format!("{name}{:<9}{:<11}{} g", c.rooms, tier(c.threat), c.bounty),
-                    self.contract == i,
-                ))
-            }
-        }
-        if spacious {
-            out.push(Line::default());
-        }
-        out.push(t.divider(w));
-        if spacious {
-            out.push(Line::default());
-        }
     }
 }
