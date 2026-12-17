@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parse } from "../src/connection.ts";
+import { endpoint, parse } from "../src/connection.ts";
 
 const welcome = {
 	type: "welcome",
@@ -28,4 +28,17 @@ test("reject malformed, oversized and unsafe replies", () => {
 		].map((changes) => JSON.stringify({ ...welcome, ...changes })),
 	])
 		assert.throws(() => parse(raw));
+});
+
+test("only canonical loopback endpoints", () => {
+	for (const host of ["127.0.0.1:80", "127.0.0.2:8081"])
+		assert.equal(endpoint(host), `ws://${host}/ws`);
+	for (const host of [
+		"127.0.0.1:0",
+		"127.0.0.1:65536",
+		"0.0.0.0:8080",
+		"127.0.0.1:8080@remote",
+		"127.0.0.01:80",
+	])
+		assert.equal(endpoint(host), undefined);
 });

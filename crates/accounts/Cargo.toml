@@ -1,0 +1,13 @@
+[package]
+name = "accounts"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tokio.workspace = true
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio","postgres","migrate","macros"] }

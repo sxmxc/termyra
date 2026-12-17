@@ -15,7 +15,15 @@ use tokio_tungstenite::{
     tungstenite::{Message, protocol::WebSocketConfig},
 };
 
-const URL: &str = "ws://127.0.0.1:8080/ws";
+fn endpoint(address: &str) -> Result<String> {
+    let addr: std::net::SocketAddrV4 = address.parse()?;
+    ensure!(
+        addr.ip().is_loopback() && addr.port() != 0,
+        "expected IPv4 loopback and nonzero port"
+    );
+    Ok(format!("ws://{addr}/ws"))
+}
+
 enum Action {
     Connect,
     Disconnect,
@@ -38,7 +46,7 @@ fn action(event: Event) -> Action {
     }
     Action::Redraw
 }
-fn draw(term: &mut DefaultTerminal, status: &str, active: bool) -> Result<()> {
+fn draw(term: &mut DefaultTerminal, url: &str, status: &str, active: bool) -> Result<()> {
     term.draw(|frame| {
         let hint = if active {
             "[Esc] Disconnect"
@@ -47,7 +55,7 @@ fn draw(term: &mut DefaultTerminal, status: &str, active: bool) -> Result<()> {
         };
         let lines = vec![
             Line::from("NETWORK  /  Session".bold()),
-            URL.dark_gray().into(),
+            url.dark_gray().into(),
             Line::default(),
             status.cyan().into(),
             Line::default(),
@@ -89,11 +97,11 @@ fn describe(reply: Server) -> Result<(String, bool)> {
 type Socket =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-async fn connect() -> Result<(Socket, String, bool)> {
+async fn connect(url: &str) -> Result<(Socket, String, bool)> {
     let config = WebSocketConfig::default()
         .max_message_size(Some(LIMIT))
         .max_frame_size(Some(LIMIT));
-    let (mut socket, _) = connect_async_with_config(URL, Some(config), false).await?;
+    let (mut socket, _) = connect_async_with_config(url, Some(config), false).await?;
     let hello = serde_json::to_string(&Client::Hello { version: VERSION })?;
     socket.send(Message::Text(hello.into())).await?;
     let Some(Ok(Message::Text(raw))) = socket.next().await else {
@@ -102,11 +110,11 @@ async fn connect() -> Result<(Socket, String, bool)> {
     let (status, compatible) = describe(serde_json::from_str(&raw)?)?;
     Ok((socket, status, compatible))
 }
-async fn run(term: &mut DefaultTerminal) -> Result<()> {
+async fn run(term: &mut DefaultTerminal, url: &str) -> Result<()> {
     let mut input = EventStream::new();
     let mut status = String::from("Disconnected");
     loop {
-        draw(term, &status, false)?;
+        draw(term, url, &status, false)?;
         match action(
             input
                 .next()
@@ -118,8 +126,8 @@ async fn run(term: &mut DefaultTerminal) -> Result<()> {
             Action::Quit => return Ok(()),
             _ => continue,
         }
-        draw(term, "Connecting…", true)?;
-        let attempt = timeout(Duration::from_secs(6), connect());
+        draw(term, url, "Connecting…", true)?;
+        let attempt = timeout(Duration::from_secs(6), connect(url));
         tokio::pin!(attempt);
         let result = loop {
             tokio::select! {
@@ -127,7 +135,7 @@ async fn run(term: &mut DefaultTerminal) -> Result<()> {
                 event = input.next() => match event.transpose()?.map(action) {
                     Some(Action::Quit) | None => return Ok(()),
                     Some(Action::Disconnect) => break None,
-                    _ => draw(term, "Connecting…", true)?,
+                    _ => draw(term, url, "Connecting…", true)?,
                 }
             }
         };
@@ -147,7 +155,7 @@ async fn run(term: &mut DefaultTerminal) -> Result<()> {
             continue;
         }
         let quit = loop {
-            draw(term, &info, true)?;
+            draw(term, url, &info, true)?;
             tokio::select! {
                 _ = socket.next() => {
                     status = "Connection lost".into();
@@ -175,14 +183,28 @@ async fn run(term: &mut DefaultTerminal) -> Result<()> {
 }
 #[tokio::main]
 async fn main() -> Result<()> {
+    let address = match std::env::var("SERVER_ADDR") {
+        Err(std::env::VarError::NotPresent) => "127.0.0.1:8080".to_string(),
+        result => result?,
+    };
+    let url = endpoint(&address)?;
     let mut term = ratatui::init();
-    let result = run(&mut term).await;
+    let result = run(&mut term, &url).await;
     ratatui::restore();
     result
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_endpoint() {
+        assert!(endpoint("0.0.0.0:8080").is_err());
+        assert!(endpoint("127.0.0.1:0").is_err());
+        assert_eq!(
+            endpoint("127.0.0.1:8081").unwrap(),
+            "ws://127.0.0.1:8081/ws"
+        );
+    }
     #[test]
     fn keys_and_mismatch() {
         assert!(matches!(

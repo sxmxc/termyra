@@ -47,55 +47,15 @@ For blocked work, record the blocker, evidence and condition for resuming in TOD
 
 ## Production-oriented incremental development
 
-This repository contains the actual game under development.
+Build the intended game in working increments. Implement missing foundations or record the dependency. Never ship guest bypasses, fake services, temporary persistence, demonstration protocols, hardcoded adventures or client adjudication. Keep test doubles and neutral fixtures isolated from production paths.
 
-We are not building a proof of concept, disposable prototype,
-temporary demonstration or separate vertical slice.
-
-Develop the intended product incrementally.
-
-Every implemented system should have a clear place in the intended
-long-term architecture.
-
-A feature may initially support a limited amount of content or a
-limited subset of its intended capabilities, provided its underlying
-design is compatible with established requirements.
-
-Do not introduce:
-
-- Temporary authentication bypasses.
-- Development-only gameplay paths.
-- Hardcoded adventures embedded in engine logic.
-- Fake production services.
-- Temporary persistence substitutes.
-- Duplicate implementations intended for later replacement.
-- Client-side authoritative gameplay calculations.
-- Special-case engine behavior for specific demonstration content.
-- Placeholder functionality presented as working functionality.
-- Architectural shortcuts justified by future replacement.
-
-Test fixtures, isolated test doubles and developer tooling are
-permitted where they do not become production execution paths.
-
-When a capability depends on an unfinished foundational system,
-implement the appropriate foundation or identify the dependency
-in the backlog.
-
-Do not circumvent the dependency to demonstrate superficial progress.
-
-Avoid speculative abstraction and unnecessary infrastructure.
-
-Build complete, maintainable increments with real integration,
-real persistence where required, and appropriate verification.
-
-Limited content is acceptable.
-Limited feature breadth is acceptable.
-Deliberately disposable architecture is not.
+The owner authors production RPG content and balance. Build authoring tools, schemas, validation and documentation. Route authored and seeded layouts through the same construction, validation and runtime contracts. Keep immutable definitions separate from mutable state. Follow [ADR 002](docs/decisions/002-content.md).
 
 ## Repository map and boundaries
 
 | Location | Ownership and placement |
 | --- | --- |
+| [Accounts](crates/accounts/AGENTS.md) | Global account services and private SMTP delivery. |
 | [Server](apps/server/AGENTS.md) | Tokio/Axum HTTP and WebSockets, realm startup, SQLx and tracing. Tests in apps/server/src/tests.rs. |
 | [CLI](apps/cli/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/cli/src/main.rs. |
 | [Web](apps/web/AGENTS.md) | Vite, semantic HTML, CSS and strict TypeScript. Source in apps/web/src and Node tests in apps/web/test. |
@@ -104,7 +64,7 @@ Deliberately disposable architecture is not.
 | [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. apps/web/package.json owns web commands. |
 
 - **Authority.** Clients capture input, manage preferences and connections, and render events. Never calculate authoritative combat, rewards or permissions in a client. Keep presentation out of domain logic.
-- **Accounts and realms.** Global account code owns authentication, directory and realm authorization. Realm code owns characters, adventures, rules and social state. Keep these responsibilities separate even in one executable and database. Derive owner from the authenticated session and realm from trusted server configuration.
+- **Accounts and realms.** Global account code owns authentication, directory and realm authorization. Realm code owns characters, adventures, rules and social state. Keep these responsibilities separate in separate account and realm databases. Never send account passwords to realms. Derive owner from the authenticated session and realm from trusted server configuration.
 - **Persistence.** Map records explicitly to domain and public types. Never expose database rows directly or use wire types as default database models. Keep SQL at the server boundary.
 - **Engine.** Use a headless Rust library accepting validated commands and returning state and structured events. No SQLx, Axum, sockets, files, authentication, rendering, system clock or mutable globals. Keep chat and presence outside simulation.
 - **Content.** Keep authored definitions and validation separate from generation and rules. Load and version content outside the engine. Pass validated data into simulation.

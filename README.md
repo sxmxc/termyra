@@ -10,7 +10,7 @@ The server's rule-based game master will resolve commands against authored conte
 
 ## Project status
 
-**P1 · Client connectivity.** You can run both clients against one local server and inspect the realm and protocol information returned by the server.
+**P2 · Account foundations.** Both clients can connect to independently configured local realms. The accounts library validates identifiers, persists unique identities in separate PostgreSQL tests and sends email through SMTP. Player account screens and authentication are pending.
 
 | Implemented | Planned |
 | --- | --- |
@@ -18,7 +18,7 @@ The server's rule-based game master will resolve commands against authored conte
 | PostgreSQL migrations and persistent realm ID and ruleset binding | Character creation, classes, slot enforcement and death handling |
 | HTTP probes and structured JSON logs | Seeded adventures, saves, combat and social features |
 
-The next task is [P1-03](TODO.md), automated lifecycle tests for both clients. The development service uses plaintext loopback connections without authentication. **Keep it local.**
+See the [P2 backlog](TODO.md) for implementation order. The development service uses plaintext loopback connections without authentication. **Keep it local.**
 
 ## Architecture and technology
 
@@ -61,7 +61,7 @@ Run commands from the repository root in a Linux shell or PowerShell. Use separa
 - Stable Rust with Cargo, rustfmt, Clippy and a native linker.
 - Node.js 24 LTS with npm.
 - Docker with Compose and Linux containers running.
-- Available loopback ports `55432` for PostgreSQL, `8080` for the server and `5173` for Vite.
+- Available loopback ports `55432` for PostgreSQL, 1025 and 8025 for Mailpit, `8080` for the server and `5173` for Vite.
 
 ### 1. Install dependencies
 
@@ -69,7 +69,7 @@ Run commands from the repository root in a Linux shell or PowerShell. Use separa
 node scripts/setup.mjs
 ```
 
-Setup creates an ignored `.env` with a random database password if the file is absent. It starts PostgreSQL, waits for readiness and installs web dependencies using `npm ci`. Cargo downloads Rust dependencies on the first build.
+Setup creates an ignored `.env` with a random database password if the file is absent. It starts PostgreSQL and Mailpit, waits for readiness and installs web dependencies using `npm ci`. Cargo downloads Rust dependencies on the first build.
 
 ### 2. Start the server
 
@@ -107,6 +107,9 @@ Exit the clients and stop Vite and the server with **Ctrl+C** in their respectiv
 
 | Variable | Purpose | Default | Required |
 | --- | --- | --- | --- |
+| LISTEN_ADDR | Realm IPv4 loopback address and nonzero port | 127.0.0.1:8080 | Optional |
+| SERVER_ADDR / VITE_SERVER_ADDR | CLI / Vite target in the same format, set before launch or web build | 127.0.0.1:8080 | Optional |
+| ALLOWED_ORIGINS | Comma-separated HTTP origins on localhost or 127.0.0.1 with explicit non-default ports, no spaces | http://localhost:5173,http://127.0.0.1:5173 | Optional |
 | `REALM_CONFIG` | Path to the server's realm JSON file | `config/realms/normal.json` | Optional |
 | `POSTGRES_PASSWORD` | Initializes the Compose database and supplies the local URL helper | Random value in `.env` on first setup | Required by Compose and by the helper when no URL is exported |
 | `DATABASE_URL` | PostgreSQL connection URL for the server and SQLx tests | Node scripts construct a URL for user and database `game` on `127.0.0.1:55432` | Required in the environment for direct server and database test commands. Optional with Node scripts. |
@@ -136,7 +139,7 @@ The server enforces the ruleset binding now. Character death and recovery are pl
 - `ruleset` must match a supported version. Changing an existing binding requires explicit migration.
 - `slots` accepts integers from 1 through 255. The server reads the title and slot count at startup. Only the realm ID and ruleset are persisted.
 
-Unknown fields fail validation. To try Hardcore, stop the running server first. Both examples use the same fixed port.
+Unknown fields fail validation. To try Hardcore on the default port, stop the running server first. To keep both realms running, set LISTEN_ADDR to 127.0.0.1:8081 for Hardcore and set the desired client target to match.
 
 **Linux**
 
@@ -152,6 +155,12 @@ node scripts/server.mjs
 ```
 
 The PowerShell setting lasts for that session. Use a new terminal to return to the default.
+
+### Account email
+
+Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages after workspace tests. Use disposable addresses only. The inbox is local and unauthenticated. Account tests always use loopback port 1025.
+
+The accounts library reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment via Mailer::from_env. Local mode (local) requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and Vite environments. No account service consumes these settings yet.
 
 ### Database migrations
 
@@ -181,7 +190,7 @@ After setup, run the complete local check against a disposable development datab
 node scripts/check.mjs
 ```
 
-This runs Rust formatting, Clippy, a locked debug build, Rust tests, generated protocol comparison, web lint, Node tests and the web build. See [verification procedures](docs/testing/checks.md) for targeted checks and interactive smoke tests.
+This runs Rust formatting, Clippy, a locked debug build, Rust tests, generated protocol comparison, web lint, Node tests and the web build. CI also runs the [Linux client lifecycle check](docs/testing/checks.md#linux-client-lifecycle).
 
 To run suites separately, supply `DATABASE_URL` to Cargo for the workspace tests.
 
@@ -215,7 +224,7 @@ npm --prefix apps/web run format
 | Database authentication fails | Check for an exported URL override and use the password that initialized the volume. Editing `.env` alone cannot rotate an existing password. Preserve the volume. |
 | Startup reports a ruleset mismatch | Restore the original binding or use a distinct ID for a separate realm. Migration-only startup skips the binding check. |
 | Browser connection fails | Check server readiness and use the documented HTTP origin on port 5173. The server accepts browser origins at localhost or 127.0.0.1 on that port. |
-| The session ends after five minutes | The handshake demo has a five-minute receive timeout. Reconnect manually. |
+| The session ends after five minutes | The v1 session has a five-minute receive timeout. Reconnect manually. |
 | Generated types are stale | Follow the [protocol change procedure](crates/protocol/AGENTS.md) to regenerate and review the declarations. |
 
 ## Documentation index

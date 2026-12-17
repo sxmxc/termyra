@@ -5,7 +5,14 @@ import {
 	type Server,
 	VERSION,
 } from "./protocol.ts";
-export const address = "ws://127.0.0.1:8080/ws";
+export function endpoint(host: string): string | undefined {
+	if (!/^127(\.[0-9]{1,3}){3}:[1-9][0-9]{0,4}$/.test(host)) return;
+	const raw = `ws://${host}/ws`;
+	if (!URL.canParse(raw)) return;
+	const url = new URL(raw);
+	if (url.href === raw || host === `${url.hostname}:80`) return raw;
+	return;
+}
 const rules: Record<Ruleset, true> = { normal_v1: true, hardcore_v1: true };
 function label(value: unknown): value is string {
 	return (
@@ -59,6 +66,7 @@ export function parse(raw: unknown): Server {
 }
 
 export function connect(
+	address: string,
 	render: (state: string, details: string, active: boolean) => void,
 ) {
 	const socket = new WebSocket(address);

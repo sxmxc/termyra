@@ -6,6 +6,8 @@ Use the [change matrix](../../AGENTS.md#verification-matrix) to choose checks. R
 
 Follow [local setup](../../README.md). `node scripts/setup.mjs` starts Compose and runs npm ci. For web-only work `npm --prefix apps/web ci` installs locked packages without PostgreSQL. Native and protocol unit tests also run without PostgreSQL.
 
+Workspace tests also require the Compose Mailpit SMTP listener on 127.0.0.1:1025. Inspect both synthetic messages in the local inbox. Account SQLx tests apply their own migration on an empty database and rerun after insertion. Never apply account migrations to the realm database.
+
 For database work, confirm any exported DATABASE_URL points to a disposable development instance. SQLx tests create isolated databases and require database creation rights. Direct Cargo invocations do not use the Node password-to-URL helper. Supply DATABASE_URL in the environment for the full server or workspace suite. Alternatively run `node scripts/check.mjs` to derive the local URL from POSTGRES_PASSWORD in .env when DATABASE_URL is absent. Never print credentials or use a production instance.
 
 [CI](../../.github/workflows/check.yml) runs setup, `node scripts/server.mjs migrate` and `node scripts/check.mjs`. The [check script](../../scripts/check.mjs) stops at the first failing command. Rerun after fixes. The table lists each stage.
@@ -21,7 +23,19 @@ For database work, confirm any exported DATABASE_URL points to a disposable deve
 | `npm --prefix apps/web run test` | Node decoder tests |
 | `npm --prefix apps/web run build` | Strict TypeScript and production bundle |
 
-The check script does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. P1-03 tracks automated client lifecycle coverage.
+The check script does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. CI runs the following additional step.
+
+## Linux client lifecycle
+
+After the full check, use a Python 3.14 virtual environment. CI installs Playwright for Chromium, pyte for terminal screen assertions and websockets for controlled negotiation and close observation.
+
+```sh
+python3 -m pip install -r scripts/requirements.txt
+python3 -m playwright install --with-deps chromium
+node scripts/lifecycle.mjs
+```
+
+An installed Chromium can be selected with CHROMIUM_PATH. The check uses ephemeral loopback ports, launches Vite and debug binaries, registers both example IDs in the disposable development database and terminates its children. Expect a narrow terminal capture, probe timings and a lifecycle success message. Local Linux debug baseline on 2026-12-17 with both clients connected, 100 alternating health/readiness requests and four workers measured p50 4.09 ms and p95 10.23 ms. This measures local request overhead including connection setup. No release target has been set.
 
 ## Choose meaningful evidence
 

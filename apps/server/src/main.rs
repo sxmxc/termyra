@@ -1,3 +1,4 @@
+mod transport;
 use anyhow::{Result, ensure};
 use axum::{
     Router,
@@ -18,6 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{sync::Semaphore, time::timeout};
+use transport::Transport;
 
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -61,18 +63,27 @@ impl Realm {
     }
 }
 
+const SOCKETS: u32 = 64;
 struct App {
+    origins: Vec<String>,
+    stopping: tokio::sync::watch::Sender<bool>,
+    probes: Semaphore,
+    idle: Duration,
     pool: PgPool,
     realm: Realm,
     capacity: Arc<Semaphore>,
     window: Mutex<(Instant, u32)>,
 }
 impl App {
-    fn new(pool: PgPool, realm: Realm) -> Self {
+    fn new(pool: PgPool, realm: Realm, origins: Vec<String>) -> Self {
         Self {
             pool,
             realm,
-            capacity: Arc::new(Semaphore::new(64)),
+            origins,
+            stopping: tokio::sync::watch::channel(false).0,
+            probes: Semaphore::new(4),
+            idle: Duration::from_secs(300),
+            capacity: Arc::new(Semaphore::new(SOCKETS as usize)),
             window: Mutex::new((Instant::now(), 0)),
         }
     }
@@ -91,14 +102,17 @@ impl App {
         true
     }
 }
-fn router(pool: PgPool, realm: Realm) -> Router {
+fn router(app: Arc<App>) -> Router {
     Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/ready", get(ready))
         .route("/ws", get(upgrade))
-        .with_state(Arc::new(App::new(pool, realm)))
+        .with_state(app)
 }
 async fn ready(State(app): State<Arc<App>>) -> StatusCode {
+    let Ok(_permit) = app.probes.try_acquire() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
     if matches!(
         timeout(
             Duration::from_secs(2),
@@ -125,7 +139,7 @@ async fn upgrade(
     let mut origins = headers.get_all("origin").iter();
     if origins
         .next()
-        .is_some_and(|o| o != "http://localhost:5173" && o != "http://127.0.0.1:5173")
+        .is_some_and(|o| !app.origins.iter().any(|allowed| o == allowed.as_str()))
         || origins.next().is_some()
     {
         return StatusCode::FORBIDDEN.into_response();
@@ -136,61 +150,30 @@ async fn upgrade(
     let Ok(permit) = app.capacity.clone().try_acquire_owned() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
+    let mut stopping = app.stopping.subscribe();
     ws.max_frame_size(LIMIT)
         .max_message_size(LIMIT)
-        .on_upgrade(move |socket| async move {
+        .on_upgrade(move |mut socket| async move {
             let _permit = permit;
-            if let Err(error) = session(socket, &app.realm).await {
-                tracing::debug!(%error, "session ended")
+            tokio::select! {
+                _ = async { let _ = stopping.wait_for(|stop| *stop).await; } => {
+                    if !matches!(timeout(Duration::from_secs(1), socket.send(Message::Close(None))).await, Ok(Ok(()))) {
+                        tracing::debug!("shutdown close failed");
+                    }
+                }
+                result = transport::session(&mut socket, &app.realm, app.idle) => {
+                    if result.is_err() {
+                        tracing::debug!("socket transport error");
+                    }
+                }
             }
         })
-}
-async fn session(mut socket: WebSocket, realm: &Realm) -> Result<()> {
-    let deadline = Duration::from_secs(5);
-    let hello = timeout(deadline, socket.recv()).await?;
-    let request = match hello {
-        Some(Ok(Message::Text(raw))) => serde_json::from_str::<Client>(&raw).ok(),
-        _ => None,
-    };
-    let Some(Client::Hello { version }) = request else {
-        timeout(deadline, socket.send(Message::Close(None))).await??;
-        return Ok(());
-    };
-    let reply = if version == VERSION {
-        Server::Welcome {
-            version,
-            title: realm.title.clone(),
-            realm: realm.realm.clone(),
-            ruleset: realm.ruleset,
-        }
-    } else {
-        Server::Incompatible { version: VERSION }
-    };
-    timeout(
-        deadline,
-        socket.send(Message::Text(serde_json::to_string(&reply)?.into())),
-    )
-    .await??;
-    tracing::info!(version, compatible = version == VERSION, "handshake");
-    if version == VERSION {
-        // No application frames are legal after hello in v1.
-        match timeout(Duration::from_secs(300), socket.recv()).await? {
-            Some(Ok(Message::Close(_))) => {
-                use futures_util::SinkExt;
-                timeout(deadline, socket.flush()).await??;
-                return Ok(());
-            }
-            None => return Ok(()),
-            _ => {}
-        }
-    }
-    timeout(deadline, socket.send(Message::Close(None))).await??;
-    Ok(())
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt().json().init();
+    let transport = Transport::load()?;
     let cfg = Realm::parse(&fs::read(
         env::var("REALM_CONFIG").unwrap_or_else(|_| "config/realms/normal.json".into()),
     )?)?;
@@ -204,7 +187,7 @@ async fn main() -> Result<()> {
         return Ok(());
     }
     cfg.register(&pool).await?;
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await?;
+    let listener = tokio::net::TcpListener::bind(transport.address).await?;
     tracing::info!(
         realm = %cfg.realm,
         ruleset = cfg.ruleset.key(),
@@ -212,11 +195,26 @@ async fn main() -> Result<()> {
         address = %listener.local_addr()?,
         "listening"
     );
-    axum::serve(listener, router(pool, cfg))
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await?;
+    let app = Arc::new(App::new(pool, cfg, transport.origins));
+    let mut stopping = app.stopping.subscribe();
+    let server = axum::serve(listener, router(app.clone())).with_graceful_shutdown(async move {
+        let _ = stopping.changed().await;
+    });
+    let serving = std::future::IntoFuture::into_future(server);
+    tokio::pin!(serving);
+    tokio::select! {
+        result = &mut serving => return Ok(result?),
+        signal = tokio::signal::ctrl_c() => signal?,
+    }
+    tracing::info!("draining connections");
+    app.stopping.send_replace(true);
+    timeout(Duration::from_secs(4), async {
+        serving.await?;
+        // Axum stops HTTP before upgraded connections necessarily finish.
+        let _all = app.capacity.acquire_many(SOCKETS).await?;
+        Ok::<_, anyhow::Error>(())
+    })
+    .await??;
     Ok(())
 }
 

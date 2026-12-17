@@ -13,6 +13,26 @@ Local menu → connect → register or authenticate → choose a realm → selec
 - An authored, rule-driven game master responds to deterministic commands. Support contextual help, aliases, autocomplete and available actions. Keep social state separate. No LLM, continuous shared simulation or synchronous group runs.
 - Both clients need persistent drafts, history, scrollback, independent adventure/chat/status areas, resize support, visible focus and reconnection. Use structured events and readable typography. Never fabricate activity.
 
+## Accounts and realm access
+
+One account spans all official realms. Both the username and the private email address must be globally unique. Accept either at login. Reserve @ for email and use the same validated canonical keys for registration, login, recovery and uniqueness. Account usernames and character names are separate identities. Character names must be unique within a realm.
+
+Account usernames preserve capitalization for display. Require 3–24 ASCII letters, digits or underscores, starting with a letter. Reject consecutive or trailing underscores. Reserve admin, administrator, moderator, system, server, gamemaster and support regardless of case. Apply identical registration validation in both clients with clear feedback and authoritative server enforcement. Character naming has a separate realm policy.
+
+Enforce globally unique lowercase keys in PostgreSQL for both identifiers. Lowercase the entire email including the local part. Preserve the original validated address for delivery, including dots and plus tags. Never apply provider-specific transformations. Use the same normalization for verification, recovery and future email changes.
+
+Both clients must support keyboard-driven registration, verification, protected resend, login, forgotten password, reset, optional remembered login, logout and realm selection. Show actionable account and connection errors. Keep sensitive input out of ordinary output, history, diagnostics and logs. Never persist plaintext passwords or expose private email or authentication data.
+
+Require verified email before public gameplay. Recovery uses expiring single-use email credentials, indistinguishable responses for unknown accounts, secure password replacement and session revocation. Local and production flows must exercise real SMTP delivery and redemption.
+
+Allow concurrent account sessions with expiration and revocation. Use platform-secure storage for remembered authentication. Recover gracefully after interruption. Only one active gameplay connection may control each character. Prevent concurrent mutation.
+
+Authenticate with the account service before accessing its official directory. Authorize entry server-side before character selection. Realm servers never receive passwords. Characters stay in their originating realm under its independently configured ruleset.
+
+## Content ownership and layouts
+
+The owner writes production content. Support explicitly authored and procedurally generated layouts through common definitions, construction, validation and simulation. Reproduce seeded construction under compatible versions. See [ADR 002](../decisions/002-content.md).
+
 ## Deferred and open
 
-Guild, tavern, presence, messaging, discoveries, memorials, rankings, shared seeds and daily challenges follow core play. Seasons remain an independent future option. Open decisions include account identifiers and recovery, character naming policy, class roster, progression, equipment retention, Normal penalties and moderation. See [mechanics](mechanics.md). Local limits and example slot counts are engineering defaults.
+Guild, tavern, presence, messaging, discoveries, memorials, rankings, shared seeds and daily challenges follow core play. Seasons remain an independent future option. Open decisions include character naming syntax, class roster, progression, equipment retention, Normal penalties and moderation. See [mechanics](mechanics.md). Local limits and example slot counts are engineering defaults.

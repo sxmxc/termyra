@@ -49,7 +49,11 @@ async fn websocket(pool: PgPool) {
     cfg.register(&pool).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("ws://{}/ws", listener.local_addr().unwrap());
-    let task = tokio::spawn(async move { axum::serve(listener, router(pool, cfg)).await.unwrap() });
+    let task = tokio::spawn(async move {
+        axum::serve(listener, router(Arc::new(App::new(pool, cfg, vec![]))))
+            .await
+            .unwrap()
+    });
     timeout(Duration::from_secs(8), exercise_handshake(&url))
         .await
         .unwrap();
@@ -97,7 +101,7 @@ async fn exercise_handshake(url: &str) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn readiness_tracks_registered_realm_and_database(pool: PgPool) {
     let cfg = Realm::parse(NORMAL).unwrap();
-    let app = Arc::new(App::new(pool, cfg));
+    let app = Arc::new(App::new(pool, cfg, vec![]));
     assert_eq!(
         ready(State(app.clone())).await,
         StatusCode::SERVICE_UNAVAILABLE
@@ -106,4 +110,84 @@ async fn readiness_tracks_registered_realm_and_database(pool: PgPool) {
     assert_eq!(ready(State(app.clone())).await, StatusCode::OK);
     app.pool.close().await;
     assert_eq!(ready(State(app)).await, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[test]
+fn closed_configuration_transport() {
+    let local = "127.0.0.1:8081";
+    let origin = "http://localhost:5174";
+    assert!(Transport::parse(local, origin).is_ok());
+    for bad in ["0.0.0.0:8080", "127.0.0.1:0", "192.0.2.1:80"] {
+        assert!(Transport::parse(bad, origin).is_err());
+    }
+    for bad in [
+        "*",
+        "http://localhost:0",
+        "http://localhost:99999",
+        "http://localhost:80",
+        "http://localhost:5174/",
+        "http://localhost.example:5174",
+        "",
+    ] {
+        assert!(Transport::parse(local, bad).is_err());
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn admission_and_expiry(pool: PgPool) {
+    let mut app = App::new(
+        pool,
+        Realm::parse(NORMAL).unwrap(),
+        vec!["http://localhost:5174".into()],
+    );
+    app.idle = Duration::from_millis(250);
+    app.capacity = Arc::new(Semaphore::new(1));
+    let app = Arc::new(app);
+    app.realm.register(&app.pool).await.unwrap();
+    let probes = app.probes.acquire_many(4).await.unwrap();
+    assert_eq!(
+        ready(State(app.clone())).await,
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    drop(probes);
+    assert_eq!(ready(State(app.clone())).await, StatusCode::OK);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}/ws", listener.local_addr().unwrap());
+    let routes = router(app.clone());
+    let task = tokio::spawn(async move { axum::serve(listener, routes).await.unwrap() });
+    let exercise = async {
+        let mut req = url.as_str().into_client_request().unwrap();
+        for _ in 0..2 {
+            req.headers_mut()
+                .append("origin", "http://localhost:5174".parse().unwrap());
+        }
+        assert!(
+            matches!(connect_async(req).await,Err(tokio_tungstenite::tungstenite::Error::Http(r)) if r.status()==403)
+        );
+        let (mut ws, _) = connect_async(&url).await.unwrap();
+        assert!(
+            matches!(connect_async(&url).await,Err(tokio_tungstenite::tungstenite::Error::Http(r)) if r.status()==503)
+        );
+        ws.send(Frame::text("bad")).await.unwrap();
+        assert!(matches!(ws.next().await, Some(Ok(Frame::Close(_)))));
+        let _released = app.capacity.acquire().await.unwrap();
+        drop(_released);
+        let (mut ws, _) = connect_async(&url).await.unwrap();
+        ws.send(Frame::text(
+            serde_json::to_string(&Client::Hello { version: VERSION }).unwrap(),
+        ))
+        .await
+        .unwrap();
+        assert!(matches!(ws.next().await, Some(Ok(Frame::Text(_)))));
+        ws.send(Frame::Ping(vec![1].into())).await.unwrap();
+        assert!(matches!(ws.next().await, Some(Ok(Frame::Pong(_)))));
+        assert!(matches!(ws.next().await, Some(Ok(Frame::Close(_)))));
+        let _released = app.capacity.acquire().await.unwrap();
+        *app.window.lock().unwrap() = (Instant::now(), 32);
+        assert!(
+            matches!(connect_async(&url).await,Err(tokio_tungstenite::tungstenite::Error::Http(r)) if r.status()==429)
+        );
+    };
+    timeout(Duration::from_secs(5), exercise).await.unwrap();
+    task.abort();
 }

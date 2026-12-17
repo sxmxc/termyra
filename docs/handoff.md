@@ -1,18 +1,16 @@
-# P1 · Client connectivity
+# P2 · Account foundations
 
-**Next implementation task** — [P1-03](../TODO.md). Automate both real client lifecycles in CI. Read the [verification procedures](testing/checks.md) and affected scoped guides first. No product decision blocks P1-03.
+**Next task** is [P2-06](../TODO.md). Establish a dedicated account service with protected transport, separate database configuration and both-client certificate checks before handling credentials. Follow [ADR 003](decisions/003-accounts.md). No product decision currently blocks this step.
 
-## Working baseline and evidence
+## Working functionality and evidence
 
-The local server migrates PostgreSQL, binds a realm ID to a versioned ruleset, serves probes and negotiates v1. Both clients offer manual connect, disconnect and retry. No authentication, characters or simulation exist.
+- Inherited P0 and P1-01/02 include migrations, persistent realm bindings, probes and manual protocol v1 connections. This session completed P1-03/04 with configurable loopback endpoints, bounded readiness, control frames and Ctrl+C draining.
+- This session ran the migration command, full Node check and Linux lifecycle harness with Node 24, PostgreSQL 18, Mailpit, Chromium and a pseudo-terminal. Verified unavailable and incompatible servers, cancellation, clean close, retry after process loss, resize, focus, terminal restoration, simultaneous realms and active shutdown. See [checks](testing/checks.md) for baseline and prerequisites. Invalid listen and origin settings failed startup.
+- P2-01/04/05 cover approved decisions, SMTP delivery and account identity storage. Checked both synthetic message bodies in Mailpit. SQLx tests exercised fresh and populated migrations, lookup, rollback and concurrent collisions. One global username and private email per account, both case-insensitive and case-preserving. See [requirements](product/requirements.md).
+- The accounts library has no network entry point. No registration UI, credentials, verification redemption, recovery, sessions, directory, characters or simulation yet. Both clients still connect only to local diagnostic realms. The handshake grants no access.
 
-- **Documentation refinement.** Reviewed the root and component guides, checked Markdown links, compared README examples and commands with source and scripts, and checked diff whitespace. No application changes or runtime tests.
-- **Prior targeted checks.** Rust formatting, protocol, CLI and configuration tests, generated type comparison, web lint, decoder tests and browser build passed.
-- **Prior bootstrap evidence.** Linux setup, migration, full check and release build passed. A temporary pseudo-terminal and Chromium harness exercised connection, retry and unavailability. Both probes returned 200 and a conflicting realm binding failed startup. Those runtime checks were not repeated in the documentation review.
+## Limitations and decisions
 
-## Constraints and decisions
-
-- The smoke harness is outside the repository. CI currently exercises a real server socket with a test peer, CLI helpers and browser decoding. Hosted Actions and Windows remain unverified.
-- Use Node 24. This host needed /tmp/sud-tools/bin on PATH during review. That location is temporary. Full SQLx tests need a disposable PostgreSQL instance with database creation rights.
-- P1-04 covers fixed loopback endpoints, global admission limits, five-minute expiry, active socket shutdown and probe load. Keep this plaintext service local.
-- Before P2 settle account identifiers, recovery and session policy. Naming, class roster, balance and Normal death penalties remain open for later milestones.
+- Hosted Actions, Windows, external SMTP and production TLS remain unverified. This host used /tmp/sud-tools/bin for Node and a local Chromium executable. Follow documented setup elsewhere.
+- The bootstrap realm registry still shares one database. Split and verify existing bindings before realm authorization in P2-03. Prevent credentials from entering realm processes. No public plaintext exposure.
+- Character naming syntax, class roster, balance, Normal death consequences and moderation await owner decisions. [ADR 002](decisions/002-content.md) records content ownership and shared construction before exploration.
