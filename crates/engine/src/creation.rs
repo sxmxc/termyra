@@ -24,27 +24,27 @@ pub struct Draft {
     pub pronouns: Option<String>,
     pub build: Build,
 }
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Source {
     Race,
     Class,
     Background,
 }
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Training {
     pub skill: String,
     pub rank: Rank,
     pub source: Source,
     pub selected: bool,
 }
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Actor {
     pub attributes: [u8; 6],
     pub training: Vec<Training>,
     pub equipment_proficiencies: Vec<String>,
 }
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Grant {
     pub item: String,
     pub source: Source,
@@ -119,8 +119,13 @@ impl Definitions {
             background,
         })
     }
-    /// Input is a caller-supplied draw. The realm must still check name availability.
-    pub fn suggest(&self, race: &str, draw: u64) -> Result<String, Invalid> {
+    /// Iterate the pool once, starting at the caller-supplied draw. The realm
+    /// checks availability. This never draws from gameplay randomness.
+    pub fn suggestions(
+        &self,
+        race: &str,
+        draw: u64,
+    ) -> Result<impl ExactSizeIterator<Item = String> + '_, Invalid> {
         let r = self
             .races
             .iter()
@@ -131,15 +136,23 @@ impl Definitions {
             .iter()
             .find(|pool| pool.id == r.name_pool)
             .ok_or(Invalid::Race)?;
-        let count = pool.given_names.len() as u64;
-        if count == 0 || pool.surnames.is_empty() {
+        let count = pool.given_names.len();
+        let total = count * pool.surnames.len();
+        if total == 0 {
             return Err(Invalid::Race);
         }
-        Ok(format!(
-            "{} {}",
-            pool.given_names[(draw % count) as usize],
-            pool.surnames[(draw / count % pool.surnames.len() as u64) as usize]
-        ))
+        let first = (draw % total as u64) as usize;
+        Ok((0..total).map(move |offset| {
+            let n = (first + offset) % total;
+            format!(
+                "{} {}",
+                pool.given_names[n % count],
+                pool.surnames[n / count]
+            )
+        }))
+    }
+    pub fn suggest(&self, race: &str, draw: u64) -> Result<String, Invalid> {
+        self.suggestions(race, draw)?.next().ok_or(Invalid::Race)
     }
     pub fn recommend(
         &self,

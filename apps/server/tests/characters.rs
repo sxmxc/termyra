@@ -308,6 +308,9 @@ async fn old_release_stays_pinned(pool: PgPool) {
     roster.manage(key(2), id, Delete).await.unwrap();
     roster.manage(key(3), id, Restore).await.unwrap();
     roster.enter(id).await.unwrap().leave().await.unwrap();
+    let prior = roster.inspect(id).await.unwrap();
+    assert_eq!(prior.draft.build.background, "courier");
+    assert_eq!(prior.inventory, ["sealed_letter"]);
     let rows: Vec<(String, String, String)> = sqlx::query_as(
         "SELECT r.definitions::text,c.creation::text,i.item FROM characters c
          JOIN creation_releases r ON r.realm=c.realm AND r.digest=c.release
@@ -327,4 +330,74 @@ async fn old_release_stays_pinned(pool: PgPool) {
         snapshot
     );
     assert_eq!(rows[0].2, "sealed_letter");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn scoped_roster_and_live_suggestions(pool: PgPool) {
+    use server::characters::Status;
+    let s = store(&pool, "west").await;
+    let a = s.for_account(1).unwrap();
+    let b = s.for_account(2).unwrap();
+    let east = store(&pool, "east").await;
+    let other = east.for_account(1).unwrap();
+    assert!(a.list(false, None).await.unwrap().entries.is_empty());
+    let names: Vec<_> = s
+        .catalog()
+        .suggestions("human", u64::MAX)
+        .unwrap()
+        .collect();
+    for (n, name) in names.iter().enumerate() {
+        assert_eq!(
+            a.suggest("human", u64::MAX).await.unwrap().as_ref(),
+            Some(name)
+        );
+        let x = draft(&s, name);
+        let id = a.create(key(2 * n as u128 + 1), &x).await.unwrap();
+        let active = a.list(false, None).await.unwrap();
+        assert_eq!(active.entries.len(), 1);
+        assert_eq!(active.entries[0].id, id);
+        assert_eq!(active.entries[0].status, Status::Active);
+        if n == 0 {
+            assert!(matches!(b.inspect(id).await, Err(Error::Unavailable)));
+            assert!(matches!(other.inspect(id).await, Err(Error::Unavailable)));
+            assert_eq!(
+                other.suggest("human", u64::MAX).await.unwrap().as_ref(),
+                Some(name)
+            );
+            assert!(matches!(b.create(key(1), &x).await, Err(Error::NameTaken)));
+        }
+        a.manage(key(2 * n as u128 + 2), id, Retire).await.unwrap();
+        let saved = a.inspect(id).await.unwrap();
+        assert_eq!(saved.status, Status::Retired);
+        assert_eq!(saved.draft, x);
+        assert_eq!(
+            saved.inventory,
+            saved
+                .grants
+                .iter()
+                .map(|g| g.item.as_str())
+                .collect::<Vec<_>>()
+        );
+    }
+    assert_eq!(b.suggest("human", u64::MAX).await.unwrap(), None);
+    assert!(b.list(true, None).await.unwrap().entries.is_empty());
+    let mut cursor = None;
+    let mut seen = vec![];
+    loop {
+        let page = a.list(true, cursor).await.unwrap();
+        cursor = page.entries.last().map(|e| e.id);
+        seen.extend(page.entries.into_iter().map(|e| e.name));
+        if !page.more {
+            break;
+        }
+    }
+    assert_eq!(seen, names);
+    sqlx::query("UPDATE characters SET reserved_until=now() WHERE realm='west' AND owner=1")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        b.suggest("human", u64::MAX).await.unwrap().as_ref(),
+        names.first()
+    );
 }
