@@ -40,7 +40,7 @@ def exercise(tmp):
     while len(ports)<5:
         ports.add(free_port())
     https, http, db, smtp, ui = ports
-    origin = f"https://localhost:{https}"
+    origin = f"https://127.0.0.1:{https}"
     for name in ("compose.yaml","compose.dev.yaml"):
         shutil.copy(name,tmp)
     for name in ("scripts","config"):
@@ -48,6 +48,10 @@ def exercise(tmp):
     settings = tmp/".env"
     settings.write_text(f"""POSTGRES_PASSWORD={secrets.token_hex(32)}
 ACCOUNTS_DB_PASSWORD='{secrets.token_hex(18)}:@/?#%+'
+NORMAL_DB_PASSWORD={secrets.token_hex(32)}
+HARDCORE_DB_PASSWORD={secrets.token_hex(32)}
+NORMAL_SERVICE_KEY={secrets.token_hex(32)}
+HARDCORE_SERVICE_KEY={secrets.token_hex(32)}
 PUBLIC_ORIGIN={origin}
 HTTPS_PORT={https}
 HTTP_PORT={http}
@@ -115,8 +119,10 @@ MAIL_UI_PORT={ui}
         probe()
     finally:
         # Only this randomly named project's test volumes belong to this fixture.
-        compose("down","--volumes")
-        run("docker","network","rm",network)
+        try:
+            compose("down","--volumes")
+        finally:
+            run("docker","network","rm",network)
 
 
 with tempfile.TemporaryDirectory() as directory:

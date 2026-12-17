@@ -68,7 +68,7 @@ Implement original game content and systems under the owner’s creative directi
 | [CLI](apps/cli/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/cli/src/main.rs. |
 | [Web](apps/web/AGENTS.md) | Vite, semantic HTML, CSS and strict TypeScript. Source in apps/web/src and Node tests in apps/web/test. |
 | [Protocol](crates/protocol/AGENTS.md) | Rust wire types and inline tests in crates/protocol/src/lib.rs. examples/types.rs in that crate generates apps/web/src/protocol.ts. |
-| [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. compose.yaml runs the local database. |
+| [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. [Compose](compose.yaml) defines application services. [Development overrides](compose.dev.yaml) add Mailpit and loopback database access. |
 | [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. apps/web/package.json owns web commands. |
 
 - **Authority.** Clients capture input, manage preferences and connections, and render events. Never calculate authoritative combat, rewards or permissions in a client. Keep presentation out of domain logic.
@@ -141,7 +141,7 @@ long, empty, unavailable, loading or interrupted.
 
 Read [security and persistence](docs/engineering/security.md) when changing trust boundaries, configuration, storage or logging.
 
-- **Network boundaries.** Treat network data as hostile. Validate type, length, state and origin. Bound rates and resources. Reject terminal controls and unsafe HTML. Return safe errors. Never commit or log credentials, tokens or raw private messages. Keep unauthenticated development services on loopback.
+- **Network boundaries.** Treat network data as hostile. Validate type, length, state and origin. Bound rates and resources. Reject terminal controls and unsafe HTML. Return safe errors. Never commit or log credentials, tokens or raw private messages. Limit host publication of unauthenticated development services to loopback. Use explicit private listeners within trusted service networks.
 - **Realm rules.** Persist stable identity and a named version. Normal supports recovery. Hardcore death is permanent with memorial archival and slot release. Reject unknown versions and contradictory flags. Require explicit migration for incompatible changes. Pin each adventure to its ruleset version.
 - **Storage.** Use versioned migrations, parameterized SQL, constraints and disposable test databases. Preserve existing data. Never discard a volume or reset a schema to bypass migration failures.
 - **With accounts and gameplay.** Require protected transport, established password hashing, session expiry and revocation. Authorize every operation by realm and owner. Serialize concurrent mutations, reject replay and apply progression, rewards and history exactly once in a transaction. Commit before acknowledging durability.
@@ -254,6 +254,7 @@ Run from the repository root. Use [README](README.md) for setup and [verificatio
 | --- | --- |
 | Documentation | Inspect links, paths, commands and claims against source. Run `git diff --check` and inspect new files. No unrelated build required. |
 | Rust server | `cargo test --locked -p server` with disposable PostgreSQL. Exercise affected routes and failures. |
+| Deployment and networking | Run `node scripts/check.mjs --deployment` with Docker and the Linux test dependencies. Verify remote entry, trust and independent failure. Report external deployment gaps. |
 | Configuration | `cargo test --locked -p server closed_configuration` plus startup with valid and invalid settings. |
 | Migration | `node scripts/dev.mjs normal migrate` on clean and populated disposable databases, then server tests and data checks. |
 | Native CLI | `cargo test --locked -p cli` and a real terminal session for interaction changes. |

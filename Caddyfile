@@ -1,6 +1,7 @@
 {
 	admin off
 	skip_install_trust
+	default_sni {$EDGE_SNI:localhost}
 	http_port {$EDGE_HTTP_PORT:8088}
 	log {
 		exclude http.log.error

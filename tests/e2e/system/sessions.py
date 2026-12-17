@@ -165,6 +165,8 @@ def realm_checks(cookie):
         directory=json.load(response)
         assert [entry["id"] for entry in directory]==["local-normal","local-hardcore"]
         assert all(entry["available"] for entry in directory)
+        assert directory[0]["endpoint"]==os.environ["NORMAL_PUBLIC_URL"]
+        assert directory[1]["endpoint"]=="wss://"+ORIGIN[8:]+"/realms/hardcore/ws"
     def ticket():
         request=Request(ORIGIN+"/api/v1/realms/local-normal/ticket",data=b"",
                         headers={"Cookie":cookie,"X-Account-Request":"1"})

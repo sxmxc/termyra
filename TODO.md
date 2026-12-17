@@ -22,7 +22,13 @@ All player-facing items require the same keyboard flows, safe error feedback and
 - [x] P2-02 After P2-08, complete registration and login with either identifier, concurrent sessions, logout, expiry and revocation. Test invalid login, throttling, redaction, restart and reconnection.
 - [x] P2-09 After P2-02, implement forgotten password and reset via Mailpit. Verified Mailpit delivery, generic requests, expiry, replacement, concurrent redemption and session revocation through real clients and services.
 - [x] P2-10 After P2-09, support optional remembered login. Verify secure browser cookies, OS credential storage, unavailable storage, restart, rotation, replay and logout.
-- [ ] P2-03 After P2-02, provide the authenticated directory and authorize entry before character selection. Isolate each realm database and migrate bindings explicitly. Reject unauthenticated, unverified, expired, revoked, replayed and wrong-realm access. Verify independent deployment and isolation.
+- [x] P2-03 After P2-02, provide the authenticated directory and authorize entry before character selection. Isolate each realm database and migrate bindings explicitly. Reject unauthenticated, unverified, expired, revoked, replayed and wrong-realm access. Verify independent deployment and isolation.
+
+## Deployment verification outside P2
+
+- [ ] OPS-01 Before public release, exercise the installed sud client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.
+- [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.
+- [ ] TEST-01 The Linux service suite uses the standard host Mailpit and database port defaults. Parameterize the remaining test fixtures before running parallel host suites on alternate ports. Verify two isolated runs without shared messages or database access. The deployment suite already selects ephemeral ports.
 
 ## P3–P14 · Stable IDs retained across roadmap moves
 

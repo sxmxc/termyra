@@ -9,6 +9,8 @@ RUN npm run build
 FROM caddy:2.11@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7 AS edge
 WORKDIR /srv
 COPY Caddyfile /etc/caddy/Caddyfile
+COPY config/docker/edge.sh /usr/local/bin/edge.sh
+CMD ["sh", "/usr/local/bin/edge.sh"]
 COPY --from=web /src/apps/web/dist apps/web/dist
 
 FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS rust
