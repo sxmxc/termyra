@@ -1,0 +1,16 @@
+[package]
+name = "account-service"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+accounts = { path = "../../crates/accounts" }
+anyhow.workspace = true
+tokio.workspace = true
+axum = "0.8"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio","postgres"] }
+url = "2"

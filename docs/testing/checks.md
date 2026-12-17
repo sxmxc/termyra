@@ -58,3 +58,7 @@ For defects reproduce the original failure, add a regression test where practica
 3. Resize both clients. Inspect text wrapping, focus and visible controls. Disconnect and reconnect. Stop the server while connected and check recovery. Quit the terminal client and check echo, cursor and original screen.
 4. For realm changes, restart with REALM_CONFIG pointing to the Hardcore example. Verify its distinct identity. Change only the ruleset of a registered ID in a temporary copy. Expect startup rejection. Restore the original settings and confirm the original binding still works.
 5. Record platform, scenarios and observations. Stop test processes and preserve local data.
+
+## Secure stack
+
+After the secure local launch in README, run `ACCOUNT_CA="$PWD/target/pki/caddy/pki/authorities/local/root.crt" python3 scripts/secure.py` with the lifecycle dependencies and NSS certutil on Linux. The harness imports only the development root into temporary Chromium trust storage, tests both rejection and trusted access, and exercises both WSS paths. Keep generated captures in target.

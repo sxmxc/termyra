@@ -117,6 +117,8 @@ fn closed_configuration_transport() {
     let local = "127.0.0.1:8081";
     let origin = "http://localhost:5174";
     assert!(Transport::parse(local, origin).is_ok());
+    assert!(Transport::parse(local, "https://localhost:8443").is_ok());
+    assert!(Transport::parse(local, "https://example.org/path").is_err());
     for bad in ["0.0.0.0:8080", "127.0.0.1:0", "192.0.2.1:80"] {
         assert!(Transport::parse(bad, origin).is_err());
     }

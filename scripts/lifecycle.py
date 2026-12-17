@@ -237,5 +237,6 @@ def exercise(stack):
     print("Client lifecycles and realm isolation passed")
 
 
-with ExitStack() as stack:
-    exercise(stack)
+if __name__ == "__main__":
+    with ExitStack() as stack:
+        exercise(stack)

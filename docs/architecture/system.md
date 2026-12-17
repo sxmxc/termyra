@@ -2,7 +2,7 @@
 
 One Tokio/Axum process serves a single configured realm over loopback HTTP. PostgreSQL 18 runs in Compose with a named volume. SQLx applies embedded migrations. Normal startup then registers the realm in a separate transaction. Migration-only startup exits before registration. Conflicting IDs are checked against the locked row. An incompatible version requires an explicit migration. The initial table stores only the ID and versioned ruleset key. Titles and slot limits are startup settings.
 
-GET /health returns 200 while serving. GET /ready checks the matching database row within two seconds and returns 200 or 503. JSON tracing records startup metadata and protocol negotiation. These probes do not authenticate users. There is no reverse proxy, TLS or metrics collector.
+GET /health returns 200 while serving. GET /ready checks the matching database row within two seconds and returns 200 or 503. JSON tracing records startup metadata and protocol negotiation. These probes do not authenticate users. Caddy provides optional HTTPS and WSS for the isolated stack.
 
 ## Connection lifecycle
 
@@ -14,7 +14,7 @@ The Rust protocol crate defines the JSON contract. The client sends `{"type":"he
 
 The independent [accounts library](../../crates/accounts/) validates identifiers, inserts inside a caller-owned transaction and looks up identity by username or email. PostgreSQL generates unique lowercase keys under C for ASCII usernames and pg_unicode_fast for the complete email. Lookup uses matching collations. Original strings remain intact. The separate account migration runs in disposable SQLx databases during tests. Realm startup never applies it.
 
-The library sends verification and reset messages via configurable asynchronous SMTP with a ten-second total deadline. Compose provides loopback Mailpit. The account service, credential lifecycle and client screens remain planned. [ADR 003](../decisions/003-accounts.md) specifies protected transport, independent databases, session and realm authorization. The two local example realms currently share only the bootstrap binding database.
+The library sends verification and reset messages via configurable asynchronous SMTP with a ten-second total deadline. Compose provides loopback Mailpit. The independent Axum service in apps/accounts serves the [account API](../api/openapi.json) on loopback behind Caddy. It accepts a single configured HTTPS origin or native requests without Origin, rejects query strings, caps requests at 32 concurrent handlers and sets a 15 second deadline. Caddy serves static assets and proxies the two diagnostic WSS paths, stripping cookies and Authorization. [ADR 003](../decisions/003-accounts.md) specifies protected transport, independent databases, session and realm authorization. The diagnostic scripts share the bootstrap registry. The isolated launchers use separate roles and databases.
 
 ## Future boundaries
 

@@ -1,0 +1,15 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Account service", "version": "1.0.0"},
+  "paths": {
+    "/api/v1/ready": {
+      "get": {
+        "responses": {
+          "204": {"description": "Account store reachable. Grants no access."},
+          "403": {"description": "Unexpected origin or query string"},
+          "503": {"description": "Busy or unavailable"}
+        }
+      }
+    }
+  }
+}

@@ -22,7 +22,7 @@ See the [P2 backlog](TODO.md) for implementation order. The development service 
 
 ## Architecture and technology
 
-The diagram shows the running development system. The account service and gameplay engine are planned.
+The diagram shows the running development system. This diagram covers the diagnostic path. See the secure stack below for accounts.
 
 ```mermaid
 flowchart LR
@@ -51,6 +51,29 @@ flowchart LR
 | [migrations](migrations/) and [compose.yaml](compose.yaml) | Versioned SQL and local PostgreSQL service |
 | [scripts](scripts/) and [CI workflow](.github/workflows/check.yml) | Setup, server launch and verification |
 | [docs](docs/) | Project decisions, requirements and engineering references |
+
+## Secure local stack
+
+Install Caddy 2.11 and run the following from the root after setup. Keep the original Compose volume. The isolation step generates private ignored .env.accounts, .env.normal and .env.hardcore files. Keep them with the volume. It creates three limited roles and databases, migrates them, copies matching example bindings from game and rejects conflicting versions. Custom IDs stay in game for manual migration. Rerun after migration changes. Use the local launcher only with disposable Mailpit data.
+
+```sh
+node scripts/isolate.mjs
+npm --prefix apps/web run build
+node scripts/local.mjs accounts
+node scripts/local.mjs normal
+node scripts/local.mjs hardcore
+XDG_DATA_HOME="$PWD/target/pki" caddy run --config Caddyfile
+```
+
+Run each long-lived command in its own terminal. Caddy generates its development CA on first launch. Trust only the public root below in a dedicated browser profile, then open https://localhost:8443/. Never distribute private keys. Use the same public root for the native client.
+
+```sh
+export ACCOUNT_CA="$PWD/target/pki/caddy/pki/authorities/local/root.crt"
+ACCOUNT_ORIGIN=https://localhost:8443 cargo run --locked -p cli
+```
+
+Use PUBLIC_HOST (host and optional port), ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN consistently for Caddy and launchers. The latter three default to loopback ports 8090, 8080 and 8081. Public deployments require a trusted certificate, private upstreams and separate service environments. Replace the internal TLS directive with managed public TLS and set PUBLIC_BIND for the edge. Never expose the development stack publicly. The original Vite and ws commands below are diagnostic only.
+
 
 ## Getting started
 

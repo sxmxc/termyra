@@ -32,6 +32,16 @@ impl Transport {
         );
         let origins = origins.split(',').map(str::to_owned).collect::<Vec<_>>();
         for origin in &origins {
+            if let Some(authority) = origin.strip_prefix("https://") {
+                let host = authority.parse::<axum::http::uri::Authority>()?;
+                ensure!(
+                    !authority.contains('@')
+                        && !host.host().is_empty()
+                        && (!authority.contains(':') || host.port_u16().is_some_and(|p| p > 0)),
+                    "invalid HTTPS origin"
+                );
+                continue;
+            }
             let Some((host, port)) = origin.rsplit_once(':') else {
                 anyhow::bail!("invalid origin")
             };

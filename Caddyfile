@@ -1,0 +1,60 @@
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+	log {
+		exclude http.log.error
+	}
+	servers {
+		timeouts {
+			read_header 5s
+			read_body 10s
+			idle 30s
+		}
+	}
+}
+
+(realm) {
+	reverse_proxy {args[0]} {
+		header_up -Cookie
+		header_up -Authorization
+	}
+}
+
+https://{$PUBLIC_HOST:localhost:8443} {
+	bind {$PUBLIC_BIND:127.0.0.1}
+	tls {$TLS_ISSUER:internal}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+	}
+	handle /api/v1/* {
+		request_body {
+			max_size 4096
+		}
+		reverse_proxy {$ACCOUNT_LISTEN:127.0.0.1:8090}
+	}
+	@normal {
+		path /normal/ws
+		header Upgrade websocket
+		method GET
+	}
+	handle @normal {
+		rewrite * /ws
+		import realm {$NORMAL_LISTEN:127.0.0.1:8080}
+	}
+	@hardcore {
+		path /hardcore/ws
+		header Upgrade websocket
+		method GET
+	}
+	handle @hardcore {
+		rewrite * /ws
+		import realm {$HARDCORE_LISTEN:127.0.0.1:8081}
+	}
+	handle {
+		root * apps/web/dist
+		file_server
+	}
+}
