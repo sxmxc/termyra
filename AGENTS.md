@@ -417,7 +417,9 @@ Follow [ADR 005](docs/decisions/005-deployment.md). Independently deployed appli
 
 ## RPG presentation
 
-Follow the [character interface conventions](docs/engineering/interface.md#roster-and-control) on both clients. Reuse structured sheet sections, expose grant sources and separate unavailable effects. Preserve valid draft choices, distinguish inspection from control and keep lifecycle operations behind Manage with a safe confirmation default. Check selection, overflow, notification meaning and real client captures before closing a player-facing change.
+For controlled play follow the [canonical gameplay design](docs/design/gameplay/README.md). Use dedicated scene controllers and layouts. Stop for owner approval at each visual checkpoint with paired production evidence from both clients.
+
+For creation and roster management follow the [character interface conventions](docs/engineering/interface.md#roster-and-control) on both clients. Reuse structured sheet sections, expose grant sources and separate unavailable effects. Preserve valid draft choices, distinguish inspection from control and keep lifecycle operations behind Manage with a safe confirmation default. Check selection, overflow, notification meaning and real client captures before closing a player-facing change.
 
 ## Workflow documentation
 

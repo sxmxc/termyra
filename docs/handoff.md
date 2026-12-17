@@ -1,6 +1,8 @@
 # P4 solo checkpoint
 
-**Owner review pending.** Read [P4-A implementation audit](../P4-A-IMPLEMENTATION-AUDIT.md) against 7b0699c. The playable solo loop is verified, but the permanent gameplay foundation is incomplete. The audit independently reproduced the depleted Mage and a zero-damage sentinel hit. It checked two generated layouts, structured results and both client paths without changing gameplay. Do not continue P4-INFRA, implement corrections or resume later P4 work until directed. Keep the running deployment intact.
+**P4-A corrective implementation authorized.** The owner accepted the principal [audit findings](../P4-A-IMPLEMENTATION-AUDIT.md) against 7b0699c and supplied the approved visual direction. Read the [corrective plan](design/gameplay/README.md) before any implementation. The original playable loop remains available.
+
+This documentation review inspected both PNGs and rendered all four HTML scenes in Chromium in both modes, including selection, targeting, spells and monochrome. These are design observations only. No production client acceptance, broad integration run, rebuild or deployment was performed for this checkpoint. Runtime evidence below is inherited.
 
 P4-A is playable. The [player guide](playing.md#first-expedition) covers both clients. Select an existing character, enter the tavern or resume, choose a contract and explore. Solo manual attacks, class abilities, defense, tonics, boss charges, loot, XP, gold, death saves, settlement and rest are live. No companions, merchant, leveling, map or chat yet.
 
@@ -28,7 +30,7 @@ Linux format, workspace Clippy with warnings denied, 14 account and CLI unit tes
 
 ## Paused by owner
 
-Await corrective direction after the P4-A implementation audit. All infrastructure expansion, cutover and gameplay implementation are paused. Preserve active play and notify the owner before any disruption.
+Proceed through foundation, tavern and board before the first visual stop. Infrastructure expansion, cutover and gameplay beyond this correction remain paused. Preserve active play and notify the owner before any disruption.
 
 ## CLI diagnostic review
 
@@ -56,13 +58,13 @@ Deploy realms before character v3 clients. Admission remains v2. After interrupt
 
 ## Infrastructure migration
 
-[ADR 007](decisions/007-realm-provisioning.md) records the approved target and static inventory. The running stack is still on P4-A. Checkpoint 0b0109c is the dependency-compatible source baseline.
+[ADR 007](decisions/007-realm-provisioning.md) records the approved target and static inventory. The running realms include P4-B1 as recorded above. Checkpoint 0b0109c is the dependency-compatible source baseline.
 
 Operator PKI commands issue separate service credentials in protected generations. Isolated Linux tests verified idempotence, forced renewal, root preservation, missing issuer refusal, mismatched keys and a real TLS client and server with hostname, trust and peer rejection. Live deployment activation, scheduling and registry checks remain open. No working credentials generated or changed.
 
 ## Paused infrastructure checkpoint
 
-The working installation has not been migrated. Do not run setup, up, rebuild or maintenance from this intermediate checkout against it. Keep using the pinned client above and the existing browser deployment. Source baseline 0b0109c remains available for play. The next step is owner review, not rollout.
+The working installation has not been migrated. Do not run setup, up, rebuild or maintenance from this intermediate checkout against it. Keep using the pinned client above and the existing browser deployment. Source baseline 0b0109c remains available for play. Do not resume infrastructure during gameplay corrections.
 
 Preserved incomplete edits to TLS listeners, account registry, discovery pages, clients, independent Compose files and operator tooling. Locked workspace build and browser build succeeded. A separate synthetic project ran two registered realms on TLS, PostgreSQL reported encrypted account connections and rejected cleartext. The pinned Caddy returned 101 on both WSS routes and rejected encoded paths and queries. This was before the final directory detail changes. Removed only that project, its two realm projects and owned volumes.
 

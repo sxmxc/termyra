@@ -1,0 +1,106 @@
+# P4-A gameplay interface
+
+**Approved direction and corrective implementation.** This is the canonical design for controlled play in both clients. The [audit](../../../P4-A-IMPLEMENTATION-AUDIT.md) describes the starting point. The [player guide](../../playing.md) describes the installed controls. The owner authorized the sequence below. Resolve substantive gameplay decisions before changing rules. Preserve authentication, realm choice, creation and roster management except for necessary entry and return integration.
+
+## Reference set
+
+Use the [interactive study](references/Realm-Scenes.html), [native overview](references/Realm-cli.png) and [browser overview](references/Realm-web.png) together. Match scene identity, relative prominence, grouping, selection behavior and command placement. Build each client independently with its own primitives. Keep the study code, comparison toolbar, scene cycling and sample data out of production.
+
+Both overviews show the same four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
+
+## Shared language and input
+
+- Keep a compact header with configurable game identity, realm, location and current scene on the left, authenticated identity and actual connection state on the right. Reserve the bottom line for contextual bracketed keys and equivalent browser commands. Change hints with focus and mode.
+- Use monospaced aligned columns, compact rows, quiet rules and distinct sections. Give the main task most space and keep related status close. Use flat surfaces without gradients, artwork, ornamental type, oversized cards, dashboard tiles or repeated panel frames.
+- Use cyan for headings, keys and focus, a restrained selection fill with a leading marker, green for health, safety, readiness and success, violet for magic, amber for objectives, costs, gold and warnings, red for damage, danger and irreversible loss. Label class resources by their actual names. Use subdued secondary text. Always include numbers, words, cursor or focus indicators that survive loss of color.
+- Up and Down browse lists. Enter activates the focused operation. A click on a selectable row has the same inspection effect as moving the cursor. Separate consequential actions from browsing. Keep selection by stable identity, scroll the active row into view and reset only details that changed. Preserve other offsets, drafts and focus on refresh and resize.
+- Esc backs out one local layer and restores the invoking control. At the root propose a menu with an explicit return to roster. Distinguish releasing control, leaving an expedition and abandoning rewards. Never bind a mutation to a redraw, timeout, focus change or disconnection. Cancel stale selections on authority loss, explain why and restore from committed state after reauthorization.
+- The mnemonics below describe the target interaction. Offer only working operations with authoritative availability. Explain real unmet requirements. Omit unsupported services and categories. Never add inert controls to fill space. Keep editable fields, chat and browser shortcuts independent of gameplay input.
+
+## Four approved scenes
+
+### Tavern
+
+Land at the persistent named safe location when home. Resume an active expedition directly in its committed context. Give the left three fifths to location identity, a brief description and a **Services** list. Place the selected service hint below the list on the CLI and align concise summaries with rows on the web. Keep identity, class, ancestry, level, HP, class resource, armor, gold, party or solo status, conditions and recovery on the right.
+
+B opens the board. R opens available rest options, C the live sheet and I inventory when available. Allow arrow selection and Enter. Selecting a service never spends a resource. Explain recovery effects and any cost before commitment. Return to the same service. Keep offers off the home screen.
+
+### Dungeon board
+
+Show comparable rows with dungeon identity, available level or difficulty guidance, known scope, threat and potential bounty. Keep the selected objective, known inhabitants, conditions and preparation advice distinct from readiness. Show actual party, HP, resources, supplies and relevant risk including permanent death. Distinguish estimates from guarantees. Omit undisclosed fields and explain unknown scope where useful.
+
+At 80×24 use a full-width table and count above a rule, then selected contract left and readiness right. On desktop web keep the table and expedition party left, contract, reward, readiness and preparation control in a right rail. Switching between rows such as Bell Crypt and Salt Warren changes detail without accepting either offer. Handle empty and expired boards explicitly.
+
+Enter or Prepare opens review. A distinct **Depart** submits the selected offer identity and revision. Esc returns through review to board to tavern. Opening, inspecting and returning consume no turns, draws or writes. If availability changes, refresh and require a fresh choice. Never generate a hidden layout to satisfy a preview.
+
+### Exploration
+
+Lead with dungeon, current room and known floor, then short narrative, selectable **Interactions** and a separate **Exits** section. Align known checks, locks, costs or requirements with their interaction. Keep objectives visible below the workspace on CLI and in the web sidebar. The right region holds map, discovery progress, hero resources, tonics and carried rewards distinguished from banked wealth.
+
+Draw only server-disclosed rooms and connections. Label entry E, current @, visited o and disclosed unknown frontier ? with a legend and equivalent text route list. Never infer an edge from adjacency or reveal a total from a hidden graph. Name known destinations and distinguish unexplored exits. Keep the current room visible when panning.
+
+Enter acts on the selected interaction. N/E/S/W follow legal exits, M expands the map and I opens available inventory. Selecting a different feature updates detail only. Show consequences and return to the affected region. A named feature needs a real rule and state transition before it can become actionable. Distinguish voluntary extraction from objective completion.
+
+### Combat
+
+Keep a dedicated tactical screen even for one hero and one enemy. Lead with round, active actor and room. Upper left shows enemy rows with target marker, HP, known defenses and disclosed intent. Show the selected action, legal target, authoritative hit chance, damage and cost where known. Upper right keeps party resources and ordered initiative with the active actor marked in text. Separate target, acting combatant and keyboard focus visually.
+
+Below both columns retain a full-width scrollable history with actor, action, roll against defense, amount and outcome. Keep the reader's position when new events arrive and indicate unread results. Below history use a horizontal action strip and persistent contextual footer. Reference categories are [1] Attack, [2] Spells, [3] Items, [4] Defend and [5] More. Adapt to real class actions and quick-action availability. Numbers select categories locally.
+
+Opening spells replaces the upper-left list with ability, cost and effect rows. Keep party, order, history and strip in place. Change the footer to describe spell selection. Return to target choice for targeted actions. Arrows or a click select a legal target and refresh the preview. A sole target may be highlighted automatically. Enter explicitly confirms the chosen action. Esc cancels locally, L focuses history and inspection must be keyboard accessible. Keep native browser Tab traversal. Never auto-submit a player turn. Surface rejection, unavailable resources and lost control without advancing combat.
+
+## Additional layouts
+
+The owner authorized these interfaces together at checkpoint 5. No supplied frame defines them. Each needs its own controller, return path and subsequent rendered review. Proposed layouts follow.
+
+| Scene | Primary workspace | Supporting information and return |
+| --- | --- | --- |
+| Live character sheet | Current identity, attributes, defenses, resources and conditions | Equipment, abilities and grant sources in inspectable detail. Keep creation point costs out of play. Return to caller without a turn. |
+| Inventory | Carried stacks, quantities and equipped state | Selected item effects, restrictions and legal operations. Inspect freely and confirm use in its actual context. |
+| Encounter resolution | Outcome, decisive events and consequences | Remaining resources, gains or losses and next legal step. Return to room or follow the terminal outcome. |
+| Expedition completion | Objective result and route summary | Distinguish completion and extraction, show carried gains and link to the receipt. |
+| Defeat and recovery | Cause, survival status and consequences | Show only authorized Normal recovery or final Hardcore memorial and roster return. Never suggest recovery after permanent death. |
+| Reward settlement | Read-only committed receipt with itemized changes | Show resulting balances and history identity. Return home or to the appropriate roster. Reopening never grants rewards. |
+
+## Platform adaptation
+
+**Native.** Use terminal cells and grapheme-aware clipping. Design first at 80×24 with aligned split panes, ASCII dividers, > selection, labeled gauges such as [####----] and numeric values. Spend extra rows on choices, map and history, extra columns on descriptions and comparisons. Below baseline stack or switch panes with visible navigation, keeping identity, danger, active turn, resources, selection and confirm/cancel reachable. Restore layout and selection when enlarged. Respect terminal font, palette, default background, ANSI and monochrome. Require no font installation, emoji, special glyph widths, pixel metrics, true color or terminal reconfiguration.
+
+**Browser.** Use semantic headings, lists, tables and buttons, dark flat surfaces, quiet rules, a cyan selection edge, thin labeled gauges with counts and visible focus. Use available space for aligned detail and a clear primary command. Keep independent scrolling, selectable narrative and history, accessible status changes and a text map equivalent. At narrow widths or zoom stack regions in task order with status and commands reachable. Restore focus after closing a panel. Support pointer and keyboard parity without capturing native editing, selection or Tab. No terminal emulator.
+
+## Changes by subsystem
+
+| Boundary | Current constraint and proposed correction |
+| --- | --- |
+| Engine and content | Separate home services from the four-slot offer array. Give opportunities, features, exits, actors and actions stable identities. Derive legal choices, requirements and previews from the same rules as execution. Track discovered topology durably. Expose structured outcomes and initiative for the current duel. Allow collections without assuming new combat rules. Keep narrative content separate from mechanical fields. |
+| Realm and storage | Replace formatting in apps/server/src/characters/play/scene.rs with authorized, visibility-filtered projections. Derive owner, realm and control epoch from trusted state. Supply bounded read-only history and receipts. Revalidate identity, target, cost and revision on submission. Keep atomic state, RNG, history, progression and settlement, deduplicated retries and acknowledgment after commit. |
+| Protocol | Evolve v4 in crates/protocol/src/play.rs through explicit version negotiation or rejection. Replace generic Scene strings, 8 details, 6 log entries, 9 choices and Depart0–3 with typed scene variants, stable action and subject IDs, optional disclosed facts and structured event pages. Retain message byte limits through bounded paging tied to revisions. Generate TypeScript and validate both decoders, errors and retry behavior. |
+| Native client | Move play out of accounts/roster.rs and accounts/view/roster.rs. Route controlled state to independent scene controllers and cell layouts. Reuse shell, focus, gauge and scrolling primitives. Keep roster acquisition and return separate. |
+| Web client | Move gameplay out of roster.ts. Decode typed state at the play.ts boundary. Route to independent semantic views and controllers with scoped listeners, focus restoration and scroll ownership. Neither client computes legality, odds, hidden facts or rewards. |
+| Compatibility | Retain legacy readers, pinned content and rules, seed, algorithm, draw state, ordered command history and release-specific behavior. Adapt existing saves without rerolls. Keep absent historical facts unknown. Prove old tavern, dungeon, mid-turn, completed and fallen saves across resume and retry. Never silently repin or rewrite history. |
+
+## Decisions to resolve with the owner
+
+- **Controls and scope.** Approve the proposed preparation and departure steps, inspection keys, explicit release menu and availability of inventory. The installed I opens the sheet and Esc can release control. Resolve the switch to C/I in gameplay only and how to access inspection on each platform before changing the player guide.
+- **Board and discovery.** The current Bell Crypt family has four fixed threat and reward bands and generates five through eight rooms at departure. Keep world difficulty fixed and assess readiness separately. Resolve new modifiers, frontier disclosure and missing discovery history when needed. Separate a configurable content range from the current construction restriction.
+- **Interactions.** Existing pickups and hazards support a limited interaction list. Descriptive features do not implement the study's chalk inspection, skill checks or locks. Approve any new effects, failure alternatives, objectives and costs before adding them.
+- **Tactics and balance.** Current duels have two initiative values, one paid class ability, basic attack, defense and quick tonic. The study's multiple enemies, companions, intent examples, free Fire Bolt and spell values confer no new rules. Decide depleted Mage options, zero-damage hits, odds and intent disclosure, log depth and timing of expanded targeting. Keep existing manual play and defer later party systems to their authorized phase.
+- **Progression and releases.** Decide when existing characters pinned even at home may opt into new content, how to handle incompatible saves and which secondary scenes can ship with existing mechanics. Review the six designs together. Preserve current rules until a compatible transition is approved.
+
+## Corrective sequence and acceptance
+
+1. **P4-A0** — Foundation and compatibility are authorized. Resolve decisions needed for the next increment before changing code. Characterize old saves, rejection, retries and visibility. Establish typed contracts and adapters incrementally with the first scene.
+2. **P4-A4** — Tavern and controlled entry or resume. Prove service navigation, recovery feedback and safe return.
+3. **P4-A5** — Board, changing selection, preparation, cancellation, stale offer and explicit departure. Compare state and RNG before and after browsing.
+4. **P4-A6** — Exploration, interactions, legal exits, map disclosure, backtracking and resume.
+5. **P4-A7** — Solo combat, selection, preview, cancellation, manual confirmation, history, depleted resources and interrupted turn.
+6. **P4-A8 through P4-A13** — In order, live sheet, inventory, encounter resolution, completion, defeat and recovery, settlement. Review together, preserving approved mechanics. Defer unsupported operations to the relevant authorized milestone.
+7. **P4-A14** — Review the integrated journey across clients, including reconnect, restart, rejection and exactly-once settlement. Reconcile outstanding gaps before proposing resumption of P4-INFRA or later gameplay. No cutover is authorized here.
+
+**Stop for explicit owner visual approval after each group.** Checkpoint 1 is the foundation and proceeds directly to checkpoint 2 (A4 and A5 together). Then review checkpoint 3 (A6), 4 (A7), 5 (A8–13) and 6 (A14). For each, provide the following evidence together.
+
+1. Identify the approved frame or approved additional design, revision, state or fixture, dimensions, display mode and client.
+2. Capture actual production CLI output and browser rendering using real play or deterministic fixtures through production presentation code. Label reconstructed PTY cells. Exclude credentials. A study rendering or independent mock cannot establish acceptance.
+3. Pair each client capture side by side with its own reference at comparable scale. Include meaningful alternate selections and constrained states. Explain deviations, interaction results, remaining limitations and unverified cases.
+4. Check CLI at 80×24, 100×30, 120×40 and 160×50, ASCII, ANSI, monochrome and below-baseline shrink and recovery. Check browser desktop, narrow and zoomed views, keyboard, pointer, focus, independent scrolling and text selection. Exercise long, empty, unavailable and interrupted states where relevant.
+5. Record the owner's decision and any required revisions. Use focused checks while iterating. Reserve wider isolated journeys for meaningful integration boundaries. Passing automation alone cannot close a visual checkpoint.

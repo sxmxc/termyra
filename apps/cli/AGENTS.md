@@ -22,4 +22,6 @@ Follow the [player interface guide](../../docs/engineering/interface.md). Keep t
 
 Keep selection styles on row cells, clear of contextual details. Use bracketed keys, measured input windows and a textual cursor. Never require a font, theme or color depth. Use subdued dividers, color-independent cues and case-insensitive menu shortcuts. Test with unavailable storage and narrow title paths.
 
-Reuse accounts/view/sheet.rs for character sections, cell wrapping, selection ranges and bounded reading offsets. Keep the editor mode and draft separate from the visible step. Check the last choice page, clipped labels in detail, review cancellation, monochrome focus and safe management defaults in a live PTY.
+For controlled play follow the [gameplay design and approval gates](../../docs/design/gameplay/README.md). Keep scene controllers and rendering separate from the roster.
+
+For creation and roster views reuse accounts/view/sheet.rs for character sections, cell wrapping, selection ranges and bounded reading offsets. Keep the editor mode and draft separate from the visible step. Check the last choice page, clipped labels in detail, review cancellation, monochrome focus and safe management defaults in a live PTY.

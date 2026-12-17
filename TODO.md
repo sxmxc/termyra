@@ -65,6 +65,21 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
+The first solo checks below cover the original loop. Visual acceptance remains open under the [corrective plan](docs/design/gameplay/README.md). Keep infrastructure and later gameplay paused. Review A4–5 together, then A6, A7, A8–13 together and A14.
+
+- [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
+- [ ] P4-A4 Integrate versioned scene data, controlled entry and tavern.
+- [ ] P4-A5 Review the board, preparation and departure.
+- [ ] P4-A6 Review exploration and discovered topology.
+- [ ] P4-A7 Review manual tactical combat.
+- [ ] P4-A8 Implement and review the live sheet.
+- [ ] P4-A9 Implement and review inventory.
+- [ ] P4-A10 Implement and review encounter resolution.
+- [ ] P4-A11 Implement and review expedition completion.
+- [ ] P4-A12 Implement and review defeat and recovery.
+- [ ] P4-A13 Implement and review settlement.
+- [ ] P4-A14 Review the integrated cross-client journey and remaining gaps.
+
 - [x] DESIGN-01 Owner authorized P4-A through P4-F and provisional tuning. See [mechanics](docs/product/mechanics.md).
 - [x] P4-A First solo checkpoint, a1ab632 and 542c372. All nine starting classes and 18 kits tested. Live shared-character battle, client handoff, boss, rewards, rescue and return verified. PostgreSQL tests cover retry, settlement and Hardcore death. Further coverage below.
 - [x] P4-A2 Complete independent victories on both clients and resume an encounter across an actual realm process restart. Verified on d82ac35 with a shared Bard.
