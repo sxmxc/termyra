@@ -89,6 +89,8 @@ Run `cargo test --locked -p game-content` for source discovery, malformed conten
 
 ### Solo expeditions
 
+For focused [gameplay visual review](../design/gameplay/README.md#corrective-sequence-and-acceptance), use the [tavern fixture](../../tests/support/tavern.json) through production controllers. In a disposable PTY run cargo test --locked -p cli tavern_pty -- --ignored --nocapture. REVIEW_KEYS accepts b for the board, j for Down, ! for Enter and ~ for Esc. Capture the rendered frame before test output resumes. Compare with Chromium at the same selection, including cancellation and the final departure request. The fixture deliberately puts ID 17 second.
+
 Use `cargo test --locked -p game-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just test-e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
 
 Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite creates temporary authorities and ephemeral listeners and never consumes operator credentials.

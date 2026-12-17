@@ -46,7 +46,11 @@ Review validates the complete identity and build. The server retains the exact r
 
 ## Private solo play
 
-After v2 admission and v3 selection, clients send v4 play requests on that socket. Deploy the realm first. Earlier clients can still inspect and control through v3. A legacy realm may close on an unknown command. A null action and revision request the current view. The first read under the character lock initializes the home and four offers from saved creation grants and a server seed. Inspection does neither.
+After v2 admission and v3 selection the corrected clients use play v5. The installed v4 stack stays separate. Deploy matching realm and clients together after migration review. Unsupported play versions receive an incompatible response when decodable. An unknown command shape can close the socket. A null action and revision read the current state. First controlled entry under lock creates the private board from saved grants, the pinned release and a server seed. Roster inspection has no such effect.
+
+The [home and board](../design/gameplay/README.md) use typed services, rest terms and visible contract facts. Navigation stays local. A departure carries the persistent company-scoped opportunity ID and revision. The release specifies tier order and count within the projection budget. Returning from a resolved run replaces opportunities. Expedition details and last events still use the original formatted projection inside v5 pending the next checkpoints.
+
+Save v2 separates the board from location and expedition context. A v1 reader preserves saved offers in order, active dungeon state, combat, release digest and RNG. Conversion remains in memory until a successful mutation. History retains its original v1 snapshots and commands. Do not use a v1-only writer after v2 writes begin. Rehearse restore of the complete pre-upgrade database before rollout. No automatic release upgrade occurs at home.
 
 Each action names the selected character and prior decimal revision. The realm checks the account lease, locks the current epoch, resolves against the pinned play release and commits state, events, history and any lifecycle change before reply. An identical retry of the last accepted decision returns the current view. Conflicting or older decisions fail. After interruption reselect to read current state. Terminal Hardcore death closes control and remains visible in archives.
 

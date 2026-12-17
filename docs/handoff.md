@@ -1,12 +1,12 @@
-# P4 solo checkpoint
+# P4-A visual checkpoint 2
 
-**P4-A corrective implementation authorized.** The owner accepted the principal [audit findings](../P4-A-IMPLEMENTATION-AUDIT.md) against 7b0699c and supplied the approved visual direction. Read the [corrective plan](design/gameplay/README.md) before any implementation. The original playable loop remains available.
+**Awaiting owner visual approval of the tavern and board.** Read the [audit checklist](design/gameplay/README.md#audit-traceability). Checkpoints 9a0f0f4, a72586a and 962153b cover approved references, the v5 contract and save adapter, both clients and the native Ratatui review. The portable comparison gallery is in the ignored local file target/tavern-review/index.html. Open it before continuing. Proceed to exploration only after approval.
 
-This documentation review inspected both PNGs and rendered all four HTML scenes in Chromium in both modes, including selection, targeting, spells and monochrome. These are design observations only. No production client acceptance, broad integration run, rebuild or deployment was performed for this checkpoint. Runtime evidence below is inherited.
+The CLI and Chromium used the [same fixture](../tests/support/tavern.json) through production presentation code. Reviewed 80×24, 100×30, 120×40, 160×50, 42×18, ASCII, ANSI, monochrome, desktop, 390px and 150% CSS zoom. A native resize test retained the last of 24 contracts. Browser keyboard and pointer checks covered review, cancellation, departure, menu, inspection and rest. The CLI PTY capture test ran explicitly. CLI, protocol, generated declarations, expedition tests, three disposable PostgreSQL expedition cases, focused web tests, TypeScript, browser build, formatting and affected lint checks passed. Full login, deployment, Windows and end-to-end journeys were not run for this checkpoint.
 
-P4-A is playable. The [player guide](playing.md#first-expedition) covers both clients. Select an existing character, enter the tavern or resume, choose a contract and explore. Solo manual attacks, class abilities, defense, tonics, boss charges, loot, XP, gold, death saves, settlement and rest are live. No companions, merchant, leveling, map or chat yet.
+The installed v4 game remains available. Use the [player guide](playing.md#first-expedition) for the appropriate controls. Keep P4-INFRA paused and never deploy the intermediate checkout to the playing installation. Preserve active play and notify the owner before disruption.
 
-## Current evidence
+## Inherited solo evidence
 
 a1ab632 and 542c372 implement save version 1 and authenticated play v4 after v3 selection. The P4 owner assignment supersedes the earlier approval gate. The [backlog](../TODO.md) and [roadmap](roadmap.md) sequence the rest.
 
@@ -30,7 +30,7 @@ Linux format, workspace Clippy with warnings denied, 14 account and CLI unit tes
 
 ## Paused by owner
 
-Proceed through foundation, tavern and board before the first visual stop. Infrastructure expansion, cutover and gameplay beyond this correction remain paused. Preserve active play and notify the owner before any disruption.
+Hold at the first visual stop. Infrastructure expansion, cutover and gameplay beyond this correction remain paused. Preserve active play and notify the owner before any disruption.
 
 ## CLI diagnostic review
 

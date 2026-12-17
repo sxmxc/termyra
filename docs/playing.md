@@ -17,7 +17,11 @@ Use A to switch between active and archived characters, R to refresh, N for the 
 
 ## First expedition
 
-Choose a Normal realm for a recoverable first trip. Highlight any active character and press Enter. The first visit opens that realm’s tavern. In play, **I** opens your sheet and **Esc** closes it. From the main scene Esc releases control and leaves your progress saved.
+Choose a Normal realm for a recoverable first trip.
+
+**Corrective checkpoint with play v5** — Enter selects a character. At home press B to browse contracts. Use Up and Down or click a row to inspect it. Choose a Low threat contract, press Enter to prepare, then D to depart. Esc cancels preparation or returns from the board. R reviews rest and a second R confirms it. C opens the sheet and I opens inventory at home. Esc at the root opens a menu. L releases control and saves your place. These changes are pending visual approval and have not been deployed to the existing installation.
+
+**Existing installation with play v4** — Highlight any active character and press Enter. The first visit opens that realm’s tavern. In play, **I** opens your sheet and **Esc** closes it. From the main scene Esc releases control and leaves your progress saved.
 
 1. Pick **1** on the board for the lowest threat. The board lists size and completion gold. Each contract leads to its own Bell crypt.
 2. Pick **1** at the entrance to reach a guard. Use the numbers beside actions or click in the browser. Choices change as you move. Visit unexplored exits and backtrack through visited ones.

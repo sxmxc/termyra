@@ -68,8 +68,8 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 The first solo checks below cover the original loop. Visual acceptance remains open under the [corrective plan](docs/design/gameplay/README.md). Keep infrastructure and later gameplay paused. Review A4–5 together, then A6, A7, A8–13 together and A14.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
-- [ ] P4-A4 Integrate versioned scene data, controlled entry and tavern.
-- [ ] P4-A5 Review the board, preparation and departure.
+- [~] P4-A4 Controlled tavern and versioned data implemented. Await [visual approval](docs/design/gameplay/README.md#audit-traceability).
+- [~] P4-A5 Board, preparation and departure implemented and captured. Await visual approval.
 - [ ] P4-A6 Review exploration and discovered topology.
 - [ ] P4-A7 Review manual tactical combat.
 - [ ] P4-A8 Implement and review the live sheet.
