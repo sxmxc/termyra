@@ -62,9 +62,17 @@ MAIL_UI_PORT={ui}
     def run(*args, **kwargs):
         return subprocess.run(args,env=env,check=True,text=True,**kwargs).stdout
 
+    # Give both test realms one private tag so builds cannot replace the
+    # development image or interfere with another deployment check.
+    override = tmp / "test-images.json"
+    realm_image = f"{project}-realm:local"
+    override.write_text(json.dumps({"services": {
+        name: {"image": realm_image} for name in ("normal", "hardcore")
+    }}))
+
     def compose(*args, base=False, **kwargs):
         files = [] if base else ["-f","compose.dev.yaml"]
-        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,*args,**kwargs)
+        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f",override,*args,**kwargs)
 
     def up(*names):
         compose("up","-d","--wait","--wait-timeout","90","--no-build",*names)
@@ -118,9 +126,15 @@ MAIL_UI_PORT={ui}
             up(service)
         probe()
     finally:
-        # Only this randomly named project's test volumes belong to this fixture.
+        # Remove only tags owned by this run, including after partial builds.
         try:
             compose("down","--volumes")
+            tags = {realm_image, f"{project}-accounts:latest", f"{project}-edge:latest"}
+            images = run("docker","image","ls","--format","{{.Repository}}:{{.Tag}}",
+                         stdout=subprocess.PIPE)
+            owned = tags.intersection(images.splitlines())
+            if owned:
+                run("docker","image","rm",*sorted(owned))
         finally:
             run("docker","network","rm",network)
 
