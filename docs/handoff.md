@@ -55,3 +55,5 @@ Deploy realms before character v3 clients. Admission remains v2. After interrupt
 ## Infrastructure migration
 
 [ADR 007](decisions/007-realm-provisioning.md) records the approved target and static inventory. The running stack is still on P4-A. Checkpoint 0b0109c is the dependency-compatible source baseline.
+
+Operator PKI commands issue separate service credentials in protected generations. Isolated Linux tests verified idempotence, forced renewal, root preservation, missing issuer refusal, mismatched keys and a real TLS client and server with hostname, trust and peer rejection. Live deployment activation, scheduling and registry checks remain open. No working credentials generated or changed.

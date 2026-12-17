@@ -90,3 +90,5 @@ Run `cargo test --locked -p game-content` for source discovery, malformed conten
 ### Solo expeditions
 
 Use `cargo test --locked -p game-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just test-e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
+
+Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite creates temporary authorities and ephemeral listeners and never consumes operator credentials.

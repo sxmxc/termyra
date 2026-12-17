@@ -247,3 +247,27 @@ These are internal fixtures. Use the owning check command for setup, credential 
 ## Audit notes
 
 The previous README mixed the HTTP diagnostic and HTTPS workflows, described character mutations as pending and assumed fixed test ports. Tests depended on the private bootstrap and mailbox. Keep v1 for negotiation and restoration coverage pending [compatibility review](../docs/testing/diagnostics.md). Setup, launch and contract scripts remain useful directly. All cross-service fixtures live under tests. Shared Node orchestration avoids shell-specific wrappers. There are no standalone PowerShell tools or orphan deployment scripts. The image builder still compiles both Rust executables in a shared cache stage. Only the selected runtime images are published locally.
+
+## Internal certificates
+
+Use Node 24+ and OpenSSL 3 in an operator-only checkout. See [certificate operations](../docs/pki.md). Run `node scripts/pki.mjs --help` for direct usage.
+
+### just pki-init
+
+Initialize the protected deployment CA and initial service certificates. Preserve existing state on subsequent runs.
+
+### just pki-status
+
+List verified identities and remaining lifetimes. Optionally supply one identity such as `realm-normal`.
+
+### just pki-verify
+
+Validate chain, names, lifetime, purposes and matching keys. Optionally supply one identity.
+
+### just pki-renew
+
+Publish replacements within 30 days of expiry. Optionally supply one identity. See the activation and scheduling procedure before use.
+
+### just pki-export-ca
+
+Write the internal public trust certificate to stdout. Reserve this for private proxy and application hosts. Players use `just ca`.

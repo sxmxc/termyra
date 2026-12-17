@@ -209,3 +209,28 @@ generate:
 [group('artifacts')]
 clean:
     node scripts/stack.mjs clean
+
+# Initialize the private service trust domain
+[group('pki')]
+pki-init:
+    node scripts/pki.mjs init
+
+# Inspect service identity and expiration
+[group('pki')]
+pki-status service='':
+    node scripts/pki.mjs status {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}}
+
+# Check chain, service identity and key
+[group('pki')]
+pki-verify service='':
+    node scripts/pki.mjs verify {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}}
+
+# Renew service certificates due within 30 days
+[group('pki')]
+pki-renew service='':
+    node scripts/pki.mjs renew {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}}
+
+# Print only the public internal CA certificate
+[group('pki')]
+pki-export-ca:
+    @node scripts/pki.mjs export-ca

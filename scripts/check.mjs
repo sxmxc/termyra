@@ -51,7 +51,7 @@ const env =
     ? testEnvironment(process.env)
     : {};
 if (full || mode === "--unit" || mode === "--fast") {
-  run("node", "--test", "tests/config.test.mjs", "tests/tooling.test.mjs");
+  run("node", "--test", "tests/config.test.mjs", "tests/tooling.test.mjs", "tests/pki.test.mjs");
   run("node", "scripts/lib/account-types.mjs", "--check");
   run("cargo", "fmt", "--all", "--check");
   run(

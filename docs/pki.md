@@ -1,0 +1,21 @@
+# Private service certificates
+
+Use an access-controlled operator account with Node 24+ and OpenSSL 3. Restrict Windows ACLs to the operator before initialization. On Unix keep the private directory at 0700 and keys at 0600. Use a separate checkout per deployment. Keep the public ingress CA and keys separate. Never install the internal CA on player machines.
+
+Run `just pki-init` once and `just pki-verify` before rollout. `just pki-status` reports issuer, remaining days and renewal state. Initialization preserves valid credentials. A missing issuer in an established deployment must be restored from backup. Keep an encrypted backup of .runtime on separate protected storage, with the deployment's database and configuration backups. Record the CA fingerprint separately. Restore to an isolated location first, compare the fingerprint and verify all identities. Never run initialization against an empty replacement directory for a lost deployment.
+
+Use `just pki-export-ca > internal-ca.crt` on a shell with ASCII or UTF-8 output. Use only this certificate for internal server trust. Only the provisioning account needs the issuer. Each service receives its own selected leaf and key. A 90-day certificate renews within 30 days of expiry. New material is validated before the active generation pointer changes atomically. Preserve previous generations for rollback. If interrupted, ensure there is no active writer before removing .runtime/pki.lock. Inspect any unpublished generation before retrying. Never delete signing state to recover from a failure.
+
+## Maintenance
+
+Run `node scripts/pki.mjs renew` daily with the deployment owner and a fixed working directory. For example install this in that user's crontab with the real directory and executable paths. Configure job failure mail or equivalent monitoring.
+
+```cron
+17 3 * * * cd /srv/game && /usr/bin/node scripts/pki.mjs renew && /usr/bin/node scripts/pki.mjs verify
+```
+
+On Windows use Task Scheduler with the same working directory, account and commands. Check the exit status. These commands manage files. Until service activation is wired into deployment, matching live peer checks and controlled service replacement are separate requirements. Verify the new certificate fingerprint and hostname at the listener before retiring the old generation. Roll back an unsuccessful activation by restoring the previous valid generation pointer from the protected backup and reloading only that service.
+
+For a suspected service compromise, disable its registry identity and terminate active access first. Rotate the compromised credentials and use `node scripts/pki.mjs renew realm-normal --force` for targeted replacement. Ensure the compromised credential is no longer authorized before enabling the service. File rotation alone cannot revoke a valid leaf.
+
+Plan replacement of the ten-year root well before expiry. Establish the new issuer in separate protected storage, distribute both public roots to verifiers, reissue each service with the new chain, verify every link, then retire the old trust anchor and archive the old signer securely. Isolate and recover from a compromised signing key without an overlap that trusts the compromised authority.
