@@ -1,0 +1,63 @@
+use super::*;
+
+impl Form {
+    pub(super) fn header(&self, title: &str, width: usize, t: &Theme) -> Line<'static> {
+        let realm = self.inside.and_then(|i| self.list.as_ref()?.get(i));
+        let context = if let Some(entry) = realm {
+            &entry.name
+        } else if self.directory_open() {
+            "Realms"
+        } else if self.account {
+            "Account"
+        } else if self.screen == Screen::Menu {
+            ""
+        } else {
+            "Authentication"
+        };
+        let (state, color) = match (realm, self.online) {
+            (Some(_), _) => ("* Realm online", t.success),
+            (_, Some(true)) => ("* Account online", t.success),
+            (_, Some(false)) => ("Account offline", t.danger),
+            (_, None) => ("", t.muted),
+        };
+        let mut identity = self
+            .username
+            .as_ref()
+            .map(|name| format!("@{name}  "))
+            .unwrap_or_default();
+        let mut prefix = if self.abbreviation.is_empty() {
+            String::new()
+        } else {
+            format!("{} / ", self.abbreviation)
+        };
+        let mut suffix = if context.is_empty() {
+            String::new()
+        } else {
+            format!(" / {context}")
+        };
+        let available = width.saturating_sub(state.len() + 2);
+        if prefix.len() + title.len() + suffix.len() + identity.len() > available {
+            prefix.clear()
+        }
+        if title.len() + suffix.len() + identity.len() > available {
+            suffix.clear()
+        }
+        if title.len() + identity.len() > available {
+            identity.clear()
+        }
+        // Labels are bounded printable ASCII. Preserve the full realm in the workspace.
+        let label = if title.len() > available {
+            format!("{}...", &title[..available - 3])
+        } else {
+            title.to_owned()
+        };
+        let gap = width - prefix.len() - label.len() - suffix.len() - identity.len() - state.len();
+        Line::from(vec![
+            Span::styled(prefix, t.title),
+            Span::styled(label, t.ink),
+            Span::styled(suffix, t.muted),
+            Span::styled(format!("{:gap$}{identity}", ""), t.muted),
+            Span::styled(state, color),
+        ])
+    }
+}

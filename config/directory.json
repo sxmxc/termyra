@@ -1,4 +1,4 @@
 [
-  {"service":"normal", "name":"Normal", "path":"/realms/normal/ws"},
-  {"service":"hardcore", "name":"Hardcore", "path":"/realms/hardcore/ws"}
+  {"service":"normal", "name":"Ashenfall", "path":"/realms/normal/ws"},
+  {"service":"hardcore", "name":"Blackmarsh", "path":"/realms/hardcore/ws"}
 ]

@@ -1,12 +1,12 @@
 :root {
 	color-scheme: dark;
 	--field-edge: #70869c;
-	--selected-ink: #f1f7ff;
+	--selected-ink: #dff5fc;
 	--night: #10151c;
-	--surface: #171e27;
+	--support: #899cb0;
 	--field: #202a36;
-	--selected: #26435a;
-	--edge: #42546a;
+	--selected: #204353;
+	--edge: #354658;
 	--ink: #d5dfe9;
 	--muted: #9eb0c4;
 	--accent: #70c5e8;
@@ -86,19 +86,14 @@ h2 {
 	margin: auto;
 	padding: 2rem 0;
 }
-footer {
-	position: sticky;
-	bottom: 0;
-	background: var(--night);
-	z-index: 1;
-}
+
 .commands {
 	gap: 0.45rem 3ch;
 	border-top: 1px dashed var(--edge);
 	padding: 0.8rem 0;
 }
 [role="status"] {
-	color: var(--warning);
+	color: var(--muted);
 }
 [role="status"]:not(:empty) {
 	padding: 0.65rem 0;
@@ -119,11 +114,13 @@ button {
 	color: var(--ink);
 }
 .links button {
+	color: var(--muted);
 	padding-inline: 0;
 	margin-right: 1ch;
 }
 .rows button,
 .columns {
+	scroll-margin-block: 4rem 1rem;
 	display: grid;
 	grid-template-columns: 2ch minmax(0, 1fr) 16ch 14ch;
 	align-items: baseline;
@@ -141,7 +138,7 @@ button {
 	color: inherit;
 }
 button:disabled {
-	color: var(--muted);
+	color: var(--support);
 	cursor: default;
 	text-decoration: line-through;
 }
@@ -244,9 +241,7 @@ label:has(input[type="checkbox"]) {
 .online {
 	color: var(--success);
 }
-header .online {
-	margin-left: auto;
-}
+
 .offline {
 	color: var(--danger);
 }
@@ -279,33 +274,6 @@ header .online {
 		margin-bottom: 0.6rem;
 	}
 }
-@media (max-width: 37rem) {
-	label {
-		grid-template-columns: 1fr;
-		gap: 0.25rem;
-	}
-	.commands {
-		gap: 0.25rem 1ch;
-	}
-	.rows button,
-	.columns {
-		grid-template-columns: 2ch minmax(0, 1fr) 9ch 9ch;
-		padding: 0.5rem 0;
-		font-size: 0.875rem;
-	}
-}
-@media (max-width: 19rem) {
-	.rows button,
-	.columns {
-		grid-template-columns: 2ch repeat(3, minmax(0, 1fr));
-	}
-}
-@media (max-height: 26rem) {
-	footer {
-		position: static;
-	}
-}
-
 .commands button:enabled:hover {
 	background: var(--field);
 }
@@ -317,4 +285,116 @@ header .online {
 }
 .gate :is(button, input) {
 	scroll-margin-block: 1rem 10rem;
+}
+
+header .identity {
+	margin-left: auto;
+	padding-inline: 1ch;
+	color: var(--muted);
+}
+header .identity:empty {
+	padding: 0;
+}
+[role="status"].online {
+	color: var(--success);
+}
+[role="status"].offline,
+[data-screen="account"] button:last-child:not(:focus) {
+	color: var(--danger);
+}
+[data-screen="menu"] button::after {
+	float: right;
+	color: var(--accent);
+}
+.login::after {
+	content: "[L]";
+}
+.register::after {
+	content: "[C]";
+}
+
+.rows {
+	max-height: 56svh;
+	overflow: auto;
+}
+.columns {
+	position: sticky;
+	top: 0;
+	background: var(--night);
+	z-index: 1;
+}
+
+@media (max-width: 37rem) {
+	header {
+		font-size: 0.875rem;
+		padding: 0.6rem 0;
+	}
+	header strong {
+		display: none;
+	}
+	header .identity {
+		padding: 0;
+	}
+}
+/* Give the command bar its own track. Scrolling never paints over a field. */
+@media (min-height: 26rem) {
+	.gate {
+		height: 100dvh;
+		grid-template-rows: auto minmax(0, 1fr) auto;
+	}
+	.gate > div {
+		max-height: 100%;
+		overflow: auto;
+		padding-inline: 4px;
+	}
+}
+@media (max-width: 37rem) {
+	label {
+		grid-template-columns: 1fr;
+		gap: 0.25rem;
+	}
+	.commands {
+		gap: 0.25rem 1ch;
+		font-size: 0.875rem;
+	}
+	.rows button,
+	.columns {
+		font-size: 0.875rem;
+	}
+	[data-screen="signed"] > div {
+		padding-top: 1rem;
+	}
+	h2 {
+		margin-bottom: 0.8rem;
+	}
+	.rows {
+		/* Keep the heading and three complete rows in view. */
+		max-height: 9.65rem;
+	}
+	.rows button > span:first-child {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.rows button,
+	.columns {
+		padding: 0.35rem 0.4ch;
+		grid-template-columns: 2ch minmax(0, 1fr) 9ch 9ch;
+	}
+	.directory {
+		gap: 0.6rem;
+	}
+	.directory section {
+		font-size: 0.9rem;
+		padding: 0.5rem 0;
+	}
+	.commands {
+		padding: 0.45rem 0;
+	}
+}
+@media (max-width: 19rem) {
+	.rows button,
+	.columns {
+		grid-template-columns: 2ch repeat(3, minmax(0, 1fr));
+	}
 }

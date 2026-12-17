@@ -75,7 +75,7 @@ export function accounts(main: HTMLElement) {
 				return;
 			const label = await response.text();
 			if (/^[ -~]{1,48}$/.test(label) && label.trim() === label) {
-				ui.title(label);
+				ui.title(label, response.headers.get("x-game-abbr"));
 			}
 		})
 		.catch(() => {
@@ -110,6 +110,10 @@ export function accounts(main: HTMLElement) {
 		active = undefined;
 		panel.replaceChildren();
 		status.textContent = message;
+		status.className =
+			screen === "menu" && message.startsWith("Session ended")
+				? "offline"
+				: "online";
 		signed = screen === "signed";
 		ui.screen(screen);
 		const parent =
@@ -123,9 +127,7 @@ export function accounts(main: HTMLElement) {
 		back = () => show(parent);
 		if (screen === "signed") {
 			dispose = realms(
-				ui.commands,
-				panel,
-				status,
+				ui,
 				() => show("menu", "Session ended. Log in again."),
 				account,
 			);
@@ -137,8 +139,8 @@ export function accounts(main: HTMLElement) {
 			heading.textContent = "Main menu";
 			panel.append(
 				heading,
-				button(labels.login, () => show("login")),
-				button(labels.register, () => show("register")),
+				button(labels.login, () => show("login"), "login"),
+				button(labels.register, () => show("register"), "register"),
 			);
 			panel.querySelector("button")?.focus();
 			return;
@@ -273,6 +275,7 @@ export function accounts(main: HTMLElement) {
 		if (active) return;
 		const controller = new AbortController();
 		active = controller;
+		status.className = "";
 		status.textContent = "Connecting…";
 		const submit = panel.querySelector<HTMLButtonElement>(
 			'button[type="submit"]',
@@ -293,6 +296,8 @@ export function accounts(main: HTMLElement) {
 				body: JSON.stringify(body),
 			});
 			if (controller.signal.aborted) return;
+			status.className = "offline";
+			ui.service(response.status < 500);
 			if (path === ForgotPath && response.status === 204) {
 				show("reset", success);
 				return;
@@ -316,9 +321,14 @@ export function accounts(main: HTMLElement) {
 				show(path !== VerifyPath ? "verify" : "menu", success);
 			else status.textContent = error(response);
 		} catch {
-			if (!controller.signal.aborted)
+			if (!controller.signal.aborted) {
+				status.className = "offline";
+				ui.service(false);
 				status.textContent =
-					"Connection interrupted. Check your inbox before retrying.";
+					path === LoginPath
+						? "Connection interrupted. Retry login."
+						: "Connection interrupted. Check your inbox before retrying.";
+			}
 		} finally {
 			if (active === controller) active = undefined;
 			if (submit) submit.disabled = false;
@@ -358,17 +368,22 @@ export function accounts(main: HTMLElement) {
 				});
 			}
 			if (controller.signal.aborted) return;
+			status.className = "offline";
+			ui.service(response.status < 500);
 			if (response.status === 204) {
 				if (method === "GET") show("signed");
 				else show("menu", "Signed out.");
 			} else if (response.status === 401) {
 				show("menu", initial ? "" : "Session ended. Log in again.");
-				if (initial) ui.connection.textContent = "* Online";
+				ui.service(true);
 			} else throw new Error();
 		} catch {
-			if (!controller.signal.aborted)
+			if (!controller.signal.aborted) {
+				status.className = "offline";
+				ui.service(false);
 				status.textContent =
 					"Service unavailable. Check your connection and retry.";
+			}
 		} finally {
 			if (active === controller) active = undefined;
 		}
@@ -376,6 +391,24 @@ export function accounts(main: HTMLElement) {
 	show("menu");
 	void session("GET", true);
 	window.addEventListener("keydown", (event) => {
+		if (
+			event.ctrlKey ||
+			event.metaKey ||
+			event.altKey ||
+			event.isComposing ||
+			event.repeat
+		)
+			return;
+		if (
+			main.dataset.screen === "menu" &&
+			event.target instanceof HTMLButtonElement
+		) {
+			const key = event.key.toLowerCase();
+			if (key === "l" || key === "c") {
+				event.preventDefault();
+				show(key === "l" ? "login" : "register");
+			}
+		}
 		if (
 			(!signed || main.dataset.screen === "account") &&
 			event.key === "Escape"

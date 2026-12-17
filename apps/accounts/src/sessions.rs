@@ -138,21 +138,24 @@ pub async fn current(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
 ) -> Result<StatusCode, StatusCode> {
-    let updated = sqlx::query(
-        "UPDATE sessions s SET last_used=clock_timestamp() FROM credentials c
+    authenticated_username(&app, &headers).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn authenticated_username(
+    app: &App,
+    headers: &HeaderMap,
+) -> Result<String, StatusCode> {
+    sqlx::query_scalar(
+        "UPDATE sessions s SET last_used=clock_timestamp() FROM credentials c JOIN accounts a ON a.id=c.account_id
  WHERE s.account_id=c.account_id AND s.digest=$1 AND c.suspended_at IS NULL
  AND c.verified_at IS NOT NULL AND s.expires_at>clock_timestamp()
- AND s.last_used>clock_timestamp()-interval '30 minutes'",
+ AND s.last_used>clock_timestamp()-interval '30 minutes' RETURNING a.username",
     )
-    .bind(session(&headers)?)
-    .execute(&app.pool)
+    .bind(session(headers)?)
+    .fetch_optional(&app.pool)
     .await
-    .map_err(|_| DOWN)?;
-    if updated.rows_affected() == 1 {
-        Ok(StatusCode::NO_CONTENT)
-    } else {
-        Err(DENIED)
-    }
+    .map_err(|_| DOWN)?.ok_or(DENIED)
 }
 
 pub(super) fn csrf(headers: &HeaderMap) -> Result<(), StatusCode> {

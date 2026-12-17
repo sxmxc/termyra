@@ -219,7 +219,8 @@ hypothetical deployment scenarios outside the approved product scope.
 The world is fantasy. The interface is a terminal. Follow the
 [player interface standards](docs/engineering/interface.md) for the compact
 header, active workspace and contextual footer. Use alignment and interaction
-to establish hierarchy. Artwork is optional. Keep developer diagnostics separate.
+to establish hierarchy. Keep mnemonics uppercase, preserve ordinary typing and
+show only authoritative identity and connection state. Artwork is optional. Keep developer diagnostics separate.
 
 Ship core behavior on both clients with consistent terminology. Use native
 terminal conventions and semantic browser controls where each fits best.

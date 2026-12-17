@@ -5,7 +5,7 @@ import {
 	LIMIT,
 	type RealmInfo,
 } from "./protocol.ts";
-import { hint } from "./shell.ts";
+import { hint, type shell } from "./shell.ts";
 
 function secureEndpoint(value: unknown) {
 	if (typeof value !== "string" || value.length > 240 || !URL.canParse(value))
@@ -44,12 +44,11 @@ function valid(value: unknown): value is RealmInfo {
 }
 
 export function realms(
-	commands: HTMLElement,
-	panel: HTMLElement,
-	status: HTMLElement,
+	ui: ReturnType<typeof shell>,
 	expired: () => void,
 	account: () => void,
 ) {
+	const { commands, panel, status } = ui;
 	const box = document.createElement("div");
 	panel.append(box);
 	let request: AbortController | undefined;
@@ -72,6 +71,8 @@ export function realms(
 		focus = entries.findIndex((e) => e.id === selected),
 	) {
 		stop();
+		ui.directory();
+		status.className = "offline";
 		status.textContent = message;
 		const title = document.createElement("h2");
 		title.textContent = "Choose a realm";
@@ -126,6 +127,12 @@ export function realms(
 				label.textContent = entry.name;
 				rule.className = "mode";
 				detail.replaceChildren(label, rule, description);
+				if (!entry.available) {
+					const offline = document.createElement("p");
+					offline.textContent = "Offline. Refresh to check again.";
+					offline.className = "offline";
+					detail.append(offline);
+				}
 				join.disabled = !entry.available;
 			}
 			row.onfocus = select;
@@ -163,6 +170,8 @@ export function realms(
 		request = controller;
 		box.replaceChildren();
 		commands.replaceChildren(action("Cancel", () => list()));
+		ui.directory();
+		status.className = "";
 		status.textContent = "Finding realms…";
 		try {
 			const response = await fetch("/api/v1/realms", {
@@ -170,6 +179,7 @@ export function realms(
 				signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
 			});
 			if (controller.signal.aborted) return;
+			ui.service(response.status < 500);
 			if (response.status === 401) return expired();
 			if (
 				response.status !== 200 ||
@@ -186,10 +196,13 @@ export function realms(
 				new Set(data.map((r) => r.id)).size !== data.length
 			)
 				throw new Error();
+			ui.service(true);
+			ui.directory(response.headers.get("x-account-username"));
 			entries = data;
 			list();
 		} catch {
 			if (!controller.signal.aborted) {
+				ui.service(false);
 				entries = [];
 				list("Directory unavailable. Retry with Refresh realms.");
 			}
@@ -202,6 +215,7 @@ export function realms(
 		commands.replaceChildren(hint("Esc", "Cancel"));
 		box.replaceChildren(action("Cancel", () => list("", index)));
 		box.querySelector("button")?.focus();
+		status.className = "";
 		status.textContent = `Connecting to ${entry.name}…`;
 		const fail = () => list("Connection lost. Select a realm to retry.", index);
 		timer = window.setTimeout(fail, 10000);
@@ -213,6 +227,7 @@ export function realms(
 				signal: controller.signal,
 			});
 			if (controller.signal.aborted) return;
+			ui.service(response.status < 500);
 			if (response.status === 401) return expired();
 			if (
 				response.status !== 200 ||
@@ -263,6 +278,7 @@ export function realms(
 					)
 						return fail();
 					connected = true;
+					ui.entered(entry.name);
 					window.clearTimeout(timer);
 					const heading = document.createElement("h2");
 					commands.replaceChildren(hint("Esc", "Back"));

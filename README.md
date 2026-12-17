@@ -107,7 +107,7 @@ For a private CA use `sud --server https://game.lan:9443 --ca development-root.c
 
 ### Playing
 
-Choose **Create account** and use a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Resume under **Log in → Verify email**. Resend from verification. Set GAME_TITLE in .env and recreate accounts to change the browser title.
+Choose **Create account** and use a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Resume under **Log in → Verify email**. Resend from verification. Set GAME_TITLE in .env and recreate accounts to change the browser title. GAME_ABBR optionally overrides initials with one to six ASCII letters or digits. The native client reads these settings from its environment. Use L for login, C for registration and Q to quit native. See [display and keyboard options](docs/engineering/interface.md).
 
 Choose **Log in** with a username or email. Use **Forgot password** to request a reset or resume with **Reset password**. Use the newest code within 15 minutes. Reset signs out all devices.
 

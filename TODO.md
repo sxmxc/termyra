@@ -36,6 +36,8 @@ All player-facing items require the same keyboard flows, safe error feedback and
 - [x] UI-01 Redesign and inspect the existing account and realm flows in both clients before resuming P3-10. Apply the same conventions in P3-11.
 - [x] UI-02 Apply the approved terminal shell, theme, form and selection patterns. Verify both clients, resize, color fallbacks, offline recovery and the comparison gallery.
 
+- [x] UI-03 Refine semantic colors, mnemonic shortcuts, authenticated identity and service state. Verify distinct display names, both clients and a nine-realm directory.
+
 ## P3 · Characters
 
 The owner approved classes, name policy, reservation and creation choices. P3-01 retains the original character management outcome. Its dependent increments specify acceptance. P2 platform checks remain open independently.

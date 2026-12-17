@@ -10,9 +10,11 @@ Setup accepts explicit SMTP_MODE matching the selected stack. Omit it for automa
 
 ## Player interface
 
+UI-03 adds L/C/Q, authenticated account labels and a persistent service indicator. Ashenfall and Blackmarsh are display defaults only. The account API adds two response headers. GAME_ABBR is optional. The isolated deployment check passed on Linux. Chromium reported ERR_NETWORK_CHANGED during concurrent Docker changes. Rerunning separately passed, including session expiry, nine realms and a long label. Run Docker replacement checks separately from Chromium.
+
 UI-02 supersedes the centered crest and gold treatment. See the [interface guide](engineering/interface.md). Native and browser clients share a compact title path, adaptive workspace, contextual keys and a realm table with separate details. Only the directory fields available today are shown. This session passed node scripts/check.mjs and Linux --e2e with disposable Secret Service, Chromium restart, account recovery, real outages, reconnect and terminal restoration. The first resize check sent a key during repaint. Waiting for the resized footer resolved it. Verified PTY cells from 38×18 to 160×50 plus smaller resize messaging, ANSI, NO_COLOR, light and dark, ASCII and Unicode. Chromium checks included 320–1200 pixels, a 48-character title and CSS zoom. No physical terminal, screen reader or Windows validation.
 
-Compare ignored target/revision-baseline and target/review in target/review/index.html. Set REVIEW_BASELINE=target/revision-baseline to regenerate the comparison. Keep captures before cleaning build artifacts.
+Compare ignored target/refinement-baseline and target/review in target/review/index.html. Set REVIEW_BASELINE=target/refinement-baseline to regenerate the comparison. Keep captures before cleaning build artifacts.
 
 ## P3 boundary
 

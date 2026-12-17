@@ -56,6 +56,8 @@ test("preserve credentials and comments, migrate aliases once, validate without 
       "PUBLIC_ORIGIN=https://other",
       "PUBLIC_HOST=wrong.test",
       "SOMETHING=1",
+      "GAME_ABBR=SEVEN77",
+      "GAME_ABBR=BAD!",
       "NORMAL_PUBLIC_URL=ws://normal/ws",
       "NORMAL_PUBLIC_URL=wss://web/ws",
       "HARDCORE_PUBLIC_URL=wss://caddy/ws",

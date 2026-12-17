@@ -22,4 +22,4 @@ Follow [ADR 005](../../docs/decisions/005-deployment.md). Build and replace web 
 
 Follow the [player interface guide](../../docs/engineering/interface.md). Reuse semantic CSS roles and keyboard controls. Preserve native form editing, accessible names and focus. Inspect desktop and narrow screenshots with real authentication, interruption and offline selection.
 
-Use the browser viewport for the terminal shell. Keep monospace typography, rectangular controls, native fields and keyboard-accessible footer commands. Let management lists expand independently of form widths.
+Use the browser viewport for the terminal shell. Keep monospace typography, rectangular controls, native fields and keyboard-accessible footer commands. Let management lists expand independently of form widths. Keep account availability and realm socket state distinct in the persistent header. Respect modifier keys, composition and editable fields.

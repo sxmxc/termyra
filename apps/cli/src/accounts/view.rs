@@ -9,6 +9,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 mod fields;
+mod header;
 mod theme;
 use theme::Theme;
 mod directory;
@@ -36,14 +37,17 @@ impl Form {
             commands.push(("A/Esc", "Account", self.field == list.len() + 1));
         } else if self.screen == Screen::Menu || self.screen == Screen::SignedIn {
             if self.inside.is_none() {
-                commands.push(("Up/Down", "Move", false));
+                commands.push(("Up/Down", "Navigate", false));
             }
             commands.push(("Enter", "Select", false));
             if self.screen == Screen::SignedIn {
                 commands.push(("Esc", "Back", false))
             }
         } else {
-            commands.push(("Tab", "Move", false));
+            commands.push(("Tab", "Next", false));
+            if w >= 53 {
+                commands.push(("Shift+Tab", "Previous", false))
+            }
             if self.screen == Screen::Login && self.field == 3 {
                 commands.push(("Space", "Toggle", false))
             } else {
@@ -88,14 +92,38 @@ impl Form {
                 ("Log out everywhere", ""),
             ]
         } else {
-            [("Log in", "L"), ("Create account", "1"), ("Quit", "q")]
+            [("Log in", "L"), ("Create account", "C"), ("Quit", "Q")]
         };
         for (i, (label, key)) in items.into_iter().enumerate() {
             if room >= 12 {
                 lines.push(Line::default())
             }
-            let size = w - 7;
-            lines.push(t.row(format!("{label:size$} {key:>3}"), self.field == i))
+            let keys = if key.is_empty() {
+                String::new()
+            } else {
+                format!("[{key}]")
+            };
+            let marker = if self.field == i { ">" } else { " " };
+            let key_width = if self.account { 6 } else { 4 };
+            let rest = w - key_width - 2;
+            let mut row = Line::from(vec![
+                Span::raw(format!("{marker} ")),
+                Span::styled(format!("{keys:key_width$}"), t.title),
+                Span::styled(
+                    format!("{label:rest$}"),
+                    if self.account && i == 2 {
+                        t.danger
+                    } else {
+                        t.ink
+                    },
+                ),
+            ]);
+            if self.field == i {
+                for part in &mut row.spans {
+                    part.style = t.selected;
+                }
+            }
+            lines.push(row)
         }
     }
     pub(super) fn draw(&self, term: &mut DefaultTerminal, title: &str, busy: bool) -> Result<()> {
@@ -115,44 +143,17 @@ impl Form {
             let full = usize::from(width);
             let menu = self.screen == Screen::Menu || self.account;
             let directory = self.directory_open();
-            let context = if directory {
-                "Realms"
-            } else if self.account {
-                "Account"
-            } else if self.inside.is_some() {
-                "Realm"
-            } else if menu {
-                ""
-            } else {
-                "Authentication"
-            };
-            let initials = title
-                .split_whitespace()
-                .filter_map(|s| s.chars().next())
-                .take(3)
-                .collect::<String>()
-                .to_ascii_uppercase();
-            let mut header = Line::default();
-            let online = self.status == "Online" && !busy;
-            let space = full.saturating_sub(if online { 10 } else { 0 });
-            if title.len() + initials.len() + 3 <= space {
-                header.push_span(Span::styled(format!("{initials} / "), t.title))
-            }
-            header.push_span(Span::raw(title.to_owned()).bold());
-            if !context.is_empty() && header.width() + context.len() + 3 <= space {
-                header.push_span(Span::styled(format!(" / {context}"), t.muted));
-            }
-            if online {
-                let gap = full.saturating_sub(header.width() + 8).max(1);
-                header.push_span(Span::styled(format!("{:gap$}* Online", ""), t.success))
-            }
-            let head = Paragraph::new(header).wrap(Wrap { trim: false });
+            let head = Paragraph::new(self.header(title, full, &t)).wrap(Wrap { trim: false });
             let top = head.line_count(width) as u16;
             let mut foot = vec![];
-            if busy || !online && !self.status.is_empty() {
+            if busy || !self.status.is_empty() {
                 foot.push(Line::styled(
                     if busy { "Connecting..." } else { self.status },
-                    if busy { t.muted } else { t.warning },
+                    if busy {
+                        t.muted
+                    } else {
+                        t.feedback(self.status)
+                    },
                 ))
             }
             foot.push(t.divider(full));

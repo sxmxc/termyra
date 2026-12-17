@@ -44,7 +44,7 @@ impl Form {
             }
             match key {
                 KeyCode::Char('l' | 'L') => self.open(Screen::Login),
-                KeyCode::Char('1') => self.open(Screen::Register),
+                KeyCode::Char('c' | 'C') => self.open(Screen::Register),
                 KeyCode::Enter if self.field == 0 => self.open(Screen::Login),
                 KeyCode::Enter if self.field == 1 => self.open(Screen::Register),
                 _ => {}

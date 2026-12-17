@@ -37,13 +37,13 @@ def capabilities():
     ):
         with ExitStack() as stack:
             term=Terminal(stack,"127.0.0.1:8080",**settings)
-            term.expect("Online")
+            term.expect("Account online")
             term.resize(rows,cols)
             while select.select([term.master],[],[],.1)[0]:
                 term.read()
             assert "[Enter] Select" in term.screen.display[-1]
             os.write(term.master,b"\x1b[B")
-            capture(term,name,"> Create account")
+            capture(term,name,"> [C] Create account")
             cell=next(c for row in term.screen.buffer.values() for c in row.values() if c.data==">")
             if name=="mono":
                 assert cell.reverse and cell.fg==cell.bg=="default"
@@ -71,7 +71,7 @@ def exercise(hardcore):
         for args in [("--server",ORIGIN,"--ca",CA,"--save-server"),()]:
             term=Terminal(stack,None,args=args,XDG_CONFIG_HOME=profile)
             term.expect("Main menu")
-            term.expect("Online")
+            term.expect("Account online")
             term.quit()
         assert set(json.loads(Path(profile,"sud/connection.json").read_text()))=={"server","ca"}
     for realm in ["normal", "hardcore"]:
@@ -97,7 +97,21 @@ def exercise(hardcore):
                 capture(term,"failure","Unavailable")
             if trusted:
                 capabilities()
-                capture(term,"menu","Main menu","Online")
+                with ExitStack() as isolated:
+                    ordinary=Terminal(isolated,None,args=("--server",ORIGIN,"--ca",CA),DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+                    ordinary.expect("Account online")
+                    os.write(ordinary.master,b"C")
+                    ordinary.expect("> Username","Account online")
+                    os.write(ordinary.master,b"\x1b")
+                    ordinary.expect("Main menu")
+                    os.write(ordinary.master,b"L")
+                    capture(ordinary,"keyring","[ ] Remember me","secure storage unavailable","Account online")
+                    os.write(ordinary.master,b"\t\t")
+                    ordinary.expect("> [ Log in ]")
+                    os.write(ordinary.master,b"\x1b")
+                    ordinary.expect("Main menu")
+                    ordinary.quit()
+                capture(term,"menu","Main menu","Account online")
                 os.write(term.master,b"\r")
                 capture(term,"login","Username or email","Forgot password")
                 os.write(term.master,b"MissingUser\rincorrect-password\r")
@@ -121,7 +135,7 @@ def exercise(hardcore):
                     os.write(term.master,b"\x1b")
                     term.expect(label)
                 os.write(term.master,b"\x1b[B")
-                term.expect("> Create account")
+                term.expect("> [C] Create account")
                 name, email, password = identity()
                 term.resize(15, 46)
                 os.write(term.master,b"\r")
@@ -135,43 +149,43 @@ def exercise(hardcore):
                 view=term.expect("Username or email","Remember")
                 term.resize(30,100)
                 term.expect("Username or email","Remember")
-                remember="Remember unavailable" not in view
+                remember="no keyring" not in view and "storage unavailable" not in view
                 if os.getenv("TEST_KEYRING"): assert remember
                 if remember:
                     os.write(term.master,b"\t\t ")
                     term.expect("[x] Remember me")
                     os.write(term.master,b"\x1b[Z\x1b[Z")
                 os.write(term.master,f"{name.lower()}\r{password}\r".encode())
-                term.expect("Choose a realm","Available","Hardcore")
+                capture(term,"ashenfall","Choose a realm","Available","Ashenfall","Normal rules","@"+name,"Account online")
                 os.write(term.master,b"\x1b[B")
-                capture(term,"realms","> Hardcore","Death is permanent")
+                capture(term,"realms","> Blackmarsh","Death is permanent")
                 term.resize(24,80)
-                capture(term,"compact","> Hardcore","Death is permanent","REALM","RULESET","STATE")
-                y=next(i for i,line in enumerate(term.screen.display) if "> Hardcore" in line)
+                capture(term,"compact","> Blackmarsh","Death is permanent","REALM","RULESET","STATE")
+                y=next(i for i,line in enumerate(term.screen.display) if "> Blackmarsh" in line)
                 line=term.screen.display[y]
                 if not os.getenv("NO_COLOR"):
                     assert term.screen.buffer[y][line.index(">")].bg != term.screen.buffer[y][line.index("│")].bg
                 term.resize(40,120)
-                capture(term,"large","> Hardcore","Death is permanent")
+                capture(term,"large","> Blackmarsh","Death is permanent")
                 term.resize(18,38)
-                capture(term,"stacked","> Hardcore","Death is permanent")
+                capture(term,"stacked","> Blackmarsh","Death is permanent")
                 term.resize(24,80)
-                term.expect("> Hardcore","Death is permanent")
+                term.expect("> Blackmarsh","Death is permanent")
                 os.write(term.master,b"\x1b")
-                capture(term,"account","Log out everywhere")
+                capture(term,"account","Log out everywhere","@"+name)
                 os.write(term.master,b"\x1b")
-                term.expect("> Hardcore")
-                for digit, label in [(b"\x1b[A\r","Normal"),(b"2","Hardcore")]:
-                    term.expect("Hardcore","Available")
+                term.expect("> Blackmarsh")
+                for digit, label in [(b"\x1b[A\r","Ashenfall"),(b"2","Blackmarsh")]:
+                    term.expect("Blackmarsh","Available")
                     os.write(term.master,digit)
-                    capture(term,label.lower(),"Connected to "+label)
+                    capture(term,("normal" if label=="Ashenfall" else "hardcore"),"Connected to "+label,"Realm online","@"+name)
                     os.write(term.master,b"\x1b")
-                    term.expect("Normal","Available")
+                    term.expect("Ashenfall","Available")
                 if remember:
                     os.write(term.master,b"\x03")
                     assert term.child.wait(5)==0
                     term=Terminal(stack,"127.0.0.1:8080")
-                    term.expect("Choose a realm","Normal","Available")
+                    term.expect("Choose a realm","Ashenfall","Available","@"+name)
                     print("Native restart restored from OS credentials")
                 os.write(term.master,b"l")
                 term.expect("Signed out.")
@@ -187,11 +201,7 @@ def exercise(hardcore):
 
         with tempfile.TemporaryDirectory() as home, sync_playwright() as pw:
             if trusted:
-                store = Path(home, ".pki/nssdb")
-                store.mkdir(parents=True)
-                tool = ["certutil", "-d", "sql:" + str(store)]
-                subprocess.run(tool + ["-N", "--empty-password"], check=True)
-                subprocess.run(tool + ["-A", "-n","local","-t","C,,","-i",CA], check=True)
+                trust_local_ca(home)
             def launch():
                 env={k:v for k,v in os.environ.items() if not k.endswith(("_TEST_URL","_SERVICE_KEY"))}
                 browser = pw.chromium.launch_persistent_context(
@@ -211,6 +221,13 @@ def exercise(hardcore):
                 page.screenshot(path=OUT/"menu.png",full_page=True)
                 page.set_viewport_size({"width":1200,"height":760})
                 page.screenshot(path=OUT/"desktop.png")
+                page.keyboard.press("Shift+C")
+                page.get_by_label("Username",exact=True).wait_for()
+                page.keyboard.press("Escape")
+                page.keyboard.press("l")
+                page.get_by_label("Username or email").wait_for()
+                page.get_by_text("* Account online").wait_for()
+                page.keyboard.press("Escape")
                 page.keyboard.press("ArrowDown")
                 assert page.evaluate("document.activeElement.textContent")=="Create account"
                 page.keyboard.press("ArrowUp")
@@ -247,10 +264,15 @@ def exercise(hardcore):
                     page.keyboard.press("Enter")
                 assert registration.value.status == 204, registration.value.status
                 page.get_by_text("Check your inbox.",exact=False).wait_for()
+                assert page.evaluate("document.activeElement.autocomplete")=="current-password"
                 page.keyboard.type(password,delay=12)
                 page.keyboard.press("Tab")
+                assert page.evaluate("document.activeElement.autocomplete")=="one-time-code"
                 page.keyboard.type(mail_code(email),delay=12)
-                page.keyboard.press("Enter")
+                assert page.evaluate("document.activeElement.value.length")==32
+                with page.expect_response("**/api/v1/auth/verify-email") as verification:
+                    page.keyboard.press("Enter")
+                assert verification.value.status==204,verification.value.status
                 page.get_by_text("Email verified.").wait_for()
                 page.get_by_role("button", name="Log in").press("Enter")
                 page.keyboard.type(name.lower())
@@ -269,7 +291,9 @@ def exercise(hardcore):
                 print("Browser restart restored from HttpOnly cookie")
                 page.reload()
                 page.get_by_text("Choose a realm",exact=True).wait_for()
-                page.get_by_role("button",name="Hardcore · Available").wait_for()
+                page.get_by_role("button",name="Blackmarsh · Available").wait_for()
+                page.get_by_text("@"+name,exact=True).wait_for()
+                page.screenshot(path=OUT/"ashenfall.png",full_page=True)
                 page.keyboard.press("ArrowDown")
                 page.get_by_text("Death is permanent.",exact=False).wait_for()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -280,10 +304,10 @@ def exercise(hardcore):
                 assert page.evaluate("""() => {
                     const row=document.querySelector('[aria-pressed=true]');
                     return row.getBoundingClientRect().right < document.querySelector('.directory section').getBoundingClientRect().left
-                        && [...row.children].every((c,i)=>c.offsetLeft===document.querySelector('.columns').children[i].offsetLeft);
+                        && [...row.children].every((c,i)=>c.getBoundingClientRect().left===document.querySelector('.columns').children[i].getBoundingClientRect().left);
                 }""")
                 page.keyboard.press("r")
-                page.locator(".rows button[aria-pressed=true]").filter(has_text="Hardcore").wait_for()
+                page.locator(".rows button[aria-pressed=true]").filter(has_text="Blackmarsh").wait_for()
                 page.keyboard.press("a")
                 page.get_by_role("button", name="Return to realms").wait_for()
                 page.keyboard.press("Escape")
@@ -291,31 +315,33 @@ def exercise(hardcore):
                 page.keyboard.press("Escape")
                 page.screenshot(path=OUT/"account.png",full_page=True)
                 page.get_by_role("button",name="Return to realms").press("Enter")
-                for label in ["Normal","Hardcore"]:
+                for label in ["Ashenfall","Blackmarsh"]:
                     page.get_by_role("button",name=label+" · Available").press("Enter")
                     page.get_by_text("Connected to "+label).wait_for()
-                    page.screenshot(path=OUT/(label.lower()+".png"),full_page=True)
+                    page.get_by_text("* Realm online").wait_for()
+                    page.get_by_text("@"+name).wait_for()
+                    page.screenshot(path=OUT/(("normal" if label=="Ashenfall" else "hardcore")+".png"),full_page=True)
                     page.get_by_text("Return to realms").press("Enter")
-                page.get_by_role("button",name="Hardcore · Available").wait_for()
+                page.get_by_role("button",name="Blackmarsh · Available").wait_for()
                 browser.set_offline(True)
                 page.get_by_role("button",name="Refresh realms").press("Enter")
                 page.get_by_text("Directory unavailable.",exact=False).wait_for()
                 page.screenshot(path=OUT/"failure.png",full_page=True)
                 browser.set_offline(False)
                 page.get_by_role("button",name="Refresh realms").press("Enter")
-                page.get_by_role("button",name="Hardcore · Available").wait_for()
+                page.get_by_role("button",name="Blackmarsh · Available").wait_for()
                 from .sessions import login, session
                 active = login(email,password)
                 with ExitStack() as native:
                     term=Terminal(native,"127.0.0.1:8080")
                     term.expect("Main menu")
                     os.write(term.master,f"l{email}\r{password}\r".encode())
-                    for digit,label in [(b"1","Normal"),(b"2","Hardcore")]:
-                        term.expect("Hardcore","Available")
+                    for digit,label in [(b"1","Ashenfall"),(b"2","Blackmarsh")]:
+                        term.expect("Blackmarsh","Available")
                         os.write(term.master,digit)
                         term.expect("Connected to "+label)
                         os.write(term.master,b"\x1b")
-                    term.expect("Normal","Available")
+                    term.expect("Ashenfall","Available")
                     hardcore.terminate()
                     hardcore.wait(5)
                     os.write(term.master,b"r")
@@ -323,9 +349,9 @@ def exercise(hardcore):
                     os.write(term.master,b"2")
                     capture(term,"offline","Realm offline","Available","Death is permanent")
                     os.write(term.master,b"1")
-                    term.expect("Connected to Normal")
+                    term.expect("Connected to Ashenfall")
                     page.get_by_role("button",name="Refresh realms").click()
-                    page.get_by_role("button",name="Hardcore · Offline").click()
+                    page.get_by_role("button",name="Blackmarsh · Offline").click()
                     assert page.get_by_role("button",name="Join realm").is_disabled()
                     page.screenshot(path=OUT/"offline.png")
                     os.write(term.master,b"\x03")
@@ -346,8 +372,68 @@ def exercise(hardcore):
                 page.get_by_text("Password changed.",exact=False).wait_for()
                 assert session(active)==401
                 first,second=login(name,new_password),login(email,new_password)
+                page.get_by_role("button",name="Log in").click()
+                page.keyboard.type(email)
+                page.keyboard.press("Tab")
+                page.keyboard.type(new_password)
+                page.keyboard.press("Enter")
+                page.get_by_text("@"+name).wait_for()
                 assert session(second,"DELETE")==204 and session(first)==401
+                page.get_by_role("button",name="Refresh realms").click()
+                page.get_by_text("Session ended. Log in again.").wait_for()
+                assert not page.get_by_text("@"+name).count()
+                page.screenshot(path=OUT/"expired.png")
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
     review_gallery(Path(os.getenv("REVIEW_BASELINE","target/before")), OUT)
     print("HTTPS, untrusted CA rejection and both WSS routes passed")
+
+def trust_local_ca(home):
+    store = Path(home, ".pki/nssdb")
+    store.mkdir(parents=True)
+    tool = ["certutil", "-d", "sql:" + str(store)]
+    subprocess.run(tool + ["-N", "--empty-password"], check=True)
+    subprocess.run(tool + ["-A", "-n","local","-t","C,,","-i",CA], check=True)
+
+
+def inspect_directory(name,password,last):
+    """Navigate a real nine-entry directory, including the longest legal label."""
+    with ExitStack() as stack:
+        term=Terminal(stack,None,args=("--server",ORIGIN,"--ca",CA),SUD_BACKGROUND="dark")
+        term.expect("Main menu")
+        os.write(term.master,f"l{name}\r{password}\r".encode())
+        term.expect("Ashenfall","West")
+        term.resize(18,38)
+        capture(term,"dense","Ashenfall","West")
+        os.write(term.master,b"9")
+        capture(term,"scroll","> The western","Realm offline","Normal rules")
+        os.write(term.master,b"\x03")
+        assert term.child.wait(5)==0
+    with tempfile.TemporaryDirectory() as home,sync_playwright() as pw:
+        trust_local_ca(home)
+        browser=pw.chromium.launch_persistent_context(
+            str(Path(home,"profile")),executable_path=os.getenv("CHROMIUM_PATH"),
+            env={k:v for k,v in dict(os.environ,HOME=home,XDG_CONFIG_HOME=home).items() if not k.endswith(("_TEST_URL","_SERVICE_KEY"))},
+            viewport={"width":1024,"height":640})
+        page=browser.pages[0]
+        page.goto(ORIGIN)
+        page.get_by_text("* Account online").wait_for()
+        page.keyboard.press("l")
+        assert page.evaluate("document.activeElement.autocomplete==='username' && !document.activeElement.value")
+        page.keyboard.type(name)
+        page.keyboard.press("Tab")
+        page.keyboard.type(password)
+        with page.expect_response("**/api/v1/auth/login") as login:
+            page.keyboard.press("Enter")
+        assert login.value.status==204,login.value.status
+        page.get_by_text("Choose a realm",exact=True).wait_for()
+        page.screenshot(path=OUT/"dense.png")
+        page.set_viewport_size({"width":320,"height":640})
+        page.keyboard.press("End")
+        page.get_by_role("heading",name=last,exact=True).wait_for()
+        assert page.evaluate("document.querySelector('.rows').scrollTop > 0 && document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=OUT/"scroll.png",full_page=True)
+        page.keyboard.press("r")
+        page.get_by_role("heading",name=last,exact=True).wait_for()
+        assert page.get_by_role("button",name="Join realm").is_disabled()
+        browser.close()

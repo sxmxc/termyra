@@ -10,6 +10,9 @@
         "responses": {
           "200": {
             "description": "Public runtime game title",
+            "headers": {
+              "X-Game-Abbr": { "schema": { "type": "string", "pattern": "^[A-Z0-9]{0,6}$" } }
+            },
             "content": {
               "text/plain": {
                 "schema": { "type": "string", "minLength": 1, "maxLength": 48 }
@@ -457,6 +460,9 @@
         "responses": {
           "200": {
             "description": "Official realms in configured display order",
+            "headers": {
+              "X-Account-Username": { "description": "Authenticated display name", "schema": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{2,23}$" } }
+            },
             "content": {
               "application/json": {
                 "schema": {

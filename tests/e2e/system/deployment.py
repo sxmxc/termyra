@@ -134,9 +134,9 @@ MAIL_UI_PORT={ui}
             term = Terminal(stack,None,args=("--server",origin,"--ca",str(ca)),XDG_CONFIG_HOME=str(tmp))
             term.expect("Main menu")
             os.write(term.master,f"l{name}\r{password}\r".encode())
-            term.expect("Hardcore","Available")
+            term.expect("Blackmarsh","Hardcore","Available","@"+name)
             os.write(term.master,b"2")
-            term.expect("Connected to Hardcore")
+            term.expect("Connected to Blackmarsh")
             compose("up","-d","--wait","--build","--no-deps","web")
             assert container("caddy")==proxy and address()!=previous
             with urlopen(origin,context=registration.TLS,timeout=5) as page:

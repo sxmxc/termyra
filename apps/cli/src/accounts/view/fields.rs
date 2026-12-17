@@ -78,7 +78,14 @@ impl Form {
             lines.push(if self.available {
                 theme.row(label, self.field == 3)
             } else {
-                Line::styled("  [-] Remember unavailable", theme.muted)
+                Line::styled(
+                    if w >= 47 {
+                        "  [ ] Remember me (secure storage unavailable)"
+                    } else {
+                        "  [ ] Remember me (no keyring)"
+                    },
+                    theme.muted,
+                )
             })
         }
         if matches!(self.screen, Screen::Register | Screen::Reset) {

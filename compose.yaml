@@ -40,6 +40,7 @@ services:
       ACCOUNT_LISTEN: 0.0.0.0:8090
       PRIVATE_BRIDGE: "1"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8443}
+      GAME_ABBR:
       GAME_TITLE:
       SMTP_MODE: ${SMTP_MODE:-starttls}
       SMTP_FROM:

@@ -43,6 +43,28 @@ pub enum Server {
         version: u16,
     },
 }
+/// Title metadata shared by native configuration and the public branding route.
+pub fn abbreviation(title: &str, configured: Option<&str>) -> Option<String> {
+    match configured {
+        Some(value)
+            if (1..=6).contains(&value.len())
+                && value.bytes().all(|b| b.is_ascii_alphanumeric()) =>
+        {
+            Some(value.to_ascii_uppercase())
+        }
+        Some(_) => None,
+        None => Some(
+            title
+                .split_ascii_whitespace()
+                .filter_map(|word| word.bytes().find(u8::is_ascii_alphanumeric))
+                .take(3)
+                .map(char::from)
+                .collect::<String>()
+                .to_ascii_uppercase(),
+        ),
+    }
+}
+
 pub fn valid_label(value: &str) -> bool {
     (1..=48).contains(&value.len())
         && value.trim() == value
@@ -89,6 +111,16 @@ mod tests {
         assert!(
             serde_json::from_str::<Entry>(r#"{"version":2,"ticket":"invalid","owner":1}"#).is_err()
         );
+    }
+
+    #[test]
+    fn branding() {
+        assert_eq!(
+            abbreviation("The Broken Crown", None).as_deref(),
+            Some("TBC")
+        );
+        assert_eq!(abbreviation("Example", Some("ag2")).as_deref(), Some("AG2"));
+        assert_eq!(abbreviation("Example", Some("a\nb")), None);
     }
 
     #[test]

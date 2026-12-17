@@ -22,6 +22,7 @@ use tokio::sync::Semaphore;
 struct App {
     directory: realms::Directory,
     title: String,
+    abbreviation: String,
     mailer: Arc<accounts::email::Mailer>,
     recovery: tokio::sync::mpsc::Sender<String>,
     passwords: credentials::Passwords,
@@ -79,7 +80,12 @@ fn router(app: Arc<App>) -> Router {
     Router::new()
         .route(
             "/api/v1/title",
-            get(|State(app): State<Arc<App>>| async move { app.title.clone() }),
+            get(|State(app): State<Arc<App>>| async move {
+                (
+                    [("x-game-abbr", app.abbreviation.clone())],
+                    app.title.clone(),
+                )
+            }),
         )
         .route("/api/v1/health", get(|| async { StatusCode::NO_CONTENT }))
         .route("/api/v1/ready", get(ready))
@@ -186,8 +192,11 @@ async fn main() -> Result<()> {
     origin(&public)?;
     let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Adventurer's Gate".into());
     ensure!(protocol::valid_label(&title), "Invalid GAME_TITLE");
+    let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
+        .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
     let app = Arc::new(App {
         title,
+        abbreviation,
         directory: realms::Directory::load(&public)?,
         mailer,
         recovery,

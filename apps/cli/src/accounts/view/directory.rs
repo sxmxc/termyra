@@ -47,6 +47,9 @@ impl Form {
         if wide && room >= 14 {
             details.insert(details.len() - if hard { 2 } else { 1 }, Span::raw(""));
         }
+        if !current.available && (wide || room >= 13) {
+            details.push(Span::styled("Offline. Try refresh.", t.danger));
+        }
         let top = lines.len();
         lines.push(Line::styled(
             format!("  {:size$} {:mode_width$} {}", "REALM", "RULESET", "STATE"),
@@ -72,7 +75,7 @@ impl Form {
             };
             // Validated protocol labels are printable ASCII.
             let name = if entry.name.len() > size {
-                format!("{}...", &entry.name[..size - 3])
+                format!("{}~", &entry.name[..size - 1])
             } else {
                 entry.name.clone()
             };
@@ -83,14 +86,7 @@ impl Form {
             } else {
                 Line::from(vec![
                     Span::raw(label),
-                    Span::styled(
-                        state,
-                        if entry.available {
-                            t.success
-                        } else {
-                            t.warning
-                        },
-                    ),
+                    Span::styled(state, if entry.available { t.success } else { t.danger }),
                 ])
             };
             lines.push(row)
@@ -108,6 +104,54 @@ impl Form {
         } else {
             lines.push(Line::default());
             lines.extend(details.into_iter().map(Line::from))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn last_long_realm_scrolls_into_view_without_style_bleed() {
+        let entries = (1..=9)
+            .map(|i| protocol::RealmInfo {
+                name: format!("Realm {i} {}", "x".repeat(40)),
+                id: i.to_string(),
+                ruleset: protocol::Ruleset::HardcoreV1,
+                available: false,
+                endpoint: String::new(),
+            })
+            .collect();
+        let form = Form {
+            list: Some(entries),
+            selected: 8,
+            field: 8,
+            screen: Screen::SignedIn,
+            ..Default::default()
+        };
+        let theme = Theme::detect();
+        for (width, room) in [(32, 11), (38, 13), (70, 18), (76, 20), (110, 36)] {
+            let mut lines = vec![Line::from("Choose a realm")];
+            form.directory(&theme, width, room, &mut lines);
+            assert!(lines.len() <= room);
+            assert!(lines.iter().all(|line| line.width() <= width));
+            let row = lines
+                .iter()
+                .find(|line| line.to_string().starts_with("> Realm 9"))
+                .unwrap();
+            assert_eq!(row.spans[0].style, theme.selected);
+            assert!(
+                row.spans
+                    .iter()
+                    .skip(1)
+                    .all(|span| span.style != theme.selected)
+            );
+            assert!(
+                lines
+                    .iter()
+                    .any(|line| line.to_string().contains("Death is permanent."))
+            );
         }
     }
 }

@@ -159,6 +159,9 @@ enum Operation {
 }
 #[derive(Default)]
 struct Form {
+    abbreviation: String,
+    username: Option<String>,
+    online: Option<bool>,
     list: Option<Vec<protocol::RealmInfo>>,
     inside: Option<usize>,
     selected: usize,
@@ -200,6 +203,8 @@ impl Form {
 
     fn open(&mut self, screen: Screen) {
         *self = Self {
+            online: self.online,
+            abbreviation: std::mem::take(&mut self.abbreviation),
             available: self.available,
             screen,
             field: screen.range().start,
@@ -207,13 +212,14 @@ impl Form {
         };
     }
     fn complete(&mut self, result: Result<reqwest::Response, reqwest::Error>) {
+        self.online = Some(result.as_ref().is_ok_and(|r| !r.status().is_server_error()));
         let Ok(response) = result else {
             self.status = "Unavailable - check connection and certificate";
             return;
         };
         self.status = match response.status().as_u16() {
             204 => match self.screen {
-                Screen::Menu => "Online",
+                Screen::Menu => "",
                 Screen::Login => {
                     let value = response
                         .headers()
@@ -289,7 +295,12 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
     let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Adventurer's Gate".into());
     ensure!(protocol::valid_label(&title), "Invalid title");
     let mut input = EventStream::new();
-    let mut form = Form::default();
+    let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
+        .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
+    let mut form = Form {
+        abbreviation,
+        ..Default::default()
+    };
     let saved = access(&api.origin, Change::Read).await;
     form.available = saved.is_ok();
     if let Ok(Some(value)) = saved {
@@ -335,7 +346,9 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             )
             .await?;
             match result {
-                Some(Ok(list)) => {
+                Some(Ok((list, username))) => {
+                    form.username = username;
+                    form.online = Some(true);
                     form.selected = form
                         .refresh_selection
                         .take()
@@ -344,7 +357,12 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                     form.field = form.selected;
                     form.list = Some(list)
                 }
-                Some(Err(failure)) => form.failure(failure),
+                Some(Err(failure)) => {
+                    if matches!(failure, realms::Failure::Offline) {
+                        form.online = Some(false)
+                    }
+                    form.failure(failure)
+                }
                 None => return Ok(()),
             }
         }
@@ -352,7 +370,9 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         let event = tokio::select! {
             response=&mut probe,if checking=>{
               checking=false;
-              form.status=if response.is_ok_and(|r|r.status()==204){"Online"}else{"Unavailable - check connection and certificate"};
+              let online=response.is_ok_and(|r|r.status()==204);
+              form.online=Some(online);
+              form.status=if online{""}else{"Unavailable - check connection and certificate"};
               continue
             }
             event=input.next()=>match event.transpose()?{Some(event)=>event,None=>return Ok(())},
@@ -372,7 +392,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             continue;
         }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
-            || form.screen == Screen::Menu && key.code == KeyCode::Char('q')
+            || form.screen == Screen::Menu && matches!(key.code, KeyCode::Char('q' | 'Q'))
         {
             return Ok(());
         }
@@ -386,7 +406,12 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             form.remember = form.available && !form.remember;
             continue;
         }
-        if checking && matches!(key.code, KeyCode::Enter | KeyCode::Char('1' | 'l' | 'L')) {
+        if checking
+            && matches!(
+                key.code,
+                KeyCode::Enter | KeyCode::Char('c' | 'C' | 'l' | 'L')
+            )
+        {
             checking = false;
         }
         if form.screen == Screen::Menu && form.field == 2 && key.code == KeyCode::Enter {

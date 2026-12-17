@@ -112,6 +112,8 @@ export function plan(text, base = false) {
         !isIPv4(origin.hostname)),
     "TLS_ISSUER requires internal or a contact email and public domain",
   );
+  if ("GAME_ABBR" in values)
+    requireSetting(/^[A-Za-z0-9]{1,6}$/.test(values.GAME_ABBR), "Invalid GAME_ABBR");
   if ("GAME_TITLE" in values)
     requireSetting(
       /^[ -~]{1,48}$/.test(values.GAME_TITLE) &&
@@ -172,6 +174,7 @@ export function plan(text, base = false) {
     "EDGE_BIND",
     "TLS_ISSUER",
     "GAME_TITLE",
+    "GAME_ABBR",
     "DB_PORT",
     "MAIL_UI_PORT",
     "MAIL_SMTP_PORT",

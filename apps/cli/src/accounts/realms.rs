@@ -58,15 +58,28 @@ async fn body(response: Result<reqwest::Response, reqwest::Error>) -> Result<Vec
     Ok(bytes)
 }
 
-pub(super) async fn directory(api: &Api, cookie: &str) -> Result<Vec<RealmInfo>, Failure> {
-    let bytes = body(
-        api.client
-            .get(format!("{}/api/v1/realms", api.origin))
-            .header("cookie", cookie)
-            .send()
-            .await,
-    )
-    .await?;
+pub(super) async fn directory(
+    api: &Api,
+    cookie: &str,
+) -> Result<(Vec<RealmInfo>, Option<String>), Failure> {
+    let response = api
+        .client
+        .get(format!("{}/api/v1/realms", api.origin))
+        .header("cookie", cookie)
+        .send()
+        .await;
+    let username = response
+        .as_ref()
+        .ok()
+        .and_then(|r| r.headers().get("x-account-username"))
+        .and_then(|v| v.to_str().ok())
+        .filter(|v| {
+            (3..=24).contains(&v.len())
+                && v.as_bytes()[0].is_ascii_alphabetic()
+                && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        })
+        .map(str::to_owned);
+    let bytes = body(response).await?;
     let entries: Vec<RealmInfo> = serde_json::from_slice(&bytes).map_err(|_| Failure::Offline)?;
     if !(1..=9).contains(&entries.len())
         || entries.iter().enumerate().any(|(index, r)| {
@@ -89,7 +102,7 @@ pub(super) async fn directory(api: &Api, cookie: &str) -> Result<Vec<RealmInfo>,
     {
         return Err(Failure::Offline);
     }
-    Ok(entries)
+    Ok((entries, username))
 }
 
 pub(super) async fn enter(api: &Api, cookie: &str, realm: &RealmInfo) -> Result<Socket, Failure> {

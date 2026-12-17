@@ -51,6 +51,7 @@ if (name === "diagnostic") {
   if (name === "cli") {
     if (local) {
       env.ACCOUNT_ORIGIN = config().PUBLIC_ORIGIN || "https://localhost:8443";
+      if (config().GAME_ABBR) env.GAME_ABBR ??= config().GAME_ABBR;
       env.GAME_TITLE ??= config().GAME_TITLE || "Adventurer's Gate";
     }
     run("cargo", "run", "--locked", "-p", "cli", "--", ...args);
@@ -66,6 +67,7 @@ if (name === "diagnostic") {
   const listener = (service, index) =>
     env[service.toUpperCase() + "_LISTEN"] || "127.0.0.1:" + (8080 + index);
   if (name === "accounts") {
+    if (values.GAME_ABBR) env.GAME_ABBR = values.GAME_ABBR;
     if (values.GAME_TITLE) env.GAME_TITLE = values.GAME_TITLE;
     for (const [index, { service }] of realms.entries()) {
       const prefix = service.toUpperCase();

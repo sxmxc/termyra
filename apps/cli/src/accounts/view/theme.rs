@@ -7,6 +7,8 @@ enum Depth {
     Rgb,
 }
 pub(super) struct Theme {
+    pub(super) danger: Color,
+    pub(super) ink: Color,
     pub(super) title: Color,
     pub(super) action: Color,
     pub(super) muted: Color,
@@ -58,8 +60,8 @@ impl Theme {
             Style::new().reversed()
         } else {
             Style::new()
-                .fg(color(0xf1f7ff, 255, Color::White))
-                .bg(color(0x26435a, 24, Color::Blue))
+                .fg(color(0xdff5fc, 255, Color::White))
+                .bg(color(0x204353, 24, Color::Blue))
         };
         let ascii = env::var_os("SUD_ASCII").is_some() || term == "dumb";
         // Keep the player's foreground on a light default background.
@@ -72,6 +74,16 @@ impl Theme {
         Self {
             base,
             selected,
+            ink: if dark {
+                color(0xd5dfe9, 253, Color::White)
+            } else {
+                Color::Reset
+            },
+            danger: if light {
+                color(0x9d2222, 124, Color::Red)
+            } else {
+                color(0xfa9191, 210, Color::Red)
+            },
             title: accent,
             action: if dark {
                 color(0x91a7ff, 111, Color::Cyan)
@@ -93,10 +105,10 @@ impl Theme {
             } else {
                 color(0x82c99b, 114, Color::Green)
             },
-            edge: if dark {
-                color(0x536b81, 60, Color::Cyan)
+            edge: if light {
+                color(0xb0bcc5, 249, Color::DarkGray)
             } else {
-                Color::Reset
+                color(0x354658, 238, Color::DarkGray)
             },
             field: if dark {
                 base.bg(color(0x202a36, 236, Color::Black))
@@ -105,6 +117,19 @@ impl Theme {
             },
             bar: if ascii { "|" } else { "│" },
             rule: if ascii { "-" } else { "─" },
+        }
+    }
+    pub(super) fn feedback(&self, message: &str) -> Color {
+        match message {
+            "Signed out." | "Email verified." | "Password changed. Log in again." => self.success,
+            s if s.starts_with("Connecting")
+                || s.starts_with("Check your inbox")
+                || s.starts_with("If eligible") =>
+            {
+                self.muted
+            }
+            s if s.starts_with("Cancelled") || s.starts_with("Secure storage") => self.warning,
+            _ => self.danger,
         }
     }
     pub(super) fn row(&self, text: impl Into<String>, focus: bool) -> Line<'static> {

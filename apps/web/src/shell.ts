@@ -12,8 +12,30 @@ export function shell(main: HTMLElement) {
 	const heading = document.createElement("h1");
 	const context = document.createElement("span");
 	const connection = document.createElement("span");
-	connection.className = "online";
-	header.append(brand, heading, context, connection);
+	const identity = document.createElement("span");
+	identity.className = "identity";
+	header.append(brand, heading, context, identity, connection);
+	let available: boolean | undefined;
+	function service(online: boolean) {
+		available = online;
+		connection.textContent = online ? "* Account online" : "Account offline";
+		connection.className = online ? "online" : "offline";
+	}
+	function directory(username?: string | null) {
+		if (username !== undefined)
+			identity.textContent =
+				username && /^[A-Za-z][A-Za-z0-9_]{2,23}$/.test(username)
+					? `@${username}`
+					: "";
+		context.textContent = "/ Realms";
+		if (available !== undefined) service(available);
+	}
+	function entered(name: string) {
+		context.textContent = `/ ${name}`;
+		connection.textContent = "* Realm online";
+		connection.className = "online";
+	}
+
 	const panel = document.createElement("div");
 	const status = document.createElement("p");
 	status.role = "status";
@@ -23,9 +45,13 @@ export function shell(main: HTMLElement) {
 	footer.append(status, commands);
 	main.className = "gate";
 	main.replaceChildren(header, panel, footer);
-	function title(label: string) {
+	function title(label: string, abbr?: string | null) {
 		heading.textContent = label;
 		document.title = label;
+		if (abbr && /^[A-Z0-9]{1,6}$/.test(abbr)) {
+			brand.textContent = `${abbr} /`;
+			return;
+		}
 		brand.textContent = `${label
 			.split(/ +/)
 			.slice(0, 3)
@@ -39,7 +65,8 @@ export function shell(main: HTMLElement) {
 		const secondary =
 			target instanceof HTMLButtonElement && target.type !== "submit";
 		commands.replaceChildren(
-			hint("Tab", "Move"),
+			hint("Tab", "Next"),
+			hint("Shift+Tab", "Previous"),
 			checkbox
 				? hint("Space", "Toggle")
 				: hint("Enter", secondary ? "Select" : "Submit"),
@@ -52,7 +79,7 @@ export function shell(main: HTMLElement) {
 	});
 	function screen(name: string) {
 		main.dataset.screen = name;
-		connection.textContent = "";
+		if (name !== "account" && name !== "signed") identity.textContent = "";
 		context.textContent =
 			name === "menu"
 				? ""
@@ -65,9 +92,18 @@ export function shell(main: HTMLElement) {
 		commands.replaceChildren();
 		if (name === "signed") return;
 		if (name === "menu" || name === "account")
-			commands.append(hint("↑/↓", "Move"), hint("Enter", "Select"));
+			commands.append(hint("Up/Down", "Navigate"), hint("Enter", "Select"));
 		else return formCommands(null);
 		if (name !== "menu") commands.append(hint("Esc", "Back"));
 	}
-	return { title, panel, status, commands, screen, connection };
+	return {
+		title,
+		panel,
+		status,
+		commands,
+		screen,
+		service,
+		directory,
+		entered,
+	};
 }

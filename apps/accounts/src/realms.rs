@@ -183,14 +183,17 @@ impl Directory {
 pub async fn list(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
-) -> Result<Json<Vec<RealmInfo>>, StatusCode> {
-    sessions::current(State(app.clone()), headers).await?;
+) -> Result<impl axum::response::IntoResponse, StatusCode> {
+    let username = sessions::authenticated_username(&app, &headers).await?;
     let directory = &app.directory;
-    Ok(Json(
-        futures_util::future::join_all(
-            directory.entries.iter().map(|realm| directory.probe(realm)),
-        )
-        .await,
+    Ok((
+        [("x-account-username", username)],
+        Json(
+            futures_util::future::join_all(
+                directory.entries.iter().map(|realm| directory.probe(realm)),
+            )
+            .await,
+        ),
     ))
 }
 
