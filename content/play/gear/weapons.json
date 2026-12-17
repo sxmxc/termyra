@@ -1,0 +1,65 @@
+[
+  {
+    "id": "sword",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D8"
+      }
+    }
+  },
+  {
+    "id": "dirk",
+    "effect": {
+      "Weapon": {
+        "style": "Finesse",
+        "die": "D4"
+      }
+    }
+  },
+  {
+    "id": "warhammer",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D10"
+      }
+    }
+  },
+  {
+    "id": "ash_staff",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D6"
+      }
+    }
+  },
+  {
+    "id": "spear",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D8"
+      }
+    }
+  },
+  {
+    "id": "longbow",
+    "effect": {
+      "Weapon": {
+        "style": "Ranged",
+        "die": "D8"
+      }
+    }
+  },
+  {
+    "id": "shortbow",
+    "effect": {
+      "Weapon": {
+        "style": "Ranged",
+        "die": "D6"
+      }
+    }
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id":"tin_bell",
+    "name":"The Tin Bell",
+    "description":"The keeper pins fresh contracts beneath a cracked bell. A bunk upstairs is yours for the asking."
+  },
+  {
+    "id":"ferryman",
+    "name":"Ferryman’s Rest",
+    "description":"Across the river the crypt bells toll. The ferryman marks the crossings on a slate beside the hearth."
+  }
+]

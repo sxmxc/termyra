@@ -1,0 +1,209 @@
+use engine::{adventure::*, combat::*, creation::Draft};
+use std::collections::{BTreeSet, VecDeque};
+const ROOT: &str = "../../content";
+
+fn setup() -> (Book, Hero) {
+    let creation = game_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let book = game_content::load_play(ROOT, data).unwrap();
+    let race = &data.races[0].id;
+    let class = &book.classes[0];
+    let player = data
+        .review(Draft {
+            name: "Sable".into(),
+            pronouns: None,
+            build: data.recommend(race, &class.id, None).unwrap(),
+        })
+        .unwrap();
+    let hero = Hero::initialize(
+        player.actor(),
+        player.grants(),
+        player.level(),
+        class,
+        &book.gear,
+    )
+    .unwrap();
+    (book, hero)
+}
+fn dungeon(game: &Game) -> &Expedition {
+    let Context::Dungeon(run) = &game.context else {
+        panic!("expected active expedition")
+    };
+    run
+}
+fn rejected(game: &mut Game, book: &Book, cmd: Command) {
+    let before = game.clone();
+    assert!(game.apply(book, cmd).is_err());
+    assert_eq!(*game, before)
+}
+fn route(rooms: &[Room], from: Place, to: Place) -> Vec<Direction> {
+    use Direction::*;
+    let mut queue = VecDeque::from([(from, vec![])]);
+    let mut seen = BTreeSet::from([from]);
+    while let Some((at, steps)) = queue.pop_front() {
+        if at == to {
+            return steps;
+        }
+        for d in [North, South, East, West] {
+            let p = at.step(d);
+            if rooms.iter().any(|r| r.at == p) && seen.insert(p) {
+                let mut path = steps.clone();
+                path.push(d);
+                queue.push_back((p, path))
+            }
+        }
+    }
+    panic!("unreachable")
+}
+#[test]
+fn generate_and_reconstruct() {
+    let (book, hero) = setup();
+    let mut layouts = BTreeSet::new();
+    for seed in 0..256 {
+        let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
+        game.apply(&book, Command::Depart((seed % 4) as u8))
+            .unwrap();
+        let run = dungeon(&game);
+        let places: Vec<_> = run.rooms.iter().map(|r| r.at).collect();
+        assert_eq!(construct(&book, &run.spec, &places).unwrap(), run.rooms);
+        assert_eq!(
+            run.rooms
+                .iter()
+                .filter(|r| r.enemy.as_ref() == Some(&book.release.boss))
+                .count(),
+            1
+        );
+        for p in &places {
+            route(&run.rooms, places[0], *p);
+        }
+        let mut invalid = places.clone();
+        invalid[1] = places[0];
+        assert!(construct(&book, &run.spec, &invalid).is_err());
+        invalid[1] = Place(8, 8);
+        assert!(construct(&book, &run.spec, &invalid).is_err());
+        layouts.insert(places);
+    }
+    assert!(layouts.len() > 100);
+}
+#[test]
+fn every_kit_enters_combat() {
+    let creation = game_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let book = game_content::load_play(ROOT, data).unwrap();
+    for c in &data.classes {
+        let class = book.classes.iter().find(|d| d.id == c.id).unwrap();
+        for kit in &c.starting_packages {
+            let mut build = data.recommend(&data.races[0].id, &c.id, None).unwrap();
+            build.package = kit.clone();
+            let player = data
+                .review(Draft {
+                    name: "Sable".into(),
+                    pronouns: None,
+                    build,
+                })
+                .unwrap();
+            let hero =
+                Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+            assert_eq!(
+                hero.hp,
+                class.hit_die as i16 + engine::modifier(player.actor().attributes[2])
+            );
+            let mut game = Game::new("inn".into(), hero, 13, &book);
+            game.apply(&book, Command::Depart(0)).unwrap();
+            let rooms = &dungeon(&game).rooms;
+            let dir = route(rooms, rooms[0].at, rooms[1].at)[0];
+            game.apply(&book, Command::Walk(dir)).unwrap();
+            assert!(game.hero.hp > 0, "{kit} opening {:?}", game.hero);
+            assert!(dungeon(&game).battle.is_some());
+            if game.hero.points < class.cost {
+                rejected(&mut game, &book, Command::Fight(Action::Ability));
+                game.apply(&book, Command::Fight(Action::Defend)).unwrap();
+            }
+            game.apply(&book, Command::Fight(Action::Ability)).unwrap();
+        }
+    }
+}
+#[test]
+fn manual_turns_resume_and_settle_once() {
+    let (book, hero) = setup();
+    let mut wins = 0;
+    let mut deaths = 0;
+    let mut rescues = 0;
+    for seed in 0..64 {
+        let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
+        rejected(&mut game, &book, Command::Depart(4));
+        game.apply(&book, Command::Depart(0)).unwrap();
+        rejected(&mut game, &book, Command::Extract);
+        let rooms = &dungeon(&game).rooms;
+        let mut path = route(rooms, rooms[0].at, rooms[1].at);
+        path.extend(route(rooms, rooms[1].at, rooms.last().unwrap().at));
+        for dir in path {
+            game.apply(&book, Command::Walk(dir)).unwrap();
+            while game.hero.hp > 0 && dungeon(&game).battle.is_some() {
+                rejected(&mut game, &book, Command::Extract);
+                rejected(&mut game, &book, Command::Take);
+                let mut resumed: Game =
+                    serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+                let battle = dungeon(&game).battle.as_ref().unwrap();
+                let enemy = book.enemies.iter().find(|e| e.id == battle.enemy).unwrap();
+                let action = if battle.charging(enemy) {
+                    Action::Defend
+                } else if game.hero.points > 0 {
+                    Action::Ability
+                } else {
+                    Action::Attack
+                };
+                let cmd = Command::Fight(action);
+                let events = game.apply(&book, cmd).unwrap();
+                assert_eq!(events, resumed.apply(&book, cmd).unwrap());
+                assert_eq!(game, resumed);
+                if action == Action::Defend {
+                    assert!(matches!(
+                        &events[0],
+                        Event::Fought(Turn {
+                            enemy: Some(Strike { damage: 0, .. }),
+                            ..
+                        })
+                    ));
+                }
+            }
+            if game.hero.hp == 0 {
+                break;
+            }
+            if dungeon(&game).rooms[dungeon(&game).position].gold > 0 {
+                game.apply(&book, Command::Take).unwrap();
+                rejected(&mut game, &book, Command::Take);
+            }
+        }
+        if game.hero.hp == 0 {
+            rejected(&mut game, &book, Command::Fight(Action::Attack));
+            for _ in 0..5 {
+                game.apply(&book, Command::DeathSave).unwrap();
+                if !matches!(game.context, Context::Dungeon(_)) {
+                    break;
+                }
+            }
+            match game.context {
+                Context::Fallen => {
+                    deaths += 1;
+                    rejected(&mut game, &book, Command::Rest)
+                }
+                Context::Tavern(_) => rescues += 1,
+                _ => panic!(),
+            }
+            assert_eq!(game.gold, 0);
+        } else {
+            assert!(dungeon(&game).boss_defeated);
+            game.apply(&book, Command::Extract).unwrap();
+            assert!(game.gold > 10 && game.xp == 50);
+            rejected(&mut game, &book, Command::Extract);
+            game.apply(&book, Command::Rest).unwrap();
+            game.apply(&book, Command::Depart(1)).unwrap();
+            wins += 1;
+        }
+    }
+    assert!(
+        wins > 0 && deaths > 0 && rescues > 0,
+        "{wins} {deaths} {rescues}"
+    );
+}

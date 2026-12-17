@@ -1,0 +1,26 @@
+[
+  {
+    "id": "mail_coat",
+    "effect": {
+      "Medium": 14
+    }
+  },
+  {
+    "id": "leather_coat",
+    "effect": {
+      "Light": 12
+    }
+  },
+  {
+    "id": "round_shield",
+    "effect": {
+      "Shield": 2
+    }
+  },
+  {
+    "id": "buckler",
+    "effect": {
+      "Shield": 1
+    }
+  }
+]

@@ -1,4 +1,6 @@
 //! Load one deterministic release before accepting connections. No runtime file reads.
+mod play;
+pub use play::load_play;
 mod validate;
 use engine::content::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};

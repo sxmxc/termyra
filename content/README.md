@@ -30,3 +30,15 @@ Narrative text never executes. Only training and extra choices currently affect 
 The current primary scores favor Strength for Warrior and Paladin, Dexterity for Rogue and Ranger, Intelligence for Mage, Wisdom for Cleric and Druid and Charisma for Warlock and Bard. All kits meet their class requirements. Presets, kit contents, overlap priority and trait designs are provisional. Review the Rogue's low Constitution, duplicate training in Warrior/Soldier and whether parties can avoid camping or travel drawbacks when those systems exist. Most racial features await their corresponding systems. Each original pool has 24 combinations, so popular races can run out of suggested names. Authored names can still be entered directly.
 
 The realm saves a canonical registry per release in PostgreSQL and pins the digest on each character with its resolved build and grants. This stored release is derived data. Never edit it as source. The prior flat JSON release remains attached to prior characters. No character rewrite or item regrant is needed for this source migration. Keep IDs stable. For incompatible changes introduce explicit version support and test a migration against populated databases before changing the manifest. Never reinterpret existing characters using current defaults.
+
+## Solo expedition content
+
+[play/release.json](play/release.json) pins schema 1 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p game-content` after edits.
+
+- [Locations](play/locations/taverns.json) define taverns. Select a default in the release or override it per realm with starting_location.
+- [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. Legacy snapshots lacking one can strike unarmed for d4. No item is granted on load.
+- [Rooms](play/rooms/crypt.json) supply distinct archetypes. Keep at least eight. [Features](play/features/crypt.json) add independently sampled atmosphere. [Enemies](play/enemies/crypt.json) need positive weights and must be referenced by the release to appear. The boss is separate. charge_every of 3 announces double damage every third decision with a full block on Defend.
+- [Tonics](play/loot/tonics.json) heal a positive flat amount. Packs hold eight. The first guard and boss always carry one. Other caches may contain one. Unused spoils are retained after extraction or completion.
+- Dice accept up to eight additive terms totaling 32 dice, with an optional signed final modifier up to 1000 in magnitude. For example, `2d6+d4-1`. Critical hits double dice and apply the modifier once.
+
+Realm startup registers a digest of validated play data. Existing contexts retain their release even at the tavern. Changing a file affects new contexts. Preserve prior releases and explicitly migrate incompatible saves before retiring their readers.

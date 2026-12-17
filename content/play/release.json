@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "starting_location": "tin_bell",
+  "creation_version": 1,
+  "theme": "Bell crypt",
+  "boss": "widow",
+  "inhabitants": [
+    "moth",
+    "sentry"
+  ]
+}

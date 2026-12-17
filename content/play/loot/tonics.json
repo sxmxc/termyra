@@ -1,0 +1,12 @@
+[
+  {
+    "id": "rowan",
+    "name": "Rowan cordial",
+    "healing": 5
+  },
+  {
+    "id": "brine",
+    "name": "Pearl brine",
+    "healing": 3
+  }
+]

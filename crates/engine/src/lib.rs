@@ -1,9 +1,12 @@
 //! Pure character rules. All entropy, time, ownership and I/O live outside the engine.
+pub mod adventure;
+pub mod combat;
 pub mod content;
 pub mod creation;
+pub mod resolution;
 use serde::{Deserialize, Serialize};
 
-pub const LEVEL_CAP: u8 = 30;
+pub const LEVEL_CAP: u8 = 20;
 pub const SPECIALIZATION_LEVEL: u8 = 5;
 pub const NATURAL_CAP: u8 = 20;
 

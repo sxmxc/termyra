@@ -1,0 +1,360 @@
+//! Private Dungeon Master state. Never serialize a save directly to a client.
+mod layout;
+use crate::{
+    combat::*,
+    modifier,
+    resolution::{Degree, Edge, Roll, Stream},
+};
+pub use layout::{Direction, Place, Room, construct};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Location {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Release {
+    pub starting_location: String,
+    pub version: u32,
+    pub creation_version: u32,
+    pub theme: String,
+    pub boss: String,
+    pub inhabitants: Vec<String>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fragment {
+    pub id: String,
+    pub text: String,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tonic {
+    pub id: String,
+    pub name: String,
+    pub healing: u8,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Book {
+    pub tonics: Vec<Tonic>,
+    pub locations: Vec<Location>,
+    pub release: Release,
+    pub classes: Vec<Discipline>,
+    pub gear: Vec<Gear>,
+    pub enemies: Vec<Enemy>,
+    pub rooms: Vec<Fragment>,
+    pub features: Vec<Fragment>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Offer {
+    pub seed: u64,
+    pub size: u8,
+    pub threat: u8,
+    pub bounty: u16,
+}
+fn board(rng: &mut Stream) -> [Offer; 4] {
+    std::array::from_fn(|index| {
+        let seed = rng.fork();
+        Offer {
+            seed: seed.seed(),
+            size: 5 + rng.index(4) as u8,
+            threat: index as u8,
+            bounty: 10 + index as u16 * 8,
+        }
+    })
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Expedition {
+    pub spec: Offer,
+    pub rooms: Vec<Room>,
+    pub position: usize,
+    pub battle: Option<Battle>,
+    pub gold: u32,
+    pub boss_defeated: bool,
+    pub saves: [u8; 2],
+    packed_at_home: usize,
+    combat: Stream,
+    checks: Stream,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Context {
+    Tavern([Offer; 4]),
+    Dungeon(Expedition),
+    Fallen,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Game {
+    pub version: u32,
+    pub release: u32,
+    pub home: String,
+    pub hero: Hero,
+    pub context: Context,
+    pub pack: Vec<String>,
+    pub gold: u64,
+    pub xp: u64,
+    pub seconds: u64,
+    opportunities: Stream,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum Command {
+    Depart(u8),
+    Walk(Direction),
+    Fight(Action),
+    Take,
+    Drink,
+    Extract,
+    Rest,
+    DeathSave,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Event {
+    Departed,
+    Arrived {
+        save: Option<Roll>,
+        opening: Option<Strike>,
+    },
+    Fought(Turn),
+    Taken(u16, Option<String>),
+    Drank(i16),
+    Rested,
+    Returned {
+        gold: u32,
+        xp: u32,
+        completed: bool,
+    },
+    Downed,
+    Saved {
+        roll: Roll,
+        result: Option<Fate>,
+    },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Fate {
+    Stabilized,
+    Died,
+}
+impl Game {
+    /// Normal realms recover a fallen solo character without expedition spoils.
+    pub fn revive(&mut self) -> Result<(), Error> {
+        if !matches!(self.context, Context::Fallen) {
+            return Err(Error::Unavailable);
+        }
+        self.hero.hp = 1;
+        self.context = Context::Tavern(board(&mut self.opportunities));
+        Ok(())
+    }
+    pub fn new(home: String, hero: Hero, seed: u64, book: &Book) -> Self {
+        let mut opportunities = Stream::new(seed);
+        Self {
+            version: 1,
+            release: book.release.version,
+            home,
+            hero,
+            context: Context::Tavern(board(&mut opportunities)),
+            gold: 0,
+            xp: 0,
+            pack: vec![],
+            seconds: 0,
+            opportunities,
+        }
+    }
+    /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
+    pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
+        if self.version != 1 || self.release != book.release.version {
+            return Err(Error::InvalidDefinition);
+        }
+        let mut candidate = self.clone();
+        let (event, elapsed) = candidate.resolve(book, command)?;
+        candidate.seconds = candidate.seconds.checked_add(elapsed).ok_or(Error::Limit)?;
+        let mut events = vec![event];
+        if self.hero.hp > 0 && candidate.hero.hp == 0 {
+            events.push(Event::Downed)
+        }
+        *self = candidate;
+        Ok(events)
+    }
+    fn resolve(&mut self, book: &Book, command: Command) -> Result<(Event, u64), Error> {
+        let class = book
+            .classes
+            .iter()
+            .find(|c| c.id == self.hero.class)
+            .ok_or(Error::InvalidDefinition)?;
+        if self.hero.hp <= 0 {
+            let (Context::Dungeon(run), Command::DeathSave) = (&mut self.context, command) else {
+                return Err(Error::Unavailable);
+            };
+            let roll = Edge::default().check(&mut run.checks, 0, 10);
+            let success = roll.kept >= 10;
+            let count = &mut run.saves[usize::from(success)];
+            *count = count.checked_add(1).ok_or(Error::Limit)?;
+            if *count == 3 {
+                self.pack.truncate(run.packed_at_home);
+            }
+            let result = if *count < 3 {
+                None
+            } else if success {
+                self.hero.hp = 1;
+                self.context = Context::Tavern(board(&mut self.opportunities));
+                Some(Fate::Stabilized)
+            } else {
+                self.context = Context::Fallen;
+                Some(Fate::Died)
+            };
+            return Ok((Event::Saved { roll, result }, 6));
+        }
+        match (&mut self.context, command) {
+            (Context::Tavern(_), Command::Rest) => {
+                self.hero.rest(class);
+                Ok((Event::Rested, 28800))
+            }
+            (Context::Tavern(offers), Command::Depart(index)) => {
+                let spec = offers
+                    .get(usize::from(index))
+                    .ok_or(Error::Unavailable)?
+                    .clone();
+                let rooms = layout::generate(book, &spec)?;
+                let mut root = Stream::new(spec.seed ^ 0xc4b19635);
+                self.context = Context::Dungeon(Expedition {
+                    spec,
+                    rooms,
+                    position: 0,
+                    battle: None,
+                    gold: 0,
+                    boss_defeated: false,
+                    saves: [0; 2],
+                    packed_at_home: self.pack.len(),
+                    combat: root.fork(),
+                    checks: root.fork(),
+                });
+                Ok((Event::Departed, 0))
+            }
+            (Context::Dungeon(run), Command::Fight(action)) => {
+                let battle = run.battle.as_mut().ok_or(Error::Unavailable)?;
+                let enemy = book
+                    .enemies
+                    .iter()
+                    .find(|e| e.id == battle.enemy)
+                    .ok_or(Error::InvalidDefinition)?;
+                let turn = battle.act(&mut self.hero, class, enemy, action, &mut run.combat)?;
+                if battle.hp == 0 {
+                    run.rooms
+                        .get_mut(run.position)
+                        .ok_or(Error::InvalidDefinition)?
+                        .enemy = None;
+                    run.boss_defeated |= enemy.id == book.release.boss;
+                    run.battle = None;
+                }
+                Ok((Event::Fought(turn), 6))
+            }
+            (Context::Dungeon(run), Command::Walk(dir)) if run.battle.is_none() => {
+                let at = run
+                    .rooms
+                    .get(run.position)
+                    .ok_or(Error::InvalidDefinition)?
+                    .at
+                    .step(dir);
+                let (position, room) = run
+                    .rooms
+                    .iter_mut()
+                    .enumerate()
+                    .find(|(_, r)| r.at == at)
+                    .ok_or(Error::Unavailable)?;
+                run.position = position;
+                room.visited = true;
+                let save = if std::mem::take(&mut room.hazard) {
+                    let bonus = modifier(self.hero.dexterity)
+                        + if class.saves.contains(&crate::Attribute::Dexterity) {
+                            self.hero.proficiency
+                        } else {
+                            0
+                        };
+                    let roll = Edge::default().check(&mut run.checks, bonus, 10);
+                    if matches!(roll.degree(false), Degree::Failure | Degree::Severe) {
+                        self.hero.hp = (self.hero.hp - 1).max(0)
+                    }
+                    Some(roll)
+                } else {
+                    None
+                };
+                let mut opening = None;
+                if let Some(id) = &room.enemy
+                    && self.hero.hp > 0
+                {
+                    let foe = book
+                        .enemies
+                        .iter()
+                        .find(|e| e.id == *id)
+                        .ok_or(Error::InvalidDefinition)?;
+                    let (battle, hit) = Battle::start(&mut self.hero, foe, &mut run.combat)?;
+                    run.battle = Some(battle);
+                    opening = hit;
+                }
+                Ok((Event::Arrived { save, opening }, 300))
+            }
+            (Context::Dungeon(run), Command::Drink)
+                if run.battle.is_none() && self.hero.hp < self.hero.max_hp =>
+            {
+                let id = self.pack.pop().ok_or(Error::Unavailable)?;
+                run.packed_at_home = run.packed_at_home.min(self.pack.len());
+                let tonic = book
+                    .tonics
+                    .iter()
+                    .find(|t| t.id == id)
+                    .ok_or(Error::InvalidDefinition)?;
+                let recovered = self.hero.heal(tonic.healing);
+                Ok((Event::Drank(recovered), 60))
+            }
+            (Context::Dungeon(run), Command::Take) if run.battle.is_none() => {
+                let room = run
+                    .rooms
+                    .get_mut(run.position)
+                    .ok_or(Error::InvalidDefinition)?;
+                if room.gold == 0 && (room.tonic.is_none() || self.pack.len() >= 8) {
+                    return Err(Error::Unavailable);
+                }
+                let gold = std::mem::take(&mut room.gold);
+                run.gold = run.gold.checked_add(u32::from(gold)).ok_or(Error::Limit)?;
+                let tonic = if self.pack.len() < 8 {
+                    room.tonic.take()
+                } else {
+                    None
+                };
+                if let Some(id) = &tonic {
+                    self.pack.push(id.clone())
+                }
+                Ok((Event::Taken(gold, tonic), 0))
+            }
+            (Context::Dungeon(run), Command::Extract)
+                if run.battle.is_none()
+                    && (run.boss_defeated
+                        || (run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited))) =>
+            {
+                let completed = run.boss_defeated;
+                let bounty = if completed {
+                    u32::from(run.spec.bounty)
+                } else {
+                    0
+                };
+                let gold = run.gold.checked_add(bounty).ok_or(Error::Limit)?;
+                let xp = bounty * 5;
+                self.gold = self.gold.checked_add(u64::from(gold)).ok_or(Error::Limit)?;
+                self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
+                self.context = Context::Tavern(board(&mut self.opportunities));
+                Ok((
+                    Event::Returned {
+                        gold,
+                        xp,
+                        completed,
+                    },
+                    0,
+                ))
+            }
+            _ => Err(Error::Unavailable),
+        }
+    }
+}

@@ -1,0 +1,314 @@
+//! Solo combat. Actor construction consumes resolved grants, never reissues them.
+use crate::{
+    Attribute,
+    creation::{Actor, Grant},
+    modifier,
+    resolution::*,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub enum Resource {
+    Rage,
+    Conviction,
+    Focus,
+    Mana,
+    Energy,
+    Inspiration,
+    PactCharges,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Discipline {
+    pub id: String,
+    pub hit_die: Die,
+    pub saves: [Attribute; 2],
+    pub resource: Resource,
+    pub capacity: u8,
+    pub cost: u8,
+    pub ability: String,
+    pub attribute: Attribute,
+    pub damage: String,
+    pub healing: u8,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum Weapon {
+    Melee,
+    Finesse,
+    Ranged,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Gear {
+    pub id: String,
+    pub effect: Equipment,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Equipment {
+    Weapon { style: Weapon, die: Die },
+    Light(i16),
+    Medium(i16),
+    Heavy(i16),
+    Shield(i16),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Enemy {
+    pub id: String,
+    pub name: String,
+    pub hp: i16,
+    pub ac: i16,
+    pub dexterity: u8,
+    pub attack: i16,
+    pub damage: String,
+    pub charge_every: Option<u8>,
+    pub weight: u8,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Hero {
+    pub class: String,
+    pub max_hp: i16,
+    pub hp: i16,
+    pub ac: i16,
+    pub dexterity: u8,
+    pub weapon: Die,
+    pub weapon_modifier: i16,
+    pub ability_modifier: i16,
+    pub proficiency: i16,
+    pub points: u8,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Error {
+    InvalidDefinition,
+    Unavailable,
+    Exhausted,
+    Limit,
+}
+impl Hero {
+    pub fn initialize(
+        actor: &Actor,
+        grants: &[Grant],
+        level: u8,
+        class: &Discipline,
+        gear: &[Gear],
+    ) -> Result<Self, Error> {
+        let proficiency = proficiency(level).ok_or(Error::InvalidDefinition)?;
+        let [strength, dexterity, constitution, ..] = actor.attributes;
+        let dex = modifier(dexterity);
+        let con = modifier(constitution);
+        let die = class.hit_die as i16;
+        let max_hp = (die + con).max(1) + i16::from(level - 1) * (die / 2 + 1 + con).max(1);
+        let mut armor = None;
+        let mut shield = None;
+        let mut weapon = None;
+        for grant in grants {
+            let Some(item) = gear.iter().find(|g| g.id == grant.item) else {
+                continue;
+            };
+            let duplicate = match item.effect {
+                Equipment::Light(base) => armor.replace(base + dex).is_some(),
+                Equipment::Medium(base) => armor.replace(base + dex.min(2)).is_some(),
+                Equipment::Heavy(base) => armor.replace(base).is_some(),
+                Equipment::Shield(value) => shield.replace(value).is_some(),
+                Equipment::Weapon { style, die } => {
+                    let bonus = match style {
+                        Weapon::Melee => modifier(strength),
+                        Weapon::Ranged => dex,
+                        Weapon::Finesse => dex.max(modifier(strength)),
+                    };
+                    weapon.replace((die, bonus)).is_some()
+                }
+            };
+            if duplicate {
+                return Err(Error::InvalidDefinition);
+            }
+        }
+        // A legacy snapshot may have no weapon. An unarmed strike never grants an item.
+        let (weapon, weapon_modifier) = weapon.unwrap_or((Die::D4, modifier(strength)));
+        let mut hero = Self {
+            class: class.id.clone(),
+            max_hp,
+            hp: max_hp,
+            ac: armor.unwrap_or(10 + dex) + shield.unwrap_or(0),
+            dexterity,
+            weapon,
+            weapon_modifier,
+            ability_modifier: modifier(actor.attributes[class.attribute as usize]),
+            proficiency,
+            points: 0,
+        };
+        hero.rest(class);
+        Ok(hero)
+    }
+    pub fn heal(&mut self, amount: u8) -> i16 {
+        let restored = i16::from(amount).min(self.max_hp - self.hp);
+        self.hp += restored;
+        restored
+    }
+    pub fn rest(&mut self, class: &Discipline) {
+        self.hp = self.max_hp;
+        self.points = match class.resource {
+            Resource::Rage | Resource::Conviction => 0,
+            _ => class.capacity,
+        };
+    }
+    fn recover(&mut self, class: &Discipline, amount: u8) {
+        self.points = self.points.saturating_add(amount).min(class.capacity);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Battle {
+    pub enemy: String,
+    pub hp: i16,
+    pub round: u32,
+    pub initiative: [i16; 2],
+    pub enemy_first: bool,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Action {
+    Attack,
+    Ability,
+    Defend,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Strike {
+    pub roll: Roll,
+    pub damage: i16,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Turn {
+    pub player: Option<Strike>,
+    pub healed: i16,
+    pub enemy: Option<Strike>,
+}
+
+fn strike(rng: &mut Stream, edge: Edge, bonus: i16, ac: i16, dice: &Dice, flat: i16) -> Strike {
+    let roll = edge.check(rng, bonus, ac);
+    let damage = if roll.hits() {
+        (dice.roll(rng, roll.kept == 20) + flat).max(0)
+    } else {
+        0
+    };
+    Strike { roll, damage }
+}
+impl Battle {
+    pub fn start(
+        hero: &mut Hero,
+        enemy: &Enemy,
+        rng: &mut Stream,
+    ) -> Result<(Self, Option<Strike>), Error> {
+        let dice = enemy.damage.parse().map_err(|_| Error::InvalidDefinition)?;
+        let player = rng.roll(Die::D20) + modifier(hero.dexterity);
+        let foe = rng.roll(Die::D20) + modifier(enemy.dexterity);
+        let enemy_first = (foe, enemy.dexterity) > (player, hero.dexterity);
+        let battle = Self {
+            enemy: enemy.id.clone(),
+            hp: enemy.hp,
+            round: 1,
+            initiative: [player, foe],
+            enemy_first,
+        };
+        let opening = enemy_first.then(|| battle.respond(hero, enemy, rng, &dice, false));
+        Ok((battle, opening))
+    }
+    pub fn charging(&self, enemy: &Enemy) -> bool {
+        enemy
+            .charge_every
+            .is_some_and(|n| n >= 2 && self.round.is_multiple_of(u32::from(n)))
+    }
+    fn respond(
+        &self,
+        hero: &mut Hero,
+        enemy: &Enemy,
+        rng: &mut Stream,
+        dice: &Dice,
+        guard: bool,
+    ) -> Strike {
+        let mut hit = strike(
+            rng,
+            Edge {
+                advantage: false,
+                disadvantage: guard,
+            },
+            enemy.attack,
+            hero.ac,
+            dice,
+            0,
+        );
+        if self.charging(enemy) {
+            hit.damage = if guard { 0 } else { hit.damage * 2 };
+        }
+        hero.hp = (hero.hp - hit.damage).max(0);
+        hit
+    }
+    /// Advance from one player decision to the next, including the enemy's next
+    /// initiative slot. A killing blow ends combat before retaliation.
+    pub fn act(
+        &mut self,
+        hero: &mut Hero,
+        class: &Discipline,
+        enemy: &Enemy,
+        action: Action,
+        rng: &mut Stream,
+    ) -> Result<Turn, Error> {
+        if self.hp <= 0 || hero.hp <= 0 || self.enemy != enemy.id || hero.class != class.id {
+            return Err(Error::Unavailable);
+        }
+        let next = self.round.checked_add(1).ok_or(Error::Limit)?;
+        let retaliation = enemy.damage.parse().map_err(|_| Error::InvalidDefinition)?;
+        let mut healed = 0;
+        let player = match action {
+            Action::Defend => None,
+            Action::Attack => {
+                let dice = Dice::single(hero.weapon);
+                Some(strike(
+                    rng,
+                    Edge::default(),
+                    hero.proficiency + hero.weapon_modifier,
+                    enemy.ac,
+                    &dice,
+                    hero.weapon_modifier,
+                ))
+            }
+            Action::Ability => {
+                let dice = class.damage.parse().map_err(|_| Error::InvalidDefinition)?;
+                hero.points = hero
+                    .points
+                    .checked_sub(class.cost)
+                    .ok_or(Error::Exhausted)?;
+                healed = hero.heal(class.healing);
+                Some(strike(
+                    rng,
+                    Edge::default(),
+                    hero.proficiency + hero.ability_modifier,
+                    enemy.ac,
+                    &dice,
+                    hero.ability_modifier,
+                ))
+            }
+        };
+        if let Some(hit) = &player {
+            self.hp = (self.hp - hit.damage).max(0)
+        }
+        let enemy_hit = (self.hp > 0)
+            .then(|| self.respond(hero, enemy, rng, &retaliation, action == Action::Defend));
+        match class.resource {
+            Resource::Rage if self.hp == 0 => hero.points = 0,
+            Resource::Rage | Resource::Conviction if action != Action::Ability => {
+                hero.recover(class, 1)
+            }
+            Resource::Focus => hero.recover(class, 1),
+            Resource::Energy => hero.recover(class, 2),
+            _ => {}
+        }
+        self.round = next;
+        Ok(Turn {
+            player,
+            healed,
+            enemy: enemy_hit,
+        })
+    }
+}
