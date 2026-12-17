@@ -67,7 +67,8 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 - [x] DESIGN-01 Owner authorized P4-A through P4-F and provisional tuning. See [mechanics](docs/product/mechanics.md).
 - [x] P4-A First solo checkpoint, a1ab632 and 542c372. All nine starting classes and 18 kits tested. Live shared-character battle, client handoff, boss, rewards, rescue and return verified. PostgreSQL tests cover retry, settlement and Hardcore death. Further coverage below.
-- [ ] P4-A2 Run full independent start-to-finish victories on each platform and process restart during a round. Extend coverage of loot, prior releases and balance across custom builds.
+- [x] P4-A2 Complete independent victories on both clients and resume an encounter across an actual realm process restart. Verified on d82ac35 with a shared Bard.
+- [ ] P4-F1 Measure seed and class distributions for basic attacks after resources run out. A Bard fight passed round 13. Verify ordinary and boss pacing, healing, loot and survivability across custom builds.
 - [x] P4-B1 Show actual attack probabilities and support one quick tonic before the main action. Check old saves, repeated use, healing caps, RNG and round continuation.
 - [ ] P4-B Manual party, reserve, formations, conditions, resources, reactions, targeting, rescue and enemy decisions.
 - [ ] P4-C Inventory, equipment, currency, recruitment services, storage, recovery, supplies and journal.
