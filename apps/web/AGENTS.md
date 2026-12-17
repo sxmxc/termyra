@@ -1,0 +1,1 @@
+Keep semantic HTML, live connection announcements and visible keyboard focus. Treat parsed JSON as unknown. Never edit protocol.ts by hand. Test the transport independently of the DOM and detach handlers on teardown. Use npm run format, lint, test and build from here.

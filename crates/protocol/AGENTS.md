@@ -1,0 +1,1 @@
+Review wire compatibility before changing a variant or field. Generate with cargo run -p protocol --example types and commit apps/web/src/protocol.ts. Update runtime validators, serialization fixtures and both clients together. Test malformed messages and version mismatch. Keep transport and rendering out of this crate.

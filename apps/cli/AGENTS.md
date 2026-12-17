@@ -1,0 +1,1 @@
+Restore the terminal on exit and errors. Keep event processing responsive during connection attempts. Test pressed keys separately from repeats and releases. Render only validated text and preserve drafts on resize and incoming messages.

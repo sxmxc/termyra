@@ -1,0 +1,5 @@
+{
+	"files": {
+		"includes": ["**", "!!dist", "!!src/protocol.ts", "!!node_modules"]
+	}
+}

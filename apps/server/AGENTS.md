@@ -1,0 +1,1 @@
+Use the configured realm ID for every database scope. Never trust a client-supplied owner or ruleset. Keep migration files immutable once applied and test upgrades on PostgreSQL. Extend the socket state machine with explicit legal transitions and negative tests. Keep credentials and raw messages out of tracing.
