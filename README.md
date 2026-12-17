@@ -75,6 +75,8 @@ Choose **Create account** (native key 1), enter a unique username, synthetic ema
 
 After verification choose **Log in** (L). Use your username or email. Check session with Enter, log out with L or revoke all sessions with A. The browser also checks the session after reload. Realm selection is pending.
 
+Remembering is off by default. Check Remember me in the browser or press Ctrl+R on the terminal login screen. Native uses Windows Credential Manager or the Linux Secret Service over D-Bus with an unlocked collection. If unavailable use ordinary login. Remembering lasts at most 30 days.
+
 Choose **Forgot password** (4) and enter the verified address. If eligible, use the newest reset code from Mailpit within 15 minutes. Enter a new password and the code. **Reset password** (5) resumes the flow. A successful reset logs out all devices. Sign in again with the new password.
 
 Use PUBLIC_HOST (host and optional port), ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN consistently for Caddy and launchers. The latter three default to loopback ports 8090, 8080 and 8081. Public deployments require a trusted certificate, private upstreams and separate service environments. Replace the internal TLS directive with managed public TLS and set PUBLIC_BIND for the edge. Never expose the development stack publicly. The original Vite and ws commands below are diagnostic only.

@@ -94,6 +94,7 @@ def exercise():
         fifth=login(name,password)
         expire(name,"expires_at=now()")
         assert session(fifth)==401
+        remembered(name,password)
         before=login(name,password)
         other=login(email,password)
         assert post("forgot-password",email=identity()[1])==post("forgot-password",email=email.lower())==204
@@ -124,5 +125,27 @@ def exercise():
     print("SMTP failure, retry, restart, login, expiry, CSRF, revocation, recovery and throttle passed")
 
 
-if __name__ == "__main__":
-    exercise()
+
+def remembered(name,password):
+    def send(old=None):
+        headers={"Content-Type":"application/json","X-Remember":"1","X-Account-Request":"1"}
+        if old:
+            headers["Cookie"]=old
+        action="refresh" if old else "login"
+        request=Request(ORIGIN+"/api/v1/auth/"+action,
+                        b"" if old else json.dumps(dict(identifier=name,password=password)).encode(),headers)
+        with urlopen(request,context=TLS,timeout=20) as response:
+            cookies=response.headers.get_all("Set-Cookie")
+            assert len(cookies)==2 and "Max-Age=" in cookies[1]
+            return [c.split(";")[0] for c in cookies]
+    original,old=send()
+    current,new=send(old)
+    assert old!=new and session(current)==204 and session(original)==401
+    for stale in [old,new]:
+        try:
+            send(stale)
+        except HTTPError as error:
+            assert error.code==401
+        else:
+            raise AssertionError("Replay accepted")
+    assert session(current)==401

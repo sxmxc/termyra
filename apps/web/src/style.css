@@ -108,3 +108,7 @@ button:focus-visible {
 	margin-top: 1rem;
 	color: #f2d392;
 }
+.gate input[type="checkbox"] {
+	width: auto;
+	accent-color: #87dfc2;
+}

@@ -1,4 +1,5 @@
 mod accounts;
+mod vault;
 use anyhow::{Result, ensure};
 use crossterm::event::{Event, EventStream, KeyCode, KeyEventKind, KeyModifiers};
 use futures_util::{SinkExt, StreamExt};

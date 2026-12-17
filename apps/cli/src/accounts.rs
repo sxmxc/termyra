@@ -1,4 +1,5 @@
 use super::*;
+use crate::vault::{Change, access};
 use reqwest::{Certificate, Client, Url};
 use std::{env, fs};
 
@@ -46,14 +47,15 @@ impl Api {
                     .await
             }
             Screen::Login => {
-                self.send(
-                    Login::PATH,
-                    Login {
+                self.client
+                    .post(format!("{}{}", self.origin, Login::PATH))
+                    .header("x-remember", if form.remember { "1" } else { "0" })
+                    .json(&Login {
                         identifier: email,
                         password,
-                    },
-                )
-                .await
+                    })
+                    .send()
+                    .await
             }
             Screen::SignedIn => {
                 let (method, path) = match form.operation {
@@ -152,6 +154,8 @@ enum Operation {
 }
 #[derive(Default)]
 struct Form {
+    available: bool,
+    remember: bool,
     cookie: String,
     operation: Operation,
     screen: Screen,
@@ -162,6 +166,7 @@ struct Form {
 impl Form {
     fn open(&mut self, screen: Screen) {
         *self = Self {
+            available: self.available,
             screen,
             field: screen.range().start,
             ..Self::default()
@@ -229,6 +234,18 @@ impl Form {
                     } else {
                         line.into()
                     });
+                }
+                if self.screen == Screen::Login {
+                    lines.push(
+                        if !self.available {
+                            "Remember unavailable · unlock OS keyring"
+                        } else if self.remember {
+                            "[Ctrl+R] Remember me [x]"
+                        } else {
+                            "[Ctrl+R] Remember me [ ]"
+                        }
+                        .into(),
+                    );
                 }
                 if matches!(self.screen, Screen::Register | Screen::Reset) {
                     lines.push("Password · 15–128 characters".into());
@@ -385,6 +402,33 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
     ensure!(protocol::valid_label(&title), "Invalid title");
     let mut input = EventStream::new();
     let mut form = Form::default();
+    let saved = access(&api.origin, Change::Read).await;
+    form.available = saved.is_ok();
+    if let Ok(Some(value)) = saved {
+        if valid(&value) {
+            let result = api
+                .client
+                .post(format!("{}/api/v1/auth/refresh", api.origin))
+                .header("x-account-request", "1")
+                .header("cookie", format!("__Host-remember={value}"))
+                .send()
+                .await;
+            form.screen = Screen::Login;
+            form.remember = true;
+            if result.as_ref().is_ok_and(|r| r.status() == 401) {
+                form.available = access(&api.origin, Change::Forget).await.is_ok();
+                form.open(Screen::Menu);
+                form.status = "Session ended. Log in again.";
+            } else if result.as_ref().is_ok_and(|r| r.status() == 204) {
+                finish(&api, &mut form, result).await;
+            } else {
+                form.open(Screen::Menu);
+                form.status = "Cannot restore session. Check connection.";
+            }
+        } else {
+            let _ = access(&api.origin, Change::Forget).await;
+        }
+    }
     loop {
         form.draw(term, &title, false)?;
         let Some(event) = input.next().await.transpose()? else {
@@ -400,6 +444,13 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             return Ok(());
         }
         if key.kind == KeyEventKind::Repeat && key.code != KeyCode::Backspace {
+            continue;
+        }
+        if key.code == KeyCode::Char('r')
+            && key.modifiers.contains(KeyModifiers::CONTROL)
+            && form.screen == Screen::Login
+        {
+            form.remember = form.available && !form.remember;
             continue;
         }
         if !form.edit(key.code) {
@@ -425,9 +476,49 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             }
         };
         if let Some(response) = result {
-            form.complete(response)
+            finish(&api, &mut form, response).await
         } else {
             form.status = "Cancelled. Check your inbox before retrying."
         }
+    }
+}
+
+fn valid(v: &str) -> bool {
+    v.len() == 32 && v.bytes().all(|b| b.is_ascii_hexdigit())
+}
+async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, reqwest::Error>) {
+    let mut failed = false;
+    if let Ok(reply) = &response
+        && reply.status() == 204
+        && form.available
+    {
+        let change = match form.screen {
+            Screen::Login if form.remember => {
+                let value = reply
+                    .headers()
+                    .get_all("set-cookie")
+                    .iter()
+                    .filter_map(|v| v.to_str().ok())
+                    .filter_map(|s| s.split(';').next()?.strip_prefix("__Host-remember="))
+                    .find(|v| valid(v));
+                if value.is_none() {
+                    failed = true
+                }
+                value.map(|v| Change::Write(v.into()))
+            }
+            Screen::Login | Screen::Reset => Some(Change::Forget),
+            Screen::SignedIn if form.operation != Operation::Check => Some(Change::Forget),
+            _ => None,
+        };
+        if let Some(op) = change
+            && access(&api.origin, op).await.is_err()
+        {
+            failed = true;
+        }
+    }
+    form.complete(response);
+    if failed {
+        form.available = false;
+        form.status = "OS keyring unavailable. Login will not be remembered.";
     }
 }

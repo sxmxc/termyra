@@ -7,7 +7,7 @@ use accounts::identity::Login as Identifier;
 use axum::{
     Json,
     extract::{State, rejection::JsonRejection},
-    http::{HeaderMap, StatusCode, header},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use protocol::account::Login;
@@ -28,13 +28,27 @@ fn cookie(value: &str) -> Response {
         .into_response()
 }
 
-fn session(headers: &HeaderMap) -> Result<Vec<u8>, StatusCode> {
+const REMEMBER: &str = "__Host-remember=";
+fn issued(secret: &str, remember: &str, seconds: i64) -> Response {
+    let mut response = cookie(secret);
+    let value = format!(
+        "{REMEMBER}{remember}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age={seconds}"
+    );
+    if let Ok(header) = HeaderValue::from_str(&value) {
+        response.headers_mut().append(header::SET_COOKIE, header);
+    }
+    response
+}
+pub(super) fn session(headers: &HeaderMap) -> Result<Vec<u8>, StatusCode> {
+    credential(headers, COOKIE)
+}
+fn credential(headers: &HeaderMap, prefix: &str) -> Result<Vec<u8>, StatusCode> {
     let mut values = headers
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
         .flat_map(|s| s.split(';'))
-        .filter_map(|pair| pair.trim().strip_prefix(COOKIE));
+        .filter_map(|pair| pair.trim().strip_prefix(prefix));
     let value = values.next().ok_or(DENIED)?;
     if values.next().is_some() || value.len() != 32 || !value.bytes().all(|b| b.is_ascii_hexdigit())
     {
@@ -45,6 +59,7 @@ fn session(headers: &HeaderMap) -> Result<Vec<u8>, StatusCode> {
 
 pub async fn login(
     State(app): State<Arc<App>>,
+    headers: HeaderMap,
     data: Result<Json<Login>, JsonRejection>,
 ) -> Result<Response, StatusCode> {
     let input = payload(data)?;
@@ -73,6 +88,10 @@ pub async fn login(
     if !verified {
         return Err(StatusCode::FORBIDDEN);
     }
+    let remember = headers
+        .get("x-remember")
+        .is_some_and(|v| v == "1")
+        .then(token);
     let secret = token();
     let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
     // Serialize new sessions with suspension and password replacement.
@@ -88,18 +107,19 @@ pub async fn login(
     .ok_or(DENIED)?;
     sqlx::query(
         "DELETE FROM sessions WHERE account_id=$1 AND
- (expires_at<=now() OR last_used<=now()-interval '30 minutes')",
+ ((remember_until IS NULL AND (expires_at<=now() OR last_used<=now()-interval '30 minutes')) OR remember_until<=now())",
     )
     .bind(owner)
     .execute(&mut *tx)
     .await
     .map_err(|_| DOWN)?;
     let created = sqlx::query(
-        "INSERT INTO sessions(account_id,digest)
- SELECT $1,$2 WHERE (SELECT count(*) FROM sessions WHERE account_id=$1)<32",
+        "INSERT INTO sessions(account_id,digest,remember_digest,remember_until)
+ SELECT $1,$2,$3::bytea,CASE WHEN $3 IS NOT NULL THEN now()+interval '720 hours' END WHERE (SELECT count(*) FROM sessions WHERE account_id=$1)<32",
     )
     .bind(owner)
     .bind(digest(&secret))
+    .bind(remember.as_deref().map(digest))
     .execute(&mut *tx)
     .await
     .map_err(|_| DOWN)?;
@@ -107,7 +127,11 @@ pub async fn login(
         return Err(StatusCode::TOO_MANY_REQUESTS);
     }
     tx.commit().await.map_err(|_| DOWN)?;
-    Ok(cookie(&secret))
+    Ok(issued(
+        &secret,
+        remember.as_deref().unwrap_or(""),
+        if remember.is_some() { 2592000 } else { 0 },
+    ))
 }
 
 pub async fn current(
@@ -144,14 +168,15 @@ pub async fn logout(
     headers: HeaderMap,
 ) -> Result<Response, StatusCode> {
     csrf(&headers)?;
-    if let Ok(key) = session(&headers) {
-        sqlx::query("DELETE FROM sessions WHERE digest=$1")
-            .bind(key)
+    {
+        sqlx::query("DELETE FROM sessions WHERE digest=$1 OR remember_digest=$2")
+            .bind(session(&headers).ok())
+            .bind(credential(&headers, REMEMBER).ok())
             .execute(&app.pool)
             .await
             .map_err(|_| DOWN)?;
     }
-    Ok(cookie(""))
+    Ok(issued("", "", 0))
 }
 
 pub async fn revoke(
@@ -184,5 +209,60 @@ pub async fn revoke(
         return Err(DENIED);
     }
     tx.commit().await.map_err(|_| DOWN)?;
-    Ok(cookie(""))
+    Ok(issued("", "", 0))
+}
+
+// One row owns both credentials. Keep spent digests until revocation so replay
+// also invalidates the replacement, even when two clients race a refresh.
+pub async fn refresh(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+) -> Result<Response, StatusCode> {
+    csrf(&headers)?;
+    let old = credential(&headers, REMEMBER)?;
+    let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
+    let row: Option<(i64, i64)> = sqlx::query_as(
+        "SELECT s.id, floor(extract(epoch FROM s.remember_until-clock_timestamp()))::bigint
+ FROM sessions s JOIN credentials c USING(account_id)
+ WHERE s.remember_digest=$1 AND c.suspended_at IS NULL AND c.verified_at IS NOT NULL
+ AND s.remember_until>clock_timestamp() FOR UPDATE OF s",
+    )
+    .bind(&old)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|_| DOWN)?;
+    let Some((id, seconds)) = row else {
+        sqlx::query(
+            "DELETE FROM sessions WHERE id=(SELECT session_id FROM spent_logins WHERE digest=$1)",
+        )
+        .bind(old)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| DOWN)?;
+        tx.commit().await.map_err(|_| DOWN)?;
+        return Err(DENIED);
+    };
+    if seconds <= 0 {
+        return Err(DENIED);
+    }
+    let access = token();
+    let next = token();
+    sqlx::query("INSERT INTO spent_logins(digest,session_id) VALUES ($1,$2)")
+        .bind(old)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| DOWN)?;
+    sqlx::query(
+        "UPDATE sessions SET digest=$1,remember_digest=$2,last_used=now(),
+ expires_at=least(remember_until,now()+interval '12 hours') WHERE id=$3",
+    )
+    .bind(digest(&access))
+    .bind(digest(&next))
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .map_err(|_| DOWN)?;
+    tx.commit().await.map_err(|_| DOWN)?;
+    Ok(issued(&access, &next, seconds))
 }

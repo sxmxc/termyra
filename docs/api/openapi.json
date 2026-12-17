@@ -198,7 +198,22 @@
           "503": {
             "description": "Unavailable"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-Remember",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "0"
+            },
+            "description": "Opt in to a rotating credential valid for at most 30 days."
+          }
+        ]
       }
     },
     "/api/v1/account": {
@@ -380,6 +395,43 @@
           }
         }
       }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "security": [
+          {
+            "remember": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Account-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Both credentials rotated. Lifetime is bounded by the original login."
+          },
+          "401": {
+            "description": "Expired, revoked or replayed credential"
+          },
+          "403": {
+            "description": "Origin or CSRF check failed"
+          },
+          "429": {
+            "description": "Retry after one minute"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -508,6 +560,11 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "__Host-session"
+      },
+      "remember": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-remember"
       }
     }
   }

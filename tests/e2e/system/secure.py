@@ -43,10 +43,23 @@ def exercise():
                 code = mail_code(email)
                 os.write(term.master,f"{password}\r{code}\r".encode())
                 term.expect("Email verified.")
-                os.write(term.master,f"l{name.lower()}\r{password}\r".encode())
+                os.write(term.master,b"l")
+                view=term.expect("Username or email","Remember")
+                remember="Remember unavailable" not in view
+                if os.getenv("TEST_KEYRING"): assert remember
+                if remember:
+                    os.write(term.master,b"\x12")
+                    term.expect("Remember me [x]")
+                os.write(term.master,f"{name.lower()}\r{password}\r".encode())
                 Path("target/signed.txt").write_text(term.expect("Signed in","Log out everywhere")+"\n")
                 os.write(term.master,b"\r")
                 term.expect("Session active.")
+                if remember:
+                    os.write(term.master,b"\x03")
+                    assert term.child.wait(5)==0
+                    term=Terminal(stack,"127.0.0.1:8080")
+                    term.expect("Signed in")
+                    print("Native restart restored from OS credentials")
                 os.write(term.master,b"l")
                 term.expect("Signed out.")
                 os.write(term.master,f"4{email}\r".encode())
@@ -66,10 +79,15 @@ def exercise():
                 tool = ["certutil", "-d", "sql:" + str(store)]
                 subprocess.run(tool + ["-N", "--empty-password"], check=True)
                 subprocess.run(tool + ["-A", "-n","local","-t","C,,","-i",CA], check=True)
-            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
-                                         env={**{k:v for k,v in os.environ.items() if not k.endswith(("_TEST_URL","_SERVICE_KEY"))}, "HOME":home})
-            page = browser.new_page(viewport={"width":360,"height":640})
-            page.set_default_timeout(20000)
+            def launch():
+                env={k:v for k,v in os.environ.items() if not k.endswith(("_TEST_URL","_SERVICE_KEY"))}
+                browser = pw.chromium.launch_persistent_context(
+                    str(Path(home,"profile")),executable_path=os.getenv("CHROMIUM_PATH"),
+                    env=dict(env,HOME=home,XDG_CONFIG_HOME=home),viewport={"width":360,"height":640})
+                page=browser.pages[0]
+                page.set_default_timeout(20000)
+                return browser,page
+            browser,page=launch()
             try:
                 page.goto(ORIGIN)
             except Error as error:
@@ -95,11 +113,20 @@ def exercise():
                 page.keyboard.press("Enter")
                 page.get_by_text("Email verified.").wait_for()
                 page.get_by_role("button", name="Log in").press("Enter")
-                page.keyboard.type(email.lower())
+                page.keyboard.type(name.lower())
                 page.keyboard.press("Tab")
                 page.keyboard.type(password)
+                assert not page.get_by_role("checkbox").is_checked()
+                page.keyboard.press("Tab")
+                page.keyboard.press("Space")
+                page.keyboard.press("Tab")
                 page.keyboard.press("Enter")
                 page.get_by_text("Signed in",exact=True).wait_for()
+                browser.close()
+                browser,page=launch()
+                page.goto(ORIGIN)
+                page.get_by_text("Signed in",exact=True).wait_for()
+                print("Browser restart restored from HttpOnly cookie")
                 page.reload()
                 page.get_by_text("Signed in",exact=True).wait_for()
                 page.screenshot(path="target/signed.png")

@@ -21,7 +21,7 @@ All player-facing items require the same keyboard flows, safe error feedback and
 - [x] P2-08 After P2-07, redeem verification codes and provide rate-limited resend. Verify real Mailpit delivery, expiry, replacement, replay, concurrent use and denial of unverified public gameplay.
 - [x] P2-02 After P2-08, complete registration and login with either identifier, concurrent sessions, logout, expiry and revocation. Test invalid login, throttling, redaction, restart and reconnection.
 - [x] P2-09 After P2-02, implement forgotten password and reset via Mailpit. Verified Mailpit delivery, generic requests, expiry, replacement, concurrent redemption and session revocation through real clients and services.
-- [ ] P2-10 After P2-09, support optional remembered login. Verify secure browser cookies, OS credential storage, unavailable storage, restart, rotation, replay and logout.
+- [x] P2-10 After P2-09, support optional remembered login. Verify secure browser cookies, OS credential storage, unavailable storage, restart, rotation, replay and logout.
 - [ ] P2-03 After P2-02, provide the authenticated directory and authorize entry before character selection. Isolate each realm database and migrate bindings explicitly. Reject unauthenticated, unverified, expired, revoked, replayed and wrong-realm access. Verify independent deployment and isolation.
 
 ## P3–P14 · Stable IDs retained across roadmap moves

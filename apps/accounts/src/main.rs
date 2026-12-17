@@ -75,6 +75,7 @@ async fn ready(State(app): State<Arc<App>>) -> StatusCode {
 fn router(app: Arc<App>) -> Router {
     Router::new()
         .route("/api/v1/ready", get(ready))
+        .route("/api/v1/auth/refresh", post(sessions::refresh))
         .route(protocol::account::Login::PATH, post(sessions::login))
         .route("/api/v1/account", get(sessions::current))
         .route("/api/v1/auth/logout", post(sessions::logout))

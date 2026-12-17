@@ -159,6 +159,13 @@ export function accounts(main: HTMLElement) {
 			screen === "verify" || screen === "reset"
 				? field("Email code", "password", "one-time-code")
 				: undefined;
+		const remember = document.createElement("input");
+		remember.type = "checkbox";
+		if (screen === "login") {
+			const wrap = document.createElement("label");
+			wrap.append(remember, " Remember me for up to 30 days");
+			form.append(wrap);
+		}
 		const submit = document.createElement("button");
 		submit.textContent = labels[screen];
 		submit.type = "submit";
@@ -188,6 +195,7 @@ export function accounts(main: HTMLElement) {
 					LoginPath,
 					{ identifier: address, password: password.value },
 					"",
+					remember.checked,
 				);
 			else if (username)
 				void send(
@@ -214,6 +222,7 @@ export function accounts(main: HTMLElement) {
 		path: string,
 		body: Forgot | Reset | Login | Register | Verify | Resend | undefined,
 		success: string,
+		remember = false,
 	) {
 		if (active) return;
 		const controller = new AbortController();
@@ -229,7 +238,10 @@ export function accounts(main: HTMLElement) {
 				]),
 				...(body
 					? {
-							headers: { "Content-Type": "application/json" },
+							headers: {
+								"Content-Type": "application/json",
+								...(remember ? { "X-Remember": "1" } : {}),
+							},
 							body: JSON.stringify(body),
 						}
 					: {}),
@@ -277,12 +289,23 @@ export function accounts(main: HTMLElement) {
 					: method === "POST"
 						? "/api/v1/auth/logout"
 						: "/api/v1/account/sessions";
-			const response = await fetch(path, {
+			let response = await fetch(path, {
 				method,
 				redirect: "error",
 				headers: { "X-Account-Request": "1" },
 				signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
 			});
+			if (method === "GET" && response.status === 401) {
+				response = await fetch("/api/v1/auth/refresh", {
+					method: "POST",
+					redirect: "error",
+					headers: { "X-Account-Request": "1" },
+					signal: AbortSignal.any([
+						controller.signal,
+						AbortSignal.timeout(6000),
+					]),
+				});
+			}
 			if (controller.signal.aborted) return;
 			if (response.status === 204) {
 				if (method === "GET") show("signed", initial ? "" : "Session active.");
