@@ -29,7 +29,7 @@ All player-facing items require the same keyboard flows, safe error feedback and
 - [ ] OPS-01 Before public release, exercise the installed sud client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.
 - [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.
 - [x] TEST-01 Private test projects and ports. Two simultaneous PostgreSQL and Mailpit fixtures retained distinct rows and mail. Forced failure cleanup preserved the other fixture.
-- [x] DX-01 Establish impact tiers, grouped commands, private verification and developer references. Checked pre-setup help, Linux setup reconciliation, image identity, data and trust preservation, HTTPS API and hot reload.
+- [x] DX-01 Establish impact tiers, grouped commands, private verification and developer references. The [root quick start](README.md#first-checkout) covers first setup and daily recipes. Checked pre-setup help, Linux setup reconciliation, image identity, data and trust preservation, HTTPS API and hot reload.
 - [ ] DX-02 Exercise just recipes under Windows PowerShell and verify watcher interruption. Check help, parameter quoting, Docker named pipe and cleanup with disposable resources. Linux evidence cannot close this.
 
 ## Deployment and player interface priority

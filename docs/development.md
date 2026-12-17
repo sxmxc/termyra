@@ -1,6 +1,6 @@
 # Daily development
 
-From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install Node 24 with npm, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [first start](../README.md) for the smaller play-only installation.
+From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install Node 24 with npm, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
 
 ## Container workflow
 

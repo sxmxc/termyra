@@ -8,7 +8,11 @@ Hold P4 implementation. Begin DESIGN-01 with the owner using [discussion 1](prod
 
 [Gameplay](product/gameplay.md) and [ADR 006](decisions/006-location-and-time.md) replace the mandatory guild landing with a configurable starting tavern and direct resume. Keep the founder as ownership root. P3 capacity checks remain in code. Reconcile reopened companion policy before P6. Decide initial placement for existing characters at P5. Gate paid hiring on currency support and public departure on real terminal settlement. Preserve old content and receipt semantics.
 
-## This assignment
+## README follow-up
+
+The [root guide](../README.md) now starts with just recipes and separates first setup, daily use, native editing and verification. Checked command discovery, recipe previews, links and whitespace. This documentation pass did not run the stack or repeat the earlier integration checks.
+
+## Inherited pre-P4 assignment
 
 Stage A b56f7e1 introduced [impact tiers](testing/checks.md) and disposable checks. Stage B 856bc17 added [commands](../scripts/README.md), [daily development](development.md), [configuration](configuration.md) and [operations](deployment.md). Stage C changed documentation only. Resume development with just doctor, just up and just status. Update web with just rebuild web. Test a focused decoder with just test-web Roster.
 

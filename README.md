@@ -1,56 +1,124 @@
 # Terminal RPG
 
-A keyboard-first online text RPG in a native terminal or browser. Both clients support verified accounts, recovery, remembered sessions, realm admission, Quick and Custom creation, character selection, inspection, retirement and recovery. Private seeded adventures and shared social spaces are planned. The title is configurable.
+Play a keyboard-first online RPG in a native terminal or a browser. One account works across independent realms, each with its own characters and rules.
 
-## Play locally
+**Playable today** — Register, verify your email, sign in, choose a realm and create a persistent character with Quick or Custom creation. Both clients support character inspection, selection, retirement and recovery. Play currently ends at the selected character’s sheet. Taverns, private seeded adventures, combat and chat are [planned](docs/roadmap.md).
 
-Use Node 24 with npm, Docker with recent Compose supporting !reset and Linux containers, and [just](justfile) (tested with 1.59). Run from the repository root. For browser play without a host Rust toolchain use the first command below. Developers with stable Rust, rustfmt, Clippy and a native linker can substitute `just setup` for that command to also migrate and install web dependencies.
+[All commands](scripts/README.md) · [What to run after an edit](docs/development.md#change-impact) · [Player guide](docs/playing.md) · [Documentation index](docs/README.md)
+
+## First checkout
+
+For development, install **just**, Git, Node.js 24 with npm, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
+
+Run these commands from the repository root in PowerShell or a Linux shell.
 
 ```sh
-node scripts/setup.mjs --database-only
+just setup
 just up
 just ca
 ```
 
-Verify the fingerprint of target/development-root.crt and trust the public certificate in a dedicated browser profile. Open [the game](https://localhost:8443/) and verify a synthetic account through [Mailpit](http://127.0.0.1:8025/). Use `just cli` with Rust. See [player controls](docs/playing.md).
+- `just setup` creates or reconciles the private `.env`, starts PostgreSQL and Mailpit, provisions databases, applies migrations and installs web dependencies.
+- `just up` builds missing images, starts the development stack and waits for readiness.
+- `just ca` copies the public development CA certificate to `target/development-root.crt`. Verify its fingerprint before trusting it in a dedicated browser profile.
 
-## Develop
+Open [the game](https://localhost:8443/) or run **`just cli`**. Register with a test email address and retrieve the verification code from [Mailpit](http://127.0.0.1:8025/). These links use the local defaults. For another workstation, see [remote access](docs/deployment.md#remote-deployment).
 
-Install just from your package manager or `cargo install just --locked`. Run `just` for groups and `just --show up` to inspect a recipe. Resume with `just doctor`, `just up` and `just status`. Try `just logs normal`, `just rebuild web` or `just down`. Shutdown retains named volumes. Preserve the ignored .env and CA.
+## Resume development
 
-Start with [development and change impact](docs/development.md) for authenticated live reload and native services. Use `just check` for fast local checks, `just test` for routine tests or `just test-web Roster` for one change. See the [tool reference](scripts/README.md) and [verification tiers](docs/testing/checks.md) before integration work.
+After a reboot or a previous shutdown, keep your existing `.env` and named volumes. Run setup again only when you need to reconcile configuration, migrate or reinstall dependencies.
 
-## Deploy
+```sh
+just doctor
+just up
+just status
+```
 
-Use the [operator guide](docs/deployment.md) for independent updates, remote clients, trusted ingress, external SMTP and recovery. Deployed services run without just or development tools. See [configuration](docs/configuration.md) and the [documentation index](docs/README.md).
+Run **`just`** to list commands by purpose. Use `just --show rebuild` to inspect a recipe or `just --dry-run rebuild web` to preview a command. The [justfile](justfile) defines the recipes.
 
-## Architecture and technology
+### Manage the container stack
+
+| Task | Command |
+| --- | --- |
+| Check prerequisites, configuration, ports and service availability | `just doctor` |
+| Show container health and published ports | `just status` |
+| Follow the last 100 log lines and new output | `just logs`, `just logs accounts` or `just logs normal` |
+| Apply browser changes | `just rebuild web` |
+| Update the account service | `just rebuild accounts` |
+| Build the shared realm image once and replace all realm instances | `just rebuild realms` |
+| Build application images without replacing running services | `just build` |
+| Build and replace all applications | `just rebuild` |
+| Restart existing containers with their current settings | `just restart` |
+| Apply changed Compose settings and wait for health | `just up` |
+| Stop and remove containers while retaining database and CA volumes | `just down` |
+
+After a source edit, use the matching **rebuild** command. It verifies the running image IDs. Restarting a container keeps its existing image and environment.
+
+### Edit with live reload
+
+For frequent edits, keep PostgreSQL and Mailpit in Docker and run the applications on the host. Install Caddy 2.11. If the container stack is running, switch with `just down` followed by `just setup` to free the application ports.
+
+Run each command in a **separate terminal**.
+
+| Process | Command |
+| --- | --- |
+| Account service | `just dev-accounts` |
+| Normal and Hardcore realms | `just dev-realm normal` and `just dev-realm hardcore` |
+| Vite with hot reload | `just dev-web` |
+| Caddy HTTPS and WebSocket proxy | `just dev` |
+
+Open the configured HTTPS origin for authenticated play. Native Caddy uses its own CA. Follow the [iterative workflow](docs/development.md#iterative-workflow) for trust setup, CLI connections, optional Rust watching and SSH access. Restart only the native process you changed.
+
+## Verify a change
+
+Choose the smallest check that exercises the change. **`just check` and `just test` run without Docker or a running game.**
+
+| Task | Command |
+| --- | --- |
+| Check documentation, tooling, formatting and generated contracts | `just check` |
+| Run routine tooling, Rust and browser tests | `just test` |
+| Run one browser test by name | `just test-web Roster` |
+| Check character definitions or engine rules | `just test-content`, `just test-engine` |
+| Test Rust components | `just test-rust`, `just test-cli`, `just test-accounts`, `just test-protocol` |
+| Run a server case or account library test with disposable services | `just test-server closed_configuration`, `just test-integration accounts mailpit` |
+| Lint, check formatting or apply fixes | `just lint`, `just fmt-check`, `just fmt` |
+| Run static checks, builds and workspace tests with disposable services | `just check-full` |
+| Run Linux client journeys, capture a gallery or test deployment | `just test-e2e`, `just review`, `just test-deployment` |
+
+The last three Linux workflows are separate from `just check-full`. See [verification prerequisites](docs/testing/checks.md) for Docker, Python and browser tooling.
+
+### Database and generated files
+
+| Task | Command |
+| --- | --- |
+| Inspect database connections, save a private backup or apply migrations | `just db-status`, `just db-backup`, `just db-migrate` |
+| Regenerate both contracts or only one | `just generate`, `just generate-protocol`, `just generate-accounts` |
+| Remove only Cargo incremental build caches | `just clean` |
+
+## How it fits together
 
 ```mermaid
 flowchart LR
-    Players[Browser and native CLI] -->|HTTPS and WSS| Edge[Caddy]
-    Edge -->|Static HTTP| Web[Vite assets on Nginx]
+    Clients[Browser and native CLI] -->|HTTPS and WSS| Edge[Caddy]
+    Edge -->|Static files| Web[Vite assets on Nginx]
     Edge -->|API| Accounts
     Edge -->|WebSockets| Realms[Independent realms]
     Realms -->|Private ticket redemption and renewal| Accounts
-    Accounts --> AccountsDB[(Global accounts)]
+    Accounts --> AccountDB[(Global account database)]
     Accounts --> SMTP
-    Realms --> DB[(One database per realm)]
+    Realms --> RealmDB[(One database per realm)]
 ```
 
-Rust, Tokio, Axum and SQLx serve accounts and realms on PostgreSQL. Ratatui and Crossterm power the CLI. Vite builds strict TypeScript. Rust owns the Serde protocol and generated browser declarations.
-
-### Repository structure
-
-| Path | Contents |
+| Location | Responsibility |
 | --- | --- |
-| [apps/accounts](apps/accounts/) and [crates/accounts](crates/accounts/) | Global accounts, migrations, email and directory |
-| [apps/server](apps/server/) | HTTP routes, WebSocket sessions, realm registration and server tests |
-| [apps/cli](apps/cli/) | Native client and key-handling tests |
-| [apps/web](apps/web/) | Browser client, generated protocol types and decoder tests |
-| [crates/engine](crates/engine/), [crates/content](crates/content/) and [content](content/README.md) | Headless creation rules and validated versioned definitions |
-| [crates/protocol](crates/protocol/) | Shared contract, tests and type generator |
-| [config/realms](config/realms/) | Example realm settings |
-| [migrations](migrations/) and [compose.yaml](compose.yaml) | Versioned SQL and local PostgreSQL service |
-| [scripts](scripts/) and [CI workflow](.github/workflows/check.yml) | Setup, server launch and verification |
-| [docs](docs/) | Project decisions, requirements and engineering references |
+| [Account service](apps/accounts/) and [account library](crates/accounts/) | Global identity, email, sessions and realm directory |
+| [Realm server](apps/server/) and [migrations](migrations/) | Rust, Tokio, Axum and SQLx over PostgreSQL |
+| [CLI](apps/cli/) and [web](apps/web/) | Ratatui and Crossterm terminal, strict TypeScript browser client |
+| [Protocol](crates/protocol/) | Rust wire types and generated browser declarations |
+| [Engine](crates/engine/), [loader](crates/content/) and [content](content/README.md) | Headless character rules and versioned JSON definitions |
+| [Realm settings](config/realms/), [Compose](compose.yaml) and [development overlay](compose.dev.yaml) | Realm identities, application services and local dependencies |
+| [Tooling](scripts/README.md), [tests](tests/) and [CI](.github/workflows/check.yml) | Developer commands and automated verification |
+
+## Deploy and operate
+
+The [deployment guide](docs/deployment.md) covers independent releases, TLS, external SMTP, upgrades and recovery. Deployed services run without just. See [configuration](docs/configuration.md) for settings and adding realms, [architecture](docs/architecture/system.md) for runtime boundaries and the [documentation index](docs/README.md) for design and project status.
