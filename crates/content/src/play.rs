@@ -46,6 +46,10 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .locations
             .iter()
             .any(|l| !label(&l.name) || !label(&l.description))
+        || r.board_tiers.as_ref().is_some_and(|tiers| {
+            !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
+                || tiers.iter().any(|t| *t > 3)
+        })
         || r.version != 1
         || r.creation_version != creation.version
         || !label(&r.theme)

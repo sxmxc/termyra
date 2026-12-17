@@ -155,10 +155,13 @@ impl Hero {
     }
     pub fn rest(&mut self, class: &Discipline) {
         self.hp = self.max_hp;
-        self.points = match class.resource {
+        self.points = Self::rest_points(class);
+    }
+    pub fn rest_points(class: &Discipline) -> u8 {
+        match class.resource {
             Resource::Rage | Resource::Conviction => 0,
             _ => class.capacity,
-        };
+        }
     }
     fn recover(&mut self, class: &Discipline, amount: u8) {
         self.points = self.points.saturating_add(amount).min(class.capacity);

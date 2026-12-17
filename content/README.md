@@ -42,3 +42,5 @@ The realm saves a canonical registry per release in PostgreSQL and pins the dige
 - Dice accept up to eight additive terms totaling 32 dice, with an optional signed final modifier up to 1000 in magnitude. For example, `2d6+d4-1`. Critical hits double dice and apply the modifier once.
 
 Realm startup registers a digest of validated play data. Existing contexts retain their release even at the tavern. Changing a file affects new contexts. Preserve prior releases and explicitly migrate incompatible saves before retiring their readers.
+
+The optional board_tiers list in [play/release.json](play/release.json) creates one independent contract per entry in authored order. Use 1–24 entries to bound the wire projection. Each tier is an integer 0–3 controlling the existing guards, hazard and bounty rules. Repeated tiers are allowed. Omission preserves the original 0, 1, 2, 3 draw order for pinned releases. A new release never rerolls an existing board.

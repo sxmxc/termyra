@@ -489,7 +489,26 @@ async fn expedition_resume(pool: PgPool) {
     let home = first.play(&world, id, None).await.unwrap();
     assert_eq!(home.location, "Ferryman’s Rest");
     assert_eq!(home.revision, "0");
-    let command = Some((0, Move::Depart0));
+    let protocol::play::PlayState::Tavern(tavern) = &home.state else {
+        panic!()
+    };
+    let visible = serde_json::to_string(&home).unwrap();
+    assert!(!visible.contains("seed") && !visible.contains("choices"));
+    assert_eq!(
+        visible,
+        serde_json::to_string(&first.play(&world, id, None).await.unwrap()).unwrap()
+    );
+    assert!(
+        first
+            .play(&world, id, Some((0, Move::Depart(u32::MAX))))
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        visible,
+        serde_json::to_string(&first.play(&world, id, None).await.unwrap()).unwrap()
+    );
+    let command = Some((0, Move::Depart(tavern.board.contracts[0].id)));
     let (a, b) = tokio::join!(
         first.play(&world, id, command),
         first.play(&world, id, command)
@@ -499,7 +518,7 @@ async fn expedition_resume(pool: PgPool) {
     assert_eq!(room.location, b.unwrap().location);
     assert!(
         first
-            .play(&world, id, Some((0, Move::Depart1)))
+            .play(&world, id, Some((0, Move::Depart(1))))
             .await
             .is_err()
     );
@@ -511,7 +530,10 @@ async fn expedition_resume(pool: PgPool) {
     );
     let again = store(&pool, "west").await;
     let replacement = again.for_account(1).unwrap().enter(id).await.unwrap();
-    let next = Some((1, room.choices[0].action));
+    let protocol::play::PlayState::Expedition { choices, .. } = &room.state else {
+        panic!()
+    };
+    let next = Some((1, choices[0].action));
     assert!(first.play(&world, id, next).await.is_err());
     let resumed = replacement.play(&world, id, None).await.unwrap();
     assert_eq!(
@@ -520,7 +542,10 @@ async fn expedition_resume(pool: PgPool) {
     );
     let battle = replacement.play(&world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
-    assert!(battle.choices.iter().any(|c| c.action == Move::Attack));
+    let protocol::play::PlayState::Expedition { choices, .. } = &battle.state else {
+        panic!()
+    };
+    assert!(choices.iter().any(|c| c.action == Move::Attack));
     sqlx::query("ALTER TABLE play_history ADD CONSTRAINT reject_turn CHECK (revision<3)")
         .execute(&pool)
         .await
@@ -557,7 +582,7 @@ async fn expedition_settlement(pool: PgPool) {
         .unwrap();
         session.play(&world, id, None).await.unwrap();
         session
-            .play(&world, id, Some((0, Move::Depart0)))
+            .play(&world, id, Some((0, Move::Depart(0))))
             .await
             .unwrap();
         let encoded: String =
@@ -634,4 +659,87 @@ async fn expedition_settlement(pool: PgPool) {
             assert_eq!(roster.list(false, None).await.unwrap().used, 0);
         }
     }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
+    use protocol::play::{Move, PlayState};
+    use server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
+    book.release.board_tiers = None;
+    let original = World::load(&pool, "west", None, book).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let session = roster.enter(id).await.unwrap();
+    let before = session.play(&original, id, None).await.unwrap();
+    let PlayState::Tavern(home) = &before.state else {
+        panic!()
+    };
+    // Recreate the old stored shape under the original release digest.
+    let read = "SELECT state::text FROM play_states WHERE realm='west' AND owner=1";
+    let state: String = sqlx::query_scalar(read).fetch_one(&pool).await.unwrap();
+    let mut v: serde_json::Value = serde_json::from_str(&state).unwrap();
+    let board = v.as_object_mut().unwrap().remove("board").unwrap();
+    let specs = board["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| &entry["spec"])
+        .collect::<Vec<_>>();
+    v["context"] = serde_json::json!({"Tavern":specs});
+    v["version"] = 1.into();
+    v["hero"]["hp"] = 1.into();
+    v["hero"]["points"] = before.capacity.into();
+    sqlx::query("UPDATE play_states SET state=$1::text::jsonb WHERE realm='west' AND owner=1")
+        .bind(v.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
+    book.release.board_tiers = Some(vec![1, 0, 3, 0, 2, 2]);
+    book.release.theme = "Another release".into();
+    let current = World::load(&pool, "west", None, book).await.unwrap();
+    let restored = session.play(&current, id, None).await.unwrap();
+    assert_eq!(restored.revision, "0");
+    assert_eq!(
+        serde_json::to_value(&restored.state).unwrap(),
+        serde_json::to_value(&before.state).unwrap()
+    );
+    assert!(
+        session
+            .play(&current, id, Some((0, Move::Depart(5))))
+            .await
+            .is_err()
+    );
+    let state: String = sqlx::query_scalar(read).fetch_one(&pool).await.unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&state).unwrap(),
+        v
+    );
+    let rested = session
+        .play(&current, id, Some((0, Move::Rest)))
+        .await
+        .unwrap();
+    assert_eq!(rested.points, home.rest_points);
+    assert_eq!(rested.hp, rested.max_hp);
+    let PlayState::Tavern(after) = rested.state else {
+        panic!()
+    };
+    assert!(after.rested);
+    assert_eq!(
+        serde_json::to_value(&after.board).unwrap(),
+        serde_json::to_value(&home.board).unwrap()
+    );
+    let replay = session
+        .play(&current, id, Some((0, Move::Rest)))
+        .await
+        .unwrap();
+    assert_eq!(replay.revision, "1");
+    let state: String = sqlx::query_scalar(read).fetch_one(&pool).await.unwrap();
+    let upgraded: serde_json::Value = serde_json::from_str(&state).unwrap();
+    assert_eq!(upgraded["version"], 2);
+    assert_eq!(upgraded["seconds"], 28800);
+    assert_eq!(upgraded["opportunities"], v["opportunities"]);
+    assert_eq!(upgraded["board"], board);
 }

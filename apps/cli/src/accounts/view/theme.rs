@@ -8,6 +8,7 @@ enum Depth {
 }
 pub(super) struct Theme {
     pub(super) danger: Color,
+    pub(super) magic: Color,
     pub(super) ink: Color,
     pub(super) title: Color,
     pub(super) action: Color,
@@ -79,6 +80,7 @@ impl Theme {
             } else {
                 Color::Reset
             },
+            magic: color(0xbca2ff, 141, Color::Magenta),
             danger: if light {
                 color(0x9d2222, 124, Color::Red)
             } else {

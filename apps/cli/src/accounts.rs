@@ -1,5 +1,6 @@
 mod creation;
 mod navigation;
+mod play;
 mod realms;
 mod roster;
 mod view;

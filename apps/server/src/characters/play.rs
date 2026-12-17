@@ -131,7 +131,7 @@ impl Session<'_> {
             None => return Err(Error::Unavailable),
         };
         let book = old.as_ref().unwrap_or(&world.book);
-        if game.version != 1 || game.release != book.release.version {
+        if game.version != 2 || game.release != book.release.version {
             return Err(Error::Unavailable);
         }
         let (hard,active):(bool,Option<i64>)=sqlx::query_as("SELECT ruleset='hardcore_v1',adventure_id FROM characters c JOIN realms r ON r.id=c.realm WHERE realm=$1 AND owner=$2 AND c.id=$3")
@@ -147,7 +147,7 @@ impl Session<'_> {
                     .apply(book, command)
                     .map_err(|_| Error::RequestConflict)?;
                 if matches!(game.context, Context::Fallen) && !hard {
-                    game.revive().map_err(|_| Error::Unavailable)?
+                    game.revive(book).map_err(|_| Error::Unavailable)?
                 }
                 let state = json(&game)?;
                 let log = json(&events)?;

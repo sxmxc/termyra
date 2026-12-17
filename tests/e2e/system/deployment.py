@@ -180,8 +180,8 @@ MAIL_UI_PORT={ui}
             term.expect("Blackmarsh","Realm online","Morn Vale","1/5 active")
             os.write(term.master,b"\r")
             term.expect("Morn Vale","Dungeon board")
-            os.write(term.master,b"i")
-            term.expect("Selected","Morn Vale","trained skills")
+            os.write(term.master,b"c")
+            term.expect("Character sheet","Morn Vale","trained skills")
             assert ws.ping().wait(5)
             os.write(term.master,b"\x03")
             assert term.child.wait(5)==0

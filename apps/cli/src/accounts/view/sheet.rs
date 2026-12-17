@@ -49,6 +49,17 @@ impl<'a> Pane<'a> {
         self.lines
             .push(Line::styled(line.trim_end().to_owned(), color))
     }
+    pub fn option(&mut self, s: &str, current: bool) {
+        let prefix = if current { "> " } else { "  " };
+        self.lines.push(Line::from(Span::styled(
+            fit(&format!("{prefix}{s}"), self.width),
+            if current {
+                self.t.selected
+            } else {
+                Style::new().fg(self.t.ink)
+            },
+        )))
+    }
     pub fn title(&mut self, s: impl AsRef<str>) {
         if !self.lines.is_empty() {
             self.lines.push(Line::default())
@@ -363,7 +374,15 @@ impl<'a> Pane<'a> {
                     format!("{:pad$} {} ", "", self.t.bar),
                     self.t.edge,
                 ));
-                l.spans.extend(r.spans)
+                // A line style belongs to its pane, even after the two rows merge.
+                for span in &mut l.spans {
+                    span.style = l.style.patch(span.style)
+                }
+                l.style = Style::default();
+                l.spans.extend(r.spans.into_iter().map(|mut span| {
+                    span.style = r.style.patch(span.style);
+                    span
+                }))
             }
         } else {
             left.extend(right)

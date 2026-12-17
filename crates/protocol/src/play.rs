@@ -1,13 +1,10 @@
-//! Gameplay extension after v3 selection. The realm alone enumerates legal actions.
+//! V5 uses company-scoped opportunity identities, never presentation indices.
 use super::*;
-pub const PLAY_VERSION: u16 = 4;
+pub const PLAY_VERSION: u16 = 5;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, TS, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
-    Depart0,
-    Depart1,
-    Depart2,
-    Depart3,
+    Depart(u32),
     North,
     South,
     East,
@@ -21,12 +18,56 @@ pub enum Move {
     Rest,
     DeathSave,
 }
-
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Service {
+    Board,
+    Rest,
+    Sheet,
+    Inventory,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct Contract {
+    pub id: u32,
+    pub rooms: u8,
+    pub threat: u8,
+    pub bounty: u16,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonBoard {
+    pub theme: String,
+    pub boss: String,
+    pub inhabitants: Vec<String>,
+    pub contracts: Vec<Contract>,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct Tavern {
+    pub services: Vec<Service>,
+    pub board: DungeonBoard,
+    pub hardcore: bool,
+    pub rest_seconds: u32,
+    pub rest_gold: u32,
+    pub rest_points: u8,
+    pub rested: bool,
+}
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct ChoiceView {
     pub action: Move,
     pub label: String,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PlayState {
+    Tavern(Tavern),
+    Expedition {
+        details: Vec<String>,
+        choices: Vec<ChoiceView>,
+    },
+    Memorial,
 }
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -42,9 +83,9 @@ pub struct Scene {
     pub capacity: u8,
     pub gold: String,
     pub xp: String,
-    pub details: Vec<String>,
+    pub tonics: u8,
     pub log: Vec<String>,
-    pub choices: Vec<ChoiceView>,
+    pub state: PlayState,
 }
 impl Scene {
     pub fn valid(&self) -> bool {
@@ -59,16 +100,70 @@ impl Scene {
             && self.max_hp > 0
             && self.points <= self.capacity
             && self.capacity > 0
-            && self.details.len() <= 8
-            && self.log.len() <= 6
-            && self.choices.len() <= 9
             && [&self.location, &self.description, &self.resource]
                 .into_iter()
-                .chain(&self.details)
                 .chain(&self.log)
                 .all(|s| label(s))
-            && self.choices.iter().enumerate().all(|(i, c)| {
-                label(&c.label) && !self.choices[..i].iter().any(|b| b.action == c.action)
-            })
+            && match &self.state {
+                PlayState::Tavern(t) => {
+                    let board = &t.board;
+                    self.hp > 0
+                        && label(&board.theme)
+                        && label(&board.boss)
+                        && board.inhabitants.iter().all(|s| label(s))
+                        && t.rest_points <= self.capacity
+                        && !t.services.is_empty()
+                        && t.services
+                            .iter()
+                            .enumerate()
+                            .all(|(i, s)| !t.services[..i].contains(s))
+                        && board.contracts.iter().enumerate().all(|(i, c)| {
+                            c.rooms > 0
+                                && c.threat <= 3
+                                && !board.contracts[..i].iter().any(|d| d.id == c.id)
+                        })
+                }
+                PlayState::Expedition { details, choices } => {
+                    details.iter().all(|s| label(s))
+                        && choices.iter().enumerate().all(|(i, c)| {
+                            !matches!(c.action, Move::Depart(_) | Move::Rest)
+                                && label(&c.label)
+                                && !choices[..i].iter().any(|b| b.action == c.action)
+                        })
+                }
+                PlayState::Memorial => self.hp == 0,
+            }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn play_v5_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+        let input = include_str!("../../../tests/support/tavern.json");
+        let scene: Scene = serde_json::from_str(input).unwrap();
+        assert!(scene.valid());
+        assert_eq!(PLAY_VERSION, 5);
+        assert_eq!(
+            serde_json::to_string(&Move::Depart(31)).unwrap(),
+            r#"{"depart":31}"#
+        );
+        for invalid in [
+            r#""depart0""#,
+            r#"{"depart":-1}"#,
+            r#"{"depart":0,"rest":null}"#,
+        ] {
+            assert!(serde_json::from_str::<Move>(invalid).is_err())
+        }
+        let mut raw = serde_json::to_value(&scene).unwrap();
+        raw["state"]["board"]["contracts"][0]["id"] = 17.into();
+        assert!(
+            !serde_json::from_value::<Scene>(raw.clone())
+                .unwrap()
+                .valid()
+        );
+        raw["state"]["board"]["seed"] = 42.into();
+        assert!(serde_json::from_value::<Scene>(raw).is_err());
     }
 }

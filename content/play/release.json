@@ -1,4 +1,5 @@
 {
+  "board_tiers": [0, 1, 2, 3],
   "version": 1,
   "starting_location": "tin_bell",
   "creation_version": 1,

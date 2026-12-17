@@ -61,7 +61,7 @@ fn generate_and_reconstruct() {
     let mut layouts = BTreeSet::new();
     for seed in 0..256 {
         let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
-        game.apply(&book, Command::Depart((seed % 4) as u8))
+        game.apply(&book, Command::Depart((seed % 4) as u32))
             .unwrap();
         let run = dungeon(&game);
         let places: Vec<_> = run.rooms.iter().map(|r| r.at).collect();
@@ -109,6 +109,15 @@ fn every_kit_enters_combat() {
                 class.hit_die as i16 + engine::modifier(player.actor().attributes[2])
             );
             let mut game = Game::new("inn".into(), hero, 13, &book);
+            game.hero.points = class.capacity;
+            game.apply(&book, Command::Rest).unwrap();
+            assert_eq!(
+                game.hero.points,
+                match class.resource {
+                    Resource::Rage | Resource::Conviction => 0,
+                    _ => class.capacity,
+                }
+            );
             game.apply(&book, Command::Depart(0)).unwrap();
             let rooms = &dungeon(&game).rooms;
             let dir = route(rooms, rooms[0].at, rooms[1].at)[0];
@@ -188,7 +197,7 @@ fn manual_turns_resume_and_settle_once() {
                     deaths += 1;
                     rejected(&mut game, &book, Command::Rest)
                 }
-                Context::Tavern(_) => rescues += 1,
+                Context::Home => rescues += 1,
                 _ => panic!(),
             }
             assert_eq!(game.gold, 0);
@@ -198,7 +207,8 @@ fn manual_turns_resume_and_settle_once() {
             assert!(game.gold > 10 && game.xp == 50);
             rejected(&mut game, &book, Command::Extract);
             game.apply(&book, Command::Rest).unwrap();
-            game.apply(&book, Command::Depart(1)).unwrap();
+            game.apply(&book, Command::Depart(game.board().unwrap()[1].id))
+                .unwrap();
             wins += 1;
         }
     }
@@ -222,6 +232,8 @@ fn quick_tonic_survives_reconnect_without_an_extra_turn() {
     game.hero.hp = 1;
     let time = game.seconds;
     let mut old = serde_json::to_value(&game).unwrap();
+    old["version"] = 1.into();
+    old.as_object_mut().unwrap().remove("board");
     old["context"]["Dungeon"]["battle"]
         .as_object_mut()
         .unwrap()
@@ -238,4 +250,36 @@ fn quick_tonic_survives_reconnect_without_an_extra_turn() {
     saved.apply(&book, Command::Fight(Action::Defend)).unwrap();
     assert!(!dungeon(&saved).battle.as_ref().unwrap().quick_spent);
     assert_eq!(saved.seconds, time + 6);
+}
+
+#[test]
+fn private_board_compatibility_and_non_mutating_reads() {
+    let (mut book, hero) = setup();
+    let original = Game::new("tin_bell".into(), hero.clone(), 42, &book);
+    let mut old = serde_json::to_value(&original).unwrap();
+    old["version"] = 1.into();
+    old.as_object_mut().unwrap().remove("board");
+    old["context"] = serde_json::json!({"Tavern":original.board().unwrap().iter().map(|e|&e.spec).collect::<Vec<_>>()});
+    book.release.board_tiers = None;
+    let mut game: Game = serde_json::from_value(old).unwrap();
+    assert_eq!(game, original);
+    assert_eq!(game, Game::new("tin_bell".into(), hero.clone(), 42, &book));
+    for _ in 0..5 {
+        assert_eq!(game.board(), original.board());
+    }
+    assert_eq!(game, original);
+    game.apply(&book, Command::Rest).unwrap();
+    assert_eq!(game.board(), original.board());
+    assert_eq!(game.seconds, u64::from(Game::REST_SECONDS));
+    rejected(&mut game, &book, Command::Depart(99));
+    book.release.board_tiers = Some(vec![2, 0, 1, 0, 3, 2]);
+    let game = Game::new("tin_bell".into(), hero, 91, &book);
+    let last = game.board().unwrap()[5].clone();
+    let mut saved = serde_json::to_value(game).unwrap();
+    saved["board"]["entries"].as_array_mut().unwrap().reverse();
+    let mut game: Game = serde_json::from_value(saved).unwrap();
+    game.apply(&book, Command::Depart(last.id)).unwrap();
+    assert_eq!(dungeon(&game).spec, last.spec);
+    assert!(game.board().is_none());
+    rejected(&mut game, &book, Command::Depart(last.id));
 }

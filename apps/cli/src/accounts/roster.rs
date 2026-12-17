@@ -8,7 +8,7 @@ pub(super) enum Mode {
     Manage,
     Create(Box<creation::Editor>),
     Sheet(Sheet, bool),
-    Play(Box<protocol::play::Scene>, Sheet, bool),
+    Play(Box<play::Play>),
     Confirm(Lifecycle, String),
 }
 #[derive(Clone)]
@@ -44,23 +44,13 @@ impl Roster {
             }
         }
         match &mut self.mode {
-            Mode::Play(scene, sheet, reading) if key != KeyCode::Esc || *reading => {
-                if matches!(key, KeyCode::Char('i' | 'I') | KeyCode::Esc) {
-                    *reading = !*reading;
-                    return None;
+            Mode::Play(controller) => {
+                if controller.mode == play::ScreenMode::Menu
+                    && matches!(key, KeyCode::Char('l' | 'L'))
+                {
+                    return Some(reload());
                 }
-                if *reading {
-                    return None;
-                }
-                let KeyCode::Char(c) = key else { return None };
-                let choice = scene
-                    .choices
-                    .get(c.to_digit(10)?.checked_sub(1)? as usize)?;
-                return Some(Play {
-                    id: sheet.id.clone(),
-                    revision: Some(scene.revision.clone()),
-                    action: Some(choice.action),
-                });
+                return controller.input(key);
             }
             Mode::Manage if key != KeyCode::Esc => {
                 let KeyCode::Char(c) = key else { return None };
@@ -235,14 +225,14 @@ pub(super) async fn load(
             {
                 let sheet = selected_sheet
                     .or_else(|| match &current?.mode {
-                        Mode::Play(_, sheet, _) => Some(sheet.clone()),
+                        Mode::Play(controller) => Some(controller.sheet.clone()),
                         _ => None,
                     })
                     .ok_or(Failure::Rejected)?;
                 if sheet.id != id {
                     return Err(Failure::Rejected);
                 }
-                Mode::Play(scene, sheet, false)
+                Mode::Play(Box::new(play::Play::new(scene, sheet)))
             }
             (
                 CharacterCommand::Prepare { change, .. },
@@ -308,5 +298,118 @@ pub(super) async fn load(
         next.serial = request;
         next.mode = mode;
         return Ok(next);
+    }
+}
+
+#[cfg(test)]
+mod gameplay_tests {
+    use super::*;
+    use protocol::play::{Move, Scene};
+
+    fn tavern() -> Roster {
+        let scene: Scene =
+            serde_json::from_str(include_str!("../../../../tests/support/tavern.json")).unwrap();
+        assert!(scene.valid());
+        let sheet = Sheet {
+            profile: None,
+            id: "1".into(),
+            attributes: [10; 6],
+            pronouns: None,
+            items: 0,
+            trained: 0,
+        };
+        let row = CharacterRow {
+            summary: None,
+            id: sheet.id.clone(),
+            name: "Tal Oathscar".into(),
+            race: Some("Human".into()),
+            class: Some("Mage".into()),
+            level: Some(1),
+            state: CharacterState::Active,
+        };
+        Roster {
+            scroll: Default::default(),
+            page: RosterPage {
+                slots: 3,
+                used: 1,
+                archive: false,
+                more: false,
+                rows: vec![row],
+            },
+            selected: 0,
+            after: String::new(),
+            mode: Mode::Play(Box::new(play::Play::new(Box::new(scene), sheet))),
+            notice: "",
+            serial: 0,
+        }
+    }
+
+    #[test]
+    fn tavern_browse_review_and_cancel_are_local() {
+        use KeyCode::*;
+        let mut r = tavern();
+        for key in [Enter, Down, Enter, Esc, Esc, Char('b'), Enter, Enter] {
+            assert!(r.input(key).is_none())
+        }
+        assert!(
+            matches!(r.input(Char('d')),Some(CharacterCommand::Play{action:Some(Move::Depart(17)),revision:Some(s),..}) if s=="12")
+        );
+        let mut r = tavern();
+        for key in [
+            Char('c'),
+            Esc,
+            Char('i'),
+            Esc,
+            Char('r'),
+            Esc,
+            Esc,
+            Esc,
+            Char('r'),
+        ] {
+            assert!(r.input(key).is_none())
+        }
+        assert!(matches!(
+            r.input(Char('r')),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Rest),
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    #[ignore = "requires an isolated PTY for visual review"]
+    fn tavern_pty() {
+        use ratatui::backend::CrosstermBackend;
+        let mut r = tavern();
+        for c in std::env::var("REVIEW_KEYS").unwrap_or_default().chars() {
+            let key = match c {
+                'j' => KeyCode::Down,
+                '!' => KeyCode::Enter,
+                '~' => KeyCode::Esc,
+                _ => KeyCode::Char(c),
+            };
+            assert!(r.input(key).is_none());
+        }
+        let form = Form {
+            screen: Screen::SignedIn,
+            username: Some("test".into()),
+            inside: Some(0),
+            list: Some(vec![protocol::RealmInfo {
+                id: "ashenfall".into(),
+                name: "Ashenfall".into(),
+                endpoint: String::new(),
+                ruleset: protocol::Ruleset::NormalV1,
+                available: true,
+                details: None,
+            }]),
+            abbreviation: "AG".into(),
+            roster: Some(r),
+            ..Default::default()
+        };
+        let mut term = ratatui::Terminal::new(CrosstermBackend::new(std::io::stdout())).unwrap();
+        term.clear().unwrap();
+        form.draw(&mut term, "Adventurer's Gate", false).unwrap();
+        std::thread::sleep(Duration::from_millis(350));
     }
 }

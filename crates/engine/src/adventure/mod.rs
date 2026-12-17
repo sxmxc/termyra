@@ -1,4 +1,6 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
+mod board;
+pub use board::{Board, Opportunity, Service};
 mod layout;
 use crate::{
     combat::*,
@@ -24,6 +26,8 @@ pub struct Release {
     pub theme: String,
     pub boss: String,
     pub inhabitants: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board_tiers: Option<Vec<u8>>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,17 +61,6 @@ pub struct Offer {
     pub threat: u8,
     pub bounty: u16,
 }
-fn board(rng: &mut Stream) -> [Offer; 4] {
-    std::array::from_fn(|index| {
-        let seed = rng.fork();
-        Offer {
-            seed: seed.seed(),
-            size: 5 + rng.index(4) as u8,
-            threat: index as u8,
-            bounty: 10 + index as u16 * 8,
-        }
-    })
-}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
     pub spec: Offer,
@@ -83,12 +76,14 @@ pub struct Expedition {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Context {
-    Tavern([Offer; 4]),
+    Home,
     Dungeon(Expedition),
     Fallen,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "board::Saved")]
 pub struct Game {
+    board: Board,
     pub version: u32,
     pub release: u32,
     pub home: String,
@@ -102,7 +97,7 @@ pub struct Game {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Command {
-    Depart(u8),
+    Depart(u32),
     Walk(Direction),
     Fight(Action),
     Take,
@@ -139,23 +134,25 @@ pub enum Fate {
     Died,
 }
 impl Game {
+    pub const REST_SECONDS: u32 = 28_800;
     /// Normal realms recover a fallen solo character without expedition spoils.
-    pub fn revive(&mut self) -> Result<(), Error> {
+    pub fn revive(&mut self, book: &Book) -> Result<(), Error> {
         if !matches!(self.context, Context::Fallen) {
             return Err(Error::Unavailable);
         }
         self.hero.hp = 1;
-        self.context = Context::Tavern(board(&mut self.opportunities));
+        self.return_home(book)?;
         Ok(())
     }
     pub fn new(home: String, hero: Hero, seed: u64, book: &Book) -> Self {
         let mut opportunities = Stream::new(seed);
         Self {
-            version: 1,
+            version: 2,
             release: book.release.version,
             home,
             hero,
-            context: Context::Tavern(board(&mut opportunities)),
+            context: Context::Home,
+            board: Board::generate(&mut opportunities, book, 0),
             gold: 0,
             xp: 0,
             pack: vec![],
@@ -178,7 +175,7 @@ impl Game {
     }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
-        if self.version != 1 || self.release != book.release.version {
+        if self.version != 2 || self.release != book.release.version {
             return Err(Error::InvalidDefinition);
         }
         let mut candidate = self.clone();
@@ -212,7 +209,7 @@ impl Game {
                 None
             } else if success {
                 self.hero.hp = 1;
-                self.context = Context::Tavern(board(&mut self.opportunities));
+                self.return_home(book)?;
                 Some(Fate::Stabilized)
             } else {
                 self.context = Context::Fallen;
@@ -236,15 +233,20 @@ impl Game {
             return Ok((Event::Drank(self.hero.heal(tonic.healing)), elapsed));
         }
         match (&mut self.context, command) {
-            (Context::Tavern(_), Command::Rest) => {
+            (Context::Home, Command::Rest) => {
                 self.hero.rest(class);
-                Ok((Event::Rested, 28800))
+                Ok((Event::Rested, Self::REST_SECONDS.into()))
             }
-            (Context::Tavern(offers), Command::Depart(index)) => {
-                let spec = offers
-                    .get(usize::from(index))
+            (Context::Home, Command::Depart(id)) => {
+                let spec = self
+                    .board
+                    .entries
+                    .iter()
+                    .find(|entry| entry.id == id)
+                    .map(|entry| &entry.spec)
                     .ok_or(Error::Unavailable)?
                     .clone();
+                self.board.entries.clear();
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Expedition {
@@ -359,7 +361,7 @@ impl Game {
                 let xp = bounty * 5;
                 self.gold = self.gold.checked_add(u64::from(gold)).ok_or(Error::Limit)?;
                 self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
-                self.context = Context::Tavern(board(&mut self.opportunities));
+                self.return_home(book)?;
                 Ok((
                     Event::Returned {
                         gold,

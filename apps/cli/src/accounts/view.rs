@@ -1,4 +1,5 @@
 mod editor;
+mod gameplay;
 mod roster;
 mod sheet;
 use super::*;
@@ -30,10 +31,9 @@ impl Form {
             use super::roster::Mode;
             if let Mode::Create(editor) = &r.mode {
                 editor.hints(&mut commands)
+            } else if let Mode::Play(play) = &r.mode {
+                play.hints(&mut commands)
             } else if !matches!(r.mode, Mode::List) {
-                if matches!(r.mode, Mode::Play(_, _, false)) {
-                    commands.push(("I", "Sheet", false));
-                }
                 if matches!(r.mode, Mode::Confirm(..)) {
                     commands.push(("Y", "Confirm", false))
                 }

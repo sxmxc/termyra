@@ -1,6 +1,7 @@
 import { brief, count, safe } from "./character-data.ts";
 import { button, navigation } from "./controls.ts";
 import { creation, preview } from "./creation.ts";
+import { gameplay } from "./gameplay.ts";
 import { validScene } from "./play.ts";
 import {
 	CHARACTER_VERSION,
@@ -188,10 +189,10 @@ export function roster(
 		if (token) command("Y", "Confirm", () => ask({ type: "confirm", token }));
 		command("Esc", "Back", () => load(archive, after)).focus();
 	}
-	function showSheet(sheet: Sheet, item: CharacterRow, active: boolean) {
+	function showSheet(sheet: Sheet, item: CharacterRow) {
 		keys.clear();
 		ui.commands.replaceChildren();
-		detail((active ? "Selected · " : "Inspection · ") + item.name, []);
+		detail(`Inspection · ${item.name}`, []);
 		const [left, right] = spread(box);
 		pair(left, "Pronouns", sheet.pronouns);
 		if (sheet.profile) {
@@ -203,48 +204,22 @@ export function roster(
 			line(right, `${sheet.trained} trained skills · ${sheet.items} items`);
 			line(right, "Detailed grants unavailable.", "mode");
 		}
-
-		if (active && lastScene) {
-			const scene = lastScene;
-			keys.clear();
-			ui.commands.replaceChildren();
-			command("Esc", "Return", () => play(scene, item)).focus();
-		}
 	}
 	function play(scene: Scene, item: CharacterRow) {
+		if (!controlled) return;
 		lastScene = scene;
-		keys.clear();
-		ui.commands.replaceChildren();
-		detail(`${item.name} · ${scene.location}`, []);
-		const [left, right] = spread(box);
-		line(
-			left,
-			`HP ${scene.hp}/${scene.max_hp}   AC ${scene.armor}   ${scene.resource} ${scene.points}/${scene.capacity}`,
-			"",
-			"h3",
+		gameplay(
+			ui,
+			box,
+			scene,
+			item,
+			controlled,
+			keys,
+			command,
+			(action) =>
+				ask({ type: "play", id: item.id, revision: scene.revision, action }),
+			() => load(archive, after),
 		);
-		line(left, `${scene.gold} gold · ${scene.xp} XP`, "mode");
-		line(left, scene.description);
-		for (const entry of scene.details) line(left, entry);
-		for (const entry of scene.log) line(left, entry, "mode");
-		right.classList.add("rows", "choices");
-		navigation(right);
-		for (const [i, c] of scene.choices.entries()) {
-			const key = String(i + 1);
-			const move = () =>
-				ask({
-					type: "play",
-					id: item.id,
-					revision: scene.revision,
-					action: c.action,
-				});
-			keys.set(key, move);
-			right.append(button(`[${key}] ${c.label}`, move));
-		}
-		command("I", "Sheet", () => {
-			if (controlled) showSheet(controlled, item, true);
-		});
-		right.querySelector("button")?.focus();
 	}
 	function manage(item: CharacterRow) {
 		keys.clear();
@@ -535,7 +510,7 @@ export function roster(
 				if (query.select) {
 					controlled = value.sheet;
 					ask({ type: "play", id: item.id, revision: null, action: null });
-				} else showSheet(value.sheet, item, false);
+				} else showSheet(value.sheet, item);
 				return true;
 			}
 			return false;

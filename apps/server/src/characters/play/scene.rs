@@ -2,14 +2,13 @@
 use super::*;
 use engine::combat::{Action, Strike};
 use engine::resolution::Edge;
-use protocol::play::ChoiceView;
+use protocol::play::{
+    ChoiceView, Contract, DungeonBoard, PlayState, Service as PublicService, Tavern,
+};
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
-        Depart0 => Command::Depart(0),
-        Depart1 => Command::Depart(1),
-        Depart2 => Command::Depart(2),
-        Depart3 => Command::Depart(3),
+        Depart(id) => Command::Depart(id),
         North => Command::Walk(Direction::North),
         South => Command::Walk(Direction::South),
         East => Command::Walk(Direction::East),
@@ -86,7 +85,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
                 if tonic.is_some() { " and a tonic" } else { "" }
             )),
             Event::Drank(n) => log.push(format!("Recovered {n} HP.")),
-            Event::Rested => log.push("Rested for eight hours.".into()),
+            Event::Rested => {}
             Event::Downed => log.push(
                 "Incapacitated. Three saves stabilize you. Three failures mean death.".into(),
             ),
@@ -124,12 +123,13 @@ pub(super) fn project(
     let mut choices = vec![];
     details.push(format!("Tonics {}/8", game.pack.len()));
     let mut offer = |action, label: String| choices.push(ChoiceView { action, label });
-    let (location, description) = match &game.context {
+    let (location, description, state) = match &game.context {
         Context::Fallen => (
             "Memorial".into(),
             "Your expedition has ended. Return to the roster.".into(),
+            PlayState::Memorial,
         ),
-        Context::Tavern(options) => {
+        Context::Home => {
             let home = book
                 .locations
                 .iter()
@@ -140,29 +140,53 @@ pub(super) fn project(
                 .iter()
                 .find(|e| e.id == book.release.boss)
                 .ok_or(Error::Unavailable)?;
-            details.push(format!(
-                "Dungeon board · {} · Defeat {}",
-                book.release.theme, boss.name
-            ));
-            if hard {
-                details.push("Hardcore · Death permanently archives this character.".into())
-            }
-            for ((action, threat), spec) in [
-                (Depart0, "Low"),
-                (Depart1, "Even"),
-                (Depart2, "Hard"),
-                (Depart3, "Deadly"),
-            ]
-            .into_iter()
-            .zip(options)
-            {
-                offer(
-                    action,
-                    format!("{threat} · {} rooms · {} gold", spec.size, spec.bounty),
-                )
-            }
-            offer(Rest, "Rest upstairs · free".into());
-            (home.name.clone(), home.description.clone())
+            let contracts = game
+                .board()
+                .ok_or(Error::Unavailable)?
+                .iter()
+                .map(|e| Contract {
+                    id: e.id,
+                    rooms: e.spec.size,
+                    threat: e.spec.threat,
+                    bounty: e.spec.bounty,
+                })
+                .collect();
+            let services = home
+                .services()
+                .iter()
+                .map(|s| match s {
+                    Service::Board => PublicService::Board,
+                    Service::Rest => PublicService::Rest,
+                    Service::Sheet => PublicService::Sheet,
+                    Service::Inventory => PublicService::Inventory,
+                })
+                .collect();
+            (
+                home.name.clone(),
+                home.description.clone(),
+                PlayState::Tavern(Tavern {
+                    services,
+                    board: DungeonBoard {
+                        theme: book.release.theme.clone(),
+                        boss: boss.name.clone(),
+                        // Authored possibilities only. No layout or encounter draws.
+                        inhabitants: book
+                            .release
+                            .inhabitants
+                            .iter()
+                            .filter_map(|id| book.enemies.iter().find(|e| e.id == *id))
+                            .take(3)
+                            .map(|e| e.name.clone())
+                            .collect(),
+                        contracts,
+                    },
+                    hardcore: hard,
+                    rest_seconds: Game::REST_SECONDS,
+                    rest_gold: 0,
+                    rest_points: Hero::rest_points(class),
+                    rested: matches!(events, [Event::Rested]),
+                }),
+            )
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
@@ -293,7 +317,11 @@ pub(super) fn project(
                     offer(Extract, "Extract · forfeit bounty".into())
                 }
             }
-            (name.text.clone(), feature.text.clone())
+            (
+                name.text.clone(),
+                feature.text.clone(),
+                PlayState::Expedition { details, choices },
+            )
         }
     };
     Ok(Scene {
@@ -308,8 +336,8 @@ pub(super) fn project(
         capacity: class.capacity,
         gold: game.gold.to_string(),
         xp: game.xp.to_string(),
-        choices,
-        details,
+        state,
+        tonics: game.pack.len().try_into().map_err(|_| Error::Unavailable)?,
         log: history(events, hard),
     })
 }
