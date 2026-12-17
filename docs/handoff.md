@@ -51,3 +51,7 @@ Disposable setup twice, cluster backup with a synthetic row, readiness, status, 
 The P3 handoff at 657ed7a records prior full workspace, PTY, Chromium, HTTPS, deployment and gallery results. The disappearance of working containers during P3 remains unexplained. Retained events confirm cleanup of a separate disposable project only. Never reproduce it against working data. Keep target/p3-before, target/review and target/p3-discussion.md. Preserve .env and matching database and CA state.
 
 Deploy realms before character v3 clients. Admission remains v2. After interrupted confirmation inspect the roster before retrying. Larger catalogs must fit 4096-byte messages and maintain pinned releases. Legacy or oversized profiles retain basic inspection. Keep new effects explicitly unavailable until approved. For service changes use the smallest affected checks. Never repurpose a working stack as a fixture.
+
+## Infrastructure migration
+
+[ADR 007](decisions/007-realm-provisioning.md) records the approved target and static inventory. The running stack is still on P4-A. Checkpoint 0b0109c is the dependency-compatible source baseline.

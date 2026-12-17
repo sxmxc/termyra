@@ -422,3 +422,7 @@ Follow the [character interface conventions](docs/engineering/interface.md#roste
 ## Workflow documentation
 
 Evaluate documentation impact before completion. In the same increment update [command help and reference](scripts/README.md), [daily workflows](docs/development.md), setup, configuration defaults and example, deployment, migration and verification procedures affected by changes to scripts, arguments, prerequisites, recipes, services, paths, Compose, environment, generated artifacts or automation. Update player controls and architecture boundaries with the behavior. Check links, help, rejected arguments and command previews. Keep just optional for deployment.
+
+## Realm provisioning
+
+Follow [ADR 007](docs/decisions/007-realm-provisioning.md) for P4-INFRA. Preserve permanent IDs separately from slugs and instance leases. Keep signing material out of services and build contexts. Rehearse populated migrations in isolation and notify the owner before interrupting a working installation.
