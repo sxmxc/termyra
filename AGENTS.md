@@ -423,3 +423,7 @@ Respect the user's branch and commit workflow. Review ignore rules, lockfiles an
 ## Application deployment
 
 Follow [ADR 005](docs/decisions/005-deployment.md). Independently deployed applications own independent images and release schedules. Keep artifacts separate from ingress, databases and development utilities. Share libraries and build caches, reuse the same image for all instances of an application and verify independent availability, credential isolation, security and portability.
+
+## RPG presentation
+
+Follow the [character interface conventions](docs/engineering/interface.md#roster-and-control) on both clients. Reuse structured sheet sections, expose grant sources and separate unavailable effects. Preserve valid draft choices, distinguish inspection from control and keep lifecycle operations behind Manage with a safe confirmation default. Check selection, overflow, notification meaning and real client captures before closing a player-facing change.

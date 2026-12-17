@@ -23,3 +23,5 @@ Follow [ADR 005](../../docs/decisions/005-deployment.md). Build and replace web 
 Follow the [player interface guide](../../docs/engineering/interface.md). Reuse semantic CSS roles and keyboard controls. Preserve native form editing, accessible names and focus. Inspect desktop and narrow screenshots with real authentication, interruption and offline selection.
 
 Use the browser viewport for the terminal shell. Keep monospace typography, rectangular controls, native fields and keyboard-accessible footer commands. Let management lists expand independently of form widths. Keep account availability and realm socket state distinct in the persistent header. Respect modifier keys, composition and editable fields.
+
+Reuse sheet.ts for semantic character sections and pane scrolling. Validate new character data before display and disconnect observers when leaving a realm. Preserve focused controls, native text editing and safe confirmation defaults. Check wrapped tables, keyboard scrolling, saved-state feedback and narrow layouts in Chromium.

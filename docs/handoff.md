@@ -1,6 +1,26 @@
-# Character management and terminal interface
+# P3 character interface
 
-P2 is accepted. P3 is implemented and verified on Linux. The deployment split and UI-01 through UI-03 are complete. Both clients enter the authorized roster and support Quick and Custom creation, inspection, selection, recovery and archives. No P4 work is authorized.
+P3 character creation and management are implemented on both clients. P4 is on hold for the owner’s mechanics discussion. See [requirements](product/requirements.md), [provisional mechanics](product/mechanics.md), [the roadmap](roadmap.md) and [ADR 002](decisions/002-content.md).
+
+## Current increment
+
+Deploy upgraded realms before clients. Character protocol v3 follows unchanged v2 admission. Older character clients retain v2 replies. Read [the system description](architecture/system.md) and [the player interface guide](engineering/interface.md). A connection owns its draft and review token. After losing a connection during confirmation, rejoin and inspect the roster before retrying.
+
+Quick and Custom share a server-validated build. The optional editing hub keeps compatible choices on revision. Both clients use reusable character sections, contextual details, explicit confirmation, separate inspection and selection, and a management menu. Class selection continues onto additional pages. A Mage Ash Staff package gives one Ash Staff and one Spellbook. The old repeated wording was a display issue.
+
+The current catalog fits the message budget. Larger future releases must be verified against the 4096-byte cap. Legacy snapshots without a usable pinned catalog and oversized profiles retain basic inspection. Skill descriptions, equipment categories, class roles, resource systems and ability effects need owner direction. Track these in DESIGN-01. Do not infer new mechanics from scores or descriptive text.
+
+## This session
+
+The workspace check passed with RUST_TEST_THREADS=2, including Rust, browser validation, compiled assets, generated types, SQLx, catalog and lifecycle tests. Additional CLI checks covered wrapped graphemes, selection ranges and scroll bounds. The initial development containers disappeared during verification. The successful workspace rerun used an isolated Compose project with a new PostgreSQL volume and Mailpit. No deployment settings were changed.
+
+The full isolated HTTPS suite passed with disposable Secret Service, both WSS routes, a different Normal host and path, TLS rejection, expired leases, interrupted review and stale-token rejection, confirmation replay, selection conflicts, restoration and retirement. The Python WebSocket client logged an EOF during the origin and handshake probes. The subsequent authenticated flows completed. The Linux sessions exercised all eight races and nine classes, invalid and reserved names, trait conflicts, alternative training, equipment, five active slots, Hardcore cancellation and interruption, browser CSS zoom and native live resizing. Current server limits still apply to command bursts. The isolated verification database and Mailpit project were removed after the tests.
+
+The disposable deployment test passed with native Hardcore creation while web was down, a Normal connection across web replacement, realm restart and reselection, changed public origin, verified TLS, isolated credentials and independent outages. The live development applications were not redeployed.
+
+The final visual pass changed identity labels to sit above browser inputs and anchored the shell at magnification. The workspace rerun passed. The first focused rerun passed the new 150% zoom assertions and reached the full roster before SIGTERM. Stopped its detached test processes. The final authenticated rerun passed through logout and gallery generation.
+
+The comparison uses ignored target/p3-before and target/review. Set REVIEW_BASELINE=target/p3-before for the [Linux journeys](testing/checks.md). Checked the gallery at 1440 and 360 pixels. Keep target/review/index.html and target/p3-discussion.md before cleaning build output. Linux PTY and Chromium evidence does not cover physical terminals, a Windows console or screen readers.
 
 ## Prior deployment evidence
 
@@ -8,22 +28,4 @@ DEP-01 passed the full workspace check, isolated deployment suite and Linux brow
 
 Setup accepts explicit SMTP_MODE matching the selected stack. Omit it for automatic defaults. The isolated deployment suite generates its own settings. See OPS-01/02 and TEST-01 for external verification gaps and fixed host test ports.
 
-## Player interface
-
-UI-03 adds L/C/Q, authenticated account labels and a persistent service indicator. Ashenfall and Blackmarsh are display defaults only. The account API adds two response headers. GAME_ABBR is optional. The isolated deployment check passed on Linux. Chromium reported ERR_NETWORK_CHANGED during concurrent Docker changes. Rerunning separately passed, including session expiry, nine realms and a long label. Run Docker replacement checks separately from Chromium.
-
-UI-02 supersedes the centered crest and gold treatment. See the [interface guide](engineering/interface.md). Native and browser clients share a compact title path, adaptive workspace, contextual keys and a realm table with separate details. Only the directory fields available today are shown. This session passed node scripts/check.mjs and Linux --e2e with disposable Secret Service, Chromium restart, account recovery, real outages, reconnect and terminal restoration. The first resize check sent a key during repaint. Waiting for the resized footer resolved it. Verified PTY cells from 38×18 to 160×50 plus smaller resize messaging, ANSI, NO_COLOR, light and dark, ASCII and Unicode. Chromium checks included 320–1200 pixels, a 48-character title and CSS zoom. No physical terminal, screen reader or Windows validation.
-
-Compare ignored target/refinement-baseline and target/review in target/review/index.html. Set REVIEW_BASELINE=target/refinement-baseline to regenerate the comparison. Keep captures before cleaning build artifacts.
-
-## P3 verification
-
-Deploy the upgraded realm image to each realm before releasing clients that request character commands after v2 entry. Older clients still receive the same admission. Use [the client guide](../README.md#project-status) and [verification instructions](testing/checks.md#character-creation-and-storage). Selection holds a fenced character session. It stops at character information. Adventures, progression and pending capabilities remain future milestones.
-
-This session passed node scripts/check.mjs with RUST_TEST_THREADS=2, including SQLx concurrency and rollback, creation catalog coverage, both clients and generated types. The disposable --deployment run created a Hardcore character through the CLI with web offline, checked an empty Normal roster, replaced web at a new IP, restarted Hardcore and reselected the saved character. The remote origin passed independent service failures. The local development stack was preserved. Run the database suite, --deployment and --e2e sequentially. A concurrent PostgreSQL interruption recovered without a reset.
-
-The extended socket tests consume more tickets. The original combined journey hit the 30 POST source limit. The recovery journey now uses a fresh supervised account process on the same database. The clients reconnect between automated command bursts. The shared-address client test waits for the source window before password recovery. Existing production limits still apply. A reviewed build lives only on its admitted socket. Recheck the roster after interrupted confirmation. The current authored combinations fit the wire budget. Oversized future content needs pagination or revision before release.
-
-The final --e2e run passed with disposable Secret Service and Chromium. Browser Quick creation, shared native selection, deletion, recovery, retirement, reconnect, Custom creation, a reserved name rejection, suggestion retry, browser Custom cancellation and 320 px and 38×18 draft preservation passed. Both clients returned to normal authentication flows. The refreshed gallery passed image and layout checks at 1440 and 360 pixels. A final browser heading adjustment preserves character capitalization and passed lint, tests, build and visual review.
-
-Next owner decision is P4 scope and mechanics approval. Do not start P4 without it. Existing platform and external deployment gaps remain in the backlog.
+Run browser and Docker replacement tests sequentially. Docker network changes can interrupt Chromium. Keep all database fixtures disposable and separate from operational data.

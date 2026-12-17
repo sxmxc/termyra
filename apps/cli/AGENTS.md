@@ -21,3 +21,5 @@ Run `cargo test --locked -p cli` for key mapping and response handling. Launch `
 Follow the [player interface guide](../../docs/engineering/interface.md). Keep theme and cell layout in the view, key transitions independent of I/O and shortcuts optional. Review styled PTY buffers including ASCII, NO_COLOR, light and dark backgrounds, narrow resize and masked cursor movement.
 
 Keep selection styles on row cells, clear of contextual details. Use bracketed keys, measured input windows and a textual cursor. Never require a font, theme or color depth. Use subdued dividers, color-independent cues and case-insensitive menu shortcuts. Test with unavailable storage and narrow title paths.
+
+Reuse accounts/view/sheet.rs for character sections, cell wrapping, selection ranges and bounded reading offsets. Keep the editor mode and draft separate from the visible step. Check the last choice page, clipped labels in detail, review cancellation, monochrome focus and safe management defaults in a live PTY.

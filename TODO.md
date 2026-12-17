@@ -59,6 +59,8 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-10d Confirm lifecycle changes, inspect and select on both clients. Verified replay, replacement and populated clients with creation.
 - [x] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
 - [x] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
+- [x] P3-13 Refine the shared sheets, creation and management flows. Validate both live clients, pinned grants, dependent edits, safe confirmations, full rosters and interrupted review. Inspect the before-and-after gallery.
+- [ ] DESIGN-01 Owner discussion before combat and progression work. Confirm class play styles, primary and secondary attribute guidance, resource and ability rules, skill descriptions and the behavior of unavailable race, background and trait effects. Item categories require authored classification. Keep existing grants and recommendations distinct from these proposals.
 
 ## P4–P14 · Stable IDs retained across roadmap moves
 
