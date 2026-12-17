@@ -4,7 +4,7 @@ Play a keyboard-first online RPG in a native terminal or a browser. One account 
 
 **Playable today** — Register, verify your email, sign in, choose a realm and create a persistent character with Quick or Custom creation. Both clients support character inspection, selection, retirement and recovery. Play currently ends at the selected character’s sheet. Taverns, private seeded adventures, combat and chat are [planned](docs/roadmap.md).
 
-[All commands](scripts/README.md) · [What to run after an edit](docs/development.md#change-impact) · [Player guide](docs/playing.md) · [Documentation index](docs/README.md)
+[Launch the CLI](#launch-the-native-cli) · [All just commands](scripts/README.md) · [What to run after an edit](docs/development.md#change-impact) · [Player guide](docs/playing.md) · [Documentation index](docs/README.md)
 
 ## First checkout
 
@@ -22,7 +22,17 @@ just ca
 - `just up` builds missing images, starts the development stack and waits for readiness.
 - `just ca` copies the public development CA certificate to `target/development-root.crt`. Verify its fingerprint before trusting it in a dedicated browser profile.
 
-Open [the game](https://localhost:8443/) or run **`just cli`**. Register with a test email address and retrieve the verification code from [Mailpit](http://127.0.0.1:8025/). These links use the local defaults. For another workstation, see [remote access](docs/deployment.md#remote-deployment).
+Open [the game in a browser](https://localhost:8443/) or [launch the CLI](#launch-the-native-cli). Register with a test email address and retrieve the verification code from [Mailpit](http://127.0.0.1:8025/). These links use the local defaults. For another workstation, see [remote access](docs/deployment.md#remote-deployment).
+
+## Launch the native CLI
+
+With the stack running, open a terminal at the repository root and run
+
+```sh
+just cli
+```
+
+This builds and launches the Rust client. For local Compose with internal TLS, it copies the public CA automatically. Press Ctrl+C to quit. For native Caddy or a remote server, see [CLI connection settings and examples](scripts/README.md#just-cli).
 
 ## Resume development
 

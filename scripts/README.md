@@ -2,6 +2,206 @@
 
 Run from the repository root. [justfile](../justfile) is the developer command list. Use `just --list`, `just --show test-server` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
 
+## Recipe index
+
+[Environment](#environment) · [Development](#development) · [Launch the CLI](#just-cli) · [Images](#images) · [Database](#database) · [Verification](#verification) · [Artifacts](#artifacts) · [Direct commands](#operator-and-developer-commands)
+
+Each heading is a runnable example unless an argument is required. Brackets in usage text mark optional arguments. Run foreground commands in separate terminals and stop them with Ctrl+C.
+
+## Environment
+
+Check your Docker context and `COMPOSE_PROJECT_NAME` before changing services. Stack commands after setup use the development Compose files and root `.env`.
+
+### just setup
+
+On first checkout, install the [development prerequisites](../README.md#first-checkout) and run `just setup`. It reconciles settings with backups, provisions persistent PostgreSQL roles and databases, starts Mailpit, runs migrations and replaces installed web dependencies with `npm ci`. Repeat after settings or dependency changes.
+
+### just doctor
+
+Run before setup or when startup fails. Node inspects tools, settings, exported names, ports and available services. Missing prerequisites can cause a nonzero exit. It does not repair settings or start services.
+
+### just up
+
+After setup, build missing application images, apply Compose changes and wait for readiness. Startup can apply migrations. Use [rebuild](#just-rebuild) for source edits when images already exist.
+
+### just down
+
+Remove the development containers and network. Named database and CA volumes and the root settings survive. Treat the development inbox as disposable.
+
+### just restart
+
+Restart existing containers and show their status. This interrupts connections and reuses the existing images and container configuration. Use `just status` to check readiness afterwards.
+
+### just status
+
+List running and stopped containers, published ports and health. This is a read-only inspection of the configured project.
+
+### just logs
+
+`just logs [service]` prints the last 100 lines and follows new output. Omit the service for the whole stack or use a Compose service name, for example `just logs accounts` or `just logs normal`. Ctrl+C stops following and leaves services running.
+
+## Development
+
+### just cli
+
+With Node, Rust, a terminal and reachable HTTPS ingress, run `just cli` to build and launch the native client. Local development uses `PUBLIC_ORIGIN` and automatically copies the Compose public root for internal TLS when no CA override is set. Quit from the main menu or press Ctrl+C.
+
+For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin skips the Compose copy. For example, in a POSIX shell run
+
+```sh
+ACCOUNT_ORIGIN=https://game.example.org ACCOUNT_CA=/path/to/root.crt just cli
+```
+
+In PowerShell, set the variables in the current session before launching.
+
+```powershell
+$env:ACCOUNT_ORIGIN = "https://game.example.org"
+$env:ACCOUNT_CA = "C:\certs\root.crt"
+just cli
+```
+
+The recipe takes no arguments. For explicit flags use `node scripts/dev.mjs cli --server https://game.example.org --ca /path/to/root.crt`. Add `--save-server` to save the endpoint for direct client launches.
+
+### just ca
+
+With Compose Caddy running, copy its public development root to `target/development-root.crt`. This can replace a previous copy. Verify its fingerprint separately before trusting it. The command leaves system trust settings alone.
+
+### just dev
+
+Run host Caddy with the repository routes and configured upstreams. Requires Caddy and available ingress ports. It serves HTTPS and WSS and uses its own certificate storage. Follow the [native workflow](../docs/development.md) to start the upstreams.
+
+### just dev-web
+
+With npm dependencies installed, start private Vite with hot reload on the configured web upstream (default `127.0.0.1:8091`). Open the public HTTPS origin through Caddy for account play.
+
+### just dev-accounts
+
+With Rust, configured databases and SMTP available, start the native account service. Startup can migrate the account database. Keep it running for authentication and realm access.
+
+### just dev-realm
+
+`just dev-realm SERVICE` requires a configured realm service slug, Rust and the provisioned databases. Run `just dev-realm normal` or `just dev-realm hardcore` in separate terminals. Startup can migrate realm data and register bindings.
+
+## Images
+
+### just build
+
+Build and tag all application images in the configured Docker context. Realms share an image. Running containers keep their current image IDs.
+
+### just rebuild
+
+`just rebuild [scope]` builds and replaces selected application containers, waits for readiness and verifies their image IDs. Start dependencies first. Choose `web`, `accounts` or `realms`, or omit the scope for all applications. For example, `just rebuild realms` interrupts connections to all configured realms and leaves the database and ingress running.
+
+## Database
+
+These commands target persistent development data. Start the configured database first.
+
+### just db-status
+
+Use Compose to query PostgreSQL connection counts by database without changing records.
+
+### just db-backup
+
+Use Compose and `pg_dumpall` to write a private cluster dump under `backups/<timestamp>.sql`. Protect this file as sensitive data. A partial file from a failed export is unsuitable for restoration.
+
+### just db-migrate
+
+With Rust and the development database reachable from the host, run embedded account and realm migrations and exit. Back up valuable data first. This can change schemas and records.
+
+## Verification
+
+The service-free commands use local tools and may populate caches or temporary fixtures. Rust commands require Cargo and a linker. Web formatting, linting, builds and tests use the installed web dependencies. For isolated suites use local Docker with database and Compose selectors unset. See [test prerequisites and scenarios](../docs/testing/checks.md).
+
+### just check
+
+Run the fast checks with Git, Node, Rust, rustfmt and npm. Checks tooling, documentation links, both generated contracts and Rust and web formatting without rewriting sources. No services required.
+
+### just test
+
+Run Node configuration and tooling tests, then [Rust component tests](#just-test-rust) and [web tests](#just-test-web). Requires Git, Node and Rust. No database required.
+
+### just test-rust
+
+`just test-rust [filter]` runs engine, game-content, cli, protocol and account-service tests. For example, `just test-rust local_endpoint`. This and the individual Cargo recipes below compile test binaries and accept an optional test name substring. Omit it to run all tests in scope. Check the matched count because an unmatched filter can exit successfully.
+
+### just test-engine
+
+`just test-engine [filter]` runs headless engine tests. Try `just test-engine company`.
+
+### just test-content
+
+`just test-content [filter]` runs game-content validation tests. Try `just test-content invalid_data`.
+
+### just test-cli
+
+`just test-cli [filter]` runs native client tests without opening an interactive terminal. Try `just test-cli background_choice`.
+
+### just test-accounts
+
+`just test-accounts [filter]` runs the account-service executable tests. Try `just test-accounts canonical_origin_only`. For the accounts library with real database and mail fixtures use [test-integration](#just-test-integration).
+
+### just test-protocol
+
+`just test-protocol [filter]` runs wire contract tests. Try `just test-protocol closed_contract`. Regeneration is separate.
+
+### just test-web
+
+`just test-web [pattern]` runs Node component tests. The default pattern `.*` selects all tests. Try `just test-web Roster`. Use Node directly for regular expressions outside the recipe’s allowed characters. No browser launches.
+
+### just test-server
+
+`just test-server [filter]` uses Node, Rust and Docker to run server tests against disposable services. Try `just test-server closed_configuration`. Fixtures are removed afterwards.
+
+### just test-integration
+
+`just test-integration [package] [filter]` runs locked Rust workspace tests with disposable PostgreSQL and Mailpit via Node and Docker. Choose `server` or `accounts` before supplying a substring, for example `just test-integration accounts mailpit`. Omitting both runs the whole workspace. The runner cleans up the fixtures.
+
+### just check-full
+
+Run static checks, workspace Clippy, web lint, tests and build, then a locked debug build and workspace tests with disposable database and mail services. Requires the fast-check tools, Clippy and Docker. Writes build output under `target` and `apps/web/dist`. Run client journeys and deployment separately when affected.
+
+### just test-e2e
+
+Run Linux terminal and browser journeys with disposable services. Requires Node, Rust, Docker, the Python test environment, Caddy, certutil, Chromium and web dependencies. Builds clients and services and exercises keyboard, authentication and connection flows without a review gallery.
+
+### just test-deployment
+
+Build isolated Compose images and exercise remote entry and independent outages in a temporary Linux project. Requires Node, Docker and the Python test environment. The runner removes its project after the probes. Docker build caches can remain.
+
+### just review
+
+Run the [end-to-end journeys](#just-test-e2e) with the same prerequisites and capture the comparison gallery under `target/review`. Set `REVIEW_BASELINE` to select a comparison baseline.
+
+### just lint
+
+Run workspace Clippy with warnings treated as errors and web lint with Biome. Requires Clippy and npm. Leaves source files unchanged.
+
+### just fmt
+
+Run rustfmt across the workspace and apply Biome fixes to the web project using npm. This edits files. Review the diff before committing.
+
+### just fmt-check
+
+Use rustfmt and npm to check workspace and web formatting. Reports differences without editing files.
+
+## Artifacts
+
+### just generate-accounts
+
+Use Node to regenerate `crates/protocol/src/account.rs` and `apps/web/src/account-api.ts` from OpenAPI. Review both tracked files.
+
+### just generate-protocol
+
+Use Cargo to compile and run the protocol example and rewrite `apps/web/src/protocol.ts` from Rust wire types.
+
+### just generate
+
+Run the account generator followed by the protocol generator. Requires Node and Rust and can overwrite all three tracked files. Use [just check](#just-check) for comparison only.
+
+### just clean
+
+Use Node to remove only `target/debug/incremental` and `target/release/incremental`. Subsequent Rust builds may take longer. Binaries, Docker resources, configuration and backups remain in place.
+
 ## Operator and developer commands
 
 | Path and audience | Preferred just recipes | Direct use, prerequisites and effects |
@@ -21,23 +221,9 @@ Run from the repository root. [justfile](../justfile) is the developer command l
 
 `node scripts/setup.mjs [--base | --database-only] [--check]` defaults to full development. Use --database-only for db and mail without host builds. Use --base alone for private db with relay validation. --check alone or with --base reads only. See [settings](../docs/configuration.md).
 
-`node scripts/stack.mjs ACTION [selection]` mirrors the recipe names. Example `just logs accounts`. Logs follows 100 recent lines for all services or one service. Rebuild accepts web, accounts or realms, default all apps. Up waits and builds absent images. Restart reuses containers. Down retains persistent volumes. Status lists health. Doctor inspects tool versions, configuration, exported names, ports and available services before or after setup. Check the selected Docker context and COMPOSE_PROJECT_NAME before operator actions. db-status queries connection counts. db-backup writes private backups/*.sql. Clean removes only target/{debug,release}/incremental. See [daily operations](../docs/development.md).
+See [daily operations](../docs/development.md) for stack examples.
 
 `node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies target/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. diagnostic uses a bootstrap or exported database. web launches private Vite and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
-
-## Verification and generated files
-
-| Command | Coverage, prerequisites and output |
-| --- | --- |
-| just check | Node tooling tests, local links, account contract comparison, cargo fmt, Rust generator comparison and web formatting. Requires Git, Rust, npm-installed web dependencies. Only temporary fixtures and build caches. |
-| just test | Node tooling plus test-rust and test-web. No database or Docker. |
-| just test-rust [filter] | Cargo test for engine, game-content, cli, protocol and account-service. Use test-engine, test-content, test-cli, test-protocol or test-accounts with optional substring for one package. |
-| just test-web [pattern] | Node test name regex, default all. Example `just test-web Roster`. For arbitrary regex use Node directly. |
-| just test-server [filter], just test-integration [server or accounts] [filter] | Docker, Rust and Node. Disposable SQLx and Mailpit. Default integration runs workspace. Example `just test-integration accounts mailpit`. |
-| just check-full | Tooling tests, rustfmt, both declaration checks, workspace Clippy including tests, web lint, tests and build, locked workspace debug build and tests with isolated Docker db and mail. Excludes release, galleries, journeys and deployment. |
-| just test-e2e, review, test-deployment | Linux only. [Prerequisites and scenarios](../docs/testing/checks.md). Python, local Docker, Rust and Node. Journeys add Chromium, certutil, Caddy and installed web packages. Review adds target/review. Deployment builds a private Compose project and checks outages. |
-| just lint, fmt-check, fmt | Clippy and Biome, formatting checks or source edits with rustfmt and Biome safe fixes. Requires installed web packages. |
-| just generate | Both generators in order. Review changes to crates/protocol/src/account.rs, apps/web/src/account-api.ts and apps/web/src/protocol.ts. |
 
 `node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 

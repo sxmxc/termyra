@@ -24,7 +24,7 @@ just dev-web
 just dev
 ```
 
-The last command runs Caddy with the repository routes. Vite listens on 127.0.0.1:8091 by default. Open PUBLIC_ORIGIN over HTTPS for accounts, HMR and WSS. Direct HTTP selects only [diagnostics](testing/diagnostics.md). Native Caddy has its own storage. Locate the data directory with `caddy environ` privately, verify pki/authorities/local/root.crt and trust it in the browser. For the CLI use `node scripts/dev.mjs cli --server https://localhost:8443 --ca path/to/root.crt` with actual origin and public root. The Compose CA command applies only to container ingress.
+The last command runs Caddy with the repository routes. Vite listens on 127.0.0.1:8091 by default. Open PUBLIC_ORIGIN over HTTPS for accounts, HMR and WSS. Direct HTTP selects only [diagnostics](testing/diagnostics.md). Native Caddy has its own storage. Locate the data directory with `caddy environ` privately, verify pki/authorities/local/root.crt and trust it in the browser. For the CLI use [just cli with a custom origin and CA](../scripts/README.md#just-cli) or `node scripts/dev.mjs cli --server https://localhost:8443 --ca path/to/root.crt` with actual origin and public root. The Compose CA command applies only to container ingress.
 
 Ctrl+C stops a foreground process. Restart only the changed component. For optional automatic restart run `watchexec -r -w apps/server -w crates -w migrations -w content -- node scripts/dev.mjs normal`. For accounts watch apps/accounts and crates. A watcher is optional because Cargo already builds incrementally. Reconnect clients after a realm restart. For compiled web assets substitute `npm --prefix apps/web run build` and `caddy file-server --listen 127.0.0.1:8091 --root apps/web/dist` for Vite.
 

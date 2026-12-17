@@ -150,8 +150,23 @@ test("documentation paths, anchors, script references and operator template", ()
   assert.deepEqual(template.updates, {});
   for (const key of template.missing)
     assert.ok(source(".env.example").includes("# " + key + "="));
-  const list = spawnSync("just", ["--list"], { encoding: "utf8" });
+});
+
+test("documentation covers every public just recipe exactly once", () => {
+  const list = spawnSync("just", ["--summary"], { encoding: "utf8" });
   if (list.error?.code !== "ENOENT") assert.equal(list.status, 0, list.stderr);
+  // CI can run the Node checks without just. Public recipes are grouped.
+  const recipes = list.error
+    ? Array.from(
+        source("justfile").matchAll(/^\[group\(.+\)\]\r?\n([\w-]+)/gm),
+        (match) => match[1],
+      )
+    : list.stdout.trim().split(/\s+/);
+  const documented = Array.from(
+    source("scripts/README.md").matchAll(/^### just ([\w-]+)$/gm),
+    (match) => match[1],
+  );
+  assert.deepEqual(documented.sort(), recipes.sort());
 });
 
 test("fast selection never invokes Docker, migrations, Python or deployment", () => {
