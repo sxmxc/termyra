@@ -14,4 +14,19 @@ if [ -z "$EDGE_SNI" ] || [ "$PUBLIC_ORIGIN" != "$expected" ]; then
     echo "PUBLIC_ORIGIN must match HTTPS_PORT and omit the default port" >&2
     exit 1
 fi
+# Only explicitly passed realm URLs contribute to the browser allowlist.
+REALM_CONNECT_SOURCES=
+for key in $(env | sed -n 's/^\([A-Z][A-Z0-9_]*_PUBLIC_URL\)=.*/\1/p'); do
+    endpoint=$(printenv "$key")
+    host=${endpoint#wss://}
+    host=${host%%/*}
+    case "$host" in
+        ""|*[!a-z0-9.:-]*|*:*:*) echo "Invalid WSS origin in $key" >&2; exit 1 ;;
+    esac
+    case "$endpoint" in
+        wss://*/*) REALM_CONNECT_SOURCES="$REALM_CONNECT_SOURCES wss://$host" ;;
+        *) echo "Expected a WSS URL with path in $key" >&2; exit 1 ;;
+    esac
+done
+export REALM_CONNECT_SOURCES
 exec caddy run --config /etc/caddy/Caddyfile

@@ -28,30 +28,46 @@ pub struct Directory {
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Definition {
-    id: String,
     name: String,
-    ruleset: Ruleset,
     service: String,
     path: String,
+}
+
+// Read the same identity and ruleset as the realm. Slots remain realm-owned.
+#[derive(serde::Deserialize)]
+struct Binding {
+    realm: String,
+    ruleset: Ruleset,
 }
 
 impl Directory {
     pub fn load(public: &str) -> Result<Self> {
         let file = env::var("REALM_DIRECTORY").unwrap_or_else(|_| "config/directory.json".into());
-        let definitions: Vec<Definition> = serde_json::from_slice(&std::fs::read(file)?)?;
+        let definitions: Vec<Definition> = serde_json::from_slice(&std::fs::read(&file)?)?;
         ensure!(
             (1..=9).contains(&definitions.len()),
             "Expected one to nine directory entries"
         );
         let mut entries: Vec<Realm> = Vec::new();
         for Definition {
-            id,
             name,
-            ruleset,
             service,
             path,
         } in definitions
         {
+            ensure!(
+                (1..=32).contains(&service.len())
+                    && service.starts_with(|c: char| c.is_ascii_lowercase())
+                    && service
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'),
+                "Invalid service name"
+            );
+            let binding = std::path::Path::new(&file)
+                .with_file_name("realms")
+                .join(format!("{service}.json"));
+            let Binding { realm: id, ruleset } = serde_json::from_slice(&std::fs::read(binding)?)?;
+            let service = service.to_ascii_uppercase();
             ensure!(
                 (1..=48).contains(&id.len())
                     && id
@@ -59,13 +75,6 @@ impl Directory {
                         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
                     && protocol::valid_label(&name),
                 "Invalid realm identity"
-            );
-            ensure!(
-                !service.is_empty()
-                    && service
-                        .bytes()
-                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == b'_'),
-                "Invalid service prefix"
             );
             ensure!(
                 path.starts_with('/') && !path.starts_with("//"),
@@ -93,18 +102,11 @@ impl Directory {
                     && url.password().is_none()
                     && url.query().is_none()
                     && url.fragment().is_none()
+                    && !(internal.host_str() == url.host_str()
+                        && internal.host_str().is_some_and(|h| !h.contains('.')))
                     && !matches!(
                         url.host_str(),
-                        None | Some(
-                            "0.0.0.0"
-                                | "[::]"
-                                | "edge"
-                                | "normal"
-                                | "hardcore"
-                                | "accounts"
-                                | "db"
-                                | "mailpit"
-                        )
+                        None | Some("0.0.0.0" | "[::]" | "edge" | "accounts" | "db" | "mailpit")
                     ),
                 "Invalid public WSS endpoint"
             );

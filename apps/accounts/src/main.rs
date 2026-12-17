@@ -21,6 +21,7 @@ use tokio::sync::Semaphore;
 
 struct App {
     directory: realms::Directory,
+    title: String,
     mailer: Arc<accounts::email::Mailer>,
     recovery: tokio::sync::mpsc::Sender<String>,
     passwords: credentials::Passwords,
@@ -76,6 +77,10 @@ async fn ready(State(app): State<Arc<App>>) -> StatusCode {
 
 fn router(app: Arc<App>) -> Router {
     Router::new()
+        .route(
+            "/api/v1/title",
+            get(|State(app): State<Arc<App>>| async move { app.title.clone() }),
+        )
         .route("/api/v1/health", get(|| async { StatusCode::NO_CONTENT }))
         .route("/api/v1/ready", get(ready))
         .route("/api/v1/realms", get(realms::list))
@@ -106,16 +111,7 @@ fn origin(value: &str) -> Result<HeaderValue> {
             && url.port() != Some(0)
             && !matches!(
                 url.host_str(),
-                Some(
-                    "0.0.0.0"
-                        | "[::]"
-                        | "db"
-                        | "edge"
-                        | "mailpit"
-                        | "normal"
-                        | "hardcore"
-                        | "accounts"
-                )
+                Some("0.0.0.0" | "[::]" | "db" | "edge" | "mailpit" | "accounts")
             )
             && url.origin().ascii_serialization() == value,
         "Expected canonical HTTPS origin"
@@ -188,7 +184,10 @@ async fn main() -> Result<()> {
     let worker = recovery::worker(inbox, pool.clone(), mailer.clone());
     let public = env::var("PUBLIC_ORIGIN")?;
     origin(&public)?;
+    let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Adventurer's Gate".into());
+    ensure!(protocol::valid_label(&title), "Invalid GAME_TITLE");
     let app = Arc::new(App {
+        title,
         directory: realms::Directory::load(&public)?,
         mailer,
         recovery,

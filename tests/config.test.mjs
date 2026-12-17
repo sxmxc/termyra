@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { credentials, parse } from "../scripts/lib/config.mjs";
+import { plan, reconcile } from "../scripts/lib/environment.mjs";
+
+test("preserve credentials and comments, migrate aliases once, validate without writes", () => {
+  const cwd = process.cwd(),
+    dir = mkdtempSync(join(tmpdir(), "sud-env-"));
+  try {
+    process.chdir(dir);
+    const secrets = credentials
+      .map((k) => k + "=" + randomBytes(32).toString("hex"))
+      .join("\n");
+    const old =
+      secrets +
+      "\n# Keep me\nPUBLIC_HOST=game.lan:9443\nPUBLIC_BIND=192.0.2.1\nCOMPOSE_PATH_SEPARATOR=:\nCOMPOSE_FILE=compose.yaml:compose.dev.yaml\n";
+    writeFileSync(".env", old);
+    assert.throws(() => reconcile({ check: true }), /Reconcile/);
+    assert.deepEqual(readdirSync("."), [".env"]);
+    reconcile({});
+    const migrated = readFileSync(".env", "utf8"),
+      values = parse(migrated);
+    assert.ok(
+      migrated.includes("# Keep me") && !migrated.includes("COMPOSE_FILE"),
+    );
+    assert.equal(values.PUBLIC_ORIGIN, "https://game.lan:9443");
+    assert.equal(values.HTTPS_PORT, "9443");
+    for (const k of credentials) assert.ok(values[k] === parse(old)[k]);
+    const backup = readdirSync(".").find((f) => f.startsWith(".env.backup-"));
+    assert.ok(readFileSync(backup, "utf8") === old);
+    if (process.platform !== "win32")
+      assert.equal(statSync(backup).mode & 0o077, 0);
+    reconcile({ check: true });
+    reconcile({});
+    assert.equal(readdirSync(".").length, 2);
+    assert.ok(migrated === readFileSync(".env", "utf8"));
+    for (const invalid of [
+      "PUBLIC_ORIGIN=https://other",
+      "PUBLIC_HOST=wrong.test",
+      "SOMETHING=1",
+      "NORMAL_PUBLIC_URL=ws://normal/ws",
+      "SMTP_MODE=local",
+    ]) {
+      assert.throws(() => plan(migrated + invalid));
+    }
+    assert.throws(() => plan(migrated, true), /SMTP/);
+    assert.throws(
+      () => plan("PUBLIC_ORIGIN=https://game.example\nHTTPS_PORT=9443"),
+      /HTTPS_PORT/,
+    );
+    assert.throws(() => plan("NORMAL_SERVICE_KEY="), /Invalid/);
+  } finally {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true });
+  }
+});

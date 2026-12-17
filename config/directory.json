@@ -1,16 +1,4 @@
 [
-  {
-    "id": "local-normal",
-    "name": "Normal",
-    "ruleset": "normal_v1",
-    "service": "NORMAL",
-    "path": "/realms/normal/ws"
-  },
-  {
-    "id": "local-hardcore",
-    "name": "Hardcore",
-    "ruleset": "hardcore_v1",
-    "service": "HARDCORE",
-    "path": "/realms/hardcore/ws"
-  }
+  {"service":"normal", "name":"Normal", "path":"/realms/normal/ws"},
+  {"service":"hardcore", "name":"Hardcore", "path":"/realms/hardcore/ws"}
 ]

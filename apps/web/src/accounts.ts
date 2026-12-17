@@ -58,10 +58,29 @@ function error(response: Response): string {
 }
 
 export function accounts(main: HTMLElement) {
-	const title = import.meta.env.VITE_GAME_TITLE || "Adventurer’s Gate";
+	const title = "Adventurer's Gate";
 	document.title = title;
 	const heading = document.createElement("h1");
 	heading.textContent = title;
+	void fetch("/api/v1/title", {
+		redirect: "error",
+		signal: AbortSignal.timeout(5000),
+	})
+		.then(async (response) => {
+			if (
+				!response.ok ||
+				Number(response.headers.get("content-length") ?? Infinity) > 48
+			)
+				return;
+			const label = await response.text();
+			if (/^[ -~]{1,48}$/.test(label) && label.trim() === label) {
+				heading.textContent = label;
+				document.title = label;
+			}
+		})
+		.catch(() => {
+			/* Keep the default during account outages. */
+		});
 	const panel = document.createElement("div");
 	const status = document.createElement("p");
 	status.role = "status";

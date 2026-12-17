@@ -5,6 +5,20 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/title": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Public runtime game title",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string", "minLength": 1, "maxLength": 48 }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ready": {
       "get": {
         "responses": {

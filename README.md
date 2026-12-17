@@ -48,15 +48,16 @@ flowchart LR
 
 ## Secure local stack
 
-Use Node.js 24 and recent Docker Compose with Linux containers and support for YAML reset tags. Run from the root in PowerShell or a Linux shell. Setup generates secrets, enables the development overlay, provisions roles and checks isolation. The first build downloads the pinned build images and locked dependencies. The host needs neither Caddy nor Rust for browser play.
+Use Node.js 24 and recent Docker Compose with Linux containers and support for YAML reset tags. Run from the root in PowerShell or a Linux shell. Setup generates secrets, explicitly selects the development files for setup, provisions roles and checks isolation. The first build downloads the pinned build images and locked dependencies. The host needs neither Caddy nor Rust for browser play.
 
 ```sh
 node scripts/setup.mjs --database-only
-docker compose up -d --build --wait
+node scripts/setup.mjs --check
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
 node scripts/dev.mjs ca
 ```
 
-Verify the SHA-256 fingerprint of `target/development-root.crt` with the operator. Trust only this public root in a dedicated development browser profile. Never copy the CA private key. Open [the game](https://localhost:8443/) and [Mailpit](http://127.0.0.1:8025/). After setup, use `docker compose up -d --build` to update and `docker compose down` to stop. Preserve the data and ca volumes with the matching ignored .env. Setup preserves standard legacy passwords, refuses conflicts and verifies logins before removing matching old service files. Back up existing configuration and databases first. Do not copy blank example secrets over working values.
+Verify the SHA-256 fingerprint of `target/development-root.crt` with the operator. Trust only this public root in a dedicated development browser profile. Never copy the CA private key. Open [the game](https://localhost:8443/) and [Mailpit](http://127.0.0.1:8025/). Keep both -f arguments for development updates and shutdown. Use `docker compose -f compose.yaml -f compose.dev.yaml down` to stop. Plain `docker compose up -d --build` runs the base stack with external SMTP. Preserve the data and ca volumes with the matching ignored .env. Setup preserves standard legacy passwords, refuses conflicts and verifies logins before removing matching old service files. Back up existing configuration and databases first. Do not copy blank example secrets over working values.
 
 ### Native client
 
@@ -72,14 +73,14 @@ For a private CA use `sud --server https://game.lan:9443 --ca development-root.c
 
 ### Remote deployment
 
-1. For private development run the local setup on the server. For the base stack start with `node scripts/setup.mjs --base` on a clean host. This provisions the private database alone. When moving from development remove the two COMPOSE settings and stop the development overlay first. Keep the same project, .env secrets and volumes.
+1. For private development run the local setup on the server. For the base stack copy .env.example to .env on a clean host, supply SMTP settings and run `node scripts/setup.mjs --base` then `node scripts/setup.mjs --base --check`. This provisions the private database alone. Stop the development overlay before switching to base. Keep the same project, .env secrets and volumes.
 2. Set PUBLIC_ORIGIN to the exact URL players use, such as https://game.lan:9443 or https://192.0.2.5:9443. Set HTTPS_PORT to 9443 and EDGE_BIND to the server interface address. Restrict access to intended players. Use a resolvable DNS name or the certificate's exact IPv4 address. The edge checks the port and uses this host for TLS clients that omit the server name. For private trust transfer the public root securely. Access development mail from the workstation using `ssh -L 8025:127.0.0.1:8025 user@game.lan` and the local Mailpit URL.
 3. For a public domain use https://game.example.org, HTTPS_PORT=443, HTTP_PORT=80 and TLS_ISSUER set to the ACME contact email. Configure DNS, firewall and authenticated SMTP. Run `docker compose up -d --build --wait`. Behind an upstream proxy preserve Host, Origin and WebSocket upgrades. Forward HTTPS with verified SNI to Caddy on the canonical port, restrict ingress to the proxy and arrange certificate challenge forwarding or explicitly trusted private upstream TLS. Use the public URL on both clients.
-4. To change a host or port, update the origin and matching listener settings and run `docker compose up -d --wait`. Check /api/v1/ready and both realms. Never expose the internal databases, redemption API or mail catcher.
+4. To change a host or port, update the origin and matching listener settings, then repeat the appropriate base or development up command without --build. Check /api/v1/ready and both realms. Never expose the internal databases, redemption API or mail catcher.
 
 ### Playing
 
-Choose **Create account** (native key 1), enter a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Use **Verify email** (2) or **Resend code** (3) after interruption. Escape returns to the menu. Set GAME_TITLE for native and VITE_GAME_TITLE before web build.
+Choose **Create account** (native key 1), enter a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Use **Verify email** (2) or **Resend code** (3) after interruption. Escape returns to the menu. Set GAME_TITLE in .env and recreate accounts to update the browser title without rebuilding the frontend.
 
 After verification choose **Log in** (L). Use your username or email. Check session with Enter, log out with L or revoke all sessions with A. The browser also checks the session after reload. Select Normal (1) or Hardcore (2). Return with Escape, refresh with R and retry with a fresh selection. Ctrl+C exits the terminal.
 
@@ -144,7 +145,7 @@ Both clients connect to `ws://127.0.0.1:8080/ws`. With the default settings, exp
 
 ### Shut down
 
-Exit the clients and stop Vite and the server with **Ctrl+C** in their respective terminals. Run `docker compose down` to stop and remove the development containers. Keep the named database volume and its matching `.env` for the next session.
+Exit the clients and stop Vite and the server with **Ctrl+C** in their respective terminals. Run `docker compose -f compose.yaml -f compose.dev.yaml down` to stop development containers. Keep the named database volume and its matching `.env` for the next session.
 
 ## Configuration
 
@@ -155,11 +156,15 @@ Exit the clients and stop Vite and the server with **Ctrl+C** in their respectiv
 | Scope | Variables and defaults |
 | --- | --- |
 | Secrets | POSTGRES_PASSWORD for bootstrap. ACCOUNTS_DB_PASSWORD, NORMAL_DB_PASSWORD and HARDCORE_DB_PASSWORD for the respective roles. NORMAL_SERVICE_KEY and HARDCORE_SERVICE_KEY are distinct 64-hex credentials shared only with accounts. All six required after setup. |
-| Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is optional and used at web build. |
-| Directory | [directory.json](config/directory.json) maps up to nine IDs to names, versioned rulesets, service prefixes and public paths. NORMAL_PUBLIC_URL and HARDCORE_PUBLIC_URL optionally override derived WSS URLs. List separate WSS origins in REALM_CONNECT_SOURCES, space separated. Configure the external edge to strip credentials and enforce the browser origin. |
+| Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is an optional runtime label served through /api/v1/title and used by the local CLI launcher. |
+| Directory | [directory.json](config/directory.json) maps up to nine service slugs to names and paths. Each matching realm file owns identity, ruleset and slots. NORMAL_PUBLIC_URL and HARDCORE_PUBLIC_URL optionally override derived WSS URLs. Compose edge derives its CSP from these URLs. Native Caddy needs the corresponding space-separated WSS origins in REALM_CONNECT_SOURCES. Configure the external edge to strip credentials and enforce the browser origin. |
 | Base mail | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The development overlay uses mailpit:1025 instead. |
 | Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Standard host integration checks expect these defaults. |
 | Internal | Compose sets PRIVATE_BRIDGE=1 for private application listeners. Native ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN default to IPv4 loopback ports 8090, 8080 and 8081. Caddy ACCOUNT_UPSTREAM, NORMAL_UPSTREAM and HARDCORE_UPSTREAM default to those addresses. Set ACCOUNT_INTERNAL_URL for realms and each service prefix plus _INTERNAL_URL for accounts. Cross-host services require HTTPS. BROWSER_ORIGIN defaults to PUBLIC_ORIGIN. |
+
+Setup reconciles missing settings, renames PUBLIC_HOST, PUBLIC_BIND and VITE_GAME_TITLE, and removes recognized Compose selectors and redundant CSP lists. A protected .env.backup-* is created before replacement. Restrict the project directory and backups to the operator, including Windows ACLs. Check mode reads only and rejects duplicates, unknown variables, invalid origins, conflicting ports and incomplete credentials. Setup checks for the project's data volume before generating credentials. Restore missing secrets from backup on an existing installation. Use one literal per line without interpolation. Credentials and their backups are ignored.
+
+To add a realm, choose a service slug such as west. Add config/realms/west.json with its unique realm ID, existing ruleset and slots. Reference west in config/directory.json. Supply distinct WEST_DB_PASSWORD and WEST_SERVICE_KEY in .env on existing deployments. Explicitly configure the Compose service, its private database login, and WEST_INTERNAL_URL and WEST_SERVICE_KEY on accounts. For local routing add the matching Caddy path and upstream. For a separate public host pass WEST_PUBLIC_URL to accounts and edge instead. Use TLS outside the trusted bridge. Run setup and rebuild after changing tracked files. Service slugs map to database and secret names independently of the ruleset. Native launchers default to consecutive ports from 8080 in directory order, with per-service listener overrides.
 
 Direct server and diagnostic settings follow.
 

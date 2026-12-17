@@ -79,6 +79,10 @@ Implement original game content and systems under the owner’s creative directi
 
 Start with cohesive modules. Split when responsibilities change independently or a dependency boundary needs enforcement. Add a crate only with meaningful behavior and tests. Give substantial new components scoped instructions when introduced.
 
+## Configuration ownership
+
+Treat configuration as an operator interface. Keep .env.example accurate and migrate existing development configuration when its schema evolves. Preserve secrets, backups, user choices and deployment data. Verify read-only validation and repeated setup. Separate private implementation details from public settings and base deployment from optional development services. Keep realm identities independent of gameplay rulesets. Adding realms must require configuration only, without application source changes.
+
 ## Development tooling
 
 Keep one ignored root .env and a tracked .env.example. Scope credentials to the consuming service in native and Compose launches. Preserve and verify existing values during migrations. Keep game configuration in versioned files. Avoid new root configuration files.

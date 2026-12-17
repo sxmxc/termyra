@@ -12,6 +12,7 @@ if(mode==="--deployment" && process.argv.length===3){
 if (process.argv.length>3 || ![undefined,"--unit","--integration","--e2e"].includes(mode))
   throw new Error("Choose --unit, --integration, --deployment, --e2e or no arguments");
 if (!mode || mode==="--unit") {
+  run("node","--test","tests/config.test.mjs");
   run("node","scripts/lib/account-types.mjs","--check");
   run("cargo","fmt","--all","--check");
   run("cargo","clippy","--workspace","--all-targets","--locked","--","-D","warnings");
