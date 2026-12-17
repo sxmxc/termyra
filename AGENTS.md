@@ -89,6 +89,123 @@ Keep one ignored root .env and a tracked .env.example. Scope credentials to the 
 
 Review existing setup, dev and check commands before extending tooling. Keep commands stable and documented, helpers in scripts/lib and test implementations outside scripts. Keep component tests with their owners. Reuse tests/e2e/system and tests/support for cross-service flows instead of adding one-off runners. Justify new tooling languages. Put captures and generated build artifacts under ignored target, except reviewed contract declarations.
 
+## Deployment independence and environment constraints
+
+The development environment must accommodate the application
+architecture. The application architecture must not be constrained
+by the agent's development environment.
+
+This is a permanent project-wide engineering requirement.
+
+The application must remain suitable for deployment and operation
+outside the environment in which it was developed.
+
+Development agents must distinguish between:
+
+- Product requirements.
+- Architectural requirements.
+- Deployment configuration.
+- Local development conveniences.
+- Automated testing requirements.
+- Limitations of the current execution environment.
+
+A limitation of the current development or execution environment
+does not establish a product or architectural requirement.
+
+### Environment independence
+
+Do not assume:
+
+- Clients and servers run on the same machine.
+- Application services run on the same machine.
+- Development occurs on localhost.
+- A particular operating system is available.
+- A graphical environment is available.
+- A particular filesystem layout exists.
+- A particular shell is installed.
+- Services use predetermined ports.
+- Development dependencies exist in production.
+- The agent's permissions represent deployment permissions.
+- The agent's network restrictions represent production networking.
+- The agent's available resources represent production capacity.
+
+### Handling environment limitations
+
+When an execution environment prevents implementation or
+verification of an approved requirement:
+
+1. Identify the actual limitation.
+2. Determine whether it affects the product or only the current
+   development environment.
+3. Adapt development tooling, test fixtures or isolated test
+   infrastructure where appropriate.
+4. Preserve the intended application architecture.
+5. Verify through an alternative representative environment
+   where possible.
+6. Continue independent work.
+7. Report any remaining verification gap explicitly.
+
+Never silently weaken, replace or redefine an approved requirement
+to accommodate environment limitations.
+
+### Prohibited architectural workarounds
+
+Do not:
+
+- Hardcode localhost to satisfy local connectivity tests.
+- Couple independent services through shared network namespaces
+  solely for testing convenience.
+- Introduce production dependencies on development utilities.
+- Disable TLS certificate verification to make tests pass.
+- Relax authentication or authorization for development convenience.
+- Replace required persistence with temporary in-memory storage.
+- Embed machine-specific filesystem paths.
+- Introduce application behavior solely to accommodate test harnesses.
+- Require production deployment to replicate the CI environment.
+- Restrict supported platforms to those available to the agent.
+- Change application contracts to avoid testing difficulties.
+- Reduce required functionality because runtime verification is
+  unavailable.
+
+Development-specific tooling, fixtures and configuration must remain
+isolated from normal product behavior.
+
+### Architectural exception policy
+
+If an environment limitation exposes a genuine architectural problem,
+document the problem, explain the trade-offs and propose a resolution.
+
+Do not independently introduce a consequential architectural
+compromise solely to unblock local implementation or verification.
+
+An unverified requirement must remain explicitly unverified.
+
+A passing test achieved by violating an architectural requirement
+does not constitute successful verification.
+
+## Environment independence review
+
+For changes affecting runtime behavior, infrastructure, networking,
+deployment, configuration or platform compatibility, evaluate:
+
+- Would this implementation work on a different machine?
+- Would it work if the client and server were on separate networks?
+- Would it work if the service hostname changed?
+- Would it work with a different configured port?
+- Would it work without development-only dependencies?
+- Would it work outside the agent's current execution environment?
+- Have any testing requirements leaked into application behavior?
+- Have any security requirements been weakened for convenience?
+- Have any machine-specific assumptions been introduced?
+- Does the implementation preserve the approved deployment model?
+
+Address discovered violations before marking the task complete.
+
+Apply relevant questions proportionally to the change.
+
+Do not introduce unnecessary architecture solely to satisfy
+hypothetical deployment scenarios outside the approved product scope.
+
 ## Implementation standards
 
 - Name domain concepts and units precisely. Keep functions focused on one operation. Split code when unrelated state, branching or effects obscure invariants or independent testing. Use judgment rather than length quotas.
@@ -296,3 +413,7 @@ Respect the user's branch and commit workflow. Review ignore rules, lockfiles an
 5. Reconcile TODO.md states and dependencies. Mark only verified work complete.
 6. Replace the handoff with current milestone, functionality, evidence, debt, blockers, pending decisions and next task. Distinguish inherited results from this session's checks.
 7. Recheck the final changes. Report what changed, actual verification, limitations and the next recommended task concisely.
+
+## Application deployment
+
+Follow [ADR 005](docs/decisions/005-deployment.md). Independently deployed applications own independent images and release schedules. Keep artifacts separate from ingress, databases and development utilities. Share libraries and build caches, reuse the same image for all instances of an application and verify independent availability, credential isolation, security and portability.

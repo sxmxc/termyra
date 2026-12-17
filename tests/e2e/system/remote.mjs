@@ -1,10 +1,21 @@
-// Run in a separate network with only edge DNS and the public CA.
+// Run in a separate network with only Caddy DNS and the public CA.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const {origin,identifier,password,down}=JSON.parse(readFileSync(0,"utf8"));
 const api=origin+"/api/v1";
 const request=(url,options={})=>fetch(url,{redirect:"error",signal:AbortSignal.timeout(10000),...options});
-assert.equal((await request(origin)).status,200);
+const page=await request(origin);
+assert.equal(page.status,200);
+assert.match(page.headers.get("cache-control"),/no-cache/);
+assert.match(page.headers.get("content-security-policy"),/frame-ancestors 'none'/);
+const assets=[...(await page.text()).matchAll(/"(\/assets\/[^"]+\.(js|css))"/g)];
+assert.deepEqual(assets.map(match=>match[2]).sort(),["css","js"]);
+for(const [,path,ext] of assets) {
+  const asset=await request(origin+path);
+  assert.equal(asset.status,200);
+  assert.match(asset.headers.get("content-type"),ext==="css"?/text\/css/:/javascript/);
+  assert.match(asset.headers.get("cache-control"),/max-age=31536000, immutable/);
+}
 assert.equal((await request(origin+"/internal/realms/local-normal/redeem")).status,404);
 if(down==="accounts"){
   assert.equal((await request(api+"/ready")).status,502);

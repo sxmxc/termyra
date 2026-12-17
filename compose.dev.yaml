@@ -4,7 +4,7 @@ services:
       - "127.0.0.1:${DB_PORT:-55432}:5432"
   accounts:
     environment:
-      SMTP_MODE: mailpit
+      SMTP_MODE: ${SMTP_MODE:-mailpit}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_FROM: game@example.test

@@ -30,6 +30,11 @@ All player-facing items require the same keyboard flows, safe error feedback and
 - [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.
 - [ ] TEST-01 The Linux service suite uses the standard host Mailpit and database port defaults. Parameterize the remaining test fixtures before running parallel host suites on alternate ports. Verify two isolated runs without shared messages or database access. The deployment suite already selects ephemeral ports.
 
+## Deployment and player interface priority
+
+- [x] DEP-01 Split web delivery from Caddy. Verify populated migration, independent rebuild, new IP, live WSS, native admission and remote outages.
+- [~] UI-01 Redesign and inspect the existing account and realm flows in both clients before resuming P3-10. Apply the same conventions in P3-11.
+
 ## P3 · Characters
 
 The owner approved classes, name policy, reservation and creation choices. P3-01 retains the original character management outcome. Its dependent increments specify acceptance. P2 platform checks remain open independently.

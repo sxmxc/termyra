@@ -111,7 +111,7 @@ fn origin(value: &str) -> Result<HeaderValue> {
             && url.port() != Some(0)
             && !matches!(
                 url.host_str(),
-                Some("0.0.0.0" | "[::]" | "db" | "edge" | "mailpit" | "accounts")
+                Some("0.0.0.0" | "[::]" | "db" | "edge" | "web" | "caddy" | "mailpit" | "accounts")
             )
             && url.origin().ascii_serialization() == value,
         "Expected canonical HTTPS origin"

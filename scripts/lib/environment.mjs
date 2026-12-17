@@ -31,7 +31,7 @@ function endpoint(text, scheme, name) {
       !url.search &&
       port(url.port || "443") &&
       /^[a-z0-9.-]+$/.test(url.hostname) &&
-      !["0.0.0.0", "db", "edge", "mailpit", ...services].includes(
+      !["0.0.0.0", "db", "edge", "web", "caddy", "mailpit", ...services].includes(
         url.hostname,
       ) &&
       (scheme === "https" ? url.origin : url.href) === text,
@@ -118,6 +118,11 @@ export function plan(text, base = false) {
         values.GAME_TITLE.trim() === values.GAME_TITLE,
       "Invalid GAME_TITLE",
     );
+  const mode = base ? "starttls" : "mailpit";
+  requireSetting(
+    !("SMTP_MODE" in values) || values.SMTP_MODE === mode,
+    "SMTP_MODE must match the selected Compose configuration (" + mode + ")",
+  );
   if (base) {
     for (const k of [
       "SMTP_HOST",
@@ -170,6 +175,7 @@ export function plan(text, base = false) {
     "DB_PORT",
     "MAIL_UI_PORT",
     "MAIL_SMTP_PORT",
+    "SMTP_MODE",
     "SMTP_HOST",
     "SMTP_FROM",
     "SMTP_PORT",

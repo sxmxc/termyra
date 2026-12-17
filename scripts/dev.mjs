@@ -42,7 +42,7 @@ if (name === "diagnostic") {
       "docker",
       "compose",
       "cp",
-      "edge:/data/caddy/pki/authorities/local/root.crt",
+      "caddy:/data/caddy/pki/authorities/local/root.crt",
       file,
     );
     console.log("Development CA copied to " + file);

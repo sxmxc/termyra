@@ -17,6 +17,7 @@ Both clients register, verify email, recover passwords, sign in, optionally reme
 ```mermaid
 flowchart LR
     Players[Browser and native CLI] -->|HTTPS and WSS| Edge[Caddy]
+    Edge -->|Static HTTP| Web[Vite assets on Nginx]
     Edge -->|API| Accounts
     Edge -->|WebSockets| Realms[Independent realms]
     Realms -->|Private ticket redemption and renewal| Accounts
@@ -61,6 +62,30 @@ node scripts/dev.mjs ca
 
 Verify the SHA-256 fingerprint of `target/development-root.crt` with the operator. Trust only this public root in a dedicated development browser profile. Never copy the CA private key. Open [the game](https://localhost:8443/) and [Mailpit](http://127.0.0.1:8025/). Keep both -f arguments for development updates and shutdown. Use `docker compose -f compose.yaml -f compose.dev.yaml down` to stop. Plain `docker compose up -d --build` runs the base stack with external SMTP. Preserve the data and ca volumes with the matching ignored .env. Setup preserves standard legacy passwords, refuses conflicts and verifies logins before removing matching old service files. Back up existing configuration and databases first. Do not copy blank example secrets over working values.
 
+### Independent updates
+
+For migration, stop the old edge service using the previous Compose files before starting Caddy on the same ports. Keep the project name, .env, data and ca volumes. Never use down -v for an upgrade. Compare the public CA fingerprint and known login before and after. Plan a reconnect when replacing ingress.
+
+Use these commands after base setup. For development replace each `docker compose` with `docker compose -f compose.yaml -f compose.dev.yaml`.
+
+```sh
+docker compose up -d --build
+docker compose up -d --build --no-deps web
+docker compose up -d --build --no-deps accounts
+docker compose up -d --build --no-deps normal
+docker compose up -d --no-deps hardcore
+docker compose ps
+docker compose logs --tail 100 web
+```
+
+Normal and Hardcore use the same sud-realm:local tag. Rebuilding Normal leaves the running Hardcore container on its old image until the last update command. Compose names the other application images by project (sud-web and sud-accounts here). Caddy reads mounted configuration on startup. Replace only caddy for ingress changes. Mailpit belongs to the development overlay. Optional SMTP_MODE must match the selected stack (mailpit for development, starttls for base). Omit it to switch stacks without editing .env.
+
+### Operator-managed ingress
+
+After provisioning, run `docker compose up -d --build db accounts normal hardcore web` and attach your trusted proxy to the private network. Supply public DNS, trusted certificates with renewal, HTTP redirection and the exact PUBLIC_ORIGIN. Clients verify HTTPS and WSS. Use authenticated TLS for upstream hops outside an isolated trusted bridge. Restrict direct access and overwrite untrusted forwarding headers. Preserve Host and Origin. Re-resolve service DNS on new connections.
+
+Mirror [Caddyfile](Caddyfile) including CSP with explicit WSS origins, nosniff and no-referrer. Forward only /api/v1/* to accounts:8090 unchanged with a 4096-byte body limit, retaining cookies and request headers. Keep internal redemption and renewal private. Forward GET WebSocket upgrades on /realms/normal/ws and /realms/hardcore/ws to /ws on normal:8080 and hardcore:8080 respectively. Preserve Upgrade and Connection, support long-lived sockets and strip Cookie and Authorization. Match advertised WSS overrides and origin checks at each external realm. Send remaining static requests to web:8080 without credentials and preserve cache headers. Avoid logging secrets or caching API responses. See [ADR 005](docs/decisions/005-deployment.md).
+
 ### Native client
 
 Install stable Rust and a native linker. Run `node scripts/dev.mjs cli` for the local Compose server. This copies its public CA automatically in internal TLS mode. For an independent workstation use the following commands. The first installs the client from this checkout.
@@ -92,7 +117,7 @@ Choose **Forgot password** (4) and enter the verified address. If eligible, use 
 
 ## Native service development
 
-With the full stack stopped, run `node scripts/setup.mjs`, then `npm --prefix apps/web run build`. Run `node scripts/dev.mjs accounts`, `node scripts/dev.mjs normal`, `node scripts/dev.mjs hardcore` and `caddy run --config Caddyfile` in separate terminals. Use Caddy 2.11. Set XDG_DATA_HOME to an isolated path on Linux before launching Caddy or locate its storage using `caddy environ`. Supply its public root under caddy/pki/authorities/local/root.crt to the browser and --ca. Native launchers default to the local addresses below. Export matching PUBLIC_ORIGIN and Caddy upstream overrides when changing those defaults. For native Caddy on an IP address set EDGE_SNI to that address. EDGE_HTTP_PORT and EDGE_HEALTH_PORT default to 8088 and 2018 for native Caddy.
+With the full stack stopped, run `node scripts/setup.mjs`, then `npm --prefix apps/web run build`. Run `node scripts/dev.mjs accounts`, `node scripts/dev.mjs normal`, `node scripts/dev.mjs hardcore`, `caddy file-server --listen 127.0.0.1:8091 --root apps/web/dist` and `caddy run --config Caddyfile` in separate terminals. Use Caddy 2.11. Set XDG_DATA_HOME to an isolated path on Linux before launching Caddy or locate its storage using `caddy environ`. Supply its public root under caddy/pki/authorities/local/root.crt to the browser and --ca. Native launchers default to the local addresses below. Export matching PUBLIC_ORIGIN and Caddy upstream overrides when changing those defaults. For native Caddy on an IP address set EDGE_SNI to that address. EDGE_HTTP_PORT and EDGE_HEALTH_PORT default to 8088 and 2018 for native Caddy.
 
 ## Getting started with diagnostic connections
 
@@ -159,14 +184,14 @@ Exit the clients and stop Vite and the server with **Ctrl+C** in their respectiv
 | --- | --- |
 | Secrets | POSTGRES_PASSWORD for bootstrap. ACCOUNTS_DB_PASSWORD, NORMAL_DB_PASSWORD and HARDCORE_DB_PASSWORD for the respective roles. NORMAL_SERVICE_KEY and HARDCORE_SERVICE_KEY are distinct 64-hex credentials shared only with accounts. All six required after setup. |
 | Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is an optional runtime label served through /api/v1/title and used by the local CLI launcher. |
-| Directory | [directory.json](config/directory.json) maps up to nine service slugs to names and paths. Each matching realm file owns identity, ruleset and slots. NORMAL_PUBLIC_URL and HARDCORE_PUBLIC_URL optionally override derived WSS URLs. Compose edge derives its CSP from these URLs. Native Caddy needs the corresponding space-separated WSS origins in REALM_CONNECT_SOURCES. Configure the external edge to strip credentials and enforce the browser origin. |
+| Directory | [directory.json](config/directory.json) maps up to nine service slugs to names and paths. Each matching realm file owns identity, ruleset and slots. NORMAL_PUBLIC_URL and HARDCORE_PUBLIC_URL optionally override derived WSS URLs. Compose Caddy derives its CSP from these URLs. Native Caddy needs the corresponding space-separated WSS origins in REALM_CONNECT_SOURCES. Configure the external edge to strip credentials and enforce the browser origin. |
 | Base mail | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The development overlay uses mailpit:1025 instead. |
 | Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Standard host integration checks expect these defaults. |
-| Internal | Compose sets PRIVATE_BRIDGE=1 for private application listeners. Native ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN default to IPv4 loopback ports 8090, 8080 and 8081. Caddy ACCOUNT_UPSTREAM, NORMAL_UPSTREAM and HARDCORE_UPSTREAM default to those addresses. Set ACCOUNT_INTERNAL_URL for realms and each service prefix plus _INTERNAL_URL for accounts. Cross-host services require HTTPS. BROWSER_ORIGIN defaults to PUBLIC_ORIGIN. |
+| Internal | Compose sets PRIVATE_BRIDGE=1 for private application listeners. Native ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN default to IPv4 loopback ports 8090, 8080 and 8081. WEB_UPSTREAM defaults to 127.0.0.1:8091. Caddy ACCOUNT_UPSTREAM, NORMAL_UPSTREAM and HARDCORE_UPSTREAM default to those addresses. Set ACCOUNT_INTERNAL_URL for realms and each service prefix plus _INTERNAL_URL for accounts. Cross-host services require HTTPS. BROWSER_ORIGIN defaults to PUBLIC_ORIGIN. |
 
 Setup reconciles missing settings, renames PUBLIC_HOST, PUBLIC_BIND and VITE_GAME_TITLE, and removes recognized Compose selectors and redundant CSP lists. A protected .env.backup-* is created before replacement. Restrict the project directory and backups to the operator, including Windows ACLs. Check mode reads only and rejects duplicates, unknown variables, invalid origins, conflicting ports and incomplete credentials. Setup checks for the project's data volume before generating credentials. Restore missing secrets from backup on an existing installation. Use one literal per line without interpolation. Credentials and their backups are ignored.
 
-To add a realm, choose a service slug such as west. Add config/realms/west.json with its unique realm ID, existing ruleset and slots. Reference west in config/directory.json. Supply distinct WEST_DB_PASSWORD and WEST_SERVICE_KEY in .env on existing deployments. Explicitly configure the Compose service, its private database login, and WEST_INTERNAL_URL and WEST_SERVICE_KEY on accounts. For local routing add the matching Caddy path and upstream. For a separate public host pass WEST_PUBLIC_URL to accounts and edge instead. Use TLS outside the trusted bridge. Run setup and rebuild after changing tracked files. Service slugs map to database and secret names independently of the ruleset. Native launchers default to consecutive ports from 8080 in directory order, with per-service listener overrides.
+To add a realm, choose a service slug such as west. Add config/realms/west.json with its unique realm ID, existing ruleset and slots. Reference west in config/directory.json. Supply distinct WEST_DB_PASSWORD and WEST_SERVICE_KEY in .env on existing deployments. Explicitly configure the Compose service, its private database login, and WEST_INTERNAL_URL and WEST_SERVICE_KEY on accounts. For local routing add the matching Caddy path and upstream. For a separate public host pass WEST_PUBLIC_URL to accounts and caddy instead. Use TLS outside the trusted bridge. Run setup and rebuild after changing tracked files. Service slugs map to database and secret names independently of the ruleset. Native launchers default to consecutive ports from 8080 in directory order, with per-service listener overrides.
 
 Direct server and diagnostic settings follow.
 

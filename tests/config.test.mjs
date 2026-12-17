@@ -57,6 +57,8 @@ test("preserve credentials and comments, migrate aliases once, validate without 
       "PUBLIC_HOST=wrong.test",
       "SOMETHING=1",
       "NORMAL_PUBLIC_URL=ws://normal/ws",
+      "NORMAL_PUBLIC_URL=wss://web/ws",
+      "HARDCORE_PUBLIC_URL=wss://caddy/ws",
       "SMTP_MODE=local",
     ]) {
       assert.throws(() => plan(migrated + invalid));
@@ -71,4 +73,13 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     process.chdir(cwd);
     rmSync(dir, { recursive: true });
   }
+});
+
+test("explicit SMTP mode matches the selected delivery credentials", () => {
+  assert.equal(plan("SMTP_MODE=mailpit").values.SMTP_MODE, "mailpit");
+  assert.throws(() => plan("SMTP_MODE=mailpit", true), /SMTP_MODE/);
+  assert.throws(() => plan("SMTP_MODE=starttls"), /SMTP_MODE/);
+  assert.throws(() => plan("SMTP_MODE=starttls", true), /SMTP_HOST/);
+  const relay = "SMTP_MODE=starttls\nSMTP_HOST=smtp.example.org\nSMTP_FROM=user@example.org\nSMTP_USERNAME=test\nSMTP_PASSWORD=test";
+  assert.equal(plan(relay, true).values.SMTP_MODE, "starttls");
 });

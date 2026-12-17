@@ -1,4 +1,4 @@
-"""Disposable Linux Compose project. Only the edge joins the client network."""
+"""Disposable Linux Compose project. Only the caddy joins the client network."""
 import json
 import os
 from pathlib import Path
@@ -13,13 +13,13 @@ NODE = "node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8
 
 
 def validate(services, dev):
-    expected = {"edge", "accounts", "normal", "hardcore", "db"}
+    expected = {"caddy", "web", "accounts", "normal", "hardcore", "db"}
     assert set(services) == (expected | {"mailpit"} if dev else expected)
     for name, service in services.items():
         assert "network_mode" not in service and "default" in service["networks"]
         assert set(service.get("depends_on", {})) <= {"db"}
         for port in service.get("ports", []):
-            if name != "edge":
+            if name != "caddy":
                 assert dev and name in {"db", "mailpit"} and port["host_ip"] == "127.0.0.1"
         env = service.get("environment", {})
         if name != "db":
@@ -27,6 +27,9 @@ def validate(services, dev):
         if name in {"normal","hardcore"}:
             assert env["ACCOUNT_INTERNAL_URL"] == "http://accounts:8090"
             assert "ACCOUNT_DATABASE_URL" not in env and "SMTP_PASSWORD" not in env
+    assert "build" not in services["caddy"]
+    assert not services["web"].get("environment")
+    assert services["caddy"]["environment"]["WEB_UPSTREAM"] == "web:8080"
     assert services["normal"]["image"] == services["hardcore"]["image"]
     assert services["normal"]["build"] == services["hardcore"]["build"]
     assert services["accounts"]["environment"]["SMTP_MODE"] == ("mailpit" if dev else "starttls")
@@ -87,7 +90,7 @@ MAIL_UI_PORT={ui}
             validate(model["services"],not base)
         compose("build")
         up()
-        compose("cp","edge:/data/caddy/pki/authorities/local/root.crt",ca)
+        compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
         original=ca.read_bytes()
         os.environ.update(ACCOUNT_CA=str(ca),ACCOUNT_ORIGIN=origin)
         from . import registration
@@ -95,15 +98,62 @@ MAIL_UI_PORT={ui}
         name,email,password=registration.identity()
         assert registration.post("register",username=name,email=email,password=password)==204
         assert registration.post("verify-email",email=email,password=password,code=registration.mail_code(email))==204
+        from .sessions import login
+        from urllib.request import Request, urlopen
+        from websockets.sync.client import connect
+        from contextlib import ExitStack
+        from support.runtime import Terminal
+
+        def container(service):
+            return compose("ps","-q",service,stdout=subprocess.PIPE).strip()
+
+        def address():
+            return run("docker","inspect","-f","{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                       container("web"),stdout=subprocess.PIPE).strip()
+
+        proxy, previous = container("caddy"), address()
+        request = Request(origin+"/api/v1/realms/local-normal/ticket",data=b"",
+                          headers={"Cookie":login(name,password),"X-Account-Request":"1"})
+        with urlopen(request, context=registration.TLS, timeout=10) as response:
+            token = response.read().decode()
+        with connect("wss://"+origin[8:]+"/realms/normal/ws",ssl=registration.TLS,origin=origin,
+                     open_timeout=5) as ws, ExitStack() as stack:
+            ws.send(json.dumps({"version":2,"ticket":token}))
+            assert json.loads(ws.recv(timeout=5))["type"]=="entered"
+            compose("rm","-s","-f","web")
+            # Reserve the former address to force a fresh Docker DNS lookup.
+            holder = run("docker","run","--rm","-d","--network",project+"_default",
+                         "--ip",previous,NODE,"sleep","180",stdout=subprocess.PIPE).strip()
+            stack.callback(run,"docker","stop",holder)
+            from urllib.error import HTTPError
+            try:
+                urlopen(origin,context=registration.TLS,timeout=5)
+                raise AssertionError("Web still reachable")
+            except HTTPError as error:
+                assert error.code == 502
+            term = Terminal(stack,None,args=("--server",origin,"--ca",str(ca)),XDG_CONFIG_HOME=str(tmp))
+            term.expect("Main menu")
+            os.write(term.master,f"l{name}\r{password}\r".encode())
+            term.expect("Hardcore","Available")
+            os.write(term.master,b"2")
+            term.expect("Connected to Hardcore")
+            compose("up","-d","--wait","--build","--no-deps","web")
+            assert container("caddy")==proxy and address()!=previous
+            with urlopen(origin,context=registration.TLS,timeout=5) as page:
+                assert page.status==200
+            assert ws.ping().wait(5)
+            os.write(term.master,b"\x03")
+            assert term.child.wait(5)==0
+        print("Native admission and WSS continuity across web IP replacement passed",flush=True)
         remote=f"https://game.test:{https}"
         settings.write_text(settings.read_text().replace(origin,remote))
         compose("down")
         up()
-        compose("cp","edge:/data/caddy/pki/authorities/local/root.crt",ca)
+        compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
         assert ca.read_bytes()==original
         def attach():
-            edge=compose("ps","-q","edge",stdout=subprocess.PIPE).strip()
-            run("docker","network","connect","--alias","game.test",network,edge)
+            caddy=compose("ps","-q","caddy",stdout=subprocess.PIPE).strip()
+            run("docker","network","connect","--alias","game.test",network,caddy)
 
         def probe(down=None):
             run("docker","run","--rm","-i","--network",network,
@@ -120,7 +170,7 @@ MAIL_UI_PORT={ui}
         for service in ("normal","hardcore","accounts"):
             compose("stop",service)
             if service=="normal":
-                up("--force-recreate","edge")
+                up("--force-recreate","caddy")
                 attach()
             probe(service)
             up(service)
@@ -129,7 +179,7 @@ MAIL_UI_PORT={ui}
         # Remove only tags owned by this run, including after partial builds.
         try:
             compose("down","--volumes")
-            tags = {realm_image, f"{project}-accounts:latest", f"{project}-edge:latest"}
+            tags = {realm_image, f"{project}-accounts:latest", f"{project}-web:latest"}
             images = run("docker","image","ls","--format","{{.Repository}}:{{.Tag}}",
                          stdout=subprocess.PIPE)
             owned = tags.intersection(images.splitlines())

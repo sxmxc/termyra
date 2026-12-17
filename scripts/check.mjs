@@ -4,6 +4,7 @@ import { cleanEnvironment, databaseUrl,services } from "./lib/config.mjs";
 
 const mode = process.argv[2];
 if(mode==="--deployment" && process.argv.length===3){
+  run("cargo","build","--locked","-p","cli");
   process.env.PYTHONPATH=["tests",process.env.PYTHONPATH].filter(Boolean).join(delimiter);
   process.env.PYTHONDONTWRITEBYTECODE="1";
   run("python3","-m","e2e.system.deployment");

@@ -9,7 +9,7 @@ from support.runtime import process, free_port, wait_http
 
 with ExitStack() as stack:
     ports = set()
-    while len(ports)<7:
+    while len(ports)<8:
         ports.add(free_port())
     os.environ["EDGE_HTTP_PORT"]=str(ports.pop())
     os.environ["EDGE_HEALTH_PORT"]=str(ports.pop())
@@ -24,6 +24,10 @@ with ExitStack() as stack:
     alternate = "127.0.0.1:" + str(ports.pop())
     os.environ["NORMAL_PUBLIC_URL"] = f"wss://{alternate}/entry"
     os.environ["REALM_CONNECT_SOURCES"] = f"wss://{alternate}"
+    web = os.environ["WEB_UPSTREAM"] = "127.0.0.1:" + str(ports.pop())
+    static = stack.enter_context(process(
+        ["caddy","file-server","--listen",web,"--root","apps/web/dist"]))
+    wait_http(static, "http://" + web + "/")
     edge = Path(directory, "Caddyfile")
     edge.write_text(Path("Caddyfile").read_text() + """
 https://{$ALTERNATE_HOST} {

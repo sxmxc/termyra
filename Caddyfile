@@ -55,13 +55,14 @@
 		import realm {$HARDCORE_UPSTREAM:127.0.0.1:8081}
 	}
 	handle {
-		root * apps/web/dist
-		file_server
+		reverse_proxy {$WEB_UPSTREAM:127.0.0.1:8091} {
+			header_up -Cookie
+			header_up -Authorization
+		}
 	}
 }
 
 http://127.0.0.1:{$EDGE_HEALTH_PORT:2018} {
 	bind 127.0.0.1
-	root * apps/web/dist
-	file_server
+	respond /health 200
 }

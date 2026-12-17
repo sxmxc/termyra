@@ -15,3 +15,7 @@
 ## Verify from the root
 
 Use `npm --prefix apps/web run lint`, `npm --prefix apps/web test` and `npm --prefix apps/web run build`. Exercise decoder failures in Node for schema changes. For meaningful UI changes launch `npm --prefix apps/web run dev -- --host 127.0.0.1 --strictPort` and inspect the [smoke scenarios](../../docs/testing/checks.md) in an actual browser. Check focus and layout visually in connected, disconnected and error states.
+
+## Deployment
+
+Follow [ADR 005](../../docs/decisions/005-deployment.md). Build and replace web independently of ingress, accounts, realms and development utilities. Ship only compiled public assets and their static server. Keep branding and endpoints at runtime. Check entry revalidation, immutable hashed assets and live realm continuity with the deployment suite.

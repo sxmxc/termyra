@@ -106,7 +106,16 @@ impl Directory {
                         && internal.host_str().is_some_and(|h| !h.contains('.')))
                     && !matches!(
                         url.host_str(),
-                        None | Some("0.0.0.0" | "[::]" | "edge" | "accounts" | "db" | "mailpit")
+                        None | Some(
+                            "0.0.0.0"
+                                | "[::]"
+                                | "edge"
+                                | "web"
+                                | "caddy"
+                                | "accounts"
+                                | "db"
+                                | "mailpit"
+                        )
                     ),
                 "Invalid public WSS endpoint"
             );
