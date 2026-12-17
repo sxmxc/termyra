@@ -1,3 +1,4 @@
+mod entry;
 mod transport;
 use anyhow::{Result, ensure};
 use axum::{
@@ -65,6 +66,7 @@ impl Realm {
 
 const SOCKETS: u32 = 64;
 struct App {
+    authority: Option<entry::Authority>,
     origins: Vec<String>,
     stopping: tokio::sync::watch::Sender<bool>,
     probes: Semaphore,
@@ -77,6 +79,7 @@ struct App {
 impl App {
     fn new(pool: PgPool, realm: Realm, origins: Vec<String>) -> Self {
         Self {
+            authority: None,
             pool,
             realm,
             origins,
@@ -105,9 +108,20 @@ impl App {
 fn router(app: Arc<App>) -> Router {
     Router::new()
         .route("/health", get(|| async { "ok" }))
-        .route("/ready", get(ready))
+        .route("/ready", get(identified_ready))
         .route("/ws", get(upgrade))
         .with_state(app)
+}
+async fn identified_ready(State(app): State<Arc<App>>) -> Response {
+    let status = ready(State(app.clone())).await;
+    (
+        status,
+        [
+            ("x-realm-id", app.realm.realm.as_str()),
+            ("x-ruleset", app.realm.ruleset.key()),
+        ],
+    )
+        .into_response()
 }
 async fn ready(State(app): State<Arc<App>>) -> StatusCode {
     let Ok(_permit) = app.probes.try_acquire() else {
@@ -161,7 +175,7 @@ async fn upgrade(
                         tracing::debug!("shutdown close failed");
                     }
                 }
-                result = transport::session(&mut socket, &app.realm, app.idle) => {
+                result = transport::session(&mut socket, &app) => {
                     if result.is_err() {
                         tracing::debug!("socket transport error");
                     }
@@ -172,6 +186,18 @@ async fn upgrade(
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    if env::args().nth(1).as_deref() == Some("healthcheck") {
+        let addr: std::net::SocketAddr = env::var("LISTEN_ADDR")?.parse()?;
+        reqwest::Client::builder()
+            .no_proxy()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?
+            .get(format!("http://127.0.0.1:{}/ready", addr.port()))
+            .send()
+            .await?
+            .error_for_status()?;
+        return Ok(());
+    }
     tracing_subscriber::fmt().json().init();
     let transport = Transport::load()?;
     let cfg = Realm::parse(&fs::read(
@@ -195,7 +221,9 @@ async fn main() -> Result<()> {
         address = %listener.local_addr()?,
         "listening"
     );
-    let app = Arc::new(App::new(pool, cfg, transport.origins));
+    let mut app = App::new(pool, cfg, transport.origins);
+    app.authority = entry::Authority::load()?;
+    let app = Arc::new(app);
     let mut stopping = app.stopping.subscribe();
     let server = axum::serve(listener, router(app.clone())).with_graceful_shutdown(async move {
         let _ = stopping.changed().await;

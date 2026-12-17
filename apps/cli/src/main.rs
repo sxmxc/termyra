@@ -1,4 +1,5 @@
 mod accounts;
+mod preferences;
 mod vault;
 use anyhow::{Result, ensure};
 use crossterm::event::{Event, EventStream, KeyCode, KeyEventKind, KeyModifiers};
@@ -185,21 +186,13 @@ async fn run(term: &mut DefaultTerminal, url: &str) -> Result<()> {
 }
 #[tokio::main]
 async fn main() -> Result<()> {
-    if let Some(origin) = std::env::var_os("ACCOUNT_ORIGIN") {
-        let api = accounts::Api::load(
-            origin
-                .into_string()
-                .map_err(|_| anyhow::anyhow!("Invalid origin"))?,
-        )?;
+    if let Some(api) = preferences::connection()? {
         let mut term = ratatui::init();
         let result = accounts::menu(&mut term, api).await;
         ratatui::restore();
         return result;
     }
-    let address = match std::env::var("SERVER_ADDR") {
-        Err(std::env::VarError::NotPresent) => "127.0.0.1:8080".to_string(),
-        result => result?,
-    };
+    let address = std::env::var("SERVER_ADDR")?;
     let url = endpoint(&address)?;
     let mut term = ratatui::init();
     let result = run(&mut term, &url).await;

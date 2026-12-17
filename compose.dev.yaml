@@ -1,0 +1,22 @@
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+  accounts:
+    environment:
+      SMTP_MODE: mailpit
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: game@example.test
+      SMTP_USERNAME: !reset null
+      SMTP_PASSWORD: !reset null
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 10

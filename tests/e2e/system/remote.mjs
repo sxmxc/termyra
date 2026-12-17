@@ -1,0 +1,40 @@
+// Run in a separate network with only edge DNS and the public CA.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const {origin,identifier,password,down}=JSON.parse(readFileSync(0,"utf8"));
+const api=origin+"/api/v1";
+const request=(url,options={})=>fetch(url,{redirect:"error",signal:AbortSignal.timeout(10000),...options});
+assert.equal((await request(origin)).status,200);
+assert.equal((await request(origin+"/internal/realms/local-normal/redeem")).status,404);
+if(down==="accounts"){
+  assert.equal((await request(api+"/ready")).status,502);
+  process.exit(0);
+}
+assert.equal((await request(api+"/ready",{headers:{Origin:"https://invalid.test"}})).status,403);
+const login=await request(api+"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({identifier,password})});
+assert.equal(login.status,204);
+const cookie=login.headers.get("set-cookie").split(";")[0];
+const directory=await (await request(api+"/realms",{headers:{cookie}})).json();
+assert.equal(directory.length,2);
+for(const entry of directory){
+  const name=entry.id.slice(6);
+  assert.equal(entry.endpoint,"wss://"+origin.slice(8)+"/realms/"+name+"/ws");
+  assert.equal(entry.available,name!==down);
+  const ticket=await request(api+"/realms/"+entry.id+"/ticket",{method:"POST",headers:{cookie,"X-Account-Request":"1"}});
+  if(name===down){assert.equal(ticket.status,503);continue;}
+  assert.equal(ticket.status,200);
+  const secret=await ticket.text();
+  await new Promise((resolve,reject)=>{
+    const socket=new WebSocket(entry.endpoint);
+    const timer=setTimeout(()=>reject(Error("Admission timeout")),10000);
+    socket.onopen=()=>socket.send(JSON.stringify({version:2,ticket:secret}));
+    socket.onerror=()=>reject(Error("WebSocket failure"));
+    socket.onmessage=({data})=>{
+      assert.deepEqual(JSON.parse(data),{type:"entered",realm:entry.id,ruleset:entry.ruleset});
+      clearTimeout(timer);
+      socket.close();
+      resolve();
+    };
+  });
+}

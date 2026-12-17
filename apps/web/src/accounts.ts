@@ -12,6 +12,7 @@ import {
 	type Verify,
 	VerifyPath,
 } from "./account-api.ts";
+import { realms } from "./realms.ts";
 
 type Screen =
 	| "forgot"
@@ -69,6 +70,7 @@ export function accounts(main: HTMLElement) {
 	let active: AbortController | undefined;
 	let address = "";
 	let signed = false;
+	let dispose: (() => void) | undefined;
 	function button(text: string, click: () => void) {
 		const el = document.createElement("button");
 		el.type = "button";
@@ -77,6 +79,8 @@ export function accounts(main: HTMLElement) {
 		return el;
 	}
 	function show(screen: Screen, message = "") {
+		dispose?.();
+		dispose = undefined;
 		active?.abort();
 		active = undefined;
 		panel.replaceChildren();
@@ -85,11 +89,11 @@ export function accounts(main: HTMLElement) {
 		if (screen === "signed") {
 			const heading = document.createElement("h2");
 			heading.textContent = "Signed in";
-			const note = document.createElement("p");
-			note.textContent = "Realm selection is not available yet.";
+			panel.append(heading);
+			dispose = realms(panel, status, () =>
+				show("menu", "Session ended. Log in again."),
+			);
 			panel.append(
-				heading,
-				note,
 				button("Check session", () => void session("GET")),
 				button("Log out", () => void session("POST")),
 				button("Log out everywhere", () => void session("DELETE")),

@@ -21,6 +21,7 @@ def start(stack, port="1025"):
     assert db.endswith("@127.0.0.1:55432/sud_accounts")
     child = stack.enter_context(process(
         ["target/debug/account-service"], ACCOUNT_DATABASE_URL=db,
+        NORMAL_SERVICE_KEY=os.environ["NORMAL_SERVICE_KEY"],HARDCORE_SERVICE_KEY=os.environ["HARDCORE_SERVICE_KEY"],
         ACCOUNT_ORIGIN=ORIGIN, SMTP_MODE="local", SMTP_HOST="127.0.0.1",
         SMTP_FROM="game@example.test", SMTP_PORT=port))
     for _ in range(100):
@@ -86,6 +87,7 @@ def exercise():
         assert session(first)==204
         assert session(first,"POST",False)==403
         assert session(first,"POST")==204 and session(first)==401 and session(second)==204
+        realm_checks(login(email,password))
         third=login(name,password)
         assert session(second,"DELETE")==204 and session(third)==session(second)==401
         fourth=login(email,password)
@@ -149,3 +151,51 @@ def remembered(name,password):
         else:
             raise AssertionError("Replay accepted")
     assert session(current)==401
+    _,expired=send()
+    expire(name,"remember_until=CASE WHEN remember_digest IS NOT NULL THEN now() END")
+    try:
+        send(expired)
+    except HTTPError as error:
+        assert error.code==401
+    else:
+        raise AssertionError("Expired remember credential accepted")
+def realm_checks(cookie):
+    from websockets.sync.client import connect
+    with urlopen(Request(ORIGIN+"/api/v1/realms",headers={"Cookie":cookie}),context=TLS,timeout=8) as response:
+        directory=json.load(response)
+        assert [entry["id"] for entry in directory]==["local-normal","local-hardcore"]
+        assert all(entry["available"] for entry in directory)
+    def ticket():
+        request=Request(ORIGIN+"/api/v1/realms/local-normal/ticket",data=b"",
+                        headers={"Cookie":cookie,"X-Account-Request":"1"})
+        with urlopen(request,context=TLS,timeout=5) as response:
+            return response.read().decode()
+    def enter(realm,secret,version=2):
+        with connect("wss://"+ORIGIN[8:]+"/realms/"+realm+"/ws",ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
+            ws.send(json.dumps({"version":version,"ticket":secret}))
+            return json.loads(ws.recv(timeout=6))["type"]
+    token=ticket()
+    assert enter("normal",token,1)=="incompatible"
+    assert enter("hardcore",token)=="rejected"
+    with ThreadPoolExecutor(2) as workers:
+        assert sorted(workers.map(lambda _:enter("normal",token),range(2)))==["entered","rejected"]
+    token=ticket()
+    import hashlib
+    digest=hashlib.sha256(token.encode()).hexdigest()
+    subprocess.run(["docker","compose","exec","-T","db","psql","-U","game","-d","sud_accounts","-v","ON_ERROR_STOP=1"],
+                   check=True,text=True,input=f"UPDATE realm_grants SET expires_at=now() WHERE digest=decode('{digest}','hex');")
+    assert enter("normal",token)=="rejected"
+    # Disconnect after entry. A fresh ticket is required even after an unclean close.
+    interrupted=ticket()
+    with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
+        ws.send(json.dumps({"version":2,"ticket":interrupted}))
+        assert json.loads(ws.recv(timeout=6))["type"]=="entered"
+        ws.socket.shutdown(socket.SHUT_RDWR)
+    assert enter("normal",interrupted)=="rejected"
+    token=ticket()
+    with connect("wss://"+ORIGIN[8:]+"/realms/normal/ws",ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
+        ws.send(json.dumps({"version":2,"ticket":token}))
+        assert json.loads(ws.recv(timeout=6))["type"]=="entered"
+        assert session(cookie,"POST")==204
+        assert json.loads(ws.recv(timeout=31))["type"]=="rejected"
+    print("Directory, realm scope, expiry, race, replay and active revocation passed")

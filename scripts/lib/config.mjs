@@ -15,12 +15,12 @@ export function config() {
 }
 export function databaseUrl(name, values = config()) {
   const password = values[key(name)];
-  if (!/^[a-f0-9]{64}$/.test(password)) throw new Error("Run setup for " + name);
-  return `postgres://sud_${name}:${password}@127.0.0.1:55432/sud_${name}`;
+  if (!password || /[\r\n]/.test(password)) throw new Error("Run setup for " + name);
+  return `postgres://sud_${name}:${encodeURIComponent(password)}@127.0.0.1:${values.DB_PORT || 55432}/sud_${name}`;
 }
 
 export function cleanEnvironment() {
   for (const name of Object.keys(process.env))
-    if (/^(?:SMTP_|POSTGRES_|ACCOUNT_DATABASE_URL$|DATABASE_URL$|.*_DB_PASSWORD$|.*_SERVICE_KEY$)/.test(name))
+    if (/^(?:PGPASSWORD$|SMTP_|POSTGRES_|ACCOUNT_DATABASE_URL$|DATABASE_URL$|.*_DB_PASSWORD$|.*_SERVICE_KEY$)/.test(name))
       delete process.env[name];
 }

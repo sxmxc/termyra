@@ -1,12 +1,25 @@
+x-realm: &realm
+  build:
+    context: .
+    dockerfile: config/docker/Dockerfile
+    target: realm
+  image: sud-realm:local
+  depends_on: &database
+    db:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "server", "healthcheck"]
+    interval: 5s
+    timeout: 4s
+    retries: 12
+
 services:
   db:
-    image: postgres:18
+    image: postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
     environment:
       POSTGRES_USER: game
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: game
-    ports:
-      - "127.0.0.1:55432:5432"
     volumes:
       - data:/var/lib/postgresql
     healthcheck:
@@ -14,15 +27,88 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
-  mailpit:
-    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
-    ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+
+  accounts:
+    build:
+      context: .
+      dockerfile: config/docker/Dockerfile
+      target: accounts
+    depends_on: *database
+    environment:
+      ACCOUNT_DATABASE_URL: postgres://sud_accounts@db/sud_accounts
+      PGPASSWORD: ${ACCOUNTS_DB_PASSWORD:?Missing accounts password}
+      ACCOUNT_LISTEN: 0.0.0.0:8090
+      PRIVATE_BRIDGE: "1"
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8443}
+      SMTP_MODE: starttls
+      SMTP_FROM:
+      SMTP_HOST:
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME:
+      SMTP_PASSWORD:
+      NORMAL_INTERNAL_URL: http://normal:8080
+      HARDCORE_INTERNAL_URL: http://hardcore:8080
+      NORMAL_PUBLIC_URL:
+      HARDCORE_PUBLIC_URL:
+      NORMAL_SERVICE_KEY: ${NORMAL_SERVICE_KEY:?Missing normal key}
+      HARDCORE_SERVICE_KEY: ${HARDCORE_SERVICE_KEY:?Missing hardcore key}
     healthcheck:
-      test: ["CMD", "/mailpit", "readyz"]
-      interval: 2s
+      test: ["CMD", "account-service", "healthcheck"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  normal:
+    <<: *realm
+    environment:
+      DATABASE_URL: postgres://sud_normal@db/sud_normal
+      PGPASSWORD: ${NORMAL_DB_PASSWORD:?Missing normal password}
+      REALM_CONFIG: config/realms/normal.json
+      LISTEN_ADDR: 0.0.0.0:8080
+      PRIVATE_BRIDGE: "1"
+      ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://localhost:8443}
+      ACCOUNT_INTERNAL_URL: http://accounts:8090
+      REALM_SERVICE_KEY: ${NORMAL_SERVICE_KEY:?Missing normal key}
+
+  hardcore:
+    <<: *realm
+    environment:
+      DATABASE_URL: postgres://sud_hardcore@db/sud_hardcore
+      PGPASSWORD: ${HARDCORE_DB_PASSWORD:?Missing hardcore password}
+      REALM_CONFIG: config/realms/hardcore.json
+      LISTEN_ADDR: 0.0.0.0:8080
+      PRIVATE_BRIDGE: "1"
+      ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://localhost:8443}
+      ACCOUNT_INTERNAL_URL: http://accounts:8090
+      REALM_SERVICE_KEY: ${HARDCORE_SERVICE_KEY:?Missing hardcore key}
+
+  edge:
+    build:
+      context: .
+      dockerfile: config/docker/Dockerfile
+      target: edge
+      args:
+        VITE_GAME_TITLE: ${GAME_TITLE:-}
+    ports:
+      - "${EDGE_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:${HTTPS_PORT:-8443}"
+      - "${EDGE_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8443}
+      EDGE_LISTEN: 0.0.0.0
+      EDGE_HTTP_PORT: "80"
+      ACCOUNT_UPSTREAM: accounts:8090
+      NORMAL_UPSTREAM: normal:8080
+      HARDCORE_UPSTREAM: hardcore:8080
+      TLS_ISSUER: ${TLS_ISSUER:-internal}
+      REALM_CONNECT_SOURCES:
+    volumes:
+      - ca:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:2018/index.html"]
+      interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 12
+
 volumes:
   data:
+  ca:

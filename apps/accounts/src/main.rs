@@ -1,5 +1,6 @@
 mod credentials;
 mod limits;
+mod realms;
 mod recovery;
 mod registration;
 mod sessions;
@@ -19,6 +20,7 @@ use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
+    directory: realms::Directory,
     mailer: Arc<accounts::email::Mailer>,
     recovery: tokio::sync::mpsc::Sender<String>,
     passwords: credentials::Passwords,
@@ -36,7 +38,7 @@ async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Respo
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if req.method() == axum::http::Method::POST {
+    if req.method() == axum::http::Method::POST && !req.uri().path().starts_with("/internal/") {
         let source = req
             .headers()
             .get("x-forwarded-for")
@@ -74,7 +76,11 @@ async fn ready(State(app): State<Arc<App>>) -> StatusCode {
 
 fn router(app: Arc<App>) -> Router {
     Router::new()
+        .route("/api/v1/health", get(|| async { StatusCode::NO_CONTENT }))
         .route("/api/v1/ready", get(ready))
+        .route("/api/v1/realms", get(realms::list))
+        .route("/api/v1/realms/{id}/ticket", post(realms::issue))
+        .route("/internal/realms/{id}/{action}", post(realms::redeem))
         .route("/api/v1/auth/refresh", post(sessions::refresh))
         .route(protocol::account::Login::PATH, post(sessions::login))
         .route("/api/v1/account", get(sessions::current))
@@ -96,7 +102,22 @@ fn router(app: Arc<App>) -> Router {
 fn origin(value: &str) -> Result<HeaderValue> {
     let url = url::Url::parse(value)?;
     ensure!(
-        url.scheme() == "https" && url.origin().ascii_serialization() == value,
+        url.scheme() == "https"
+            && url.port() != Some(0)
+            && !matches!(
+                url.host_str(),
+                Some(
+                    "0.0.0.0"
+                        | "[::]"
+                        | "db"
+                        | "edge"
+                        | "mailpit"
+                        | "normal"
+                        | "hardcore"
+                        | "accounts"
+                )
+            )
+            && url.origin().ascii_serialization() == value,
         "Expected canonical HTTPS origin"
     );
     Ok(value.parse()?)
@@ -104,6 +125,18 @@ fn origin(value: &str) -> Result<HeaderValue> {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    if env::args().nth(1).as_deref() == Some("healthcheck") {
+        let addr: std::net::SocketAddr = env::var("ACCOUNT_LISTEN")?.parse()?;
+        reqwest::Client::builder()
+            .no_proxy()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?
+            .get(format!("http://127.0.0.1:{}/api/v1/ready", addr.port()))
+            .send()
+            .await?
+            .error_for_status()?;
+        return Ok(());
+    }
     let args = env::args().skip(1).collect::<Vec<_>>();
     ensure!(
         args.is_empty() || args == ["migrate"],
@@ -142,8 +175,9 @@ async fn main() -> Result<()> {
         .unwrap_or_else(|_| "127.0.0.1:8090".into())
         .parse()?;
     ensure!(
-        address.ip().is_loopback() && address.port() != 0,
-        "Expected loopback listener"
+        address.port() != 0
+            && (address.ip().is_loopback() || env::var("PRIVATE_BRIDGE").as_deref() == Ok("1")),
+        "Nonlocal listener needs a trusted private network"
     );
     let mailer = Arc::new(
         accounts::email::Mailer::from_env()
@@ -152,13 +186,16 @@ async fn main() -> Result<()> {
     );
     let (recovery, inbox) = tokio::sync::mpsc::channel(32);
     let worker = recovery::worker(inbox, pool.clone(), mailer.clone());
+    let public = env::var("PUBLIC_ORIGIN")?;
+    origin(&public)?;
     let app = Arc::new(App {
+        directory: realms::Directory::load(&public)?,
         mailer,
         recovery,
         passwords: credentials::Passwords::new().await?,
         limits: limits::Limits::new(),
         pool,
-        origin: origin(&env::var("ACCOUNT_ORIGIN")?)?,
+        origin: origin(&env::var("BROWSER_ORIGIN").unwrap_or(public))?,
         permits: Semaphore::new(32),
     });
     let listener = tokio::net::TcpListener::bind(address).await?;
@@ -181,6 +218,16 @@ mod tests {
     #[test]
     fn canonical_origin_only() {
         assert!(origin("https://localhost:8443").is_ok());
+        assert!(origin("https://game.example:9243").is_ok());
+        assert!(origin("https://192.0.2.1").is_ok());
+        for private in [
+            "https://0.0.0.0",
+            "https://[::]",
+            "https://accounts:8090",
+            "https://game.example:0",
+        ] {
+            assert!(origin(private).is_err());
+        }
         for invalid in [
             "http://localhost",
             "https://host/path",

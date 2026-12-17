@@ -155,7 +155,7 @@ pub async fn current(
     }
 }
 
-fn csrf(headers: &HeaderMap) -> Result<(), StatusCode> {
+pub(super) fn csrf(headers: &HeaderMap) -> Result<(), StatusCode> {
     if headers.get("x-account-request").is_some_and(|v| v == "1") {
         Ok(())
     } else {

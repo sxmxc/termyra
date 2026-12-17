@@ -10,25 +10,19 @@ The server's rule-based game master will resolve commands against authored conte
 
 ## Project status
 
-**P2 · Account foundations.** Both clients can connect to independently configured local realms. The accounts library validates identifiers, persists unique identities in separate PostgreSQL tests and sends email through SMTP. The isolated stack supports HTTPS registration, verification, protected resend, login and logout on both clients.
-
-| Implemented | Planned |
-| --- | --- |
-| Versioned WebSocket handshake, compatibility feedback, disconnect and manual retry | Remembered login and realm selection |
-| PostgreSQL migrations and persistent realm ID and ruleset binding | Character creation, classes, slot enforcement and death handling |
-| HTTP probes and structured JSON logs | Seeded adventures, saves, combat and social features |
-
-See the [P2 backlog](TODO.md) for implementation order. The development service uses plaintext loopback connections without authentication. **Keep it local.**
+Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Connected realm sessions stop before character creation. Characters and adventures remain planned. See [the backlog](TODO.md).
 
 ## Architecture and technology
 
-The diagram shows the running development system. This diagram covers the diagnostic path. See the secure stack below for accounts.
-
 ```mermaid
 flowchart LR
-    CLI[Native terminal] -->|WebSocket JSON| Server[Realm server]
-    Web[Browser] -->|WebSocket JSON| Server
-    Server -->|SQLx| DB[(PostgreSQL 18)]
+    Players[Browser and native CLI] -->|HTTPS and WSS| Edge[Caddy]
+    Edge -->|API| Accounts
+    Edge -->|WebSockets| Realms[Independent realms]
+    Realms -->|Private ticket redemption and renewal| Accounts
+    Accounts --> AccountsDB[(Global accounts)]
+    Accounts --> SMTP
+    Realms --> DB[(One database per realm)]
 ```
 
 | Component | Technology and responsibility |
@@ -54,35 +48,52 @@ flowchart LR
 
 ## Secure local stack
 
-For native service development use Caddy 2.11 after setup. Setup imports standard generated credentials from legacy service files, refuses conflicts and verifies each login and database isolation before removing the old copies. Back up .env with the PostgreSQL volume. Never regenerate a password for an existing role. Custom IDs stay in game. Use only disposable Mailpit data.
+Use Node.js 24 and recent Docker Compose with Linux containers and support for YAML reset tags. Run from the root in PowerShell or a Linux shell. Setup generates secrets, enables the development overlay, provisions roles and checks isolation. The first build downloads the pinned build images and locked dependencies. The host needs neither Caddy nor Rust for browser play.
 
 ```sh
-npm --prefix apps/web run build
-node scripts/dev.mjs accounts
-node scripts/dev.mjs normal
-node scripts/dev.mjs hardcore
-XDG_DATA_HOME="$PWD/target/pki" caddy run --config Caddyfile
+node scripts/setup.mjs --database-only
+docker compose up -d --build --wait
+node scripts/dev.mjs ca
 ```
 
-Run each long-lived command in its own terminal. Caddy generates its development CA on first launch. Trust only the public root below in a dedicated browser profile, then open https://localhost:8443/. Never distribute private keys. Use the same public root for the native client.
+Verify the SHA-256 fingerprint of `target/development-root.crt` with the operator. Trust only this public root in a dedicated development browser profile. Never copy the CA private key. Open [the game](https://localhost:8443/) and [Mailpit](http://127.0.0.1:8025/). After setup, use `docker compose up -d --build` to update and `docker compose down` to stop. Preserve the data and ca volumes with the matching ignored .env. Setup preserves standard legacy passwords, refuses conflicts and verifies logins before removing matching old service files. Back up existing configuration and databases first. Do not copy blank example secrets over working values.
+
+### Native client
+
+Install stable Rust and a native linker. Run `node scripts/dev.mjs cli` for the local Compose server. This copies its public CA automatically in internal TLS mode. For an independent workstation use the following commands. The first installs the client from this checkout.
 
 ```sh
-export ACCOUNT_CA="$PWD/target/pki/caddy/pki/authorities/local/root.crt"
-ACCOUNT_ORIGIN=https://localhost:8443 cargo run --locked -p cli
+cargo install --locked --path apps/cli
+sud --server https://game.example.org --save-server
+sud
 ```
+
+For a private CA use `sud --server https://game.lan:9443 --ca development-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores only the HTTPS origin and optional absolute CA path under sud in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p cli -- --server https://game.example.org`.
+
+### Remote deployment
+
+1. For private development run the local setup on the server. For the base stack start with `node scripts/setup.mjs --base` on a clean host. This provisions the private database alone. When moving from development remove the two COMPOSE settings and stop the development overlay first. Keep the same project, .env secrets and volumes.
+2. Set PUBLIC_ORIGIN to the exact URL players use, such as https://game.lan:9443 or https://192.0.2.5:9443. Set HTTPS_PORT to 9443 and EDGE_BIND to the server interface address. Restrict access to intended players. Use a resolvable name or the certificate's exact IP. For private trust transfer the public root securely. Access development mail from the workstation using `ssh -L 8025:127.0.0.1:8025 user@game.lan` and the local Mailpit URL.
+3. For a public domain use https://game.example.org, HTTPS_PORT=443, HTTP_PORT=80 and TLS_ISSUER set to the ACME contact email. Configure DNS, firewall and authenticated SMTP. Run `docker compose up -d --build --wait`. Behind an upstream proxy preserve Host, Origin and WebSocket upgrades. Forward HTTPS with verified SNI to Caddy on the canonical port, restrict ingress to the proxy and arrange certificate challenge forwarding or explicitly trusted private upstream TLS. Use the public URL on both clients.
+4. To change a host or port, update the origin and matching listener settings and run `docker compose up -d --wait`. Check /api/v1/ready and both realms. Never expose the internal databases, redemption API or mail catcher.
+
+### Playing
 
 Choose **Create account** (native key 1), enter a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Use **Verify email** (2) or **Resend code** (3) after interruption. Escape returns to the menu. Set GAME_TITLE for native and VITE_GAME_TITLE before web build.
 
-After verification choose **Log in** (L). Use your username or email. Check session with Enter, log out with L or revoke all sessions with A. The browser also checks the session after reload. Realm selection is pending.
+After verification choose **Log in** (L). Use your username or email. Check session with Enter, log out with L or revoke all sessions with A. The browser also checks the session after reload. Select Normal (1) or Hardcore (2). Return with Escape, refresh with R and retry with a fresh selection. Ctrl+C exits the terminal.
 
 Remembering is off by default. Check Remember me in the browser or press Ctrl+R on the terminal login screen. Native uses Windows Credential Manager or the Linux Secret Service over D-Bus with an unlocked collection. If unavailable use ordinary login. Remembering lasts at most 30 days.
 
 Choose **Forgot password** (4) and enter the verified address. If eligible, use the newest reset code from Mailpit within 15 minutes. Enter a new password and the code. **Reset password** (5) resumes the flow. A successful reset logs out all devices. Sign in again with the new password.
 
-Use PUBLIC_HOST (host and optional port), ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN consistently for Caddy and launchers. The latter three default to loopback ports 8090, 8080 and 8081. Public deployments require a trusted certificate, private upstreams and separate service environments. Replace the internal TLS directive with managed public TLS and set PUBLIC_BIND for the edge. Never expose the development stack publicly. The original Vite and ws commands below are diagnostic only.
+## Native service development
 
+With the full stack stopped, run `node scripts/setup.mjs`, then `npm --prefix apps/web run build`. Run `node scripts/dev.mjs accounts`, `node scripts/dev.mjs normal`, `node scripts/dev.mjs hardcore` and `caddy run --config Caddyfile` in separate terminals. Use Caddy 2.11. Set XDG_DATA_HOME to an isolated path on Linux before launching Caddy or locate its storage using `caddy environ`. Supply its public root under caddy/pki/authorities/local/root.crt to the browser and --ca. Native launchers default to the local addresses below. Export matching PUBLIC_ORIGIN and Caddy upstream overrides when changing those defaults.
 
-## Getting started
+## Getting started with diagnostic connections
+
+These optional plaintext loopback checks grant no account access.
 
 Run commands from the repository root in a Linux shell or PowerShell. Use separate terminals for the server and each client.
 
@@ -112,6 +123,10 @@ Startup validates configuration, applies migrations and registers the realm. Loo
 ### 3. Start the native client
 
 ```sh
+# Linux
+SERVER_ADDR=127.0.0.1:8080 cargo run --locked -p cli
+# PowerShell
+$env:SERVER_ADDR="127.0.0.1:8080"
 cargo run --locked -p cli
 ```
 
@@ -135,11 +150,24 @@ Exit the clients and stop Vite and the server with **Ctrl+C** in their respectiv
 
 ### Environment variables
 
+[.env.example](.env.example) lists Compose settings. Keep only one ignored root .env. Quote literal passwords containing URL punctuation or dollar signs with single quotes. Compose passes PGPASSWORD separately. Native tooling encodes credentials into the connection URL. Avoid printing resolved Compose configurations.
+
+| Scope | Variables and defaults |
+| --- | --- |
+| Secrets | POSTGRES_PASSWORD for bootstrap. ACCOUNTS_DB_PASSWORD, NORMAL_DB_PASSWORD and HARDCORE_DB_PASSWORD for the respective roles. NORMAL_SERVICE_KEY and HARDCORE_SERVICE_KEY are distinct 64-hex credentials shared only with accounts. All six required after setup. |
+| Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is optional and used at web build. |
+| Directory | [directory.json](config/directory.json) maps up to nine IDs to names, versioned rulesets, service prefixes and public paths. NORMAL_PUBLIC_URL and HARDCORE_PUBLIC_URL optionally override derived WSS URLs. List separate WSS origins in REALM_CONNECT_SOURCES, space separated. Configure the external edge to strip credentials and enforce the browser origin. |
+| Base mail | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The development overlay uses mailpit:1025 instead. |
+| Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Standard host integration checks expect these defaults. |
+| Internal | Compose sets PRIVATE_BRIDGE=1 for private application listeners. Native ACCOUNT_LISTEN, NORMAL_LISTEN and HARDCORE_LISTEN default to IPv4 loopback ports 8090, 8080 and 8081. Caddy ACCOUNT_UPSTREAM, NORMAL_UPSTREAM and HARDCORE_UPSTREAM default to those addresses. Set ACCOUNT_INTERNAL_URL for realms and each service prefix plus _INTERNAL_URL for accounts. Cross-host services require HTTPS. BROWSER_ORIGIN defaults to PUBLIC_ORIGIN. |
+
+Direct server and diagnostic settings follow.
+
 | Variable | Purpose | Default | Required |
 | --- | --- | --- | --- |
-| LISTEN_ADDR | Realm IPv4 loopback address and nonzero port | 127.0.0.1:8080 | Optional |
-| SERVER_ADDR / VITE_SERVER_ADDR | CLI / Vite target in the same format, set before launch or web build | 127.0.0.1:8080 | Optional |
-| ALLOWED_ORIGINS | Comma-separated HTTP origins on localhost or 127.0.0.1 with explicit non-default ports, no spaces | http://localhost:5173,http://127.0.0.1:5173 | Optional |
+| LISTEN_ADDR | Native realm IPv4 loopback address and nonzero port | 127.0.0.1:8080 | Optional |
+| SERVER_ADDR / VITE_SERVER_ADDR | CLI / Vite target in the same format, set before launch or web build | 127.0.0.1:8080 | Explicit SERVER_ADDR selects diagnostics |
+| ALLOWED_ORIGINS | Exact HTTPS origins or comma-separated diagnostic HTTP origins on localhost or 127.0.0.1 with explicit non-default ports, no spaces | http://localhost:5173,http://127.0.0.1:5173 | Optional |
 | `REALM_CONFIG` | Path to the server's realm JSON file | `config/realms/normal.json` | Optional |
 | `POSTGRES_PASSWORD` | Initializes the Compose database and supplies the local URL helper | Random value in `.env` on first setup | Required by Compose and by the helper when no URL is exported |
 | `DATABASE_URL` | PostgreSQL connection URL for the server and SQLx tests | Node scripts construct a URL for user and database `game` on `127.0.0.1:55432` | Required in the environment for direct server and database test commands. Optional with Node scripts. |
@@ -169,21 +197,7 @@ The server enforces the ruleset binding now. Character death and recovery are pl
 - `ruleset` must match a supported version. Changing an existing binding requires explicit migration.
 - `slots` accepts integers from 1 through 255. The server reads the title and slot count at startup. Only the realm ID and ruleset are persisted.
 
-Unknown fields fail validation. To try Hardcore on the default port, stop the running server first. To keep both realms running, set LISTEN_ADDR to 127.0.0.1:8081 for Hardcore and set the desired client target to match.
-
-**Linux**
-
-```sh
-node scripts/dev.mjs hardcore
-```
-
-**PowerShell**
-
-```powershell
-node scripts/dev.mjs hardcore
-```
-
-The PowerShell setting lasts for that session. Use a new terminal to return to the default.
+Unknown fields fail validation. Native launchers select the corresponding file.
 
 ### Account email
 
@@ -252,8 +266,8 @@ npm --prefix apps/web run format
 | Setup cannot start PostgreSQL | Confirm Docker is running, Compose is available and port 55432 is free. An existing `.env` needs a nonempty `POSTGRES_PASSWORD`. |
 | Database authentication fails | Check for an exported URL override and use the password that initialized the volume. Editing `.env` alone cannot rotate an existing password. Preserve the volume. |
 | Startup reports a ruleset mismatch | Restore the original binding or use a distinct ID for a separate realm. Migration-only startup skips the binding check. |
-| Browser connection fails | Check server readiness and use the documented HTTP origin on port 5173. The server accepts browser origins at localhost or 127.0.0.1 on that port. |
-| The session ends after five minutes | The v1 session has a five-minute receive timeout. Reconnect manually. |
+| Diagnostic browser connection fails | Check server readiness and use the documented HTTP origin on port 5173. The server accepts browser origins at localhost or 127.0.0.1 on that port. |
+| The diagnostic session ends after five minutes | The v1 session has a five-minute receive timeout. Reconnect manually. |
 | Generated types are stale | Follow the [protocol change procedure](crates/protocol/AGENTS.md) to regenerate and review the declarations. |
 
 ## Documentation index

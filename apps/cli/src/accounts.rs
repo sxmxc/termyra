@@ -1,3 +1,4 @@
+mod realms;
 use super::*;
 use crate::vault::{Change, access};
 use reqwest::{Certificate, Client, Url};
@@ -6,9 +7,10 @@ use std::{env, fs};
 pub struct Api {
     client: Client,
     origin: String,
+    ca: Option<std::path::PathBuf>,
 }
 impl Api {
-    pub fn load(origin: String) -> Result<Self> {
+    pub fn load(origin: String, ca: Option<std::path::PathBuf>) -> Result<Self> {
         let url = Url::parse(&origin)?;
         ensure!(
             url.scheme() == "https" && url.origin().ascii_serialization() == origin,
@@ -18,11 +20,12 @@ impl Api {
             .https_only(true)
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(18));
-        if let Some(file) = env::var_os("ACCOUNT_CA") {
+        if let Some(file) = &ca {
             builder = builder.add_root_certificate(Certificate::from_pem(&fs::read(file)?)?);
         }
         Ok(Self {
             client: builder.build()?,
+            ca,
             origin,
         })
     }
@@ -154,6 +157,8 @@ enum Operation {
 }
 #[derive(Default)]
 struct Form {
+    list: Option<Vec<protocol::RealmInfo>>,
+    inside: Option<usize>,
     available: bool,
     remember: bool,
     cookie: String,
@@ -164,6 +169,15 @@ struct Form {
     status: &'static str,
 }
 impl Form {
+    fn failure(&mut self, failure: realms::Failure) {
+        if matches!(failure, realms::Failure::Expired) {
+            self.open(Screen::Menu)
+        } else if self.list.is_none() {
+            self.list = Some(vec![]);
+        }
+        self.status = failure.message();
+    }
+
     fn open(&mut self, screen: Screen) {
         *self = Self {
             available: self.available,
@@ -193,13 +207,11 @@ impl Form {
                     lines.push(item.into())
                 }
             } else if self.screen == Screen::SignedIn {
-                for item in [
-                    "Realm selection is not available yet.",
-                    "[Enter] Check session",
-                    "[L] Log out",
-                    "[A] Log out everywhere",
-                ] {
-                    lines.push(item.into());
+                if !busy {
+                    lines.extend(realms::lines(
+                        self.list.as_deref().unwrap_or_default(),
+                        self.inside,
+                    ));
                 }
             } else {
                 for index in self.screen.range() {
@@ -429,10 +441,37 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             let _ = access(&api.origin, Change::Forget).await;
         }
     }
+    let mut socket: Option<Socket> = None;
     loop {
+        if form.screen == Screen::SignedIn && form.list.is_none() {
+            form.draw(term, &title, true)?;
+            let result = wait_realm(
+                term,
+                &mut input,
+                &form,
+                &title,
+                realms::directory(&api, &form.cookie),
+            )
+            .await?;
+            match result {
+                Some(Ok(list)) => form.list = Some(list),
+                Some(Err(failure)) => form.failure(failure),
+                None => return Ok(()),
+            }
+        }
         form.draw(term, &title, false)?;
-        let Some(event) = input.next().await.transpose()? else {
-            return Ok(());
+        let event = tokio::select! {
+            event=input.next()=>match event.transpose()?{Some(event)=>event,None=>return Ok(())},
+            message=async{socket.as_mut()?.next().await},if socket.is_some()=>{
+                match message{
+                    Some(Ok(Message::Ping(_)|Message::Pong(_)))=>continue,
+                    Some(Ok(Message::Text(raw))) if matches!(serde_json::from_str::<protocol::Admission>(&raw),Ok(protocol::Admission::Rejected))=>{
+                        form.open(Screen::Menu);form.status="Session ended. Log in again.";
+                    }
+                    _=>{form.inside=None;form.status="Connection lost. Select a realm to retry.";}
+                }
+                socket=None;continue
+            }
         };
         let Event::Key(key) = event else { continue };
         if key.kind == KeyEventKind::Release {
@@ -452,6 +491,53 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         {
             form.remember = form.available && !form.remember;
             continue;
+        }
+        if form.screen == Screen::SignedIn {
+            if socket.is_some() {
+                if !matches!(
+                    key.code,
+                    KeyCode::Esc | KeyCode::Char('l' | 'L' | 'a' | 'A')
+                ) {
+                    continue;
+                }
+                if let Some(mut ws) = socket.take() {
+                    let _ = timeout(Duration::from_secs(1), ws.close(None)).await;
+                }
+                form.inside = None;
+                if key.code == KeyCode::Esc {
+                    form.list = None;
+                    form.status = "";
+                    continue;
+                }
+            }
+            if matches!(key.code, KeyCode::Char('r' | 'R')) {
+                form.list = None;
+                form.status = "";
+                continue;
+            }
+            if let KeyCode::Char(c @ '1'..='9') = key.code {
+                let index = c as usize - '1' as usize;
+                if let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) {
+                    let result = wait_realm(
+                        term,
+                        &mut input,
+                        &form,
+                        &title,
+                        realms::enter(&api, &form.cookie, realm),
+                    )
+                    .await?;
+                    match result {
+                        Some(Ok(open)) => {
+                            form.inside = Some(index);
+                            socket = Some(open);
+                            form.status = "";
+                        }
+                        Some(Err(failure)) => form.failure(failure),
+                        None => return Ok(()),
+                    }
+                }
+                continue;
+            }
         }
         if !form.edit(key.code) {
             continue;
@@ -520,5 +606,31 @@ async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, 
     if failed {
         form.available = false;
         form.status = "OS keyring unavailable. Login will not be remembered.";
+    }
+}
+
+async fn wait_realm<T>(
+    term: &mut DefaultTerminal,
+    input: &mut EventStream,
+    form: &Form,
+    title: &str,
+    request: impl Future<Output = Result<T, realms::Failure>>,
+) -> Result<Option<Result<T, realms::Failure>>> {
+    let pending = timeout(Duration::from_secs(10), request);
+    tokio::pin!(pending);
+    loop {
+        form.draw(term, title, true)?;
+        tokio::select! {
+        result=&mut pending=>return Ok(Some(result.unwrap_or(Err(realms::Failure::Offline)))),
+        event=input.next()=>match event.transpose()?{
+        None=>return Ok(None),
+        Some(Event::Key(key)) if key.kind==KeyEventKind::Press=>match key.code{
+        KeyCode::Esc=>return Ok(Some(Err(realms::Failure::Cancelled))),
+        KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL)=>return Ok(None),
+        _=>{}
+        },
+        _=>{}
+        }
+        }
     }
 }

@@ -3,8 +3,14 @@ import { database,run } from "./lib/run.mjs";
 import { cleanEnvironment, databaseUrl,services } from "./lib/config.mjs";
 
 const mode = process.argv[2];
+if(mode==="--deployment" && process.argv.length===3){
+  process.env.PYTHONPATH=["tests",process.env.PYTHONPATH].filter(Boolean).join(delimiter);
+  process.env.PYTHONDONTWRITEBYTECODE="1";
+  run("python3","-m","e2e.system.deployment");
+  process.exit(0);
+}
 if (process.argv.length>3 || ![undefined,"--unit","--integration","--e2e"].includes(mode))
-  throw new Error("Choose --unit, --integration, --e2e or no arguments");
+  throw new Error("Choose --unit, --integration, --deployment, --e2e or no arguments");
 if (!mode || mode==="--unit") {
   run("node","scripts/lib/account-types.mjs","--check");
   run("cargo","fmt","--all","--check");
@@ -19,6 +25,7 @@ if(mode!=="--unit"){
   if(mode!=="--e2e")run("cargo","test","--workspace","--locked");
 }
 if(mode==="--e2e"){
+  for(const name of ["ACCOUNT_ORIGIN","ACCOUNT_CA","NORMAL_PUBLIC_URL","HARDCORE_PUBLIC_URL","PRIVATE_BRIDGE","TLS_ISSUER","BROWSER_ORIGIN","REALM_DIRECTORY"])delete process.env[name];
   run("npm","--prefix","apps/web","run","build");
   process.env.PYTHONPATH=["tests",process.env.PYTHONPATH].filter(Boolean).join(delimiter);
   process.env.PYTHONDONTWRITEBYTECODE="1";

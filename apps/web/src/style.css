@@ -112,3 +112,18 @@ button:focus-visible {
 	width: auto;
 	accent-color: #87dfc2;
 }
+.gate button small {
+	display: block;
+	font-weight: normal;
+}
+.gate button:disabled {
+	opacity: 0.7;
+	cursor: default;
+}
+.gate div div button:not(:last-child) {
+	background: #193531;
+	color: #d6f6eb;
+}
+.gate div div button:hover:enabled {
+	background: #37524d;
+}

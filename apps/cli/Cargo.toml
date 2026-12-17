@@ -14,7 +14,9 @@ tokio.workspace = true
 anyhow.workspace = true
 ratatui = "0.30"
 crossterm = { version = "0.29", features = ["event-stream"] }
-tokio-tungstenite.workspace = true
+tokio-tungstenite = {workspace=true,features=["rustls-tls-webpki-roots"]}
+rustls = {version="0.23",default-features=false,features=["ring","std","tls12"]}
+webpki-roots="1"
 futures-util.workspace = true
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls","json"] }
 serde.workspace = true
@@ -24,3 +26,7 @@ keyring = { version = "3.6", features = ["sync-secret-service", "crypto-rust", "
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3.6", features = ["windows-native"] }
+
+[[bin]]
+name = "sud"
+path = "src/main.rs"

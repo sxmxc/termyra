@@ -37,7 +37,7 @@ impl Mailer {
         let required = |name| get(name).ok_or(MailError::Configuration);
         let sender = required("SMTP_FROM")?;
         let host = required("SMTP_HOST")?;
-        let port = required("SMTP_PORT")?
+        let port: NonZeroU16 = required("SMTP_PORT")?
             .parse()
             .map_err(|_| MailError::Configuration)?;
         match required("SMTP_MODE")?.as_str() {
@@ -47,6 +47,17 @@ impl Mailer {
                     host.parse().map_err(|_| MailError::Configuration)?,
                     port,
                 )
+            }
+            "mailpit"
+                if host == "mailpit"
+                    && port.get() == 1025
+                    && get("SMTP_USERNAME").is_none()
+                    && get("SMTP_PASSWORD").is_none() =>
+            {
+                Ok(Self {
+                    sender: sender.parse().map_err(|_| MailError::Configuration)?,
+                    transport: Transport::builder_dangerous(host).port(port.get()).build(),
+                })
             }
             "starttls" => Self::relay(
                 &sender,

@@ -432,6 +432,95 @@
           }
         }
       }
+    },
+    "/api/v1/realms": {
+      "get": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Official realms in configured display order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RealmInfo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session expired or revoked"
+          },
+          "403": {
+            "description": "Origin or CSRF check failed"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/realms/{id}/ticket": {
+      "post": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Account-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One-use ticket, send only in the initial WSS v2 frame within 30 seconds",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session expired or revoked"
+          },
+          "403": {
+            "description": "Origin or CSRF check failed"
+          },
+          "404": {
+            "description": "Realm unknown"
+          },
+          "429": {
+            "description": "Retry later"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -551,6 +640,43 @@
           "code": {
             "type": "string",
             "writeOnly": true
+          }
+        }
+      },
+      "RealmInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "ruleset",
+          "available",
+          "endpoint"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,48}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "ruleset": {
+            "type": "string",
+            "enum": [
+              "normal_v1",
+              "hardcore_v1"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^wss://",
+            "maxLength": 240
           }
         }
       }

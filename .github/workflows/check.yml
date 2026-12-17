@@ -5,7 +5,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -25,3 +25,5 @@ jobs:
       - run: docker pull caddy:2.11 && docker cp "$(docker create caddy:2.11)":/usr/bin/caddy "$RUNNER_TEMP/caddy" && echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: node scripts/check.mjs --e2e
         timeout-minutes: 8
+      - run: node scripts/check.mjs --deployment
+        timeout-minutes: 20

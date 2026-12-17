@@ -15,5 +15,5 @@ export function database() {
   const password = config().POSTGRES_PASSWORD;
   if (!password) throw new Error("Missing POSTGRES_PASSWORD");
   process.env.DATABASE_URL =
-    `postgres://game:${encodeURIComponent(password)}@127.0.0.1:55432/game`;
+    `postgres://game:${encodeURIComponent(password)}@127.0.0.1:${config().DB_PORT || 55432}/game`;
 }

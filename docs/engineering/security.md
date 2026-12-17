@@ -6,7 +6,7 @@ Use these checks for changes to trust boundaries. The first section applies to t
 
 | Boundary | Review and evidence |
 | --- | --- |
-| Startup | Use loopback and ignored local secrets. Inspect the target of DATABASE_URL without printing credentials before migrations or tests. Reject unknown configuration and ruleset drift. Verify a failed registration preserves the existing row. |
+| Startup | Use private listeners and isolated secrets per ADR 004. Inspect the target of DATABASE_URL without printing credentials before migrations or tests. Reject unknown configuration and ruleset drift. Verify a failed registration preserves the existing row. |
 | Upgrade | Test allowed, disallowed and duplicate Origin headers. Native clients can omit Origin, so it cannot prove identity. Check capacity exhaustion and release after failed negotiation. Review HTTP probes separately from socket admission. |
 | Messages | Bound byte length before expensive parsing where possible. Validate type, version, fields and legal session state. Bound command length and rate when adding commands. Check malformed, oversized, repeated and late input. |
 | Output | Use structured errors with actionable public wording. Never reveal SQL, stack traces or credentials. Reject control sequences before terminal output and use text nodes in the browser. Verify errors and tracing with synthetic sensitive values. |

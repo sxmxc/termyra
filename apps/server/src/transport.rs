@@ -15,7 +15,8 @@ impl Transport {
                 value => Ok(value?),
             }
         }
-        Self::parse(
+        Self::parse_network(
+            env::var("PRIVATE_BRIDGE").as_deref() == Ok("1"),
             &setting("LISTEN_ADDR", "127.0.0.1:8080")?,
             &setting(
                 "ALLOWED_ORIGINS",
@@ -24,21 +25,23 @@ impl Transport {
         )
     }
 
+    #[cfg(test)]
     pub fn parse(address: &str, origins: &str) -> Result<Self> {
+        Self::parse_network(false, address, origins)
+    }
+    fn parse_network(private: bool, address: &str, origins: &str) -> Result<Self> {
         let address: SocketAddrV4 = address.parse()?;
         ensure!(
-            address.ip().is_loopback() && address.port() != 0,
+            (private || address.ip().is_loopback()) && address.port() != 0,
             "expected IPv4 loopback and nonzero port"
         );
         let origins = origins.split(',').map(str::to_owned).collect::<Vec<_>>();
         for origin in &origins {
-            if let Some(authority) = origin.strip_prefix("https://") {
-                let host = authority.parse::<axum::http::uri::Authority>()?;
+            if origin.starts_with("https://") {
+                let url = url::Url::parse(origin)?;
                 ensure!(
-                    !authority.contains('@')
-                        && !host.host().is_empty()
-                        && (!authority.contains(':') || host.port_u16().is_some_and(|p| p > 0)),
-                    "invalid HTTPS origin"
+                    url.origin().ascii_serialization() == *origin,
+                    "Expected exact HTTPS origin"
                 );
                 continue;
             }
@@ -81,9 +84,16 @@ async fn receive(socket: &mut WebSocket, limit: Duration) -> Result<Option<Messa
     }
 }
 
-pub(super) async fn session(socket: &mut WebSocket, realm: &Realm, idle: Duration) -> Result<()> {
+pub(super) async fn session(socket: &mut WebSocket, app: &App) -> Result<()> {
+    let realm = &app.realm;
+    let idle = app.idle;
     let request = match receive(socket, IO).await? {
-        Some(Message::Text(raw)) => serde_json::from_str::<Client>(&raw).ok(),
+        Some(Message::Text(raw)) => {
+            if let Ok(input) = serde_json::from_str::<protocol::Entry>(&raw) {
+                return entry::enter(socket, app, input).await;
+            }
+            serde_json::from_str::<Client>(&raw).ok()
+        }
         Some(Message::Close(_)) => {
             timeout(IO, socket.flush()).await??;
             return Ok(());

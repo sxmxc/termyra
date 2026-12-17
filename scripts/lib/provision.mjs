@@ -74,9 +74,9 @@ export function provision() {
     sql("game",`REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
     // Force TCP (not socket trust) and pass the password only through stdin.
     execFileSync("docker",["compose","exec","-T","db","sh","-ec",
-      'read -r PGPASSWORD; export PGPASSWORD; psql -X -h db -U "$1" -d "$1" -c "SELECT 1"',
+      'IFS= read -r PGPASSWORD; export PGPASSWORD; psql -X -h db -U "$1" -d "$1" -c "SELECT 1"',
       "verify",db],{input:password+"\n",stdio:["pipe","ignore","inherit"]});
-    if(process.argv.includes("--database-only"))continue;
+    if(process.argv.includes("--base") || process.argv.includes("--database-only"))continue;
     const variable=name==="accounts"?"ACCOUNT_DATABASE_URL":"DATABASE_URL";
     process.env[variable]=databaseUrl(name,saved);
     process.env.REALM_CONFIG="config/realms/"+name+".json";
