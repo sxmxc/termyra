@@ -41,23 +41,29 @@ def review_gallery(before, after):
                  "account", "registration", "verification", "resend", "recovery",
                  "reset", "failure", "invalid", "pending", "offline",
                  "ansi", "mono", "wide", "compact", "long"):
-        figures = []
+        browsers, terminals = [], []
         for folder, label in ((before, "Before"), (after, "After")):
             png, cells = folder / (name + ".png"), folder / (name + ".html")
             if png.exists():
                 data = b64encode(png.read_bytes()).decode()
-                figures.append(f'<figure><figcaption>{label} · Chromium</figcaption>'
+                browsers.append(f'<figure><figcaption>{label} · Chromium</figcaption>'
                                f'<img alt="{name}" src="data:image/png;base64,{data}"></figure>')
             if cells.exists():
-                figures.append(f'<figure><figcaption>{label} · Linux PTY via pyte</figcaption>'
+                terminals.append(f'<figure><figcaption>{label} · Linux PTY via pyte</figcaption>'
                                f'{cells.read_text()}</figure>')
-        if figures:
-            sections.append(f'<h2>{name.title()}</h2><section>{"".join(figures)}</section>')
+        if browsers or terminals:
+            sections.append(f'<h2 id="{name}">{name.title()}</h2>')
+            for pair in (browsers, terminals):
+                if pair:
+                    sections.append("<section>" + "".join(pair) + "</section>")
     (after / "index.html").write_text("""<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Player interface review</title>
 <style>body{background:#1b202c;color:#d5d9e0;font:16px system-ui;margin:3vw}
-h1,h2{color:#d6ad60}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,740px),1fr));gap:1rem}
-figure{margin:0;overflow:auto}figcaption{padding:.6rem 0}img{max-width:100%}pre{margin:0;zoom:.85}
+h1,h2{color:#d6ad60}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+figure{min-width:0;margin:0;overflow:auto}figcaption{padding:.6rem 0}img{max-width:100%}pre{margin:0;zoom:.69}figure:only-child{grid-column:1/-1}
+@media(max-width:980px){section{grid-template-columns:minmax(0,1fr)}pre{zoom:.8}}
+a{display:inline-block;color:#83bde8;margin-right:1.5em}
 </style><h1>Player interface review</h1>
+<nav><a href="#menu">Menu</a><a href="#login">Login</a><a href="#realms">Realms</a><a href="#registration">Registration</a><a href="#offline">Outages</a><a href="#ansi">Terminal modes</a></nav>
 <p>Browser screenshots and styled terminal buffers from live sessions. Scroll wide buffers horizontally.</p>
 """ + "".join(sections) + "</html>")
