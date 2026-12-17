@@ -49,7 +49,7 @@ Both clients provide a compact keyboard-first roster, empty state, Quick and Cus
 
 All race, class and background combinations are valid. Races confer no mandatory attribute distribution. Human adaptability grants an extra skill. Elf grants perception, darkvision and magical sleep resistance. Dwarf grants resilience, poison resistance and stonework knowledge. Halfling offers luck with limited rerolls. Orc offers exceptional endurance. Gnome grants mechanical aptitude and magical resistance. Goblin grants scavenging, improvisation and trap interaction. Tiefling grants infernal heritage, fire resistance and innate magic. Vampirism, undeath and lycanthropy are acquired transformations.
 
-One permanent base class, no multiclassing. Start at level 1. Unlock specialization at 5 with initial level cap 30. Equipment access depends on proficiency. Cross-class skill learning is permitted.
+One permanent base class, no multiclassing. Start at level 1. Unlock specialization at 5 with level cap 20. Equipment access depends on proficiency. Cross-class skill learning is permitted.
 
 | Class | Specializations |
 | --- | --- |
@@ -74,7 +74,7 @@ Purchase scores 8 through 15 at costs 0, 1, 2, 3, 4, 5, 7, 9 with a budget of 27
 | Wisdom | Perception, Survival, Medicine, Insight, Animal Handling |
 | Charisma | Persuasion, Deception, Intimidation, Performance |
 
-Untrained, Trained, Expert and Master grant +0, +2, +4 and +6 respectively. Track race, class, background and player selection sources. Resolve duplicates with alternative eligible selections. Keep skills, equipment proficiencies and abilities distinct. No unlimited advancement from repetition.
+Untrained adds zero, Trained adds level proficiency and expertise doubles proficiency. P3 rank labels remain readable in existing snapshots. Track race, class, background and player selection sources. Resolve duplicates with alternative eligible selections. Keep skills, equipment proficiencies and abilities distinct. No unlimited advancement from repetition.
 
 | Permanent background | Starting skills |
 | --- | --- |
@@ -97,7 +97,7 @@ Each background provides a capability, possessions, knowledge, narrative identit
 
 [Company and companion direction](gameplay.md#companions) governs solo play, tavern recruitment, active and reserve management and reopened policy choices.
 
-Use traditional classes and specializations with D&D-inspired d20 checks, meaningful attributes and skills, health, mana and stamina. D&D 5e is a complexity reference only. No published ruleset is adopted wholesale. Turn-based JRPG-style combat gives the player full control of the party. Any future optional tactics must preserve that control. Target roughly two to four rounds for ordinary encounters as a balance objective, without a round cutoff. Keep persistent conditions meaningful and manageable. Resolve mechanics server-side through the deterministic headless engine using versioned data. Formulas beyond approved creation rules, positioning, initiative, resource recovery and action economy remain open.
+Use traditional classes and specializations with D&D-inspired d20 checks, meaningful attributes and skills, health, mana and stamina. D&D 5e is a complexity reference only. No published ruleset is adopted wholesale. Turn-based JRPG-style combat gives the player full control of the party. Any future optional tactics must preserve that control. Target roughly two to four rounds for ordinary encounters as a balance objective, without a round cutoff. Keep persistent conditions meaningful and manageable. Resolve mechanics server-side through the deterministic headless engine using versioned data. See the [P4 decisions](mechanics.md) for approved resolution, resource and combat direction.
 
 Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through the guild (access location to be decided independently of the starting tavern) is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
 

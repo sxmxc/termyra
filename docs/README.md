@@ -7,7 +7,7 @@
 | Document | Responsibility |
 | --- | --- |
 | [Product requirements](product/requirements.md) | Approved player experience and constraints |
-| [P4 owner decisions](product/mechanics.md) | Design proposals for playtesting |
+| [P4 owner decisions](product/mechanics.md) | Approved P4 scope and historical proposals |
 | [System architecture](architecture/system.md) | Runtime behavior and planned boundaries |
 | [Foundation decision](decisions/001-foundation.md) | Rationale for the local architecture |
 | [Engineering guide](../AGENTS.md) | Development workflow, component guidance and completion criteria |

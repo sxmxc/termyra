@@ -63,15 +63,22 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
 - [x] P3-13 Refine the shared sheets, creation and management flows. Validate both live clients, pinned grants, dependent edits, safe confirmations, full rosters and interrupted review. Inspect the before-and-after gallery.
 
-## Pre-P4 owner review
+## P4 · Authorized playable increments
 
-- [ ] DESIGN-01 Start with the [P4 decision register](docs/product/mechanics.md). Approve foundational choices before P4. Revisit later mechanics at their owning milestones. Confirm class play styles, primary and secondary attribute guidance, resource and ability rules, skill descriptions and the behavior of unavailable race, background and trait effects. Item categories require authored classification. Keep existing grants and recommendations distinct from these proposals.
+- [x] DESIGN-01 Owner authorized P4-A through P4-F and provisional tuning. See [mechanics](docs/product/mechanics.md).
+- [x] P4-A First solo checkpoint, a1ab632 and 542c372. All nine starting classes and 18 kits tested. Live shared-character battle, client handoff, boss, rewards, rescue and return verified. PostgreSQL tests cover retry, settlement and Hardcore death. Further coverage below.
+- [ ] P4-A2 Run full independent start-to-finish victories on each platform and process restart during a round. Extend coverage of loot, prior releases and balance across custom builds.
+- [ ] P4-B Manual party, reserve, formations, conditions, resources, reactions, targeting, rescue and enemy decisions.
+- [ ] P4-C Inventory, equipment, currency, recruitment services, storage, recovery, supplies and journal.
+- [ ] P4-D Expand generation, floors, secrets, locks, dependencies, objectives, hazards, events and narrative.
+- [ ] P4-E Levels, history, injuries, exhaustion, diseases and ongoing consequences.
+- [ ] P4-F Validate content targets, combat pacing, larger seed ranges, both clients and restart guarantees.
 
-## P4–P14 · Ordered by delivery, original IDs retained
+### Historical breakdown
 
-Apply [milestone acceptance](docs/roadmap.md) to each item. Parentheses map previous placement to current delivery. All future work is pending. No implicit approval from ordering.
+[Roadmap](docs/roadmap.md) A–F ordering supersedes old milestone dependencies below. Apply individual criteria to each relevant increment.
 
-- [!] P4-01 (P4) Blocked on explicit owner approval after DESIGN-01. Extend approved P3 statistics with bounded dice, checks and deterministic continuation. Verify headless transcripts, failure, invalid syntax, overflow, save and resume and independent streams.
+- [ ] P4-01 Core d20 rolls, HP, initiative, class resources and save replay implemented. Extend skill assistance, resistance, transparency and probability coverage.
 - [ ] LOC-01 (new P5) After P4-01, resolve realm-specific starting locations and persist context. Verify direct selection, real sheet access, existing character placement, restart and shared presets.
 - [ ] FUNDS-01 (conditional P6 dependency) After LOC-01 and owner approval of paid hiring, implement the minimum atomic currency operation before enabling that action. Verify insufficient funds and duplicate retry. If hiring requires no payment, defer the currency work to TRADE-01.
 - [ ] PARTY-01 (new P6) After LOC-01 and capacity review, persist private generated recruits, recruitment and active/reserve management. Verify duplicate and foreign rejection, solo play and resume. Paid hiring depends on FUNDS-01.

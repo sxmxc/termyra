@@ -13,4 +13,16 @@ Use arrows to inspect realms, then Enter or **Join realm**. Escape returns from 
 
 Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Choose Q for Quick creation or C for Custom. Pick race and class, then review the recommended build or edit it. Use Tab to move through identity fields and actions. Suggestions do not reserve names. At review, Y saves, Esc edits and X cancels. Use Page Up and Page Down for long character details. If a connection drops during confirmation, rejoin the realm and check the roster. Unconfirmed drafts end on disconnect.
 
-Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Enter selects an active character and I inspects without taking control. Open M to manage the highlighted character. Choose D to delete, T to retire or U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](../content/README.md) for current mechanics, pending effects and validation. Adventures remain planned.
+Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Enter selects an active character and I inspects without taking control. Open M to manage the highlighted character. Choose D to delete, T to retire or U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](../content/README.md) for current mechanics, pending effects and validation.
+
+## First expedition
+
+Choose a Normal realm for a recoverable first trip. Highlight any active character and press Enter. The first visit opens that realm’s tavern. In play, **I** opens your sheet and **Esc** closes it. From the main scene Esc releases control and leaves your progress saved.
+
+1. Pick **1** on the board for the lowest threat. The board lists size and completion gold. Each contract leads to its own Bell crypt.
+2. Pick **1** at the entrance to reach a guard. Use the numbers beside actions or click in the browser. Choices change as you move. Visit unexplored exits and backtrack through visited ones.
+3. Attack is free. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
+4. Take gold and tonics in cleared rooms. Drink the most recently packed tonic between fights when wounded. Pick **Complete and return** after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
+5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
+
+At zero HP, roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.

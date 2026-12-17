@@ -52,6 +52,7 @@ The server enforces the ruleset binding. Storage enforces permanent Hardcore dea
 - `title` accepts 1–48 printable ASCII characters without leading or trailing spaces.
 - `ruleset` must match a supported version. Changing an existing binding requires explicit migration.
 - `slots` accepts integers from 1 through 255. The server reads the title and slot count at startup. The realm binding persists its ID and ruleset. Slot limits apply when creating or restoring a character.
+- Optional `starting_location` selects a stable tavern ID such as `ferryman`. The default comes from [play content](../content/play/release.json). Set it before first selection. Changing the setting never moves an existing character.
 
 Unknown fields fail validation. Native launchers select the corresponding file.
 

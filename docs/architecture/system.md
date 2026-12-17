@@ -44,13 +44,13 @@ The admitted socket holds at most one uncommitted build and one pending confirma
 
 Review validates the complete identity and build. The server retains the exact reviewed draft for confirmation, using a fresh UUID as the receipt key. Confirm revalidates and writes through the same store. Only retry that token on its original socket. On transport loss check the roster before starting another creation. A reply that cannot fit the wire budget is rejected. Current content is checked against the budget by the server suite.
 
-## Future boundaries
+## Private solo play
 
-[ADR 002](../decisions/002-content.md) defines one construction and validation path for both layout sources.
+After v2 admission and v3 selection, clients send v4 play requests on that socket. Deploy the realm first. Earlier clients can still inspect and control through v3. A legacy realm may close on an unknown command. A null action and revision request the current view. The first read under the character lock initializes the home and four offers from saved creation grants and a server seed. Inspection does neither.
 
-[ADR 006](../decisions/006-location-and-time.md) separates durable location context, private adventures and optional presence. P3 stores a founder and an adventure reference for lifecycle guards. It has no playable tavern, recruits or adventure runtime.
+Each action names the selected character and prior decimal revision. The realm checks the account lease, locks the current epoch, resolves against the pinned play release and commits state, events, history and any lifecycle change before reply. An identical retry of the last accepted decision returns the current view. Conflicting or older decisions fail. After interruption reselect to read current state. Terminal Hardcore death closes control and remains visible in archives.
 
-The adventure engine will take validated commands and return state and structured domain events. Persist initial state, seed, RNG algorithm and state, engine/content/ruleset versions and ordered commands for reproducibility. Isolate presentation randomness. Save on suspension and resume without time simulation. Serialize mutations and atomically commit final history, rewards and death with deduplication before acknowledgment.
+Migration 0004 adds release, current state and history tables. Keep the three together in realm backups. The history stores initial and departure snapshots plus ordered commands and results. [ADR 002](../decisions/002-content.md) governs construction and [ADR 006](../decisions/006-location-and-time.md) governs context and time. The engine owns combat and the adventure module orchestrates it. Only visible facts and actions leave the realm.
 
 ## Registration
 

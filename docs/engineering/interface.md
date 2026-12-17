@@ -37,3 +37,7 @@ Keep combat targets, party resources, dice results, inventory and action choices
 ## Visual review
 
 Check affected views and input at representative sizes. For requested comparisons or comprehensive redesigns use the [Linux journeys](../testing/checks.md) with --review before and after. Save the first target/review directory separately and set REVIEW_BASELINE to that copy for the second run. Inspect target/review/index.html. Distinguish live Chromium screenshots from styled PTY cells reconstructed by pyte. Exclude secrets and raw streams. Choose affected cases from 80×24, 100×30, 120×40, 160×50 and smaller resizes, light and dark backgrounds, ASCII, Unicode, reduced color, desktop and narrow browser widths and zoom. Exercise keyboard focus, recovery, outages, long labels, empty states and interrupted input.
+
+### Expedition scenes
+
+Keep character and location above the resource line, narrative, intent and last outcome. Put numbered choices beside those details, stacking on narrow displays. Use the current server choice order, with keyboard and browser buttons submitting the same action and revision. I opens the controlled sheet without consuming a turn. Esc returns to play from the sheet and releases control from play. Distinguish extraction from completion and state permanent death risk before departure.

@@ -1,6 +1,6 @@
 # Roadmap
 
-[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. [P4 decisions](product/mechanics.md) remain proposals. P3 is complete. No P4 implementation is authorized.
+[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. P3 is complete. The approved P4 assignment brings the first solo loop forward. Earlier P5–P11 labels below preserve references to detailed acceptance criteria.
 
 | Milestone | Player or engineering outcome | Stable tasks |
 | --- | --- | --- |
@@ -8,14 +8,12 @@
 | P1 | Connectivity, protocol compatibility and resilient clients | P1-01–04 |
 | P2 | Global accounts, protected authentication and authorized realm choice | P2-01–10 |
 | P3 | Headless creation rules, content, persistent character, founder, starting equipment and both management clients | P3-01–13 including lettered increments |
-| P4 | Deterministic RPG foundations and executable resolution examples | DESIGN-01, P4-01 |
-| P5 | Resume at a persistent location, initially a realm-specific tavern | LOC-01 |
-| P6 | Recruit and manage a private company | PARTY-01, conditional FUNDS-01 |
-| P7 | Inventory, equipment, economy, merchants, storage and deliberate recovery | P8-02, TRADE-01 |
-| P8 | Game master, shared construction, private board and durable adventure start | P5-02, P8-01, P5-01, BOARD-01 |
-| P9 | Exploration, commands, skill checks, interactions and encounters | P6-01, P9-01, P11-01a for playable routes |
-| P10 | Turn-based party battles | P7-01 |
-| P11 | Resolution, history, rewards, death and progression | P11-01 |
+| P4-A | Select, resume, tavern, private board, small procedural dungeon, combat, boss, loot and settlement on both clients | P4-01, LOC-01, BOARD-01, solo parts of P5-01/02, P8-01, P6-01, P9-01, P7-01, P11-01a |
+| P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
+| P4-C | Equipment, merchants, storage, rest, supplies and journal | FUNDS-01, P8-02, TRADE-01 |
+| P4-D | Themes, floors, secrets, objectives, hazards, interactions and bosses | P5-02, P8-01, P6-01, P9-01 |
+| P4-E | Advancement, history, lasting conditions and realm consequences | P11-01 |
+| P4-F | Expand content, measure balance and verify complete journeys | P4-F |
 | P12 | Optional tavern presence and realm community | P10-01 |
 | P13 | Challenges, rankings and history | P12-01 |
 | P14 | Content expansion, balance, hardening and release rehearsal | P13-01, OPS-01, OPS-02 |
@@ -28,11 +26,9 @@ For every player-facing increment the realm derives owner, realm, current lease 
 
 Use bounded versioned semantic requests and events, stable errors and safe retries. Verify compatibility, Rust generation and both decoders for wire changes. The CLI must expose actions and feedback by keyboard in narrow and normal terminals. The browser must provide semantic controls, focus, zoom and safe text rendering. Both restore context, distinguish unavailable actions and preserve unrelated drafts. Exercise success, interruption, rejection and retry at the affected boundary, including concurrent writes and restart where applicable. Maintain content authoring instructions and compatibility for pinned releases. Apply [impact tiers](testing/checks.md), security, observability, backup, portability and independent deployment throughout.
 
-## P4 · Mechanical foundations
+## P4 · Playable increments
 
-After P3 and explicit owner approval of [the decision register](product/mechanics.md), extend the engine with bounded randomness, checks and the approved statistic and effect foundations. Reuse authored creation inputs. Keep unapproved effects inert. No new live service, schema, protocol or client flow. Define what a later save must retain.
-
-Exit with executable headless examples covering valid and malformed dice, boundaries and overflow, modifiers, ties, failed checks, unchanged rejection, independent cosmetic draws and identical events, state and next draw across save and resume. Compare fixed transcripts and distributions. No combat UI or temporary gameplay.
+Keep both clients playable across A–F. Verify A through authenticated selection, real manual combat, disconnect, resume, boss settlement, reward replay and a second run. Preserve independent RNG streams, unchanged rejection and pinned releases. Later increments extend that loop. The historical sections below describe expanded coverage within B–F. Their original milestone dependencies are superseded by the table above.
 
 ## P5 · Persistent locations
 

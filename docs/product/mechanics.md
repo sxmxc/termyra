@@ -1,10 +1,18 @@
-# P4 owner decision register
+# P4 mechanics
 
-**Discussion only. No authorization to implement.** [Approved requirements](requirements.md) own the rules already chosen. [Gameplay](gameplay.md) owns the loop. [Roadmap](../roadmap.md) owns acceptance. Each recommendation below is provisional. Record the owner’s choice and examples in the governing requirements or an ADR before implementing that choice. Silence leaves it open.
+The owner authorized P4-A through P4-F. The [roadmap](../roadmap.md) governs delivery. The earlier discussion below is historical wherever it differs from this decision.
+
+Use bounded compound dice, floor attribute modifiers, natural score cap 20, level cap 20 and proficiency +2 through +6 every four levels. Training adds proficiency once and expertise twice. Meet the DC to succeed, with exceptional or severe results at margins of +10 or −10. Advantage and disadvantage cancel. A natural 1 misses an attack and a natural 20 doubles damage dice on a hit. No ordinary check can bypass eligibility.
+
+Use maximum hit die plus Constitution at level one and rounded-up average plus Constitution thereafter, minimum one per level. Roll initiative once, breaking ties by Dexterity then stable actor order. Players manually control up to four adventurers in two rows. Solo defeat uses three death save successes or failures. Confirmed Hardcore death is permanent. Normal recovery and stabilization return the solo character at 1 HP without expedition spoils. Initial numbers and content are provisional.
+
+Save format 1 fixes SplitMix64, generator 1 and simulation rules together. Gameplay releases are independently pinned. Failed actions consume no time, rolls or resources. See [authoring](../../content/README.md) for active definitions.
+
+## Historical discussion
 
 ## Starting point
 
-P3 already uses Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. Retain the 27-point purchase, 8–15 base, distinct +2/+1, starting maximum 17, natural cap 20 and floor((score − 10) / 2). Preserve the approved skill mappings and rank bonuses +0/+2/+4/+6. Equipment training and abilities are distinct. Do not reinterpret descriptive grants as effects. One permanent class, level 1 start, specialization at 5 and initial cap 30 stand.
+P3 already uses Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. Retain the 27-point purchase, 8–15 base, distinct +2/+1, starting maximum 17, natural cap 20 and floor((score − 10) / 2). Preserve the approved skill mappings and rank bonuses +0/+2/+4/+6. Equipment training and abilities are distinct. Do not reinterpret descriptive grants as effects. One permanent class, level 1 start, specialization at 5 and initial cap 20 stand.
 
 The direction is d20-inspired, with meaningful checks, structured classes, full party control, turn-based JRPG-style combat, manageable conditions and persistent consequences. No wholesale tabletop ruleset. All simulation must be deterministic, version-compatible, server-authoritative and independent of UI, social traffic and wall time.
 
@@ -67,4 +75,4 @@ Candidate examples from earlier proposals include 1d4, 1d6, 1d8, 1d10, 1d12, 1d2
 
 ## Approval checkpoint
 
-Before P4, record the selected scope for every Gate, explicit deferrals, expected outcomes for a threshold tie, a rejected roll, a resumed sequence and a changed modifier source, plus the supported version boundary. Confirm that no unapproved formula is needed to run the examples. The next step is owner review, followed by separate implementation authorization.
+The owner authorized implementation. See the approved scope at the top of this register.
