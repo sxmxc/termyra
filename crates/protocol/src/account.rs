@@ -37,3 +37,21 @@ pub struct Login {
 impl Login {
     pub const PATH: &'static str = "/api/v1/auth/login";
 }
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Forgot {
+    pub email: String,
+}
+impl Forgot {
+    pub const PATH: &'static str = "/api/v1/auth/forgot-password";
+}
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reset {
+    pub email: String,
+    pub password: String,
+    pub code: String,
+}
+impl Reset {
+    pub const PATH: &'static str = "/api/v1/auth/reset-password";
+}

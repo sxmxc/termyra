@@ -1,16 +1,30 @@
 import {
+	type Forgot,
+	ForgotPath,
 	type Login,
 	LoginPath,
 	type Register,
 	RegisterPath,
 	type Resend,
 	ResendPath,
+	type Reset,
+	ResetPath,
 	type Verify,
 	VerifyPath,
 } from "./account-api.ts";
 
-type Screen = "login" | "signed" | "menu" | "register" | "verify" | "resend";
+type Screen =
+	| "forgot"
+	| "reset"
+	| "login"
+	| "signed"
+	| "menu"
+	| "register"
+	| "verify"
+	| "resend";
 const labels = {
+	forgot: "Forgot password",
+	reset: "Reset password",
 	login: "Log in",
 	register: "Create account",
 	verify: "Verify email",
@@ -35,7 +49,7 @@ function error(response: Response): string {
 			return "Check your email, password and latest code. Codes expire after 30 minutes.";
 		case 429:
 			return "Too many attempts. Wait one minute and retry.";
-		case 502:
+		case 202:
 			return "Delivery uncertain. Try Resend code.";
 		default:
 			return "Service unavailable. Check your connection and retry.";
@@ -85,7 +99,14 @@ export function accounts(main: HTMLElement) {
 		}
 		if (screen === "menu") {
 			address = "";
-			for (const key of ["login", "register", "verify", "resend"] as const)
+			for (const key of [
+				"login",
+				"register",
+				"verify",
+				"resend",
+				"forgot",
+				"reset",
+			] as const)
 				panel.append(button(labels[key], () => show(key)));
 			panel.append(
 				button(
@@ -120,13 +141,22 @@ export function accounts(main: HTMLElement) {
 			screen === "login" ? "username" : "email",
 		);
 		email.value = address;
-		const password = field(
-			screen === "register" ? "Password · 15–128 characters" : "Password",
-			"password",
-			screen === "register" ? "new-password" : "current-password",
-		);
+		const password =
+			screen === "forgot"
+				? undefined
+				: field(
+						screen === "reset"
+							? "New password · 15–128 characters"
+							: screen === "register"
+								? "Password · 15–128 characters"
+								: "Password",
+						"password",
+						screen === "reset" || screen === "register"
+							? "new-password"
+							: "current-password",
+					);
 		const code =
-			screen === "verify"
+			screen === "verify" || screen === "reset"
 				? field("Email code", "password", "one-time-code")
 				: undefined;
 		const submit = document.createElement("button");
@@ -137,10 +167,18 @@ export function accounts(main: HTMLElement) {
 			button("Back", () => show("menu")),
 		);
 		panel.append(form);
-		(username ?? (address ? password : email)).focus();
+		(username ?? (address && password ? password : email)).focus();
 		form.onsubmit = (event) => {
 			event.preventDefault();
 			address = email.value;
+			if (!password) {
+				void send(
+					ForgotPath,
+					{ email: address } satisfies Forgot,
+					"If eligible, check your inbox. Code valid for 15 minutes.",
+				);
+				return;
+			}
 			const base = {
 				email: address,
 				password: password.value,
@@ -157,6 +195,12 @@ export function accounts(main: HTMLElement) {
 					{ ...base, username: username.value } satisfies Register,
 					"Check your inbox. Codes expire after 30 minutes.",
 				);
+			else if (code && screen === "reset")
+				void send(
+					ResetPath,
+					{ ...base, code: code.value } satisfies Reset,
+					"Password changed. Log in again.",
+				);
 			else if (code)
 				void send(
 					VerifyPath,
@@ -168,7 +212,7 @@ export function accounts(main: HTMLElement) {
 	}
 	async function send(
 		path: string,
-		body: Login | Register | Verify | Resend | undefined,
+		body: Forgot | Reset | Login | Register | Verify | Resend | undefined,
 		success: string,
 	) {
 		if (active) return;
@@ -191,6 +235,20 @@ export function accounts(main: HTMLElement) {
 					: {}),
 			});
 			if (controller.signal.aborted) return;
+			if (path === ForgotPath && response.status === 204) {
+				show("reset", success);
+				return;
+			}
+			if (path === ResetPath) {
+				if (response.status === 204) {
+					show("menu", success);
+					return;
+				}
+				if (response.status === 401) {
+					status.textContent = "Check your email and latest reset code.";
+					return;
+				}
+			}
 			if (path === LoginPath && response.status === 204) show("signed");
 			else if (path === LoginPath && response.status === 401)
 				status.textContent = "Check your username or email and password.";

@@ -48,6 +48,13 @@ for trusted in [False, True]:
             term.expect("Session active.")
             os.write(term.master,b"l")
             term.expect("Signed out.")
+            os.write(term.master,f"4{email}\r".encode())
+            term.expect("If eligible")
+            new_password = identity()[2]
+            recovery = mail_code(email,subject="Reset your password")
+            os.write(term.master,f"{new_password}\r{recovery}\r".encode())
+            term.expect("Password changed.")
+            assert new_password.encode() not in term.output and recovery.encode() not in term.output
             assert password.encode() not in term.output and code.encode() not in term.output
         term.quit()
 
@@ -97,5 +104,14 @@ for trusted in [False, True]:
             page.screenshot(path="target/signed.png")
             page.get_by_role("button", name="Log out everywhere").press("Enter")
             page.get_by_text("Signed out.").wait_for()
+            page.get_by_role("button", name="Forgot password").press("Enter")
+            page.keyboard.type(email)
+            page.keyboard.press("Enter")
+            page.get_by_text("If eligible",exact=False).wait_for()
+            page.keyboard.type(identity()[2])
+            page.keyboard.press("Tab")
+            page.keyboard.type(mail_code(email,subject="Reset your password"))
+            page.keyboard.press("Enter")
+            page.get_by_text("Password changed.",exact=False).wait_for()
         browser.close()
 print("HTTPS, untrusted CA rejection and both WSS routes passed")

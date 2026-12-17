@@ -169,7 +169,7 @@ def exercise(stack):
     origin = f"http://{HOST}:{web}"
     vite = stack.enter_context(process([
         "node", "apps/web/node_modules/vite/bin/vite.js", "apps/web",
-        "--host", HOST, "--port", str(web), "--strictPort"], VITE_SERVER_ADDR=address))
+        "--bypass-lock", "--host", HOST, "--port", str(web), "--strictPort"], VITE_SERVER_ADDR=address))
     wait_http(vite, origin)
     cli = Terminal(stack, address)
     pw = stack.enter_context(sync_playwright())

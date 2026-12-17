@@ -21,3 +21,13 @@ export type Login = {
 	identifier: string;
 	password: string;
 };
+export const ForgotPath = "/api/v1/auth/forgot-password";
+export type Forgot = {
+	email: string;
+};
+export const ResetPath = "/api/v1/auth/reset-password";
+export type Reset = {
+	email: string;
+	password: string;
+	code: string;
+};

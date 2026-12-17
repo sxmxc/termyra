@@ -34,14 +34,14 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Account saved. Request another code."
+          },
           "204": {
             "description": "Accepted"
           },
           "400": {
             "description": "Malformed request"
-          },
-          "401": {
-            "description": "Invalid credentials or expired code"
           },
           "403": {
             "description": "Unexpected origin or query"
@@ -53,13 +53,22 @@
             "description": "Body too large"
           },
           "422": {
-            "description": "Invalid field indicated by X-Invalid-Field"
+            "description": "Invalid field indicated by X-Invalid-Field",
+            "headers": {
+              "X-Invalid-Field": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "username",
+                    "email",
+                    "password"
+                  ]
+                }
+              }
+            }
           },
           "429": {
             "description": "Retry after one minute"
-          },
-          "502": {
-            "description": "Account saved. Request another code."
           },
           "503": {
             "description": "Unavailable"
@@ -93,20 +102,11 @@
           "403": {
             "description": "Unexpected origin or query"
           },
-          "409": {
-            "description": "Identifiers unavailable"
-          },
           "413": {
             "description": "Body too large"
           },
-          "422": {
-            "description": "Invalid field indicated by X-Invalid-Field"
-          },
           "429": {
             "description": "Retry after one minute"
-          },
-          "502": {
-            "description": "Account saved. Request another code."
           },
           "503": {
             "description": "Unavailable"
@@ -128,6 +128,9 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "Account saved. Request another code."
+          },
           "204": {
             "description": "Accepted"
           },
@@ -140,20 +143,11 @@
           "403": {
             "description": "Unexpected origin or query"
           },
-          "409": {
-            "description": "Identifiers unavailable"
-          },
           "413": {
             "description": "Body too large"
           },
-          "422": {
-            "description": "Invalid field indicated by X-Invalid-Field"
-          },
           "429": {
             "description": "Retry after one minute"
-          },
-          "502": {
-            "description": "Account saved. Request another code."
           },
           "503": {
             "description": "Unavailable"
@@ -253,11 +247,11 @@
           "204": {
             "description": "Signed out"
           },
-          "401": {
-            "description": "Invalid session"
-          },
           "403": {
             "description": "Origin or CSRF check failed"
+          },
+          "429": {
+            "description": "Retry after one minute"
           },
           "503": {
             "description": "Unavailable"
@@ -292,6 +286,94 @@
           },
           "403": {
             "description": "Origin or CSRF check failed"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "Forgot",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Forgot"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "If eligible, a code will be sent"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "403": {
+            "description": "Unexpected origin or query string"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "429": {
+            "description": "Retry after one minute"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "operationId": "Reset",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password replaced and sessions revoked"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Invalid credentials or expired code"
+          },
+          "403": {
+            "description": "Unexpected origin or query string"
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "422": {
+            "description": "Invalid new password",
+            "headers": {
+              "X-Invalid-Field": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "username",
+                    "email",
+                    "password"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Retry after one minute"
           },
           "503": {
             "description": "Unavailable"
@@ -379,6 +461,42 @@
             "writeOnly": true
           },
           "password": {
+            "type": "string",
+            "writeOnly": true
+          }
+        }
+      },
+      "Forgot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "writeOnly": true
+          }
+        }
+      },
+      "Reset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "email",
+          "password",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "code": {
             "type": "string",
             "writeOnly": true
           }

@@ -28,6 +28,10 @@ The future headless Rust engine takes validated commands and returns state and s
 
 Registration accepts 15–128 Unicode scalar values without controls. Four blocking workers at most perform salted Argon2id hashing or comparison, including dummy comparisons for missing addresses. One transaction inserts identity, password hash and the SHA-256 digest of a 128-bit random verification code. SMTP runs after commit. On uncertain delivery, use password-protected resend. Only the latest code is valid for 30 minutes. Conditional updates consume it once. Verification grants no session. Legacy identity rows without credentials cannot authenticate.
 
+## Password recovery
+
+The service queues up to 32 requests in memory before looking up recipients. Known and unknown addresses receive the same public response. A worker issues fresh 15-minute codes for eligible accounts and sends them through SMTP. Only the newest digest survives. An interrupted queue or SMTP failure can require another request. Reset checks the digest and expiry, replaces the password hash, clears the digest and revokes all sessions in one transaction.
+
 ## Sessions
 
 Login accepts either identifier. Wrong credentials and suspended accounts receive 401. Correct credentials on an unverified account receive 403. Login locks the verified credential and rechecks the hash before issuing a random 128-bit session. The account store retains its digest and timestamps. The browser receives a Secure, HttpOnly, SameSite Strict host cookie. Native keeps that cookie in memory. Session checks enforce suspension, a 30-minute idle window and 12-hour absolute expiry. Login cleans expired sessions and caps active sessions at 32 per account. Logout deletes the current session. Logout everywhere revokes all sessions atomically. Both require a custom request header alongside same-origin restrictions. No persistent login or realm grants yet.

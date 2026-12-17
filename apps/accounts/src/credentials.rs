@@ -78,3 +78,6 @@ pub fn token() -> String {
 pub fn digest(code: &str) -> Vec<u8> {
     Sha256::digest(code).to_vec()
 }
+pub fn valid_password(value: &str) -> bool {
+    (15..=128).contains(&value.chars().count()) && !value.chars().any(char::is_control)
+}

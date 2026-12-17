@@ -20,16 +20,19 @@ def identity():
     return name, name + "@example.test", secrets.token_hex(12)
 
 
-def mail_code(email, previous=None):
+def mail_code(email, previous=None, subject=None):
     for _ in range(40):
         with urlopen(MAIL + "messages", timeout=3) as response:
             messages = json.load(response)["messages"]
         for message in messages:
-            if message["To"][0]["Address"] == email:
+            if message["To"][0]["Address"] == email and (subject is None or message["Subject"] == subject):
                 with urlopen(MAIL + "message/" + message["ID"], timeout=3) as response:
                     code = re.search(r"\b[0-9a-f]{32}\b", json.load(response)["Text"])
                     if code and previous != code[0]:
                         return code[0]
+                    # Mailpit returns newest first. Wait for a replacement instead
+                    # of treating an even older message as the new code.
+                    break
         time.sleep(.1)
     raise AssertionError("Mailpit code not found")
 

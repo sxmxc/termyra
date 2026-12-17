@@ -90,11 +90,23 @@ impl Api {
                 )
                 .await
             }
+            Screen::Forgot => self.send(Forgot::PATH, Forgot { email }).await,
+            Screen::Reset => {
+                self.send(
+                    Reset::PATH,
+                    Reset {
+                        email,
+                        password,
+                        code,
+                    },
+                )
+                .await
+            }
             Screen::Resend => self.send(Resend::PATH, Resend { email, password }).await,
         }
     }
 }
-use protocol::account::{Login, Register, Resend, Verify};
+use protocol::account::{Forgot, Login, Register, Resend, Reset, Verify};
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Screen {
     #[default]
@@ -104,13 +116,16 @@ enum Screen {
     Register,
     Verify,
     Resend,
+    Forgot,
+    Reset,
 }
 impl Screen {
     fn range(self) -> std::ops::Range<usize> {
         match self {
             Self::Menu | Self::SignedIn => 0..0,
             Self::Register => 0..3,
-            Self::Verify => 1..4,
+            Self::Forgot => 1..2,
+            Self::Reset | Self::Verify => 1..4,
             Self::Login | Self::Resend => 1..3,
         }
     }
@@ -122,6 +137,8 @@ impl Screen {
             Self::Register => "Create account",
             Self::Verify => "Verify email",
             Self::Resend => "Resend code",
+            Self::Forgot => "Forgot password",
+            Self::Reset => "Reset password",
         }
     }
 }
@@ -163,6 +180,8 @@ impl Form {
                     "[1] Create account",
                     "[2] Verify email",
                     "[3] Resend code",
+                    "[4] Forgot password",
+                    "[5] Reset password",
                     "[Enter] Check connection",
                     "[q] Quit",
                 ] {
@@ -179,7 +198,9 @@ impl Form {
                 }
             } else {
                 for index in self.screen.range() {
-                    let label = if self.screen == Screen::Login && index == 1 {
+                    let label = if self.screen == Screen::Reset && index == 2 {
+                        "New password"
+                    } else if self.screen == Screen::Login && index == 1 {
                         "Username or email"
                     } else {
                         ["Username", "Email", "Password", "Email code"][index]
@@ -209,7 +230,7 @@ impl Form {
                         line.into()
                     });
                 }
-                if self.screen == Screen::Register {
+                if matches!(self.screen, Screen::Register | Screen::Reset) {
                     lines.push("Password · 15–128 characters".into());
                 }
                 lines.push("[Enter] Next / submit   [Esc] Back".into());
@@ -247,6 +268,8 @@ impl Form {
                 KeyCode::Char('1') => self.open(Screen::Register),
                 KeyCode::Char('2') => self.open(Screen::Verify),
                 KeyCode::Char('3') => self.open(Screen::Resend),
+                KeyCode::Char('4') => self.open(Screen::Forgot),
+                KeyCode::Char('5') => self.open(Screen::Reset),
                 KeyCode::Enter => return true,
                 _ => {}
             }
@@ -302,6 +325,17 @@ impl Form {
                         "Invalid session. Retry login."
                     }
                 }
+                Screen::Forgot => {
+                    let email = std::mem::take(&mut self.values[1]);
+                    self.open(Screen::Reset);
+                    self.values[1] = email;
+                    self.field = 2;
+                    "If eligible, check your inbox. Code valid for 15 minutes."
+                }
+                Screen::Reset => {
+                    self.open(Screen::Menu);
+                    "Password changed. Log in again."
+                }
                 Screen::SignedIn if self.operation == Operation::Check => "Session active.",
                 Screen::SignedIn => {
                     self.open(Screen::Menu);
@@ -334,12 +368,13 @@ impl Form {
                 self.open(Screen::Menu);
                 "Session ended. Log in again."
             }
+            401 if self.screen == Screen::Reset => "Check your email and latest reset code.",
             401 if self.screen == Screen::Login => "Check your username or email and password.",
             403 if self.screen == Screen::Login => "Verify your email before logging in.",
             401 => "Check your email, password and latest code.",
             409 => "Username or email unavailable. If registered, try Resend code.",
             429 => "Too many attempts. Wait one minute and retry.",
-            502 => "Delivery uncertain. Try Resend code.",
+            202 => "Delivery uncertain. Try Resend code.",
             _ => "Service unavailable. Retry later.",
         }
     }

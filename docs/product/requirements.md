@@ -4,7 +4,7 @@ Players use a keyboard-first native or browser terminal to play private, action-
 
 ## Intended flow
 
-Local menu → connect → register or authenticate → choose a realm → select or create a character → Adventurers’ Guild → adventure or social activity. Only connection and disconnection work today. The local server identifies its configured realm for diagnostics. This grants no access to characters.
+Local menu → connect → register or authenticate → choose a realm → select or create a character → Adventurers’ Guild → adventure or social activity. Account registration, verification, login, logout and recovery work in the secure stack. Realm connections remain diagnostic and grant no access to characters.
 
 - One account spans official realms. Each realm has persistent identity, independent state, community and a predefined versioned ruleset. No transfers, cross-realm trading, inventories or progression.
 - Allow multiple persistent characters within realm slot limits. Players explicitly choose a class. Validate names, ownership and identifying data server-side.

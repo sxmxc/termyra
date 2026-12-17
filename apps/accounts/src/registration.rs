@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 type Reply = axum::response::Result<StatusCode>;
 const DOWN: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
-fn invalid(field: &'static str) -> Response {
+pub(super) fn invalid(field: &'static str) -> Response {
     (
         StatusCode::UNPROCESSABLE_ENTITY,
         [("x-invalid-field", field)],
@@ -29,7 +29,7 @@ async fn deliver(app: &App, email: &str, code: &str) -> Reply {
     app.mailer
         .send(email, Purpose::VerifyEmail, code)
         .await
-        .map_err(|_| StatusCode::BAD_GATEWAY.into_response())?;
+        .map_err(|_| StatusCode::ACCEPTED.into_response())?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -50,9 +50,7 @@ pub async fn register(
     let input = payload(data)?;
     let name = Username::parse(&input.username).map_err(|_| invalid("username"))?;
     let email = Email::parse(&input.email).map_err(|_| invalid("email"))?;
-    if !(15..=128).contains(&input.password.chars().count())
-        || input.password.chars().any(char::is_control)
-    {
+    if !crate::credentials::valid_password(&input.password) {
         return Err(invalid("password").into());
     }
     app.limits

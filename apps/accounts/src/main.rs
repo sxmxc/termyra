@@ -1,5 +1,6 @@
 mod credentials;
 mod limits;
+mod recovery;
 mod registration;
 mod sessions;
 use anyhow::{Context, Result, ensure};
@@ -18,7 +19,8 @@ use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
-    mailer: accounts::email::Mailer,
+    mailer: Arc<accounts::email::Mailer>,
+    recovery: tokio::sync::mpsc::Sender<String>,
     passwords: credentials::Passwords,
     limits: limits::Limits,
     pool: PgPool,
@@ -80,6 +82,8 @@ fn router(app: Arc<App>) -> Router {
             "/api/v1/account/sessions",
             axum::routing::delete(sessions::revoke),
         )
+        .route(protocol::account::Forgot::PATH, post(recovery::forgot))
+        .route(protocol::account::Reset::PATH, post(recovery::reset))
         .route(Register::PATH, post(registration::register))
         .route(Verify::PATH, post(registration::verify))
         .route(Resend::PATH, post(registration::resend))
@@ -140,10 +144,16 @@ async fn main() -> Result<()> {
         address.ip().is_loopback() && address.port() != 0,
         "Expected loopback listener"
     );
-    let app = Arc::new(App {
-        mailer: accounts::email::Mailer::from_env()
+    let mailer = Arc::new(
+        accounts::email::Mailer::from_env()
             .ok()
             .context("Invalid SMTP settings")?,
+    );
+    let (recovery, inbox) = tokio::sync::mpsc::channel(32);
+    let worker = recovery::worker(inbox, pool.clone(), mailer.clone());
+    let app = Arc::new(App {
+        mailer,
+        recovery,
         passwords: credentials::Passwords::new().await?,
         limits: limits::Limits::new(),
         pool,
@@ -151,11 +161,15 @@ async fn main() -> Result<()> {
         permits: Semaphore::new(32),
     });
     let listener = tokio::net::TcpListener::bind(address).await?;
-    axum::serve(listener, router(app))
+    let server = axum::serve(listener, router(app))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })
-        .await?;
+        .into_future();
+    tokio::select! {
+        result = server => result?,
+        () = worker => (), // The router dropped its last sender during shutdown.
+    }
     Ok(())
 }
 

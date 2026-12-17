@@ -1,4 +1,5 @@
 """Exercise account restarts with Caddy running and the local account port free."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import secrets
@@ -70,7 +71,7 @@ def exercise():
     name,email,password=identity()
     with ExitStack() as stack:
         start(stack,"1")
-        assert post("register",username=name,email=email,password=password)==502
+        assert post("register",username=name,email=email,password=password)==202
     with ExitStack() as stack:
         start(stack)
         assert post("login",identifier=name,password=password)==403
@@ -92,8 +93,34 @@ def exercise():
         fifth=login(name,password)
         expire(name,"expires_at=now()")
         assert session(fifth)==401
+        before=login(name,password)
+        other=login(email,password)
+        assert post("forgot-password",email=identity()[1])==post("forgot-password",email=email.lower())==204
+        old=mail_code(email,subject="Reset your password")
+        assert re.fullmatch("Test[0-9a-f]{12}", name)
+        subprocess.run(["docker","compose","exec","-T","db","psql","-U","game","-d",
+                        "sud_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
+                       input=f"""UPDATE credentials SET reset_expires=now()
+                       WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
+        assert post("reset-password",code=old,email=email,password=secrets.token_hex(12))==401
+        assert post("forgot-password",email=email)==204
+        old=mail_code(email,old,"Reset your password")
+        assert post("forgot-password",email=email)==204
+        code=mail_code(email,old,"Reset your password")
+        updated=secrets.token_hex(12)
+        fields=dict(email=email,password=updated)
+        assert post("reset-password",code=old,**fields)==401
+        assert session(before)==session(other)==204
+        with ThreadPoolExecutor(2) as workers:
+            def reset(_):
+                return post("reset-password",code=code,**fields)
+            assert sorted(workers.map(reset,range(2)))==[204,401]
+            assert reset(None)==401
+        assert session(before)==session(other)==401
+        assert post("login",identifier=name,password=password)==401
+        assert session(login(email,updated))==204
         assert 429 in [post("register",username="Admin",email=email,password=password) for _ in range(32)]
-    print("SMTP failure, retry, restart, login, expiry, CSRF, revocation and throttle passed")
+    print("SMTP failure, retry, restart, login, expiry, CSRF, revocation, recovery and throttle passed")
 
 
 if __name__ == "__main__":
