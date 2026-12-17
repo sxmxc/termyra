@@ -8,9 +8,11 @@ Hold P4 implementation. Begin DESIGN-01 with the owner using [discussion 1](prod
 
 [Gameplay](product/gameplay.md) and [ADR 006](decisions/006-location-and-time.md) replace the mandatory guild landing with a configurable starting tavern and direct resume. Keep the founder as ownership root. P3 capacity checks remain in code. Reconcile reopened companion policy before P6. Decide initial placement for existing characters at P5. Gate paid hiring on currency support and public departure on real terminal settlement. Preserve old content and receipt semantics.
 
-## README follow-up
+## Command reference and CLI follow-up
 
-The [root guide](../README.md) now starts with just recipes and separates first setup, daily use, native editing and verification. Checked command discovery, recipe previews, links and whitespace. This documentation pass did not run the stack or repeat the earlier integration checks.
+The [root guide](../README.md#launch-the-native-cli) links to [individual recipe entries](../scripts/README.md). The tooling test checks coverage against just and falls back to grouped recipes when just is unavailable. All 40 recipes passed dry runs. The coverage test passed with and without just. The fast check, CLI tests, rustfmt and CLI Clippy passed.
+
+The training pane now budgets for the full “Background choice” label. The regression test failed before the fix. A disposable Linux PTY journey created a Tiefling Mage with Gravekeeper, inspected and selected the character, scrolled to the last item and recovered from an undersized terminal. Checked selection at 80×24, 106×26, 110×26 and 209×52. The isolated fixtures were removed. Windows Terminal was not exercised. No changes to realm state, protocol or browser rendering were required.
 
 ## Inherited pre-P4 assignment
 

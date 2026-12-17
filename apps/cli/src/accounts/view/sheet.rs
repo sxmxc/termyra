@@ -118,29 +118,33 @@ impl<'a> Pane<'a> {
             self.text(format!("{count:2} x {name}"), self.t.ink)
         }
     }
+    fn lesson(&mut self, lesson: &protocol::creation::Lesson) {
+        let name = format!("{} ({})", lesson.skill, lesson.attribute);
+        let grant = format!(
+            "{} {}",
+            match lesson.source {
+                protocol::creation::Origin::Class => "Class",
+                protocol::creation::Origin::Race => "Race",
+                protocol::creation::Origin::Background => "Background",
+            },
+            if lesson.chosen { "choice" } else { "grant" }
+        );
+        let source_width = "Background choice".width().max(grant.width());
+        if name.width() + 2 + source_width <= self.width {
+            self.lines.push(Line::from(vec![
+                Span::styled(fit(&name, self.width - source_width), self.t.ink),
+                Span::styled(grant, self.t.muted),
+            ]))
+        } else {
+            self.text(name, self.t.ink);
+            self.text(format!("  {grant}"), self.t.muted)
+        }
+    }
     pub fn training(&mut self, b: &Preview) {
         if let Some(d) = &b.details {
             self.title(format!("{} trained skills", d.training.len()));
-            for l in &d.training {
-                let name = format!("{} ({})", l.skill, l.attribute);
-                let grant = format!(
-                    "{} {}",
-                    match l.source {
-                        protocol::creation::Origin::Class => "Class",
-                        protocol::creation::Origin::Race => "Race",
-                        protocol::creation::Origin::Background => "Background",
-                    },
-                    if l.chosen { "choice" } else { "grant" }
-                );
-                if name.width() + 18 <= self.width {
-                    self.lines.push(Line::from(vec![
-                        Span::styled(fit(&name, self.width - 16), self.t.ink),
-                        Span::styled(grant, self.t.muted),
-                    ]))
-                } else {
-                    self.text(name, self.t.ink);
-                    self.text(format!("  {grant}"), self.t.muted)
-                }
+            for lesson in &d.training {
+                self.lesson(lesson);
             }
         } else {
             self.group("Training", &b.skills)
@@ -400,6 +404,30 @@ impl<'a> Pane<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn background_choice_stays_in_the_training_pane() {
+        let theme = Theme::detect();
+        let lesson = protocol::creation::Lesson {
+            skill: "Athletics".into(),
+            attribute: "Strength".into(),
+            source: protocol::creation::Origin::Background,
+            chosen: true,
+        };
+        for width in [31, 38, 39, 43, 47] {
+            let mut pane = Pane::new(&theme, width);
+            pane.lesson(&lesson);
+            assert!(pane.lines.iter().all(|line| line.width() <= width));
+            assert_eq!(pane.lines.len(), if width < 39 { 2 } else { 1 });
+            assert!(
+                pane.lines
+                    .last()
+                    .unwrap()
+                    .to_string()
+                    .ends_with("Background choice")
+            );
+        }
+    }
 
     #[test]
     fn bounded_panes_preserve_graphemes_and_expose_only_real_overflow() {
