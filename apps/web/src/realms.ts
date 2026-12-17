@@ -1,3 +1,4 @@
+import { button as action, navigation } from "./controls.ts";
 import {
 	ENTRY_VERSION,
 	type Entry,
@@ -45,6 +46,7 @@ export function realms(
 	panel: HTMLElement,
 	status: HTMLElement,
 	expired: () => void,
+	account: () => void,
 ) {
 	const box = document.createElement("div");
 	panel.append(box);
@@ -62,36 +64,74 @@ export function realms(
 			socket = undefined;
 		}
 	}
-	function action(label: string, click: () => void) {
-		const element = document.createElement("button");
-		element.type = "button";
-		element.textContent = label;
-		element.onclick = click;
-		return element;
-	}
-	function list(message = "", focus = 0) {
+	let selected = "";
+	function list(
+		message = "",
+		focus = entries.findIndex((e) => e.id === selected),
+	) {
 		stop();
 		status.textContent = message;
-		box.replaceChildren();
-		entries.forEach((entry, index) => {
-			const button = action(
-				`${entry.name} · ${entry.available ? "Available" : "Offline"}`,
-				() => void enter(entry, index),
+		const title = document.createElement("h2");
+		title.textContent = "Choose a realm";
+		const grid = document.createElement("div");
+		grid.className = "directory";
+		const rows = document.createElement("div");
+		rows.className = "rows";
+		navigation(rows);
+		const detail = document.createElement("section");
+		detail.setAttribute("aria-live", "polite");
+		const join = action(
+			"Join realm",
+			() => {
+				const i = entries.findIndex((e) => e.id === selected);
+				const entry = entries[i];
+				if (entry?.available) void enter(entry, i);
+			},
+			"primary",
+		);
+		const buttons = entries.map((entry) => {
+			const row = action(entry.name, () => select());
+			const availability = document.createElement("span");
+			availability.textContent = entry.available ? "Available" : "Offline";
+			availability.className = entry.available ? "online" : "offline";
+			row.append(availability);
+			function select() {
+				selected = entry.id;
+				for (const child of rows.children)
+					child.setAttribute("aria-pressed", String(child === row));
+				const hard = entry.ruleset === "hardcore_v1";
+				const rule = document.createElement("h3");
+				rule.textContent = hard ? "Hardcore rules" : "Normal rules";
+				const description = document.createElement("p");
+				description.textContent = hard
+					? "Death is permanent. Fallen characters are archived in the memorial."
+					: "Characters can recover after death.";
+				description.className = hard ? "warning" : "";
+				detail.replaceChildren(rule, description);
+				join.disabled = !entry.available;
+			}
+			row.onfocus = select;
+			row.setAttribute(
+				"aria-label",
+				`${entry.name} · ${availability.textContent}`,
 			);
-			button.disabled = !entry.available;
-			const text = document.createElement("small");
-			text.textContent =
-				entry.ruleset === "hardcore_v1"
-					? "Hardcore · Death is permanent."
-					: "Normal · Recover after death.";
-			button.append(text);
-			box.append(button);
+			row.onkeydown = (e) => {
+				if (e.key === "Enter" && !e.altKey && !e.metaKey && !e.ctrlKey) {
+					e.preventDefault();
+					join.click();
+				}
+			};
+			rows.append(row);
+			return row;
 		});
-		box.append(action("Refresh realms", () => void refresh()));
-		const buttons = box.querySelectorAll("button");
-		const selected = buttons[focus];
-		if (selected && !selected.disabled) selected.focus();
-		else box.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+		const actions = document.createElement("div");
+		actions.className = "actions";
+		if (entries.length) actions.append(join);
+		const refreshButton = action("Refresh realms", () => void refresh());
+		actions.append(refreshButton, action("Account", account));
+		grid.append(rows, detail);
+		box.replaceChildren(title, grid, actions);
+		(buttons[focus] ?? buttons[0] ?? refreshButton).focus();
 	}
 	async function refresh() {
 		stop();
@@ -214,7 +254,15 @@ export function realms(
 		}
 	}
 	function key(event: KeyboardEvent) {
-		if (event.key === "Escape" && (socket || request)) list();
+		if (
+			event.key === "Escape" &&
+			!event.altKey &&
+			!event.ctrlKey &&
+			!event.metaKey
+		) {
+			if (socket || request) list();
+			else account();
+		}
 	}
 	window.addEventListener("keydown", key);
 	void refresh();

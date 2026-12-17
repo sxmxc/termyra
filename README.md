@@ -107,13 +107,13 @@ For a private CA use `sud --server https://game.lan:9443 --ca development-root.c
 
 ### Playing
 
-Choose **Create account** (native key 1), enter a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Use **Verify email** (2) or **Resend code** (3) after interruption. Escape returns to the menu. Set GAME_TITLE in .env and recreate accounts to update the browser title without rebuilding the frontend.
+Choose **Create account** and use a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Resume under **Log in → Verify email**. Resend from verification. Set GAME_TITLE in .env and recreate accounts to change the browser title.
 
-After verification choose **Log in** (L). Use your username or email. Check session with Enter, log out with L or revoke all sessions with A. The browser also checks the session after reload. Select Normal (1) or Hardcore (2). Return with Escape, refresh with R and retry with a fresh selection. Ctrl+C exits the terminal.
+Choose **Log in** with a username or email. Use **Forgot password** to request a reset or resume with **Reset password**. Use the newest code within 15 minutes. Reset signs out all devices.
 
-Remembering is off by default. Check Remember me in the browser or press Ctrl+R on the terminal login screen. Native uses Windows Credential Manager or the Linux Secret Service over D-Bus with an unlocked collection. If unavailable use ordinary login. Remembering lasts at most 30 days.
+Remembering is off by default. Tab to Remember me and use Space. Native storage uses Windows Credential Manager or the Linux Secret Service with an unlocked collection. If unavailable use ordinary login. Remembering lasts at most 30 days.
 
-Choose **Forgot password** (4) and enter the verified address. If eligible, use the newest reset code from Mailpit within 15 minutes. Enter a new password and the code. **Reset password** (5) resumes the flow. A successful reset logs out all devices. Sign in again with the new password.
+Use arrows to inspect realms, then Enter or **Join realm**. Escape returns from a realm. Refresh with **Refresh realms** or native R. Use **Account** to sign out here or everywhere. Ctrl+C exits the terminal. See the [interface guide](docs/engineering/interface.md) for terminal color, background and ASCII overrides.
 
 ## Native service development
 

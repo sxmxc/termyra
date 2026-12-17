@@ -2,6 +2,7 @@
 import json
 import os
 import ssl
+import select
 import subprocess
 import tempfile
 from contextlib import ExitStack
@@ -9,6 +10,7 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
 from websockets.sync.client import connect
 from support.runtime import Terminal
+from support.gallery import terminal_html, review_gallery
 from .registration import identity, mail_code
 
 ORIGIN = os.environ["ACCOUNT_ORIGIN"]
@@ -19,14 +21,47 @@ OUT=Path("target/review")
 OUT.mkdir(parents=True,exist_ok=True)
 
 def capture(term,name,*labels):
+    term.expect(*labels)
+    while select.select([term.master],[],[],.08)[0]:
+        term.read()
     (OUT/(name+".txt")).write_text(term.expect(*labels)+"\n")
+    (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name=="mono"))
 
-def exercise():
+def capabilities():
+    for name, rows, cols, settings in (
+        ("ansi",24,80,dict(SUD_COLOR="ansi",SUD_ASCII="1")),
+        ("mono",30,100,dict(NO_COLOR="1",SUD_ASCII="1")),
+        ("wide",40,120,dict(SUD_COLOR="256")),
+        ("long",50,160,dict(SUD_COLOR="truecolor",SUD_BACKGROUND="dark",GAME_TITLE="A"*48)),
+    ):
+        with ExitStack() as stack:
+            term=Terminal(stack,"127.0.0.1:8080",**settings)
+            term.expect("Service available")
+            term.resize(rows,cols)
+            os.write(term.master,b"\x1b[B")
+            capture(term,name,"> Create account")
+            if "SUD_ASCII" in settings:
+                assert all(line.isascii() for line in term.screen.display)
+            os.write(term.master,b"\x1b[A\r")
+            term.expect("Username or email")
+            os.write(term.master,b"Draft")
+            term.expect("Draft")
+            term.resize(10,28)
+            term.expect("Resize")
+            term.resize(18,38)
+            term.expect("Draft","Remember")
+            os.write(term.master,b"\x1b[D\x7f")
+            term.expect("Drat")
+            os.write(term.master,b"\x1b")
+            term.expect("Main menu")
+            term.quit()
+
+
+def exercise(hardcore):
     with tempfile.TemporaryDirectory() as profile, ExitStack() as stack:
         for args in [("--server",ORIGIN,"--ca",CA,"--save-server"),()]:
             term=Terminal(stack,None,args=args,XDG_CONFIG_HOME=profile)
             term.expect("Main menu")
-            os.write(term.master,b"\r")
             term.expect("Service available")
             term.quit()
         assert set(json.loads(Path(profile,"sud/connection.json").read_text()))=={"server","ca"}
@@ -48,21 +83,39 @@ def exercise():
                 os.environ["ACCOUNT_CA"] = CA
             else:
                 os.environ.pop("ACCOUNT_CA", None)
-            term = Terminal(stack, "127.0.0.1:8080")
-            capture(term,"menu","Main menu")
+            term = Terminal(stack, "127.0.0.1:8080", SUD_COLOR="truecolor", SUD_BACKGROUND="dark")
+            if not trusted:
+                capture(term,"failure","Unavailable")
             if trusted:
-                for key,screen,label in [(b"2","verification","Verify email"),(b"4","recovery","Forgot password"),(b"5","reset","Reset password")]:
-                    os.write(term.master,key)
-                    capture(term,screen,label,"> Email")
+                capabilities()
+                capture(term,"menu","Main menu","Service available")
+                os.write(term.master,b"\r")
+                capture(term,"login","Username or email","Forgot password")
+                os.write(term.master,b"MissingUser\rincorrect-password\r")
+                capture(term,"invalid","Check your username","****")
+                assert b"incorrect-password" not in term.output
+                os.write(term.master,b"\x1b")
+                term.expect("Main menu")
+                os.write(term.master,b"l\x1b[Z\r")
+                capture(term,"verification","> Email","Resend code")
+                os.write(term.master,b"\x1b[Z\r")
+                capture(term,"resend","Resend code","> Email","Password")
+                os.write(term.master,b"\x1b")
+                term.expect("Verify email","> Email","Email code")
+                os.write(term.master,b"\x1b")
+                term.expect("Username or email")
+                os.write(term.master,b"\x1b[Z\x1b[Z\r")
+                capture(term,"recovery","Forgot password","Reset password")
+                os.write(term.master,b"\x1b[Z\r")
+                capture(term,"reset","Reset password","New password")
+                for label in ("Forgot password","Username or email","Main menu"):
                     os.write(term.master,b"\x1b")
-                    term.expect("Main menu")
-            os.write(term.master,b"\r")
-            print(term.expect("Service available" if trusted else "Unavailable"))
-            if not trusted: capture(term,"failure","Unavailable")
-            if trusted:
+                    term.expect(label)
+                os.write(term.master,b"\x1b[B")
+                term.expect("> Create account")
                 name, email, password = identity()
                 term.resize(15, 46)
-                os.write(term.master,b"1")
+                os.write(term.master,b"\r")
                 capture(term,"registration","Create account","> Username")
                 os.write(term.master,f"{name}\r{email}\r{password}\r".encode())
                 term.expect("Check your inbox")
@@ -71,31 +124,39 @@ def exercise():
                 term.expect("Email verified.")
                 os.write(term.master,b"l")
                 view=term.expect("Username or email","Remember")
-                capture(term,"login","Username or email","Remember")
+                term.resize(30,100)
+                term.expect("Username or email","Remember")
                 remember="Remember unavailable" not in view
                 if os.getenv("TEST_KEYRING"): assert remember
                 if remember:
-                    os.write(term.master,b"\x12")
-                    term.expect("Remember me [x]")
+                    os.write(term.master,b"\t\t ")
+                    term.expect("[x] Remember me")
+                    os.write(term.master,b"\x1b[Z\x1b[Z")
                 os.write(term.master,f"{name.lower()}\r{password}\r".encode())
-                capture(term,"realms","Signed in","Log out everywhere","Hardcore · Available")
-                os.write(term.master,b"\r")
-                capture(term,"account","Session active.")
-                for digit, label in [(b"1","Normal"),(b"2","Hardcore")]:
-                    term.expect("Hardcore · Available")
+                term.expect("Choose a realm","Available","Hardcore")
+                os.write(term.master,b"\x1b[B")
+                capture(term,"realms","> Hardcore","Death is permanent")
+                term.resize(24,80)
+                capture(term,"compact","> Hardcore","Death is permanent")
+                os.write(term.master,b"\x1b")
+                capture(term,"account","Log out everywhere")
+                os.write(term.master,b"\x1b")
+                term.expect("> Hardcore")
+                for digit, label in [(b"\x1b[A\r","Normal"),(b"2","Hardcore")]:
+                    term.expect("Hardcore","Available")
                     os.write(term.master,digit)
                     capture(term,label.lower(),"Connected to "+label)
                     os.write(term.master,b"\x1b")
-                    term.expect("Normal · Available")
+                    term.expect("Normal","Available")
                 if remember:
                     os.write(term.master,b"\x03")
                     assert term.child.wait(5)==0
                     term=Terminal(stack,"127.0.0.1:8080")
-                    term.expect("Signed in","Normal · Available")
+                    term.expect("Choose a realm","Normal","Available")
                     print("Native restart restored from OS credentials")
                 os.write(term.master,b"l")
                 term.expect("Signed out.")
-                os.write(term.master,f"4{email}\r".encode())
+                os.write(term.master,f"l\x1b[Z\x1b[Z\r{email}\r".encode())
                 term.expect("If eligible")
                 new_password = identity()[2]
                 recovery = mail_code(email,subject="Reset your password")
@@ -128,21 +189,44 @@ def exercise():
             else:
                 assert trusted
                 page.wait_for_function("document.querySelector('[role=status]')?.textContent === ''")
-                page.get_by_role("button", name="Check connection").focus()
-                page.keyboard.press("Enter")
-                page.get_by_text("Service available").wait_for()
                 page.screenshot(path=OUT/"menu.png",full_page=True)
-                for action,screen in [("Verify email","verification"),("Forgot password","recovery"),("Reset password","reset"),("Log in","login")]:
+                page.set_viewport_size({"width":1200,"height":760})
+                page.screenshot(path=OUT/"desktop.png")
+                page.keyboard.press("ArrowDown")
+                assert page.evaluate("document.activeElement.textContent")=="Create account"
+                page.keyboard.press("ArrowUp")
+                page.keyboard.press("Enter")
+                assert page.evaluate("document.activeElement.autocomplete")=="username"
+                page.screenshot(path=OUT/"login.png")
+                page.keyboard.type("Draft")
+                page.set_viewport_size({"width":360,"height":640})
+                assert page.evaluate("document.activeElement.value")=="Draft"
+                page.keyboard.press("Tab")
+                page.keyboard.type("incorrect-password")
+                assert page.evaluate("document.activeElement.type")=="password"
+                page.keyboard.press("Enter")
+                page.get_by_text("Connecting…",exact=True).wait_for()
+                page.screenshot(path=OUT/"pending.png",full_page=True)
+                page.get_by_text("Check your username",exact=False).wait_for()
+                page.screenshot(path=OUT/"invalid.png",full_page=True)
+                page.keyboard.press("Escape")
+                page.keyboard.press("Enter")
+                for action,screen in [("Verify email","verification"),("Resend code","resend"),("Forgot password","recovery"),("Reset password","reset")]:
                     page.get_by_role("button",name=action).press("Enter")
                     page.screenshot(path=OUT/(screen+".png"),full_page=True)
-                    page.keyboard.press("Escape")
+                    if screen in ("resend","reset"):
+                        page.keyboard.press("Escape")
+                        page.keyboard.press("Escape")
+                page.keyboard.press("Escape")
                 name, email, password = identity()
                 page.get_by_role("button", name="Create account").press("Enter")
                 page.screenshot(path=OUT/"registration.png",full_page=True)
                 for value in [name, email, password]:
                     page.keyboard.type(value,delay=12)
                     page.keyboard.press("Tab")
-                page.keyboard.press("Enter")
+                with page.expect_response("**/api/v1/auth/register") as registration:
+                    page.keyboard.press("Enter")
+                assert registration.value.status == 204, registration.value.status
                 page.get_by_text("Check your inbox.",exact=False).wait_for()
                 page.keyboard.type(password,delay=12)
                 page.keyboard.press("Tab")
@@ -158,34 +242,38 @@ def exercise():
                 page.keyboard.press("Space")
                 page.keyboard.press("Tab")
                 page.keyboard.press("Enter")
-                page.get_by_text("Signed in",exact=True).wait_for()
+                page.get_by_text("Choose a realm",exact=True).wait_for()
                 browser.close()
                 browser,page=launch()
                 page.goto(ORIGIN)
-                page.get_by_text("Signed in",exact=True).wait_for()
+                page.get_by_text("Choose a realm",exact=True).wait_for()
                 print("Browser restart restored from HttpOnly cookie")
                 page.reload()
-                page.get_by_text("Signed in",exact=True).wait_for()
-                page.get_by_text("Hardcore · Available").wait_for()
-                page.screenshot(path=OUT/"realms.png",full_page=True)
-                page.get_by_role("button",name="Check session").press("Enter")
-                page.get_by_text("Hardcore · Available").wait_for()
+                page.get_by_text("Choose a realm",exact=True).wait_for()
+                page.get_by_role("button",name="Hardcore · Available").wait_for()
+                page.keyboard.press("ArrowDown")
+                page.get_by_text("Death is permanent.",exact=False).wait_for()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.screenshot(path=OUT/"compact.png",full_page=True)
+                page.set_viewport_size({"width":1200,"height":760})
+                assert page.evaluate("document.activeElement.getAttribute('aria-pressed')")=="true"
+                page.screenshot(path=OUT/"realms.png")
+                page.keyboard.press("Escape")
                 page.screenshot(path=OUT/"account.png",full_page=True)
+                page.get_by_role("button",name="Return to realms").press("Enter")
                 for label in ["Normal","Hardcore"]:
                     page.get_by_role("button",name=label+" · Available").press("Enter")
                     page.get_by_text("Connected to "+label).wait_for()
                     page.screenshot(path=OUT/(label.lower()+".png"),full_page=True)
                     page.get_by_text("Return to realms").press("Enter")
-                page.get_by_text("Hardcore · Available").wait_for()
+                page.get_by_role("button",name="Hardcore · Available").wait_for()
                 browser.set_offline(True)
                 page.get_by_role("button",name="Refresh realms").press("Enter")
                 page.get_by_text("Directory unavailable.",exact=False).wait_for()
                 page.screenshot(path=OUT/"failure.png",full_page=True)
                 browser.set_offline(False)
                 page.get_by_role("button",name="Refresh realms").press("Enter")
-                page.get_by_text("Hardcore · Available").wait_for()
-                page.get_by_role("button", name="Log out",exact=True).press("Enter")
-                page.get_by_text("Signed out.").wait_for()
+                page.get_by_role("button",name="Hardcore · Available").wait_for()
                 from .sessions import login, session
                 active = login(email,password)
                 with ExitStack() as native:
@@ -193,13 +281,29 @@ def exercise():
                     term.expect("Main menu")
                     os.write(term.master,f"l{email}\r{password}\r".encode())
                     for digit,label in [(b"1","Normal"),(b"2","Hardcore")]:
-                        term.expect("Hardcore · Available")
+                        term.expect("Hardcore","Available")
                         os.write(term.master,digit)
                         term.expect("Connected to "+label)
                         os.write(term.master,b"\x1b")
-                    term.expect("Normal · Available")
+                    term.expect("Normal","Available")
+                    hardcore.terminate()
+                    hardcore.wait(5)
+                    os.write(term.master,b"r")
+                    term.expect("Offline")
+                    os.write(term.master,b"2")
+                    capture(term,"offline","Realm offline","Available","Death is permanent")
+                    os.write(term.master,b"1")
+                    term.expect("Connected to Normal")
+                    page.get_by_role("button",name="Refresh realms").click()
+                    page.get_by_role("button",name="Hardcore · Offline").click()
+                    assert page.get_by_role("button",name="Join realm").is_disabled()
+                    page.screenshot(path=OUT/"offline.png")
                     os.write(term.master,b"\x03")
                     assert term.child.wait(5)==0
+                page.get_by_role("button",name="Account").click()
+                page.get_by_role("button", name="Log out",exact=True).press("Enter")
+                page.get_by_text("Signed out.").wait_for()
+                page.get_by_role("button",name="Log in").press("Enter")
                 page.get_by_role("button", name="Forgot password").press("Enter")
                 page.keyboard.type(email)
                 page.keyboard.press("Enter")
@@ -215,4 +319,5 @@ def exercise():
                 assert session(second,"DELETE")==204 and session(first)==401
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
+    review_gallery(Path("target/before"), OUT)
     print("HTTPS, untrusted CA rejection and both WSS routes passed")

@@ -17,3 +17,5 @@
 ## Verify from the root
 
 Run `cargo test --locked -p cli` for key mapping and response handling. Launch `cargo run --locked -p cli` in a terminal using the [smoke procedure](../../docs/testing/checks.md). Inspect narrow and normal sizes, cancel during connection, reconnect and quit. Check that echo, cursor and original screen return on normal exit and any affected error path. Inline tests cannot prove terminal restoration.
+
+Follow the [player interface guide](../../docs/engineering/interface.md). Keep theme and cell layout in the view, key transitions independent of I/O and shortcuts optional. Review styled PTY buffers including ASCII, NO_COLOR, light and dark backgrounds, narrow resize and masked cursor movement.

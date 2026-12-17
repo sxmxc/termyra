@@ -1,0 +1,63 @@
+"""Preserve styled cells from a real PTY without saving raw input streams."""
+from html import escape
+from itertools import groupby
+
+
+def terminal_html(screen, light=False):
+    def color(value, fallback):
+        if value == "default":
+            return fallback
+        if len(value) == 6 and all(c in "0123456789abcdef" for c in value):
+            return "#" + value
+        return {"yellow":"#dfb95c", "cyan":"#65cfdf", "blue":"#638ade",
+                "brown":"#c29949", "white":"#eee", "green":"#76ba82",
+                "red":"#ed7474"}.get(value, value)
+
+    paper, ink = ("#fafafa","#222") if light else ("#10131a","#d5d9e0")
+    def style(cell):
+        fg, bg = color(cell.fg, ink), color(cell.bg, paper)
+        if cell.reverse:
+            fg, bg = bg, fg
+        return f"color:{fg};background:{bg}" + (";font-weight:bold" if cell.bold else "")
+
+    rows = []
+    for y in range(screen.lines):
+        cells = [screen.buffer[y][x] for x in range(screen.columns)]
+        cursor = screen.cursor
+        if not cursor.hidden and cursor.y == y and cursor.x < screen.columns:
+            cell = cells[cursor.x]
+            cells[cursor.x] = cell._replace(reverse=not cell.reverse)
+        rows.append("".join(f'<span style="{css}">{escape("".join(c.data for c in run))}</span>'
+                            for css, run in groupby(cells, style)))
+    return f'<pre style="background:{paper};width:max-content;font:15px/1.25 monospace">' + "\n".join(rows) + "</pre>"
+
+
+def review_gallery(before, after):
+    """Create a portable review from the two journeys, including offline PTY views."""
+    from base64 import b64encode
+
+    sections = []
+    for name in ("menu", "desktop", "login", "realms", "hardcore", "normal",
+                 "account", "registration", "verification", "resend", "recovery",
+                 "reset", "failure", "invalid", "pending", "offline",
+                 "ansi", "mono", "wide", "compact", "long"):
+        figures = []
+        for folder, label in ((before, "Before"), (after, "After")):
+            png, cells = folder / (name + ".png"), folder / (name + ".html")
+            if png.exists():
+                data = b64encode(png.read_bytes()).decode()
+                figures.append(f'<figure><figcaption>{label} · Chromium</figcaption>'
+                               f'<img alt="{name}" src="data:image/png;base64,{data}"></figure>')
+            if cells.exists():
+                figures.append(f'<figure><figcaption>{label} · Linux PTY via pyte</figcaption>'
+                               f'{cells.read_text()}</figure>')
+        if figures:
+            sections.append(f'<h2>{name.title()}</h2><section>{"".join(figures)}</section>')
+    (after / "index.html").write_text("""<!doctype html><html lang=en><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Player interface review</title>
+<style>body{background:#1b202c;color:#d5d9e0;font:16px system-ui;margin:3vw}
+h1,h2{color:#d6ad60}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,740px),1fr));gap:1rem}
+figure{margin:0;overflow:auto}figcaption{padding:.6rem 0}img{max-width:100%}pre{margin:0;zoom:.85}
+</style><h1>Player interface review</h1>
+<p>Browser screenshots and styled terminal buffers from live sessions. Scroll wide buffers horizontally.</p>
+""" + "".join(sections) + "</html>")

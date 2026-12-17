@@ -19,3 +19,5 @@ Use `npm --prefix apps/web run lint`, `npm --prefix apps/web test` and `npm --pr
 ## Deployment
 
 Follow [ADR 005](../../docs/decisions/005-deployment.md). Build and replace web independently of ingress, accounts, realms and development utilities. Ship only compiled public assets and their static server. Keep branding and endpoints at runtime. Check entry revalidation, immutable hashed assets and live realm continuity with the deployment suite.
+
+Follow the [player interface guide](../../docs/engineering/interface.md). Reuse semantic CSS roles and keyboard controls. Preserve native form editing, accessible names and focus. Inspect desktop and narrow screenshots with real authentication, interruption and offline selection.

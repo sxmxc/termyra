@@ -1,129 +1,243 @@
 :root {
 	color-scheme: dark;
-	background: #101618;
-	color: #e1ece8;
+	--night: #10131a;
+	--surface: #191e29;
+	--selected: #293b50;
+	--edge: #64738c;
+	--ink: #d5d9e0;
+	--muted: #a4afc3;
+	--gold: #d6ad60;
+	--action: #83bde8;
+	--success: #82c69a;
+	--warning: #e9ac56;
+	--danger: #ef8388;
+	background: var(--night);
+	color: var(--ink);
 	font:
-		1rem / 1.6 ui-monospace,
+		16px / 1.5 "Liberation Mono",
 		Consolas,
 		monospace;
 }
+* {
+	box-sizing: border-box;
+}
 body {
 	margin: 0;
+	display: grid;
+	min-height: 100svh;
+	align-items: center;
+	padding: 1.5rem 1rem 5vh;
 }
 main {
-	width: min(90%, 42rem);
-	margin: 14vh auto;
+	width: min(100%, 30rem);
+	min-width: 0;
+	margin: auto;
+	overflow-wrap: anywhere;
 }
-header {
-	letter-spacing: 0.12em;
-	border-bottom: 1px solid #405151;
-	padding-bottom: 0.8rem;
-}
-header span,
-h2 {
-	color: #87dfc2;
-}
-h1 {
-	font-size: clamp(1.3rem, 5vw, 2rem);
-	margin: 2rem 0 0;
-}
+h1,
+h2,
+h3,
 p {
 	margin: 0;
-	color: #baccc9;
-	overflow-wrap: anywhere;
-	white-space: pre-line;
 }
-section {
-	margin: 2rem 0;
-	border-left: 2px solid #87dfc2;
-	padding-left: 1rem;
+h1 {
+	font:
+		normal clamp(1.7rem, 5vw, 2.5rem) / 1.2 Georgia,
+		"Liberation Serif",
+		serif;
+	color: var(--gold);
+	letter-spacing: 0.045em;
+	text-align: center;
+	margin-bottom: 1.65rem;
+}
+h1::after {
+	content: "";
+	display: block;
+	width: 7rem;
+	border-top: 1px solid var(--gold);
+	margin: 1rem auto 0;
 }
 h2 {
-	font-size: 1rem;
-	margin: 0;
+	font-size: 1.1rem;
+	letter-spacing: 0.07em;
+	margin-bottom: 1rem;
 }
-h2::before {
-	content: "> ";
-	color: #87dfc2;
+h3 {
+	font-size: 1rem;
+	color: var(--gold);
+	margin-bottom: 0.5rem;
+}
+[data-screen="menu"] {
+	width: min(100%, 54rem);
+}
+[data-screen="menu"] h1 {
+	font-size: clamp(2rem, 6vw, 4.25rem);
+	font-variant: small-caps;
+	letter-spacing: 0.055em;
+}
+[data-screen="menu"] h1::before {
+	content: "";
+	display: block;
+	margin: 0 auto 0.8rem;
+	width: min(20rem, 85%);
+	aspect-ratio: 320 / 88;
+	background: url("./crest.svg?no-inline") center / contain no-repeat;
+}
+[data-screen="menu"] > div,
+[data-screen="account"] > div {
+	width: fit-content;
+	margin: auto;
+}
+button,
+input {
+	font: inherit;
+	border-radius: 0;
 }
 button {
-	font: inherit;
-	font-weight: bold;
-	color: #101618;
-	background: #87dfc2;
-	border: none;
-	padding: 0.45rem 1rem;
+	display: block;
+	text-align: left;
+	background: none;
+	color: var(--action);
+	border: 1px solid transparent;
+	padding: 0.36rem 0.7rem;
 	cursor: pointer;
-}
-button:hover {
-	background: #b3f9e2;
-}
-button:focus-visible {
-	outline: 2px solid white;
-	outline-offset: 5px;
-}
-
-.gate {
-	width: min(88%, 26rem);
-	margin: clamp(1rem, 10vh, 7rem) auto;
-}
-.gate h1 {
-	font-family: Georgia, serif;
-	color: #f2d392;
-	letter-spacing: 0.03em;
-	border-bottom: 1px solid #796746;
-	padding-bottom: 0.5rem;
-	margin: 0 0 1.5rem;
+	max-width: 100%;
 	overflow-wrap: anywhere;
 }
-.gate div,
-.gate form {
-	display: grid;
-	gap: 1rem;
+:where(button:focus-visible, input:focus-visible) {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
 }
-.gate button {
-	text-align: left;
+button:where(:hover:enabled),
+button:where(:focus-visible, [aria-pressed="true"]) {
+	background: var(--selected);
+	color: var(--ink);
 }
-.gate button:not(:first-of-type) {
-	background: transparent;
-	color: #b7dcd3;
-}
-.gate button:hover {
-	background: #37524d;
-	color: white;
-}
-.gate input {
-	box-sizing: border-box;
-	width: 100%;
-	padding: 0.35rem 0.55rem;
-	font: inherit;
-	border: 1px solid #587870;
-	background: #172324;
-	color: white;
-}
-.gate input:focus-visible {
-	outline: 2px solid #f2d392;
-}
-.gate p {
-	margin-top: 1rem;
-	color: #f2d392;
-}
-.gate input[type="checkbox"] {
-	width: auto;
-	accent-color: #87dfc2;
-}
-.gate button small {
-	display: block;
-	font-weight: normal;
-}
-.gate button:disabled {
-	opacity: 0.7;
+button:disabled {
+	color: var(--muted);
 	cursor: default;
 }
-.gate div div button:not(:last-child) {
-	background: #193531;
-	color: #d6f6eb;
+:is([data-screen="menu"], [data-screen="account"]) button {
+	min-width: min(14rem, 100%);
+	margin: 0.35rem 0;
 }
-.gate div div button:hover:enabled {
-	background: #37524d;
+:where([data-screen="menu"], [data-screen="account"], .rows) button::before {
+	content: ">";
+	color: transparent;
+	margin-right: 1rem;
+}
+button:is(:focus, :hover, [aria-pressed="true"])::before {
+	color: var(--gold);
+}
+label {
+	display: block;
+	margin-bottom: 0.85rem;
+}
+input:not([type="checkbox"]) {
+	display: block;
+	width: 100%;
+	padding: 0.42rem 0.65rem;
+	margin-top: 0.2rem;
+	background: var(--surface);
+	border: 1px solid var(--edge);
+	color: var(--ink);
+}
+input[type="checkbox"] {
+	accent-color: var(--gold);
+	width: 1rem;
+	height: 1rem;
+	vertical-align: middle;
+	margin: 0 0.3rem 0 0;
+}
+.primary:enabled {
+	background: var(--gold);
+	color: var(--night);
+	font-weight: bold;
+}
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	margin-top: 1.25rem;
+}
+.links {
+	margin: 1rem 0 0;
+	border-top: 1px solid var(--edge);
+	padding-top: 0.65rem;
+	font-size: 0.92rem;
+}
+.links button {
+	padding-inline: 0.15rem;
+	margin-right: 1rem;
+}
+[role="status"] {
+	margin-top: 1.3rem;
+	color: var(--warning);
+	min-height: 1.5rem;
+}
+[data-screen="menu"] p {
+	text-align: center;
+}
+[data-screen="signed"] {
+	width: min(100%, 54rem);
+}
+.directory {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 2rem;
+}
+.rows button {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.65rem 0.5rem;
+}
+
+.rows span {
+	margin-left: auto;
+	font-size: 0.9rem;
+}
+.online {
+	color: var(--success);
+}
+.offline,
+.warning {
+	color: var(--warning);
+}
+.directory section {
+	padding: 0.65rem 1.25rem;
+	border-left: 1px solid var(--edge);
+}
+.directory:has(.rows:empty) {
+	display: none;
+}
+@media (max-width: 42rem) {
+	.directory {
+		grid-template-columns: 1fr;
+		gap: 0.75rem;
+	}
+	.directory section {
+		padding: 0.5rem 1rem;
+	}
+	.actions {
+		gap: 0.35rem;
+	}
+	button {
+		padding: 0.4rem 0.5rem;
+	}
+}
+
+.rows button::before {
+	margin: 0;
+}
+[data-screen="menu"] > div::after {
+	content: "↑ ↓  Move     Enter  Select";
+	display: block;
+	white-space: pre;
+	text-align: center;
+	font-size: 0.85rem;
+	color: var(--muted);
+	margin-top: 1.8rem;
 }

@@ -12,6 +12,7 @@ import {
 	type Verify,
 	VerifyPath,
 } from "./account-api.ts";
+import { button, navigation } from "./controls.ts";
 import { realms } from "./realms.ts";
 
 type Screen =
@@ -90,13 +91,24 @@ export function accounts(main: HTMLElement) {
 	let address = "";
 	let signed = false;
 	let dispose: (() => void) | undefined;
-	function button(text: string, click: () => void) {
-		const el = document.createElement("button");
-		el.type = "button";
-		el.textContent = text;
-		el.onclick = click;
-		return el;
+	let back = () => show("menu");
+	function account() {
+		dispose?.();
+		dispose = undefined;
+		status.textContent = "";
+		const title = document.createElement("h2");
+		title.textContent = "Account";
+		panel.replaceChildren(
+			title,
+			button("Return to realms", () => show("signed")),
+			button("Log out", () => void session("POST")),
+			button("Log out everywhere", () => void session("DELETE")),
+		);
+		main.dataset.screen = "account";
+		panel.querySelector("button")?.focus();
+		back = () => show("signed");
 	}
+	navigation(panel);
 	function show(screen: Screen, message = "") {
 		dispose?.();
 		dispose = undefined;
@@ -105,37 +117,30 @@ export function accounts(main: HTMLElement) {
 		panel.replaceChildren();
 		status.textContent = message;
 		signed = screen === "signed";
+		main.dataset.screen = screen;
+		const parent =
+			screen === "verify" || screen === "forgot"
+				? "login"
+				: screen === "reset"
+					? "forgot"
+					: screen === "resend"
+						? "verify"
+						: "menu";
+		back = () => show(parent);
 		if (screen === "signed") {
-			const heading = document.createElement("h2");
-			heading.textContent = "Signed in";
-			panel.append(heading);
-			dispose = realms(panel, status, () =>
-				show("menu", "Session ended. Log in again."),
+			dispose = realms(
+				panel,
+				status,
+				() => show("menu", "Session ended. Log in again."),
+				account,
 			);
-			panel.append(
-				button("Check session", () => void session("GET")),
-				button("Log out", () => void session("POST")),
-				button("Log out everywhere", () => void session("DELETE")),
-			);
-			panel.querySelector("button")?.focus();
 			return;
 		}
 		if (screen === "menu") {
 			address = "";
-			for (const key of [
-				"login",
-				"register",
-				"verify",
-				"resend",
-				"forgot",
-				"reset",
-			] as const)
-				panel.append(button(labels[key], () => show(key)));
 			panel.append(
-				button(
-					"Check connection",
-					() => void send("/api/v1/ready", undefined, "Service available"),
-				),
+				button(labels.login, () => show("login")),
+				button(labels.register, () => show("register")),
 			);
 			panel.querySelector("button")?.focus();
 			return;
@@ -164,6 +169,9 @@ export function accounts(main: HTMLElement) {
 			screen === "login" ? "username" : "email",
 		);
 		email.value = address;
+		email.addEventListener("input", () => {
+			address = email.value;
+		});
 		const password =
 			screen === "forgot"
 				? undefined
@@ -192,10 +200,27 @@ export function accounts(main: HTMLElement) {
 		const submit = document.createElement("button");
 		submit.textContent = labels[screen];
 		submit.type = "submit";
-		form.append(
+		submit.className = "primary";
+		const actions = document.createElement("div");
+		actions.className = "actions";
+		actions.append(
 			submit,
-			button("Back", () => show("menu")),
+			button("Back", () => back()),
 		);
+		form.append(actions);
+		if (["login", "forgot", "register", "verify"].includes(screen)) {
+			const links = document.createElement("div");
+			links.className = "actions links";
+			if (screen === "login")
+				links.append(
+					button("Forgot password", () => show("forgot")),
+					button("Verify email", () => show("verify")),
+				);
+			else if (screen === "forgot")
+				links.append(button("Reset password", () => show("reset")));
+			else links.append(button("Resend code", () => show("resend")));
+			form.append(links);
+		}
 		panel.append(form);
 		(username ?? (address && password ? password : email)).focus();
 		form.onsubmit = (event) => {
@@ -243,7 +268,7 @@ export function accounts(main: HTMLElement) {
 	}
 	async function send(
 		path: string,
-		body: Forgot | Reset | Login | Register | Verify | Resend | undefined,
+		body: Forgot | Reset | Login | Register | Verify | Resend,
 		success: string,
 		remember = false,
 	) {
@@ -251,23 +276,23 @@ export function accounts(main: HTMLElement) {
 		const controller = new AbortController();
 		active = controller;
 		status.textContent = "Connecting…";
+		const submit = panel.querySelector<HTMLButtonElement>(
+			'button[type="submit"]',
+		);
+		if (submit) submit.disabled = true;
 		try {
 			const response = await fetch(path, {
-				method: body ? "POST" : "GET",
+				method: "POST",
 				redirect: "error",
 				signal: AbortSignal.any([
 					controller.signal,
 					AbortSignal.timeout(18000),
 				]),
-				...(body
-					? {
-							headers: {
-								"Content-Type": "application/json",
-								...(remember ? { "X-Remember": "1" } : {}),
-							},
-							body: JSON.stringify(body),
-						}
-					: {}),
+				headers: {
+					"Content-Type": "application/json",
+					...(remember ? { "X-Remember": "1" } : {}),
+				},
+				body: JSON.stringify(body),
 			});
 			if (controller.signal.aborted) return;
 			if (path === ForgotPath && response.status === 204) {
@@ -290,7 +315,7 @@ export function accounts(main: HTMLElement) {
 			else if (path === LoginPath && response.status === 403)
 				status.textContent = "Verify your email before logging in.";
 			else if (response.status === 204)
-				show(body && path !== VerifyPath ? "verify" : "menu", success);
+				show(path !== VerifyPath ? "verify" : "menu", success);
 			else status.textContent = error(response);
 		} catch {
 			if (!controller.signal.aborted)
@@ -298,6 +323,7 @@ export function accounts(main: HTMLElement) {
 					"Connection interrupted. Check your inbox before retrying.";
 		} finally {
 			if (active === controller) active = undefined;
+			if (submit) submit.disabled = false;
 		}
 	}
 	async function session(method: "GET" | "POST" | "DELETE", initial = false) {
@@ -318,7 +344,11 @@ export function accounts(main: HTMLElement) {
 				headers: { "X-Account-Request": "1" },
 				signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
 			});
-			if (method === "GET" && response.status === 401) {
+			if (
+				!controller.signal.aborted &&
+				method === "GET" &&
+				response.status === 401
+			) {
 				response = await fetch("/api/v1/auth/refresh", {
 					method: "POST",
 					redirect: "error",
@@ -331,14 +361,15 @@ export function accounts(main: HTMLElement) {
 			}
 			if (controller.signal.aborted) return;
 			if (response.status === 204) {
-				if (method === "GET") show("signed", initial ? "" : "Session active.");
+				if (method === "GET") show("signed");
 				else show("menu", "Signed out.");
 			} else if (response.status === 401)
 				show("menu", initial ? "" : "Session ended. Log in again.");
 			else throw new Error();
 		} catch {
 			if (!controller.signal.aborted)
-				status.textContent = "Could not confirm session. Retry.";
+				status.textContent =
+					"Service unavailable. Check your connection and retry.";
 		} finally {
 			if (active === controller) active = undefined;
 		}
@@ -346,7 +377,11 @@ export function accounts(main: HTMLElement) {
 	show("menu");
 	void session("GET", true);
 	window.addEventListener("keydown", (event) => {
-		if (!signed && event.key === "Escape") show("menu");
+		if (
+			(!signed || main.dataset.screen === "account") &&
+			event.key === "Escape"
+		)
+			back();
 	});
 	window.addEventListener("pagehide", () => show("menu"));
 	window.addEventListener("pageshow", (event) => {

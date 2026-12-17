@@ -52,16 +52,18 @@ https://{$ALTERNATE_HOST} {
     for name in ("NORMAL","HARDCORE"):
         os.environ[name+"_SERVICE_KEY"]=secrets.token_hex(32)
     from . import registration, sessions, secure
+    servers = {}
     for realm in ("normal","hardcore"):
         addr=os.environ[realm.upper()+"_LISTEN"]
         child=stack.enter_context(process(["target/debug/server"],database=True,
             REALM_SERVICE_KEY=os.environ[realm.upper()+"_SERVICE_KEY"],
             DATABASE_URL=os.environ[realm.upper()+"_TEST_URL"], LISTEN_ADDR=addr,
             ALLOWED_ORIGINS=os.environ["ACCOUNT_ORIGIN"],REALM_CONFIG=f"config/realms/{realm}.json"))
+        servers[realm] = child
         wait_http(child,"http://"+addr+"/ready")
     sessions.exercise()
     with ExitStack() as service:
         sessions.start(service)
         registration.exercise()
     sessions.start(stack)
-    secure.exercise()
+    secure.exercise(servers["hardcore"])

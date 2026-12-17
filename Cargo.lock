@@ -485,6 +485,8 @@ dependencies = [
  "serde_json",
  "tokio",
  "tokio-tungstenite 0.30.0",
+ "unicode-segmentation",
+ "unicode-width",
  "webpki-roots 1.0.12",
 ]
 

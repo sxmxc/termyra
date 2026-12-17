@@ -1,4 +1,6 @@
+mod navigation;
 mod realms;
+mod view;
 use super::*;
 use crate::vault::{Change, access};
 use reqwest::{Certificate, Client, Url};
@@ -40,15 +42,17 @@ impl Api {
             .send()
             .await
     }
+    async fn ready(&self) -> Result<reqwest::Response, reqwest::Error> {
+        self.client
+            .get(format!("{}/api/v1/ready", self.origin))
+            .send()
+            .await
+    }
+
     async fn submit(&self, form: &Form) -> Result<reqwest::Response, reqwest::Error> {
         let [username, email, password, code] = form.values.clone();
         match form.screen {
-            Screen::Menu => {
-                self.client
-                    .get(format!("{}/api/v1/ready", self.origin))
-                    .send()
-                    .await
-            }
+            Screen::Menu => self.ready().await,
             Screen::Login => {
                 self.client
                     .post(format!("{}{}", self.origin, Login::PATH))
@@ -62,7 +66,6 @@ impl Api {
             }
             Screen::SignedIn => {
                 let (method, path) = match form.operation {
-                    Operation::Check => (reqwest::Method::GET, "/api/v1/account"),
                     Operation::Logout => (reqwest::Method::POST, "/api/v1/auth/logout"),
                     Operation::Revoke => (reqwest::Method::DELETE, "/api/v1/account/sessions"),
                 };
@@ -151,7 +154,6 @@ impl Screen {
 #[derive(Default, Clone, Copy, PartialEq)]
 enum Operation {
     #[default]
-    Check,
     Logout,
     Revoke,
 }
@@ -159,6 +161,10 @@ enum Operation {
 struct Form {
     list: Option<Vec<protocol::RealmInfo>>,
     inside: Option<usize>,
+    selected: usize,
+    refresh_selection: Option<String>,
+    account: bool,
+    cursor: usize,
     available: bool,
     remember: bool,
     cookie: String,
@@ -169,11 +175,25 @@ struct Form {
     status: &'static str,
 }
 impl Form {
+    fn refresh(&mut self) {
+        if let Some(entry) = self
+            .list
+            .as_deref()
+            .and_then(|list| list.get(self.selected))
+        {
+            self.refresh_selection = Some(entry.id.clone());
+        }
+        self.list = None;
+        self.status = "";
+    }
+
     fn failure(&mut self, failure: realms::Failure) {
         if matches!(failure, realms::Failure::Expired) {
             self.open(Screen::Menu)
         } else if self.list.is_none() {
             self.list = Some(vec![]);
+            self.selected = 0;
+            self.field = 0;
         }
         self.status = failure.message();
     }
@@ -186,153 +206,9 @@ impl Form {
             ..Self::default()
         };
     }
-    fn draw(&self, term: &mut DefaultTerminal, title: &str, busy: bool) -> Result<()> {
-        term.draw(|frame| {
-            let mut lines = vec![
-                Line::from(title.yellow().bold()),
-                self.screen.name().cyan().into(),
-                Line::default(),
-            ];
-            if self.screen == Screen::Menu {
-                for item in [
-                    "[L] Log in",
-                    "[1] Create account",
-                    "[2] Verify email",
-                    "[3] Resend code",
-                    "[4] Forgot password",
-                    "[5] Reset password",
-                    "[Enter] Check connection",
-                    "[q] Quit",
-                ] {
-                    lines.push(item.into())
-                }
-            } else if self.screen == Screen::SignedIn {
-                if !busy {
-                    lines.extend(realms::lines(
-                        self.list.as_deref().unwrap_or_default(),
-                        self.inside,
-                    ));
-                }
-            } else {
-                for index in self.screen.range() {
-                    let label = if self.screen == Screen::Reset && index == 2 {
-                        "New password"
-                    } else if self.screen == Screen::Login && index == 1 {
-                        "Username or email"
-                    } else {
-                        ["Username", "Email", "Password", "Email code"][index]
-                    };
-                    let value = &self.values[index];
-                    let display = if index >= 2 {
-                        "*".repeat(value.chars().count())
-                    } else {
-                        value.clone()
-                    };
-                    let width = usize::from(frame.area().width).saturating_sub(label.len() + 5);
-                    let text = display
-                        .chars()
-                        .rev()
-                        .take(width)
-                        .collect::<Vec<_>>()
-                        .into_iter()
-                        .rev()
-                        .collect::<String>();
-                    let line = format!(
-                        "{} {label}  {text}",
-                        if index == self.field { ">" } else { " " }
-                    );
-                    lines.push(if index == self.field {
-                        line.cyan().into()
-                    } else {
-                        line.into()
-                    });
-                }
-                if self.screen == Screen::Login {
-                    lines.push(
-                        if !self.available {
-                            "Remember unavailable · unlock OS keyring"
-                        } else if self.remember {
-                            "[Ctrl+R] Remember me [x]"
-                        } else {
-                            "[Ctrl+R] Remember me [ ]"
-                        }
-                        .into(),
-                    );
-                }
-                if matches!(self.screen, Screen::Register | Screen::Reset) {
-                    lines.push("Password · 15–128 characters".into());
-                }
-                lines.push("[Enter] Next / submit   [Esc] Back".into());
-            }
-            let message = if busy {
-                "Connecting…  [Esc] Cancel"
-            } else {
-                self.status
-            };
-            lines.push(message.yellow().into());
-            frame.render_widget(
-                Paragraph::new(lines).wrap(Wrap { trim: false }),
-                frame.area(),
-            );
-        })?;
-        Ok(())
-    }
-    fn edit(&mut self, key: KeyCode) -> bool {
-        if self.screen == Screen::SignedIn {
-            self.operation = match key {
-                KeyCode::Char('l' | 'L') => Operation::Logout,
-                KeyCode::Char('a' | 'A') => Operation::Revoke,
-                KeyCode::Enter => Operation::Check,
-                _ => return false,
-            };
-            return true;
-        }
-        if key == KeyCode::Esc {
-            self.open(Screen::Menu);
-            return false;
-        }
-        if self.screen == Screen::Menu {
-            match key {
-                KeyCode::Char('l' | 'L') => self.open(Screen::Login),
-                KeyCode::Char('1') => self.open(Screen::Register),
-                KeyCode::Char('2') => self.open(Screen::Verify),
-                KeyCode::Char('3') => self.open(Screen::Resend),
-                KeyCode::Char('4') => self.open(Screen::Forgot),
-                KeyCode::Char('5') => self.open(Screen::Reset),
-                KeyCode::Enter => return true,
-                _ => {}
-            }
-            return false;
-        }
-        let range = self.screen.range();
-        let value = &mut self.values[self.field];
-        match key {
-            KeyCode::Enter if self.field + 1 == range.end => return true,
-            KeyCode::Tab | KeyCode::Down | KeyCode::Enter => {
-                self.field = if self.field + 1 == range.end {
-                    range.start
-                } else {
-                    self.field + 1
-                }
-            }
-            KeyCode::BackTab | KeyCode::Up => {
-                self.field = if self.field == range.start {
-                    range.end - 1
-                } else {
-                    self.field - 1
-                }
-            }
-            KeyCode::Backspace => {
-                value.pop();
-            }
-            KeyCode::Char(c) if !c.is_control() && value.len() < 1024 => value.push(c),
-            _ => {}
-        }
-        false
-    }
     fn complete(&mut self, result: Result<reqwest::Response, reqwest::Error>) {
         let Ok(response) = result else {
-            self.status = "Unavailable · check connection and certificate";
+            self.status = "Unavailable - check connection and certificate";
             return;
         };
         self.status = match response.status().as_u16() {
@@ -365,7 +241,7 @@ impl Form {
                     self.open(Screen::Menu);
                     "Password changed. Log in again."
                 }
-                Screen::SignedIn if self.operation == Operation::Check => "Session active.",
+
                 Screen::SignedIn => {
                     self.open(Screen::Menu);
                     "Signed out."
@@ -388,10 +264,10 @@ impl Form {
                 .and_then(|h| h.to_str().ok())
             {
                 Some("username") => {
-                    "Use 3–24 ASCII letters, digits or underscores. Start with a letter. Avoid reserved names, double or final underscores."
+                    "Use 3-24 ASCII letters, digits or underscores. Start with a letter. Avoid reserved names, double or final underscores."
                 }
                 Some("email") => "Enter a valid email address.",
-                _ => "Use 15–128 characters without control characters.",
+                _ => "Use 15-128 characters without control characters.",
             },
             401 if self.screen == Screen::SignedIn => {
                 self.open(Screen::Menu);
@@ -441,10 +317,15 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             let _ = access(&api.origin, Change::Forget).await;
         }
     }
+    let probe = api.ready();
+    tokio::pin!(probe);
+    let mut checking = form.screen == Screen::Menu && form.status.is_empty();
+    if checking {
+        form.status = "Connecting...";
+    }
     let mut socket: Option<Socket> = None;
     loop {
         if form.screen == Screen::SignedIn && form.list.is_none() {
-            form.draw(term, &title, true)?;
             let result = wait_realm(
                 term,
                 &mut input,
@@ -454,13 +335,26 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             )
             .await?;
             match result {
-                Some(Ok(list)) => form.list = Some(list),
+                Some(Ok(list)) => {
+                    form.selected = form
+                        .refresh_selection
+                        .take()
+                        .and_then(|id| list.iter().position(|entry| entry.id == id))
+                        .unwrap_or_default();
+                    form.field = form.selected;
+                    form.list = Some(list)
+                }
                 Some(Err(failure)) => form.failure(failure),
                 None => return Ok(()),
             }
         }
         form.draw(term, &title, false)?;
         let event = tokio::select! {
+            response=&mut probe,if checking=>{
+              checking=false;
+              form.status=if response.is_ok_and(|r|r.status()==204){"Service available"}else{"Unavailable - check connection and certificate"};
+              continue
+            }
             event=input.next()=>match event.transpose()?{Some(event)=>event,None=>return Ok(())},
             message=async{socket.as_mut()?.next().await},if socket.is_some()=>{
                 match message{
@@ -492,11 +386,17 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             form.remember = form.available && !form.remember;
             continue;
         }
+        if checking && matches!(key.code, KeyCode::Enter | KeyCode::Char('1' | 'l' | 'L')) {
+            checking = false;
+        }
+        if form.screen == Screen::Menu && form.field == 2 && key.code == KeyCode::Enter {
+            return Ok(());
+        }
         if form.screen == Screen::SignedIn {
             if socket.is_some() {
                 if !matches!(
                     key.code,
-                    KeyCode::Esc | KeyCode::Char('l' | 'L' | 'a' | 'A')
+                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('l' | 'L')
                 ) {
                     continue;
                 }
@@ -504,20 +404,23 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                     let _ = timeout(Duration::from_secs(1), ws.close(None)).await;
                 }
                 form.inside = None;
-                if key.code == KeyCode::Esc {
-                    form.list = None;
-                    form.status = "";
+                if matches!(key.code, KeyCode::Esc | KeyCode::Enter) {
+                    form.refresh();
                     continue;
                 }
             }
-            if matches!(key.code, KeyCode::Char('r' | 'R')) {
-                form.list = None;
-                form.status = "";
-                continue;
-            }
-            if let KeyCode::Char(c @ '1'..='9') = key.code {
-                let index = c as usize - '1' as usize;
-                if let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) {
+            use navigation::RealmAction;
+            match form.realm_key(key.code) {
+                RealmAction::Stay => continue,
+                RealmAction::Submit => {}
+                RealmAction::Refresh => {
+                    form.refresh();
+                    continue;
+                }
+                RealmAction::Join(index) => {
+                    let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) else {
+                        continue;
+                    };
                     let result = wait_realm(
                         term,
                         &mut input,
@@ -535,11 +438,11 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                         Some(Err(failure)) => form.failure(failure),
                         None => return Ok(()),
                     }
+
+                    continue;
                 }
-                continue;
             }
-        }
-        if !form.edit(key.code) {
+        } else if !form.edit(key.code) {
             continue;
         }
         let result = {
@@ -593,7 +496,7 @@ async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, 
                 value.map(|v| Change::Write(v.into()))
             }
             Screen::Login | Screen::Reset => Some(Change::Forget),
-            Screen::SignedIn if form.operation != Operation::Check => Some(Change::Forget),
+            Screen::SignedIn => Some(Change::Forget),
             _ => None,
         };
         if let Some(op) = change
@@ -605,7 +508,7 @@ async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, 
     form.complete(response);
     if failed {
         form.available = false;
-        form.status = "OS keyring unavailable. Login will not be remembered.";
+        form.status = "Secure storage unavailable. Login will not be remembered.";
     }
 }
 
