@@ -107,7 +107,7 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 
 ## Audit traceability
 
-The baseline is the [implementation audit](../../../P4-A-IMPLEMENTATION-AUDIT.md). Evidence below covers a72586a and the native layout revision 962153b. Owner visual acceptance remains open. No additional deferrals have been approved.
+The baseline is the [implementation audit](../../../P4-A-IMPLEMENTATION-AUDIT.md). Evidence below covers a72586a and native layout revisions 962153b and 786dd45. Owner visual acceptance remains open. No additional deferrals have been approved.
 
 | Finding | Correction and evidence | Remaining work |
 | --- | --- | --- |
