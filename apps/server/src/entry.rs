@@ -115,10 +115,11 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
         ),
     )
     .await??;
+    let mut connection = crate::management::Connection::default();
     let mut window = Deadline::now();
     let mut requests = 0;
     loop {
-        tokio::select! {
+        let raw = tokio::select! {
             biased;
             _ = sleep_until(deadline) => return Ok(()),
             _ = sleep_until(deadline - Duration::from_secs(10)) => {
@@ -127,6 +128,8 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                     Ok(Ok((next, until))) if next.account == owner && until > deadline => {
                         lease = next;
                         deadline = until;
+                        timeout(Duration::from_secs(5),connection.current(app)).await??;
+                        continue;
                     }
                     Ok(Err(reason)) => return reply(socket, reason).await,
                     _ => return Ok(()),
@@ -134,20 +137,32 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
             }
             msg = socket.recv() => match msg.transpose()? {
                 Some(Message::Ping(_) | Message::Pong(_)) => continue,
-                Some(Message::Text(raw)) if raw.len()<=LIMIT=>{
-                    let Ok(input)=serde_json::from_str::<protocol::roster::CharacterRequest>(&raw) else{return Ok(())};
-                    if window.elapsed()>=Duration::from_secs(1){window=Deadline::now();requests=0}
-                    requests+=1;
-                    if requests>17{return Ok(())}
-                    let exchange=async {
-                        let response=crate::management::handle(app,owner,input,requests>16).await?;
-                        socket.send(Message::Text(response.into())).await?;
-                        Ok::<_,anyhow::Error>(())
-                    };
-                    tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(5)),exchange).await??;
-                }
+                Some(Message::Text(raw)) if raw.len()<=LIMIT=>raw,
                 _=>return Ok(())
             },
+        };
+        let Ok(input) = serde_json::from_str::<protocol::roster::CharacterRequest>(&raw) else {
+            return Ok(());
+        };
+        if window.elapsed() >= Duration::from_secs(1) {
+            window = Deadline::now();
+            requests = 0
         }
+        requests += 1;
+        if requests > 17 {
+            return Ok(());
+        }
+        let exchange = async {
+            let response =
+                crate::management::handle(app, &mut connection, owner, input, requests > 16)
+                    .await?;
+            socket.send(Message::Text(response.into())).await?;
+            Ok::<_, anyhow::Error>(())
+        };
+        tokio::time::timeout_at(
+            deadline.min(Deadline::now() + Duration::from_secs(5)),
+            exchange,
+        )
+        .await??;
     }
 }

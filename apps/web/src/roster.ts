@@ -1,9 +1,12 @@
 import { button, navigation } from "./controls.ts";
 import {
+	type CharacterCommand,
 	type CharacterRequest,
 	type CharacterRow,
 	ENTRY_VERSION,
+	type Lifecycle,
 	type RosterPage,
+	type Sheet,
 } from "./protocol.ts";
 import { hint, type shell } from "./shell.ts";
 
@@ -100,6 +103,35 @@ export function decodeRoster(
 	return { archive, slots: p.slots, used: p.used, more: p.more, rows };
 }
 
+export function validSheet(v: unknown, id: string): v is Sheet {
+	const count = (x: unknown) =>
+		typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 4294967295;
+	return (
+		!!v &&
+		typeof v === "object" &&
+		Object.keys(v).length === 5 &&
+		"id" in v &&
+		v.id === id &&
+		"attributes" in v &&
+		Array.isArray(v.attributes) &&
+		v.attributes.length === 6 &&
+		v.attributes.every((n) => Number.isInteger(n) && n >= 8 && n <= 17) &&
+		"pronouns" in v &&
+		(v.pronouns === null ||
+			(typeof v.pronouns === "string" &&
+				/^[ -~]{1,48}$/.test(v.pronouns) &&
+				v.pronouns.trim() === v.pronouns)) &&
+		"items" in v &&
+		count(v.items) &&
+		"trained" in v &&
+		count(v.trained)
+	);
+}
+const consequences: Record<Lifecycle, string> = {
+	delete: "Free this slot. Recover within 7 days while the name is reserved.",
+	retire: "Permanent. Free this slot and reserve the name for 30 days.",
+	restore: "Use one free slot to return to the active roster.",
+};
 export function roster(
 	ui: ReturnType<typeof shell>,
 	box: HTMLElement,
@@ -109,21 +141,45 @@ export function roster(
 	let serial = 0,
 		archive = false,
 		after = "",
-		pending = false,
 		selected = "";
+	let pending: CharacterCommand | undefined, current: RosterPage | undefined;
 	const keys = new Map<string, () => void>();
-	function load(history: boolean, cursor = "") {
+	function command(key: string, name: string, action: () => void) {
+		keys.set(key.toLowerCase(), action);
+		const el = button(name, action);
+		el.replaceChildren(hint(key, name));
+		ui.commands.append(el);
+		return el;
+	}
+	function ask(query: CharacterCommand) {
 		if (pending) return;
-		pending = true;
+		pending = query;
+		ui.status.textContent = query.type === "confirm" ? "Saving…" : "Loading…";
+		box.inert = true;
+		ui.commands.replaceChildren();
+		keys.clear();
+		send({ version: ENTRY_VERSION, request: ++serial, command: query });
+	}
+	function load(history: boolean, cursor = "") {
 		archive = history;
 		after = cursor;
-		ui.status.textContent = "Loading characters…";
-		keys.clear();
-		send({
-			version: ENTRY_VERSION,
-			request: ++serial,
-			command: { type: "list", archive, after },
-		});
+		ask({ type: "list", archive, after });
+	}
+	function detail(title: string, lines: string[], token?: string) {
+		const h = document.createElement("h2");
+		h.textContent = title;
+		if (token) h.className = "warning";
+		box.replaceChildren(h);
+		for (const line of lines) {
+			const el = document.createElement("p");
+			el.textContent = line;
+			box.append(el);
+		}
+		const confirm = token
+			? command("Enter", "Confirm", () => ask({ type: "confirm", token }))
+			: undefined;
+		const cancel = command("Esc", "Back", () => load(archive, after));
+		(confirm ?? cancel).focus();
 	}
 	function render(page: RosterPage) {
 		const heading = document.createElement("h2");
@@ -166,8 +222,12 @@ export function roster(
 				const state = document.createElement("p");
 				state.textContent = `Level ${item.level ?? "unavailable"} · ${item.state}`;
 				details.replaceChildren(title, info, state);
+				actions(item);
 			};
-			const el = button(item.name, choose);
+			const el = button(item.name, () => {
+				choose();
+				ask({ type: "inspect", id: selected, select: !archive });
+			});
 			el.onfocus = choose;
 			el.replaceChildren();
 			for (const text of [
@@ -183,34 +243,153 @@ export function roster(
 			if (!focus || item.id === selected) focus = el;
 			rows.append(el);
 		}
-		ui.commands.replaceChildren();
-		function command(key: string, name: string, action: () => void) {
-			keys.set(key.toLowerCase(), action);
-			const el = button(name, action);
-			el.replaceChildren(hint(key, name));
-			ui.commands.append(el);
-			return el;
+		function actions(item?: CharacterRow) {
+			keys.clear();
+			ui.commands.replaceChildren();
+			if (item) {
+				const id = item.id;
+				const prepare = (change: Lifecycle) =>
+					ask({ type: "prepare", change, id });
+				command("Enter", archive ? "Inspect" : "Select", () =>
+					ask({ type: "inspect", id, select: !archive }),
+				);
+				if (!archive) {
+					command("I", "Inspect", () =>
+						ask({ type: "inspect", id, select: false }),
+					);
+					command("D", "Delete", () => prepare("delete"));
+					command("T", "Retire", () => prepare("retire"));
+				} else if (item.state === "recoverable")
+					command("U", "Restore", () => prepare("restore"));
+			}
+			const toggle = command("A", archive ? "Active" : "Archives", () =>
+				load(!archive),
+			);
+			const last = page.rows.at(-1);
+			if (page.more && last) command("N", "Next", () => load(archive, last.id));
+			if (after) command("F", "First", () => load(archive));
+			command("R", "Refresh", () => load(archive, after));
+			command("Esc", "Return to realms", back);
+			return toggle;
 		}
-		const toggle = command("A", archive ? "Active" : "Archives", () =>
-			load(!archive),
-		);
-		const last = page.rows.at(-1);
-		if (page.more && last) command("N", "Next", () => load(archive, last.id));
-		if (after) command("F", "First", () => load(archive));
-		command("R", "Refresh", () => load(archive, after));
-		command("Esc", "Return to realms", back);
-		(focus ?? toggle).focus();
+		if (focus) focus.focus();
+		else actions().focus();
 	}
 	load(false);
 	return {
-		key: (key: string) => keys.get(key.toLowerCase())?.(),
+		key: (key: string) => {
+			if (key === "Escape") {
+				if (pending) back();
+				else keys.get("esc")?.();
+			} else if (key !== "Enter") keys.get(key.toLowerCase())?.();
+		},
 		receive: (value: unknown) => {
-			const page = decodeRoster(value, serial, archive, after);
-			if (!pending || !page) return false;
-			pending = false;
+			const query = pending;
+			if (
+				!query ||
+				!value ||
+				typeof value !== "object" ||
+				!("request" in value) ||
+				value.request !== serial ||
+				!("type" in value)
+			)
+				return false;
+			pending = undefined;
+			box.inert = false;
 			ui.status.textContent = "";
-			render(page);
-			return true;
+			if (
+				value.type === "failed" &&
+				current &&
+				Object.keys(value).length === 3 &&
+				"code" in value &&
+				typeof value.code === "string" &&
+				[
+					"invalid",
+					"unavailable",
+					"incompatible",
+					"rate_limited",
+					"no_slot",
+					"name_taken",
+					"stale",
+				].includes(value.code)
+			) {
+				ui.status.textContent =
+					value.code === "no_slot"
+						? "No free slot."
+						: value.code === "rate_limited"
+							? "Wait a moment and retry."
+							: "Request failed. Refresh the roster.";
+				render(current);
+				return true;
+			}
+			if (query.type === "list") {
+				const page = decodeRoster(value, serial, archive, after);
+				if (!page) return false;
+				current = page;
+				render(page);
+				return true;
+			}
+			const item = current?.rows.find((row) => row.id === selected);
+			if (!item) return false;
+			if (
+				query.type === "prepare" &&
+				value.type === "prepared" &&
+				Object.keys(value).length === 3 &&
+				"token" in value &&
+				typeof value.token === "string" &&
+				/^[a-f0-9]{32}$/.test(value.token)
+			) {
+				const action = query.change;
+				detail(
+					action.charAt(0).toUpperCase() +
+						action.slice(1) +
+						" " +
+						item.name +
+						"?",
+					[consequences[action]],
+					value.token,
+				);
+				return true;
+			}
+			if (
+				query.type === "confirm" &&
+				value.type === "saved" &&
+				Object.keys(value).length === 3 &&
+				"id" in value &&
+				value.id === selected
+			) {
+				load(false);
+				return true;
+			}
+			if (
+				query.type === "inspect" &&
+				value.type === "inspected" &&
+				Object.keys(value).length === 4 &&
+				"selected" in value &&
+				value.selected === query.select &&
+				"sheet" in value &&
+				validSheet(value.sheet, item.id)
+			) {
+				const sheet = value.sheet;
+				detail((query.select ? "Selected · " : "Inspection · ") + item.name, [
+					[
+						sheet.pronouns,
+						item.race,
+						item.class,
+						"Level " + (item.level ?? "unknown"),
+					]
+						.filter(Boolean)
+						.join(" · "),
+					sheet.attributes
+						.map(
+							(n, i) => ["STR", "DEX", "CON", "INT", "WIS", "CHA"][i] + " " + n,
+						)
+						.join(" · "),
+					sheet.trained + " trained skills · " + sheet.items + " items",
+				]);
+				return true;
+			}
+			return false;
 		},
 	};
 }

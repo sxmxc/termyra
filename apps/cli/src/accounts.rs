@@ -421,18 +421,20 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         }
         if form.screen == Screen::SignedIn {
             if let Some(ws) = socket.as_mut() {
-                if let Some((archive, after)) = form.roster.as_mut().and_then(|r| r.input(key.code))
-                {
+                if let Some(command) = form.roster.as_mut().and_then(|r| r.input(key.code)) {
                     let result = wait_realm(
                         term,
                         &mut input,
                         &form,
                         &title,
-                        roster::load(ws, form.roster.as_ref(), archive, after),
+                        roster::load(ws, form.roster.as_ref(), command),
                     )
                     .await?;
                     match result {
-                        Some(Ok(page)) => form.roster = Some(page),
+                        Some(Ok(page)) => {
+                            form.status = page.notice;
+                            form.roster = Some(page)
+                        }
                         Some(Err(failure)) => {
                             socket = None;
                             form.inside = None;
@@ -470,7 +472,15 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                     };
                     let result = wait_realm(term, &mut input, &form, &title, async {
                         let mut ws = realms::enter(&api, &form.cookie, realm).await?;
-                        let roster = roster::load(&mut ws, None, false, String::new()).await?;
+                        let roster = roster::load(
+                            &mut ws,
+                            None,
+                            protocol::roster::CharacterCommand::List {
+                                archive: false,
+                                after: String::new(),
+                            },
+                        )
+                        .await?;
                         Ok((ws, roster))
                     })
                     .await?;

@@ -10,7 +10,7 @@ The server's rule-based game master will resolve commands against authored conte
 
 ## Project status
 
-Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Upgrade realm servers before clients that request roster pages. The headless engine and realm storage support character creation and lifecycle operations internally. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
+Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Upgrade realm servers before clients that request roster pages. Enter selects a character, I inspects it, D deletes it and T retires it. Use U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
 
 ## Architecture and technology
 

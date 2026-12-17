@@ -2,26 +2,73 @@ use super::*;
 use protocol::roster::*;
 use realms::Failure;
 
+#[derive(Clone)]
+pub(super) enum Mode {
+    List,
+    Sheet(Sheet, bool),
+    Confirm(Lifecycle, String),
+}
+#[derive(Clone)]
 pub(super) struct Roster {
     pub page: RosterPage,
     pub selected: usize,
     pub after: String,
+    pub mode: Mode,
+    pub notice: &'static str,
     serial: u32,
 }
 
 impl Roster {
-    pub(super) fn input(&mut self, key: KeyCode) -> Option<(bool, String)> {
-        match key {
-            KeyCode::Char('a' | 'A') => Some((!self.page.archive, String::new())),
-            KeyCode::Char('r' | 'R') => Some((self.page.archive, self.after.clone())),
-            KeyCode::Char('f' | 'F') if !self.after.is_empty() => {
-                Some((self.page.archive, String::new()))
+    pub(super) fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        use CharacterCommand::*;
+        self.notice = "";
+        let reload = || List {
+            archive: self.page.archive,
+            after: self.after.clone(),
+        };
+        match &self.mode {
+            Mode::Confirm(_, token) if key == KeyCode::Enter => {
+                return Some(Confirm {
+                    token: token.clone(),
+                });
             }
-            KeyCode::Char('n' | 'N') if self.page.more => {
-                Some((self.page.archive, self.page.rows.last()?.id.clone()))
+            Mode::List => {}
+            _ => return (key == KeyCode::Esc).then(reload),
+        }
+        let row = self.page.rows.get(self.selected);
+        match key {
+            KeyCode::Char('a' | 'A') => Some(List {
+                archive: !self.page.archive,
+                after: String::new(),
+            }),
+            KeyCode::Char('r' | 'R') => Some(reload()),
+            KeyCode::Char('f' | 'F') if !self.after.is_empty() => Some(List {
+                archive: self.page.archive,
+                after: String::new(),
+            }),
+            KeyCode::Char('n' | 'N') if self.page.more => Some(List {
+                archive: self.page.archive,
+                after: self.page.rows.last()?.id.clone(),
+            }),
+            KeyCode::Enter | KeyCode::Char('i' | 'I') => Some(Inspect {
+                id: row?.id.clone(),
+                select: key == KeyCode::Enter && !self.page.archive,
+            }),
+            KeyCode::Char(c) if row.is_some() => {
+                let row = row?;
+                let change = match (c.to_ascii_lowercase(), row.state) {
+                    ('d', CharacterState::Active) => Lifecycle::Delete,
+                    ('t', CharacterState::Active) => Lifecycle::Retire,
+                    ('u', CharacterState::Recoverable) => Lifecycle::Restore,
+                    _ => return None,
+                };
+                Some(Prepare {
+                    id: row.id.clone(),
+                    change,
+                })
             }
             _ => {
-                if !self.page.rows.is_empty() {
+                if row.is_some() {
                     navigation::navigate(key, &mut self.selected, self.page.rows.len());
                 }
                 None
@@ -32,28 +79,28 @@ impl Roster {
 pub(super) async fn load(
     socket: &mut Socket,
     current: Option<&Roster>,
-    archive: bool,
-    after: String,
+    mut command: CharacterCommand,
 ) -> Result<Roster, Failure> {
-    let request = current.map_or(1, |r| r.serial.saturating_add(1));
-    let input = CharacterRequest {
-        version: protocol::ENTRY_VERSION,
-        request,
-        command: CharacterCommand::List {
-            archive,
-            after: after.clone(),
-        },
-    };
-    let text = serde_json::to_string(&input).map_err(|_| Failure::Rejected)?;
-    socket
-        .send(Message::Text(text.into()))
-        .await
-        .map_err(|_| Failure::Offline)?;
+    let mut request = current.map_or(0, |r| r.serial);
+    let mut saved = None;
     loop {
-        let raw = match socket.next().await {
-            Some(Ok(Message::Text(raw))) => raw,
-            Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
-            _ => return Err(Failure::Offline),
+        request = request.checked_add(1).ok_or(Failure::Rejected)?;
+        let input = CharacterRequest {
+            version: protocol::ENTRY_VERSION,
+            request,
+            command,
+        };
+        let text = serde_json::to_string(&input).map_err(|_| Failure::Rejected)?;
+        socket
+            .send(Message::Text(text.into()))
+            .await
+            .map_err(|_| Failure::Offline)?;
+        let raw = loop {
+            match socket.next().await {
+                Some(Ok(Message::Text(raw))) => break raw,
+                Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
+                _ => return Err(Failure::Offline),
+            }
         };
         if matches!(
             serde_json::from_str::<protocol::Admission>(&raw),
@@ -61,21 +108,74 @@ pub(super) async fn load(
         ) {
             return Err(Failure::Expired);
         }
-        let Ok(CharacterReply::Roster { request: id, page }) = serde_json::from_str(&raw) else {
-            return Err(Failure::Offline);
+        let reply = serde_json::from_str::<CharacterReply>(&raw).map_err(|_| Failure::Rejected)?;
+        let old = current.and_then(|r| r.page.rows.get(r.selected));
+        let mode = match (input.command, reply) {
+            (
+                CharacterCommand::List { archive, after },
+                CharacterReply::Roster { request: n, page },
+            ) if n == request && page.valid(archive, &after) => {
+                let selected = page
+                    .rows
+                    .iter()
+                    .position(|r| Some(&r.id) == saved.as_ref().or_else(|| old.map(|r| &r.id)))
+                    .unwrap_or_default();
+                return Ok(Roster {
+                    page,
+                    selected,
+                    after,
+                    serial: request,
+                    mode: Mode::List,
+                    notice: if saved.is_some() {
+                        "Character saved."
+                    } else {
+                        ""
+                    },
+                });
+            }
+            (
+                CharacterCommand::Inspect { id, select },
+                CharacterReply::Inspected {
+                    request: n,
+                    sheet,
+                    selected,
+                },
+            ) if n == request && sheet.id == id && selected == select && sheet.valid() => {
+                Mode::Sheet(sheet, selected)
+            }
+            (
+                CharacterCommand::Prepare { change, .. },
+                CharacterReply::Prepared { request: n, token },
+            ) if n == request && protocol::valid_secret(&token) => Mode::Confirm(change, token),
+            (CharacterCommand::Confirm { .. }, CharacterReply::Saved { request: n, id })
+                if n == request && old.is_some_and(|r| r.id == id) =>
+            {
+                saved = Some(id);
+                command = CharacterCommand::List {
+                    archive: false,
+                    after: String::new(),
+                };
+                continue;
+            }
+            (_, CharacterReply::Failed { request: n, code }) if n == request => {
+                let mut next = current.ok_or(Failure::Offline)?.clone();
+                next.serial = request;
+                next.mode = Mode::List;
+                next.notice = match code {
+                    CharacterError::NoSlot => "No free slot.",
+                    CharacterError::RateLimited => "Wait a moment and retry.",
+                    CharacterError::Stale => {
+                        "Character unavailable or changed. Refresh the roster."
+                    }
+                    _ => "Request failed. Refresh the roster.",
+                };
+                return Ok(next);
+            }
+            _ => return Err(Failure::Rejected),
         };
-        if id != request || !page.valid(archive, &after) {
-            return Err(Failure::Rejected);
-        }
-        let selected = current
-            .and_then(|r| r.page.rows.get(r.selected))
-            .and_then(|old| page.rows.iter().position(|r| r.id == old.id))
-            .unwrap_or_default();
-        return Ok(Roster {
-            page,
-            selected,
-            after,
-            serial: request,
-        });
+        let mut next = current.ok_or(Failure::Rejected)?.clone();
+        next.serial = request;
+        next.mode = mode;
+        return Ok(next);
     }
 }

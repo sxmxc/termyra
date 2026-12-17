@@ -1,10 +1,46 @@
 //! Only the admitted socket supplies the owner. Never deserialize owner or realm.
 use super::*;
 use protocol::roster::*;
-use server::characters::Status;
+use server::characters::{Change, Error, Review, Session, Status};
+use std::num::NonZeroU128;
 
-pub(super) async fn handle(
-    app: &App,
+#[derive(Default)]
+pub(super) struct Connection<'a> {
+    active: Option<Session<'a>>,
+    pending: Option<(NonZeroU128, Review<'a>)>,
+}
+impl Connection<'_> {
+    pub async fn current(&self, app: &App) -> Result<()> {
+        if let Some(session) = &self.active {
+            let mut tx = app.pool.begin().await?;
+            session
+                .lock(&mut tx)
+                .await
+                .map_err(|_| anyhow::anyhow!("character session ended"))?;
+            tx.commit().await?;
+        }
+        Ok(())
+    }
+}
+async fn nonce(app: &App) -> Result<NonZeroU128> {
+    let raw: String = sqlx::query_scalar("SELECT replace(gen_random_uuid()::text,'-','')")
+        .fetch_one(&app.pool)
+        .await?;
+    Ok(NonZeroU128::from_str_radix(&raw, 16)?)
+}
+fn rejection(e: Error) -> CharacterError {
+    match e {
+        Error::NoSlot => CharacterError::NoSlot,
+        Error::NameTaken => CharacterError::NameTaken,
+        Error::Unavailable | Error::RequestConflict => CharacterError::Stale,
+        Error::Invalid(_) => CharacterError::Invalid,
+        _ => CharacterError::Unavailable,
+    }
+}
+
+pub(super) async fn handle<'a>(
+    app: &'a App,
+    connection: &mut Connection<'a>,
     owner: i64,
     input: CharacterRequest,
     limited: bool,
@@ -27,7 +63,84 @@ pub(super) async fn handle(
     let Ok(roster) = store.for_account(owner) else {
         return fail(CharacterError::Unavailable);
     };
-    match input.command {
+    if !matches!(input.command, CharacterCommand::Confirm { .. }) {
+        connection.pending = None;
+    }
+    if let Some(session) = connection.active.take() {
+        if !matches!(input.command, CharacterCommand::List { .. }) {
+            connection.active = Some(session);
+            return fail(CharacterError::Invalid);
+        }
+        if let Err(e) = session.leave().await {
+            return fail(rejection(e));
+        }
+    }
+    let output = match input.command {
+        CharacterCommand::Inspect { id, select } => {
+            let Some(key) = character_key(&id).map(engine::CharacterId) else {
+                return fail(CharacterError::Invalid);
+            };
+            let data = match roster.inspect(key).await {
+                Ok(data) => data,
+                Err(e) => return fail(rejection(e)),
+            };
+            let sheet = Sheet {
+                id,
+                attributes: data.actor.attributes,
+                items: data.inventory.len().try_into()?,
+                trained: data.actor.training.len().try_into()?,
+                pronouns: data.draft.pronouns,
+            };
+            if !sheet.valid() {
+                return fail(CharacterError::Unavailable);
+            }
+            if select {
+                connection.active = Some(match roster.enter(key).await {
+                    Ok(session) => session,
+                    Err(e) => return fail(rejection(e)),
+                });
+            }
+            CharacterReply::Inspected {
+                request,
+                sheet,
+                selected: select,
+            }
+        }
+        CharacterCommand::Prepare { id, change } => {
+            let Some(key) = character_key(&id).map(engine::CharacterId) else {
+                return fail(CharacterError::Invalid);
+            };
+            let action = match change {
+                Lifecycle::Delete => Change::Delete,
+                Lifecycle::Restore => Change::Restore,
+                Lifecycle::Retire => Change::Retire,
+            };
+            let review = match roster.prepare(key, action).await {
+                Ok(data) => data,
+                Err(e) => return fail(rejection(e)),
+            };
+            let token = nonce(app).await?;
+            connection.pending = Some((token, review));
+            CharacterReply::Prepared {
+                request,
+                token: format!("{token:032x}"),
+            }
+        }
+        CharacterCommand::Confirm { token } => {
+            let Some((key, review)) = &connection.pending else {
+                return fail(CharacterError::Stale);
+            };
+            if format!("{key:032x}") != token {
+                return fail(CharacterError::Stale);
+            }
+            match review.confirm(*key).await {
+                Ok(id) => CharacterReply::Saved {
+                    request,
+                    id: id.0.to_string(),
+                },
+                Err(e) => return fail(rejection(e)),
+            }
+        }
         CharacterCommand::List { archive, after } => {
             let cursor = if after.is_empty() {
                 None
@@ -85,5 +198,8 @@ pub(super) async fn handle(
                 page.more = true;
             }
         }
-    }
+    };
+    let text = serde_json::to_string(&output)?;
+    ensure!(text.len() <= LIMIT);
+    Ok(text)
 }

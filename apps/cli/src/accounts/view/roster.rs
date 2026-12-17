@@ -49,6 +49,54 @@ impl Roster {
             CharacterState::Retired => "Retired",
             CharacterState::Deceased => "Deceased",
         };
+        use super::super::roster::Mode;
+        use protocol::roster::Lifecycle;
+        match &self.mode {
+            Mode::Sheet(sheet, active) => {
+                let title = if *active { "Selected" } else { "Inspection" };
+                lines.push(Line::styled(format!("{title}  {}", selected.name), t.title));
+                if let Some(text) = &sheet.pronouns {
+                    lines.push(Line::raw(text.clone()))
+                }
+                lines.push(Line::raw(format!(
+                    "{}  {}  Lv {}",
+                    selected.race.as_deref().unwrap_or("Unknown"),
+                    selected.class.as_deref().unwrap_or("Unknown"),
+                    selected.level.unwrap_or_default()
+                )));
+                let [s, d, c, i, w, h] = sheet.attributes;
+                lines.push(Line::raw(format!("STR {s:2}   DEX {d:2}   CON {c:2}")));
+                lines.push(Line::raw(format!("INT {i:2}   WIS {w:2}   CHA {h:2}")));
+                lines.push(Line::raw(format!(
+                    "{} trained skills   {} items",
+                    sheet.trained, sheet.items
+                )));
+                return;
+            }
+            Mode::Confirm(change, _) => {
+                let (verb, detail, color) = match change {
+                    Lifecycle::Delete => (
+                        "Delete",
+                        "Free this slot. Recover within 7 days while the name is reserved.",
+                        t.warning,
+                    ),
+                    Lifecycle::Retire => (
+                        "Retire",
+                        "Permanent. Free this slot and reserve the name for 30 days.",
+                        t.danger,
+                    ),
+                    Lifecycle::Restore => (
+                        "Restore",
+                        "Use one free slot to return to the active roster.",
+                        t.title,
+                    ),
+                };
+                lines.push(Line::styled(format!("{verb} {}?", selected.name), color));
+                lines.push(Line::raw(detail));
+                return;
+            }
+            Mode::List => {}
+        }
         let wide = w >= 72;
         let col = if wide { w * 3 / 5 } else { w };
         let size = (col - 6).min(24);

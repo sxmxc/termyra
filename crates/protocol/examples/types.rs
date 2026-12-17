@@ -15,6 +15,8 @@ fn main() -> std::io::Result<()> {
     for declaration in [
         CharacterRequest::decl(&cfg),
         CharacterCommand::decl(&cfg),
+        Lifecycle::decl(&cfg),
+        Sheet::decl(&cfg),
         CharacterState::decl(&cfg),
         CharacterRow::decl(&cfg),
         RosterPage::decl(&cfg),

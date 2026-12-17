@@ -226,6 +226,7 @@ async fn populated_upgrade_and_session_replacement(pool: PgPool) {
         s.for_account(2).unwrap().enter(id).await,
         Err(Error::Unavailable)
     ));
+    let stale = a.prepare(id, Retire).await.unwrap();
     let (one, two) = tokio::join!(a.enter(id), a.enter(id));
     let (one, two) = (one.unwrap(), two.unwrap());
     let mut tx = pool.begin().await.unwrap();
@@ -236,12 +237,23 @@ async fn populated_upgrade_and_session_replacement(pool: PgPool) {
     };
     tx.commit().await.unwrap();
     old.leave().await.unwrap();
+    assert!(matches!(
+        stale.confirm(key(7)).await,
+        Err(Error::Unavailable)
+    ));
     let mut tx = pool.begin().await.unwrap();
     current.lock(&mut tx).await.unwrap();
     tx.commit().await.unwrap();
-    a.manage(key(2), id, Delete).await.unwrap();
+    let delete = a.prepare(id, Delete).await.unwrap();
+    let stale = a.prepare(id, Retire).await.unwrap();
+    assert_eq!(delete.confirm(key(2)).await.unwrap(), id);
     assert!(matches!(a.enter(id).await, Err(Error::Unavailable)));
     a.manage(key(3), id, Restore).await.unwrap();
+    assert_eq!(delete.confirm(key(2)).await.unwrap(), id);
+    assert!(matches!(
+        stale.confirm(key(8)).await,
+        Err(Error::Unavailable)
+    ));
     let mut tx = pool.begin().await.unwrap();
     assert!(matches!(
         current.lock(&mut tx).await,

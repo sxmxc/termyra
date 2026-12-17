@@ -25,22 +25,43 @@ impl Form {
         if busy {
             commands.push(("Esc", "Cancel", false))
         } else if let Some(r) = &self.roster {
-            if !r.page.rows.is_empty() {
-                commands.push(("Up/Down", "Select", false))
+            use super::roster::Mode;
+            if !matches!(r.mode, Mode::List) {
+                if matches!(r.mode, Mode::Confirm(..)) {
+                    commands.push(("Enter", "Confirm", false))
+                }
+                commands.push(("Esc", "Back", false));
+            } else {
+                if let Some(row) = r.page.rows.get(r.selected) {
+                    if r.page.archive {
+                        commands.push(("Enter", "Inspect", false));
+                        if row.state == protocol::roster::CharacterState::Recoverable {
+                            commands.push(("U", "Restore", false))
+                        }
+                    } else {
+                        commands.extend([
+                            ("Enter", "Select", false),
+                            ("I", "Inspect", false),
+                            ("D", "Delete", false),
+                            ("T", "Retire", false),
+                        ]);
+                    }
+                    commands.push(("Up/Down", "Move", false))
+                }
+                commands.push((
+                    "A",
+                    if r.page.archive { "Active" } else { "Archives" },
+                    false,
+                ));
+                if r.page.more {
+                    commands.push(("N", "Next", false))
+                }
+                if !r.after.is_empty() {
+                    commands.push(("F", "First", false))
+                }
+                commands.push(("R", "Refresh", false));
+                commands.push(("Esc", "Realms", false))
             }
-            commands.push((
-                "A",
-                if r.page.archive { "Active" } else { "Archives" },
-                false,
-            ));
-            if r.page.more {
-                commands.push(("N", "Next", false))
-            }
-            if !r.after.is_empty() {
-                commands.push(("F", "First", false))
-            }
-            commands.push(("R", "Refresh", false));
-            commands.push(("Esc", "Realms", false))
         } else if self.directory_open() {
             let list = self.list.as_deref().unwrap_or_default();
             if !list.is_empty() {
@@ -166,7 +187,13 @@ impl Form {
             let mut foot = vec![];
             if busy || !self.status.is_empty() {
                 foot.push(Line::styled(
-                    if busy { "Connecting..." } else { self.status },
+                    if busy && self.roster.is_some() {
+                        "Waiting for realm..."
+                    } else if busy {
+                        "Connecting..."
+                    } else {
+                        self.status
+                    },
                     if busy {
                         t.muted
                     } else {

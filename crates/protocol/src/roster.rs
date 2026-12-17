@@ -13,6 +13,38 @@ pub struct CharacterRequest {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
     List { archive: bool, after: String },
+    Inspect { id: String, select: bool },
+    Prepare { id: String, change: Lifecycle },
+    Confirm { token: String },
+}
+#[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Lifecycle {
+    Delete,
+    Restore,
+    Retire,
+}
+
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct Sheet {
+    pub id: String,
+    pub attributes: [u8; 6],
+    pub pronouns: Option<String>,
+    pub items: u32,
+    pub trained: u32,
+}
+impl Sheet {
+    pub fn valid(&self) -> bool {
+        character_key(&self.id).is_some()
+            && self.attributes.iter().all(|v| (8..=17).contains(v))
+            && self.pronouns.as_ref().is_none_or(|s| {
+                !s.is_empty()
+                    && s.trim() == s
+                    && s.len() <= 48
+                    && s.bytes().all(|b| b.is_ascii_graphic() || b == b' ')
+            })
+    }
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
@@ -25,7 +57,7 @@ pub enum CharacterState {
     Deceased,
 }
 
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterRow {
     pub id: String,
@@ -35,7 +67,7 @@ pub struct CharacterRow {
     pub level: Option<u8>,
     pub state: CharacterState,
 }
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct RosterPage {
     pub slots: u8,
@@ -47,8 +79,27 @@ pub struct RosterPage {
 #[derive(Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterReply {
-    Roster { request: u32, page: RosterPage },
-    Failed { request: u32, code: CharacterError },
+    Roster {
+        request: u32,
+        page: RosterPage,
+    },
+    Inspected {
+        request: u32,
+        sheet: Sheet,
+        selected: bool,
+    },
+    Prepared {
+        request: u32,
+        token: String,
+    },
+    Saved {
+        request: u32,
+        id: String,
+    },
+    Failed {
+        request: u32,
+        code: CharacterError,
+    },
 }
 #[derive(Clone, Copy, Serialize, Deserialize, TS, PartialEq, Debug)]
 #[serde(rename_all = "snake_case")]
@@ -57,6 +108,9 @@ pub enum CharacterError {
     Invalid,
     Unavailable,
     RateLimited,
+    NoSlot,
+    NameTaken,
+    Stale,
 }
 
 pub fn character_key(text: &str) -> Option<std::num::NonZeroU64> {

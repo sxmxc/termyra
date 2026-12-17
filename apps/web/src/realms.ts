@@ -315,7 +315,7 @@ export function realms(
 		)
 			return;
 		if (event.key === "Escape") {
-			if (characters) void refresh();
+			if (characters) characters.key(event.key);
 			else if (socket || request) list();
 			else account();
 		} else if (characters) {

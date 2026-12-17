@@ -111,7 +111,7 @@ pub struct Roster<'a> {
 
 impl Roster<'_> {
     pub async fn create(&self, request: NonZeroU128, draft: &Draft) -> Result<CharacterId, Error> {
-        self.apply(request, Action::Create(draft)).await
+        self.apply(request, Action::Create(draft), None).await
     }
     pub async fn manage(
         &self,
@@ -119,7 +119,7 @@ impl Roster<'_> {
         id: CharacterId,
         change: Change,
     ) -> Result<CharacterId, Error> {
-        self.apply(request, Action::Manage(change, id)).await
+        self.apply(request, Action::Manage(change, id), None).await
     }
     /// Internal only. Requires the matching active adventure on a Hardcore realm.
     pub async fn finalize_death(
@@ -128,9 +128,15 @@ impl Roster<'_> {
         id: CharacterId,
         adventure: i64,
     ) -> Result<CharacterId, Error> {
-        self.apply(request, Action::Death(id, adventure)).await
+        self.apply(request, Action::Death(id, adventure), None)
+            .await
     }
-    async fn apply(&self, request: NonZeroU128, action: Action<'_>) -> Result<CharacterId, Error> {
+    async fn apply(
+        &self,
+        request: NonZeroU128,
+        action: Action<'_>,
+        expected_epoch: Option<i64>,
+    ) -> Result<CharacterId, Error> {
         let realm = &self.store.realm;
         let key = format!("{request:032x}");
         let input = serde_json::to_string(&action).map_err(|e| Error::Content(e.to_string()))?;
@@ -162,9 +168,13 @@ impl Roster<'_> {
         }
         let id = match action {
             Action::Create(draft) => self.insert(&mut tx, draft).await?,
-            Action::Manage(change, id) => self.transition(&mut tx, id, Some(change), None).await?,
+            Action::Manage(change, id) => {
+                self.transition(&mut tx, id, Some(change), None, expected_epoch)
+                    .await?
+            }
             Action::Death(id, adventure) => {
-                self.transition(&mut tx, id, None, Some(adventure)).await?
+                self.transition(&mut tx, id, None, Some(adventure), None)
+                    .await?
             }
         };
         sqlx::query(
@@ -235,6 +245,7 @@ impl Roster<'_> {
         id: CharacterId,
         change: Option<Change>,
         adventure: Option<i64>,
+        expected_epoch: Option<i64>,
     ) -> Result<i64, Error> {
         let id = i64::try_from(id.0.get()).map_err(|_| Error::Unavailable)?;
         let status = match change {
@@ -249,15 +260,46 @@ impl Roster<'_> {
         let result=sqlx::query("UPDATE characters SET status=$4, adventure_id=NULL,
             reserved_until=CASE $4 WHEN 'active' THEN NULL WHEN 'retired' THEN clock_timestamp()+interval '720 hours'
             ELSE clock_timestamp()+interval '168 hours' END
-            WHERE realm=$1 AND owner=$2 AND id=$3 AND holds_name AND
+            WHERE realm=$1 AND owner=$2 AND id=$3 AND holds_name AND ($6::bigint IS NULL OR session_epoch=$6) AND
             CASE $4 WHEN 'active' THEN status='deleted' AND reserved_until>clock_timestamp()
             WHEN 'deceased' THEN status='active' AND adventure_id=$5 AND EXISTS
                 (SELECT FROM realms WHERE id=$1 AND ruleset='hardcore_v1')
             ELSE status='active' AND adventure_id IS NULL END")
-            .bind(&self.store.realm).bind(self.owner).bind(id).bind(status).bind(adventure).execute(&mut **tx).await?;
+            .bind(&self.store.realm).bind(self.owner).bind(id).bind(status).bind(adventure).bind(expected_epoch).execute(&mut **tx).await?;
         if result.rows_affected() != 1 {
             return Err(Error::Unavailable);
         }
         Ok(id)
+    }
+}
+
+/// A review cannot be transferred to another owner or a later incarnation
+/// of the same character. Receipt replay is checked before the epoch guard.
+pub struct Review<'a> {
+    roster: Roster<'a>,
+    id: CharacterId,
+    change: Change,
+    epoch: i64,
+}
+impl<'a> Roster<'a> {
+    pub async fn prepare(&self, id: CharacterId, change: Change) -> Result<Review<'a>, Error> {
+        let epoch=sqlx::query_scalar("SELECT session_epoch FROM characters
+          WHERE realm=$1 AND owner=$2 AND id=$3 AND holds_name AND adventure_id IS NULL AND
+          CASE WHEN $4 THEN status='deleted' AND reserved_until>clock_timestamp() ELSE status='active' END")
+          .bind(&self.store.realm).bind(self.owner).bind(i64::try_from(id.0.get()).map_err(|_|Error::Unavailable)?)
+          .bind(matches!(change,Change::Restore)).fetch_optional(&self.store.pool).await?.ok_or(Error::Unavailable)?;
+        Ok(Review {
+            roster: *self,
+            id,
+            change,
+            epoch,
+        })
+    }
+}
+impl Review<'_> {
+    pub async fn confirm(&self, key: NonZeroU128) -> Result<CharacterId, Error> {
+        self.roster
+            .apply(key, Action::Manage(self.change, self.id), Some(self.epoch))
+            .await
     }
 }

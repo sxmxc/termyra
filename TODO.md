@@ -56,6 +56,7 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 - [x] P3-10a Verify database session replacement, scoped active and archive pages, pinned snapshot inspection and live suggestions including exhausted pools. Socket integration remains in P3-10.
 - [x] P3-10b Read authored race and class labels from each pinned release on active and archive pages. Preserve IDs internally and distinguish missing legacy labels.
 - [x] P3-10c Expose lease-bounded active and archive reads with pinned labels and slot usage. Exercise both clients, rejection and expiry.
+- [~] P3-10d Confirm lifecycle changes, inspect and select on both clients. Storage replay and replacement passed. Exercise populated clients with creation.
 - [ ] P3-11 After P3-10, implement both keyboard clients with empty roster, recommendations, editable choices, review, entry, inspection, recovery and archives.
 - [ ] P3-12 After both clients, verify all workflows, restart, concurrency, isolation, interruption and narrow-screen usability. Capture evidence.
 
