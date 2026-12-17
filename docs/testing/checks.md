@@ -1,21 +1,46 @@
-# Verification
+# Verification procedures
 
-Use [local setup](../../README.md) first. Run node scripts/check.mjs from the root. This is the GitHub Actions check entry point. SQLx tests create isolated databases and run migrations using DATABASE_URL. The runner derives it from .env when absent. Never use production credentials. To run Cargo tests directly export the development URL first.
+Use the [change matrix](../../AGENTS.md#verification-matrix) to choose checks. Run commands from the repository root. Documentation-only edits need source comparison, path and link checks, review of new files and `git diff --check`. Also run `git diff --cached --check` when changes are staged.
 
-| Command | Coverage |
+## Setup and complete checks
+
+Follow [local setup](../../README.md). `node scripts/setup.mjs` starts Compose and runs npm ci. For web-only work `npm --prefix apps/web ci` installs locked packages without PostgreSQL. Native and protocol unit tests also run without PostgreSQL.
+
+For database work, confirm any exported DATABASE_URL points to a disposable development instance. SQLx tests create isolated databases and require database creation rights. Direct Cargo invocations do not use the Node password-to-URL helper. Supply DATABASE_URL in the environment for the full server or workspace suite. Alternatively run `node scripts/check.mjs` to derive the local URL from POSTGRES_PASSWORD in .env when DATABASE_URL is absent. Never print credentials or use a production instance.
+
+[CI](../../.github/workflows/check.yml) runs setup, `node scripts/server.mjs migrate` and `node scripts/check.mjs`. The [check script](../../scripts/check.mjs) stops at the first failing command. Rerun after fixes. The table lists each stage.
+
+| Command | Evidence |
 | --- | --- |
-| cargo fmt --all --check | Rust formatting |
-| cargo clippy --workspace --all-targets --locked -- -D warnings | Rust lint |
-| cargo test --workspace --locked | Key handling, labels, serialization, rules, startup conflicts, readiness and real socket exchanges |
-| cargo run --locked -p protocol --example types -- --check | Generated TypeScript drift |
-| npm --prefix apps/web run lint | Biome formatting and lint |
-| npm --prefix apps/web test | Runtime decoder rejection and valid responses |
-| npm --prefix apps/web run build | Strict types and production bundle |
+| `cargo fmt --all --check` | Rust formatting |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | Rust lint including test targets |
+| `cargo build --workspace --locked` | Debug build using the lockfile |
+| `cargo test --workspace --locked` | Key and label handling, serialization, rule binding, readiness handler and live socket exchanges |
+| `cargo run --locked -p protocol --example types -- --check` | Generated declaration drift |
+| `npm --prefix apps/web run lint` | Biome checks within configured file scope |
+| `npm --prefix apps/web run test` | Node decoder tests |
+| `npm --prefix apps/web run build` | Strict TypeScript and production bundle |
+
+The check script does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. P1-03 tracks automated client lifecycle coverage.
+
+## Choose meaningful evidence
+
+| Risk | Appropriate test | Insufficient evidence |
+| --- | --- | --- |
+| Invalid configuration | Unit-test rejected values and confirm the persisted binding survives conflicting registration in PostgreSQL | Only parsing a valid example |
+| Protocol compatibility | Compare serialized JSON and both decoders, then exchange real frames with the server, including wrong versions | A Rust round trip or generated file check alone |
+| CLI or browser lifecycle | Drive a pseudo-terminal and a real browser end to end. Observe cancellation, focus, retry and cleanup | Mocking the connection being tested or only compiling |
+| Concurrent gameplay, when introduced | Race real database transactions and check final owner, outcome and reward count | Checking one successful response |
+| Dice and simulation, when introduced | Property-test bounds, overflow and invalid syntax. Replay fixed transcripts with a save boundary and compare events, state and next draw | Matching only a final score |
+| Procedural generation, when introduced | Validate reachable objectives and alternate paths over a seed corpus. Save failing seeds as regressions | Inspecting one attractive map |
+| Network performance | Measure representative load, latency, saturation, memory and recovery against a recorded baseline | Timing a single local handshake |
+
+For defects reproduce the original failure, add a regression test where practical and verify the fix. Preserve existing integration coverage. Use fakes only for surrounding dependencies. Describe unavailable checks and their impact separately from successful results.
 
 ## Interactive smoke test
 
-1. Start the clients with the server stopped. Attempt connection and verify an error and available retry action.
-2. Start the server. Check 200 from both HTTP probes. Use the keyboard to connect both clients and compare title, realm ID, ruleset and protocol version with the configured JSON.
-3. Resize the clients, disconnect, reconnect, then quit the terminal and check restored input. Verify browser focus remains on the toggle.
-4. Stop the server, switch REALM_CONFIG to the Hardcore example and restart. Verify the new ID and ruleset. Try changing only the ruleset for an existing ID in a temporary config. Startup must reject it.
-5. For future gameplay, include ownership, illegal transitions, duplicate requests, replay after save, concurrent resolution and solvability regressions alongside each feature.
+1. Follow the README launch commands with the server initially stopped. Attempt connection in both clients. Verify a useful failure and retry action.
+2. Start the server. Check HTTP 200 from both probes. Connect using the keyboard. Compare title, realm and ruleset with the selected JSON. Compare protocol version with VERSION in crates/protocol/src/lib.rs.
+3. Resize both clients. Inspect text wrapping, focus and visible controls. Disconnect and reconnect. Stop the server while connected and check recovery. Quit the terminal client and check echo, cursor and original screen.
+4. For realm changes, restart with REALM_CONFIG pointing to the Hardcore example. Verify its distinct identity. Change only the ruleset of a registered ID in a temporary copy. Expect startup rejection. Restore the original settings and confirm the original binding still works.
+5. Record platform, scenarios and observations. Stop test processes and preserve local data.

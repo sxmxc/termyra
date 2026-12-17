@@ -1,14 +1,14 @@
 # Current runtime
 
-One Tokio/Axum process serves a single configured realm over loopback HTTP. PostgreSQL 18 runs in Compose with a named volume. SQLx applies embedded migrations and registers the realm in a transaction. Conflicting IDs are checked against the locked row. An incompatible version requires an explicit migration. The initial table stores only the ID and versioned ruleset key. Titles and slot limits are startup settings.
+One Tokio/Axum process serves a single configured realm over loopback HTTP. PostgreSQL 18 runs in Compose with a named volume. SQLx applies embedded migrations. Normal startup then registers the realm in a separate transaction. Migration-only startup exits before registration. Conflicting IDs are checked against the locked row. An incompatible version requires an explicit migration. The initial table stores only the ID and versioned ruleset key. Titles and slot limits are startup settings.
 
 GET /health returns 200 while serving. GET /ready checks the matching database row within two seconds and returns 200 or 503. JSON tracing records startup metadata and protocol negotiation. These probes do not authenticate users. There is no reverse proxy, TLS or metrics collector.
 
 ## Connection lifecycle
 
-Ratatui/Crossterm and the Vite browser app connect to ws://127.0.0.1:8080/ws. The server accepts an absent Origin for native clients or exactly one HTTP origin at localhost or 127.0.0.1 on port 5173. Origin filtering cannot establish identity. Limits are 64 concurrent sockets, 32 upgrade attempts per one-second global window, 4096 bytes per frame/message and five seconds for hello. The demo session ends after five minutes without a subsequent frame. Clients time out after six seconds and allow manual retries.
+Ratatui/Crossterm and the Vite browser app connect to ws://127.0.0.1:8080/ws. The server accepts an absent Origin for native clients or exactly one HTTP origin at localhost or 127.0.0.1 on port 5173. Origin filtering cannot establish identity. After the origin check, the server admits at most 32 upgrade attempts per one-second global window and holds at most 64 socket permits. This limiter does not cover the HTTP probes. Frames and messages are capped at 4096 bytes. The first receive has a five-second deadline. After welcome, the server waits up to five minutes for one more message or closure. No further application messages are accepted. Clients time out after six seconds and allow manual retries.
 
-The Rust protocol crate defines the JSON contract. The client sends `{"type":"hello","version":1}`. A compatible server sends a welcome with version, title, realm and ruleset. A mismatch yields incompatible with the server version and a close. Malformed input and repeated hellos terminate the session. Clients validate messages before rendering. No application traffic follows welcome yet. The browser handles page exit and the native client restores terminal state on normal exit.
+The Rust protocol crate defines the JSON contract. The client sends `{"type":"hello","version":1}`. A compatible server sends a welcome with version, title, realm and ruleset. A mismatch yields incompatible with the server version and a close. Malformed input and repeated hellos terminate the session. Clients validate messages before rendering. The browser handles page exit and the native client restores terminal state on normal exit.
 
 ## Future boundaries
 

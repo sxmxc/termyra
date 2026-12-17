@@ -1,1 +1,19 @@
-Restore the terminal on exit and errors. Keep event processing responsive during connection attempts. Test pressed keys separately from repeats and releases. Render only validated text and preserve drafts on resize and incoming messages.
+# Native terminal client
+
+## Terminal ownership
+
+- Keep raw mode, alternate screen and cursor ownership together. Pair ratatui::init with restoration after run returns, including recoverable input, draw and network errors. Restore before printing diagnostics. Preserve panic cleanup when changing initialization or panic hooks. Unwind partially completed setup.
+- Keep one reader for Crossterm events. Distinguish key presses from releases and repeats. Preserve Enter to connect, Esc to cancel or disconnect, and lowercase q or Ctrl+C to quit in the connection menu. Scope shortcuts so text entry can accept ordinary letters.
+- Use the current frame area after resize. Keep status and the recovery action visible at narrow widths. Measure terminal cells, account for combining and wide glyphs, and avoid splitting graphemes. Provide readable fallbacks for limited color or glyph support. Never interpret remote terminal escapes.
+
+## Event loop
+
+- Keep key mapping and session transitions testable without a terminal. Rendering reads view state and must never initiate a connection.
+
+- Keep input responsive while connecting, receiving and closing. Preserve the same pending handshake across redraws. Cancel it on exit. Bound shutdown and handle EOF without polling a closed stream in a loop.
+- Render on state, input or size changes. Avoid idle busy loops. Keep drafts, cursor and scroll position independent of server output. Never draw concurrently from network tasks.
+- Distinguish incompatibility, unavailability, unexpected connection loss and intentional disconnect. Validate server labels before rendering. Retry only with a fresh session.
+
+## Verify from the root
+
+Run `cargo test --locked -p cli` for key mapping and response handling. Launch `cargo run --locked -p cli` in a terminal using the [smoke procedure](../../docs/testing/checks.md). Inspect narrow and normal sizes, cancel during connection, reconnect and quit. Check that echo, cursor and original screen return on normal exit and any affected error path. Inline tests cannot prove terminal restoration.

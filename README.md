@@ -1,44 +1,234 @@
-# Text RPG development workspace
+# Terminal RPG development workspace
 
-A terminal-first online RPG with persistent realm characters and private, reproducible adventures. The current slice connects two real clients to a local server and checks protocol compatibility. Login and gameplay are pending.
+This monorepo contains a Rust realm server, a native terminal client and a browser client for an online text RPG. Both clients use the same versioned protocol.
 
-## Run locally
+## Gameplay concept
 
-Use current stable Rust with rustfmt and Clippy, a native linker, Node.js 24 LTS with npm, and Docker with Compose and Linux containers. Run commands from the repository root in PowerShell or a Linux terminal. Allow ports 55432, 8080 and 5173 on loopback.
+Players will sign in, choose a realm and create or select a persistent character. Each realm has its own characters, rules and community. A player can leave the social space for a private adventure generated from a reproducible seed.
+
+The server's rule-based game master will resolve commands against authored content and simulation rules. Adventures advance through player actions and pause while the player is disconnected.
+
+## Project status
+
+**P1 · Client connectivity.** You can run both clients against one local server and inspect the realm and protocol information returned by the server.
+
+| Implemented | Planned |
+| --- | --- |
+| Versioned WebSocket handshake, compatibility feedback, disconnect and manual retry | Registration, authentication and realm selection |
+| PostgreSQL migrations and persistent realm ID and ruleset binding | Character creation, classes, slot enforcement and death handling |
+| HTTP probes and structured JSON logs | Seeded adventures, saves, combat and social features |
+
+The next task is [P1-03](TODO.md), automated lifecycle tests for both clients. The development service uses plaintext loopback connections without authentication. **Keep it local.**
+
+## Architecture and technology
+
+The diagram shows the running development system. The account service and gameplay engine are planned.
+
+```mermaid
+flowchart LR
+    CLI[Native terminal] -->|WebSocket JSON| Server[Realm server]
+    Web[Browser] -->|WebSocket JSON| Server
+    Server -->|SQLx| DB[(PostgreSQL 18)]
+```
+
+| Component | Technology and responsibility |
+| --- | --- |
+| Server | Rust, Tokio, Axum, SQLx and tracing. One configured realm per process. |
+| Native client | Rust, Ratatui, Crossterm and Tokio Tungstenite for terminal input, rendering and connection management. |
+| Browser client | Strict TypeScript, Vite, HTML, CSS and browser WebSockets. |
+| Protocol | Rust and Serde define wire messages. ts-rs generates TypeScript declarations. Both clients validate received data. |
+| Development tooling | Cargo workspace, Node.js scripts, Docker Compose for PostgreSQL and GitHub Actions for checks. |
+
+### Repository structure
+
+| Path | Contents |
+| --- | --- |
+| [apps/server](apps/server/) | HTTP routes, WebSocket sessions, realm registration and server tests |
+| [apps/cli](apps/cli/) | Native client and key-handling tests |
+| [apps/web](apps/web/) | Browser client, generated protocol types and decoder tests |
+| [crates/protocol](crates/protocol/) | Shared contract, tests and type generator |
+| [config/realms](config/realms/) | Example realm settings |
+| [migrations](migrations/) and [compose.yaml](compose.yaml) | Versioned SQL and local PostgreSQL service |
+| [scripts](scripts/) and [CI workflow](.github/workflows/check.yml) | Setup, server launch and verification |
+| [docs](docs/) | Project decisions, requirements and engineering references |
+
+## Getting started
+
+Run commands from the repository root in a Linux shell or PowerShell. Use separate terminals for the server and each client.
+
+### Prerequisites
+
+- Stable Rust with Cargo, rustfmt, Clippy and a native linker.
+- Node.js 24 LTS with npm.
+- Docker with Compose and Linux containers running.
+- Available loopback ports `55432` for PostgreSQL, `8080` for the server and `5173` for Vite.
+
+### 1. Install dependencies
 
 ```sh
 node scripts/setup.mjs
-node scripts/server.mjs migrate
+```
+
+Setup creates an ignored `.env` with a random database password if the file is absent. It starts PostgreSQL, waits for readiness and installs web dependencies using `npm ci`. Cargo downloads Rust dependencies on the first build.
+
+### 2. Start the server
+
+```sh
 node scripts/server.mjs
 ```
 
-Setup creates an ignored .env with a random PostgreSQL password if absent, starts PostgreSQL 18 and installs locked web dependencies. The standalone migration command is optional since startup also runs migrations. Keep .env with its database volume. Changing the password file alone cannot rotate an initialized database password. Stop the database with `docker compose down` after stopping the apps.
+Startup validates configuration, applies migrations and registers the realm. Look for the `listening` log entry. Check `http://127.0.0.1:8080/health` for HTTP liveness and `http://127.0.0.1:8080/ready` for a matching database record. Both should return HTTP 200.
 
-Launch either or both clients in separate terminals.
+### 3. Start the native client
 
 ```sh
 cargo run --locked -p cli
+```
+
+Press **Enter** to connect, **Esc** to cancel or disconnect, and **q** to quit.
+
+### 4. Start the browser client
+
+```sh
 npm --prefix apps/web run dev -- --host 127.0.0.1 --strictPort
 ```
 
-Use Enter to connect, Esc to disconnect and q to exit the CLI. Open [the web client](http://127.0.0.1:5173/) and use Tab and Enter to toggle the connection. Both should report the configured realm and protocol v1. Retry manually after a failure. Check [liveness](http://127.0.0.1:8080/health) and [database readiness](http://127.0.0.1:8080/ready).
+Open `http://127.0.0.1:5173/`. Use **Tab** to focus the connection button and **Enter** to toggle it.
 
-## Configure
+Both clients connect to `ws://127.0.0.1:8080/ws`. With the default settings, expect `local-normal`, `normal_v1` and protocol v1. Either client can run independently.
 
-Set REALM_CONFIG to a JSON file path before startup. The default is [normal](config/realms/normal.json). A [hardcore example](config/realms/hardcore.json) uses a distinct ID. Use a stable 1–48 character lowercase ASCII ID with digits or hyphens, a printable ASCII title up to 48 characters without outer spaces, a ruleset of normal_v1 or hardcore_v1 and 1–255 slots. Only ID and ruleset are stored. Changing the ID creates another realm. Unknown fields and incompatible rules fail startup.
+### Shut down
 
-An exported DATABASE_URL overrides the scripts' local database URL. Direct `cargo run -p server` requires that variable. Use only a disposable development database with database creation rights for tests. Never expose this unauthenticated, plaintext development service publicly.
+Exit the clients and stop Vite and the server with **Ctrl+C** in their respective terminals. Run `docker compose down` to stop and remove the development containers. Keep the named database volume and its matching `.env` for the next session.
 
-## Build and verify
+## Configuration
+
+### Environment variables
+
+| Variable | Purpose | Default | Required |
+| --- | --- | --- | --- |
+| `REALM_CONFIG` | Path to the server's realm JSON file | `config/realms/normal.json` | Optional |
+| `POSTGRES_PASSWORD` | Initializes the Compose database and supplies the local URL helper | Random value in `.env` on first setup | Required by Compose and by the helper when no URL is exported |
+| `DATABASE_URL` | PostgreSQL connection URL for the server and SQLx tests | Node scripts construct a URL for user and database `game` on `127.0.0.1:55432` | Required in the environment for direct server and database test commands. Optional with Node scripts. |
+
+An exported `DATABASE_URL` takes precedence over the Node scripts' local settings. Check the target before running migrations or tests. Never commit credentials. Set `REALM_CONFIG` in the server process environment when overriding the default.
+
+### Realm examples and rulesets
+
+| File | Persistent ID | Ruleset | Intended death behavior |
+| --- | --- | --- | --- |
+| [normal.json](config/realms/normal.json) | `local-normal` | `normal_v1` | Recoverable death |
+| [hardcore.json](config/realms/hardcore.json) | `local-hardcore` | `hardcore_v1` | Permanent death, memorial archival and slot release |
+
+The server enforces the ruleset binding now. Character death and recovery are planned. Both examples use the same four fields.
+
+```json
+{
+  "realm": "local-normal",
+  "title": "Development server",
+  "ruleset": "normal_v1",
+  "slots": 4
+}
+```
+
+- `realm` accepts 1–48 lowercase ASCII letters, digits or hyphens. A new ID registers a separate realm.
+- `title` accepts 1–48 printable ASCII characters without leading or trailing spaces.
+- `ruleset` must match a supported version. Changing an existing binding requires explicit migration.
+- `slots` accepts integers from 1 through 255. The server reads the title and slot count at startup. Only the realm ID and ruleset are persisted.
+
+Unknown fields fail validation. To try Hardcore, stop the running server first. Both examples use the same fixed port.
+
+**Linux**
 
 ```sh
-cargo fmt --all
-npm --prefix apps/web run format
-node scripts/check.mjs
+REALM_CONFIG=config/realms/hardcore.json node scripts/server.mjs
+```
+
+**PowerShell**
+
+```powershell
+$env:REALM_CONFIG = "config/realms/hardcore.json"
+node scripts/server.mjs
+```
+
+The PowerShell setting lasts for that session. Use a new terminal to return to the default.
+
+### Database migrations
+
+```sh
+node scripts/server.mjs migrate
+```
+
+This optional command validates the realm configuration, applies embedded migrations and exits before realm registration. Normal startup also applies migrations. Use a regular server start to check an existing realm binding.
+
+## Building and verification
+
+### Build
+
+```sh
+cargo build --workspace --locked
 cargo build --release --workspace --locked
 npm --prefix apps/web run build
 ```
 
-The check runs formatting checks, Clippy, a locked Rust build and tests, protocol drift detection, web lint, tests, strict TypeScript checking and a Vite build. Artifacts land in target/release and apps/web/dist.
+Cargo writes development and release artifacts to `target/debug` and `target/release`. The web build checks TypeScript and writes the production bundle to `apps/web/dist`.
 
-See [testing](docs/testing/checks.md), [architecture](docs/architecture/system.md), [decisions](docs/decisions/001-foundation.md), [product](docs/product/requirements.md), [mechanics](docs/product/mechanics.md), [roadmap](docs/roadmap.md), [backlog](TODO.md), [handoff](docs/handoff.md) and [agent guide](AGENTS.md).
+### Test
+
+After setup, run the complete local check against a disposable development database with permission to create test databases.
+
+```sh
+node scripts/check.mjs
+```
+
+This runs Rust formatting, Clippy, a locked debug build, Rust tests, generated protocol comparison, web lint, Node tests and the web build. See [verification procedures](docs/testing/checks.md) for targeted checks and interactive smoke tests.
+
+To run suites separately, supply `DATABASE_URL` to Cargo for the workspace tests.
+
+```sh
+cargo test --workspace --locked
+npm --prefix apps/web test
+```
+
+### Formatting and linting
+
+Check without rewriting source files.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+npm --prefix apps/web run lint
+```
+
+To apply formatting and Biome fixes, run the following and review the diff.
+
+```sh
+cargo fmt --all
+npm --prefix apps/web run format
+```
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Setup cannot start PostgreSQL | Confirm Docker is running, Compose is available and port 55432 is free. An existing `.env` needs a nonempty `POSTGRES_PASSWORD`. |
+| Database authentication fails | Check for an exported URL override and use the password that initialized the volume. Editing `.env` alone cannot rotate an existing password. Preserve the volume. |
+| Startup reports a ruleset mismatch | Restore the original binding or use a distinct ID for a separate realm. Migration-only startup skips the binding check. |
+| Browser connection fails | Check server readiness and use the documented HTTP origin on port 5173. The server accepts browser origins at localhost or 127.0.0.1 on that port. |
+| The session ends after five minutes | The handshake demo has a five-minute receive timeout. Reconnect manually. |
+| Generated types are stale | Follow the [protocol change procedure](crates/protocol/AGENTS.md) to regenerate and review the declarations. |
+
+## Documentation index
+
+| Document | Responsibility |
+| --- | --- |
+| [Product requirements](docs/product/requirements.md) | Approved player experience and constraints |
+| [Provisional mechanics](docs/product/mechanics.md) | Design proposals for playtesting |
+| [System architecture](docs/architecture/system.md) | Runtime behavior and planned boundaries |
+| [Foundation decision](docs/decisions/001-foundation.md) | Rationale for the local architecture |
+| [Engineering guide](AGENTS.md) | Development workflow, component guidance and completion criteria |
+| [Security and persistence](docs/engineering/security.md) | Trust boundaries and data integrity |
+| [Verification procedures](docs/testing/checks.md) | Test prerequisites, coverage and smoke checks |
+| [Roadmap](docs/roadmap.md) | Milestone sequence |
+| [Backlog](TODO.md) | Task IDs, dependencies and acceptance criteria |
+| [Handoff](docs/handoff.md) | Verified state, limitations and next objective |

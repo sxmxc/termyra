@@ -1,1 +1,24 @@
-Use the configured realm ID for every database scope. Never trust a client-supplied owner or ruleset. Keep migration files immutable once applied and test upgrades on PostgreSQL. Extend the socket state machine with explicit legal transitions and negative tests. Keep credentials and raw messages out of tracing.
+# Realm server
+
+Read [security and persistence](../../docs/engineering/security.md) before changing handlers, startup, SQL or tracing. See [runtime limits](../../docs/architecture/system.md) for the current contract.
+
+## Startup and storage
+
+- Keep router composition separate from session transitions and database operations. Test configuration rejection without starting a listener or database.
+
+- Keep parsing and validation in Realm::parse. Check both example configurations and reject unknown fields, unsupported versions and invalid labels. A new option must have a real consumer.
+- Startup validates configuration and runs embedded migrations. The migrate argument exits before registration or serving. Keep build.rs watching the migration directory. Test the actual startup path for binding changes.
+- Preserve the transactional insert and locked comparison in Realm::register. A concurrent startup must never overwrite the winning ruleset. Keep the configured realm in every realm query, including uniqueness checks and future joins.
+- Keep global authentication and realm authorization distinct. No v1 message establishes identity. Do not accept a client-supplied owner, realm grant or ruleset.
+
+## HTTP and socket lifecycle
+
+- Preserve cheap liveness and bounded database readiness. Check non-success responses as well as positive probes. A healthy HTTP listener can have an unavailable database.
+- Reject disallowed or multiple origins before upgrading. Maintain explicit admission limits and keep the semaphore permit through the entire socket lifetime. Releasing it when the HTTP response returns breaks the cap.
+- Validate each transition from upgrade through hello, welcome or incompatibility, then close. Reject malformed, oversized, repeated and out-of-order messages. Bound reads, writes and closing. Distinguish control frames from future application commands.
+- Give spawned work a tracked owner. Cancel outstanding work on disconnect or shutdown, preserve transactional outcomes and release permits on timeout and error. Do not hold a blocking lock across an await. Test shutdown with an active socket before claiming graceful draining.
+- Use structured tracing with safe operation and correlation fields. Keep identifiers out of metric labels. Exclude raw requests, secrets and database URLs. Distinguish expected disconnects from operational failures.
+
+## Verify from the root
+
+Run `cargo test --locked -p server closed_configuration` without a database or `cargo test --locked -p server` with the [test database prerequisites](../../docs/testing/checks.md). Run `node scripts/server.mjs` for startup, probe and live-client changes. Check both clients after handshake changes. Test timeouts, resource release and rejection paths affected by the change.

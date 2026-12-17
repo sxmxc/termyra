@@ -1,17 +1,18 @@
-# Current state · P1 connectivity
+# P1 · Client connectivity
 
-P0 and the first P1 slice are verified locally. The initial workspace was empty. The server migrates PostgreSQL, binds a configured realm to a versioned ruleset, reports readiness and negotiates protocol v1 with both clients. No account, character or gameplay implementation exists.
+**Next implementation task** — [P1-03](../TODO.md). Automate both real client lifecycles in CI. Read the [verification procedures](testing/checks.md) and affected scoped guides first. No product decision blocks P1-03.
 
-## Last verification
+## Working baseline and evidence
 
-On Linux with Rust 1.100.1, Node 24.24.0, npm 12.2.3, Docker 29.10.2 and Compose 5.8.1, ran node scripts/setup.mjs, node scripts/server.mjs migrate, node scripts/check.mjs and cargo build --release --workspace --locked. All passed, including six Rust tests and two web tests. SQLx tests require database creation rights. See [checks](testing/checks.md).
+The local server migrates PostgreSQL, binds a realm ID to a versioned ruleset, serves probes and negotiates v1. Both clients offer manual connect, disconnect and retry. No authentication, characters or simulation exist.
 
-Ran node scripts/server.mjs, the CLI under a pseudo-terminal and the Vite client in headless Chromium. Both connected, disconnected, reconnected and reported an unavailable server after shutdown. Both probes returned 200. The browser also identified the Hardcore example. Rebinding local-normal to hardcore_v1 failed startup as intended. Services stopped with the local database volume and ignored .env retained.
+- **Documentation refinement.** Reviewed the root and component guides, checked Markdown links, compared README examples and commands with source and scripts, and checked diff whitespace. No application changes or runtime tests.
+- **Prior targeted checks.** Rust formatting, protocol, CLI and configuration tests, generated type comparison, web lint, decoder tests and browser build passed.
+- **Prior bootstrap evidence.** Linux setup, migration, full check and release build passed. A temporary pseudo-terminal and Chromium harness exercised connection, retry and unavailability. Both probes returned 200 and a conflicting realm binding failed startup. Those runtime checks were not repeated in the documentation review.
 
-Node and npm were absent from the host PATH. This session used /tmp/sud-tools/bin on PATH. Install Node 24 if those temporary tools disappear. The external smoke harness is temporary. Hosted CI and Windows remain unverified.
+## Constraints and decisions
 
-## Next
-
-Start P1-03 in [TODO](../TODO.md). Automate the interactive smoke checks and failure cases. Then address fixed ports, five-minute socket expiry, global limits and configurable deployment in P1-04. The service is local and unauthenticated. No public deployment. GitHub Actions is provisional because no remote was configured.
-
-No product decision blocks connectivity. Before P2 agree on account identifier, recovery and session policy. Before gameplay settle naming, classes and playtest goals. Keep death penalties and retention open.
+- The smoke harness is outside the repository. CI currently exercises a real server socket with a test peer, CLI helpers and browser decoding. Hosted Actions and Windows remain unverified.
+- Use Node 24. This host needed /tmp/sud-tools/bin on PATH during review. That location is temporary. Full SQLx tests need a disposable PostgreSQL instance with database creation rights.
+- P1-04 covers fixed loopback endpoints, global admission limits, five-minute expiry, active socket shutdown and probe load. Keep this plaintext service local.
+- Before P2 settle account identifiers, recovery and session policy. Naming, class roster, balance and Normal death penalties remain open for later milestones.
