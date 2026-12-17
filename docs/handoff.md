@@ -1,5 +1,7 @@
 # P4 solo checkpoint
 
+**Owner review pending.** Read [P4-A implementation audit](../P4-A-IMPLEMENTATION-AUDIT.md) against 7b0699c. The playable solo loop is verified, but the permanent gameplay foundation is incomplete. The audit independently reproduced the depleted Mage and a zero-damage sentinel hit. It checked two generated layouts, structured results and both client paths without changing gameplay. Do not continue P4-INFRA, implement corrections or resume later P4 work until directed. Keep the running deployment intact.
+
 P4-A is playable. The [player guide](playing.md#first-expedition) covers both clients. Select an existing character, enter the tavern or resume, choose a contract and explore. Solo manual attacks, class abilities, defense, tonics, boss charges, loot, XP, gold, death saves, settlement and rest are live. No companions, merchant, leveling, map or chat yet.
 
 ## Current evidence
