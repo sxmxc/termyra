@@ -136,7 +136,7 @@ MAIL_UI_PORT={ui}
             os.write(term.master,f"l{name}\r{password}\r".encode())
             term.expect("Blackmarsh","Hardcore","Available","@"+name)
             os.write(term.master,b"2")
-            term.expect("Connected to Blackmarsh")
+            term.expect("Blackmarsh","Realm online","No active characters.")
             compose("up","-d","--wait","--build","--no-deps","web")
             assert container("caddy")==proxy and address()!=previous
             with urlopen(origin,context=registration.TLS,timeout=5) as page:

@@ -1,6 +1,6 @@
 # Independent deployment and player interface priority
 
-P2 is accepted. Both clients reach authorized realm entry. P3 storage, engine and content are in place through P3-10b. P3-10 socket operations and P3-11/12 clients and verification remain open. No character screens exist yet. Resume P3-10 with bounded reads before mutations. Keep P4 and unresolved mechanics on hold.
+P2 is accepted. Both clients reach authorized realm entry. P3 storage, engine and content are in place through P3-10c. P3-10 socket operations and P3-11/12 clients and verification remain open. Realm entry now opens the live roster. Continue with selection and confirmed mutations. Keep P4 and unresolved mechanics on hold.
 
 ## Prior deployment evidence
 
@@ -18,4 +18,4 @@ Compare ignored target/refinement-baseline and target/review in target/review/in
 
 ## P3 boundary
 
-Storage already supports ownership checks, timed recovery, fencing and pinned snapshots. The v2 admission loop currently accepts only control frames after entry. Keep diagnostic v1 and existing admission replies compatible. Add versioned, correlated requests scoped to the active lease and configured realm. Bound reads and writes by lease deadlines. P3-10b resolved roster labels from pinned releases. Server tests passed for current, differently named, archived and unlabeled legacy records. Map absent labels explicitly and keep internal IDs out of the UI. Require explicit replay-safe confirmation, content release binding and stale-session rejection before mutations. Follow with P3-11 and P3-12. No P4.
+P3-10c passed the workspace check with RUST_TEST_THREADS=2 and the Linux --e2e suite sequentially. Install realm servers before clients that request pages after v2 entry. Both clients can browse active and archived characters, including unknown legacy labels and levels. Empty pages and archive switching passed in the running clients. Verify populated pages after creation is connected. Keep confirmation bound to the reviewed action, authenticated lease and pinned content. Exercise replacement and stale requests before closing P3-10.

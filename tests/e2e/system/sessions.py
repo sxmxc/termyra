@@ -199,6 +199,13 @@ def realm_checks(cookie):
     with connect("wss://"+ORIGIN[8:]+"/realms/normal/ws",ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
         ws.send(json.dumps({"version":2,"ticket":token}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
+        for version,after,error in [(1,"","incompatible"),(2,"-1","invalid"),(2,"",None)]:
+            ws.send(json.dumps(dict(version=version,request=42,command=dict(type="list",archive=False,after=after))))
+            result=json.loads(ws.recv(timeout=5))
+            if error:
+                assert result==dict(type="failed",request=42,code=error)
+            else:
+                assert result==dict(type="roster",request=42,page=dict(slots=5,used=0,archive=False,rows=[],more=False))
         assert session(cookie,"POST")==204
         assert json.loads(ws.recv(timeout=31))["type"]=="rejected"
     print("Directory, realm scope, expiry, race, replay and active revocation passed")

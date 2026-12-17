@@ -5,6 +5,7 @@ import {
 	LIMIT,
 	type RealmInfo,
 } from "./protocol.ts";
+import { roster } from "./roster.ts";
 import { hint, type shell } from "./shell.ts";
 
 function secureEndpoint(value: unknown) {
@@ -54,8 +55,10 @@ export function realms(
 	let request: AbortController | undefined;
 	let socket: WebSocket | undefined;
 	let timer: number | undefined;
+	let characters: ReturnType<typeof roster> | undefined;
 	let entries: RealmInfo[] = [];
 	function stop() {
+		characters = undefined;
 		request?.abort();
 		request = undefined;
 		window.clearTimeout(timer);
@@ -267,6 +270,11 @@ export function realms(
 						return connected
 							? expired()
 							: list("Entry rejected or expired. Select again.", index);
+					if (characters) {
+						window.clearTimeout(timer);
+						if (!characters.receive(reply)) fail();
+						return;
+					}
 					if (
 						connected ||
 						reply.type !== "entered" ||
@@ -280,15 +288,15 @@ export function realms(
 					connected = true;
 					ui.entered(entry.name);
 					window.clearTimeout(timer);
-					const heading = document.createElement("h2");
-					commands.replaceChildren(hint("Esc", "Back"));
-					heading.textContent = `Connected to ${entry.name}`;
-					box.replaceChildren(
-						heading,
-						action("Return to realms", () => void refresh()),
+					characters = roster(
+						ui,
+						box,
+						(query) => {
+							timer = window.setTimeout(fail, 10000);
+							ws.send(JSON.stringify(query));
+						},
+						() => void refresh(),
 					);
-					box.querySelector("button")?.focus();
-					status.textContent = "";
 				} catch {
 					fail();
 				}
@@ -307,8 +315,11 @@ export function realms(
 		)
 			return;
 		if (event.key === "Escape") {
-			if (socket || request) list();
+			if (characters) void refresh();
+			else if (socket || request) list();
 			else account();
+		} else if (characters) {
+			characters.key(event.key);
 		} else if (
 			!socket &&
 			!request &&

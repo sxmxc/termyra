@@ -10,7 +10,7 @@ The server's rule-based game master will resolve commands against authored conte
 
 ## Project status
 
-Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Connected clients currently stop at realm entry. The headless engine and realm storage support character creation and lifecycle operations internally. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
+Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Upgrade realm servers before clients that request roster pages. The headless engine and realm storage support character creation and lifecycle operations internally. See [content authoring](content/README.md) for current mechanics, pending effects and validation. Adventures remain planned. See [the backlog](TODO.md).
 
 ## Architecture and technology
 
@@ -213,7 +213,7 @@ An exported `DATABASE_URL` takes precedence over the Node scripts' local setting
 | [normal.json](config/realms/normal.json) | `local-normal` | `normal_v1` | Recoverable death |
 | [hardcore.json](config/realms/hardcore.json) | `local-hardcore` | `hardcore_v1` | Permanent death, memorial archival and slot release |
 
-The server enforces the ruleset binding. Storage enforces permanent Hardcore death and timed deletion recovery. Client actions and adventure resolution remain pending. Both examples use the same four fields.
+The server enforces the ruleset binding. Storage enforces permanent Hardcore death and timed deletion recovery. Player mutations and adventure resolution remain pending. Both examples use the same four fields.
 
 ```json
 {

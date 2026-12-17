@@ -1,5 +1,6 @@
 mod navigation;
 mod realms;
+mod roster;
 mod view;
 use super::*;
 use crate::vault::{Change, access};
@@ -164,6 +165,7 @@ struct Form {
     online: Option<bool>,
     list: Option<Vec<protocol::RealmInfo>>,
     inside: Option<usize>,
+    roster: Option<roster::Roster>,
     selected: usize,
     refresh_selection: Option<String>,
     account: bool,
@@ -382,7 +384,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                     Some(Ok(Message::Text(raw))) if matches!(serde_json::from_str::<protocol::Admission>(&raw),Ok(protocol::Admission::Rejected))=>{
                         form.open(Screen::Menu);form.status="Session ended. Log in again.";
                     }
-                    _=>{form.inside=None;form.status="Connection lost. Select a realm to retry.";}
+                    _=>{form.inside=None;form.roster=None;form.status="Connection lost. Select a realm to retry.";}
                 }
                 socket=None;continue
             }
@@ -418,18 +420,38 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             return Ok(());
         }
         if form.screen == Screen::SignedIn {
-            if socket.is_some() {
-                if !matches!(
-                    key.code,
-                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('l' | 'L')
-                ) {
+            if let Some(ws) = socket.as_mut() {
+                if let Some((archive, after)) = form.roster.as_mut().and_then(|r| r.input(key.code))
+                {
+                    let result = wait_realm(
+                        term,
+                        &mut input,
+                        &form,
+                        &title,
+                        roster::load(ws, form.roster.as_ref(), archive, after),
+                    )
+                    .await?;
+                    match result {
+                        Some(Ok(page)) => form.roster = Some(page),
+                        Some(Err(failure)) => {
+                            socket = None;
+                            form.inside = None;
+                            form.roster = None;
+                            form.failure(failure)
+                        }
+                        None => return Ok(()),
+                    }
+                    continue;
+                }
+                if !matches!(key.code, KeyCode::Esc | KeyCode::Char('l' | 'L')) {
                     continue;
                 }
                 if let Some(mut ws) = socket.take() {
                     let _ = timeout(Duration::from_secs(1), ws.close(None)).await;
                 }
                 form.inside = None;
-                if matches!(key.code, KeyCode::Esc | KeyCode::Enter) {
+                form.roster = None;
+                if key.code == KeyCode::Esc {
                     form.refresh();
                     continue;
                 }
@@ -446,16 +468,15 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                     let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) else {
                         continue;
                     };
-                    let result = wait_realm(
-                        term,
-                        &mut input,
-                        &form,
-                        &title,
-                        realms::enter(&api, &form.cookie, realm),
-                    )
+                    let result = wait_realm(term, &mut input, &form, &title, async {
+                        let mut ws = realms::enter(&api, &form.cookie, realm).await?;
+                        let roster = roster::load(&mut ws, None, false, String::new()).await?;
+                        Ok((ws, roster))
+                    })
                     .await?;
                     match result {
-                        Some(Ok(open)) => {
+                        Some(Ok((open, page))) => {
+                            form.roster = Some(page);
                             form.inside = Some(index);
                             socket = Some(open);
                             form.status = "";

@@ -1,3 +1,4 @@
+mod roster;
 use super::*;
 use ratatui::{
     layout::Rect,
@@ -23,6 +24,23 @@ impl Form {
         let mut commands = vec![];
         if busy {
             commands.push(("Esc", "Cancel", false))
+        } else if let Some(r) = &self.roster {
+            if !r.page.rows.is_empty() {
+                commands.push(("Up/Down", "Select", false))
+            }
+            commands.push((
+                "A",
+                if r.page.archive { "Active" } else { "Archives" },
+                false,
+            ));
+            if r.page.more {
+                commands.push(("N", "Next", false))
+            }
+            if !r.after.is_empty() {
+                commands.push(("F", "First", false))
+            }
+            commands.push(("R", "Refresh", false));
+            commands.push(("Esc", "Realms", false))
         } else if self.directory_open() {
             let list = self.list.as_deref().unwrap_or_default();
             if !list.is_empty() {
@@ -161,7 +179,7 @@ impl Form {
             let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
             let bottom = area.height.saturating_sub(foot.line_count(width) as u16);
             let room = usize::from(bottom.saturating_sub(top + 1));
-            let w = full.min(if directory {
+            let w = full.min(if directory || self.roster.is_some() {
                 110
             } else if menu {
                 40
@@ -170,14 +188,8 @@ impl Form {
             });
             let mut lines = vec![];
             let mut cursor = None;
-            if let Some(i) = self.inside {
-                if let Some(entry) = self.list.as_ref().and_then(|l| l.get(i)) {
-                    lines.push(Line::styled(
-                        format!("Connected to {}", entry.name),
-                        t.title,
-                    ));
-                }
-                lines.push(t.row("Return to realms", true));
+            if let Some(roster) = &self.roster {
+                roster.render(&t, w, room, &mut lines)
             } else {
                 let heading = if directory {
                     "Choose a realm"
@@ -222,7 +234,13 @@ impl Form {
             frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
             let gap = (room - height) / 2;
             let x = (area.width - w as u16) / 2;
-            let y = top + 1 + if directory { gap.min(2) } else { gap } as u16;
+            let y = top
+                + 1
+                + if directory || self.roster.is_some() {
+                    gap.min(2)
+                } else {
+                    gap
+                } as u16;
             frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
             if !busy && let Some((cx, cy)) = cursor {
                 frame.set_cursor_position((x + cx as u16, y + cy as u16))

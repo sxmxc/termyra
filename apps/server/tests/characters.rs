@@ -359,6 +359,8 @@ async fn scoped_roster_and_live_suggestions(pool: PgPool) {
         let x = draft(&s, name);
         let id = a.create(key(2 * n as u128 + 1), &x).await.unwrap();
         let active = a.list(false, None).await.unwrap();
+        assert_eq!(active.used, 1);
+        assert_eq!(active.entries[0].level, Some(1));
         assert_eq!(active.entries.len(), 1);
         assert_eq!(active.entries[0].id, id);
         assert_eq!(active.entries[0].race_name.as_deref(), Some("Human"));
@@ -434,6 +436,7 @@ async fn roster_labels_follow_the_archived_release(pool: PgPool) {
     let roster = store.for_account(1).unwrap();
     let active = roster.list(false, None).await.unwrap();
     let entry = &active.entries[0];
+    assert_eq!(entry.level, None);
     assert_eq!(entry.race_name.as_deref(), Some("Prior ancestry"));
     assert_eq!(entry.class_name.as_deref(), Some("Prior class"));
     roster.manage(key(1), entry.id, Retire).await.unwrap();

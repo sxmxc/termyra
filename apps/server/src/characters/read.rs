@@ -18,6 +18,7 @@ pub struct Summary {
     pub name: String,
     pub race: String,
     pub class: String,
+    pub level: Option<u8>,
     /// Authored labels from the creation release. Pre-split releases have no
     /// display names. Never substitute a content ID or a later release's label.
     pub race_name: Option<String>,
@@ -26,6 +27,7 @@ pub struct Summary {
 }
 
 pub struct Page {
+    pub used: u32,
     pub entries: Vec<Summary>,
     pub more: bool,
 }
@@ -76,6 +78,7 @@ impl Roster<'_> {
             name: String,
             race_id: String,
             class_id: String,
+            level: Option<i32>,
             race_name: Option<String>,
             class_name: Option<String>,
             status: String,
@@ -83,9 +86,22 @@ impl Roster<'_> {
         }
         // Page before expanding release JSON. Only send the requested labels
         // across the database boundary, even when each row pins a different release.
+        // Capacity and entries must describe the same snapshot even during a
+        // concurrent archive or restore. Count only the bounded active roster.
+        let mut tx = self.store.pool.begin().await?;
+        sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            .execute(&mut *tx)
+            .await?;
+        let used: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM characters WHERE realm=$1 AND owner=$2 AND status='active'",
+        )
+        .bind(&self.store.realm)
+        .bind(self.owner)
+        .fetch_one(&mut *tx)
+        .await?;
         let rows = sqlx::query_as::<_, Row>(
             "WITH page AS (
-                SELECT id, realm, name, release, status,
+                SELECT id, realm, name, release, status, (creation->>'level')::integer AS level,
                        creation#>>'{draft,build,race}' AS race_id,
                        creation#>>'{draft,build,class}' AS class_id,
                        coalesce(reserved_until<=statement_timestamp(),false) AS expired
@@ -93,7 +109,7 @@ impl Roster<'_> {
                 WHERE realm=$1 AND owner=$2 AND (status<>'active')=$3 AND id>$4
                 ORDER BY id LIMIT $5
              )
-             SELECT p.id, p.name, p.race_id, p.class_id, p.status, p.expired,
+             SELECT p.id, p.name,p.level, p.race_id, p.class_id, p.status, p.expired,
                 (SELECT race->>'display_name'
                  FROM jsonb_array_elements(r.definitions#>'{definitions,races}') race
                  WHERE race->>'id'=p.race_id) AS race_name,
@@ -108,8 +124,9 @@ impl Roster<'_> {
         .bind(archive)
         .bind(cursor)
         .bind((SIZE + 1) as i64)
-        .fetch_all(&self.store.pool)
+        .fetch_all(&mut *tx)
         .await?;
+        tx.commit().await?;
         let more = rows.len() > SIZE;
         let mut entries = Vec::new();
         for row in rows.into_iter().take(SIZE) {
@@ -118,12 +135,21 @@ impl Roster<'_> {
                 name: row.name,
                 race: row.race_id,
                 class: row.class_id,
+                level: row
+                    .level
+                    .map(u8::try_from)
+                    .transpose()
+                    .map_err(|_| Error::Unavailable)?,
                 race_name: row.race_name,
                 class_name: row.class_name,
                 status: status(&row.status, row.expired)?,
             });
         }
-        Ok(Page { entries, more })
+        Ok(Page {
+            used: u32::try_from(used).map_err(|_| Error::Unavailable)?,
+            entries,
+            more,
+        })
     }
 
     /// Inspect the immutable creation snapshot without replaying today’s grants.
