@@ -227,6 +227,73 @@ function initialized(candidates) {
   }
 }
 
+// The operator template is also the layout for generated files. Keep raw
+// assignments (including quotes and inline comments) and retain local notes.
+const template = readFileSync(
+  new URL("../../.env.example", import.meta.url),
+  "utf8",
+);
+const divider = "# " + "-".repeat(60);
+function sectioned(original, updates, removed) {
+  const assignments = new Map();
+  const sections = template
+    .trimEnd()
+    .split(/\n(?=# -{60}\n# [^\n]+\n# -{60}\n)/);
+  const headings = sections.slice(1).map((s) => s.split("\n")[1].slice(2));
+  const notes = new Map();
+  let heading = "";
+  for (const line of original.split(/\r?\n/)) {
+    const name = /^\s*(?:export\s+)?(\w+)\s*=/.exec(line)?.[1];
+    if (name) {
+      if (!removed.has(name)) assignments.set(name, line);
+    } else if (headings.includes(line.slice(2))) heading = line.slice(2);
+    else if (
+      line.trim() &&
+      !/^#[- =]+$/.test(line) &&
+      !template.split("\n").includes(line)
+    ) {
+      if (!notes.has(heading)) notes.set(heading, []);
+      notes.get(heading).push(line);
+    }
+  }
+  for (const [name, value] of Object.entries(updates)) {
+    const quoted = value.includes("'") ? '"' + value + '"' : "'" + value + "'";
+    assignments.set(name, name + "=" + quoted);
+  }
+  const rendered = sections.map((section, i) => {
+    const label = headings[i - 1] ?? "";
+    const lines = section
+      .trimEnd()
+      .split("\n")
+      .map((line) => {
+        if (label === "Deployment examples") return line;
+        const name = /^(?:# )?([A-Z][A-Z0-9_]*)=/.exec(line)?.[1];
+        if (!assignments.has(name)) return line;
+        const raw = assignments.get(name);
+        assignments.delete(name);
+        return raw;
+      });
+    const suffix = {
+      "Database credentials": "_DB_PASSWORD",
+      "Internal service credentials": "_SERVICE_KEY",
+      "Realm endpoints": "_PUBLIC_URL",
+    }[label];
+    if (suffix)
+      for (const [name, raw] of assignments)
+        if (name.endsWith(suffix)) {
+          lines.push(raw);
+          assignments.delete(name);
+        }
+    if (notes.has(label)) lines.push("", ...notes.get(label));
+    return lines.join("\n");
+  });
+  requireSetting(
+    !assignments.size,
+    "Unplaced configuration keys. Update .env.example.",
+  );
+  return rendered.join("\n\n") + "\n";
+}
+
 export function reconcile({ check, base }) {
   requireSetting(
     !process.env.COMPOSE_FILE && !process.env.COMPOSE_PATH_SEPARATOR,
@@ -281,21 +348,11 @@ export function reconcile({ check, base }) {
         );
     Object.assign(updates, fresh);
   }
-  if (changes.length) {
-    const lines = original
-      .split(/\r?\n/)
-      .filter(
-        (line) => !removed.has(/^\s*(?:export\s+)?(\w+)\s*=/.exec(line)?.[1]),
-      );
-    const next =
-      lines.join("\n").trimEnd() +
-      "\n" +
-      Object.entries(updates)
-        .map(
-          ([k, v]) =>
-            k + "=" + (v.includes("'") ? '"' + v + '"' : "'" + v + "'") + "\n",
-        )
-        .join("");
+  const needsLayout = !original.includes(
+    divider + "\n# Development services\n" + divider,
+  );
+  if (changes.length || needsLayout) {
+    const next = sectioned(original, updates, removed);
     const result = plan(next, base);
     requireSetting(!result.missing.length, "Incomplete configuration");
     const id = randomUUID();
@@ -313,7 +370,10 @@ export function reconcile({ check, base }) {
       write(".env.backup-" + id + "-" + file.slice(5), data);
     write(".env.next-" + id, next);
     renameSync(".env.next-" + id, ".env");
-    console.log("Reconciled settings:", changes.join(", "));
+    console.log(
+      "Reconciled",
+      changes.length ? changes.join(", ") : "section layout",
+    );
   }
   if (process.platform !== "win32") chmodSync(".env", 0o600);
   return legacy;

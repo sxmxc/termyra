@@ -34,6 +34,13 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     assert.ok(
       migrated.includes("# Keep me") && !migrated.includes("COMPOSE_FILE"),
     );
+    for (const section of [
+      "Development services",
+      "Database credentials",
+      "Internal service credentials",
+      "Email",
+    ])
+      assert.ok(migrated.includes("# " + section + "\n# ----"));
     assert.equal(values.PUBLIC_ORIGIN, "https://game.lan:9443");
     assert.equal(values.HTTPS_PORT, "9443");
     for (const k of credentials) assert.ok(values[k] === parse(old)[k]);

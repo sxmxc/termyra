@@ -41,7 +41,7 @@ def exercise(tmp):
         ports.add(free_port())
     https, http, db, smtp, ui = ports
     origin = f"https://127.0.0.1:{https}"
-    for name in ("compose.yaml","compose.dev.yaml"):
+    for name in ("compose.yaml","compose.dev.yaml",".env.example"):
         shutil.copy(name,tmp)
     for name in ("scripts","config"):
         shutil.copytree(name,tmp/name)
