@@ -28,6 +28,11 @@ pub enum CharacterCommand {
     Confirm {
         token: String,
     },
+    Explore {
+        category: Category,
+        offset: u16,
+        slot: u16,
+    },
     Options {
         category: Category,
         offset: u16,
@@ -58,6 +63,10 @@ pub enum Lifecycle {
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct Sheet {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub profile: Option<Box<Preview>>,
+
     pub id: String,
     pub attributes: [u8; 6],
     pub pronouns: Option<String>,
@@ -66,7 +75,8 @@ pub struct Sheet {
 }
 impl Sheet {
     pub fn valid(&self) -> bool {
-        character_key(&self.id).is_some()
+        self.profile.as_deref().is_none_or(Preview::valid)
+            && character_key(&self.id).is_some()
             && self.attributes.iter().all(|v| (8..=17).contains(v))
             && self.pronouns.as_ref().is_none_or(|s| {
                 !s.is_empty()
@@ -89,7 +99,21 @@ pub enum CharacterState {
 
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+pub struct Summary {
+    pub background: Option<String>,
+    pub attributes: Option<[u8; 6]>,
+    pub trained: Option<u32>,
+    pub items: u32,
+    pub package: Option<String>,
+    pub recover_until: Option<String>,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
 pub struct CharacterRow {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub summary: Option<Box<Summary>>,
+
     pub id: String,
     pub name: String,
     pub race: Option<String>,
@@ -192,7 +216,13 @@ impl RosterPage {
                     return false;
                 }
                 last = id.get();
-                (row.state == CharacterState::Active) != archive
+                row.summary.as_ref().is_none_or(|s| {
+                    s.background.as_ref().is_none_or(label)
+                        && s.package.as_ref().is_none_or(label)
+                        && s.recover_until.as_ref().is_none_or(label)
+                        && s.attributes
+                            .is_none_or(|a| a.iter().all(|v| (8..=17).contains(v)))
+                }) && (row.state == CharacterState::Active) != archive
                     && row.level.is_none_or(|level| (1..=30).contains(&level))
                     && (3..=24).contains(&row.name.len())
                     && valid_label(&row.name)
@@ -225,6 +255,7 @@ mod tests {
             archive: false,
             more: false,
             rows: vec![CharacterRow {
+                summary: None,
                 id: "9007199254740993".into(),
                 name: "Aren".into(),
                 race: None,

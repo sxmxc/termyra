@@ -31,12 +31,91 @@ macro_rules! label {
             .clone()
     };
 }
+fn context(
+    d: &Definitions,
+    b: Option<&Build>,
+    c: Category,
+    i: usize,
+    slot: u16,
+) -> Result<Option<Context>> {
+    let skills = |ids: &[String]| -> Result<Vec<String>> {
+        ids.iter().map(|id| Ok(label!(d.skills, *id))).collect()
+    };
+    Ok(Some(match c {
+        Race => {
+            let r = &d.races[i];
+            Context::Race {
+                lore: r.lore.clone(),
+                training: skills(&r.trained_skills)?,
+                extra: r.additional_trained_skill_choices,
+            }
+        }
+        Class => {
+            let c = &d.classes[i];
+            Context::Class {
+                training: skills(&c.trained_skills)?,
+                options: skills(&c.skill_options)?,
+                proficiencies: c
+                    .equipment_proficiencies
+                    .iter()
+                    .map(|id| Ok(label!(d.proficiencies, *id)))
+                    .collect::<Result<_>>()?,
+                packages: c
+                    .starting_packages
+                    .iter()
+                    .map(|id| Ok(label!(d.packages, *id)))
+                    .collect::<Result<_>>()?,
+                recommended: c
+                    .recommended_attributes
+                    .allocation()
+                    .starting()
+                    .map_err(|_| Fault::Unavailable)?,
+                specialization_level: engine::SPECIALIZATION_LEVEL,
+            }
+        }
+        Background => {
+            let bg = &d.backgrounds[i];
+            Context::Background {
+                training: skills(&bg.trained_skills)?,
+                possessions: bg
+                    .starting_possessions
+                    .iter()
+                    .map(|id| Ok(label!(d.items, *id)))
+                    .collect::<Result<_>>()?,
+            }
+        }
+        Trait => Context::Trait {
+            conflicts: d.traits[i]
+                .conflicts
+                .iter()
+                .map(|id| Ok(label!(d.traits, *id)))
+                .collect::<Result<_>>()?,
+        },
+        Skill | Purchase => {
+            let next = edit(
+                d,
+                b.ok_or(Fault::Invalid)?,
+                c,
+                i.try_into().map_err(|_| Fault::Invalid)?,
+                slot,
+            )?;
+            let valid = d.resolve(&next).is_ok();
+            if c == Skill {
+                Context::Skill { eligible: valid }
+            } else {
+                Context::Purchase { affordable: valid }
+            }
+        }
+        _ => return Ok(None),
+    }))
+}
 pub(super) fn options(
     d: &Definitions,
     build: Option<&Build>,
     category: Category,
     offset: u16,
     request: u32,
+    slot: Option<u16>,
 ) -> Result<Reply> {
     let mut choices = vec![];
     for i in usize::from(offset).. {
@@ -118,6 +197,10 @@ pub(super) fn options(
             }
         };
         let choice = Choice {
+            context: match slot {
+                Some(s) => context(d, build, category, i, s)?,
+                None => None,
+            },
             index: u16::try_from(i).map_err(|_| Fault::Invalid)?,
             name,
             description,
@@ -166,11 +249,7 @@ pub(super) fn edit(
         Race | Class => return Err(Fault::Invalid),
         Background => {
             let id = &d.backgrounds.get(i).ok_or(Fault::Invalid)?.id;
-            let preset = d.recommend(&b.race, &b.class, Some(id)).map_err(invalid)?;
-            next.background = preset.background;
-            if d.resolve(&next).is_err() {
-                next.skills = preset.skills
-            }
+            return d.revise(b, &b.race, &b.class, id).map_err(invalid);
         }
         Package => {
             let class = d
@@ -231,6 +310,77 @@ pub(super) fn edit(
 }
 pub(super) fn preview(d: &Definitions, b: &Build) -> Result<Preview> {
     let (actor, grants) = d.resolve(b).map_err(invalid)?;
+    profile(d, b, &actor, &grants, &[])
+}
+pub(super) fn profile(
+    d: &Definitions,
+    b: &Build,
+    actor: &engine::creation::Actor,
+    grants: &[engine::creation::Grant],
+    inventory: &[String],
+) -> Result<Preview> {
+    use engine::creation::Source;
+    if b.allocation.starting().map_err(|_| Fault::Unavailable)? != actor.attributes {
+        return Err(Fault::Unavailable);
+    }
+    let mut training = vec![];
+    let mut equipment = vec![];
+    let mut possessions = vec![];
+    for t in &actor.training {
+        let skill = d
+            .skills
+            .iter()
+            .find(|s| s.id == t.skill)
+            .ok_or(Fault::Unavailable)?;
+        training.push(Lesson {
+            skill: skill.display_name.clone(),
+            attribute: format!("{:?}", skill.attribute),
+            chosen: t.selected,
+            source: match t.source {
+                Source::Class => Origin::Class,
+                Source::Background => Origin::Background,
+                Source::Race => Origin::Race,
+            },
+        });
+    }
+    for g in grants {
+        let item = label!(d.items, g.item);
+        if g.source == Source::Class {
+            equipment.push(item)
+        } else {
+            possessions.push(item)
+        }
+    }
+    let mut tradeoffs = vec![];
+    for id in &b.traits {
+        let t = d
+            .traits
+            .iter()
+            .find(|t| t.id == *id)
+            .ok_or(Fault::Unavailable)?;
+        tradeoffs.push(Tradeoff {
+            name: t.display_name.clone(),
+            benefit: t.pending_benefit.clone(),
+            drawback: t.pending_drawback.clone(),
+        })
+    }
+    let details = Breakdown {
+        training,
+        equipment,
+        possessions,
+        tradeoffs,
+        knowledge: d
+            .backgrounds
+            .iter()
+            .find(|x| x.id == b.background)
+            .ok_or(Fault::Unavailable)?
+            .starting_knowledge
+            .clone(),
+        inventory: inventory
+            .iter()
+            .map(|id| Ok(label!(d.items, *id)))
+            .collect::<Result<_>>()?,
+    };
     let mut skills = vec![];
     let mut choices = vec![];
     let mut traits = vec![];
@@ -251,7 +401,7 @@ pub(super) fn preview(d: &Definitions, b: &Build) -> Result<Preview> {
             .pending_capability
             .clone(),
     );
-    for t in actor.training {
+    for t in &actor.training {
         let name = label!(d.skills, t.skill);
         if t.selected {
             choices.push(name.clone())
@@ -264,10 +414,11 @@ pub(super) fn preview(d: &Definitions, b: &Build) -> Result<Preview> {
     for grant in grants {
         items.push(label!(d.items, grant.item))
     }
-    for id in actor.equipment_proficiencies {
-        proficiencies.push(label!(d.proficiencies, id))
+    for id in &actor.equipment_proficiencies {
+        proficiencies.push(label!(d.proficiencies, *id))
     }
     Ok(Preview {
+        details: Some(Box::new(details)),
         race: label!(d.races, b.race),
         class: label!(d.classes, b.class),
         background: label!(d.backgrounds, b.background),
@@ -305,7 +456,8 @@ mod tests {
                 ] {
                     let mut offset = 0;
                     loop {
-                        let page = options(d, Some(&base), category, offset, u32::MAX).unwrap();
+                        let page =
+                            options(d, Some(&base), category, offset, u32::MAX, Some(0)).unwrap();
                         assert!(serde_json::to_vec(&page).unwrap().len() <= protocol::LIMIT);
                         let Reply::Options { choices, more, .. } = page else {
                             panic!("expected choices")
@@ -335,8 +487,30 @@ mod tests {
                     }
                     assert!(offset > 0);
                 }
+                let original = preview(d, &base).unwrap();
+                let info = original.details.unwrap();
+                assert_eq!(
+                    [info.equipment, info.possessions].concat().len(),
+                    original.items.len()
+                );
+                if class.display_name == "Mage" && original.package.ends_with("Ash Staff") {
+                    assert_eq!(
+                        original
+                            .items
+                            .iter()
+                            .filter(|s| s.as_str() == "Ash Staff")
+                            .count(),
+                        1
+                    );
+                }
                 let low = edit(d, &base, Purchase, 0, 0).unwrap();
                 assert_eq!(preview(d, &low).unwrap().purchased[0], 8);
+                for bg in &d.backgrounds {
+                    let revised = d.revise(&low, &race.id, &class.id, &bg.id).unwrap();
+                    assert_eq!(low.allocation.purchased, revised.allocation.purchased);
+                    assert_eq!(low.package, revised.package);
+                    assert!(d.resolve(&revised).is_ok());
+                }
                 assert!(edit(d, &base, Purchase, 8, 0).is_err());
                 let id = d
                     .skills

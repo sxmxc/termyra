@@ -13,7 +13,16 @@ fn main() -> std::io::Result<()> {
     );
     use protocol::creation::*;
     use protocol::roster::*;
+    output.push_str(&format!(
+        "export const CHARACTER_VERSION = {CHARACTER_VERSION};\n"
+    ));
     for declaration in [
+        Context::decl(&cfg),
+        Origin::decl(&cfg),
+        Lesson::decl(&cfg),
+        Tradeoff::decl(&cfg),
+        Breakdown::decl(&cfg),
+        Summary::decl(&cfg),
         Category::decl(&cfg),
         Choice::decl(&cfg),
         Preview::decl(&cfg),

@@ -58,7 +58,8 @@ pub(super) async fn handle<'a>(
     if limited {
         return fail(CharacterError::RateLimited);
     }
-    if input.version != protocol::ENTRY_VERSION {
+    let rich = input.version == protocol::creation::CHARACTER_VERSION;
+    if !rich && input.version != protocol::ENTRY_VERSION {
         return fail(CharacterError::Incompatible);
     }
     if request == 0 {
@@ -84,12 +85,33 @@ pub(super) async fn handle<'a>(
     }
     let catalog = store.catalog();
     let output = match input.command {
+        CharacterCommand::Explore {
+            category,
+            offset,
+            slot,
+        } => {
+            if !rich {
+                return fail(CharacterError::Incompatible);
+            }
+            match creation::options(
+                catalog,
+                connection.build.as_ref(),
+                category,
+                offset,
+                request,
+                Some(slot),
+            ) {
+                Ok(page) => page,
+                Err(e) => return fail(e),
+            }
+        }
         CharacterCommand::Options { category, offset } => match creation::options(
             catalog,
             connection.build.as_ref(),
             category,
             offset,
             request,
+            None,
         ) {
             Ok(page) => page,
             Err(code) => return fail(code),
@@ -133,9 +155,12 @@ pub(super) async fn handle<'a>(
                     ) else {
                         return fail(CharacterError::Invalid);
                     };
-                    catalog
-                        .recommend(&r.id, &c.id, None)
-                        .map_err(creation::invalid)
+                    if rich && let Some(b) = &connection.build {
+                        catalog.revise(b, &r.id, &c.id, &b.background)
+                    } else {
+                        catalog.recommend(&r.id, &c.id, None)
+                    }
+                    .map_err(creation::invalid)
                 }
                 CharacterCommand::Edit {
                     category,
@@ -153,10 +178,13 @@ pub(super) async fn handle<'a>(
                 Ok(b) => b,
                 Err(code) => return fail(code),
             };
-            let preview = match creation::preview(catalog, &build) {
+            let mut preview = match creation::preview(catalog, &build) {
                 Ok(p) => p,
                 Err(code) => return fail(code),
             };
+            if !rich {
+                preview.details = None
+            }
             let reply = CharacterReply::Preview {
                 request,
                 build: Box::new(preview),
@@ -176,13 +204,38 @@ pub(super) async fn handle<'a>(
                 Ok(data) => data,
                 Err(e) => return fail(rejection(e)),
             };
-            let sheet = Sheet {
+            let pinned = if data.current_release {
+                Some(catalog)
+            } else {
+                data.release.as_ref()
+            };
+            let profile = if rich {
+                pinned
+                    .and_then(|d| {
+                        creation::profile(
+                            d,
+                            &data.draft.build,
+                            &data.actor,
+                            &data.grants,
+                            &data.inventory,
+                        )
+                        .ok()
+                    })
+                    .map(Box::new)
+            } else {
+                None
+            };
+            let mut sheet = Sheet {
+                profile,
                 id,
                 attributes: data.actor.attributes,
                 items: data.inventory.len().try_into()?,
                 trained: data.actor.training.len().try_into()?,
                 pronouns: data.draft.pronouns,
             };
+            if serde_json::to_vec(&sheet)?.len() > LIMIT - 100 {
+                sheet.profile = None
+            }
             if !sheet.valid() {
                 return fail(CharacterError::Unavailable);
             }
@@ -259,6 +312,16 @@ pub(super) async fn handle<'a>(
                     Status::Deceased => CharacterState::Deceased,
                 };
                 rows.push(CharacterRow {
+                    summary: rich.then(|| {
+                        Box::new(Summary {
+                            background: row.background,
+                            package: row.package,
+                            attributes: row.attributes,
+                            trained: row.trained,
+                            items: row.items,
+                            recover_until: row.recover_until,
+                        })
+                    }),
                     id: row.id.0.to_string(),
                     name: row.name,
                     race: row.race_name,

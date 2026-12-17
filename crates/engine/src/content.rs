@@ -129,7 +129,7 @@ pub struct Package {
     pub items: Vec<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Definitions {
     pub version: u32,
     pub skills: Vec<Skill>,

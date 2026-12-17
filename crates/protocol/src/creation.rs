@@ -1,5 +1,119 @@
 //! Indices are scoped to the immutable catalog of one admitted connection.
 use super::*;
+pub const CHARACTER_VERSION: u16 = 3;
+
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Context {
+    Race {
+        lore: String,
+        training: Vec<String>,
+        extra: u8,
+    },
+    Class {
+        training: Vec<String>,
+        options: Vec<String>,
+        proficiencies: Vec<String>,
+        packages: Vec<String>,
+        recommended: [u8; 6],
+        specialization_level: u8,
+    },
+    Background {
+        training: Vec<String>,
+        possessions: Vec<String>,
+    },
+    Trait {
+        conflicts: Vec<String>,
+    },
+    Skill {
+        eligible: bool,
+    },
+    Purchase {
+        affordable: bool,
+    },
+}
+impl Context {
+    pub fn valid(&self) -> bool {
+        let labels = |values: &[String]| values.iter().all(|v| text(v));
+        match self {
+            Self::Race {
+                lore,
+                training,
+                extra,
+            } => text(lore) && labels(training) && *extra <= 1,
+            Self::Class {
+                training,
+                options,
+                proficiencies,
+                packages,
+                recommended,
+                specialization_level,
+            } => {
+                [training, options, proficiencies, packages]
+                    .into_iter()
+                    .all(|v| labels(v))
+                    && recommended.iter().all(|v| (8..=17).contains(v))
+                    && (1..=30).contains(specialization_level)
+            }
+            Self::Background {
+                training,
+                possessions,
+            } => labels(training) && labels(possessions),
+            Self::Trait { conflicts } => labels(conflicts),
+            Self::Skill { .. } | Self::Purchase { .. } => true,
+        }
+    }
+}
+#[derive(Clone, Copy, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    Race,
+    Class,
+    Background,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct Lesson {
+    pub skill: String,
+    pub attribute: String,
+    pub source: Origin,
+    pub chosen: bool,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct Tradeoff {
+    pub name: String,
+    pub benefit: String,
+    pub drawback: String,
+}
+#[derive(Clone, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct Breakdown {
+    pub training: Vec<Lesson>,
+    pub tradeoffs: Vec<Tradeoff>,
+    pub knowledge: String,
+    pub equipment: Vec<String>,
+    pub possessions: Vec<String>,
+    pub inventory: Vec<String>,
+}
+impl Breakdown {
+    fn valid(&self) -> bool {
+        self.training
+            .iter()
+            .all(|l| text(&l.skill) && text(&l.attribute))
+            && self.tradeoffs.len() <= 2
+            && self
+                .tradeoffs
+                .iter()
+                .all(|t| text(&t.name) && text(&t.benefit) && text(&t.drawback))
+            && text(&self.knowledge)
+            && [&self.equipment, &self.possessions, &self.inventory]
+                .into_iter()
+                .flatten()
+                .all(|s| text(s))
+    }
+}
+
 #[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Category {
@@ -19,11 +133,17 @@ pub struct Choice {
     pub index: u16,
     pub name: String,
     pub description: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub context: Option<Context>,
     pub effects: Vec<String>,
 }
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct Preview {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub details: Option<Box<Breakdown>>,
     pub race: String,
     pub class: String,
     pub background: String,
@@ -46,7 +166,10 @@ fn text(s: &str) -> bool {
 }
 impl Choice {
     pub fn valid(&self) -> bool {
-        text(&self.name) && text(&self.description) && self.effects.iter().all(|s| text(s))
+        self.context.as_ref().is_none_or(Context::valid)
+            && text(&self.name)
+            && text(&self.description)
+            && self.effects.iter().all(|s| text(s))
     }
 }
 impl Preview {
@@ -65,6 +188,7 @@ impl Preview {
             .into_iter()
             .flatten()
             .all(|s| text(s))
+            && self.details.as_deref().is_none_or(Breakdown::valid)
             && self.attributes.iter().all(|x| (8..=17).contains(x))
             && self.purchased.iter().all(|x| (8..=15).contains(x))
             && self.bonuses.iter().all(|x| *x <= 2)

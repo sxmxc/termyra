@@ -162,7 +162,7 @@ impl Definitions {
     ) -> Result<Build, Invalid> {
         let origins = self.origins(race, class, background)?;
         let skills = self
-            .training(&origins, None)?
+            .training(&origins, None, &[])?
             .into_iter()
             .filter(|g| g.selected)
             .map(|g| g.skill)
@@ -182,12 +182,42 @@ impl Definitions {
             traits: vec![],
         })
     }
+    /// Reconcile changed grants without discarding independent player choices.
+    pub fn revise(
+        &self,
+        previous: &Build,
+        race: &str,
+        class: &str,
+        background: &str,
+    ) -> Result<Build, Invalid> {
+        let o = self.origins(race, class, Some(background))?;
+        let mut next = previous.clone();
+        next.race = race.into();
+        next.class = class.into();
+        next.background = background.into();
+        if !o.class.starting_packages.contains(&next.package) {
+            next.package = o
+                .class
+                .starting_packages
+                .first()
+                .ok_or(Invalid::Package)?
+                .clone();
+        }
+        next.skills = self
+            .training(&o, None, &previous.skills)?
+            .into_iter()
+            .filter(|t| t.selected)
+            .map(|t| t.skill)
+            .collect();
+        Ok(next)
+    }
     // Resolve all fixed grants before any choice. A duplicate produces one
     // alternative for its source, never an automatic proficiency upgrade.
     fn training(
         &self,
         o: &Origins<'_>,
         choices: Option<&[String]>,
+        preferred: &[String],
     ) -> Result<Vec<Training>, Invalid> {
         let mut grants: Vec<Training> = vec![];
         let mut open = vec![Source::Class];
@@ -224,7 +254,13 @@ impl Definitions {
             let skill = match choices {
                 Some(values) if eligible.contains(&&values[index]) => values[index].clone(),
                 Some(_) => return Err(Invalid::Skills),
-                None => (*eligible.first().ok_or(Invalid::Skills)?).clone(),
+                None => preferred
+                    .get(index)
+                    .filter(|id| eligible.contains(id))
+                    .or_else(|| preferred.iter().find(|id| eligible.contains(id)))
+                    .or_else(|| eligible.first().copied())
+                    .ok_or(Invalid::Skills)?
+                    .clone(),
             };
             grants.push(Training {
                 skill,
@@ -259,7 +295,7 @@ impl Definitions {
     pub fn resolve(&self, b: &Build) -> Result<(Actor, Vec<Grant>), Invalid> {
         let o = self.origins(&b.race, &b.class, Some(&b.background))?;
         let attributes = b.allocation.starting().map_err(Invalid::Allocation)?;
-        let training = self.training(&o, Some(&b.skills))?;
+        let training = self.training(&o, Some(&b.skills), &[])?;
         let d = self;
         if b.traits.len() > 2 {
             return Err(Invalid::Traits);

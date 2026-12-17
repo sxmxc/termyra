@@ -21,6 +21,12 @@ pub struct Summary {
     pub level: Option<u8>,
     /// Authored labels from the creation release. Pre-split releases have no
     /// display names. Never substitute a content ID or a later release's label.
+    pub background: Option<String>,
+    pub package: Option<String>,
+    pub attributes: Option<[u8; 6]>,
+    pub trained: Option<u32>,
+    pub items: u32,
+    pub recover_until: Option<String>,
     pub race_name: Option<String>,
     pub class_name: Option<String>,
     pub status: Status,
@@ -41,6 +47,8 @@ pub struct Inspection {
     pub level: u8,
     pub actor: Actor,
     pub grants: Vec<Grant>,
+    pub release: Option<engine::content::Definitions>,
+    pub current_release: bool,
     pub inventory: Vec<String>,
 }
 
@@ -79,6 +87,12 @@ impl Roster<'_> {
             race_id: String,
             class_id: String,
             level: Option<i32>,
+            background: Option<String>,
+            package: Option<String>,
+            attributes: Option<String>,
+            trained: Option<i32>,
+            items: i64,
+            recover_until: Option<String>,
             race_name: Option<String>,
             class_name: Option<String>,
             status: String,
@@ -102,6 +116,9 @@ impl Roster<'_> {
         let rows = sqlx::query_as::<_, Row>(
             "WITH page AS (
                 SELECT id, realm, name, release, status, (creation->>'level')::integer AS level,
+                       creation#>>'{draft,build,background}' AS bg_id,creation#>>'{draft,build,package}' AS kit_id,
+                       creation#>>'{actor,attributes}' AS attributes,jsonb_array_length(creation#>'{actor,training}') AS trained,
+                       CASE WHEN status='deleted' AND reserved_until>statement_timestamp() THEN to_char(reserved_until AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI UTC') END AS recover_until,
                        creation#>>'{draft,build,race}' AS race_id,
                        creation#>>'{draft,build,class}' AS class_id,
                        coalesce(reserved_until<=statement_timestamp(),false) AS expired
@@ -110,6 +127,10 @@ impl Roster<'_> {
                 ORDER BY id LIMIT $5
              )
              SELECT p.id, p.name,p.level, p.race_id, p.class_id, p.status, p.expired,
+                p.attributes,p.trained,p.recover_until,
+                (SELECT count(*) FROM owned_items i WHERE i.realm=p.realm AND i.character_id=p.id) AS items,
+                (SELECT b->>'display_name' FROM jsonb_array_elements(r.definitions#>'{definitions,backgrounds}') b WHERE b->>'id'=p.bg_id) AS background,
+                (SELECT k->>'display_name' FROM jsonb_array_elements(r.definitions#>'{definitions,packages}') k WHERE k->>'id'=p.kit_id) AS package,
                 (SELECT race->>'display_name'
                  FROM jsonb_array_elements(r.definitions#>'{definitions,races}') race
                  WHERE race->>'id'=p.race_id) AS race_name,
@@ -140,6 +161,12 @@ impl Roster<'_> {
                     .map(u8::try_from)
                     .transpose()
                     .map_err(|_| Error::Unavailable)?,
+                background: row.background,
+                package: row.package,
+                recover_until: row.recover_until,
+                attributes: row.attributes.and_then(|s| serde_json::from_str(&s).ok()),
+                trained: row.trained.and_then(|n| n.try_into().ok()),
+                items: row.items.try_into().map_err(|_| Error::Unavailable)?,
                 race_name: row.race_name,
                 class_name: row.class_name,
                 status: status(&row.status, row.expired)?,
@@ -154,13 +181,15 @@ impl Roster<'_> {
 
     /// Inspect the immutable creation snapshot without replaying today’s grants.
     pub async fn inspect(&self, id: CharacterId) -> Result<Inspection, Error> {
-        let (state,expired,json,inventory):(String,bool,String,Vec<String>)=sqlx::query_as(
+        type Snapshot = (String, bool, String, bool, Option<String>, Vec<String>);
+        let (state,expired,json,current_release,release,inventory):Snapshot=sqlx::query_as(
             "SELECT c.status,coalesce(c.reserved_until<=statement_timestamp(),false),c.creation::text,
+                c.release=$4, CASE WHEN c.release<>$4 THEN (r.definitions->'definitions')::text END,
                 ARRAY(SELECT item FROM owned_items i WHERE i.realm=c.realm AND i.character_id=c.id ORDER BY i.id)
-             FROM characters c WHERE c.realm=$1 AND c.owner=$2 AND c.id=$3")
+             FROM characters c JOIN creation_releases r ON c.realm=r.realm AND c.release=r.digest WHERE c.realm=$1 AND c.owner=$2 AND c.id=$3")
             .bind(&self.store.realm).bind(self.owner)
             .bind(i64::try_from(id.0.get()).map_err(|_|Error::Unavailable)?)
-            .fetch_optional(&self.store.pool).await?.ok_or(Error::Unavailable)?;
+            .bind(&self.store.release).fetch_optional(&self.store.pool).await?.ok_or(Error::Unavailable)?;
         let record: CreationRecord =
             serde_json::from_str(&json).map_err(|e| Error::Content(e.to_string()))?;
         if record.version != 1 {
@@ -173,6 +202,9 @@ impl Roster<'_> {
             level: record.level,
             actor: record.actor,
             grants: record.grants,
+            // Old releases without named definitions can still display their saved scores.
+            release: release.and_then(|json| serde_json::from_str(&json).ok()),
+            current_release,
             inventory,
         })
     }
