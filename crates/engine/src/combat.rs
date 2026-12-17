@@ -142,6 +142,12 @@ impl Hero {
         hero.rest(class);
         Ok(hero)
     }
+    pub fn attack_bonus(&self) -> i16 {
+        self.proficiency + self.weapon_modifier
+    }
+    pub fn ability_bonus(&self) -> i16 {
+        self.proficiency + self.ability_modifier
+    }
     pub fn heal(&mut self, amount: u8) -> i16 {
         let restored = i16::from(amount).min(self.max_hp - self.hp);
         self.hp += restored;
@@ -166,6 +172,9 @@ pub struct Battle {
     pub round: u32,
     pub initiative: [i16; 2],
     pub enemy_first: bool,
+    /// Saves preceding quick actions have spent none this round.
+    #[serde(default)]
+    pub quick_spent: bool,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Action {
@@ -210,6 +219,7 @@ impl Battle {
             round: 1,
             initiative: [player, foe],
             enemy_first,
+            quick_spent: false,
         };
         let opening = enemy_first.then(|| battle.respond(hero, enemy, rng, &dice, false));
         Ok((battle, opening))
@@ -267,7 +277,7 @@ impl Battle {
                 Some(strike(
                     rng,
                     Edge::default(),
-                    hero.proficiency + hero.weapon_modifier,
+                    hero.attack_bonus(),
                     enemy.ac,
                     &dice,
                     hero.weapon_modifier,
@@ -283,7 +293,7 @@ impl Battle {
                 Some(strike(
                     rng,
                     Edge::default(),
-                    hero.proficiency + hero.ability_modifier,
+                    hero.ability_bonus(),
                     enemy.ac,
                     &dice,
                     hero.ability_modifier,
@@ -304,6 +314,7 @@ impl Battle {
             Resource::Energy => hero.recover(class, 2),
             _ => {}
         }
+        self.quick_spent = false;
         self.round = next;
         Ok(Turn {
             player,

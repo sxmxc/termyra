@@ -207,3 +207,35 @@ fn manual_turns_resume_and_settle_once() {
         "{wins} {deaths} {rescues}"
     );
 }
+
+#[test]
+fn quick_tonic_survives_reconnect_without_an_extra_turn() {
+    let (book, mut hero) = setup();
+    hero.hp = hero.max_hp;
+    let mut game = Game::new("inn".into(), hero, 13, &book);
+    let tonic = book.tonics.iter().min_by_key(|t| t.healing).unwrap();
+    game.pack = vec![tonic.id.clone(); 2];
+    game.apply(&book, Command::Depart(0)).unwrap();
+    let rooms = &dungeon(&game).rooms;
+    let dir = route(rooms, rooms[0].at, rooms[1].at)[0];
+    game.apply(&book, Command::Walk(dir)).unwrap();
+    game.hero.hp = 1;
+    let time = game.seconds;
+    let mut old = serde_json::to_value(&game).unwrap();
+    old["context"]["Dungeon"]["battle"]
+        .as_object_mut()
+        .unwrap()
+        .remove("quick_spent");
+    let mut resumed: Game = serde_json::from_value(old).unwrap();
+    assert_eq!(game, resumed);
+    resumed.apply(&book, Command::Drink).unwrap();
+    assert_eq!(resumed.hero.hp, 1 + i16::from(tonic.healing));
+    assert_eq!(resumed.pack.len(), 1);
+    assert_eq!(resumed.seconds, time);
+    assert_eq!(dungeon(&resumed).battle.as_ref().unwrap().round, 1);
+    let mut saved: Game = serde_json::from_slice(&serde_json::to_vec(&resumed).unwrap()).unwrap();
+    rejected(&mut saved, &book, Command::Drink);
+    saved.apply(&book, Command::Fight(Action::Defend)).unwrap();
+    assert!(!dungeon(&saved).battle.as_ref().unwrap().quick_spent);
+    assert_eq!(saved.seconds, time + 6);
+}

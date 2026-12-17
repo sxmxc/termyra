@@ -21,8 +21,8 @@ Choose a Normal realm for a recoverable first trip. Highlight any active charact
 
 1. Pick **1** on the board for the lowest threat. The board lists size and completion gold. Each contract leads to its own Bell crypt.
 2. Pick **1** at the entrance to reach a guard. Use the numbers beside actions or click in the browser. Choices change as you move. Visit unexplored exits and backtrack through visited ones.
-3. Attack is free. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
-4. Take gold and tonics in cleared rooms. Drink the most recently packed tonic between fights when wounded. Pick **Complete and return** after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
+3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
+4. Take gold and tonics in cleared rooms. When wounded, drink the most recently packed tonic between fights or as a quick action before your main combat action. A quick action leaves the turn with you. Attacking, using a class ability or defending ends the turn. Pick **Complete and return** after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
 
 At zero HP, roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.

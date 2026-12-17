@@ -163,6 +163,19 @@ impl Game {
             opportunities,
         }
     }
+    pub fn available_tonic<'a>(&self, book: &'a Book) -> Option<&'a Tonic> {
+        let Context::Dungeon(run) = &self.context else {
+            return None;
+        };
+        if self.hero.hp <= 0
+            || self.hero.hp >= self.hero.max_hp
+            || run.battle.as_ref().is_some_and(|b| b.quick_spent)
+        {
+            return None;
+        }
+        let id = self.pack.last()?;
+        book.tonics.iter().find(|t| t.id == *id)
+    }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
         if self.version != 1 || self.release != book.release.version {
@@ -206,6 +219,21 @@ impl Game {
                 Some(Fate::Died)
             };
             return Ok((Event::Saved { roll, result }, 6));
+        }
+        if matches!(command, Command::Drink) {
+            let tonic = self.available_tonic(book).ok_or(Error::Unavailable)?;
+            let Context::Dungeon(run) = &mut self.context else {
+                return Err(Error::Unavailable);
+            };
+            self.pack.pop();
+            run.packed_at_home = run.packed_at_home.min(self.pack.len());
+            let elapsed = if let Some(battle) = &mut run.battle {
+                battle.quick_spent = true;
+                0
+            } else {
+                60
+            };
+            return Ok((Event::Drank(self.hero.heal(tonic.healing)), elapsed));
         }
         match (&mut self.context, command) {
             (Context::Tavern(_), Command::Rest) => {
@@ -295,19 +323,6 @@ impl Game {
                     opening = hit;
                 }
                 Ok((Event::Arrived { save, opening }, 300))
-            }
-            (Context::Dungeon(run), Command::Drink)
-                if run.battle.is_none() && self.hero.hp < self.hero.max_hp =>
-            {
-                let id = self.pack.pop().ok_or(Error::Unavailable)?;
-                run.packed_at_home = run.packed_at_home.min(self.pack.len());
-                let tonic = book
-                    .tonics
-                    .iter()
-                    .find(|t| t.id == id)
-                    .ok_or(Error::InvalidDefinition)?;
-                let recovered = self.hero.heal(tonic.healing);
-                Ok((Event::Drank(recovered), 60))
             }
             (Context::Dungeon(run), Command::Take) if run.battle.is_none() => {
                 let room = run

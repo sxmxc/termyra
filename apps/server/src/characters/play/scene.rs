@@ -1,6 +1,7 @@
 //! Only discovered facts cross this boundary.
 use super::*;
 use engine::combat::{Action, Strike};
+use engine::resolution::Edge;
 use protocol::play::ChoiceView;
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
@@ -216,18 +217,42 @@ pub(super) fn project(
                 });
                 offer(
                     Attack,
-                    format!("Attack · {:?} {:+}", hero.weapon, hero.weapon_modifier),
+                    format!(
+                        "Attack · {:?} {:+} · {}%",
+                        hero.weapon,
+                        hero.weapon_modifier,
+                        Edge::default().attack_chance(hero.attack_bonus(), e.ac) / 100
+                    ),
                 );
                 if hero.points >= class.cost {
+                    let healing = if class.healing > 0 {
+                        format!(" · heal {}", class.healing)
+                    } else {
+                        String::new()
+                    };
+                    details.push(format!(
+                        "{} · {} {:+} damage{healing}",
+                        class.ability, class.damage, hero.ability_modifier
+                    ));
                     offer(
                         Ability,
                         format!(
-                            "{} · {} · costs {}",
-                            class.ability, class.damage, class.cost
+                            "{} · {}% · costs {}",
+                            class.ability,
+                            Edge::default().attack_chance(hero.ability_bonus(), e.ac) / 100,
+                            class.cost
                         ),
                     )
                 }
-                offer(Defend, "Defend · hinder incoming attacks".into());
+                offer(Defend, "Defend · hinder attacks".into());
+                if b.quick_spent {
+                    details.push("Quick action spent · main action ready".into())
+                } else if let Some(t) = game.available_tonic(book) {
+                    offer(
+                        Drink,
+                        format!("Quick · Drink {} · +{} HP", t.name, t.healing),
+                    )
+                }
             } else {
                 for (action, direction) in [
                     (North, Direction::North),
@@ -259,9 +284,7 @@ pub(super) fn project(
                 } else if room.gold > 0 {
                     offer(Take, format!("Take {} gold", room.gold))
                 }
-                if hero.hp < hero.max_hp
-                    && let Some(t) = book.tonics.iter().find(|t| game.pack.last() == Some(&t.id))
-                {
+                if let Some(t) = game.available_tonic(book) {
                     offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
                 }
                 if run.boss_defeated {

@@ -154,6 +154,28 @@ impl Edge {
     pub fn check(self, rng: &mut Stream, bonus: i16, target: i16) -> Roll {
         let first = rng.roll(Die::D20);
         let second = (self.advantage != self.disadvantage).then(|| rng.roll(Die::D20));
+        self.resolve(first, second, bonus, target)
+    }
+
+    /// Exact hit probability in basis points. Enumeration is independent of all RNG streams.
+    pub fn attack_chance(self, bonus: i16, target: i16) -> u16 {
+        let mut successes = 0;
+        for first in 1..=20 {
+            if self.advantage == self.disadvantage {
+                if self.resolve(first, None, bonus, target).hits() {
+                    successes += 500
+                }
+            } else {
+                for second in 1..=20 {
+                    if self.resolve(first, Some(second), bonus, target).hits() {
+                        successes += 25
+                    }
+                }
+            }
+        }
+        successes
+    }
+    fn resolve(self, first: i16, second: Option<i16>, bonus: i16, target: i16) -> Roll {
         let kept = match second {
             None => first,
             Some(n) if self.advantage => first.max(n),
@@ -229,6 +251,37 @@ mod tests {
                 - 3
         );
         assert_eq!(rng, expected);
+    }
+    #[test]
+    fn odds_use_natural_rolls_and_cancellation() {
+        let normal = Edge::default();
+        assert_eq!(normal.attack_chance(0, 11), 5000);
+        assert_eq!(normal.attack_chance(-100, 11), 500);
+        assert_eq!(normal.attack_chance(100, 11), 9500);
+        assert_eq!(
+            Edge {
+                advantage: true,
+                disadvantage: true
+            }
+            .attack_chance(0, 11),
+            5000
+        );
+        assert_eq!(
+            Edge {
+                advantage: true,
+                ..normal
+            }
+            .attack_chance(0, 11),
+            7500
+        );
+        assert_eq!(
+            Edge {
+                disadvantage: true,
+                ..normal
+            }
+            .attack_chance(0, 11),
+            2500
+        );
     }
     #[test]
     fn boundaries() {
