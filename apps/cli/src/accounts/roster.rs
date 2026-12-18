@@ -264,6 +264,8 @@ pub(super) async fn load(
                     let mut play = play::Play::new(scene, sheet);
                     if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
                         play.social = old.social.clone();
+                        play.prompt = old.prompt.clone();
+                        play.archive(&old.scene);
                     }
                     if !matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
                         && play.social.tab == 0

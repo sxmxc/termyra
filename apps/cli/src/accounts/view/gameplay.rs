@@ -71,8 +71,7 @@ impl Play {
             self.mode,
             ScreenMode::Main | ScreenMode::Ability | ScreenMode::Item
         ) && matches!(self.scene.state, PlayState::Expedition { .. })
-            && area.width >= 64
-            && area.height >= 17
+            && (self.exploring() || area.width >= 64 && area.height >= 17)
         {
             return self.dungeon(frame, area, t, row, scroll);
         }
@@ -142,6 +141,12 @@ impl Play {
                 a.text("Inventory", t.title);
                 a.pair("Tonics", s.tonics);
                 a.pair("Gold", &s.gold);
+                if let PlayState::Expedition { exploration: e, .. } = &s.state {
+                    a.pair("Carried gold", e.carried);
+                    for k in &e.keys {
+                        a.text(k, t.title)
+                    }
+                }
                 if let Some(d) = self.sheet.profile.as_ref().and_then(|p| p.details.as_ref()) {
                     a.title("Current inventory");
                     if d.inventory.is_empty() {

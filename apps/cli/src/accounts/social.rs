@@ -37,6 +37,7 @@ pub(super) struct Social {
     pub tab: usize,
     pub histories: BTreeMap<String, History>,
     serial: u32,
+    last_sender: String,
     pub targets: std::cell::RefCell<Vec<(ratatui::layout::Rect, String, String)>>,
 }
 impl Social {
@@ -138,6 +139,9 @@ impl Social {
                 && minute < 1440
                 && !self.muted.contains_key(&sender.id) =>
             {
+                if sender.id != me && matches!(channel, Channel::Realm | Channel::Tavern) {
+                    self.remember(sender.clone())
+                }
                 let (tab, key) = match channel {
                     Channel::Realm => (1, self.key(1)),
                     Channel::Tavern => (0, self.key(0)),
@@ -145,6 +149,7 @@ impl Social {
                         let other = if sender.id == me {
                             id
                         } else if id == me {
+                            self.last_sender = sender.id.clone();
                             self.remember(sender.clone());
                             sender.id.clone()
                         } else {
@@ -386,4 +391,90 @@ fn drafts_mute_and_shortcuts() {
         "1",
     );
     assert!(c.histories.get("realm").is_none_or(|h| h.lines.is_empty()));
+}
+
+impl Social {
+    pub fn slash(&mut self, line: &str) -> Action {
+        let (verb, args) = line.split_once(' ').unwrap_or((line, ""));
+        let args = args.trim();
+        let player = self
+            .players
+            .iter()
+            .chain(self.contacts.values())
+            .chain(self.muted.values())
+            .filter(|p| {
+                p.id != self.me
+                    && args
+                        .get(..p.name.len())
+                        .is_some_and(|a| a.eq_ignore_ascii_case(&p.name))
+                    && args[p.name.len()..].starts_with([' '])
+            })
+            .max_by_key(|p| p.name.len())
+            .cloned();
+        let channel = match verb.to_ascii_lowercase().as_str() {
+            "/" => {
+                self.focus = Focus::Edit;
+                self.tab = 1;
+                return Action::Stay;
+            }
+            "/who" => {
+                self.system(&format!(
+                    "{} online. /w uses names you know from chat.",
+                    self.online.unwrap_or_default()
+                ));
+                self.tab = 3;
+                self.focus = Focus::Tabs;
+                return Action::Stay;
+            }
+            "/mute" | "/unmute" => {
+                if let Some(p) = self
+                    .players
+                    .iter()
+                    .chain(self.contacts.values())
+                    .chain(self.muted.values())
+                    .find(|p| p.id != self.me && p.name.eq_ignore_ascii_case(args))
+                    .cloned()
+                {
+                    if verb.eq_ignore_ascii_case("/unmute") {
+                        self.muted.remove(&p.id);
+                        self.system("Unmuted.")
+                    } else if self.muted.len() < 128 {
+                        self.muted.insert(p.id.clone(), p);
+                        self.system("Muted.")
+                    } else {
+                        self.system("Mute list full.")
+                    }
+                } else {
+                    self.system("Unknown player.")
+                }
+                self.tab = 3;
+                self.focus = Focus::Tabs;
+                return Action::Stay;
+            }
+            "/realm" => Some((Channel::Realm, args)),
+            "/reply" | "/r" if !self.last_sender.is_empty() => {
+                Some((Channel::Whisper(self.last_sender.clone()), args))
+            }
+            "/whisper" | "/w" => player.map(|p| {
+                let body = args[p.name.len()..].trim();
+                (Channel::Whisper(p.id), body)
+            }),
+            _ => None,
+        };
+        if let Some((channel, body)) = channel
+            && safe(body)
+        {
+            self.serial = self.serial.wrapping_add(1).max(1);
+            return Action::Chat(SendChat {
+                social_version: 1,
+                request: self.serial,
+                channel,
+                body: body.into(),
+            });
+        }
+        self.system("Check player and message. Use /realm, /w, /r, /who or /mute.");
+        self.focus = Focus::Tabs;
+        self.tab = 3;
+        Action::Stay
+    }
 }

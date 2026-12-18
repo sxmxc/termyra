@@ -207,7 +207,19 @@ impl Form {
         }
         if let Some(p) = self.play_mut() {
             let home = matches!(p.scene.state, protocol::play::PlayState::Tavern(_));
-            if matches!(p.mode, play::ScreenMode::Main | play::ScreenMode::Board)
+            if p.exploring()
+                && p.social.focus == social::Focus::Game
+                && key == KeyCode::Enter
+                && p.prompt.line().trim_start().starts_with('/')
+            {
+                let line = p.prompt.line().trim().to_owned();
+                p.prompt.clear();
+                return p.social.slash(&line);
+            }
+            if !(p.exploring()
+                && p.social.focus == social::Focus::Game
+                && key == KeyCode::Char('/'))
+                && matches!(p.mode, play::ScreenMode::Main | play::ScreenMode::Board)
                 && let Some(action) =
                     p.social
                         .input(key, home, home && p.mode == play::ScreenMode::Main)

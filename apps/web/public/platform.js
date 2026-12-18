@@ -236,7 +236,10 @@ function paint() {
           if (!busy) sync(el, true);
         });
         el.addEventListener("input", (e) => {
-          if (!e.isComposing && !busy) sync(el, true);
+          if (!e.isComposing && !busy) {
+            sync(el, true);
+            if (label === "Command") paint();
+          }
         });
         el.addEventListener("compositionend", () => {
           if (!busy) sync(el, true);

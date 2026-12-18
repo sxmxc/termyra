@@ -397,25 +397,50 @@ def expedition(page, term, character, capture, output):
     press(page, "d")
     visible(page, "Find and defeat")
     screenshot(page, path=output / "crypt.png")
-    first = (
-        page.locator("button")
-        .filter(has_text=re.compile("^\\[1\\] "))
-        .first.text_content()
-        .split()[1]
-    )
+    def command(text):
+        field = page.get_by_label("Command", exact=True)
+        expect(field).to_be_focused()
+        field.fill(text)
+        press(page, "Enter")
+
+    def frame():
+        return page.locator("pre").text_content()
+
+    first = re.search(r"Exits +(North|South|East|West)", frame())[1]
+    command("look at the lever")
+    visible(page, "lever · examined")
+    command("search lever")
+    visible(page, "DC 10")
+    if "secret passage opens" not in frame():
+        command("pull lever")
+    visible(page, "secret passage opens")
+    secret = re.search(r"(North|South|East|West):", frame())[1]
+    command("go " + secret)
+    command("open chest")
+    visible(page, "Coins shine")
+    command("loot chest")
+    visible(page, "iron chest key")
+    command("take all")
+    visible(page, "Packed")
+    command("map")
+    visible(page, "DUNGEON MAP")
+    press(page, "Escape")
     press(page, "Escape")
     press(page, "l")
     os.write(term.master, b"r")
     term.expect(character, "1/5 active", "On expedition", "Armor class")
     os.write(term.master, b"\r")
-    capture(term, "crypt", "Find and defeat")
+    capture(term, "crypt", "Iron key", "empty")
+    opposite = {"North": "South", "East": "West", "South": "North", "West": "East"}
+    os.write(term.master, (opposite[secret].lower()+"\r").encode())
+    term.expect("lever", "Iron key", absent=("Waiting for realm",))
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
     term.expect("1/5 active")
     press(page, "Enter")
-    visible(page, "Find and defeat")
-    press(page, "1")
+    visible(page, "Iron key")
+    command(first)
     visible(page, "Round 1 ·")
     screenshot(page, path=output / "battle.png")
     page.set_viewport_size({"width": 360, "height": 640})
@@ -456,37 +481,30 @@ def expedition(page, term, character, capture, output):
             )
             screenshot(page, path=output / "settled.png")
             break
-        choice = next(
-            (
-                s
-                for s in labels
-                if any(
-                    word in s
-                    for word in (
-                        "Roll death",
-                        "Take ",
-                        "Complete and return",
-                        "costs",
-                        "Drink ",
-                    )
-                )
-            ),
-            None,
-        )
-        if any("Attack" in s for s in labels):
-            if "Charged blow" in page.locator("pre").text_content():
+        view = frame()
+        if "Roll death save" in view:
+            press(page, "Enter")
+        elif any("Attack" in s for s in labels):
+            if "Charged blow" in view:
                 choice = next(s for s in labels if "Defend" in s)
-            elif not choice:
-                choice = labels[0]
-        if not choice:
-            choice = next((s for s in labels if "unexplored" in s), None)
-            if choice:
-                route.append(opposite[choice.split()[1]])
             else:
-                back = route.pop()
-                choice = next(s for s in labels if back in s)
-        press(page, choice[1])
-        time.sleep(0.1)
+                choice = next((s for s in labels if "Drink " in s or "costs" in s), labels[0])
+            press(page, choice[1])
+        elif "Boss slain" in view:
+            command("return")
+            visible(page, "Complete and return?")
+            press(page, "y")
+        elif re.search(r"Take \d+ gold", view):
+            command("take all")
+        else:
+            exits = next(line for line in view.splitlines() if "Exits " in line)
+            new = re.search(r"(North|South|East|West)\?", exits)
+            if new:
+                route.append(opposite[new[1]])
+                command(new[1])
+            else:
+                command(route.pop())
+        time.sleep(0.16)
     else:
         raise AssertionError("expedition did not settle")
     press(page, "Escape")

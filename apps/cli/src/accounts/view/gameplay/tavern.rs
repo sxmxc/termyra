@@ -105,7 +105,14 @@ impl Play {
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
             ];
             if !compact {
-                cells.insert(0, TableCell::from(board.theme.as_str()))
+                cells.insert(
+                    0,
+                    TableCell::from(
+                        c.destination
+                            .as_ref()
+                            .map_or(board.theme.as_str(), |d| d.name.as_str()),
+                    ),
+                )
             }
             Row::new(cells).style(t.ink)
         });
@@ -158,18 +165,30 @@ impl Play {
         ])
         .spacing(1)
         .areas(details);
-        let info = vec![
-            Line::styled(format!("{} / {}", board.theme, tier(c.threat)), t.title),
-            Line::styled(format!("Objective   Defeat {}", board.boss), t.ink),
-            Line::styled(
-                format!("{} rooms   /   {} gold", c.rooms, c.bounty),
-                t.warning,
-            ),
-            Line::styled(
-                format!("Known foes   {}", board.inhabitants.join(", ")),
-                t.muted,
-            ),
-        ];
+        let info = if let Some(d) = &c.destination {
+            vec![
+                Line::styled(format!("{} / {}", d.name, tier(c.threat)), t.title),
+                Line::styled(
+                    format!("{} · {} rooms · {} gold", d.family, c.rooms, c.bounty),
+                    t.warning,
+                ),
+                Line::styled(format!("Defeat {}", d.boss), t.ink),
+                Line::styled(d.warning.clone(), t.muted),
+            ]
+        } else {
+            vec![
+                Line::styled(format!("{} / {}", board.theme, tier(c.threat)), t.title),
+                Line::styled(format!("Objective   Defeat {}", board.boss), t.ink),
+                Line::styled(
+                    format!("{} rooms   /   {} gold", c.rooms, c.bounty),
+                    t.warning,
+                ),
+                Line::styled(
+                    format!("Known foes   {}", board.inhabitants.join(", ")),
+                    t.muted,
+                ),
+            ]
+        };
         let warning = if s.hp < s.max_hp || s.points < home.rest_points {
             "Rest available upstairs"
         } else {
@@ -231,6 +250,7 @@ mod tests {
         t.board.contracts = (0..24)
             .map(|id| Contract {
                 id,
+                destination: None,
                 rooms: 7,
                 threat: 1,
                 bounty: 100 + id as u16,

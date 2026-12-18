@@ -108,12 +108,14 @@ fn classes() -> Vec<Choice> {
 fn adventure(name: &str, sheet: Sheet) -> Play {
     let mut s: Scene =
         serde_json::from_str(include_str!("../../../../tests/support/tavern.json")).unwrap();
-    if matches!(
-        name,
-        "exploration" | "combat" | "abilities" | "items" | "chat"
-    ) {
-        let fighting = name != "exploration";
-        s.location = "Bell crypt / Gallery".into();
+    if name.starts_with("explore-")
+        || matches!(
+            name,
+            "exploration" | "combat" | "abilities" | "items" | "chat"
+        )
+    {
+        let fighting = !name.starts_with("explor");
+        s.location = "Gallery of masks".into();
         s.description = "A silent bell hangs above the stone arch.".into();
         s.log = vec!["Entered the gallery.".into()];
         let moves = if fighting {
@@ -129,8 +131,105 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                 (Move::Take, "Take supplies"),
             ]
         };
+        let mut exploration = Exploration {
+            dungeon: "The Bell Crypt".into(),
+            objective: "Defeat The Bell Widow".into(),
+            carried: 14,
+            keys: vec!["Brass key".into()],
+            objects: vec![
+                Visible {
+                    name: "Rusted chest".into(),
+                    aliases: vec!["chest".into()],
+                    state: "locked".into(),
+                    detail: None,
+                    actions: vec![Verb::Examine, Verb::Pick, Verb::Force],
+                },
+                Visible {
+                    name: "Choir gate".into(),
+                    aliases: vec!["gate".into()],
+                    state: "locked".into(),
+                    detail: None,
+                    actions: vec![Verb::Examine, Verb::Unlock],
+                },
+            ],
+            links: vec![
+                ([0, 0], [0, -1], Link::Open),
+                ([0, 0], [-1, 0], Link::Open),
+                ([-1, 0], [-1, 1], Link::Open),
+                ([0, 0], [1, 0], Link::Locked),
+            ],
+            markers: vec![([-1, 1], 'E')],
+            outcome: None,
+        };
+        match name {
+            "explore-entry" => {
+                s.location = "Bell porch".into();
+                s.description = "Wind rings the smallest bell. The others have no tongues.".into();
+                s.log = vec!["Find and defeat the keeper.".into()];
+                exploration.objects[0].name = "Ivory inscription".into();
+                exploration.objects[0].actions = vec![Verb::Examine, Verb::Read];
+                exploration.objects[1].name = "Bronze lever".into();
+                exploration.objects[1].actions = vec![Verb::Pull, Verb::Search];
+                for o in &mut exploration.objects {
+                    o.state = "visible".into();
+                    o.aliases.clear()
+                }
+                exploration.links.truncate(1);
+                exploration.markers.clear();
+                exploration.keys.clear();
+                exploration.carried = 0;
+            }
+            "explore-secret" | "explore-map" => {
+                exploration.links.push(([-1, 1], [0, 1], Link::Secret));
+                s.log = vec!["The wall slides away. A secret passage opens.".into()]
+            }
+            "explore-success" | "explore-failure" | "explore-hazard" => {
+                let success = name == "explore-success";
+                let hazard = name == "explore-hazard";
+                exploration.outcome = Some(ResultView {
+                    verb: Verb::Disarm,
+                    discovery: false,
+                    gold: 0,
+                    damage: u8::from(hazard),
+                    check: Some(Check {
+                        skill: "Sleight of hand".into(),
+                        die: if success { 14 } else { 3 },
+                        modifier: 1,
+                        training: 2,
+                        target: 10,
+                        success,
+                    }),
+                });
+                s.log = vec![
+                    if success {
+                        "The trigger comes free."
+                    } else if hazard {
+                        "Bone needles · 1 damage."
+                    } else {
+                        "That approach fails. You cannot try it again."
+                    }
+                    .into(),
+                ]
+            }
+            "explore-treasure" => {
+                exploration.objects[0].state = "open".into();
+                exploration.objects[0].actions = vec![Verb::Loot, Verb::Close];
+                s.log = vec!["Coins shine inside. Loot the chest.".into()]
+            }
+            "explore-back" => s.log = vec!["You retrace your steps to the gallery.".into()],
+            "explore-ambiguous" => {
+                exploration.objects[1] = exploration.objects[0].clone();
+                exploration.objects[1].name = "Lacquered chest".into()
+            }
+            _ => {}
+        }
         s.state = PlayState::Expedition {
-            map: vec![[-1, 0], [0, 0], [-1, 1]],
+            exploration: Box::new(exploration),
+            map: if name == "explore-entry" {
+                vec![[0, 0]]
+            } else {
+                vec![[-1, 0], [0, 0], [-1, 1]]
+            },
             details: vec!["Defeat The Bell Widow".into(), "Carried: 0 gold".into()],
             choices: moves
                 .into_iter()
@@ -171,6 +270,15 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         _ => ScreenMode::Main,
     };
     p.contract = 1;
+    p.prompt.expanded = name == "explore-map";
+    if name == "explore-complete" {
+        p.prompt.replace("examine ".into())
+    }
+    if name == "explore-ambiguous" {
+        p.prompt.replace("x chest".into());
+        p.input(KeyCode::Enter);
+    }
+
     let c = &mut p.social;
     c.online = Some(2);
     c.players = vec![protocol::social::Player {
@@ -183,7 +291,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     c.focus = match name {
         "presence" => Focus::Players,
         "actions" => Focus::Actions,
-        "whisper" | "chat" => Focus::Edit,
+        "whisper" | "chat" | "explore-chat" => Focus::Edit,
         _ => Focus::Game,
     };
     if name == "whisper" {
@@ -191,7 +299,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         c.tab = 2;
         c.contacts.insert(c.peer.clone(), c.players[0].clone());
     }
-    if name == "chat" {
+    if name == "chat" || name == "explore-chat" {
         c.tab = 1;
     }
     c.histories
@@ -524,5 +632,75 @@ mod tests {
                 ..
             })
         ));
+    }
+}
+
+#[cfg(test)]
+mod exploration_tests {
+    use super::*;
+    fn enter(p: &mut Play, line: &str) -> Option<protocol::roster::CharacterCommand> {
+        p.prompt.replace(line.into());
+        p.input(KeyCode::Enter)
+    }
+    #[test]
+    fn commands_require_exact_visible_targets() {
+        use protocol::roster::CharacterCommand;
+        let mut f = fixture("explore-ambiguous");
+        let p = f.play_mut().unwrap();
+        for invalid in [
+            "open chest",
+            "x chest",
+            "x chest 3",
+            "x chest 0",
+            "go return",
+            "north;east",
+            "read altar",
+            "take key",
+            "attack",
+        ] {
+            assert!(enter(p, invalid).is_none(), "{invalid}");
+            assert!(p.prompt.feedback.is_some());
+        }
+        for line in [
+            "x chest 2",
+            "LOOK at THE lacquered chest",
+            "  Inspect    lacquered   chest ",
+        ] {
+            assert!(matches!(
+                enter(p, line),
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Interact(1, Verb::Examine)),
+                    ..
+                })
+            ));
+        }
+        assert!(enter(p, "i").is_none());
+        assert!(p.mode == ScreenMode::Inventory);
+    }
+    #[test]
+    fn prompt_and_chat_are_separate() {
+        let mut f = fixture("exploration");
+        for c in "ex".chars() {
+            f.dispatch(KeyCode::Char(c));
+        }
+        f.dispatch(KeyCode::Tab);
+        assert_eq!(f.play_mut().unwrap().prompt.line(), "examine");
+        f.dispatch(KeyCode::BackTab);
+        assert_eq!(f.play_mut().unwrap().prompt.line(), "exits");
+        f.dispatch(KeyCode::Enter);
+        f.play_mut()
+            .unwrap()
+            .prompt
+            .replace("/realm private draft".into());
+        assert!(matches!(f.dispatch(KeyCode::Enter), Action::Chat(_)));
+        f.dispatch(KeyCode::Up);
+        assert_eq!(f.play_mut().unwrap().prompt.line(), "exits");
+        f.dispatch(KeyCode::Down);
+        assert_eq!(f.play_mut().unwrap().prompt.line(), "");
+        f.dispatch(KeyCode::Char('n'));
+        assert!(matches!(f.dispatch(KeyCode::Enter), Action::Send(_)));
+        let mut f = fixture("combat");
+        f.dispatch(KeyCode::Char('n'));
+        assert!(f.play_mut().unwrap().prompt.line().is_empty());
     }
 }

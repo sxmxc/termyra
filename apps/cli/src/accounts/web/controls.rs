@@ -77,11 +77,20 @@ pub(super) fn key(k: &str) -> Option<KeyCode> {
 }
 impl Form {
     pub(super) fn replace(&mut self, i: usize, value: String, focus: bool) -> bool {
-        if i == 100
+        if (i == 100 || i == 101)
             && let Some(p) = self.play_mut()
         {
             if value.len() > 320 || value.chars().any(char::is_control) {
                 return false;
+            }
+            if i == 101 {
+                if !p.exploring() || p.social.focus != social::Focus::Game {
+                    return false;
+                }
+                if p.prompt.line() != value {
+                    p.prompt.replace(value)
+                }
+                return true;
             }
             let draft = p.social.draft();
             if draft.lines()[0] != value {
@@ -370,6 +379,12 @@ impl play::Play {
                 Target::Key(key.clone()),
                 false,
             );
+            if key == "command" {
+                button.kind = "text";
+                button.target = Target::Input(101);
+                button.selected = true;
+                button.value = self.prompt.line().into();
+            }
             if key == "input" {
                 button.kind = "text";
                 button.target = Target::Input(100);
@@ -423,6 +438,7 @@ impl play::Play {
             }
         }
         if self.mode == ScreenMode::Main
+            && !self.exploring()
             && let PlayState::Expedition { choices, .. } = &self.scene.state
         {
             for (i, c) in choices.iter().enumerate() {

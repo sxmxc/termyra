@@ -1,5 +1,6 @@
 //! Local navigation never issues an adventure command.
 use super::*;
+mod commands;
 use protocol::{
     play::{Move, PlayState, Scene, Service},
     roster::{CharacterCommand, Sheet},
@@ -19,6 +20,7 @@ pub(super) enum ScreenMode {
 }
 #[derive(Clone)]
 pub(super) struct Play {
+    pub prompt: commands::Prompt,
     pub social: social::Social,
     pub scene: Box<Scene>,
     pub sheet: Sheet,
@@ -32,6 +34,7 @@ pub(super) struct Play {
 impl Play {
     pub fn new(scene: Box<Scene>, sheet: Sheet) -> Self {
         Self {
+            prompt: Default::default(),
             social: Default::default(),
             scene,
             sheet,
@@ -116,6 +119,17 @@ impl Play {
                 ])
             }
             Ability | Item => out.extend([("Enter", "Use", false), ("Esc", "Cancel", false)]),
+            Main if self.exploring() && self.prompt.expanded => out.push(("Esc", "Back", false)),
+            Main if self.exploring() && self.prompt.confirm => {
+                out.extend([("Y", "Return", false), ("Esc", "Cancel", false)])
+            }
+            Main if self.exploring() => out.extend([
+                ("Enter", "Send", false),
+                ("Tab", "Complete", false),
+                ("Up/Dn", "Recall", false),
+                ("/", "Chat", false),
+                ("Esc", "Menu", false),
+            ]),
             Main => out.extend([
                 ("/", "Chat", false),
                 ("C", "Sheet", false),
@@ -137,6 +151,14 @@ impl Play {
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
         use ScreenMode::*;
+        if self.exploring() {
+            let action = self.command(key)?;
+            return Some(CharacterCommand::Play {
+                id: self.sheet.id.clone(),
+                revision: Some(self.scene.revision.clone()),
+                action: Some(action),
+            });
+        }
         let key = match key {
             KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
             k => k,
@@ -226,6 +248,11 @@ impl Play {
                 },
                 Main,
             ) if key == KeyCode::Enter => choices.get(self.action)?.action,
+            (PlayState::Expedition { choices, .. }, Main)
+                if key == KeyCode::Enter && self.scene.hp == 0 =>
+            {
+                choices.first()?.action
+            }
             (PlayState::Expedition { choices, .. }, Main) => {
                 let KeyCode::Char(c) = key else { return None };
                 choices
