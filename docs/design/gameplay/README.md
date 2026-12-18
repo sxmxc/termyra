@@ -99,6 +99,10 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 - **Tactics and balance.** Current duels have two initiative values, one paid class ability, basic attack, defense and quick tonic. The study's multiple enemies, companions, intent examples, free Fire Bolt and spell values confer no new rules. Decide depleted Mage options, zero-damage hits, odds and intent disclosure, log depth and timing of expanded targeting. Keep existing manual play and defer later party systems to their authorized phase.
 - **Progression and releases.** Decide when existing characters pinned even at home may opt into new content, how to handle incompatible saves and which secondary scenes can ship with existing mechanics. Review the six designs together. Preserve current rules until a compatible transition is approved.
 
+## Private character inspection
+
+Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Compare all 16 pairs per platform under P4-A8 in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
+
 ## Corrective sequence and acceptance
 
 1. **P4-A0** — Foundation and compatibility are authorized. Resolve decisions needed for the next increment before changing code. Characterize old saves, rejection, retries and visibility. Establish typed contracts and adapters incrementally with the first scene.
@@ -106,7 +110,7 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 3. **P4-A5** — Board, changing selection, preparation, cancellation, stale offer and explicit departure. Compare state and RNG before and after browsing.
 4. **P4-A6** — Exploration, interactions, legal exits, map disclosure, backtracking and resume.
 5. **P4-A7** — Solo combat, selection, preview, cancellation, manual confirmation, history, depleted resources and interrupted turn.
-6. **P4-A8 through P4-A13** — In order, live sheet, inventory, encounter resolution, completion, defeat and recovery, settlement. Review together, preserving approved mechanics. Defer unsupported operations to the relevant authorized milestone.
+6. **P4-A8** — Review the live sheet separately. A9–13 retain inventory, encounter resolution, completion, defeat and recovery, then settlement in that order. Preserve existing controls and mechanics.
 7. **P4-A14** — Review the integrated journey across clients, including reconnect, restart, rejection and exactly-once settlement. Reconcile outstanding gaps before proposing resumption of P4-INFRA or later gameplay. No cutover is authorized here.
 
 Checkpoints 1–4 are accepted through 927463b. Return A8 for explicit review before A9. For each remaining review, provide the following evidence together.

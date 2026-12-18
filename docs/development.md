@@ -90,6 +90,8 @@ just review
 
 Open artifacts/review/index.html. Run `python3 tests/preview.py --help` for scene names. Default pairs use native 80×24 and Ratzilla 112×30. Review replaces named captures. Reference images remain linked in docs/design.
 
+Use `just preview sheet` or `just preview sheet browser` to navigate the live sheet locally. Run `just capture sheet-10` for Brand and `just review` for the full gallery. The optional owner ZIP under docs/design/gameplay/references supplies the comparison images. Generate the fixture from the repository root with `cargo run --locked -q -p server --features preview --example sheet` and compare its output to tests/support/sheet.json.
+
 Use `just preview exploration`, `just preview exploration browser` or `just capture exploration`. Additional selectors include explore-entry, explore-secret, explore-map, explore-success, explore-failure, explore-hazard, explore-treasure, explore-back, explore-complete, explore-ambiguous and explore-chat. Use combat for the manual battle transition.
 
 ## Generated output

@@ -15,7 +15,8 @@
 | Termyra | Engineering consolidation and shared interface foundations accepted | TERM-01 |
 | Approved | **P4-A6 — Dungeon Generation, Exploration and Discovery** adds release 3 family graphs, typed interactions, skill checks, map inspection, resumption and compatible board upgrades | P4-A6 |
 | Approved | **P4-A7** adds release 4 tactical encounters, class actions, intent, escape and shared presentation | P4-A7 |
-| Remaining P4-A | Live sheet through integrated journey review | P4-A8–14 |
+| Owner review | Live character sheet and read-only inspection | P4-A8 |
+| Remaining P4-A | Inventory and equipment management, encounter resolution, expedition completion, defeat and recovery, settlement, integrated journey and remaining gaps | P4-A9–14 |
 | P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
 | P4-C | Equipment, merchants, storage, rest, supplies and journal | FUNDS-01, P8-02, TRADE-01 |
 | P4-D | Additional families, multi-floor layouts, advanced dependencies and objective chains | P5-02, P8-01, P6-01, P9-01 |

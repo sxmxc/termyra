@@ -23,7 +23,7 @@ The loader sorts paths for diagnostics and definitions by ID, except for explici
 
 The engine resolves fixed skills from race, class and background in that order. A repeated grant earns an alternative pick for that source. Resolve the class option first, then overlap replacements, then additional racial choices. If all class options are taken the pick opens to remaining skills. Both creation modes use the same point buy, bonuses, training, restrictions and item grants. The realm persists a distinct instance for each grant at confirmation.
 
-Narrative text never executes. Only training and extra choices currently affect racial mechanics. Background knowledge is descriptive information in the pinned release. Checks against knowledge, hooks, pending capabilities, trait trade-offs, combat uses of equipment and specialization abilities have no gameplay effects yet. Do not present these as active powers. There is no recursive effect or inheritance system.
+Narrative text never executes. Only training and extra choices currently affect racial mechanics. Background knowledge is descriptive information in the pinned release. Checks against knowledge, hooks, pending capabilities, trait trade-offs and specialization abilities have no gameplay effects yet. Do not present these as active powers. The pinned play gear defines the weapon, armor and shield contributions. Other possessions carry no implicit combat bonus. There is no recursive effect or inheritance system.
 
 ## Balance review and compatibility
 

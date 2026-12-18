@@ -357,7 +357,11 @@ Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies,
 
 Use `just preview login-file` and `just preview login-consent` for the native file option and its confirmation. Both also support `just capture` and appear in the gallery.
 
-### Combat previews
+### Character sheet previews
+
+Use `just preview sheet`, `just preview sheet browser` or `just capture sheet`. Use sheet-01 through sheet-06 for tabs, sheet-07 through sheet-12 for dialogs and sheet-13 through sheet-16 for depletion, Burn, all skills and rest. The canonical `just review` gallery pairs these with Termyra-Sheet-Pack.zip and adds size, theme, Warrior and Mage checks.
+
+## Combat previews
 
 Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. If the archive has been moved, previously extracted references in the gallery are labeled accordingly. It also includes fight-four, fight-split, fight-chief and fight-borer. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
 

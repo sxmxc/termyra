@@ -18,7 +18,7 @@ The terminal remains compact and keyboard-first. Use short descriptions, changin
 
 | Service | Player outcome | First dependency |
 | --- | --- | --- |
-| Character sheet | Inspect attributes, grants and available abilities, later progression | P5 reuses P3 sheets |
+| Character sheet | Inspect attributes, grants and available abilities, later progression | P4-A8 live inspection, P5 progression |
 | Recruitment and party | Meet private NPC candidates, recruit individuals, switch active and reserve members | P6 |
 | Inventory and storage | Inspect carried items and move possessions into or out of private storage | P7 |
 | Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P7 |

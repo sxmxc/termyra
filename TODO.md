@@ -76,10 +76,11 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 - [x] P4-A5 Board, preparation and departure approved at c77aa1b. See [evidence](docs/design/gameplay/README.md#audit-traceability).
 - [x] EVAL-01 [Browser evaluation](docs/ratzilla.md) at 6790cce. The owner selected Option C.
 - [x] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
-- [ ] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Await owner gameplay and visual approval of release 3 generation, discovery, settlement upgrades, map inspection and cross-client resume.
-- [ ] P4-A7 — Release 4 combat corrections implemented with play v11. Await owner gameplay and visual approval of intent, initiative, history, outcomes, feedback, depleted classes and handoff.
-- [ ] P4-A8 Implement and review the live sheet.
-- [ ] P4-A9 Implement and review inventory.
+- [x] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Approved at 927463b.
+- [x] P4-A7 — Release 4 combat corrections implemented with play v11. Approved at 927463b.
+- [ ] P4-A8 Live character sheet implemented. Await owner gameplay and visual review of private reads, six tabs, inspection and return to play.
+- [ ] Before activating features under content/races, content/backgrounds and content/traits/starting, approve the pending capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together. Specializations remain future progression work.
+- [ ] P4-A9 Inventory and equipment management. Preserve existing inventory and tonic use. Await authorization.
 - [ ] P4-A10 Implement and review encounter resolution.
 - [ ] P4-A11 Implement and review expedition completion.
 - [ ] P4-A12 Implement and review defeat and recovery.

@@ -31,6 +31,17 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 4. Take gold and tonics in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
 
+### Live character sheet
+
+Press **I** on the roster to inspect the highlighted character without taking control. Archived characters also support Enter. Before first play the sheet shows starting values. Press **C** at the tavern, on the board or during preparation. In exploration type **character**, **score** or **status**. During a manual combat decision choose **5 → Character Sheet → Enter**, or press **S** directly, including while choosing targets. **C** still inspects conditions.
+
+Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection. Browse adjacent entries with **Up/Down** and scroll long details with **Page Up/Down**. **Esc** closes the dialog, then the sheet. In the browser, select tabs and rows directly. Inspection costs no time or actions.
+
+- **Overview** explains defenses, attacks and conditions. On narrow screens use **End** to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
+- **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. **F** includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
+- **Abilities** shows combat costs, actions, target requirements and ordinary damage before enemy modifiers. Affordable means you have the resource. You still need a legal combat decision and targets.
+- **Equipment** distinguishes applied gear, carried possessions, packed supplies and former grants. Use the existing inventory or combat actions to drink tonics. **Traits** separates knowledge, working class features and pending effects. Neither side of a pending trade-off changes play.
+
 ### Tactical combat
 
 On release 4 boards a hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need. Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
