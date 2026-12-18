@@ -86,6 +86,8 @@ just review
 
 Open artifacts/review/index.html. Run `python3 tests/preview.py --help` for scene names. Default pairs use native 80×24 and Ratzilla 112×30. Review replaces named captures. Reference images remain linked in docs/design.
 
+Use `just preview exploration`, `just preview exploration browser` or `just capture exploration`. Additional selectors include explore-entry, explore-secret, explore-map, explore-success, explore-failure, explore-hazard, explore-treasure, explore-back, explore-complete, explore-ambiguous and explore-chat. Use combat for the manual battle transition.
+
 ## Generated output
 
 Use `just disk-usage` to locate growth and `just hygiene` to inspect unexpected build files. Keep target exclusive to Cargo. `just clean` drops incremental caches, `just clean-build` removes all root Cargo output and `just clean-review` removes generated review evidence. None removes .runtime, .env, backups, .venv, user tools, volumes or the packaged browser site. The public CA copy and foreground Caddyfile live under .runtime. Web packaging uses a private apps/web/dist.next-* staging directory for same-filesystem renames. Hygiene flags any that survive interruption. Avoid cleanup during active builds or captures.

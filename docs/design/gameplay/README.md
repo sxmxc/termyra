@@ -43,11 +43,9 @@ Enter or Prepare opens review. A distinct **Depart** submits the selected offer 
 
 ### Exploration
 
-Lead with dungeon, current room and known floor, then short narrative, selectable **Interactions** and a separate **Exits** section. Align known checks, locks, costs or requirements with their interaction. Keep objectives visible below the workspace on CLI and in the web sidebar. The right region holds map, discovery progress, hero resources, tonics and carried rewards distinguished from banked wealth.
+P4-A6 supersedes the old exploration selection model. Keep the dungeon and room, description, visible objects, exits and objective above a separate scrolling Dungeon Master history. Pair the discovered graph with hero meters, carried gold, tonics and expedition keys. Pin the editable prompt and hints below. At narrow widths use the map command and character or inventory views for secondary information.
 
-Draw only server-disclosed rooms and connections. Label entry E, current @, visited o and disclosed unknown frontier ? with a legend and equivalent text route list. Never infer an edge from adjacency or reveal a total from a hidden graph. Name known destinations and distinguish unexplored exits. Keep the current room visible when panning.
-
-Enter acts on the selected interaction. N/E/S/W follow legal exits, M expands the map and I opens available inventory. Selecting a different feature updates detail only. Show consequences and return to the affected region. A named feature needs a real rule and state transition before it can become actionable. Distinguish voluntary extraction from objective completion.
+Draw only disclosed edges. Show unknown endpoints without disclosing the total, lock or secret state until known. A movement command follows a cardinal edge. Discovery can change available commands and edges. Enter submits one command. Tab cycles visible completions and Up recalls recent commands. Keep slash chat separate. Combat suspends editing until control returns. See the [command reference](../../playing.md#exploration-commands).
 
 ### Combat
 
@@ -123,7 +121,7 @@ The baseline is the implementation audit at revision 7e30445. Evidence below cov
 | Pinning, migration and durable retries | v1 home and mid-turn adapters, v2 writes. Disposable PostgreSQL checks preserve pinned board and RNG through rejected departure and duplicate rest, session replacement, rollback and settlement. | Rehearse archived outcome and legacy history playback across versions before rollout. Content upgrade policy remains open. |
 | Roster rendering and generic wire state | Dedicated native and web gameplay controllers, typed v5 tavern, board and rest projections. Strict decoder and generated declaration checks. | Replace formatted expedition details, actions and latest event strings during checkpoints 3–5. |
 | Threat and variety | Display fixed world tier separately from current HP, resource totals, supplies and recovery. Rest preview tested across kits. | Progression-aware opportunity selection and wider objective variety remain open. No silent scaling. |
-| Decorative features, room limits and map | Existing layout connectivity and deterministic replay retained. | Checkpoint 3 covers construction, mechanical interactions, visibility, budgets and compulsory boss. |
+| Decorative features, room limits and map | Explicit family graphs, optional leaves, deterministic discovery and guaranteed boss. | Checkpoint 3 awaits owner gameplay and visual approval. |
 | Duel, single paid ability, incomplete feedback | Existing manual resolver retained for active runs. | Checkpoint 4 covers actors, targeting, effects, resource options, damage prevention and history. Depleted Mage and zero damage remain open. |
 | Live data and outcome presentation | Tavern provides basic inspection and inventory access. | Checkpoint 5 covers full live views and results. Checkpoint 6 covers authenticated integrated journeys. |
 

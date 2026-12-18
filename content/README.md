@@ -33,7 +33,7 @@ The realm saves a canonical registry per release in PostgreSQL and pins the dige
 
 ## Solo expedition content
 
-[play/release.json](play/release.json) pins schema 1 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p game-content` after edits.
+[play/release.json](play/release.json) pins play release 2 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p game-content` after edits.
 
 - [Locations](play/locations/taverns.json) define taverns. Select a default in the release or override it per realm with starting_location.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. Legacy snapshots lacking one can strike unarmed for d4. No item is granted on load.
@@ -42,5 +42,9 @@ The realm saves a canonical registry per release in PostgreSQL and pins the dige
 - Dice accept up to eight additive terms totaling 32 dice, with an optional signed final modifier up to 1000 in magnitude. For example, `2d6+d4-1`. Critical hits double dice and apply the modifier once.
 
 Realm startup registers a digest of validated play data. Existing contexts retain their release even at the tavern. Changing a file affects new contexts. Preserve prior releases and explicitly migrate incompatible saves before retiring their readers.
+
+[Families](play/families/) provide unique names, entry and lair room IDs, ordinary templates, an objective verb, passage narration, weighted enemy references, one boss, hazards and reusable objects. Copy a family file and change its IDs, references and prose. Keep local object IDs unique. Supply Book, Lever, Gate, Chest, Shrine, Rubble and Clue definitions. Each uses an existing rule and accepts additional aliases. Keep names short enough for a 46-cell room panel. The original fragments remain for legacy construction.
+
+The three inclusive sizes default to 5–8, 9–14 and 15–22. Tier and size are separate. A seeded rotation varies families and name selection. The board shows the midpoint of the authored size band. Room order identifies the entrance, guard, core rooms, secret, vault and lair. Explicit links reserve optional leaves first and attach each ordinary room to an earlier core room. Extra links can form loops. The bounded frontier needs no retries. The same constructor validates ordered author coordinates. No key, check or class gates the lair. Saved links and objects remain authoritative on resume. Release 1 retains adjacent movement and its old population stream.
 
 The optional board_tiers list in [play/release.json](play/release.json) creates one independent contract per entry in authored order. Use 1–24 entries to bound the wire projection. Each tier is an integer 0–3 controlling the existing guards, hazard and bounty rules. Repeated tiers are allowed. Omission preserves the original 0, 1, 2, 3 draw order for pinned releases. A new release never rerolls an existing board.

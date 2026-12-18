@@ -374,7 +374,7 @@ Inspects Cargo output for unexpected files and copied projects, checks review ow
 
 ### just preview
 
-Run `just preview SCENE [browser]`. Native requires Python 3 and stable Rust. Ctrl+C exits. Browser builds development WASM via scripts/web.mjs preview into a private temporary site, prints its loopback URL and stops on Ctrl+C. No account or network operations are executed by fixtures.
+Run `just preview SCENE [browser]`. Native requires Python 3 and stable Rust. Ctrl+C exits. Browser builds development WASM via scripts/web.mjs preview into a private temporary site, prints its loopback URL and stops on Ctrl+C. No account or network operations are executed by fixtures. See [exploration selectors](../docs/development.md#scene-previews) for entry, checks, secret passages, completion, chat and maps.
 
 ### just capture
 

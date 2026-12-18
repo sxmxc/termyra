@@ -67,14 +67,14 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. The next milestone is P4-A6. Await explicit direction before beginning checkpoint 3.
+The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Checkpoint 3 implementation is authorized. Stop before A7 for owner review.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
 - [x] P4-A5 Board, preparation and departure approved at c77aa1b. See [evidence](docs/design/gameplay/README.md#audit-traceability).
 - [x] EVAL-01 [Browser evaluation](docs/ratzilla.md) at 6790cce. The owner selected Option C.
 - [x] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
-- [ ] P4-A6 — Dungeon Generation, Exploration and Discovery. Review exploration and discovered topology.
+- [ ] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Await owner gameplay and visual approval of the typed expedition, discovered map and cross-client resume.
 - [ ] P4-A7 Review manual tactical combat.
 - [ ] P4-A8 Implement and review the live sheet.
 - [ ] P4-A9 Implement and review inventory.
@@ -98,7 +98,7 @@ The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. The next miles
 - [x] P4-B1 Show actual attack probabilities and support one quick tonic before the main action. Check old saves, repeated use, healing caps, RNG and round continuation.
 - [ ] P4-B Manual party, reserve, formations, conditions, resources, reactions, targeting, rescue and enemy decisions.
 - [ ] P4-C Inventory, equipment, currency, recruitment services, storage, recovery, supplies and journal.
-- [ ] P4-D Expand generation, floors, secrets, locks, dependencies, objectives, hazards, events and narrative.
+- [ ] P4-D Extend A6 with multi-floor generation, complex dependencies, additional families and branching objectives.
 - [ ] P4-E Levels, history, injuries, exhaustion, diseases and ongoing consequences.
 - [ ] P4-F Validate content targets, combat pacing, larger seed ranges, both clients and restart guarantees.
 
@@ -113,12 +113,12 @@ The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. The next miles
 - [ ] P8-02 (P8 → P7, loot P11) After PARTY-01, extend starting possessions into inventory, storage and equipment. Test atomic moves, proficiency, custody and replay. Integrate earned loot with P11-01.
 - [ ] TRADE-01 (new P7) After P8-02 deliver currency, merchant and room actions, reusing FUNDS-01 where applicable. Verify balances, insufficient funds and deliberate recovery.
 - [ ] P5-02 (P5 → P8) After P4-01, LOC-01 and game master review, extend authoring schemas and registry to objectives, encounters and layouts. Check versioned loading, references, weights, constraints and diagnostics with neutral fixtures.
-- [ ] P8-01 (P6 → P8) After P5-02, construct authored and procedural layouts through common operations. Validate reachability, objective alternatives, bounded retries and reproducibility over seeds.
+- [ ] P8-01 (P6 → P8) Extend A6 construction to advanced authored and procedural layouts after P5-02. Validate reachability, objective alternatives, bounded retries and reproducibility over seeds.
 - [ ] BOARD-01 (new P8) After P8-01 and preparation rules, present private opportunities and barkeep information. Verify persistent choices, event refresh, acceptance and preparation with both clients.
 - [ ] P5-01 (P6–P7 → P8) After BOARD-01 and P3, persist both layout sources and authoritative start. Race entries, enforce one active run, resume and replay. Extend verification to terminal history and duplicate outcome protection under P11-01.
 - [ ] P6-01 (P7–P8 → P9) After P5-01 and P8-02, explore and interact through parsed commands, including inventory. Verify invalid targets, aliases, completion, contextual help, actions, journal and interruption.
 - [ ] P11-01a (P11 prerequisite for playable P9) After P5-01 and approved route consequences, verify one durable terminal transaction, safe return, history and deduplication before public departure. If deferred, keep the route private to integration tests.
-- [ ] P9-01 (P10 → P8 design and P9 delivery) After P6-01, resolve game master objectives and authored consequences. Exercise failed checks, alternate routes and an authored objective through both clients. Require P11-01a before enabling departure.
+- [ ] P9-01 (P10 → P8 design and P9 delivery) After P6-01, expand A6 adjudication to branching objectives and party consequences. Exercise failed checks, alternate routes and an authored objective through both clients. Require P11-01a before enabling departure.
 - [ ] P7-01 (P9 → P10) After P9-01, resolve turn-based encounters with creatures, effects and class abilities. Replay a fixed transcript, verify party control, resume and measure encounter lengths.
 - [ ] P11-01 (P12 → P11) After P11-01a, P9-01 and P7-01 complete rewards, history, recovery, progression, specialization, reputation and permanent Hardcore memorials. Verify retries, terminal races, withdrawal, partial and failed outcomes and slot release.
 - [ ] P10-01 (P11 → P12) After LOC-01, P11-01 and moderation review, implement optional location presence, tavern chat and approved realm or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.

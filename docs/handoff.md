@@ -1,21 +1,21 @@
-# Termyra engineering consolidation
+# Termyra · P4-A6 owner review
 
-**TERM-01 is closed.** The owner accepted P4-INFRA, the unified Rust, Ratatui and Ratzilla clients, shared presentation, workspace hygiene, dependency consolidation, lightweight previews and native background inheritance.
+Stop for gameplay and visual approval. P4-A7 through A14 remain open. TERM-01 and P4-INFRA remain accepted. The inherited baseline is dcbb55f, including explicit realm replacement on rebuild. No deployment or modification of the working installation was requested.
 
-Accepted interface foundations cover authentication, realms, roster, attribute allocation, the social tavern, chat, presence, dungeon board and preparation. Exploration and combat presentation provide the starting point for later gameplay work.
+## Play and inspect
 
-## Next milestone
+Use [development rebuild instructions](development.md#container-workflow) when realms are vacant. Rebuild realms before web and launch the current CLI. Play v8 requires matching clients. Use a character without a prior play record for the new families. Previously initialized boards and expeditions remain pinned to their original release. No existing save was upgraded in place. Keep both trust domains and all release rows.
 
-**P4-A6 — Dungeon Generation, Exploration and Discovery** is pending. Keep P4-A6 through P4-A14 open and wait for explicit direction. The [gameplay guide](design/gameplay/README.md) retains the review gates. No mechanics changed in this increment.
+The [player commands](playing.md#exploration-commands) and [authoring rules](../content/README.md#solo-expedition-content) describe the new behavior. Review artifacts/review/index.html for native and Ratzilla pairs. Inspect the cost of optional checks, pack pressure and room variety before approving [checkpoint 3](design/gameplay/README.md#corrective-sequence-and-acceptance).
 
-## Realm image verification
+## Evidence
 
-At ba04e87, Compose could retain a healthy realm after a rebuild changed only the image index. Rebuild and upgrade now request replacement explicitly. Ordinary startup verifies the running platform digest when index IDs differ, including drained realms.
+- e1fee5b added family construction and interaction rules. 032526a added the discovered projection. 149cae7 integrated both clients. The disposable gameplay journey at this stage exercised authenticated entry, lever investigation, a secret cache, backtracking, client handoff, combat and settlement. Its end condition accepts victory, rescue or Normal revival. It does not identify which occurred.
+- afe1b67 includes subsequent board compression, size estimates, check consequences, separate gold collection, disclosure and presentation corrections. Targeted headless checks covered 256 reconstruction seeds, all 36 family, size and tier combinations, explicit paths, repeated actions, combat outcomes, legacy RNG and invalid sources. Maximum observed discovered scene in the server sample was 2,084 bytes. A 24-contract board fit the wire budget.
+- Four isolated PostgreSQL expedition tests passed in 5.59 seconds, including concurrent search retries, rejection with unchanged saved state, pinned release replacement, rollback, legacy home and settlement. No working databases were used.
+- Protocol and shared client tests, Clippy, formatting, web checks and focused Chromium input checks covered the affected surfaces. The gallery was regenerated and affected previews recaptured after correcting map overlap. A browser check exercised focus, Tab and Shift+Tab, expanded map, pointer chat and draft recovery. One optional native tavern PTY test remains ignored by default.
+- The integrated journey was not repeated after the follow-up refinements. Live process restart evidence is inherited from d82ac35. Current persistence evidence uses serialization and fresh sessions. No deployment suite, production rollout or blanket content migration was performed.
 
-A disposable Compose project reproduced index drift and container reuse, accepted the identical manifest, rejected a changed image and verified forced replacement. Tooling tests cover strict container selection and platform variants. The working installation was left running. The full deployment suite and live rollout were not run.
+## Review limits
 
-## Inherited interface evidence
-
-- At 8788c75, opening the signed-in form reset seven requested tab selections. Fixtures now select tabs after initialization. The temporary site loads the unchanged browser adapter and uses the preview-only WASM export. The shared sheet groups bounded meters and authoritative status beside tab details at standard widths and stacks them on narrow screens.
-- [Focused previews](development.md#scene-previews) cover selected tabs and content, scrolling, modal navigation, browser pointer and keyboard input and resizing. The canonical artifacts/review/index.html includes the corrected pairs at native 80×24 and Ratzilla 112×30. Preserve the approved references and refresh only affected views.
-- Earlier disposable gameplay and three-account social checks remain inherited. This increment did not repeat service journeys or deployment tests. Preview fixtures do not submit server mutations. Preserve the existing installation and both trust domains.
+All three families share the solo keeper objective and interaction rules. Entrances introduce the lever and key clue. The first guard protects access to the optional vault. Hazard names vary by family and use the same provisional damage. No new equipment bonuses were inferred from descriptive grants. Recent command and narration buffers are client-local. Resuming loads the latest authoritative result and persistent world state. In dungeons, presence exposes the realm count and whispers use known contacts.

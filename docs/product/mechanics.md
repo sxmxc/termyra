@@ -8,6 +8,12 @@ Use maximum hit die plus Constitution at level one and rounded-up average plus C
 
 Save format 1 fixes SplitMix64, generator 1 and simulation rules together. Gameplay releases are independently pinned. Failed actions consume no time, rolls or resources. See [authoring](../../content/README.md) for active definitions.
 
+## P4-A6 exploration tuning
+
+The engine Dungeon Master builds the board and connected graph, populates compatible rooms and resolves commands against pinned state. Each ordinary room can draw a clue, obstacle, altar or chest. One guard plus tier and one extra per eight rooms beyond five are capped by available core rooms. Boss and first guard carry tonics. The optional secret room also supplies one. Loot adds 2 carried gold per cache. Bounty and settlement rules are unchanged.
+
+Passive Perception of 12 reveals hazards once on arrival. Investigation, Sleight of Hand and Religion use DC 10, Athletics DC 15. Apply the mapped ability modifier and training rank through the existing d20 rules. Searching the lever successfully salvages 2 gold. Pulling it still opens the passage without salvage. An altar can restore 2 HP. Each check is available once per object and approach. Only approved gear effects apply. No descriptive grant adds a check bonus. These values are provisional.
+
 ## Historical discussion
 
 ## Starting point

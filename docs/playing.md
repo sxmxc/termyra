@@ -22,12 +22,30 @@ Choose a Normal realm for a recoverable first trip.
 Select an active character with **Enter**. At the tavern **B** opens the dungeon board. Use Up and Down to inspect the rooms, threat and reward for each opportunity. In the browser you can also click a row. **R** reviews recovery and a second **R** confirms it. **C** opens your sheet and **I** opens inventory. **Esc** backs out of a review or opens the game menu at the tavern. Use **L** from that menu before switching clients.
 
 1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
-2. Pick **1** at the entrance to reach a guard. Use the numbers beside actions or click in the browser. Choices change as you move. Visit unexplored exits and backtrack through visited ones.
+2. Type `look`, `examine lever` or a visible direction and press Enter. A guard starts manual combat. Use arrows and Enter, a numbered battle action or a browser click.
 3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
-4. Take gold and tonics in cleared rooms. When wounded, drink the most recently packed tonic between fights or as a quick action before your main combat action. A quick action leaves the turn with you. Attacking, using a class ability or defending ends the turn. Pick **Complete and return** after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
+4. Take gold and tonics in cleared rooms. When wounded, drink the most recently packed tonic between fights or as a quick action before your main combat action. A quick action leaves the turn with you. Attacking, using a class ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
 
-At zero HP, roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.
+### Exploration commands
+
+New play records use Crypt, Goblin Warrens and Abandoned Mine contracts. The room estimate is approximate. Threat stays fixed regardless of your build. An existing board or save keeps its original release, even at home.
+
+| Intent | Commands |
+| --- | --- |
+| Move | `north`, `south`, `east`, `west`, initials or `go north`. Use `exits` and `map`. Esc closes the map. |
+| Observe | `look` or `l`, `look at the altar`, `examine` or `x`, `inspect`, `search`, `investigate`, `read inscription`. Examine again to see detail and actions. |
+| Interact | `open chest 2`, `close chest`, `unlock door with key`, `use key on gate`, `pick lock`, `force door`, `disarm trap`, `move debris`, `pull lever`, `push lever`, `pray`. Use the full name or a numbered match when asked. |
+| Collect | `take key`, `get gold`, `take all` for loose supplies, `loot chest` or `loot compartment` for revealed contents, `drink` for a tonic. Keys expire with this run. |
+| Review | `inventory` or `i`, `equipment` or `eq`, `character`, `score`, `status`, `objective` or `objectives`, `help`, `?`, `help search`. |
+| Leave | `return`, `extract` or `abandon` at the entrance after travel or anywhere after victory. Y confirms and Esc cancels. Esc then L from an empty prompt releases control and keeps the expedition. |
+| Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/mute Name`, `/unmute Name`. Away from home you see a realm count and can address known contacts. |
+
+Tab and Shift+Tab cycle completions. Up and Down recall commands. Use Left, Right, Home, End, Delete and Backspace to edit. Page Up and Page Down read recent outcomes. Slash messages stay out of command history. Map symbols are @ you, E entrance, o visited, ? unexplored, + locked, : secret, ! hazard, $ supplies and B boss.
+
+A failed check spends that approach. Forcing a trapped lock, moving unsafe debris or botching a disarm can cost 1 HP. Try a matching key, another approach or a different route. No optional check gates the boss.
+
+At zero HP, press Enter to roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.
 
 Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or D to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use Y to confirm, Esc to edit or X to cancel.
 
@@ -35,9 +53,9 @@ Browser buttons follow the terminal layout. Click a service to open it. Click an
 
 Tab and Shift+Tab move between services, channels and adventurers. Press P to select a player, then Enter for Whisper, Inspect or Mute. A muted player remains available for Unmute after leaving. Public inspection shares character name, class and level.
 
-Press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
+In exploration type `/` and press Enter to open chat. Elsewhere press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
 
-The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. In combat press A to review your class ability or T for tonic use. Enter uses an available choice. Escape cancels. Numbered actions still work directly outside overlays. All expeditions are solo.
+The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. In combat press A to review your class ability or T for tonic use. Enter uses an available choice. Escape cancels. Numbered combat actions work outside overlays. All expeditions are solo.
 
 ## Display and navigation
 

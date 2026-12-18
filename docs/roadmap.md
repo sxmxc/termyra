@@ -13,11 +13,11 @@
 | P4-INFRA | Independent realm deployments, registered instances, separate internal PKI and populated migration before cutover | INFRA-01–06 |
 | Unified client | Use one shared Ratatui implementation on the native and Ratzilla targets. | EVAL-01, CLIENT-01 |
 | Termyra | Engineering consolidation and shared interface foundations accepted | TERM-01 |
-| Next | **P4-A6 — Dungeon Generation, Exploration and Discovery** awaits explicit direction | P4-A6 |
+| Owner review | **P4-A6 — Dungeon Generation, Exploration and Discovery** adds family graphs, typed interactions, locks, hazards, secrets, discovery and resumption | P4-A6 |
 | Remaining P4-A | Tactical combat through integrated journey review | P4-A7–14 |
 | P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
 | P4-C | Equipment, merchants, storage, rest, supplies and journal | FUNDS-01, P8-02, TRADE-01 |
-| P4-D | Themes, floors, secrets, objectives, hazards, interactions and bosses | P5-02, P8-01, P6-01, P9-01 |
+| P4-D | Additional families, multi-floor layouts, advanced dependencies and objective chains | P5-02, P8-01, P6-01, P9-01 |
 | P4-E | Advancement, history, lasting conditions and realm consequences | P11-01 |
 | P4-F | Expand content, measure balance and verify complete journeys | P4-F |
 | P12 | Optional tavern presence and realm community | P10-01 |
@@ -34,7 +34,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 ## P4 · Playable increments
 
-The original solo checkpoint establishes functional evidence only. Checkpoint 2 is approved. Infrastructure migration is complete. The owner selected the [unified Rust client](decisions/008-unified-client.md). Checkpoint 3 requires separate approval. Follow the [corrective sequence and approval gates](design/gameplay/README.md#corrective-sequence-and-acceptance). Keep both clients playable across A–F. Verify A through authenticated selection, real manual combat, disconnect, resume, boss settlement, reward replay and a second run. Preserve independent RNG streams, unchanged rejection and pinned releases. Later increments extend that loop. The historical sections below describe expanded coverage within B–F. Their original milestone dependencies are superseded by the table above.
+The original solo checkpoint establishes functional evidence only. Checkpoint 2 is approved. Infrastructure migration is complete. The owner selected the [unified Rust client](decisions/008-unified-client.md). Checkpoint 3 requires owner gameplay and visual approval before A7. Follow the [corrective sequence and approval gates](design/gameplay/README.md#corrective-sequence-and-acceptance). Keep both clients playable across A–F. Verify A through authenticated selection, real manual combat, disconnect, resume, boss settlement, reward replay and a second run. Preserve independent RNG streams, unchanged rejection and pinned releases. Later increments extend that loop. The historical sections below describe expanded coverage within B–F. Their original milestone dependencies are superseded by the table above.
 
 ## P5 · Persistent locations
 
