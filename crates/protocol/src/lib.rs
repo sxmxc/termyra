@@ -209,3 +209,6 @@ pub struct Lease {
 pub fn valid_secret(value: &str) -> bool {
     value.len() == 32 && value.bytes().all(|b| b.is_ascii_hexdigit())
 }
+
+#[cfg(test)]
+mod client_validation;
