@@ -71,7 +71,7 @@ The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Hold checkpoin
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
 - [x] P4-A5 Board, preparation and departure approved at c77aa1b. See [evidence](docs/design/gameplay/README.md#audit-traceability).
 - [x] EVAL-01 [Browser evaluation](docs/ratzilla.md) at 6790cce. The owner selected Option C.
-- [ ] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
+- [x] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
 - [ ] P4-A6 Review exploration and discovered topology.
 - [ ] P4-A7 Review manual tactical combat.
 - [ ] P4-A8 Implement and review the live sheet.
