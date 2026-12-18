@@ -151,6 +151,12 @@ impl Form {
             && let Mode::Play(p) = &r.mode
         {
             p.controls(lines, out);
+            if p.combat().is_some()
+                && p.mode == ScreenMode::Main
+                && p.social.focus == social::Focus::Game
+            {
+                return;
+            }
         } else {
             self.body_controls(lines, out);
         }
@@ -399,7 +405,7 @@ impl play::Play {
             }
             out.push(button);
         }
-        if self.social.focus != social::Focus::Game {
+        if self.combat().is_some() || self.social.focus != social::Focus::Game {
             return;
         }
         let t = self.targets.get();

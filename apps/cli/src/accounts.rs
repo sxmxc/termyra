@@ -206,6 +206,12 @@ impl Form {
             };
         }
         if let Some(p) = self.play_mut() {
+            if p.battle.popup.is_some()
+                && p.social.focus == social::Focus::Game
+                && key == KeyCode::Char('/')
+            {
+                return Action::Stay;
+            }
             let home = matches!(p.scene.state, protocol::play::PlayState::Tavern(_));
             if p.exploring()
                 && !p.prompt.expanded

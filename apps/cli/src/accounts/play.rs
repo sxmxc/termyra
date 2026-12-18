@@ -1,5 +1,6 @@
 //! Local navigation never issues an adventure command.
 use super::*;
+pub(super) mod battle;
 mod commands;
 pub(super) use commands::check_text;
 use protocol::{
@@ -21,6 +22,7 @@ pub(super) enum ScreenMode {
 }
 #[derive(Clone)]
 pub(super) struct Play {
+    pub battle: battle::BattleUi,
     pub prompt: commands::Prompt,
     pub social: social::Social,
     pub scene: Box<Scene>,
@@ -34,8 +36,13 @@ pub(super) struct Play {
 }
 impl Play {
     pub fn new(scene: Box<Scene>, sheet: Sheet) -> Self {
+        let mut battle = battle::BattleUi::default();
+        if let PlayState::Combat(b) = &scene.state {
+            battle.foe = b.foes.iter().position(|f| f.hp > 0).unwrap_or(0);
+        }
         Self {
             prompt: Default::default(),
+            battle,
             social: Default::default(),
             scene,
             sheet,
@@ -151,6 +158,12 @@ impl Play {
         }
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        if self.mode == Main && self.combat().is_some() {
+            return self.battle_input(match key {
+                KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
+                k => k,
+            });
+        }
         use ScreenMode::*;
         if self.exploring() {
             let action = self.command(key)?;

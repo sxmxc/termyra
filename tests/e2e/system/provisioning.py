@@ -72,7 +72,7 @@ def seek_battle(page):
     stack = []
     for _ in range(45):
         frame = page.locator("pre").text_content()
-        if "Round 1" in frame:
+        if "ROUND 01" in frame:
             return
         exit = re.search(r"(North|South|East|West)\?",frame)
         if exit:
@@ -134,7 +134,7 @@ def exercise(tool, snapshot, root):
             page.keyboard.press("d")
             visible(page,"Find and defeat")
             seek_battle(page)
-            visible(page,"Round 1 ·")
+            visible(page,"ROUND 01")
             print("Browser tavern, board and active battle")
             tool("realm", "create", "frosthold", "normal_v1")
             os.write(term.master, b"r")

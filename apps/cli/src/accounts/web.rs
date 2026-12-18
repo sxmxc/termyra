@@ -230,6 +230,9 @@ impl Client {
     pub fn social(&mut self, raw: &str) -> bool {
         self.form.social_event(raw)
     }
+    pub fn battle_navigation(&self) -> bool {
+        matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if p.combat().is_some() && p.social.focus==social::Focus::Game)
+    }
     pub fn playing(&self) -> bool {
         matches!(
             self.form.roster.as_ref().map(|r| &r.mode),
@@ -382,6 +385,16 @@ impl Client {
             return false;
         }
         if let Some(p) = self.form.play_mut() {
+            if let Some(i) = key
+                .strip_prefix("foe:")
+                .and_then(|v| v.parse::<usize>().ok())
+                && let protocol::play::PlayState::Combat(b) = &p.scene.state
+                && p.battle.popup.is_none()
+                && p.social.focus == social::Focus::Game
+            {
+                p.battle.browse(b, i);
+                return false;
+            }
             use social::Focus;
             if key == "chat-overlay" && p.social.focus == Focus::Game {
                 if p.exploring() {

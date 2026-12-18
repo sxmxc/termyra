@@ -343,7 +343,7 @@ function keydown(e) {
     e.target.matches("button,input")
   )
     return;
-  if (e.key === "Tab" && !editable && !client.playing()) return;
+  if (e.key === "Tab" && !editable && (!client.playing() || client.battle_navigation())) return;
   if (
     e.key.length > 1 &&
     !/^(Arrow(Up|Down|Left|Right)|Backspace|Delete|Enter|Escape|Page(Up|Down)|Home|End|Tab)$/.test(

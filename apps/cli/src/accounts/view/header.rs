@@ -3,7 +3,14 @@ use super::*;
 impl Form {
     pub(super) fn header(&self, title: &str, width: usize, t: &Theme) -> Line<'static> {
         let realm = self.inside.and_then(|i| self.list.as_ref()?.get(i));
-        let context = if let Some(entry) = realm {
+        let battle;
+        let context = if let Some(super::super::roster::Mode::Play(p)) =
+            self.roster.as_ref().map(|r| &r.mode)
+            && matches!(p.scene.state, protocol::play::PlayState::Combat(_))
+        {
+            battle = format!("{} / {}", p.scene.description, p.scene.location);
+            &battle
+        } else if let Some(entry) = realm {
             &entry.name
         } else if self.directory_open() {
             "Realms"

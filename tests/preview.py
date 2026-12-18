@@ -7,13 +7,20 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import zipfile
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
-SIZES = {"explore-map-wide": ("explore-map", (132, 40), (125, 36)),
+FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
+STATES.extend(FIGHTS)
+SIZES = {"fight-default":("fight-02",(80,24),None),
+         "fight-mono":("fight-04",(80,24),None),
+         "fight-zoom":("fight-04",None,(112,30)),
+         "fight-wide": ("fight-04",(132,40),(125,36)),
+         "fight-compact": ("fight-03",(100,30),(48,26)),"explore-map-wide": ("explore-map", (132, 40), (125, 36)),
          "explore-success-compact": ("explore-success", (100, 30), (80, 24))}
 OUT = Path("artifacts/review")
 REF = Path("docs/design/gameplay/references/termyra")
@@ -69,7 +76,7 @@ def check(scene, rows, width, height, reference):
         "sheet-skills": ["[Skills]", "Investigation"],
         "sheet-equipment": ["[Equipment]", "Ash Staff"],
         "prepare": ["PREPARE EXPEDITION", "EXPEDITIONS", "[D] Depart"],
-        "combat": ["ACTIONS", "COMBAT LOG", "DETAIL"],
+        "combat": ["ENEMIES", "COMBAT LOG", "[1] Attack","[5] More"],
         "attributes": ["Base", "Total", "Cost", "points remaining"],
         "empty": ["No active characters."],
         "roster": ["Armor class", "HP", "Mana"],
@@ -78,7 +85,23 @@ def check(scene, rows, width, height, reference):
         assert label in text, (scene, label, rows)
     if scene.startswith("sheet") or scene in ("tavern", "pact", "combat", "roster", "board"):
         hp = next(i for i, line in enumerate(rows) if "HP" in line and "6/8" in line)
-        assert "4/8" in rows[hp + 1], (scene, rows)
+        assert ("2/8" if scene=="combat" else "4/8") in rows[hp + 1], (scene, rows)
+    if scene in FIGHTS or scene in ("combat","abilities","items","chat"):
+        if width>=80 and height>=24:
+            assert ("CONDITIONS" in text if scene=="fight-19" else "COMBAT L" in text if scene in ("chat","fight-15") else "COMBAT LOG" in text) and "[1] Attack" in text, (scene,rows)
+            assert "HERO" in rows[4] and "ORDER" in rows[12 if height==24 else 15], (scene,rows)
+            expected={"fight-01":"CONTACT","fight-03":"SPELLBOOK","fight-04":"CHOOSE TARGET",
+                      "fight-05":"QUICK ITEMS","fight-06":"Quick spent","fight-07":"INSPECT",
+                      "fight-08":"miss","fight-09":"Depleted","fight-10":"DEFEND",
+                      "fight-11":"MORE","fight-12":"FLEE TO","fight-13":"Toll",
+                      "fight-14":"HISTORY","fight-15":"[Realm]","fight-16":"VICTORY",
+                      "fight-17":"DOWNED","fight-18":"CONTROL LOST","fight-19":"CONDITIONS",
+                      "fight-20":"ESCAPED","fight-21":"RECOVERY","fight-22":"ARCANE WARD",
+                      "fight-four":"Silk Echo","fight-split":"1/2 selected",
+                      "fight-chief":"Scrapfang Chief","fight-borer":"Deep Borer"}
+            if scene in expected:
+                assert expected[scene] in text,(scene,rows)
+        return
     if reference:
         spec = json.loads((REF / "cells" / (reference.stem + ".json")).read_text())[
             "text"
@@ -138,6 +161,8 @@ def capture(states, size):
         for label in [*states, *(SIZES if states == STATES else [])]:
             scene, native, web = SIZES.get(label, (label, (80, 24), (112, 30)))
             for platform, default in [("native", native), ("ratzilla", web)]:
+                if not default:
+                    continue
                 w, h = size or default
                 file = OUT / f"{platform}-{label}.png"
                 if file.is_symlink():
@@ -152,6 +177,10 @@ def capture(states, size):
                         NO_COLOR="",
                         TERM="xterm-256color",
                     )
+                    if label=="fight-default":
+                        env.pop("TERMYRA_THEME")
+                    if label=="fight-mono":
+                        env["NO_COLOR"]="1"
                     pyte.ByteStream(screen).feed(
                         subprocess.check_output(
                             [BIN, "--preview", scene, str(w), str(h)], env=env
@@ -188,9 +217,14 @@ def capture(states, size):
                     )
                     page.goto(url + scene)
                     page.wait_for_function("window.grid !== undefined", timeout=6000)
+                    if label=="fight-zoom":
+                        page.locator("html").evaluate("el=>el.style.zoom='150%'")
+                        page.wait_for_function("window.grid[0].length<100")
                     rows = page.evaluate("window.grid")
-                page.screenshot(path=file)
-                if not size or size == default:
+                page.screenshot(path=file, full_page=label == "fight-zoom")
+                if label=="fight-zoom":
+                    assert "CHOOSE TARGET" in "".join(rows)
+                elif not size or size == default:
                     check(scene, rows, w, h, reference(scene, platform))
             print(scene, flush=True)
         browser.close()
@@ -202,14 +236,19 @@ def review_index():
     if index.is_symlink():
         raise ValueError(index)
     html = [
-        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.'
+        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#combat">Jump to tactical combat</a></p>'
     ]
     for scene in [*STATES, *SIZES]:
+        if scene == "fight-01":
+            html.append('<h2 id="combat">Tactical combat</h2><p>Release 4 names, rolls, resources and legal actions replace sample values. Enemy turns resolve immediately and appear in history. Outcome panels retain the preceding battlefield. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
         for platform in ["native", "ratzilla"]:
             file = OUT / f"{platform}-{scene}.png"
             if not file.exists():
                 continue
-            html.append(f"<h2>{scene.title()} · {platform}</h2><section>")
+            title = scene.title()
+            if scene in FIGHTS[:22]:
+                title = ["Contact","Your turn","Spellbook","Choose target","Quick item","Tonic used","Inspect enemy","Enemy response","Zero mana","Defend","More","Flee","Boss encounter","Combat history","Realm chat","Victory","Death saves","Interrupted turn","Conditions","Escape successful","Defeat","Ward ready"][FIGHTS.index(scene)]
+            html.append(f"<h2>{title} · {platform}</h2><section>")
             ref = reference(scene, platform)
             for label, path in [("Approved", ref), ("Rendered", file)]:
                 if path:
@@ -234,6 +273,20 @@ def review_index():
 def reference(scene, platform):
     if scene in SIZES:
         return None
+    key={"combat":"fight-02","abilities":"fight-03","items":"fight-05","chat":"fight-15"}.get(scene,scene)
+    if key in FIGHTS:
+        if not key[-2:].isdigit():
+            return None
+        dest = OUT / f"{platform}-approved-{key}.png"
+        archive = REF.parent / "Termyra-Combat-Pack.zip"
+        if not archive.exists():
+            return None
+        if dest.is_symlink():
+            raise ValueError(dest)
+        with zipfile.ZipFile(archive) as z:
+            member, = [n for n in z.namelist() if n.startswith(f"ref/{platform}-{key[-2:]}-")]
+            dest.write_bytes(z.read(member))
+        return dest
     n = STATES.index(scene) + 1
     if n <= 16:
         (ref,) = (REF / "ref").glob(f"{platform}-{n:02}-*.png")

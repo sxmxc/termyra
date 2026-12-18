@@ -466,9 +466,31 @@ def expedition(page, term, character, capture, output):
     term.expect("1/5 active")
     button(page,character).press("Enter")
     visible(page, "altar · examined")
+    # Arrange a wounded hero carrying a tonic in this disposable journey.
+    from .private import sql
+    assert re.fullmatch("[A-Za-z]+",character)
+    assert sql(f"""UPDATE play_states s SET state=jsonb_set(jsonb_set(state,'{{pack}}','["rowan"]'),
+      '{{hero,hp}}',to_jsonb((state->'hero'->>'max_hp')::int-1))
+      FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
+      AND c.creation->'draft'->>'name'='{character}' RETURNING 1""",normal=True)=="1"
     second = unexplored()
     command(second)
-    visible(page, "Round 1 ·")
+    visible(page, "CONTACT")
+    press(page,"Enter")
+    visible(page,"ROUND 01")
+    press(page,"2")
+    visible(page,"COST")
+    press(page,"ArrowDown")
+    press(page,"Enter")
+    visible(page,"CHOOSE TARGET")
+    press(page,"Escape")
+    press(page,"Escape")
+    press(page,"3")
+    visible(page,"Rowan cordial")
+    press(page,"Enter")
+    visible(page,"ROWAN CORDIAL")
+    press(page,"Enter")
+    visible(page,"Quick spent")
     screenshot(page, path=output / "battle.png")
     page.set_viewport_size({"width": 360, "height": 640})
     wait_for_canvas(page)
@@ -485,9 +507,15 @@ def expedition(page, term, character, capture, output):
         os.write(term.master, b"r")
     term.expect(character, "1/5 active", "[M] Manage")
     os.write(term.master, b"\r")
-    capture(term, "battle", "Round 1", "Attack", "Defend")
+    capture(term, "battle", "ROUND 01", "Attack", "Defend","Quick spent")
     os.write(term.master, b"1")
-    term.expect("You ·", " vs ", "damage", absent=("Waiting for realm",))
+    term.expect("CHOOSE TARGET", "Quick spent")
+    os.write(term.master,b"\r")
+    term.expect("ORDER", absent=("Waiting for realm","CHOOSE TARGET"))
+    assert " vs AC " in " ".join(term.screen.display) or "VICTORY" in " ".join(term.screen.display)
+    if any("VICTORY" in line for line in term.screen.display):
+        os.write(term.master,b"\r")
+        term.expect("Exits ")
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
@@ -495,12 +523,10 @@ def expedition(page, term, character, capture, output):
 
     page.get_by_role("button", name="Ashenfall · Available").press("Enter")
     page.get_by_role("button", name=character, exact=True).press("Enter")
-    visible(page, "You ·")
+    expect(page.locator("pre")).to_contain_text(re.compile(r"ROUND 02|Exits |DOWNED"))
     opposite = {"North": "South", "East": "West", "South": "North", "West": "East"}
     route = [opposite[first], opposite[second]]
     for _ in range(100):
-        buttons = page.locator("form button").filter(has_text=re.compile(r"^\[\d\] "))
-        labels = buttons.all_text_contents()
         if "The Tin Bell" in page.locator("pre").text_content():
             assert any(
                 word in page.locator("pre").text_content()
@@ -509,14 +535,19 @@ def expedition(page, term, character, capture, output):
             screenshot(page, path=output / "settled.png")
             break
         view = frame()
-        if "Roll death save" in view:
+        if any(label in view for label in ("Roll death save","CONTACT","VICTORY","RECOVERY")):
             press(page, "Enter")
-        elif any("Attack" in s for s in labels):
-            if "Charged blow" in view:
-                choice = next(s for s in labels if "Defend" in s)
+        elif "YOUR TURN" in view:
+            if any(("Surface" in line or "Crush" in line) for line in view.split("ORDER")[0].splitlines()):
+                press(page,"4")
             else:
-                choice = next((s for s in labels if "Drink " in s or "costs" in s), labels[0])
-            press(page, choice[1])
+                press(page,"2")
+                visible(page,"COST")
+                if "Depleted" in frame():
+                    press(page,"ArrowDown")
+                press(page,"Enter")
+                visible(page,"CHOOSE TARGET")
+            press(page,"Enter")
         elif "Boss slain" in view:
             command("return")
             visible(page, "Complete and return?")

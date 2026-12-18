@@ -339,6 +339,29 @@ impl Form {
         {
             let area = Rect::new(inset, top, width, bottom.saturating_sub(top));
             play.social.targets.borrow_mut().clear();
+            if let Some(b) = play.combat()
+                && play.mode == super::play::ScreenMode::Main
+            {
+                let a = Rect::new(inset, 1, width, frame.area().height - 1);
+                frame.render_widget(ratatui::widgets::Clear, a);
+                frame.render_widget(Block::default().style(t.base), a);
+                play.draw_battle(frame, a, &t, row, b);
+                play.overlay(frame, a, &t, false);
+                if busy || !roster.notice.is_empty() {
+                    frame.render_widget(
+                        Line::styled(
+                            if busy {
+                                "Waiting for realm..."
+                            } else {
+                                roster.notice
+                            },
+                            t.warning,
+                        ),
+                        Rect::new(inset, 1, width, 1),
+                    )
+                }
+                return;
+            }
             let full = area.width >= 76
                 && area.height >= 20
                 && matches!(

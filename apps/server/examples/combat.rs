@@ -10,6 +10,7 @@ fn main() {
     for (key, id, lead, family) in [
         ("combat", "mage", "moth", "crypt"),
         ("boss", "mage", "widow", "crypt"),
+        ("four", "mage", "widow", "crypt"),
         ("split", "ranger", "rat", "mine"),
         ("borer", "warrior", "borer", "mine"),
         ("chief", "paladin", "chief", "warren"),
@@ -70,6 +71,17 @@ fn main() {
         }
         if key == "boss" {
             b.foes[0].intent = Intent::Toll
+        }
+        if key == "four" {
+            let mut echo = b.foes[1].clone();
+            echo.id = 4;
+            echo.kind = "echo".into();
+            echo.hp = 3;
+            echo.intent = Intent::Sing;
+            echo.target = 0;
+            echo.dex = 8;
+            echo.effects = Default::default();
+            b.foes.push(echo);
         }
         r.position = 1;
         r.rooms[1].visited = true;

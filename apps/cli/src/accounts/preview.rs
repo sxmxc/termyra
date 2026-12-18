@@ -106,6 +106,9 @@ fn classes() -> Vec<Choice> {
     .collect()
 }
 fn adventure(name: &str, sheet: Sheet) -> Play {
+    if name.starts_with("fight-") || matches!(name, "combat" | "abilities" | "items" | "chat") {
+        return battle_fixture(name, sheet);
+    }
     let mut s: Scene =
         serde_json::from_str(include_str!("../../../../tests/support/tavern.json")).unwrap();
     if let PlayState::Tavern(t) = &mut s.state {
@@ -156,29 +159,15 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         .find_map(|(key, scene)| (key == name).then_some(scene))
     {
         s = scene;
-    } else if name.starts_with("explore-")
-        || matches!(
-            name,
-            "exploration" | "combat" | "abilities" | "items" | "chat"
-        )
-    {
-        let fighting = !name.starts_with("explor");
+    } else if name.starts_with("explore-") || name == "exploration" {
         s.location = "Gallery of masks".into();
         s.description = "A silent bell hangs above the stone arch.".into();
         s.log = vec!["Entered the gallery.".into()];
-        let moves = if fighting {
-            vec![
-                (Move::Attack, "Attack"),
-                (Move::Ability, "Class ability"),
-                (Move::Defend, "Defend"),
-            ]
-        } else {
-            vec![
-                (Move::North, "North"),
-                (Move::West, "West"),
-                (Move::Take, "Take supplies"),
-            ]
-        };
+        let moves = vec![
+            (Move::North, "North"),
+            (Move::West, "West"),
+            (Move::Take, "Take supplies"),
+        ];
         let mut exploration = Exploration {
             rooms: vec![
                 ("Gallery".into(), None),
@@ -240,21 +229,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     label: label.into(),
                 })
                 .collect(),
-            battle: fighting.then(|| {
-                Box::new(Battle {
-                    enemy: "Clay sentinel".into(),
-                    hp: 6,
-                    maximum: 8,
-                    defense: 12,
-                    round: 2,
-                    charged: true,
-                    enemy_first: false,
-                    initiative: [16, 9],
-                    ability: "Glass Comet".into(),
-                    cost: 2,
-                    effect: "Magic damage".into(),
-                })
-            }),
+            battle: None,
         };
     }
     if name == "pact" {
@@ -266,8 +241,6 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         "board" => ScreenMode::Board,
         "prepare" => ScreenMode::Prepare,
         "rest" => ScreenMode::Rest,
-        "abilities" => ScreenMode::Ability,
-        "items" => ScreenMode::Item,
         "sheet" => ScreenMode::Sheet,
         _ => ScreenMode::Main,
     };
@@ -393,13 +366,22 @@ pub(super) fn fixture(name: &str) -> Form {
                 attributes: None,
                 trained: Some(2),
                 items: 1,
-                package: Some("Ash Staff".into()),
+                package: (!matches!(name, "fight-split" | "fight-chief" | "fight-borer"))
+                    .then(|| "Ash Staff".into()),
                 recover_until: None,
             })),
             id: "1".into(),
             name: "Arlen".into(),
             race: Some("Human".into()),
-            class: Some("Mage".into()),
+            class: Some(
+                match name {
+                    "fight-split" => "Ranger",
+                    "fight-borer" => "Warrior",
+                    "fight-chief" => "Paladin",
+                    _ => "Mage",
+                }
+                .into(),
+            ),
             level: Some(1),
             state: CharacterState::Active,
         }]
@@ -482,6 +464,123 @@ pub(crate) fn run() -> Result<()> {
     result
 }
 
+fn battle_fixture(name: &str, sheet: Sheet) -> Play {
+    use play::battle::{Panel, Popup::*};
+    let mut scenes: std::collections::BTreeMap<String, Scene> =
+        serde_json::from_str(include_str!("../../../../tests/support/combat.json")).unwrap();
+    let key = match name {
+        "fight-13" | "fight-16" => "boss",
+        "fight-four" => "four",
+        "fight-split" => "split",
+        "fight-borer" => "borer",
+        "fight-chief" => "chief",
+        _ => "combat",
+    };
+    let mut s = scenes.remove(key).unwrap();
+    let PlayState::Combat(b) = &mut s.state else {
+        panic!()
+    };
+    if name == "fight-09" {
+        s.points = 0;
+        for a in &mut b.actions {
+            if a.cost > 0 {
+                a.reason = Some(Reason::Depleted)
+            }
+        }
+    }
+    if name == "fight-06" {
+        b.quick = false;
+        s.hp = s.max_hp;
+        s.tonics = 1;
+        b.actions.retain(|a| a.skill != Skill::Drink(1));
+        for a in &mut b.actions {
+            if a.quick {
+                a.reason = Some(Reason::Spent)
+            }
+        }
+        b.records.extend([
+            Record(2, 0, 0, Fact::Used(Skill::Drink(1))),
+            Record(2, 0, 0, Fact::Heal(2)),
+        ])
+    }
+    if name == "fight-17" {
+        b.saves = Some([1, 2]);
+        s.hp = 0
+    }
+    if name == "fight-19" {
+        b.effects = vec![(Condition::Ward, 3), (Condition::Burn, 1)]
+    }
+    if name == "fight-08" {
+        b.records.push(Record(2, 1, 0, Fact::Miss(6, 2, 11)))
+    }
+    if name == "fight-20" {
+        b.records
+            .push(Record(2, 0, 0, Fact::Escape(15, 1, 12, true)))
+    }
+    assert!(s.valid());
+    let mut p = Play::new(Box::new(s), sheet);
+    p.battle.foe = if key == "combat" { 2 } else { 0 };
+    p.battle.popup = match name {
+        "fight-01" => Some(Contact),
+        "fight-07" => Some(Inspect),
+        "fight-14" => Some(History),
+        "fight-16" => Some(Result(BattleResult::Victory)),
+        "fight-18" => Some(Lost),
+        "fight-19" => Some(Conditions),
+        "fight-20" => Some(Result(BattleResult::Escaped)),
+        "fight-21" => Some(Defeat),
+        _ => None,
+    };
+    let keys = match name {
+        "abilities" | "fight-03" => "2j",
+        "fight-04" => "2j!",
+        "fight-05" | "items" => "3j",
+        "fight-09" => "2",
+        "fight-10" => "4",
+        "fight-11" => "5",
+        "fight-12" => "5jj!",
+        "fight-22" => "2jjj!",
+        "fight-split" => "2jjj!!j",
+        _ => "",
+    };
+    for c in keys.chars() {
+        p.input(match c {
+            'j' => KeyCode::Down,
+            '!' => KeyCode::Enter,
+            _ => KeyCode::Char(c),
+        });
+    }
+    if name == "fight-split" {
+        assert!(p.battle.panel == Panel::Targets)
+    }
+    if name == "chat" || name == "fight-15" {
+        p.social.focus = Focus::Edit;
+        p.social.tab = 1;
+    }
+    if p.social.tab == 1 {
+        p.social
+            .histories
+            .entry(p.social.key(1))
+            .or_default()
+            .lines
+            .push_back("12:00 Rowan   Still in the crypt?".into());
+    }
+    p.social.online = Some(24);
+    if name == "fight-16" {
+        p.scene.log = vec!["The Bell Widow falls. Search the room or return.".into()]
+    }
+    if name == "fight-20" {
+        if let PlayState::Combat(b) = &p.scene.state {
+            p.scene.location.clone_from(&b.escape.0);
+        }
+        p.scene.log = vec!["You slip away and keep the loot.".into()]
+    }
+    if name == "fight-21" {
+        p.scene.log = vec!["Three failed saves. You wake at the Tin Bell with 1 HP.".into()]
+    }
+    p
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -497,6 +596,67 @@ mod tests {
             .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n")
+    }
+    #[test]
+    fn explicit_combat_selection_and_cancel() {
+        use KeyCode::*;
+        let mut f = fixture("fight-split");
+        assert!(render(&f, 80, 24).contains("1/2 selected"));
+        for key in [Char(' '), Char(' '), Enter] {
+            assert!(matches!(f.dispatch(key), Action::Stay))
+        }
+        assert!(render(&f, 112, 30).contains("2/2 selected"));
+        assert!(matches!(
+            f.dispatch(Enter),
+            Action::Send(CharacterCommand::Play {
+                action: Some(Move::Decide(Decision {
+                    targets: [1, 2],
+                    ..
+                })),
+                ..
+            })
+        ));
+        let mut f = fixture("fight-09");
+        assert!(matches!(f.dispatch(Enter), Action::Stay));
+        f.dispatch(Down);
+        f.dispatch(Enter);
+        let before = render(&f, 80, 24);
+        f.dispatch(Char('i'));
+        assert!(render(&f, 80, 24).contains("INSPECT"));
+        f.dispatch(Esc);
+        assert_eq!(before, render(&f, 80, 24));
+        f.dispatch(Up);
+        assert!(matches!(
+            f.dispatch(Enter),
+            Action::Send(CharacterCommand::Play {
+                action: Some(Move::Decide(Decision {
+                    skill: Skill::Ability(1),
+                    targets: [2, 0],
+                    ..
+                })),
+                ..
+            })
+        ));
+        let mut f = fixture("fight-05");
+        f.dispatch(Enter);
+        assert!(render(&f, 80, 24).contains("ROWAN CORDIAL"));
+        assert!(matches!(
+            f.dispatch(Enter),
+            Action::Send(CharacterCommand::Play {
+                action: Some(Move::Decide(Decision {
+                    skill: Skill::Drink(1),
+                    ..
+                })),
+                ..
+            })
+        ));
+        let mut f = fixture("fight-14");
+        let initial = render(&f, 80, 24);
+        f.dispatch(Up);
+        assert_ne!(initial, render(&f, 80, 24));
+        f.dispatch(Down);
+        render(&f, 32, 14);
+        assert_eq!(initial, render(&f, 80, 24));
     }
     #[test]
     fn named_tabs_show_the_selected_section_on_first_draw() {
@@ -629,7 +789,7 @@ mod tests {
         }
         assert_eq!(before, render(&f, 80, 24));
         let mut f = fixture("combat");
-        f.dispatch(KeyCode::Down);
+        f.dispatch(KeyCode::Char('2'));
         assert!(render(&f, 80, 24).contains("Glass Comet"));
         f.dispatch(KeyCode::Char('/'));
         for c in "123dat".chars() {
@@ -637,10 +797,14 @@ mod tests {
         }
         f.dispatch(KeyCode::Esc);
         f.dispatch(KeyCode::Esc);
+        assert!(matches!(f.dispatch(KeyCode::Enter), Action::Stay));
         assert!(matches!(
             f.dispatch(KeyCode::Enter),
             Action::Send(CharacterCommand::Play {
-                action: Some(Move::Ability),
+                action: Some(Move::Decide(Decision {
+                    skill: Skill::Ability(0),
+                    ..
+                })),
                 ..
             })
         ));

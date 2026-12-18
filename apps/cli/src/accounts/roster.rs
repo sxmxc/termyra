@@ -30,6 +30,7 @@ impl Roster {
             after: self.after.clone(),
         };
         if !matches!(self.mode, Mode::Create(_))
+            && !matches!(&self.mode,Mode::Play(p) if p.combat().is_some())
             && (!matches!(&self.mode, Mode::Play(p) if p.exploring())
                 || matches!(key, KeyCode::PageUp | KeyCode::PageDown | KeyCode::Enter))
             && selection::scroll(key, &self.scroll)
@@ -270,6 +271,7 @@ pub(super) async fn load(
                         play.social = old.social.clone();
                         play.prompt = old.prompt.clone();
                         play.archive(&old.scene);
+                        play.resume_battle(old);
                     }
                     if !matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
                         && play.social.tab == 0
@@ -319,6 +321,12 @@ pub(super) async fn load(
                 next.serial = request;
                 if let Some(sheet) = selected_sheet {
                     next.mode = Mode::Sheet(sheet, true)
+                }
+                if let Mode::Play(p) = &mut next.mode
+                    && p.combat().is_some()
+                    && code != CharacterError::RateLimited
+                {
+                    p.battle.popup = Some(play::battle::Popup::Lost);
                 }
                 next.notice = if code == CharacterError::RateLimited {
                     "Wait a moment and retry."
