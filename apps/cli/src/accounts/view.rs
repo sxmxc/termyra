@@ -19,11 +19,11 @@ use theme::Theme;
 mod directory;
 
 impl Form {
-    fn directory_open(&self) -> bool {
+    pub(super) fn directory_open(&self) -> bool {
         self.screen == Screen::SignedIn && !self.account && self.inside.is_none()
     }
 
-    fn commands(&self, t: &Theme, w: usize, busy: bool) -> Vec<Line<'static>> {
+    pub(super) fn hints(&self,w:usize,busy:bool)->Vec<(&'static str,&'static str,bool)> {
         let mut commands = vec![];
         if busy {
             commands.push(("Esc", "Cancel", false))
@@ -122,8 +122,12 @@ impl Form {
             }
             commands.push(("Esc", "Back", false))
         }
-        let mut lines = vec![];
-        let mut line = Line::default();
+        commands
+    }
+    fn commands(&self, t:&Theme,w:usize,busy:bool)->Vec<Line<'static>>{
+        let commands=self.hints(w,busy);
+        let mut lines=vec![];
+        let mut line=Line::default();
         for (key, label, focus) in commands {
             let key = format!("[{key}]");
             if line.width() + key.len() + label.len() + 4 > w {
@@ -155,6 +159,7 @@ impl Form {
             [("Log in", "L"), ("Create account", "C"), ("Quit", "Q")]
         };
         for (i, (label, key)) in items.into_iter().enumerate() {
+            if cfg!(target_arch="wasm32") && key=="Q"{continue;}
             if room >= 12 {
                 lines.push(Line::default())
             }
@@ -186,10 +191,16 @@ impl Form {
             lines.push(row)
         }
     }
+    #[cfg(not(target_arch="wasm32"))]
     pub(super) fn draw(&self, term: &mut DefaultTerminal, title: &str, busy: bool) -> Result<()> {
-        let t = Theme::detect();
-        term.draw(|frame| {
+        term.draw(|frame| self.render(frame,title,busy))?;
+        Ok(())
+    }
+    pub(super) fn render(&self,frame:&mut ratatui::Frame<'_>,title:&str,busy:bool){
+        let t=Theme::detect();
             let area = frame.area();
+            #[cfg(target_arch="wasm32")]
+            self.body.set(Rect::default());
             frame.render_widget(Block::default().style(t.base), area);
             if area.width < 32 || area.height < 14 {
                 frame.render_widget(
@@ -311,10 +322,10 @@ impl Form {
                     gap
                 } as u16;
             frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
+            #[cfg(target_arch="wasm32")]
+            self.body.set(Rect::new(x,y,w as u16,height as u16));
             if !busy && let Some((cx, cy)) = cursor {
                 frame.set_cursor_position((x + cx as u16, y + cy as u16))
             }
-        })?;
-        Ok(())
     }
 }

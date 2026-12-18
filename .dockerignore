@@ -21,3 +21,4 @@
 
 .runtime/
 **/.runtime/
+!scripts/web.mjs

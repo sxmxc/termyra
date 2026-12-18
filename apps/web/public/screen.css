@@ -1,0 +1,13 @@
+:root{color-scheme:dark;background:#10151c;color:#d5dfe9;font:16px/19px "DejaVu Sans Mono",Menlo,Consolas,monospace}
+body{margin:0}
+main{position:relative;margin:auto;width:min(100%,1420px);height:min(100dvh,1800px);min-height:456px;min-width:330px}
+canvas{display:block}
+form{position:absolute;inset:0;margin:0}
+input,button{position:absolute;box-sizing:border-box;font:inherit;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:transparent;cursor:pointer}
+button:hover,input[type=checkbox]:hover{background:#91cdee20}
+input[type=checkbox]{appearance:none}
+input:not([type=checkbox]){cursor:text;background:#202a36;color:#d5dfe9;caret-color:#91d7ff}
+button:focus-visible,input:focus{outline:1px solid #7bd6ff;outline-offset:1px}
+.reader,output:not(.problem){position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;top:0;left:0;margin:0}
+.problem{display:block;padding:2ch;position:absolute;top:0;background:#10151c;color:#ffb8a8}
+@media(forced-colors:active){button,input{forced-color-adjust:none}button:focus-visible,input:focus{outline:2px solid Highlight}}

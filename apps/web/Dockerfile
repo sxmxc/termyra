@@ -1,13 +1,23 @@
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS web
-WORKDIR /src/apps/web
-COPY apps/web/package*.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
-COPY apps/web ./
-RUN npm run build
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS node
+FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS rust
+RUN rustup target add wasm32-unknown-unknown
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    cargo install wasm-bindgen-cli --locked --version 0.2.130 --root /tools --bin wasm-bindgen
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates crates
+COPY apps/accounts apps/accounts
+COPY apps/server apps/server
+COPY apps/cli apps/cli
+COPY scripts/web.mjs scripts/
+COPY apps/web/public apps/web/public
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
+    WASM_BINDGEN=/tools/bin/wasm-bindgen node scripts/web.mjs build
 
 FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 COPY apps/web/nginx.conf /etc/nginx/nginx.conf
-COPY --from=web /src/apps/web/dist /srv/web
+COPY --from=rust /src/apps/web/dist /srv/web
 USER nginx
 ENTRYPOINT ["nginx"]
 CMD ["-g", "daemon off;"]

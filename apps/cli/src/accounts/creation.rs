@@ -70,7 +70,7 @@ impl Editor {
         command: Cmd,
         reply: Reply,
         serial: u32,
-    ) -> Result<&'static str, realms::Failure> {
+    ) -> Result<&'static str, Failure> {
         let mut note = "";
         match (command, reply) {
             (
@@ -133,7 +133,7 @@ impl Editor {
                         self.fields[0] = name
                     }
                     None => note = "No names available. Enter your own.",
-                    _ => return Err(realms::Failure::Rejected),
+                    _ => return Err(Failure::Rejected),
                 }
                 self.show(Step::Identity)
             }
@@ -159,7 +159,7 @@ impl Editor {
                     _ => "Request failed. Try again.",
                 }
             }
-            _ => return Err(realms::Failure::Rejected),
+            _ => return Err(Failure::Rejected),
         }
         Ok(note)
     }

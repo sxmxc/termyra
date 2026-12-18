@@ -19,3 +19,10 @@ serde_json = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[profile.browser]
+inherits = "release"
+lto = true
+opt-level = "s"
+codegen-units = 1
+panic = "abort"
