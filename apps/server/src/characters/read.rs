@@ -12,8 +12,19 @@ pub enum Status {
     Deceased,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct Readiness {
+    pub hp: u16,
+    pub max_hp: u16,
+    pub armor: u16,
+    pub resource: String,
+    pub points: u8,
+    pub capacity: u8,
+    pub expedition: bool,
+}
 #[derive(Debug)]
 pub struct Summary {
+    pub readiness: Option<Readiness>,
     pub id: CharacterId,
     pub name: String,
     pub race: String,
@@ -97,6 +108,7 @@ impl Roster<'_> {
             class_name: Option<String>,
             status: String,
             expired: bool,
+            readiness: Option<String>,
         }
         // Page before expanding release JSON. Only send the requested labels
         // across the database boundary, even when each row pins a different release.
@@ -128,6 +140,13 @@ impl Roster<'_> {
              )
              SELECT p.id, p.name,p.level, p.race_id, p.class_id, p.status, p.expired,
                 p.attributes,p.trained,p.recover_until,
+                (SELECT jsonb_build_object('hp',s.state#>'{hero,hp}','max_hp',s.state#>'{hero,max_hp}',
+                        'armor',s.state#>'{hero,ac}','points',s.state#>'{hero,points}',
+                        'resource',c->'resource','capacity',c->'capacity','expedition',(s.state->'context') ? 'Dungeon')::text
+                 FROM play_states s JOIN play_releases pr ON pr.realm=s.realm AND pr.digest=s.release
+                 CROSS JOIN LATERAL jsonb_array_elements(pr.definitions->'classes') c
+                 WHERE p.status='active' AND s.realm=p.realm AND s.owner=$2 AND s.character_id=p.id
+                   AND c->>'id'=s.state#>>'{hero,class}') AS readiness,
                 (SELECT count(*) FROM owned_items i WHERE i.realm=p.realm AND i.character_id=p.id) AS items,
                 (SELECT b->>'display_name' FROM jsonb_array_elements(r.definitions#>'{definitions,backgrounds}') b WHERE b->>'id'=p.bg_id) AS background,
                 (SELECT k->>'display_name' FROM jsonb_array_elements(r.definitions#>'{definitions,packages}') k WHERE k->>'id'=p.kit_id) AS package,
@@ -152,6 +171,12 @@ impl Roster<'_> {
         let mut entries = Vec::new();
         for row in rows.into_iter().take(SIZE) {
             entries.push(Summary {
+                readiness: row
+                    .readiness
+                    .as_deref()
+                    .map(serde_json::from_str)
+                    .transpose()
+                    .map_err(|_| Error::Unavailable)?,
                 id: character_id(row.id)?,
                 name: row.name,
                 race: row.race_id,

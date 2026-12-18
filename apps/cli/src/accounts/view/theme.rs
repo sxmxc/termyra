@@ -27,9 +27,12 @@ pub(super) struct Theme {
 impl Theme {
     pub(super) fn detect() -> Self {
         let term = env::var("TERM").unwrap_or_default();
+        let theme = env::var("TERMYRA_THEME");
         let depth = if cfg!(target_arch = "wasm32") {
             Depth::Rgb
-        } else if env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty()) {
+        } else if theme.as_deref() == Ok("monochrome")
+            || env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty())
+        {
             Depth::Mono
         } else {
             match env::var("TERMYRA_COLOR")
@@ -54,18 +57,14 @@ impl Theme {
             Depth::Indexed => Color::Indexed(index),
             Depth::Rgb => Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         };
-        let dark = (cfg!(target_arch = "wasm32")
-            || env::var("TERMYRA_BACKGROUND")
-                .or_else(|_| env::var("SUD_BACKGROUND"))
-                .as_deref()
-                != Ok("light"))
+        let dark = (cfg!(target_arch = "wasm32") || theme.as_deref() == Ok("termyra"))
             && !matches!(depth, Depth::Mono);
         let base = if dark {
             Style::new()
                 .fg(color(0xe3edf7, 253, Color::White))
                 .bg(color(0x0c1521, 233, Color::Black))
         } else {
-            Style::new()
+            Style::new().bg(Color::Reset)
         };
 
         let selected = if matches!(depth, Depth::Mono) {
@@ -80,10 +79,11 @@ impl Theme {
             .is_some()
             || term == "dumb";
         // Keep the player's foreground on a light default background.
-        let light = env::var("TERMYRA_BACKGROUND")
-            .or_else(|_| env::var("SUD_BACKGROUND"))
-            .as_deref()
-            == Ok("light");
+        let light = !dark
+            && env::var("TERMYRA_BACKGROUND")
+                .or_else(|_| env::var("SUD_BACKGROUND"))
+                .as_deref()
+                == Ok("light");
         let accent = if light {
             color(0x005877, 24, Color::Blue)
         } else {

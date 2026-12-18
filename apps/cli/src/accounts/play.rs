@@ -25,6 +25,7 @@ pub(super) struct Play {
     pub mode: ScreenMode,
     pub service: usize,
     pub contract: usize,
+    pub action: usize,
     #[cfg(target_arch = "wasm32")]
     pub targets: std::cell::Cell<crate::Targets>,
 }
@@ -37,6 +38,7 @@ impl Play {
             mode: ScreenMode::Main,
             service: 0,
             contract: 0,
+            action: 0,
             #[cfg(target_arch = "wasm32")]
             targets: Default::default(),
         }
@@ -104,6 +106,8 @@ impl Play {
             ) =>
             {
                 out.extend([
+                    ("Up/Down", "Action", false),
+                    ("Enter", "Use", false),
                     ("A", "Ability", false),
                     ("T", "Item", false),
                     ("C", "Sheet", false),
@@ -202,6 +206,26 @@ impl Play {
                 };
                 choices.iter().find(|c| c.action == selected)?.action
             }
+            (
+                PlayState::Expedition {
+                    choices,
+                    battle: Some(_),
+                    ..
+                },
+                Main,
+            ) if !choices.is_empty()
+                && navigation::navigate(key, &mut self.action, choices.len()) =>
+            {
+                return None;
+            }
+            (
+                PlayState::Expedition {
+                    choices,
+                    battle: Some(_),
+                    ..
+                },
+                Main,
+            ) if key == KeyCode::Enter => choices.get(self.action)?.action,
             (PlayState::Expedition { choices, .. }, Main) => {
                 let KeyCode::Char(c) = key else { return None };
                 choices

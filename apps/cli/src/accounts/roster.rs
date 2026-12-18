@@ -164,11 +164,14 @@ pub(super) async fn load(
 ) -> Result<Roster, Failure> {
     let mut request = current.map_or(0, |r| r.serial);
     let mut saved = None;
+    let mut roster_version = ROSTER_VERSION;
     let mut selected_sheet = None;
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
-            version: if matches!(command, CharacterCommand::Play { .. }) {
+            version: if command.supports_profile() {
+                roster_version
+            } else if matches!(command, CharacterCommand::Play { .. }) {
                 protocol::play::PLAY_VERSION
             } else {
                 protocol::creation::CHARACTER_VERSION
@@ -192,6 +195,17 @@ pub(super) async fn load(
         let reply = serde_json::from_str::<CharacterReply>(&raw).map_err(|_| Failure::Rejected)?;
         let old = current.and_then(|r| r.page.rows.get(r.selected));
         let mode = match (input.command, reply) {
+            (
+                query,
+                CharacterReply::Failed {
+                    request: n,
+                    code: CharacterError::Incompatible,
+                },
+            ) if query.supports_profile() && n == request && roster_version == ROSTER_VERSION => {
+                roster_version = protocol::creation::CHARACTER_VERSION;
+                command = query;
+                continue;
+            }
             (
                 CharacterCommand::List { archive, after },
                 CharacterReply::Roster { request: n, page },

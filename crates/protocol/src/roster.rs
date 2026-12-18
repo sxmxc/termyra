@@ -10,6 +10,18 @@ pub struct CharacterRequest {
     pub request: u32,
     pub command: CharacterCommand,
 }
+impl CharacterCommand {
+    pub fn supports_profile(&self) -> bool {
+        matches!(
+            self,
+            Self::List { .. }
+                | Self::Explore {
+                    category: Category::Class,
+                    ..
+                }
+        )
+    }
+}
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
@@ -103,7 +115,22 @@ pub enum CharacterState {
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Readiness {
+    pub hp: u16,
+    pub max_hp: u16,
+    pub armor: u16,
+    pub resource: String,
+    pub points: u8,
+    pub capacity: u8,
+    pub expedition: bool,
+}
+/// V3 readers reject additional fields. Negotiate these two read operations independently.
+pub const ROSTER_VERSION: u16 = 7;
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Summary {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub readiness: Option<Readiness>,
     pub background: Option<String>,
     pub attributes: Option<[u8; 6]>,
     pub trained: Option<u32>,
@@ -224,7 +251,14 @@ impl RosterPage {
                 }
                 last = id.get();
                 row.summary.as_ref().is_none_or(|s| {
-                    s.background.as_ref().is_none_or(label)
+                    s.readiness.as_ref().is_none_or(|v| {
+                        !archive
+                            && v.max_hp > 0
+                            && v.hp <= v.max_hp
+                            && v.capacity > 0
+                            && v.points <= v.capacity
+                            && valid_label(&v.resource)
+                    }) && s.background.as_ref().is_none_or(label)
                         && s.package.as_ref().is_none_or(label)
                         && s.recover_until.as_ref().is_none_or(label)
                         && s.attributes
@@ -274,6 +308,31 @@ mod tests {
         assert!(page.valid(false, ""));
         assert!(!page.valid(true, ""));
         assert!(!page.valid(false, "9007199254740993"));
+        let legacy = r#"{"background":null,"attributes":null,"trained":null,"items":0,"package":null,"recover_until":null}"#;
+        let mut summary: Summary = serde_json::from_str(legacy).unwrap();
+        assert_eq!(serde_json::to_string(&summary).unwrap(), legacy);
+        summary.readiness = Some(Readiness {
+            hp: 12,
+            max_hp: 12,
+            armor: 10,
+            resource: "Pact charges".into(),
+            points: 2,
+            capacity: 2,
+            expedition: true,
+        });
+        page.rows[0].summary = Some(Box::new(summary));
+        let mut extended: RosterPage =
+            serde_json::from_slice(&serde_json::to_vec(&page).unwrap()).unwrap();
+        assert!(extended.valid(false, ""));
+        extended.rows[0]
+            .summary
+            .as_mut()
+            .unwrap()
+            .readiness
+            .as_mut()
+            .unwrap()
+            .points = 3;
+        assert!(!extended.valid(false, ""));
         page.rows[0].class = Some("invalid\x1b".into());
         assert!(!page.valid(false, ""));
     }

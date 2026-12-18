@@ -90,7 +90,22 @@ impl Editor {
                     .enumerate()
                     .all(|(i, c)| c.valid() && usize::from(c.index) == usize::from(offset) + i) =>
             {
-                self.show(Step::Options(category, choices, more));
+                // Each reply is independently bounded by the wire limit. Keep adjacent
+                // class pages together so arrows can move in either direction.
+                if category == Class
+                    && offset > 0
+                    && let Step::Options(Class, rows, has_more) = &mut self.step
+                    && rows.last().and_then(|r| r.index.checked_add(1)) == Some(offset)
+                    && rows.len() + choices.len() <= 32
+                    && !choices.is_empty()
+                {
+                    self.focus = rows.len();
+                    self.scroll.set(0);
+                    rows.extend(choices);
+                    *has_more = more;
+                } else {
+                    self.show(Step::Options(category, choices, more));
+                }
             }
             (q @ (Cmd::Recommend { .. } | Cmd::Edit { .. }), Reply::Preview { request, build })
                 if request == serial && build.valid() =>
@@ -182,6 +197,16 @@ impl Editor {
                 KeyCode::Esc if *category == Class => return Some(options(Race, 0)),
                 KeyCode::Esc if self.build.is_none() => return Some(exit()),
                 KeyCode::Esc => self.show(Step::Customize),
+                KeyCode::Down if *category == Class && *more && self.focus + 1 == rows.len() => {
+                    return Some(Cmd::Explore {
+                        category: Class,
+                        slot: self.slot,
+                        offset: rows.last()?.index.checked_add(1)?,
+                    });
+                }
+                KeyCode::Up if *category == Class && self.focus == 0 && rows.first()?.index > 0 => {
+                    return Some(options(Class, self.slot));
+                }
                 KeyCode::Char('n' | 'N') if *more => {
                     return Some(Cmd::Explore {
                         category: *category,
@@ -189,7 +214,9 @@ impl Editor {
                         offset: rows.last()?.index.checked_add(1)?,
                     });
                 }
-                KeyCode::Char('f' | 'F') if rows.first()?.index > 0 => {
+                KeyCode::Char('f' | 'F')
+                    if rows.first()?.index > 0 || (*category == Class && self.focus > 0) =>
+                {
                     return Some(options(*category, self.slot));
                 }
                 KeyCode::Enter => {

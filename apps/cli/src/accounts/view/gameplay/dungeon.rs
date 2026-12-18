@@ -7,7 +7,7 @@ use ratatui::{
         Constraint::{Fill, Length, Percentage},
         Layout,
     },
-    widgets::Clear,
+    widgets::{List, ListState},
 };
 fn map(f: &mut Frame<'_>, area: Rect, t: &Theme, seen: &[[i16; 2]], choices: &[ChoiceView]) {
     let mut rooms = seen.to_vec();
@@ -89,12 +89,12 @@ impl Play {
                 ),
                 heading,
             );
-            let actors_height = if body.height >= 22 { 9 } else { 7 };
+            let actors_height = if body.height >= 22 { 8 } else { 6 };
             let [actors, order, log, actions] = Layout::vertical([
                 Length(actors_height),
                 Length(1),
                 Fill(1),
-                Length(choices.len() as u16),
+                Length(choices.len() as u16 + 2),
             ])
             .areas(body);
             let [enemy, hero] = Layout::horizontal([Fill(1), Percentage(38)])
@@ -120,7 +120,7 @@ impl Play {
             let right = panel(f, hero, t, "HERO", false);
             let [who, hp] = Layout::vertical([Length(1), Fill(1)]).areas(right);
             f.render_widget(
-                Line::styled(format!("> {}  AC {}", row.name, s.armor), t.success),
+                Line::styled(format!("{}  AC {}", row.name, s.armor), t.success),
                 who,
             );
             meters(f, hp, t, s);
@@ -143,32 +143,64 @@ impl Play {
                 order,
             );
             let log = panel(f, log, t, "COMBAT LOG", false);
-            if s.log.is_empty() {
-                f.render_widget(
-                    Line::styled(
-                        format!("Round {} · {} is ready.", b.round, row.name),
-                        t.success,
-                    ),
-                    log,
-                );
+            let mut events = s
+                .log
+                .iter()
+                .map(|v| {
+                    let style = if v.contains("miss") {
+                        t.muted
+                    } else if v.contains("damage") || v.contains("hit") {
+                        t.danger
+                    } else if v.contains("heal") {
+                        t.success
+                    } else {
+                        t.ink
+                    };
+                    Line::styled(v.clone(), style)
+                })
+                .collect::<Vec<_>>();
+            if events.is_empty() {
+                events.push(Line::styled(
+                    format!("Round {} · {} is ready.", b.round, row.name),
+                    t.success,
+                ))
             }
-            tavern::reading(
-                f,
-                log,
-                s.log
-                    .iter()
-                    .map(|v| Line::styled(v.clone(), t.ink))
-                    .collect(),
-                scroll,
-                t,
+            tavern::reading(f, log, events, scroll, t);
+            let [list, context] = Layout::horizontal([Percentage(50), Fill(1)])
+                .spacing(1)
+                .areas(actions);
+            let list = panel(f, list, t, "ACTIONS", true);
+            let mut state = ListState::default().with_selected(Some(self.action));
+            f.render_stateful_widget(
+                List::new(options)
+                    .highlight_symbol("> ")
+                    .highlight_style(t.selected),
+                list,
+                &mut state,
             );
-            f.render_widget(Paragraph::new(options.collect::<Vec<_>>()), actions);
+            let detail = choices
+                .get(self.action)
+                .map(|choice| match choice.action {
+                    Move::Ability => format!(
+                        "{} · {} {}\n{}\nTarget   {}",
+                        b.ability,
+                        b.cost,
+                        social::resource(&s.resource),
+                        b.effect,
+                        b.enemy
+                    ),
+                    Move::Drink => format!("{} tonics   /   Target   {}", s.tonics, row.name),
+                    Move::Defend => "Defend against the next attack".into(),
+                    Move::Attack => format!("Attack {}   /   AC {}", b.enemy, b.defense),
+                    _ => choice.label.clone(),
+                })
+                .unwrap_or_default();
+            let context = panel(f, context, t, "DETAIL", false);
+            f.render_widget(Paragraph::new(detail).wrap(Wrap { trim: true }), context);
             if matches!(self.mode, ScreenMode::Ability | ScreenMode::Item) {
                 let ability = self.mode == ScreenMode::Ability;
                 let selected = if ability { Move::Ability } else { Move::Drink };
-                let r = area.centered(Length(46), Length(11));
-                f.buffer_mut().set_style(area, Style::new().fg(t.edge));
-                f.render_widget(Clear, r);
+                let r = modal(f, area, t, 46, 11);
                 let inner = panel(
                     f,
                     r,
@@ -184,7 +216,11 @@ impl Play {
                 let description = if ability {
                     format!(
                         "{} · {} {}\n{}\nTarget   {}",
-                        b.ability, b.cost, s.resource, b.effect, b.enemy
+                        b.ability,
+                        b.cost,
+                        social::resource(&s.resource),
+                        b.effect,
+                        b.enemy
                     )
                 } else {
                     format!("{} tonics   /   Target   {}", s.tonics, row.name)
@@ -209,13 +245,31 @@ impl Play {
                 .spacing(1)
                 .areas(body);
             let left = panel(f, room, t, &s.location, true);
-            let [text, actions, events] =
-                Layout::vertical([Length(4), Length(choices.len() as u16), Fill(1)]).areas(left);
+            let [text, objective, actions, events, bars] = Layout::vertical([
+                Length(3),
+                Length(4),
+                Length(choices.len() as u16),
+                Fill(1),
+                Length(2),
+            ])
+            .areas(left);
             f.render_widget(
                 Paragraph::new(s.description.as_str()).wrap(Wrap { trim: true }),
                 text,
             );
-            f.render_widget(Paragraph::new(options.collect::<Vec<_>>()), actions);
+            for (i, c) in choices.iter().take(actions.height as usize).enumerate() {
+                let movement = matches!(
+                    c.action,
+                    Move::North | Move::South | Move::East | Move::West
+                );
+                f.render_widget(
+                    Line::styled(
+                        format!("[{}] {}", i + 1, c.label),
+                        if movement { t.title } else { t.warning },
+                    ),
+                    Rect::new(actions.x, actions.y + i as u16, actions.width, 1),
+                );
+            }
             tavern::reading(
                 f,
                 events,
@@ -227,8 +281,7 @@ impl Play {
                 t,
             );
             let right = panel(f, side, t, "DISCOVERED MAP", false);
-            let [grid, legend, bars, objective] =
-                Layout::vertical([Fill(1), Length(1), Length(2), Length(5)]).areas(right);
+            let [grid, legend] = Layout::vertical([Fill(1), Length(1)]).areas(right);
             map(f, grid, t, seen, choices);
             f.render_widget(Line::styled("@ You  E Entry  ? Fog", t.muted), legend);
             meters(f, bars, t, s);

@@ -1,6 +1,15 @@
 //! Indices are scoped to the immutable catalog of one admitted connection.
 use super::*;
 pub const CHARACTER_VERSION: u16 = 3;
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StartingAbility {
+    pub name: String,
+    pub resource: String,
+    pub cost: u8,
+    pub damage: String,
+    pub healing: u8,
+}
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -11,6 +20,8 @@ pub enum Context {
         extra: u8,
     },
     Class {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ability: Option<StartingAbility>,
         training: Vec<String>,
         options: Vec<String>,
         proficiencies: Vec<String>,
@@ -42,6 +53,7 @@ impl Context {
                 extra,
             } => text(lore) && labels(training) && *extra <= 1,
             Self::Class {
+                ability,
                 training,
                 options,
                 proficiencies,
@@ -49,9 +61,12 @@ impl Context {
                 recommended,
                 specialization_level,
             } => {
-                [training, options, proficiencies, packages]
-                    .into_iter()
-                    .all(|v| labels(v))
+                ability
+                    .as_ref()
+                    .is_none_or(|a| text(&a.name) && text(&a.resource) && text(&a.damage))
+                    && [training, options, proficiencies, packages]
+                        .into_iter()
+                        .all(|v| labels(v))
                     && recommended.iter().all(|v| (8..=17).contains(v))
                     && (1..=30).contains(specialization_level)
             }

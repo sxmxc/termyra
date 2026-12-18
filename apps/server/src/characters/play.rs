@@ -18,6 +18,9 @@ fn decode<T: serde::de::DeserializeOwned>(v: &str) -> Result<T, Error> {
     serde_json::from_str(v).map_err(|_| Error::Unavailable)
 }
 impl World {
+    pub fn discipline(&self, id: &str) -> Option<&engine::combat::Discipline> {
+        self.book.classes.iter().find(|c| c.id == id)
+    }
     pub async fn load(
         pool: &PgPool,
         realm: &str,

@@ -17,7 +17,7 @@ pub(super) fn fit(text: &str, width: usize) -> String {
 pub(super) struct Pane<'a> {
     t: &'a Theme,
     width: usize,
-    lines: Lines,
+    pub(super) lines: Lines,
 }
 impl<'a> Pane<'a> {
     pub fn new(t: &'a Theme, width: usize) -> Self {
@@ -153,6 +153,10 @@ impl<'a> Pane<'a> {
     }
     pub fn features(&mut self, b: &Preview, saved: bool) {
         self.training(b);
+        self.equipment(b, saved);
+        self.traits(b);
+    }
+    pub fn equipment(&mut self, b: &Preview, saved: bool) {
         self.title("Starting package");
         self.text(&b.package, self.t.ink);
         if let Some(d) = &b.details {
@@ -163,6 +167,12 @@ impl<'a> Pane<'a> {
             }
             self.title("Starting knowledge");
             self.text(&d.knowledge, self.t.ink);
+        } else {
+            self.items("Items", &b.items)
+        }
+    }
+    pub fn traits(&mut self, b: &Preview) {
+        if let Some(d) = &b.details {
             self.title("Traits");
             if d.tradeoffs.is_empty() {
                 self.text("None", self.t.muted)
@@ -174,7 +184,6 @@ impl<'a> Pane<'a> {
                 self.text(format!("Drawback  {}", x.drawback), self.t.muted)
             }
         } else {
-            self.items("Items", &b.items);
             self.group("Traits", &b.traits)
         }
         if !b.pending.is_empty() {
@@ -184,7 +193,7 @@ impl<'a> Pane<'a> {
             }
         }
     }
-    pub fn choice(&mut self, c: &Choice, b: Option<&Preview>, slot: usize) {
+    pub fn choice(&mut self, c: &Choice, b: Option<&Preview>, slot: usize, tab: usize) {
         let t = self.t;
         self.title(&c.name);
         match &c.context {
@@ -207,32 +216,46 @@ impl<'a> Pane<'a> {
                 }
             }
             Some(Context::Class {
+                ability,
                 training,
                 options,
                 proficiencies,
                 packages,
                 recommended,
                 specialization_level,
-            }) => {
-                self.text(&c.description, t.ink);
-                self.title("Recommended scores");
-                self.stats(recommended);
-                for (title, list) in [
-                    ("Trained skills", training),
-                    ("Training options", options),
-                    ("Proficiencies", proficiencies),
-                    ("Starting packages", packages),
-                ] {
-                    if !list.is_empty() {
-                        self.text(title, t.title);
-                        self.text(list.join(", "), t.ink)
-                    }
+            }) => match tab {
+                1 => {
+                    self.group("Trained skills", training);
+                    self.group("Training options", options);
+                    self.group("Proficiencies", proficiencies)
                 }
-                self.group(
+                2 => self.group("Starting packages", packages),
+                3 => self.group(
                     &format!("Specializations · level {specialization_level}"),
                     &c.effects,
-                )
-            }
+                ),
+                _ => {
+                    self.text(&c.description, t.ink);
+                    if let Some(a) = ability {
+                        self.title(&a.name);
+                        self.text(
+                            format!(
+                                "{} {}   /   {}",
+                                a.cost,
+                                super::gameplay::resource(&a.resource),
+                                a.damage
+                            ),
+                            t.magic,
+                        );
+                        if a.healing > 0 {
+                            self.text(format!("Heal {} HP", a.healing), t.success)
+                        }
+                    }
+                    self.title("Recommended scores");
+                    self.stats(recommended);
+                    self.pair("Specialize", format!("Level {specialization_level}"))
+                }
+            },
             Some(Context::Background {
                 training,
                 possessions,

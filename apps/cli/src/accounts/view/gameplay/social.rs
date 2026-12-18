@@ -6,7 +6,7 @@ use ratatui::{
         Constraint::{Fill, Length},
         Layout,
     },
-    widgets::{Clear, LineGauge, List, ListState, Tabs},
+    widgets::{LineGauge, List, ListState, Tabs},
 };
 fn regions(area: Rect) -> [Rect; 4] {
     let side = 29 + area.width.saturating_sub(76).saturating_mul(9) / 32;
@@ -18,41 +18,76 @@ fn regions(area: Rect) -> [Rect; 4] {
     let [b, d] = split.areas(right);
     [a, b, c, d]
 }
-pub(super) fn meters(f: &mut Frame<'_>, area: Rect, t: &Theme, s: &Scene) {
+pub(in crate::accounts::view) fn resource(s: &str) -> &str {
+    match s {
+        "PactCharges" | "pact_charges" => "Pact charges",
+        other => other,
+    }
+}
+pub(in crate::accounts::view) fn meters(f: &mut Frame<'_>, area: Rect, t: &Theme, s: &Scene) {
+    draw_meters(
+        f,
+        area,
+        t,
+        (s.hp, s.max_hp),
+        (&s.resource, s.points, s.capacity),
+    )
+}
+pub(in crate::accounts::view) fn draw_meters(
+    f: &mut Frame<'_>,
+    area: Rect,
+    t: &Theme,
+    hp: (u16, u16),
+    pool: (&str, u8, u8),
+) {
+    let label = resource(pool.0);
+    let label = match (label, area.width) {
+        ("Pact charges", 0..=21) => "Pact",
+        ("Inspiration", 0..=21) => "Insp.",
+        _ => label,
+    };
+    let width = label.width().max(4) as u16 + 1;
     for (i, (name, value, max, color)) in [
-        ("HP", s.hp, s.max_hp, t.success),
-        (
-            s.resource.as_str(),
-            s.points.into(),
-            s.capacity.into(),
-            t.magic,
-        ),
+        ("HP", hp.0, hp.1, t.success),
+        (label, pool.1.into(), pool.2.into(), t.magic),
     ]
     .into_iter()
     .enumerate()
+    .take(area.height.into())
     {
-        if i >= area.height as usize {
-            break;
-        }
         let r = Rect::new(area.x, area.y + i as u16, area.width, 1);
-        if t.rule == "-" || r.width < 23 {
-            f.render_widget(Line::styled(gauge(name, value, max), color), r);
-            continue;
+        let count = format!("{value}/{max}");
+        let [key, bar, total] = Layout::horizontal([
+            Length(width.min(r.width.saturating_sub(count.len() as u16))),
+            Fill(1),
+            Length(count.len() as u16 + 1),
+        ])
+        .areas(r);
+        f.render_widget(Line::styled(name, t.muted), key);
+        if t.rule == "-" {
+            let filled = usize::from(value) * usize::from(bar.width) / usize::from(max.max(1));
+            f.render_widget(
+                Line::styled(
+                    format!(
+                        "{}{}",
+                        "#".repeat(filled),
+                        "-".repeat(usize::from(bar.width) - filled)
+                    ),
+                    color,
+                ),
+                bar,
+            );
+        } else if bar.width > 1 {
+            f.render_widget(
+                LineGauge::default()
+                    .ratio(f64::from(value) / f64::from(max.max(1)))
+                    .label("")
+                    .filled_style(color)
+                    .unfilled_style(t.edge),
+                bar,
+            );
         }
-        let [label, bar, total] = Layout::horizontal([Length(7), Fill(1), Length(8)]).areas(r);
-        f.render_widget(Line::styled(name, t.muted), label);
-        f.render_widget(
-            LineGauge::default()
-                .ratio(f64::from(value) / f64::from(max))
-                .label("")
-                .filled_style(color)
-                .unfilled_style(t.edge),
-            bar,
-        );
-        f.render_widget(
-            Line::styled(format!("{value}/{max}"), color).right_aligned(),
-            total,
-        )
+        f.render_widget(Line::styled(count, color).right_aligned(), total);
     }
 }
 impl Play {
@@ -67,20 +102,23 @@ impl Play {
     ) {
         let s = &self.scene;
         let chat = &self.social;
-        let [services, hero, history, people] = regions(area);
-        let main = panel(
-            f,
-            services,
-            t,
-            &s.location.to_uppercase(),
-            chat.focus == Focus::Game,
-        );
+        let full = area.width >= 76 && area.height >= 20;
+        let [services, hero, history, people] = if full {
+            regions(area)
+        } else if area.width >= 60 {
+            let [a, b] = Layout::horizontal([Fill(1), Length(25)])
+                .spacing(1)
+                .areas(area);
+            [a, b, Rect::default(), Rect::default()]
+        } else {
+            let [a, b] = Layout::vertical([Fill(1), Length(if area.height >= 15 { 6 } else { 0 })])
+                .areas(area);
+            [a, b, Rect::default(), Rect::default()]
+        };
+        let main = panel(f, services, t, "TAVERN", chat.focus == Focus::Game);
         let [title, intro, label, choices] =
             Layout::vertical([Length(1), Fill(1), Length(1), Length(4)]).areas(main);
-        f.render_widget(
-            Line::styled(format!("TAVERN  /  {}", s.location), t.ink),
-            title,
-        );
+        f.render_widget(Line::styled(s.location.as_str(), t.ink), title);
         f.render_widget(
             Line::styled("* Safe location", t.success).right_aligned(),
             title,
@@ -101,9 +139,7 @@ impl Play {
                 protocol::play::Service::Board => {
                     format!("{} contracts", home.board.contracts.len())
                 }
-                protocol::play::Service::Rest => {
-                    format!("{} gold / {}h", home.rest_gold, home.rest_seconds / 3600)
-                }
+                protocol::play::Service::Rest => rest_cost(home),
                 _ => String::new(),
             };
             Line::from(vec![
@@ -144,6 +180,9 @@ impl Play {
             ]),
             stats,
         );
+        if !full {
+            return;
+        }
         self.chat_panel(f, history, t, true);
         self.people(f, people, t);
     }
@@ -279,6 +318,13 @@ impl Play {
             let offset = h.offset.get().min(skip);
             h.offset.set(offset);
             f.render_widget(body.scroll(((skip - offset) as u16, 0)), messages);
+            scrollbar(
+                f,
+                Rect::new(messages.right(), messages.y, 1, messages.height),
+                skip + usize::from(messages.height),
+                skip - offset,
+                t,
+            );
             if offset > 0 {
                 f.render_widget(
                     Line::styled(format!(" +{offset} "), t.warning).right_aligned(),
@@ -327,7 +373,7 @@ impl Play {
         let c = &self.social;
         let home = matches!(self.scene.state, PlayState::Tavern(_));
         let actions = matches!(c.focus, Focus::Actions | Focus::Inspect);
-        let rest = self.mode == ScreenMode::Rest && c.focus == Focus::Game && full;
+        let rest = self.mode == ScreenMode::Rest && c.focus == Focus::Game;
         if !actions && !rest && (full || c.focus == Focus::Game) {
             return;
         }
@@ -338,19 +384,12 @@ impl Play {
         } else {
             54
         };
-        let r = area.centered(Length(width.min(area.width)), Length(11.min(area.height)));
-        f.buffer_mut().set_style(
-            area,
-            Style::new()
-                .fg(t.edge)
-                .bg(t.base.bg.unwrap_or(Color::Reset)),
-        );
-        f.render_widget(Clear, r);
+        let r = modal(f, area, t, width, 11);
         c.targets.borrow_mut().clear();
         if rest && let PlayState::Tavern(h) = &self.scene.state {
             let s = &self.scene;
             let inner = panel(f, r, t, "REST UPSTAIRS", true);
-            f.render_widget(Paragraph::new(format!("{}   /   {} hours   /   {} gold\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Contracts stay.\n\n[R] Rest     [Esc] Cancel",s.location,h.rest_seconds/3600,h.rest_gold,s.hp,s.max_hp,s.resource,s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
+            f.render_widget(Paragraph::new(format!("{}   /   {}\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Contracts stay.\n\n[R] Rest     [Esc] Cancel",s.location,rest_cost(h),s.hp,s.max_hp,resource(&s.resource),s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
         } else if actions {
             let Some(p) = c.chosen() else {
                 f.render_widget("Player left. Esc to close", r);
@@ -424,4 +463,13 @@ fn reference_panels() {
             Rect::new(72, 14, 38, 13)
         ]
     );
+}
+
+fn rest_cost(h: &Tavern) -> String {
+    let price = if h.rest_gold == 0 {
+        "Free".into()
+    } else {
+        format!("{} gold", h.rest_gold)
+    };
+    format!("{price} / {}h", h.rest_seconds / 3600)
 }

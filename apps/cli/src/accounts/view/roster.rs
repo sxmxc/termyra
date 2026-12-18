@@ -12,20 +12,34 @@ fn status(state: CharacterState) -> &'static str {
     }
 }
 impl Roster {
-    pub(super) fn render(&self, t: &Theme, w: usize, room: usize, lines: &mut Vec<Line<'static>>) {
+    pub(super) fn draw_roster(
+        &self,
+        form: &Form,
+        f: &mut ratatui::Frame<'_>,
+        area: Rect,
+        t: &Theme,
+    ) {
+        use ratatui::{
+            layout::{Constraint::*, Layout},
+            widgets::{Row, Table, TableState},
+        };
         let page = &self.page;
         let heading = if page.archive {
             "Archives"
         } else {
             "Characters"
         };
-        lines.push(Line::styled(
-            format!("{heading}   {}/{} active", page.used, page.slots),
-            t.title,
-        ));
-        let wide = w >= 66;
-        let col = if wide { (w * 55 / 100).min(w - 31) } else { w };
-        let mut pane = Pane::new(t, if wide { w - col - 3 } else { w });
+        let [header, body] = Layout::vertical([Length(2), Fill(1)]).areas(area);
+        f.render_widget(
+            Line::styled(
+                format!("{heading}   {}/{} active", page.used, page.slots),
+                t.title,
+            ),
+            header,
+        );
+        let mut lines = vec![];
+        let room = usize::from(body.height.saturating_sub(2));
+        let w = usize::from(body.width.saturating_sub(4));
         let Some(selected) = page.rows.get(self.selected) else {
             lines.push(Line::styled(
                 if !self.after.is_empty() {
@@ -57,45 +71,121 @@ impl Roster {
                     }
                 }
             }
+            let inner = panel(f, body, t, "ROSTER", true);
+            if !page.archive && page.used < u32::from(page.slots) {
+                for (i, label) in ["Quick create", "Custom create", "Archives"]
+                    .iter()
+                    .enumerate()
+                {
+                    let y = if room >= 12 && w >= 66 {
+                        2 + i * 3
+                    } else {
+                        1 + usize::from(room >= 11)
+                            + i * (1 + usize::from(room >= 12))
+                            + usize::from(i > self.selected)
+                    };
+                    if y < room {
+                        form.region(
+                            Rect::new(inner.x, inner.y + y as u16, inner.width, 1),
+                            i,
+                            label,
+                        )
+                    }
+                }
+            }
+            f.render_widget(Paragraph::new(lines), inner);
             return;
         };
         let summary = selected.summary.as_deref();
-        let state = status(selected.state);
-        let level = selected
-            .level
-            .map_or_else(|| "--".to_owned(), |n| n.to_string());
-        match &self.mode {
-            Mode::Play(_) => return,
-            Mode::Sheet(sheet, _) => {
-                let mut info = Pane::new(t, col);
-                let title = if matches!(self.mode, Mode::Sheet(_, true)) {
-                    "Selected"
-                } else {
-                    "Inspection"
-                };
-                lines.push(Line::styled(format!("{title}  {}", selected.name), t.title));
-                info.pair("Status", state);
-                info.pair("Level", level);
-                if let Some(pronouns) = &sheet.pronouns {
-                    info.pair("Pronouns", pronouns)
-                }
-                if let Some(b) = sheet.profile.as_deref() {
-                    info.origin(b);
-                    info.allocation(b);
-                    pane.features(b, true)
-                } else {
-                    info.pair("Race", selected.race.as_deref().unwrap_or("Unknown"));
-                    info.pair("Class", selected.class.as_deref().unwrap_or("Unknown"));
-                    info.stats(&sheet.attributes);
-                    pane.text(
-                        format!("{} trained skills   {} items", sheet.trained, sheet.items),
-                        t.ink,
-                    );
-                    pane.text("Detailed grants unavailable.", t.muted)
-                }
-                info.spread(pane, lines, room.saturating_sub(2), w, &self.scroll);
-                return;
+        let wide = area.width >= 66;
+        let [table, detail] = if wide {
+            Layout::horizontal([Fill(1), Percentage(41)])
+                .spacing(1)
+                .areas(body)
+        } else {
+            Layout::vertical([Length(6), Fill(1)]).areas(body)
+        };
+        let table = panel(f, table, t, "ROSTER", true);
+        let detail = panel(f, detail, t, "CHARACTER", false);
+        let rows = page.rows.iter().map(|r| {
+            Row::new([
+                r.name.clone(),
+                r.level.map_or_else(|| "--".into(), |v| v.to_string()),
+                r.class.clone().unwrap_or_default(),
+                status(r.state).to_owned(),
+            ])
+        });
+        let widget = Table::new(
+            rows,
+            [
+                Fill(1),
+                Length(2),
+                Length(8),
+                Length(if page.archive { 11 } else { 6 }),
+            ],
+        )
+        .header(Row::new(["NAME", "LV", "CLASS", "STATUS"]).style(t.muted))
+        .highlight_symbol("> ")
+        .row_highlight_style(t.selected);
+        let mut state = TableState::default().with_selected(Some(self.selected));
+        f.render_stateful_widget(widget, table, &mut state);
+        if matches!(self.mode, Mode::List) {
+            for (i, r) in page
+                .rows
+                .iter()
+                .enumerate()
+                .skip(state.offset())
+                .take(table.height.saturating_sub(1).into())
+            {
+                form.region(
+                    Rect::new(
+                        table.x,
+                        table.y + 1 + (i - state.offset()) as u16,
+                        table.width,
+                        1,
+                    ),
+                    i,
+                    &r.name,
+                );
             }
+        }
+        let mut pane = Pane::new(t, detail.width.max(1).into());
+        pane.title(&selected.name);
+        pane.pair("Race", selected.race.as_deref().unwrap_or("Unknown"));
+        pane.pair("Class", selected.class.as_deref().unwrap_or("Unknown"));
+        pane.pair("Status", status(selected.state));
+        if let Some(s) = summary {
+            if let Some(v) = &s.background {
+                pane.pair("Background", v)
+            }
+            if let Some(v) = &s.recover_until {
+                pane.pair("Until", v)
+            }
+        }
+        let detail = if let Some(v) = summary.and_then(|s| s.readiness.as_ref()) {
+            pane.pair("Armor class", v.armor);
+            pane.text(
+                if v.expedition {
+                    "On expedition"
+                } else {
+                    "In town"
+                },
+                t.success,
+            );
+            let [text, bars] = Layout::vertical([Fill(1), Length(2)]).areas(detail);
+            gameplay::draw_meters(
+                f,
+                bars,
+                t,
+                (v.hp, v.max_hp),
+                (&v.resource, v.points, v.capacity),
+            );
+            text
+        } else {
+            detail
+        };
+        gameplay::reading(f, detail, pane.lines, &self.scroll, t);
+        match &self.mode {
             Mode::Manage => {
                 lines.push(Line::styled(format!("Manage {}", selected.name), t.title));
                 if page.archive {
@@ -107,7 +197,6 @@ impl Roster {
                     lines.push(Line::styled("[D] Delete   Recover for 7 days", t.warning));
                     lines.push(Line::styled("[T] Retire   Permanent", t.danger))
                 }
-                return;
             }
             Mode::Confirm(change, _) => {
                 let (verb, detail, color) = match change {
@@ -129,72 +218,12 @@ impl Roster {
                 };
                 lines.push(Line::styled(format!("{verb} {}?", selected.name), color));
                 lines.push(Line::raw(detail));
-                return;
             }
-            Mode::Create(_) => return,
-            Mode::List => {}
+            _ => return,
         }
-        pane.title(&selected.name);
-        pane.pair("Race", selected.race.as_deref().unwrap_or("Unknown"));
-        pane.pair("Class", selected.class.as_deref().unwrap_or("Unknown"));
-        pane.pair("Status", state);
-        if let Some(s) = summary {
-            if let Some(bg) = &s.background {
-                pane.pair("Background", bg)
-            }
-            if let Some(a) = &s.attributes {
-                pane.title("Attributes");
-                pane.stats(a)
-            }
-            if let Some(n) = s.trained {
-                pane.pair("Trained", format!("{n} skills"))
-            }
-            if let Some(p) = &s.package {
-                pane.pair("Package", p)
-            }
-            pane.pair("Inventory", format!("{} items", s.items));
-            if let Some(d) = &s.recover_until {
-                pane.pair("Until", d)
-            }
-        }
-        let status_width = if page.archive { 11 } else { 6 };
-        let name = (col - status_width - 16).clamp(8, 24);
-        let class = col - name - status_width - 8;
-        let format_row = |n: &str, lv: &str, c: &str, state: &str| {
-            format!(
-                "{} {lv:>2} {} {}",
-                fit(n, name),
-                fit(c, class),
-                fit(state, status_width)
-            )
-        };
-        lines.push(Line::styled(
-            format!("  {}", format_row("NAME", "LV", "CLASS", "STATUS")),
-            t.muted,
-        ));
-        let left = page
-            .rows
-            .iter()
-            .enumerate()
-            .map(|(i, r)| {
-                t.row(
-                    format_row(
-                        &r.name,
-                        &r.level.map_or_else(|| "--".into(), |n| n.to_string()),
-                        r.class.as_deref().unwrap_or("Unknown"),
-                        status(r.state),
-                    ),
-                    i == self.selected,
-                )
-            })
-            .collect();
-        pane.draw(
-            lines,
-            left,
-            self.selected,
-            room.saturating_sub(2),
-            w,
-            &self.scroll,
-        );
+        let r = modal(f, area, t, 52, 10);
+        let inner = panel(f, r, t, "MANAGE", true);
+        lines.push(Line::styled("[Esc] Cancel", t.selected));
+        f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
     }
 }

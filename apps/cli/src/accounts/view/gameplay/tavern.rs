@@ -1,17 +1,15 @@
 //! Keep navigation pinned while longer descriptions and receipts scroll.
-use super::super::super::play::service_info;
 use super::*;
-use protocol::play::Service;
 use ratatui::{
     Frame,
     layout::{
         Constraint::{Fill, Length, Percentage},
         Layout,
     },
-    widgets::{Cell as TableCell, List, ListItem, ListState, Row, Table, TableState},
+    widgets::{Cell as TableCell, Row, Table, TableState},
 };
 
-pub(super) fn reading(
+pub(in crate::accounts::view) fn reading(
     frame: &mut Frame<'_>,
     area: Rect,
     lines: Lines,
@@ -27,6 +25,13 @@ pub(super) fn reading(
         .min(total.saturating_sub(usize::from(text.height)));
     frame.render_widget(body.scroll((offset as u16, 0)), text);
     if overflow {
+        scrollbar(
+            frame,
+            Rect::new(area.right(), area.y, 1, text.height).intersection(frame.area()),
+            total,
+            offset,
+            t,
+        );
         frame.render_widget(
             Line::styled(
                 format!(
@@ -42,126 +47,6 @@ pub(super) fn reading(
 }
 
 impl Play {
-    pub(super) fn tavern(
-        &self,
-        frame: &mut Frame<'_>,
-        area: Rect,
-        t: &Theme,
-        row: &CharacterRow,
-        home: &Tavern,
-        scroll: &Cell<usize>,
-    ) {
-        let s = &self.scene;
-        let wide = area.width >= 66;
-        let [main, divider, side] = Layout::horizontal([
-            Fill(1),
-            Length(if wide { 3 } else { 0 }),
-            Percentage(if wide { 38 } else { 0 }),
-        ])
-        .areas(area);
-        if wide {
-            frame.render_widget(
-                Paragraph::new(vec![
-                    Line::styled(format!(" {} ", t.bar), t.edge);
-                    usize::from(divider.height)
-                ]),
-                divider,
-            );
-            let mut pane = Pane::new(t, side.width.into());
-            status(&mut pane, t, row, s);
-            let mut lines = vec![];
-            pane.spread(
-                Pane::new(t, side.width.into()),
-                &mut lines,
-                side.height.into(),
-                side.width.into(),
-                &Cell::new(scroll.get()),
-            );
-            frame.render_widget(Paragraph::new(lines), side);
-        }
-        let count = home.services.len() as u16;
-        let spacious = main.height >= 19 && wide;
-        let step = if spacious { 2 } else { 1 };
-        // On tall terminals keep services beside status and reserve room for long receipts.
-        let intro_rows = (8 + 2 * s.log.len() as u16).min(18);
-        let main = Rect {
-            height: main.height.min(2 + intro_rows + 1 + count * step + 2),
-            ..main
-        };
-        let [heading, description, label, choices, hint] = Layout::vertical([
-            Length(2),
-            Fill(1),
-            Length(1),
-            Length(count * step),
-            Length(if main.height >= 14 { 2 } else { 1 }),
-        ])
-        .areas(main);
-        let location = Line::styled(format!("{}  /  Tavern", s.location), t.title);
-        let safe = if wide {
-            "Safe location".to_string()
-        } else {
-            format!(
-                "HP {}/{}  {} {}/{}  AC {}",
-                s.hp, s.max_hp, s.resource, s.points, s.capacity, s.armor
-            )
-        };
-        frame.render_widget(
-            Paragraph::new(vec![location, Line::styled(safe, t.success)]),
-            heading,
-        );
-        let mut intro = vec![];
-        if description.height >= 6 {
-            intro.push(Line::default())
-        }
-        if home.rested {
-            intro.push(Line::styled("Rest complete. HP restored.", t.success))
-        }
-        intro.extend(s.log.iter().map(|event| Line::styled(event.clone(), t.ink)));
-        intro.push(Line::styled(s.description.clone(), t.ink));
-        if !wide {
-            intro.push(Line::styled(
-                format!(
-                    "{}  /  Solo  /  {} gold  /  {} tonics",
-                    row.name, s.gold, s.tonics
-                ),
-                t.muted,
-            ))
-        }
-        reading(frame, description, intro, scroll, t);
-        frame.render_widget(Line::styled("SERVICES", t.title), label);
-        let services = List::new(home.services.iter().flat_map(|service| {
-            let (key, name, _) = service_info(*service);
-            let row = ListItem::new(Line::from(vec![
-                Span::styled(format!("[{}] ", key.to_ascii_uppercase()), t.title),
-                Span::styled(name, t.ink),
-            ]));
-            // Keep the gap outside the selected item so reverse video covers one line.
-            std::iter::once(row).chain(spacious.then(|| ListItem::new("")))
-        }))
-        .highlight_symbol("> ")
-        .highlight_style(t.selected);
-        let mut state = ListState::default().with_selected(Some(self.service * usize::from(step)));
-        frame.render_stateful_widget(services, choices, &mut state);
-        #[cfg(target_arch = "wasm32")]
-        self.targets
-            .set(crate::Targets::new(choices, state.offset(), step));
-        let detail = match home.services[self.service] {
-            Service::Board => format!("Browse {} expeditions", home.board.contracts.len()),
-            Service::Rest => format!(
-                "{} hours / {} gold",
-                home.rest_seconds / 3600,
-                home.rest_gold
-            ),
-            other => service_info(other).2.into(),
-        };
-        frame.render_widget(
-            Paragraph::new(detail)
-                .style(t.muted)
-                .wrap(Wrap { trim: true }),
-            hint,
-        );
-    }
-
     pub(super) fn contracts(
         &self,
         frame: &mut Frame<'_>,
@@ -175,29 +60,12 @@ impl Play {
         let gap = u16::from(spacious);
         let visible = area
             .height
-            .saturating_sub(10 + gap * 3)
+            .saturating_sub(11 + gap)
             .max(1)
             .min(count as u16);
-        let [heading, table, _, rule, _, details] = Layout::vertical([
-            Length(1 + gap),
-            Length(1 + gap + visible),
-            Length(gap),
-            Length(1),
-            Length(gap),
-            Fill(1),
-        ])
-        .areas(area);
-        let table = if spacious {
-            let r = Rect::new(
-                table.x,
-                table.y.saturating_sub(1),
-                table.width,
-                table.height + 1,
-            );
-            panel(frame, r, t, "EXPEDITIONS", true)
-        } else {
-            table
-        };
+        let [heading, table, details] =
+            Layout::vertical([Length(1 + gap), Length(3 + visible), Fill(1)]).areas(area);
+        let table = panel(frame, table, t, "EXPEDITIONS", true);
         let [title, position] = Layout::horizontal([Fill(1), Length(16)]).areas(heading);
         frame.render_widget(
             Line::styled(
@@ -258,11 +126,92 @@ impl Play {
             state.offset(),
             1,
         ));
-        frame.render_widget(t.divider(area.width.into()), rule);
+
         details
     }
 }
 
+impl Play {
+    pub(super) fn board(
+        &self,
+        f: &mut Frame<'_>,
+        area: Rect,
+        t: &Theme,
+        row: &CharacterRow,
+        home: &Tavern,
+    ) {
+        let board = &home.board;
+        let s = &self.scene;
+        let details = self.contracts(f, area, t, home);
+        let Some(c) = board.contracts.get(self.contract) else {
+            f.render_widget("No contracts available.", details);
+            return;
+        };
+        let wide = details.width >= 62;
+        let [left, right] = Layout::horizontal([
+            Fill(1),
+            Length(if wide {
+                (details.width * 2 / 5).max(27)
+            } else {
+                0
+            }),
+        ])
+        .spacing(1)
+        .areas(details);
+        let info = vec![
+            Line::styled(format!("{} / {}", board.theme, tier(c.threat)), t.title),
+            Line::styled(format!("Objective   Defeat {}", board.boss), t.ink),
+            Line::styled(
+                format!("{} rooms   /   {} gold", c.rooms, c.bounty),
+                t.warning,
+            ),
+            Line::styled(
+                format!("Known foes   {}", board.inhabitants.join(", ")),
+                t.muted,
+            ),
+        ];
+        let warning = if s.hp < s.max_hp || s.points < home.rest_points {
+            "Rest available upstairs"
+        } else {
+            "Fully rested"
+        };
+        let readiness = vec![
+            Line::styled(format!("{} tonics  /  AC {}", s.tonics, s.armor), t.ink),
+            Line::styled(warning, t.warning),
+        ];
+        let inner = if wide {
+            panel(f, left, t, "CONTRACT", false)
+        } else {
+            left
+        };
+        f.render_widget(
+            Paragraph::new(info.clone()).wrap(Wrap { trim: true }),
+            inner,
+        );
+        if wide {
+            let inner = panel(f, right, t, "READINESS", false);
+            let [bars, text] = Layout::vertical([Length(2), Fill(1)]).areas(inner);
+            social::meters(f, bars, t, s);
+            f.render_widget(Paragraph::new(readiness.clone()), text);
+        }
+        if self.mode == ScreenMode::Prepare {
+            let r = modal(f, area, t, 58, 14);
+            let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
+            let [body, bars, notes, keys] =
+                Layout::vertical([Fill(1), Length(2), Length(3), Length(1)]).areas(inner);
+            f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }), body);
+            social::meters(f, bars, t, s);
+            let mut notes_text = readiness;
+            notes_text.push(if home.hardcore {
+                Line::styled("Hardcore: death is permanent.", t.danger)
+            } else {
+                Line::styled(format!("{}  /  Solo", row.name), t.muted)
+            });
+            f.render_widget(Paragraph::new(notes_text), notes);
+            f.render_widget(Line::styled("[D] Depart    [Esc] Cancel", t.title), keys);
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

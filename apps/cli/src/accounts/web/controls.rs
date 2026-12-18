@@ -145,6 +145,60 @@ impl Form {
         } else {
             self.body_controls(lines, out);
         }
+        for (area, i, label) in self.tabs.borrow().iter() {
+            out.push(Control::button(
+                label,
+                area.x.into(),
+                area.y.into(),
+                area.width.into(),
+                Target::Key(format!("profile:{i}")),
+                false,
+            ));
+        }
+        if let Some(r) = &self.roster {
+            for (area, index, label) in self.regions.borrow().iter() {
+                let i = *index;
+                let focus = if let Mode::Create(e) = &r.mode {
+                    if matches!(e.step, Step::Identity) && i < 2 {
+                        let mut c = Control::button(
+                            ["Name", "Pronouns"][i],
+                            usize::from(area.x) + 12,
+                            area.y.into(),
+                            usize::from(area.width).saturating_sub(13),
+                            Target::Input(i),
+                            e.focus == i,
+                        );
+                        c.kind = "text";
+                        c.value = e.fields[i].clone();
+                        out.push(c);
+                        continue;
+                    }
+                    e.focus
+                } else {
+                    r.selected
+                };
+                out.push(Control::button(
+                    label,
+                    area.x.into(),
+                    area.y.into(),
+                    area.width.into(),
+                    Target::Row(i),
+                    focus == i,
+                ));
+            }
+        }
+        if self.directory_open() {
+            for (area, index, label) in self.regions.borrow().iter() {
+                out.push(Control::button(
+                    label,
+                    area.x.into(),
+                    area.y.into(),
+                    area.width.into(),
+                    Target::Row(*index),
+                    self.field == *index,
+                ));
+            }
+        }
         let mut end = lines.len();
         for (shortcut, label, _) in self
             .hints(width.saturating_sub(if width >= 50 { 4 } else { 0 }), false)
@@ -182,7 +236,11 @@ impl Form {
                     false,
                 ));
             } else {
-                let k = shortcut.split('/').next().unwrap_or(shortcut);
+                let k = if shortcut == "Left/Right" {
+                    "ArrowRight"
+                } else {
+                    shortcut.split('/').next().unwrap_or(shortcut)
+                };
                 out.push(Control::button(
                     label,
                     x,
@@ -234,134 +292,7 @@ impl Form {
             .map(|s| s.chars().skip(x).take(w).collect::<String>())
             .collect();
         let row = |i: usize| body[i].trim_start_matches('>').trim();
-        if let Some(r) = &self.roster {
-            let (focus, col, identity) = match &r.mode {
-                Mode::Create(e) if !matches!(e.step, Step::Review(_)) => (
-                    e.focus,
-                    if w >= 66 {
-                        (w * 55 / 100).min(w - 31)
-                    } else {
-                        w
-                    },
-                    Some(e),
-                ),
-                Mode::List if r.page.rows.is_empty() => {
-                    for (j, label) in ["[Q] Quick create", "[C] Custom create", "[A] Archives"]
-                        .into_iter()
-                        .enumerate()
-                    {
-                        if let Some(i) = (0..h).find(|&i| row(i) == label) {
-                            out.push(Control::button(
-                                &label[4..],
-                                x,
-                                y + i,
-                                w,
-                                Target::Row(j),
-                                r.selected == j,
-                            ))
-                        }
-                    }
-                    return;
-                }
-                Mode::List => (
-                    r.selected,
-                    if w >= 66 {
-                        (w * 55 / 100).min(w - 31)
-                    } else {
-                        w
-                    },
-                    None,
-                ),
-                _ => return,
-            };
-            let Some(mark) = body.iter().position(|s| s.starts_with('>')) else {
-                return;
-            };
-            for (i, line) in body.iter().enumerate().skip(2) {
-                if !line.starts_with("  ") && !line.starts_with("> ") {
-                    break;
-                }
-                let Some(j) = (i + focus).checked_sub(mark) else {
-                    continue;
-                };
-                let text = line.chars().take(col).collect::<String>();
-                let label = text.trim_start_matches('>').trim();
-                if label.is_empty() {
-                    break;
-                }
-                if let Some(e) = identity
-                    && matches!(e.step, Step::Identity)
-                    && j < 2
-                {
-                    let mut c = Control::button(
-                        ["Name", "Pronouns"][j],
-                        x + 12,
-                        y + i,
-                        col - 13,
-                        Target::Input(j),
-                        focus == j,
-                    );
-                    c.kind = "text";
-                    c.value = e.fields[j].clone();
-                    out.push(c);
-                } else {
-                    let label = if identity.is_none() {
-                        let Some(v) = r.page.rows.get(j) else { break };
-                        &v.name
-                    } else {
-                        label
-                    };
-                    out.push(Control::button(
-                        label,
-                        x,
-                        y + i,
-                        col,
-                        Target::Row(j),
-                        focus == j,
-                    ));
-                }
-            }
-        } else if self.directory_open() {
-            let Some(entries) = &self.list else { return };
-            let Some(mark) = body.iter().position(|s| s.starts_with('>')) else {
-                return;
-            };
-            let Some(start) = body
-                .iter()
-                .position(|s| s.trim_start().starts_with("REALM "))
-            else {
-                return;
-            };
-            let col = if w >= 70 { (w * 60 / 100).min(48) } else { w };
-            let rows: Vec<_> = (start + 1..h)
-                .filter(|&i| {
-                    body[i].chars().take(col).any(|c| !c.is_whitespace())
-                        && body[i].starts_with(['>', ' '])
-                })
-                .collect();
-            let Some(offset) = rows.iter().position(|&i| i == mark) else {
-                return;
-            };
-            for (n, &i) in rows.iter().enumerate() {
-                let Some(j) = (self.selected + n).checked_sub(offset) else {
-                    continue;
-                };
-                let Some(entry) = entries.get(j) else { break };
-                let state = if entry.available {
-                    "Available"
-                } else {
-                    "Offline"
-                };
-                out.push(Control::button(
-                    &format!("{} · {state}", entry.name),
-                    x,
-                    y + i,
-                    col,
-                    Target::Row(j),
-                    self.field == j,
-                ));
-            }
-        } else if self.screen == Screen::Menu || self.account {
+        if self.screen == Screen::Menu || self.account {
             let mut n = 0;
             for i in 1..h {
                 if row(i).is_empty() {

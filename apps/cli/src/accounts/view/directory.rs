@@ -1,21 +1,35 @@
 use super::*;
 
 impl Form {
-    pub(super) fn directory(
-        &self,
-        t: &Theme,
-        w: usize,
-        room: usize,
-        lines: &mut Vec<Line<'static>>,
-    ) {
+    pub(super) fn directory(&self, f: &mut ratatui::Frame<'_>, area: Rect, t: &Theme) {
+        use ratatui::{
+            layout::{Constraint::*, Layout},
+            widgets::{Cell, Row, Table, TableState},
+        };
         let entries = self.list.as_deref().unwrap_or_default();
+        let wide = area.width >= 70 && area.height >= 12;
+        let [header, body] =
+            Layout::vertical([Length(if wide { 2 } else { 1 }), Fill(1)]).areas(area);
+        f.render_widget(Line::styled("Choose a realm", t.title), header);
         let Some(current) = entries.get(self.selected) else {
             return;
         };
-        let wide = w >= 70;
-        let col = if wide { (w * 60 / 100).min(48) } else { w };
-        let mode_width = if col >= 40 { 13 } else { 9 };
-        let size = col - 14 - mode_width;
+        let (table, rules) = if wide {
+            let [a, b] = Layout::horizontal([Percentage(58), Fill(1)])
+                .spacing(1)
+                .areas(body);
+            (
+                panel(f, a, t, "SELECT REALM", true),
+                panel(f, b, t, "RULESET", false),
+            )
+        } else {
+            let [a, b] = Layout::vertical([Fill(1), Length(5.min(body.height.saturating_sub(2)))])
+                .areas(body);
+            (a, b)
+        };
+        let size = usize::from(table.width.saturating_sub(21)).max(2);
+        let room = usize::from(rules.height);
+        let w = usize::from(rules.width).max(1);
         let hard = current.ruleset.permanent_death();
         let mut details = vec![
             Span::styled(
@@ -39,7 +53,7 @@ impl Form {
             details.push(Span::raw("Memorial archive."))
         }
         if wide || current.name.len() > size {
-            let width = if wide { w - col - 5 } else { w };
+            let width = w;
             for chunk in current.name.as_bytes().chunks(width).rev() {
                 details.insert(0, Span::raw(String::from_utf8_lossy(chunk).into_owned()));
             }
@@ -69,19 +83,17 @@ impl Form {
         } else if !current.available && (wide || room >= 13) {
             details.push(Span::styled("Offline. Try refresh.", t.danger));
         }
-        let top = lines.len();
-        lines.push(Line::styled(
-            format!("  {:size$} {:mode_width$} {}", "REALM", "RULESET", "STATE"),
-            t.muted,
-        ));
-        let space = room.saturating_sub(lines.len() + if wide { 0 } else { details.len() + 1 });
-        let spaced = space > 2 * entries.len();
-        let visible = space.max(1);
-        let start = self.selected.saturating_sub(visible - 1);
-        for (i, entry) in entries.iter().enumerate().skip(start).take(visible) {
-            if spaced {
-                lines.push(Line::default())
-            }
+
+        f.render_widget(
+            Paragraph::new(details.into_iter().map(Line::from).collect::<Vec<_>>()),
+            rules,
+        );
+        let step = if usize::from(table.height) > 2 * entries.len() + 1 {
+            2
+        } else {
+            1
+        };
+        let rows = entries.iter().map(|entry| {
             let mode = if entry.ruleset.permanent_death() {
                 "Hardcore"
             } else {
@@ -104,31 +116,45 @@ impl Form {
             } else {
                 entry.name.clone()
             };
-            let marker = if i == self.selected { ">" } else { " " };
-            let label = format!("{marker} {name:size$} {mode:mode_width$} ");
-            let row = if self.field == i {
-                Line::from(Span::styled(format!("{label}{state:9} "), t.selected))
+            Row::new([
+                Cell::from(name),
+                Cell::from(mode),
+                Cell::from(state).style(if entry.available { t.success } else { t.danger }),
+            ])
+            .bottom_margin(step - 1)
+        });
+        let widget = Table::new(rows, [Fill(1), Length(8), Length(9)])
+            .header(Row::new(["REALM", "RULESET", "STATE"]).style(t.muted))
+            .row_highlight_style(if self.field == self.selected {
+                t.selected
             } else {
-                Line::from(vec![
-                    Span::raw(label),
-                    Span::styled(state, if entry.available { t.success } else { t.danger }),
-                ])
-            };
-            lines.push(row)
+                t.base
+            })
+            .highlight_symbol("> ");
+        let mut state = TableState::default().with_selected(Some(self.selected));
+        f.render_stateful_widget(widget, table, &mut state);
+        let visible = table.height.saturating_sub(1) / step;
+        for (n, e) in entries
+            .iter()
+            .skip(state.offset())
+            .take(visible.into())
+            .enumerate()
+        {
+            let state_label = if e.available { "Available" } else { "Offline" };
+            self.region(
+                Rect::new(table.x, table.y + 1 + n as u16 * step, table.width, 1),
+                state.offset() + n,
+                &format!("{} · {state_label}", e.name),
+            );
         }
         if wide {
-            let count = (lines.len() - top).max(details.len());
-            lines.resize(top + count, Line::default());
-            for (i, line) in lines[top..].iter_mut().enumerate() {
-                let pad = col + 2 - line.width();
-                line.push_span(Span::styled(format!("{:pad$}{}  ", "", t.bar), t.edge));
-                if let Some(part) = details.get(i) {
-                    line.push_span(part.clone())
-                }
-            }
-        } else {
-            lines.push(Line::default());
-            lines.extend(details.into_iter().map(Line::from))
+            scrollbar(
+                f,
+                Rect::new(table.right(), table.y + 1, 1, table.height - 1),
+                entries.len(),
+                state.offset(),
+                t,
+            )
         }
     }
 }
@@ -158,26 +184,21 @@ mod tests {
         };
         let theme = Theme::detect();
         for (width, room) in [(32, 11), (38, 13), (70, 18), (76, 20), (110, 36)] {
-            let mut lines = vec![Line::from("Choose a realm")];
-            form.directory(&theme, width, room, &mut lines);
-            assert!(lines.len() <= room);
-            assert!(lines.iter().all(|line| line.width() <= width));
-            let row = lines
-                .iter()
-                .find(|line| line.to_string().starts_with("> Realm 9"))
-                .unwrap();
-            assert_eq!(row.spans[0].style, theme.selected);
-            assert!(
-                row.spans
-                    .iter()
-                    .skip(1)
-                    .all(|span| span.style != theme.selected)
-            );
-            assert!(
-                lines
-                    .iter()
-                    .any(|line| line.to_string().contains("Death is permanent."))
-            );
+            let mut term =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, room)).unwrap();
+            term.draw(|f| form.directory(f, f.area(), &theme)).unwrap();
+            let buf = term.backend().buffer();
+            let rows = buf.content.chunks(width as usize).collect::<Vec<_>>();
+            let text =
+                |r: &&[ratatui::buffer::Cell]| r.iter().map(|c| c.symbol()).collect::<String>();
+            let row = rows.iter().find(|r| text(r).contains("> Realm 9")).unwrap();
+            let marker = row.iter().find(|c| c.symbol() == ">").unwrap();
+            assert_eq!(marker.bg, theme.selected.bg.unwrap_or_default());
+            assert_eq!(marker.modifier, theme.selected.add_modifier);
+            assert!(rows.iter().any(|r| text(r).contains("Death is permanent.")));
+            assert!(rows.iter().all(|r| r.last().unwrap().bg != marker.bg
+                || theme.selected.bg.is_none()
+                || width < 70));
         }
     }
 }

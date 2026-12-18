@@ -39,10 +39,11 @@ impl Form {
             };
             let focused = self.field == i;
             let value = &self.values[i];
+            let color = if focused { theme.title } else { theme.muted };
             let prefix = if compact {
                 lines.push(Line::styled(
                     format!("{} {label}", if focused { ">" } else { " " }),
-                    theme.muted,
+                    color,
                 ));
                 3
             } else {
@@ -64,13 +65,15 @@ impl Form {
             } else {
                 format!("{label:18}")
             };
-            let mark = if focused { ">" } else { " " };
-            let color = if focused { theme.title } else { theme.muted };
+            let mark = if focused && !compact { ">" } else { " " };
             lines.push(Line::from(vec![
                 Span::styled(format!("{mark} {lead}["), color),
                 Span::styled(text, if focused { theme.selected } else { theme.field }),
                 Span::styled("]", color),
             ]));
+            if compact {
+                lines.push(Line::default());
+            }
         }
         if self.screen == Screen::Login {
             let label = if self.remember {
@@ -82,7 +85,7 @@ impl Form {
                 theme.row(label, self.field == 3)
             } else {
                 Line::styled(
-                    if w >= 47 {
+                    if w >= 45 {
                         "  [ ] Remember me (secure storage unavailable)"
                     } else {
                         "  [ ] Remember me (no keyring)"

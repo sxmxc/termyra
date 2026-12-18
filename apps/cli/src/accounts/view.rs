@@ -1,5 +1,6 @@
 mod editor;
 mod gameplay;
+mod profiles;
 mod roster;
 mod sheet;
 use super::*;
@@ -151,6 +152,9 @@ impl Form {
             }
             commands.push(("Esc", "Back", false))
         }
+        if !busy && self.profile_tabs().is_some() {
+            commands.push(("Left/Right", "Tabs", false))
+        }
         commands
     }
     fn commands(&self, t: &Theme, w: usize, busy: bool) -> Vec<Line<'static>> {
@@ -232,6 +236,12 @@ impl Form {
         let area = frame.area();
         #[cfg(target_arch = "wasm32")]
         self.body.set(Rect::default());
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.regions.borrow_mut().clear();
+            self.tabs.borrow_mut().clear();
+            self.body.set(Rect::default());
+        }
         frame.render_widget(Block::default().style(t.base), area);
         if area.width < 32 || area.height < 14 {
             frame.render_widget(
@@ -319,6 +329,10 @@ impl Form {
             self.body.set(menu);
             return;
         }
+        let workspace = Rect::new(inset, top, width, bottom.saturating_sub(top));
+        if self.profile(frame, workspace, &t) {
+            return;
+        }
         if let Some(roster) = &self.roster
             && let super::roster::Mode::Play(play) = &roster.mode
             && let Some(row) = roster.page.rows.get(roster.selected)
@@ -332,49 +346,28 @@ impl Form {
                     super::play::ScreenMode::Main | super::play::ScreenMode::Rest
                 )
                 && matches!(play.scene.state, protocol::play::PlayState::Tavern(_));
-            if full && let protocol::play::PlayState::Tavern(h) = &play.scene.state {
-                play.lobby(frame, area, &t, row, h, &roster.scroll);
-            } else {
-                play.draw_game(frame, area, &t, row, &roster.scroll);
-            }
+            play.draw_game(frame, area, &t, row, &roster.scroll);
             play.overlay(frame, area, &t, full);
             return;
         }
-        use super::{creation::Step, roster::Mode};
         let auth = !menu && !directory && self.roster.is_none() && area.width >= 54 && room >= 17;
-        let panes = if full >= 76 && room >= 16 {
-            match self.roster.as_ref().map(|r| &r.mode) {
-                None if directory => Some(("SELECT REALM", "RULESET")),
-                Some(Mode::List)
-                    if self
-                        .roster
-                        .as_ref()
-                        .is_some_and(|r| !r.page.rows.is_empty()) =>
-                {
-                    Some(("ROSTER", "CHARACTER"))
-                }
-                Some(Mode::Create(e)) => match &e.step {
-                    Step::Options(protocol::creation::Category::Class, ..) => {
-                        Some(("CLASS", "CLASS PROFILE"))
-                    }
-                    Step::Options(protocol::creation::Category::Purchase, ..)
-                    | Step::Slot(protocol::creation::Category::Purchase) => {
-                        Some(("POINT BUY", "PREVIEW"))
-                    }
-                    Step::Options(..) => Some(("OPTIONS", "PREVIEW")),
-                    Step::Customize | Step::Slot(_) => Some(("CUSTOMIZE", "BUILD")),
-                    _ => None,
-                },
-                _ => None,
+        if let Some(r) = &self.roster {
+            if let super::roster::Mode::Create(e) = &r.mode {
+                let hard = self
+                    .inside
+                    .and_then(|i| self.list.as_ref()?.get(i))
+                    .is_some_and(|entry| entry.ruleset.permanent_death());
+                e.draw_editor(self, frame, workspace, &t, hard);
+            } else {
+                r.draw_roster(self, frame, workspace, &t);
             }
-        } else {
-            None
-        };
-        let room = room.saturating_sub(if panes.is_some() { 3 } else { 0 });
-        let full = if panes.is_some() { full - 4 } else { full };
-        let w = full.min(if directory || self.roster.is_some() {
-            110
-        } else if auth {
+            return;
+        }
+        if directory {
+            self.directory(frame, workspace, &t);
+            return;
+        }
+        let w = full.min(if auth {
             42
         } else if menu {
             40
@@ -383,24 +376,8 @@ impl Form {
         });
         let mut lines = vec![];
         let mut cursor = None;
-        if let Some(roster) = &self.roster {
-            if let super::roster::Mode::Create(editor) = &roster.mode {
-                cursor = editor.render(
-                    &t,
-                    w,
-                    room,
-                    &mut lines,
-                    self.inside
-                        .and_then(|i| self.list.as_ref()?.get(i))
-                        .is_some_and(|entry| entry.ruleset.permanent_death()),
-                )
-            } else {
-                roster.render(&t, w, room, &mut lines)
-            }
-        } else {
-            let heading = if directory {
-                "Choose a realm"
-            } else if self.account {
+        {
+            let heading = if self.account {
                 "Account"
             } else {
                 self.screen.name()
@@ -410,13 +387,11 @@ impl Form {
             } else {
                 lines.push(Line::styled(heading, t.title).bold());
             }
-            if room >= 11 {
+            if !auth && room >= 11 {
                 lines.push(Line::default())
             }
             if menu {
                 self.menu(&t, w, room, &mut lines)
-            } else if directory {
-                self.directory(&t, w, room, &mut lines)
             } else {
                 cursor = self.fields(&t, w, &mut lines)
             }
@@ -429,12 +404,6 @@ impl Form {
                     .count();
             }
             lines.retain(|line| !line.spans.is_empty());
-        }
-        if panes.is_some() && !lines.is_empty() {
-            frame.render_widget(
-                std::mem::take(&mut lines[0]),
-                Rect::new(inset, top + 1, width, 1),
-            );
         }
         let body = Paragraph::new(lines).wrap(Wrap { trim: false });
         let height = body.line_count(w as u16);
@@ -449,25 +418,7 @@ impl Form {
         }
         let gap = (room - height) / 2;
         let x = (area.width - w as u16) / 2;
-        let mut frames = None;
-        let y = if let Some((master, detail)) = panes {
-            let viewport = Rect::new(x - 2, top + 2, w as u16 + 4, bottom - top - 2);
-            let col = if directory {
-                (w * 60 / 100).min(48) + 1
-            } else {
-                (w * 55 / 100).min(w - 31)
-            };
-            let [left, right] = ratatui::layout::Layout::horizontal([
-                ratatui::layout::Constraint::Length(col as u16 + 3),
-                ratatui::layout::Constraint::Fill(1),
-            ])
-            .spacing(1)
-            .areas(viewport);
-            frames = Some((left, right, master, detail));
-            panel(frame, left, &t, master, true);
-            panel(frame, right, &t, detail, false);
-            top + 3
-        } else if auth {
+        let y = if auth && height + 2 <= usize::from(bottom - top) {
             let outer = Rect::new(
                 x - 3,
                 top + (bottom - top - height as u16 - 2) / 2,
@@ -485,17 +436,45 @@ impl Form {
                 } as u16
         };
         frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
-        if let Some((left, right, master, detail)) = frames {
-            frame.render_widget(outline(&t, master, true), left);
-            frame.render_widget(outline(&t, detail, false), right);
-            let gap = Rect::new(left.right(), left.y, 1, left.height);
-            frame.render_widget(ratatui::widgets::Clear, gap);
-            frame.render_widget(Block::default().style(t.base), gap);
-        }
         #[cfg(target_arch = "wasm32")]
         self.body.set(Rect::new(x, y, w as u16, height as u16));
         if !busy && let Some((cx, cy)) = cursor {
             frame.set_cursor_position((x + cx as u16, y + cy as u16))
         }
     }
+}
+
+fn modal(f: &mut ratatui::Frame<'_>, area: Rect, t: &Theme, width: u16, height: u16) -> Rect {
+    use ratatui::layout::Constraint::Length;
+    let r = area.centered(
+        Length(width.min(area.width)),
+        Length(height.min(area.height)),
+    );
+    let dim = if t.edge == Color::Reset {
+        Style::new().dim()
+    } else {
+        Style::new().fg(t.edge)
+    };
+    f.buffer_mut()
+        .set_style(area, dim.bg(t.base.bg.unwrap_or(Color::Reset)));
+    f.render_widget(ratatui::widgets::Clear, r);
+    r
+}
+fn scrollbar(f: &mut ratatui::Frame<'_>, r: Rect, total: usize, position: usize, t: &Theme) {
+    use ratatui::widgets::{Scrollbar, ScrollbarState};
+    if total <= usize::from(r.height) || r.is_empty() {
+        return;
+    }
+    let mut bar = Scrollbar::default()
+        .begin_symbol(None)
+        .end_symbol(None)
+        .thumb_style(t.title);
+    if t.rule == "-" {
+        bar = bar.thumb_symbol("#").track_symbol(Some("|"))
+    }
+    f.render_stateful_widget(
+        bar,
+        r,
+        &mut ScrollbarState::new(total - usize::from(r.height) + 1).position(position),
+    );
 }

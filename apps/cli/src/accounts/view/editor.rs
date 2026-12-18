@@ -22,7 +22,7 @@ impl Editor {
                     false,
                 ))
             }
-            if rows.first().is_some_and(|r| r.index > 0) {
+            if rows.first().is_some_and(|r| r.index > 0) || (*c == Class && self.focus > 0) {
                 out.push(("F", "First page", false))
             }
         }
@@ -37,23 +37,46 @@ impl Editor {
             false,
         ));
     }
-    pub(super) fn render(
+    pub(super) fn draw_editor(
         &self,
+        form: &Form,
+        f: &mut ratatui::Frame<'_>,
+        area: Rect,
         t: &Theme,
-        w: usize,
-        room: usize,
-        lines: &mut Vec<Line<'static>>,
         hard: bool,
-    ) -> Option<(usize, usize)> {
+    ) {
+        use ratatui::{
+            layout::{Constraint::*, Layout},
+            widgets::{List, ListState, Row, Table, TableState},
+        };
         if self.build.is_none() && matches!(self.step, Step::Identity) {
-            lines.push(Line::styled("Character creation", t.title));
-            return None;
+            f.render_widget("Character creation", area);
+            return;
         }
+        let [header, content] =
+            Layout::vertical([Length(if area.height >= 18 { 2 } else { 1 }), Fill(1)]).areas(area);
+        let w = usize::from(area.width);
+        let wide = w >= 66;
+        let (master, detail) = if wide {
+            let left = if matches!(self.step, Step::Options(Class | Race, ..)) {
+                (area.width * 53 / 100).min(46)
+            } else {
+                (area.width * 51 / 100).clamp(34, 54)
+            };
+            let [a, b] = Layout::horizontal([Length(left), Fill(1)])
+                .spacing(1)
+                .areas(content);
+            (a, b)
+        } else {
+            let [a, b] =
+                Layout::vertical([Length((content.height / 2).max(5)), Fill(1)]).areas(content);
+            (a, b)
+        };
+        let col = usize::from(master.width.saturating_sub(4));
+        let room = usize::from(master.height);
+        let mut details = Pane::new(t, detail.width.saturating_sub(4).max(1).into());
         let mut left = vec![];
         let mut cursor = None;
-        let wide = w >= 66;
-        let col = if wide { (w * 55 / 100).min(w - 31) } else { w };
-        let mut details = Pane::new(t, if wide { w - col - 3 } else { w });
         let path = if self.custom { "Custom" } else { "Quick" };
         let mut stages = vec!["Race", "Class"];
         if self.custom || self.customized {
@@ -102,7 +125,7 @@ impl Editor {
                 t.title,
             )
         }
-        lines.push(progress);
+        f.render_widget(progress, header);
         let mut row = |s: &str| left.push(t.row(fit(s, col - 3), left.len() == self.focus));
         let heading = match &self.step {
             Step::Options(c, rows, _) => {
@@ -121,7 +144,7 @@ impl Editor {
                     }
                 }
                 if let Some(r) = rows.get(self.focus) {
-                    details.choice(r, self.build.as_deref(), self.slot.into());
+                    details.choice(r, self.build.as_deref(), self.slot.into(), form.profile_tab);
                     if self.build.is_some() && matches!(c, Race | Class | Background) {
                         details.text(
                             "Only compatible training and equipment carry over.",
@@ -149,22 +172,29 @@ impl Editor {
             Step::Slot(c) => {
                 if let Some(b) = &self.build {
                     if *c == Purchase {
-                        for (i, a) in ATTRS.iter().enumerate() {
-                            row(&format!(
-                                "{a}  {:2} +{} = {:2}  {:+}  {:2}pt",
-                                b.purchased[i],
-                                b.bonuses[i],
-                                b.attributes[i],
-                                b.modifiers[i],
-                                b.costs[i]
-                            ))
-                        }
                         details.title(format!("{} points remaining", b.remaining));
+                        let i = self.focus.min(5);
+                        details.title(
+                            [
+                                "Strength",
+                                "Dexterity",
+                                "Constitution",
+                                "Intelligence",
+                                "Wisdom",
+                                "Charisma",
+                            ][i],
+                        );
                         details.text(
-                            "Choose a base score from 8 to 15. Lower a score to free points.",
+                            format!(
+                                "Base {} + {} bonus = {} ({:+})",
+                                b.purchased[i], b.bonuses[i], b.attributes[i], b.modifiers[i]
+                            ),
                             t.ink,
                         );
-                        details.allocation(b);
+                        details.text(
+                            "Choose a base score from 8 to 15. Lower a score to free points.",
+                            t.muted,
+                        );
                     } else {
                         details.title(format!("{} editable · all filled", b.choices.len()));
                         details.training(b);
@@ -188,7 +218,7 @@ impl Editor {
                     );
                     let prefix = format!("{marker} {name:8} [");
                     if focus {
-                        cursor = Some((prefix.len() + pos, 2 + left.len()))
+                        cursor = Some((prefix.len() + pos, left.len()))
                     }
                     left.push(Line::styled(
                         format!("{prefix}{visible:width$}]"),
@@ -213,13 +243,15 @@ impl Editor {
                 }
                 if let Some(b) = &self.build {
                     details.origin(b);
-                    details.allocation(b);
-                    details.features(b, false)
+                    details.pair("Package", &b.package);
+                    details.stats(&b.attributes);
                 }
                 "Character identity".into()
             }
             Step::Review(_) => {
-                let b = self.build.as_deref()?;
+                let Some(b) = self.build.as_deref() else {
+                    return;
+                };
                 let mut info = Pane::new(t, col);
                 info.text("One slot. Class and background are permanent.", t.warning);
                 if hard {
@@ -231,22 +263,131 @@ impl Editor {
                     info.pair("Pronouns", &self.fields[1])
                 }
                 info.origin(b);
-                info.allocation(b);
-                details.features(b, false);
-                lines.push(Line::styled(format!("Create {}?", self.fields[0]), t.title));
-                info.spread(details, lines, room.saturating_sub(2), w, &self.scroll);
-                return None;
+                left = info.lines;
+                match form.profile_tab {
+                    1 => details.allocation(b),
+                    2 => details.training(b),
+                    3 => details.equipment(b, false),
+                    _ => {
+                        details.pair("Package", &b.package);
+                        details.stats(&b.attributes);
+                        details.traits(b)
+                    }
+                }
+                format!("Create {}?", self.fields[0])
             }
         };
-        lines.push(Line::styled(heading, t.title));
-        let skip = details.draw(
-            lines,
-            left,
-            self.focus,
-            room.saturating_sub(2),
-            w,
-            &self.scroll,
+        let list = panel(f, master, t, &heading, true);
+        let detail = panel(
+            f,
+            detail,
+            t,
+            match self.step {
+                Step::Options(Class, ..) => "CLASS PROFILE",
+                Step::Slot(Purchase) => "PREVIEW",
+                _ => "BUILD",
+            },
+            false,
         );
-        cursor.map(|(x, y)| (x, y.saturating_sub(skip)))
+        let detail = form.tabs(f, detail, t);
+        let scroll = if form.profile_tabs().is_some() {
+            &form.profile_scroll[form.profile_tab]
+        } else {
+            &self.scroll
+        };
+        gameplay::reading(f, detail, details.lines, scroll, t);
+        if let Step::Slot(Purchase) = self.step
+            && let Some(b) = self.build.as_deref()
+        {
+            let rows = ATTRS.iter().enumerate().map(|(i, a)| {
+                Row::new([
+                    a.to_string(),
+                    b.purchased[i].to_string(),
+                    format!("+{}", b.bonuses[i]),
+                    b.attributes[i].to_string(),
+                    format!("{:+}", b.modifiers[i]),
+                    b.costs[i].to_string(),
+                ])
+            });
+            let table = Table::new(
+                rows,
+                [
+                    Length(4),
+                    Length(4),
+                    Length(3),
+                    Length(5),
+                    Length(3),
+                    Fill(1),
+                ],
+            )
+            .header(Row::new(["Stat", "Base", "Add", "Total", "Mod", "Cost"]).style(t.muted))
+            .highlight_symbol("> ")
+            .row_highlight_style(t.selected);
+            let mut state = TableState::default().with_selected(Some(self.focus));
+            f.render_stateful_widget(table, list, &mut state);
+            for (i, name) in ATTRS
+                .iter()
+                .enumerate()
+                .skip(state.offset())
+                .take(list.height.saturating_sub(1).into())
+            {
+                form.region(
+                    Rect::new(
+                        list.x,
+                        list.y + 1 + (i - state.offset()) as u16,
+                        list.width,
+                        1,
+                    ),
+                    i,
+                    name,
+                );
+            }
+        } else if matches!(self.step, Step::Review(_)) {
+            gameplay::reading(f, list, left, &self.scroll, t);
+        } else {
+            let mut state = ListState::default().with_selected(Some(self.focus));
+            let labels = left
+                .iter()
+                .map(|l| {
+                    l.to_string()
+                        .trim_start_matches(['>', ' '])
+                        .trim()
+                        .to_owned()
+                })
+                .collect::<Vec<_>>();
+            f.render_stateful_widget(List::new(left), list, &mut state);
+            for (i, label) in labels
+                .iter()
+                .enumerate()
+                .skip(state.offset())
+                .take(list.height.into())
+            {
+                let name = match &self.step {
+                    Step::Options(_, choices, _) => choices.get(i).map(|c| c.name.as_str()),
+                    Step::Identity if i >= 5 => None,
+                    _ => Some(label.as_str()),
+                };
+                if let Some(name) = name {
+                    form.region(
+                        Rect::new(list.x, list.y + (i - state.offset()) as u16, list.width, 1),
+                        i,
+                        name,
+                    );
+                }
+            }
+            scrollbar(
+                f,
+                Rect::new(list.right(), list.y, 1, list.height),
+                labels.len(),
+                state.offset(),
+                t,
+            );
+            if let Some((x, y)) = cursor {
+                f.set_cursor_position((
+                    list.x + x as u16,
+                    list.y + y.saturating_sub(state.offset()) as u16,
+                ));
+            }
+        }
     }
 }

@@ -27,6 +27,10 @@ fn profile() -> Preview {
     }
 }
 fn classes() -> Vec<Choice> {
+    let disciplines: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../../content/play/disciplines/starting.json"
+    ))
+    .unwrap();
     macro_rules! catalog { ($($id:literal),*)=>{[$(include_str!(concat!("../../../../content/classes/",$id,"/class.json"))),*]} }
     catalog!(
         "bard", "cleric", "druid", "mage", "paladin", "ranger", "rogue", "warlock", "warrior"
@@ -56,7 +60,17 @@ fn classes() -> Vec<Choice> {
                     "charisma",
                 ]
                 .map(|k| a[k].as_u64().unwrap() as u8),
-                specialization_level: 3,
+                specialization_level: 5,
+                ability: disciplines
+                    .iter()
+                    .find(|d| d["id"] == v["id"])
+                    .map(|d| StartingAbility {
+                        name: d["ability"].as_str().unwrap().into(),
+                        resource: d["resource"].as_str().unwrap().into(),
+                        damage: d["damage"].as_str().unwrap().into(),
+                        cost: d["cost"].as_u64().unwrap() as u8,
+                        healing: d["healing"].as_u64().unwrap() as u8,
+                    }),
             }),
         }
     })
@@ -106,7 +120,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     charged: true,
                     enemy_first: false,
                     initiative: [16, 9],
-                    ability: "Arcane bolt".into(),
+                    ability: "Glass Comet".into(),
                     cost: 2,
                     effect: "Magic damage".into(),
                 })
@@ -164,6 +178,37 @@ pub(super) fn fixture(name: &str) -> Form {
         available: true,
         ..Default::default()
     };
+    let name = match name {
+        "class-training" => {
+            f.profile_tab = 1;
+            "class"
+        }
+        "class-equipment" => {
+            f.profile_tab = 2;
+            "class"
+        }
+        "class-progression" => {
+            f.profile_tab = 3;
+            "class"
+        }
+        "sheet-attributes" => {
+            f.profile_tab = 1;
+            "sheet"
+        }
+        "sheet-skills" => {
+            f.profile_tab = 2;
+            "sheet"
+        }
+        "sheet-equipment" => {
+            f.profile_tab = 3;
+            "sheet"
+        }
+        "review-training" => {
+            f.profile_tab = 2;
+            "review"
+        }
+        other => other,
+    };
     if name == "title" {
         return f;
     }
@@ -213,7 +258,23 @@ pub(super) fn fixture(name: &str) -> Form {
         vec![]
     } else {
         vec![CharacterRow {
-            summary: None,
+            summary: Some(Box::new(Summary {
+                readiness: Some(Readiness {
+                    hp: 6,
+                    max_hp: 8,
+                    armor: 12,
+                    resource: "Mana".into(),
+                    points: 4,
+                    capacity: 8,
+                    expedition: false,
+                }),
+                background: Some("Scholar".into()),
+                attributes: None,
+                trained: Some(2),
+                items: 1,
+                package: Some("Ash Staff".into()),
+                recover_until: None,
+            })),
             id: "1".into(),
             name: "Arlen".into(),
             race: Some("Human".into()),
@@ -298,4 +359,104 @@ pub(crate) fn run() -> Result<()> {
     })();
     ratatui::restore();
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::{Terminal, backend::TestBackend};
+    fn render(f: &Form, w: u16, h: u16) -> String {
+        let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+        term.draw(|frame| f.render(frame, "Termyra", false))
+            .unwrap();
+        term.backend()
+            .buffer()
+            .content
+            .chunks(w.into())
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+    #[test]
+    fn responsive_scenes_and_tabs() {
+        for name in [
+            "title",
+            "login",
+            "empty",
+            "roster",
+            "realms",
+            "sheet",
+            "class",
+            "attributes",
+            "identity",
+            "review",
+            "tavern",
+            "board",
+            "prepare",
+            "rest",
+            "exploration",
+            "combat",
+            "abilities",
+            "chat",
+            "pact",
+        ] {
+            let form = fixture(name);
+            for (w, h) in [
+                (32, 14),
+                (38, 18),
+                (80, 24),
+                (100, 30),
+                (112, 30),
+                (120, 40),
+                (160, 50),
+            ] {
+                let text = render(&form, w, h);
+                if w >= 80 {
+                    assert!(!text.contains("More room needed"), "{name} {w}");
+                }
+                if name == "pact" && w >= 80 {
+                    assert!(text.contains("Pact charges"));
+                }
+            }
+        }
+        let mut f = fixture("class");
+        assert!(render(&f, 80, 24).contains("Glass Comet"));
+        assert!(matches!(f.dispatch(KeyCode::Right), Action::Stay));
+        assert!(render(&f, 112, 30).contains("Training options"));
+        let mut f = fixture("sheet");
+        f.dispatch(KeyCode::Right);
+        assert!(render(&f, 80, 24).contains("Base Add Total Mod Cost"));
+    }
+    #[test]
+    fn modals_capture_input_and_restore_selection() {
+        let mut f = fixture("board");
+        let before = render(&f, 80, 24);
+        f.dispatch(KeyCode::Enter);
+        assert!(render(&f, 80, 24).contains("PREPARE EXPEDITION"));
+        for key in [
+            KeyCode::Down,
+            KeyCode::Char('/'),
+            KeyCode::Enter,
+            KeyCode::Esc,
+        ] {
+            assert!(matches!(f.dispatch(key), Action::Stay));
+        }
+        assert_eq!(before, render(&f, 80, 24));
+        let mut f = fixture("combat");
+        f.dispatch(KeyCode::Down);
+        assert!(render(&f, 80, 24).contains("Glass Comet"));
+        f.dispatch(KeyCode::Char('/'));
+        for c in "123dat".chars() {
+            assert!(matches!(f.dispatch(KeyCode::Char(c)), Action::Stay));
+        }
+        f.dispatch(KeyCode::Esc);
+        f.dispatch(KeyCode::Esc);
+        assert!(matches!(
+            f.dispatch(KeyCode::Enter),
+            Action::Send(CharacterCommand::Play {
+                action: Some(Move::Ability),
+                ..
+            })
+        ));
+    }
 }

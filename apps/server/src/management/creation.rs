@@ -37,6 +37,7 @@ fn context(
     c: Category,
     i: usize,
     slot: u16,
+    world: Option<&server::characters::play::World>,
 ) -> Result<Option<Context>> {
     let skills = |ids: &[String]| -> Result<Vec<String>> {
         ids.iter().map(|id| Ok(label!(d.skills, *id))).collect()
@@ -53,6 +54,15 @@ fn context(
         Class => {
             let c = &d.classes[i];
             Context::Class {
+                ability: world.and_then(|w| w.discipline(&c.id)).map(|d| {
+                    protocol::creation::StartingAbility {
+                        name: d.ability.clone(),
+                        resource: format!("{:?}", d.resource),
+                        cost: d.cost,
+                        damage: d.damage.clone(),
+                        healing: d.healing,
+                    }
+                }),
                 training: skills(&c.trained_skills)?,
                 options: skills(&c.skill_options)?,
                 proficiencies: c
@@ -120,6 +130,7 @@ pub(super) fn options(
     offset: u16,
     request: u32,
     slot: Option<u16>,
+    world: Option<&server::characters::play::World>,
 ) -> Result<Reply> {
     let mut choices = vec![];
     for i in usize::from(offset).. {
@@ -202,7 +213,7 @@ pub(super) fn options(
         };
         let choice = Choice {
             context: match slot {
-                Some(s) => context(d, build, category, i, s)?,
+                Some(s) => context(d, build, category, i, s, world)?,
                 None => None,
             },
             index: u16::try_from(i).map_err(|_| Fault::Invalid)?,
@@ -461,7 +472,8 @@ mod tests {
                     let mut offset = 0;
                     loop {
                         let page =
-                            options(d, Some(&base), category, offset, u32::MAX, Some(0)).unwrap();
+                            options(d, Some(&base), category, offset, u32::MAX, Some(0), None)
+                                .unwrap();
                         assert!(serde_json::to_vec(&page).unwrap().len() <= protocol::LIMIT);
                         let Reply::Options { choices, more, .. } = page else {
                             panic!("expected choices")

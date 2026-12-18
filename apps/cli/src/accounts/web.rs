@@ -321,6 +321,7 @@ impl Client {
         }) = &self.form.roster
         {
             p.targets.set(Targets::default());
+            p.social.targets.borrow_mut().clear();
         }
         let frame = term
             .draw(|f| {
@@ -371,6 +372,15 @@ impl Client {
         Ok(frame.to_string())
     }
     pub fn key(&mut self, key: &str) -> bool {
+        if let Some(i) = key
+            .strip_prefix("profile:")
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|i| *i < 4)
+            && self.form.profile_tabs().is_some()
+        {
+            self.form.profile_tab = i;
+            return false;
+        }
         if let Some(p) = self.form.play_mut() {
             use social::Focus;
             if let Some(i) = key

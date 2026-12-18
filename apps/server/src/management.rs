@@ -116,7 +116,9 @@ pub(super) async fn handle<'a>(
             Err(e) => fail(rejection(e)),
         };
     }
-    let rich = input.version == protocol::creation::CHARACTER_VERSION;
+    let readiness =
+        input.version == protocol::roster::ROSTER_VERSION && input.command.supports_profile();
+    let rich = readiness || input.version == protocol::creation::CHARACTER_VERSION;
     if !rich && input.version != protocol::ENTRY_VERSION {
         return fail(CharacterError::Incompatible);
     }
@@ -161,6 +163,7 @@ pub(super) async fn handle<'a>(
                 offset,
                 request,
                 Some(slot),
+                if readiness { app.play.as_ref() } else { None },
             ) {
                 Ok(page) => page,
                 Err(e) => return fail(e),
@@ -172,6 +175,7 @@ pub(super) async fn handle<'a>(
             category,
             offset,
             request,
+            None,
             None,
         ) {
             Ok(page) => page,
@@ -394,6 +398,17 @@ pub(super) async fn handle<'a>(
                 rows.push(CharacterRow {
                     summary: rich.then(|| {
                         Box::new(Summary {
+                            readiness: row.readiness.filter(|_| readiness).map(|v| {
+                                protocol::roster::Readiness {
+                                    hp: v.hp,
+                                    max_hp: v.max_hp,
+                                    armor: v.armor,
+                                    points: v.points,
+                                    capacity: v.capacity,
+                                    resource: v.resource,
+                                    expedition: v.expedition,
+                                }
+                            }),
                             background: row.background,
                             package: row.package,
                             attributes: row.attributes,

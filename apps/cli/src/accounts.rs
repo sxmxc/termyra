@@ -64,6 +64,12 @@ enum Operation {
 }
 #[derive(Default)]
 struct Form {
+    profile_tab: usize,
+    profile_scroll: [std::cell::Cell<usize>; 4],
+    #[cfg(target_arch = "wasm32")]
+    regions: std::cell::RefCell<Vec<(ratatui::layout::Rect, usize, String)>>,
+    #[cfg(target_arch = "wasm32")]
+    tabs: std::cell::RefCell<Vec<(ratatui::layout::Rect, usize, String)>>,
     #[cfg(target_arch = "wasm32")]
     body: std::cell::Cell<ratatui::layout::Rect>,
     abbreviation: String,
@@ -201,11 +207,30 @@ impl Form {
         }
         if let Some(p) = self.play_mut() {
             let home = matches!(p.scene.state, protocol::play::PlayState::Tavern(_));
-            if let Some(action) =
-                p.social
-                    .input(key, home, home && p.mode == play::ScreenMode::Main)
+            if matches!(p.mode, play::ScreenMode::Main | play::ScreenMode::Board)
+                && let Some(action) =
+                    p.social
+                        .input(key, home, home && p.mode == play::ScreenMode::Main)
             {
                 return action;
+            }
+        }
+        if self.profile_tabs().is_some() {
+            match key {
+                KeyCode::Left | KeyCode::Right => {
+                    self.profile_tab =
+                        (self.profile_tab + if key == KeyCode::Left { 3 } else { 1 }) % 4;
+                    return Action::Stay;
+                }
+                KeyCode::PageUp | KeyCode::PageDown => {
+                    selection::scroll(key, &self.profile_scroll[self.profile_tab]);
+                    return Action::Stay;
+                }
+                KeyCode::Esc | KeyCode::Enter | KeyCode::Char('x' | 'X' | 'y' | 'Y') => {
+                    self.profile_tab = 0;
+                    self.profile_scroll = Default::default();
+                }
+                _ => {}
             }
         }
         if let Some(r) = &mut self.roster {
