@@ -69,7 +69,7 @@ For defects reproduce the original failure, add a regression test where practica
 
 ## Secure stack and test ownership
 
-Run `node scripts/check.mjs --unit` for database-free checks, `--integration` for the Rust workspace with SQLx and Mailpit, or omit the flag for both. Run `--e2e` on Linux with Caddy 2.11, NSS certutil and the Python environment above. The suite owns ephemeral listeners and a private CA. It deliberately expires only generated records in sud_accounts and removes test data with the project. It covers SMTP failure, retries, restarts, registration, verification, recovery, races, invalid login, CSRF, revocation and both clients.
+Run `node scripts/check.mjs --unit` for database-free checks, `--integration` for the Rust workspace with SQLx and Mailpit, or omit the flag for both. Run `--e2e` on Linux with Caddy 2.11, NSS certutil and the Python environment above. The suite owns ephemeral listeners and a private CA. It deliberately expires only generated records in termyra_accounts and removes test data with the project. It covers SMTP failure, retries, restarts, registration, verification, recovery, races, invalid login, CSRF, revocation and both clients.
 
 Keep Rust tests close to services and browser journeys in tests/e2e/system. Python remains limited to cross-process checks. Its Linux PTY, termios, pyte and Playwright support terminal restoration, browser focus and real services in one process tree. Windows lacks these PTY APIs. Maintain pinned test dependencies in tests/requirements.txt together. Replacing this harness with separate browser and terminal frameworks would duplicate process and failure cleanup.
 

@@ -47,7 +47,7 @@ export function localDocker(env) {
 }
 
 export function validate(model, project, dir) {
-  if (!/^sudtest[a-f0-9]{24}$/.test(project) || model.name !== project)
+  if (!/^termyratest[a-f0-9]{24}$/.test(project) || model.name !== project)
     throw Error("Unexpected test project");
   for (const group of ["volumes", "networks"])
     for (const [key, value] of Object.entries(model[group]))
@@ -119,8 +119,8 @@ async function port() {
 // Keep finally reachable on nonzero exits and forward termination to the active child.
 export async function isolated(env, work) {
   localDocker(env);
-  const dir = mkdtempSync(join(tmpdir(), "sud-"));
-  const project = "sudtest" + randomBytes(12).toString("hex");
+  const dir = mkdtempSync(join(tmpdir(), "termyra-"));
+  const project = "termyratest" + randomBytes(12).toString("hex");
   const opts = { env: { ...env, COMPOSE_PROJECT_NAME: project }, cwd: dir };
   const compose = [
     "compose",

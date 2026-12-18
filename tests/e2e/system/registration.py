@@ -1,4 +1,4 @@
-"""Local-only integration checks. Creates random synthetic identities in sud_accounts."""
+"""Local-only integration checks. Creates random synthetic identities in termyra_accounts."""
 import json
 import os
 import re
@@ -67,7 +67,7 @@ def exercise():
         # Expire only this run's synthetic record in the dedicated Compose database.
         assert re.fullmatch("Test[0-9a-f]{12}", name)
         subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
-                        "sud_accounts","-v","ON_ERROR_STOP=1"], check=True, text=True,
+                        "termyra_accounts","-v","ON_ERROR_STOP=1"], check=True, text=True,
                        input=f"""UPDATE credentials SET verification_expires=now()
                        WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
         assert post("verify-email", code=code, **account) == 401

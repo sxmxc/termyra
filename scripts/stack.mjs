@@ -266,7 +266,7 @@ async function launch(core, records) {
   );
   build(core, missing);
   compose("up", "-d", "--wait", "db", ...(base ? [] : ["mailpit"]));
-  provisionDatabase("sud_accounts", config().ACCOUNTS_DB_PASSWORD);
+  provisionDatabase("termyra_accounts", config().ACCOUNTS_DB_PASSWORD);
   for (const r of records) provisionRealm(r);
   compose("up", "-d", "--no-build", "--wait");
   for (const r of records) await start(r);

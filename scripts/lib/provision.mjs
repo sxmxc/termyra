@@ -59,7 +59,7 @@ export function provision(legacy) {
   }
   const saved = config();
   cleanEnvironment();
-  const records = [{ slug: "accounts", db: "sud_accounts" }, ...bindings()];
+  const records = [{ slug: "accounts", db: "termyra_accounts" }, ...bindings()];
   for (const { slug: name, db, id, ruleset } of records) {
     const password =
       name === "accounts"
@@ -122,7 +122,7 @@ export function provision(legacy) {
 }
 
 export function provisionDatabase(db, password) {
-  if (!/^sud_[a-z0-9_]{1,48}$/.test(db) || !password || /[\r\n]/.test(password))
+  if (!/^termyra_[a-z0-9_]{1,48}$/.test(db) || !password || /[\r\n]/.test(password))
     throw Error("Invalid database binding");
   if (!sql("game", `SELECT 1 FROM pg_roles WHERE rolname='${db}'`))
     sql("game", `CREATE ROLE ${db} LOGIN PASSWORD '${verifier(password)}'`);

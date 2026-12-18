@@ -13,7 +13,7 @@ import { sql, provisionDatabase } from "./provision.mjs";
 import { config } from "./config.mjs";
 import { selectIdentity, realmPath, runtimeEnv } from "./runtime.mjs";
 const quote = (s) => "'" + s.replaceAll("'", "''") + "'";
-const query = (input) => sql("sud_accounts", input);
+const query = (input) => sql("termyra_accounts", input);
 const docker = (args, options = {}) =>
   execFileSync("docker", args, { encoding: "utf8", ...options });
 export function project() {
@@ -179,7 +179,7 @@ export function provisionRealm(r) {
     sql(
       "game",
       `SELECT 1 FROM pg_database d JOIN pg_roles owner ON owner.oid=d.datdba
- WHERE d.datname LIKE 'sud\\_%' AND d.datname<>'${r.db}' AND
+ WHERE d.datname LIKE 'termyra\\_%' AND d.datname<>'${r.db}' AND
  (has_database_privilege('${r.db}',d.oid,'CONNECT') OR has_database_privilege(owner.oid,'${r.db}','CONNECT')) LIMIT 1`,
     )
   )

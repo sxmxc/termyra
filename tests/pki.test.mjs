@@ -14,7 +14,7 @@ import { connect, createServer, checkServerIdentity } from "node:tls";
 import { once } from "node:events";
 import { pki, generation } from "../scripts/lib/pki.mjs";
 function deployment(t) {
-  const home = mkdtempSync(join(tmpdir(), "sud-test-"));
+  const home = mkdtempSync(join(tmpdir(), "termyra-test-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const initial = ["db", "web", "accounts", "realm-one", "realm-two"];
   const run = (action, service, force = false) =>

@@ -34,7 +34,7 @@ def validate(services, dev):
 
 
 def exercise(tmp):
-    project = "sudtest" + secrets.token_hex(12)
+    project = "termyratest" + secrets.token_hex(12)
     env = {k:v for k,v in os.environ.items() if k.startswith(("DOCKER_", "XDG_")) or k in ("PATH","HOME","LD_LIBRARY_PATH")}
     env["COMPOSE_PROJECT_NAME"] = project
     ports = set()
@@ -151,7 +151,7 @@ MAIL_UI_PORT={ui}
             except HTTPError as error:
                 assert error.code == 502
             term = Terminal(stack,None,args=("--server",origin,"--ca",str(ca)),XDG_CONFIG_HOME=str(tmp))
-            term.expect("Main menu")
+            term.expect("[L] Log in")
             os.write(term.master,f"l{name}\r{password}\r".encode())
             term.expect("Blackmarsh","Hardcore","Available","@"+name)
             os.write(term.master,b"2")

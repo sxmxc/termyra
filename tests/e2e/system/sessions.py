@@ -19,7 +19,7 @@ from .registration import ORIGIN, TLS, identity, mail_code, post
 def start(stack, port=None, **settings):
     from . import private
     db = os.environ["ACCOUNTS_TEST_URL"]
-    assert db.split("?")[0].endswith("@127.0.0.1:"+os.environ["DB_PORT"]+"/sud_accounts")
+    assert db.split("?")[0].endswith("@127.0.0.1:"+os.environ["DB_PORT"]+"/termyra_accounts")
     child = stack.enter_context(process(
         ["target/debug/account-service"], ACCOUNT_DATABASE_URL=db,
         **private.identity("accounts"),
@@ -63,7 +63,7 @@ def session(cookie, method="GET", csrf=True):
 def expire(name, assignment):
     assert re.fullmatch("Test[0-9a-f]{12}", name)
     subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
-                    "sud_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
+                    "termyra_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
                    input=f"""UPDATE sessions SET {assignment}
                    WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
 
@@ -110,7 +110,7 @@ def exercise():
         old=mail_code(email,subject="Reset your password")
         assert re.fullmatch("Test[0-9a-f]{12}", name)
         subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
-                        "sud_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
+                        "termyra_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
                        input=f"""UPDATE credentials SET reset_expires=now()
                        WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
         assert post("reset-password",code=old,email=email,password=secrets.token_hex(12))==401
@@ -191,7 +191,7 @@ def realm_checks(cookie):
     token=ticket()
     import hashlib
     digest=hashlib.sha256(token.encode()).hexdigest()
-    subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d","sud_accounts","-v","ON_ERROR_STOP=1"],
+    subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d","termyra_accounts","-v","ON_ERROR_STOP=1"],
                    check=True,text=True,input=f"UPDATE realm_grants SET expires_at=now() WHERE digest=decode('{digest}','hex');")
     assert enter("normal",token)=="rejected"
     # Disconnect after entry. A fresh ticket is required even after an unclean close.

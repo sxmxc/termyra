@@ -67,7 +67,7 @@ export function readRealm(slug) {
   const r = JSON.parse(read(join(realmPath(slug), "binding.json")));
   if (
     r.slug !== slug ||
-    !/^sud_[a-z0-9_]{1,48}$/.test(r.db) ||
+    !/^termyra_[a-z0-9_]{1,48}$/.test(r.db) ||
     !/^[-a-z0-9]{1,48}$/.test(r.id) ||
     !["normal_v1", "hardcore_v1"].includes(r.ruleset) ||
     !Number.isInteger(r.slots) ||
@@ -84,8 +84,8 @@ export function readRealm(slug) {
     r.name.trim() !== r.name ||
     typeof r.id !== "string" ||
     typeof r.db !== "string" ||
-    r.db !== "sud_" + slug.replaceAll("-", "_") ||
-    r.db === "sud_accounts"
+    r.db !== "termyra_" + slug.replaceAll("-", "_") ||
+    r.db === "termyra_accounts"
   )
     throw Error("Unexpected realm database");
   if (r.endpoint !== null) {
@@ -110,7 +110,7 @@ export function provisionFiles(slug, ruleset, original) {
   const dir = realmPath(slug);
   if (!["normal_v1", "hardcore_v1"].includes(ruleset))
     throw Error("Unknown ruleset");
-  const db = "sud_" + slug.replaceAll("-", "_");
+  const db = "termyra_" + slug.replaceAll("-", "_");
   const id = original?.realm ?? slug;
   const saved = config();
   const legacy = original ? saved[key(slug)] : undefined;

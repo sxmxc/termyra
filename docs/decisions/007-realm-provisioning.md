@@ -4,7 +4,7 @@ Accepted under P4-INFRA. Supersedes the static directory, fixed ingress routes a
 
 ## Migration inventory
 
-The original deployment binds Ashenfall to local-normal, normal_v1, sud_normal and /realms/normal/ws. Blackmarsh uses local-hardcore, hardcore_v1, sud_hardcore and /realms/hardcore/ws. Preserve these values, both five-slot limits, the original database owners and credentials, the cluster and the public CA. The normal and hardcore slugs preserve old links. New slugs are stable DNS labels independent of display names and rulesets.
+The original deployment binds Ashenfall to local-normal, normal_v1, termyra_normal and /realms/normal/ws. Blackmarsh uses local-hardcore, hardcore_v1, termyra_hardcore and /realms/hardcore/ws. Preserve these values, both five-slot limits, the original database owners and credentials, the cluster and the public CA. The normal and hardcore slugs preserve old links. New slugs are stable DNS labels independent of display names and rulesets.
 
 The source directory and two realm files feed scripts/lib/config.mjs, environment reconciliation, database provisioning, development launchers, account startup and deployment fixtures. The account directory and tooling cap registration at nine. Directory responses and client decoders have byte and navigation limits. The account service probes on reads and issuance. Compose passes per-realm secrets to accounts, Caddy routes two specific paths and edge.sh derives CSP from environment overrides. Verification fixtures also assign fixed-service variables. Keep this configuration as the migration input until a populated rehearsal proves replacement.
 

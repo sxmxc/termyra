@@ -51,7 +51,7 @@ test("reject ambiguous selectors and strip inherited endpoints", () => {
   );
 });
 test("cleanup eligibility requires private project, mounts, tags and volumes", () => {
-  const name = "sudtest" + "a".repeat(24);
+  const name = "termyratest" + "a".repeat(24);
   const model = {
     name,
     networks: { default: { name: name + "_default" } },
@@ -62,19 +62,19 @@ test("cleanup eligibility requires private project, mounts, tags and volumes", (
   assert.throws(() => validate(model, "sud", "."));
   for (const service of [
     { container_name: "db" },
-    { build: {}, image: "sud-realm:local" },
+    { build: {}, image: "termyra-realm:local" },
     { volumes: [{ type: "bind", source: "." }] },
   ])
     assert.throws(() =>
       validate({ ...model, services: { normal: service } }, name, "."),
     );
-  model.volumes.data.name = "sud_data";
+  model.volumes.data.name = "termyra_data";
   assert.throws(() => validate(model, name, "."));
 });
 
 const source = (file) => readFileSync(file, "utf8");
 test("public help and invalid arguments work before setup and cannot run external tools", () => {
-  const dir = mkdtempSync(join(tmpdir(), "sud-help-"));
+  const dir = mkdtempSync(join(tmpdir(), "termyra-help-"));
   try {
     for (const file of ["scripts", "config", ".env.example", "tests/support"])
       cpSync(file, join(dir, file), { recursive: true });

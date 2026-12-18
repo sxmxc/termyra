@@ -31,7 +31,7 @@ def sql(query):
             "-U",
             "game",
             "-d",
-            "sud_accounts",
+            "termyra_accounts",
             "-v",
             "ON_ERROR_STOP=1",
         ],

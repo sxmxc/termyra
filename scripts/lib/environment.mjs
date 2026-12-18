@@ -333,7 +333,7 @@ export function reconcile({ check, base }) {
     const file = ".env." + name;
     if (!existsSync(file)) continue;
     const raw = readFileSync(file, "utf8"),
-      db = "sud_" + name;
+      db = "termyra_" + name;
     const prefix =
       (name === "accounts" ? "ACCOUNT_DATABASE_URL" : "DATABASE_URL") +
       "=postgres://" +

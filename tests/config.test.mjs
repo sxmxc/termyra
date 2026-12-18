@@ -19,7 +19,7 @@ import { plan, reconcile } from "../scripts/lib/environment.mjs";
 
 test("preserve credentials and comments, migrate aliases once, validate without writes", () => {
   const cwd = process.cwd(),
-    dir = mkdtempSync(join(tmpdir(), "sud-env-"));
+    dir = mkdtempSync(join(tmpdir(), "termyra-env-"));
   try {
     process.chdir(dir);
     const secrets = credentials
@@ -94,7 +94,7 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
   const { prepare, provisionFiles, checkSlug } =
     await import("../scripts/lib/runtime.mjs");
   const cwd = process.cwd();
-  const dir = mkdtempSync(join(tmpdir(), "sud-bindings-"));
+  const dir = mkdtempSync(join(tmpdir(), "termyra-bindings-"));
   t.after(() => {
     process.chdir(cwd);
     rmSync(dir, { recursive: true, force: true });
@@ -112,7 +112,7 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
   );
   const original = readFileSync(".env", "utf8");
   const binding = provisionFiles("north-pass", "normal_v1");
-  assert.equal(binding.db, "sud_north_pass");
+  assert.equal(binding.db, "termyra_north_pass");
   const secret = readFileSync(".runtime/realms/north-pass/password", "utf8");
   assert.deepEqual(provisionFiles("north-pass", "normal_v1"), binding);
   assert.throws(
