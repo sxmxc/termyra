@@ -68,6 +68,8 @@ fn route(rooms: &[Room], from: Place, to: Place) -> Vec<Direction> {
 #[test]
 fn generate_and_reconstruct() {
     let (book, hero) = setup();
+    let mut variants = BTreeSet::new();
+    let mut examples = BTreeSet::new();
     let mut layouts = BTreeSet::new();
     for seed in 0..256 {
         let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
@@ -83,27 +85,72 @@ fn generate_and_reconstruct() {
                 .count(),
             1
         );
-        let n = places.len();
-        assert_eq!(
-            run.rooms[0]
-                .links
-                .as_ref()
-                .unwrap()
-                .iter()
-                .filter(|l| l.barrier == Barrier::Hidden)
-                .count(),
-            1
-        );
-        assert_eq!(
-            run.rooms[1]
-                .links
-                .as_ref()
-                .unwrap()
-                .iter()
-                .filter(|l| l.barrier == Barrier::Locked)
-                .count(),
-            1
-        );
+        let boss = run
+            .rooms
+            .iter()
+            .find(|r| r.enemy.as_deref() == Some(run.spec.boss(&book)))
+            .unwrap();
+        let length = route(&run.rooms, places[0], boss.at).len();
+        assert!(length >= 3.max(places.len() / 2));
+        let f = run.spec.definition(&book).unwrap();
+        let mut hidden = 0;
+        let mut locked = 0;
+        let mut edges = 0;
+        for r in &run.rooms {
+            let links = r.links.as_ref().unwrap();
+            edges += links.len();
+            for o in &r.objects {
+                let d = f.objects.iter().find(|d| d.id == o.id).unwrap();
+                if d.kind == Kind::Gate || d.kind == Kind::Lever {
+                    let barrier = if d.kind == Kind::Gate {
+                        locked += 1;
+                        Barrier::Locked
+                    } else {
+                        hidden += 1;
+                        Barrier::Hidden
+                    };
+                    assert!(links.iter().any(|l| l.barrier == barrier))
+                }
+                if o.locked {
+                    let key = run
+                        .rooms
+                        .iter()
+                        .find(|room| {
+                            room.objects
+                                .iter()
+                                .any(|item| item.key.is_some() && item.key == o.requires)
+                        })
+                        .unwrap();
+                    route(&run.rooms, places[0], key.at);
+                }
+                if o.reward > 0
+                    && r.enemy.is_none()
+                    && r.at.0.abs() + r.at.1.abs() <= 1
+                    && links.iter().any(|l| l.barrier == Barrier::Open)
+                    && route(&run.rooms, places[0], r.at).len() == 1
+                {
+                    assert!(o.hazard.is_some());
+                }
+            }
+        }
+        assert_eq!(run.rooms[0].gold, 0);
+        assert!(run.rooms[0].tonic.is_none());
+        let loops = edges / 2 + 1 - places.len();
+        variants.insert((
+            hidden,
+            locked,
+            loops > 0,
+            run.passages(0).len(),
+            run.rooms[1].enemy.is_some(),
+        ));
+        if examples.insert(f.id.clone()) {
+            println!(
+                "seed {seed} offer {} {} · {} rooms · distance {length} · {loops} loops · {locked} locks · {hidden} secrets",
+                seed % 4,
+                run.spec.name,
+                places.len()
+            );
+        }
         for (i, p) in places.iter().enumerate() {
             for link in run.passages(i) {
                 let j = places.iter().position(|x| *x == p.step(link.dir)).unwrap();
@@ -113,11 +160,11 @@ fn generate_and_reconstruct() {
                         .any(|r| places[j].step(r.dir) == *p && r.barrier == link.barrier)
                 );
             }
-            if i == n - 3 || i == n - 2 {
+            if run.passages(i).iter().all(|l| l.barrier != Barrier::Open) {
                 assert_eq!(run.passages(i).len(), 1);
                 continue;
             }
-            route(&run.rooms, places[0], *p);
+            assert!(route(&run.rooms, places[0], *p).len() <= length);
         }
         let mut invalid = places.clone();
         invalid[1] = places[0];
@@ -127,6 +174,29 @@ fn generate_and_reconstruct() {
         layouts.insert(places);
     }
     assert!(layouts.len() > 100);
+    println!("{} distinct opening/branch combinations", variants.len());
+    for b in [true, false] {
+        assert!(variants.iter().any(|v| v.2 == b));
+        assert!(variants.iter().any(|v| v.4 == b));
+        assert!(variants.iter().any(|v| (v.0 > 0) == b));
+        assert!(variants.iter().any(|v| (v.1 > 0) == b))
+    }
+    assert!(variants.iter().any(|v| v.3 >= 3));
+}
+fn enter_guard(game: &mut Game, book: &Book) {
+    let run = dungeon(game);
+    let goal = run
+        .rooms
+        .iter()
+        .find(|r| r.enemy.is_some() && r.enemy.as_deref() != Some(run.spec.boss(book)))
+        .unwrap();
+    for d in route(&run.rooms, run.rooms[0].at, goal.at) {
+        game.apply(book, Command::Walk(d)).unwrap();
+        if dungeon(game).battle.is_some() {
+            return;
+        }
+    }
+    panic!("missing guard")
 }
 #[test]
 fn every_kit_enters_combat() {
@@ -162,9 +232,7 @@ fn every_kit_enters_combat() {
                 }
             );
             game.apply(&book, Command::Depart(0)).unwrap();
-            let rooms = &dungeon(&game).rooms;
-            let dir = route(rooms, rooms[0].at, rooms[1].at)[0];
-            game.apply(&book, Command::Walk(dir)).unwrap();
+            enter_guard(&mut game, &book);
             assert!(game.hero.hp > 0, "{kit} opening {:?}", game.hero);
             assert!(dungeon(&game).battle.is_some());
             if game.hero.points < class.cost {
@@ -187,8 +255,11 @@ fn manual_turns_resume_and_settle_once() {
         game.apply(&book, Command::Depart(0)).unwrap();
         rejected(&mut game, &book, Command::Extract);
         let rooms = &dungeon(&game).rooms;
-        let mut path = route(rooms, rooms[0].at, rooms[1].at);
-        path.extend(route(rooms, rooms[1].at, rooms.last().unwrap().at));
+        let boss = rooms
+            .iter()
+            .find(|r| r.enemy.as_deref() == Some(dungeon(&game).spec.boss(&book)))
+            .unwrap();
+        let path = route(rooms, rooms[0].at, boss.at);
         for dir in path {
             game.apply(&book, Command::Walk(dir)).unwrap();
             while game.hero.hp > 0 && dungeon(&game).battle.is_some() {
@@ -269,9 +340,7 @@ fn quick_tonic_survives_reconnect_without_an_extra_turn() {
     let tonic = book.tonics.iter().min_by_key(|t| t.healing).unwrap();
     game.pack = vec![tonic.id.clone(); 2];
     game.apply(&book, Command::Depart(0)).unwrap();
-    let rooms = &dungeon(&game).rooms;
-    let dir = route(rooms, rooms[0].at, rooms[1].at)[0];
-    game.apply(&book, Command::Walk(dir)).unwrap();
+    enter_guard(&mut game, &book);
     game.hero.hp = 1;
     let time = game.seconds;
     let mut old = serde_json::to_value(&game).unwrap();
@@ -357,75 +426,86 @@ fn discover_backtrack_and_unlock_once() {
                 _ => panic!(),
             },
         ));
-        if seed < 4 {
-            println!(
-                "Seed {seed} / {id} · {} · {} rooms · threat {} · {} · {}g",
-                spec.name,
-                spec.size,
-                spec.threat,
-                spec.boss(&book),
-                spec.bounty
-            )
-        }
-        let hidden = run
-            .passages(0)
-            .into_iter()
-            .find(|p| p.barrier == Barrier::Hidden)
-            .unwrap()
-            .dir;
-        rejected(&mut game, &book, Command::Walk(hidden));
-        rejected(&mut game, &book, Command::Interact(0, Take));
-        for verb in [Examine, Read, Take] {
-            game.apply(&book, Command::Interact(0, verb)).unwrap();
-            rejected(&mut game, &book, Command::Interact(0, verb));
-        }
-        let mut resumed: Game =
-            serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
-        let search = Command::Interact(1, Search);
-        assert_eq!(
-            game.apply(&book, search).unwrap(),
-            resumed.apply(&book, search).unwrap()
-        );
-        assert_eq!(game, resumed);
-        rejected(&mut game, &book, search);
-        if !dungeon(&game).can_walk(hidden) {
-            game.apply(&book, Command::Interact(1, Pull)).unwrap();
-        }
-        game.apply(&book, Command::Walk(hidden)).unwrap();
-        for verb in [Open, Loot, Close, Open] {
-            game.apply(&book, Command::Interact(0, verb)).unwrap();
-        }
-        rejected(&mut game, &book, Command::Interact(0, Loot));
-        let back = dungeon(&game).passages(dungeon(&game).position)[0].dir;
-        game.apply(&book, Command::Walk(back)).unwrap();
-        assert_eq!(dungeon(&game).position, 0);
-        let guard = dungeon(&game)
-            .passages(0)
-            .into_iter()
-            .find(|p| p.barrier == Barrier::Open)
-            .unwrap()
-            .dir;
-        game.apply(&book, Command::Walk(guard)).unwrap();
-        rejected(&mut game, &book, Command::Interact(0, Unlock));
-        while dungeon(&game).battle.is_some() && game.hero.hp > 0 {
-            game.apply(&book, Command::Fight(Action::Attack)).unwrap();
-        }
-        if game.hero.hp > 0 {
-            let gate = dungeon(&game)
-                .passages(1)
-                .into_iter()
-                .find(|p| p.barrier == Barrier::Locked)
-                .unwrap()
-                .dir;
-            rejected(&mut game, &book, Command::Walk(gate));
-            for slot in 0..2 {
-                game.apply(&book, Command::Interact(slot, Unlock)).unwrap();
-            }
-            game.apply(&book, Command::Interact(1, Examine)).unwrap();
-            game.apply(&book, Command::Interact(1, Disarm)).unwrap();
-            rejected(&mut game, &book, Command::Interact(1, Disarm));
-            if game.hero.hp > 0 {
-                game.apply(&book, Command::Walk(gate)).unwrap();
+        let f = spec.definition(&book).unwrap();
+        let targets: Vec<_> = run
+            .rooms
+            .iter()
+            .enumerate()
+            .flat_map(|(i, r)| {
+                r.objects
+                    .iter()
+                    .enumerate()
+                    .map(move |(slot, o)| (i, slot as u8, o.id.clone()))
+            })
+            .collect();
+        for (i, slot, id) in targets {
+            // Arrange the hero at each generated feature. Real movement and combat are covered above.
+            let def = f.objects.iter().find(|d| d.id == id).unwrap();
+            let mut sample = game.clone();
+            let Context::Dungeon(active) = &mut sample.context else {
+                unreachable!()
+            };
+            active.position = i;
+            let act = |v| Command::Interact(slot, v);
+            sample.apply(&book, act(Examine)).unwrap();
+            let obj = &dungeon(&sample).rooms[i].objects[slot as usize];
+            assert!(!obj.detected);
+            rejected(&mut sample, &book, act(Disarm));
+            let mut resumed: Game =
+                serde_json::from_slice(&serde_json::to_vec(&sample).unwrap()).unwrap();
+            let verb = match def.kind {
+                Kind::Lever => Pull,
+                Kind::Gate => Pick,
+                Kind::BookPage => Read,
+                Kind::Shrine => {
+                    sample.hero.hp -= 1;
+                    resumed.hero.hp -= 1;
+                    Pray
+                }
+                Kind::Clue | Kind::Rubble => def.technique.as_ref().unwrap().verb,
+                Kind::Chest => Search,
+            };
+            let events = sample.apply(&book, act(verb)).unwrap();
+            assert_eq!(events, resumed.apply(&book, act(verb)).unwrap());
+            assert_eq!(sample, resumed);
+            rejected(&mut sample, &book, act(verb));
+            match def.kind {
+                Kind::Chest => {
+                    assert!(matches!(
+                        &events[0],
+                        Event::Interaction(Outcome { check: Some(_), .. })
+                    ));
+                    if let Some(k) = dungeon(&sample).rooms[i].objects[slot as usize].requires {
+                        rejected(&mut sample, &book, act(Unlock));
+                        if let Context::Dungeon(r) = &mut sample.context {
+                            r.keys.push(k)
+                        }
+                        sample.apply(&book, act(Unlock)).unwrap();
+                    }
+                    sample.apply(&book, act(Open)).unwrap();
+                    sample.apply(&book, act(Loot)).unwrap();
+                    sample.apply(&book, act(Close)).unwrap();
+                    sample.apply(&book, act(Open)).unwrap();
+                    rejected(&mut sample, &book, act(Loot));
+                }
+                Kind::BookPage => {
+                    sample.apply(&book, act(Take)).unwrap();
+                    rejected(&mut sample, &book, act(Take));
+                }
+                Kind::Lever => {
+                    let dir = dungeon(&sample)
+                        .passages(i)
+                        .into_iter()
+                        .find(|p| p.barrier == Barrier::Secret)
+                        .unwrap()
+                        .dir;
+                    sample.apply(&book, Command::Walk(dir)).unwrap();
+                    let run = dungeon(&sample);
+                    let back = run.passages(run.position)[0].dir;
+                    sample.apply(&book, Command::Walk(back)).unwrap();
+                    assert_eq!(dungeon(&sample).position, i);
+                }
+                _ => {}
             }
         }
     }

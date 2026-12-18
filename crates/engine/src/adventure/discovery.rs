@@ -13,6 +13,9 @@ pub struct Family {
     pub rooms: Vec<Location>,
     pub inhabitants: Vec<String>,
     pub boss: String,
+    #[serde(default)]
+    pub exploration: Option<Environment>,
+    #[serde(default)]
     pub hazards: Vec<String>,
     pub objects: Vec<FeatureDefinition>,
 }
@@ -24,6 +27,7 @@ pub struct FeatureDefinition {
     pub name: String,
     pub aliases: Vec<String>,
     pub detail: String,
+    pub technique: Option<Technique>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
@@ -35,6 +39,56 @@ pub enum Kind {
     Shrine,
     Rubble,
     Clue,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Environment {
+    pub loops: u8,
+    pub secret: u8,
+    pub gate: u8,
+    pub key: Key,
+    pub cache_gold: [u8; 2],
+    pub traps: Vec<Hazard>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Hazard {
+    pub name: String,
+    pub damage: u8,
+    pub notice: i16,
+    pub disarm: i16,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Technique {
+    pub verb: Verb,
+    pub skill: String,
+    pub dc: i16,
+    pub success: String,
+    pub failure: String,
+    pub neutralizes: Option<String>,
+}
+impl Family {
+    pub fn warnings(&self) -> String {
+        self.exploration.as_ref().map_or_else(
+            || self.hazards.join(" / "),
+            |r| {
+                r.traps
+                    .iter()
+                    .map(|h| h.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            },
+        )
+    }
+    fn hazard(&self, obj: &Object) -> Option<&Hazard> {
+        self.exploration
+            .as_ref()?
+            .traps
+            .iter()
+            .find(|h| Some(&h.name) == obj.hazard.as_ref())
+    }
 }
 impl Offer {
     pub fn definition<'a>(&self, book: &'a Book) -> Option<&'a Family> {
@@ -56,6 +110,13 @@ pub enum Verb {
     Examine,
     Read,
     Search,
+    Investigate,
+    Consecrate,
+    Silence,
+    Vent,
+    Interpret,
+    Sneak,
+    Brace,
     Open,
     Close,
     Pick,
@@ -76,6 +137,9 @@ pub struct Object {
     pub open: bool,
     pub collected: bool,
     pub key: Option<Key>,
+    pub requires: Option<Key>,
+    #[serde(default)]
+    pub reward: u8,
     pub hazard: Option<String>,
     pub detected: bool,
     pub tried: Vec<Verb>,
@@ -101,11 +165,11 @@ impl Object {
         }
         if self.locked {
             actions.extend([Pick, Force]);
-            if keys.contains(&if kind == Kind::Gate {
+            if keys.contains(&self.requires.unwrap_or(if kind == Kind::Gate {
                 Key::Brass
             } else {
                 Key::Iron
-            }) {
+            })) {
                 actions.push(Unlock)
             }
         }
@@ -134,15 +198,53 @@ impl Object {
         actions
     }
 }
-impl Room {
-    pub(super) fn observe(&mut self, hero: &Hero) {
-        if 10 + modifier(hero.attributes[4]) + hero.skills.get("perception").copied().unwrap_or(0)
-            >= 12
+// Keep the archived release 2 vocabulary unchanged for pinned runs.
+impl Object {
+    pub fn available(&self, def: &FeatureDefinition, f: &Family, keys: &[Key]) -> Vec<Verb> {
+        use Verb::*;
+        let mut actions = self.actions(def.kind, keys);
+        if f.exploration.is_none() {
+            return actions;
+        }
+        if def.kind == Kind::Clue {
+            actions.retain(|v| !matches!(v, Search | Loot))
+        }
+        if matches!(def.kind, Kind::Rubble | Kind::Chest)
+            && !self.detected
+            && !self.open
+            && !self.collected
+            && !self.tried.contains(&Search)
+            && !actions.contains(&Search)
         {
-            for obj in &mut self.objects {
-                obj.detected = obj.hazard.is_some();
-                self.clue |= obj.detected;
-            }
+            actions.push(Search)
+        }
+        if matches!(
+            def.kind,
+            Kind::Rubble | Kind::Chest | Kind::BookPage | Kind::Lever
+        ) && !self.open
+            && !self.detected
+            && !self.collected
+            && !self.tried.contains(&Investigate)
+        {
+            actions.push(Investigate)
+        }
+        if let Some(t) = &def.technique
+            && !self.open
+            && !self.tried.contains(&t.verb)
+        {
+            actions.push(t.verb)
+        }
+        actions
+    }
+}
+impl Room {
+    pub(super) fn observe(&mut self, hero: &Hero, family: Option<&Family>) {
+        let score =
+            10 + modifier(hero.attributes[4]) + hero.skills.get("perception").copied().unwrap_or(0);
+        for obj in &mut self.objects {
+            obj.detected = obj.hazard.is_some()
+                && score >= family.and_then(|f| f.hazard(obj)).map_or(12, |h| h.notice);
+            self.clue |= obj.detected;
         }
     }
 }
@@ -168,7 +270,7 @@ impl Expedition {
             .find(|o| o.id == obj.id)
             .ok_or(Error::InvalidDefinition)?;
         let kind = def.kind;
-        if !obj.actions(kind, &self.keys).contains(&verb)
+        if !obj.available(def, f, &self.keys).contains(&verb)
             || (verb == Pray && hero.hp >= hero.max_hp)
         {
             return Err(Error::Unavailable);
@@ -176,7 +278,25 @@ impl Expedition {
         if !matches!(verb, Open | Close) {
             obj.tried.push(verb)
         }
+        let current = f.exploration.is_some();
+        let technique = def.technique.as_ref().filter(|t| t.verb == verb);
+        let trap = f.hazard(obj);
         let skill = match verb {
+            Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
+                let t = technique.ok_or(Error::InvalidDefinition)?;
+                Some((
+                    t.skill.as_str(),
+                    if t.skill == "stealth" { 1 } else { 3 },
+                    t.dc,
+                ))
+            }
+            Investigate => Some(("investigation", 3, if obj.examined { 10 } else { 15 })),
+            Search if current => Some(("perception", 4, 10)),
+            Disarm if current => Some((
+                "sleight_of_hand",
+                1,
+                trap.ok_or(Error::InvalidDefinition)?.disarm,
+            )),
             Pick | Disarm => Some(("sleight_of_hand", 1, 10)),
             Force | Move => Some(("athletics", 0, 15)),
             Search if obj.hazard.is_none() && matches!(kind, Kind::Chest | Kind::Rubble) => None,
@@ -204,11 +324,30 @@ impl Expedition {
             gold: 0,
             discovery: false,
         };
+        let mut neutralize = None;
         let mut reveal = None;
         out.text = if !success {
-            "That approach fails. You cannot try it again.".into()
+            technique.map_or_else(
+                || "That approach fails. Try a different method.".into(),
+                |t| t.failure.clone(),
+            )
         } else {
             match verb {
+                Examine if current => {
+                    obj.examined = true;
+                    def.detail.clone()
+                }
+                Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
+                    let t = technique.ok_or(Error::InvalidDefinition)?;
+                    obj.open = true;
+                    out.discovery = true;
+                    neutralize = t.neutralizes.as_deref();
+                    if kind == Kind::Rubble {
+                        obj.hazard = None;
+                        obj.detected = true
+                    }
+                    t.success.clone()
+                }
                 Examine => {
                     obj.examined = true;
                     obj.detected = obj.hazard.is_some();
@@ -218,6 +357,15 @@ impl Expedition {
                         None => def.detail.clone(),
                     }
                 }
+                Investigate | Read if current && kind == Kind::BookPage => {
+                    let key = obj.key.ok_or(Error::InvalidDefinition)?;
+                    obj.open = true;
+                    out.discovery = true;
+                    if verb == Investigate {
+                        obj.examined = true
+                    }
+                    format!("{} You find a {key:?} key.", def.detail)
+                }
                 Read => {
                     obj.open = true;
                     out.discovery = true;
@@ -225,22 +373,26 @@ impl Expedition {
                 }
                 Take => {
                     obj.collected = true;
-                    self.keys.push(Key::Brass);
-                    "You pocket the brass gate key.".into()
+                    let key = obj.key.take().unwrap_or(Key::Brass);
+                    self.keys.push(key);
+                    format!("You pocket the {key:?} key.")
                 }
-                Search if obj.hazard.is_some() => {
+                Search | Investigate if obj.hazard.is_some() => {
                     obj.detected = true;
                     out.discovery = true;
                     "You trace a trigger. Disarm it or leave it alone.".into()
                 }
-                Search if matches!(kind, Kind::Chest | Kind::Rubble) => {
+                Search | Investigate if matches!(kind, Kind::Chest | Kind::Rubble) => {
+                    if current {
+                        obj.detected = true
+                    }
                     "The mechanism is safe.".into()
                 }
-                Pull | Search if kind == Kind::Lever => {
+                Pull | Search | Investigate if kind == Kind::Lever => {
                     obj.open = true;
                     reveal = Some(Barrier::Hidden);
                     out.discovery = true;
-                    let reward = if verb == Search {
+                    let reward = if verb == Search && !current {
                         out.gold = 2;
                         " You salvage 2 gold."
                     } else {
@@ -278,12 +430,12 @@ impl Expedition {
                 }
                 Loot => {
                     obj.collected = true;
-                    out.gold = 2;
+                    out.gold = if current { obj.reward } else { 2 };
                     if let Some(key) = obj.key.take() {
                         self.keys.push(key);
                         "Packed 2 gold and an iron chest key.".into()
                     } else {
-                        "Packed 2 gold.".into()
+                        format!("Packed {} gold.", out.gold)
                     }
                 }
                 Pray => {
@@ -291,20 +443,32 @@ impl Expedition {
                     let healed = hero.heal(2);
                     format!("Warm light fades. Recovered {healed} HP.")
                 }
-                Pull => return Err(Error::Unavailable),
+                Pull | Investigate => return Err(Error::Unavailable),
             }
         };
         if (matches!(verb, Open | Force | Move) || verb == Disarm && !success)
             && let Some(trap) = obj.hazard.take()
         {
-            out.damage = 1;
-            hero.hp = (hero.hp - 1).max(0);
-            out.text.push_str(&format!(" {trap} · 1 damage."));
+            out.damage = f
+                .exploration
+                .as_ref()
+                .and_then(|r| r.traps.iter().find(|h| h.name == trap))
+                .map_or(1, |h| h.damage);
+            hero.hp = (hero.hp - i16::from(out.damage)).max(0);
+            out.text
+                .push_str(&format!(" {trap} · {} damage.", out.damage));
         }
         self.gold = self
             .gold
             .checked_add(u32::from(out.gold))
             .ok_or(Error::Limit)?;
+        if let Some(id) = neutralize {
+            for item in self.rooms.iter_mut().flat_map(|r| &mut r.objects) {
+                if item.hazard.as_deref() == Some(id) {
+                    item.hazard = None
+                }
+            }
+        }
         if let Some(b) = reveal {
             self.reveal(b)?
         }

@@ -12,10 +12,6 @@
       "rat",
       "beetle"
     ],
-    "hazards": [
-      "Loose shale",
-      "Snapping cable"
-    ],
     "objects": [
       {
         "id": "shift_journal",
@@ -24,7 +20,7 @@
         "aliases": [
           "journal"
         ],
-        "detail": "The foreman pressed a key into the last page."
+        "detail": "A tally of lost shifts circles an iron rivet."
       },
       {
         "id": "brake_lever",
@@ -42,7 +38,7 @@
         "aliases": [
           "door"
         ],
-        "detail": "A keyhole is stamped into the wheel."
+        "detail": "A keyhole is stamped into the wheel. It takes a iron key."
       },
       {
         "id": "ore_chest",
@@ -78,16 +74,32 @@
         "aliases": [
           "debris"
         ],
-        "detail": "A miner’s purse swings from a split beam."
+        "detail": "A miner’s purse swings from a split beam.",
+        "technique": {
+          "verb": "Brace",
+          "skill": "engineering",
+          "dc": 15,
+          "success": "You prop up the rock and expose a seam of silver.",
+          "failure": "The hiding place shifts. You can still move the obstacle."
+        }
       },
       {
         "id": "survey_dial",
         "kind": "Clue",
-        "name": "Survey dial",
+        "name": "Ventilation wheel",
         "aliases": [
-          "dial"
+          "wheel",
+          "vent"
         ],
-        "detail": "The needle points below its own base."
+        "detail": "The vanes direct stale air up the shaft.",
+        "technique": {
+          "verb": "Vent",
+          "skill": "engineering",
+          "dc": 10,
+          "success": "Air rushes down the shaft. The gas clears from the mine.",
+          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "neutralizes": "Choke gas"
+        }
       }
     ],
     "rooms": [
@@ -99,7 +111,7 @@
       {
         "id": "ore_face",
         "name": "Ore face",
-        "description": "A vein of green glass divides the rock."
+        "description": "A green vein splits the rock. Dust blows out through a crack."
       },
       {
         "id": "flooded_cut",
@@ -145,6 +157,30 @@
     "entry": "lamp_station",
     "lair": "drill_pit",
     "passage": "The brake releases a counterweight.",
-    "objective": "Slay"
+    "objective": "Slay",
+    "exploration": {
+      "loops": 37,
+      "secret": 63,
+      "gate": 35,
+      "key": "Iron",
+      "cache_gold": [
+        2,
+        7
+      ],
+      "traps": [
+        {
+          "name": "Loose shale",
+          "damage": 3,
+          "notice": 13,
+          "disarm": 15
+        },
+        {
+          "name": "Choke gas",
+          "damage": 1,
+          "notice": 11,
+          "disarm": 10
+        }
+      ]
+    }
   }
 ]

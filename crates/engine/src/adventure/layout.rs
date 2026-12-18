@@ -40,7 +40,7 @@ pub struct Room {
     pub hazard: bool,
 }
 
-const DIRECTIONS: [Direction; 4] = [
+pub(super) const DIRECTIONS: [Direction; 4] = [
     Direction::North,
     Direction::South,
     Direction::East,
@@ -59,10 +59,13 @@ fn layout(size: usize, rng: &mut Stream) -> Vec<Place> {
     }
     places
 }
-/// Family layouts use stable order (entry, guard, core, secret, vault, lair).
+/// Release 2 preserves the original ordered roles. Release 3 derives roles from the graph.
 /// Legacy releases retain their breadth-first, all-adjacent interpretation.
 /// Authored and generated coordinates share connectivity and population checks.
 pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Error> {
+    if book.release.version == 3 {
+        return generation::populate(book, spec, places);
+    }
     if !spec.family.is_empty() {
         return populate(book, spec, places);
     }
@@ -153,7 +156,11 @@ pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room
 pub(super) fn generate(book: &Book, spec: &Offer) -> Result<Vec<Room>, Error> {
     let mut rng = Stream::new(spec.seed ^ 0x834b2a39);
     if !spec.family.is_empty() {
-        let places = graph(usize::from(spec.size), &mut rng)?;
+        let places = if book.release.version == 3 {
+            generation::grow(usize::from(spec.size), &mut rng)?
+        } else {
+            graph(usize::from(spec.size), &mut rng)?
+        };
         return construct(book, spec, &places);
     }
     let places = layout(usize::from(spec.size), &mut rng);

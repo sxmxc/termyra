@@ -2,6 +2,7 @@
 mod board;
 pub use board::{Board, Opportunity, Service};
 mod discovery;
+mod generation;
 mod layout;
 use crate::{
     combat::*,
@@ -133,6 +134,7 @@ pub enum Event {
         opening: Option<Strike>,
     },
     Fought(Turn),
+    Pocketed(Key),
     Taken(u16, Option<String>),
     Drank(i16),
     Rested,
@@ -194,20 +196,59 @@ impl Game {
     }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
+        self.apply_with_next(book, command, book)
+    }
+    /// Resolve against the pinned definitions. Only settlement may use the
+    /// caller-validated replacement release, for a single new board draw.
+    pub fn apply_with_next(
+        &mut self,
+        book: &Book,
+        command: Command,
+        next: &Book,
+    ) -> Result<Vec<Event>, Error> {
         if self.version != 2 || self.release != book.release.version {
             return Err(Error::InvalidDefinition);
         }
         let mut candidate = self.clone();
-        let (event, elapsed) = candidate.resolve(book, command)?;
+        let mut events = vec![];
+        if matches!(command, Command::Take)
+            && book.release.version >= 3
+            && let Context::Dungeon(run) = &mut candidate.context
+            && let Some(f) = run.spec.definition(book)
+            && let Some(room) = run.rooms.get_mut(run.position)
+        {
+            for o in &mut room.objects {
+                if o.open
+                    && !o.collected
+                    && f.objects
+                        .iter()
+                        .any(|d| d.id == o.id && d.kind == Kind::BookPage)
+                {
+                    let key = o.key.take().ok_or(Error::InvalidDefinition)?;
+                    run.keys.push(key);
+                    o.collected = true;
+                    events.push(Event::Pocketed(key));
+                }
+            }
+        }
+        let (event, elapsed) = candidate.resolve(book, command, next, !events.is_empty())?;
         candidate.seconds = candidate.seconds.checked_add(elapsed).ok_or(Error::Limit)?;
-        let mut events = vec![event];
+        if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
+            events.push(event)
+        }
         if self.hero.hp > 0 && candidate.hero.hp == 0 {
             events.push(Event::Downed)
         }
         *self = candidate;
         Ok(events)
     }
-    fn resolve(&mut self, book: &Book, command: Command) -> Result<(Event, u64), Error> {
+    fn resolve(
+        &mut self,
+        book: &Book,
+        command: Command,
+        next: &Book,
+        pocketed: bool,
+    ) -> Result<(Event, u64), Error> {
         let class = book
             .classes
             .iter()
@@ -228,7 +269,7 @@ impl Game {
                 None
             } else if success {
                 self.hero.hp = 1;
-                self.return_home(book)?;
+                self.return_home(next)?;
                 Some(Fate::Stabilized)
             } else {
                 self.context = Context::Fallen;
@@ -320,7 +361,7 @@ impl Game {
                 run.position = position;
                 let revisit = room.visited;
                 if !room.visited {
-                    room.observe(&self.hero);
+                    room.observe(&self.hero, run.spec.definition(book));
                 }
                 room.visited = true;
                 let save = if std::mem::take(&mut room.hazard) {
@@ -370,7 +411,8 @@ impl Game {
                     .rooms
                     .get_mut(run.position)
                     .ok_or(Error::InvalidDefinition)?;
-                if room.gold == 0
+                if !pocketed
+                    && room.gold == 0
                     && (matches!(command, Command::TakeGold)
                         || room.tonic.is_none()
                         || self.pack.len() >= 8)
@@ -404,7 +446,7 @@ impl Game {
                 let xp = bounty * 5;
                 self.gold = self.gold.checked_add(u64::from(gold)).ok_or(Error::Limit)?;
                 self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
-                self.return_home(book)?;
+                self.return_home(next)?;
                 Ok((
                     Event::Returned {
                         gold,

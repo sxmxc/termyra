@@ -94,6 +94,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
                 "{} · +{gold} gold · +{xp} XP",
                 if *completed { "Complete" } else { "Extracted" }
             )),
+            Event::Pocketed(key) => log.push(format!("You pocket the {key:?} key.")),
             Event::Taken(n, tonic) => log.push(format!(
                 "Packed {n} gold{}.",
                 if tonic.is_some() { " and a tonic" } else { "" }
@@ -173,7 +174,7 @@ pub(super) fn project(
                                 .ok_or(Error::Unavailable)?
                                 .name
                                 .clone(),
-                            warning: f.hazards.join(" / "),
+                            warning: f.warnings(),
                         });
                         destinations.len() - 1
                     };
@@ -376,6 +377,16 @@ pub(super) fn project(
                 } else if room.gold > 0 {
                     offer(Take, format!("Take {} gold", room.gold))
                 }
+                if book.release.version >= 3
+                    && exploration
+                        .objects
+                        .iter()
+                        .any(|o| o.actions.contains(&wire::Verb::Take))
+                {
+                    if room.gold == 0 && (room.tonic.is_none() || game.pack.len() >= 8) {
+                        offer(Take, "Take key".into())
+                    }
+                }
                 if let Some(t) = game.available_tonic(book) {
                     offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
                 }
@@ -403,6 +414,14 @@ pub(super) fn project(
             )
         }
     };
+    let mut log = history(events, hard);
+    if let [Event::Arrived { revisit, .. }, ..] = events {
+        if *revisit {
+            log[0] = format!("Back at {location}.")
+        } else {
+            log.insert(0, format!("You enter {location}."))
+        }
+    }
     Ok(Scene {
         revision: revision.to_string(),
         location,
@@ -417,7 +436,7 @@ pub(super) fn project(
         xp: game.xp.to_string(),
         state,
         tonics: game.pack.len().try_into().map_err(|_| Error::Unavailable)?,
-        log: history(events, hard),
+        log,
     })
 }
 
@@ -429,19 +448,68 @@ macro_rules! verbs {
  }
 }
 verbs!(
-    Examine, Read, Search, Open, Close, Pick, Unlock, Force, Disarm, Move, Pull, Pray, Take, Loot
+    Investigate,
+    Consecrate,
+    Silence,
+    Vent,
+    Interpret,
+    Sneak,
+    Brace,
+    Examine,
+    Read,
+    Search,
+    Open,
+    Close,
+    Pick,
+    Unlock,
+    Force,
+    Disarm,
+    Move,
+    Pull,
+    Pray,
+    Take,
+    Loot
 );
 
 fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration, Error> {
     let here = &run.rooms[run.position];
     let relative = |p: Place| [p.0 - here.at.0, p.1 - here.at.1];
     let mut links = vec![];
+    let family = run.spec.definition(book);
+    let mut rooms = vec![];
     let mut markers = vec![];
     for (i, r) in run.rooms.iter().enumerate().filter(|(_, r)| r.visited) {
         let a = relative(r.at);
+        let name = family
+            .and_then(|f| {
+                f.rooms
+                    .iter()
+                    .find(|v| v.id == r.archetype)
+                    .map(|v| &v.name)
+            })
+            .or_else(|| {
+                book.rooms
+                    .iter()
+                    .find(|v| v.id == r.archetype)
+                    .map(|v| &v.text)
+            })
+            .ok_or(Error::Unavailable)?;
+        let hint = family.and_then(|f| {
+            r.objects.iter().find_map(|o| {
+                let d = f.objects.iter().find(|d| d.id == o.id)?;
+                if o.detected && o.hazard.is_some() {
+                    return o.hazard.clone();
+                }
+                if o.locked {
+                    return Some(format!("Locked {}", d.name));
+                }
+                (!o.collected && !o.open && d.kind != Kind::Gate).then(|| d.name.clone())
+            })
+        });
+        rooms.push((name.clone(), hint));
         let marker = if i == 0 {
             Some('E')
-        } else if i + 1 == run.rooms.len() {
+        } else if family.map_or(i + 1 == run.rooms.len(), |f| r.archetype == f.lair) {
             Some('B')
         } else if r.objects.iter().any(|o| o.detected && o.hazard.is_some()) {
             Some('!')
@@ -453,7 +521,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                     && run.spec.definition(book).is_some_and(|f| {
                         f.objects.iter().any(|d| {
                             d.id == o.id
-                                && matches!(d.kind, Kind::Chest | Kind::Clue | Kind::Rubble)
+                                && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::BookPage)
                         })
                     })
             })
@@ -480,10 +548,11 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
     }
     let mut objects = vec![];
     for o in &here.objects {
-        let d = run
-            .spec
-            .definition(book)
-            .and_then(|f| f.objects.iter().find(|d| d.id == o.id))
+        let f = family.ok_or(Error::Unavailable)?;
+        let d = f
+            .objects
+            .iter()
+            .find(|d| d.id == o.id)
             .ok_or(Error::Unavailable)?;
         let mut aliases = d.aliases.clone();
         let mut state = if o.locked {
@@ -499,9 +568,14 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             match d.kind {
                 Kind::BookPage => {
                     aliases.push("key".into());
-                    aliases.push("brass key".into());
-                    "brass key"
+                    let key = match o.key.unwrap_or(Key::Brass) {
+                        Key::Brass => "brass key",
+                        Key::Iron => "iron key",
+                    };
+                    aliases.push(key.into());
+                    key
                 }
+                Kind::Clue if f.exploration.is_some() => "spent",
                 Kind::Clue | Kind::Rubble => {
                     aliases.push("compartment".into());
                     "compartment"
@@ -526,12 +600,22 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             state.push_str(&format!(" · {h}"))
         }
         objects.push(Visible {
+            key: o.locked.then(|| {
+                format!(
+                    "{:?} key",
+                    o.requires.unwrap_or(if d.kind == Kind::Gate {
+                        Key::Brass
+                    } else {
+                        Key::Iron
+                    })
+                )
+            }),
             name: d.name.clone(),
             aliases,
             state,
             detail: o.examined.then(|| d.detail.clone()),
             actions: o
-                .actions(d.kind, &run.keys)
+                .available(d, f, &run.keys)
                 .into_iter()
                 .map(public)
                 .collect(),
@@ -563,6 +647,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         }
     });
     Ok(Exploration {
+        rooms,
         dungeon: if run.spec.name.is_empty() {
             book.release.theme.clone()
         } else {
@@ -636,18 +721,19 @@ mod tests {
                 panic!()
             };
             assert_eq!(map, vec![[0, 0]]);
-            assert_eq!(exploration.links.len(), 1);
+            assert!(!exploration.links.is_empty());
+            assert_eq!(exploration.rooms.len(), 1);
             assert_eq!(exploration.markers, vec![([0, 0], 'E')]);
-            assert!(
-                !exploration
-                    .objects
-                    .iter()
-                    .any(|o| o.aliases.iter().any(|a| a == "key" || a == "trap"))
-            );
-            game.apply(&book, Command::Interact(1, Verb::Pull)).unwrap();
             let Context::Dungeon(run) = &mut game.context else {
                 panic!()
             };
+            assert_eq!(
+                exploration.links.len(),
+                run.passages(0)
+                    .iter()
+                    .filter(|p| p.barrier != Barrier::Hidden)
+                    .count()
+            );
             for r in &mut run.rooms {
                 r.visited = true;
                 for o in &mut r.objects {

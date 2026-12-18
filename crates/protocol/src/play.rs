@@ -1,6 +1,6 @@
 //! V8 adds discovered passages and object actions, multiplexes social events and uses company-scoped opportunity identities, never presentation indices.
 use super::*;
-pub const PLAY_VERSION: u16 = 8;
+pub const PLAY_VERSION: u16 = 9;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -164,6 +164,7 @@ impl Scene {
                     battle,
                 } => {
                     exploration.valid()
+                        && exploration.rooms.len() == map.len()
                         && !map.is_empty()
                         && map.len() <= 128
                         && map
@@ -197,7 +198,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 8);
+        assert_eq!(PLAY_VERSION, 9);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -232,6 +233,13 @@ pub struct Destination {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Verb {
+    Investigate,
+    Consecrate,
+    Silence,
+    Vent,
+    Interpret,
+    Sneak,
+    Brace,
     Examine,
     Read,
     Search,
@@ -250,6 +258,7 @@ pub enum Verb {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Visible {
+    pub key: Option<String>,
     pub name: String,
     pub aliases: Vec<String>,
     pub state: String,
@@ -284,6 +293,8 @@ pub struct Check {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exploration {
+    /// Visited room name and known unfinished business in map order.
+    pub rooms: Vec<(String, Option<String>)>,
     pub dungeon: String,
     pub objective: String,
     pub carried: u32,
@@ -299,10 +310,15 @@ impl Exploration {
         let point = |p: &[i16; 2]| p.iter().all(|v| v.unsigned_abs() <= 22);
         safe(&self.dungeon)
             && safe(&self.objective)
+            && self
+                .rooms
+                .iter()
+                .all(|(name, hint)| safe(name) && hint.as_ref().is_none_or(safe))
             && self.keys.iter().all(safe)
             && self.objects.len() <= 8
             && self.objects.iter().all(|o| {
                 safe(&o.name)
+                    && o.key.as_ref().is_none_or(safe)
                     && safe(&o.state)
                     && o.detail.as_ref().is_none_or(safe)
                     && o.aliases.iter().all(safe)

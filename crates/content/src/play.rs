@@ -51,7 +51,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 2
+        || r.version != 3
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -71,6 +71,65 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     let mut names = std::collections::BTreeSet::new();
     for f in &book.families {
         use Kind::*;
+        let rules = f
+            .exploration
+            .as_ref()
+            .ok_or_else(|| format!("{} missing exploration rules", f.id))?;
+        let [low, high] = rules.cache_gold;
+        if [rules.loops, rules.gate, rules.secret]
+            .iter()
+            .any(|n| *n > 100)
+            || low == 0
+            || low > high
+            || high > 20
+            || !(1..=4).contains(&rules.traps.len())
+        {
+            return Err(format!(
+                "{} invalid placement percentages, cache bounds or traps",
+                f.id
+            ));
+        }
+        for (i, h) in rules.traps.iter().enumerate() {
+            if !label(&h.name)
+                || h.name.len() > 32
+                || !(1..=6).contains(&h.damage)
+                || !(5..=30).contains(&h.notice)
+                || !(5..=30).contains(&h.disarm)
+                || rules.traps[..i].iter().any(|x| x.name == h.name)
+            {
+                return Err(format!("{} invalid hazard {}", f.id, h.name));
+            }
+        }
+        for o in &f.objects {
+            let valid = match &o.technique {
+                None => o.kind != Clue,
+                Some(t) => {
+                    matches!(
+                        t.skill.as_str(),
+                        "stealth" | "history" | "engineering" | "religion" | "arcana"
+                    ) && (5..=30).contains(&t.dc)
+                        && label(&t.success)
+                        && label(&t.failure)
+                        && match o.kind {
+                            Clue => {
+                                matches!(t.verb, Verb::Consecrate | Verb::Silence | Verb::Vent)
+                                    && rules
+                                        .traps
+                                        .iter()
+                                        .any(|h| Some(&h.name) == t.neutralizes.as_ref())
+                            }
+                            Rubble => {
+                                matches!(t.verb, Verb::Brace | Verb::Interpret | Verb::Sneak)
+                                    && t.neutralizes.is_none()
+                            }
+                            _ => false,
+                        }
+                }
+            };
+            if !valid {
+                return Err(format!("{} invalid technique on {}", f.id, o.id));
+            }
+        }
         let valid_id = |id: &str| {
             !id.is_empty()
                 && id.len() <= 40
@@ -86,8 +145,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 .names
                 .iter()
                 .all(|n| label(n) && n.len() <= 32 && names.insert(n))
-            || !(1..=4).contains(&f.hazards.len())
-            || !f.hazards.iter().all(|n| label(n) && n.len() <= 32)
+            || !f.hazards.is_empty()
             || f.inhabitants.is_empty()
             || f.inhabitants.contains(&f.boss)
             || !f

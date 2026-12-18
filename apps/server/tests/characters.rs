@@ -540,6 +540,24 @@ async fn expedition_resume(pool: PgPool) {
         serde_json::to_value(&resumed).unwrap(),
         serde_json::to_value(&room).unwrap()
     );
+    // Place a guard on the selected legal exit to isolate combat rollback.
+    let mut game = load_expedition(&pool).await;
+    let engine::adventure::Context::Dungeon(run) = &mut game.context else {
+        panic!()
+    };
+    use engine::adventure::Direction;
+    let dir = match choices[0].action {
+        Move::North => Direction::North,
+        Move::South => Direction::South,
+        Move::East => Direction::East,
+        Move::West => Direction::West,
+        _ => panic!(),
+    };
+    let dest = run.rooms[0].at.step(dir);
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    run.rooms.iter_mut().find(|r| r.at == dest).unwrap().enemy =
+        Some(run.spec.definition(&book).unwrap().inhabitants[0].clone());
+    save_expedition(&pool, &game).await;
     let battle = replacement.play(&world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
     let protocol::play::PlayState::Expedition { choices, .. } = &battle.state else {
@@ -661,6 +679,22 @@ async fn expedition_settlement(pool: PgPool) {
     }
 }
 
+async fn load_expedition(pool: &PgPool) -> engine::adventure::Game {
+    let json: String =
+        sqlx::query_scalar("SELECT state::text FROM play_states WHERE realm='west' AND owner=1")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+    serde_json::from_str(&json).unwrap()
+}
+async fn save_expedition(pool: &PgPool, game: &engine::adventure::Game) {
+    sqlx::query("UPDATE play_states SET state=$1::text::jsonb WHERE realm='west' AND owner=1")
+        .bind(serde_json::to_string(game).unwrap())
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     use protocol::play::{Move, PlayState};
@@ -668,6 +702,8 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     let s = store(&pool, "west").await;
     let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
     book.release.board_tiers = None;
+    book.release.version = 1;
+    book.families.clear();
     let original = World::load(&pool, "west", None, book).await.unwrap();
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
@@ -689,6 +725,9 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
         .collect::<Vec<_>>();
     v["context"] = serde_json::json!({"Tavern":specs});
     v["version"] = 1.into();
+    for field in ["attributes", "skills"] {
+        v["hero"].as_object_mut().unwrap().remove(field);
+    }
     v["hero"]["hp"] = 1.into();
     v["hero"]["points"] = before.capacity.into();
     sqlx::query("UPDATE play_states SET state=$1::text::jsonb WHERE realm='west' AND owner=1")
@@ -742,6 +781,68 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     assert_eq!(upgraded["seconds"], 28800);
     assert_eq!(upgraded["opportunities"], v["opportunities"]);
     assert_eq!(upgraded["board"], board);
+    session
+        .play(&current, id, Some((1, Move::Depart(0))))
+        .await
+        .unwrap();
+    let mut game = load_expedition(&pool).await;
+    assert_eq!(game.release, 1);
+    assert_eq!(game.hero.attributes, [0; 6]);
+    let engine::adventure::Context::Dungeon(run) = &mut game.context else {
+        panic!()
+    };
+    run.rooms[1].visited = true;
+    run.gold = 5;
+    save_expedition(&pool, &game).await;
+    let exit = Some((2, Move::Extract));
+    sqlx::query("ALTER TABLE play_states ADD CONSTRAINT block_upgrade CHECK(revision<3)")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(session.play(&current, id, exit).await.is_err());
+    assert_eq!(load_expedition(&pool).await, game);
+    sqlx::query("ALTER TABLE play_states DROP CONSTRAINT block_upgrade")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (a, b) = tokio::join!(
+        session.play(&current, id, exit),
+        session.play(&current, id, exit)
+    );
+    let scene = a.unwrap();
+    assert_eq!(
+        serde_json::to_value(&scene).unwrap(),
+        serde_json::to_value(b.unwrap()).unwrap()
+    );
+    let PlayState::Tavern(home) = scene.state else {
+        panic!()
+    };
+    assert_eq!(home.board.contracts.len(), 6);
+    let saved = load_expedition(&pool).await;
+    assert_eq!(saved.release, 3);
+    assert_eq!(saved.gold, game.gold + 5);
+    assert!(!saved.hero.skills.is_empty());
+    assert_ne!(saved.hero.attributes, [0; 6]);
+    assert_eq!(
+        roster
+            .enter(id)
+            .await
+            .unwrap()
+            .play(&current, id, None)
+            .await
+            .unwrap()
+            .revision,
+        "3"
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM play_history WHERE previous_release<>next_release"
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap(),
+        1
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -765,11 +866,27 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         .play(&world, id, Some((0, Move::Depart(0))))
         .await
         .unwrap();
+    let mut game = load_expedition(&pool).await;
+    let engine::adventure::Context::Dungeon(run) = &mut game.context else {
+        panic!()
+    };
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    let family = run.spec.definition(&book).unwrap();
+    let rubble = family
+        .objects
+        .iter()
+        .find(|d| d.kind == engine::adventure::Kind::Rubble)
+        .unwrap();
+    run.rooms[0].objects = vec![engine::adventure::Object {
+        id: rubble.id.clone(),
+        ..Default::default()
+    }];
+    save_expedition(&pool, &game).await;
     let state = "SELECT state::text FROM play_states WHERE realm='west' AND owner=1";
     let before: String = sqlx::query_scalar(state).fetch_one(&pool).await.unwrap();
     for invalid in [
         Move::Interact(220, Verb::Search),
-        Move::Interact(1, Verb::Loot),
+        Move::Interact(0, Verb::Loot),
     ] {
         assert!(session.play(&world, id, Some((1, invalid))).await.is_err());
     }
@@ -780,7 +897,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
             .await
             .unwrap()
     );
-    let search = Some((1, Move::Interact(1, Verb::Search)));
+    let search = Some((1, Move::Interact(0, Verb::Search)));
     let (a, b) = tokio::join!(
         session.play(&world, id, search),
         session.play(&world, id, search)
@@ -794,7 +911,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     assert_eq!(view, serde_json::to_value(b.unwrap()).unwrap());
     assert!(
         session
-            .play(&world, id, Some((2, Move::Interact(1, Verb::Search))))
+            .play(&world, id, Some((2, Move::Interact(0, Verb::Search))))
             .await
             .is_err()
     );

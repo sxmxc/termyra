@@ -101,6 +101,7 @@ impl Game {
             .next
             .checked_add(Release::MAX_OFFERS)
             .ok_or(Error::Limit)?;
+        self.release = book.release.version;
         self.board = Board::generate(&mut self.opportunities, book, self.board.next);
         self.context = Context::Home;
         Ok(())

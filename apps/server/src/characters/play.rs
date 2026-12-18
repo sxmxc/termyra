@@ -57,6 +57,49 @@ struct Save {
     events: String,
     old: Option<String>,
 }
+// Rebuild only the immutable creation-derived statistics. A change in gear,
+// resource semantics or stats needs an explicit migration. Never reissue grants.
+fn compatible(
+    game: &Game,
+    pinned: &Book,
+    next: &Book,
+    record: &super::read::CreationRecord,
+) -> Option<Hero> {
+    if !(game.release..=3).contains(&next.release.version)
+        || next.release.creation_version != record.version
+        || game.hero.class != record.draft.build.class
+        || !next.locations.iter().any(|l| l.id == game.home)
+        || !game
+            .pack
+            .iter()
+            .all(|id| next.tonics.iter().any(|t| t.id == *id))
+    {
+        return None;
+    }
+    let old = pinned.classes.iter().find(|d| d.id == game.hero.class)?;
+    let class = next.classes.iter().find(|d| d.id == game.hero.class)?;
+    if old.resource != class.resource || game.hero.points > class.capacity {
+        return None;
+    }
+    let mut expected = Hero::initialize(
+        &record.actor,
+        &record.grants,
+        record.level,
+        class,
+        &next.gear,
+    )
+    .ok()?;
+    expected.hp = game.hero.hp;
+    expected.points = game.hero.points;
+    let mut saved = game.hero.clone();
+    if saved.attributes == [0; 6] {
+        saved.attributes = expected.attributes
+    }
+    if saved.skills.is_empty() {
+        saved.skills.clone_from(&expected.skills)
+    }
+    (saved == expected).then_some(saved)
+}
 impl Session<'_> {
     async fn initialize(&self, tx: &mut Tx<'_>, world: &World) -> Result<Game, Error> {
         let (snapshot, seed): (String, i64) = sqlx::query_as(
@@ -133,7 +176,7 @@ impl Session<'_> {
             None if decision.is_none() => (0, self.initialize(&mut tx, world).await?, vec![], None),
             None => return Err(Error::Unavailable),
         };
-        let book = old.as_ref().unwrap_or(&world.book);
+        let mut book = old.as_ref().unwrap_or(&world.book);
         if game.version != 2 || game.release != book.release.version {
             return Err(Error::Unavailable);
         }
@@ -146,11 +189,30 @@ impl Session<'_> {
             if expected == rev {
                 rev = rev.checked_add(1).ok_or(Error::Unavailable)?;
                 let command = scene::command(action);
+                let upgrade = if old.is_some()
+                    && matches!(command, Command::Extract | Command::DeathSave)
+                {
+                    let snapshot:String=sqlx::query_scalar("SELECT creation::text FROM characters WHERE realm=$1 AND owner=$2 AND id=$3")
+                        .bind(realm).bind(owner).bind(self.id).fetch_one(&mut *tx).await?;
+                    decode(&snapshot)
+                        .ok()
+                        .and_then(|record| compatible(&game, book, &world.book, &record))
+                } else {
+                    None
+                };
+                let next = if upgrade.is_some() { &world.book } else { book };
                 events = game
-                    .apply(book, command)
+                    .apply_with_next(book, command, next)
                     .map_err(|_| Error::RequestConflict)?;
                 if matches!(game.context, Context::Fallen) && !hard {
-                    game.revive(book).map_err(|_| Error::Unavailable)?
+                    game.revive(next).map_err(|_| Error::Unavailable)?
+                }
+                let transition = upgrade.filter(|_| matches!(game.context, Context::Home));
+                let digest = transition.as_ref().map(|_| world.digest.as_slice());
+                if let Some(hero) = transition {
+                    game.hero.attributes = hero.attributes;
+                    game.hero.skills = hero.skills;
+                    book = next;
                 }
                 let state = json(&game)?;
                 let log = json(&events)?;
@@ -162,11 +224,14 @@ impl Session<'_> {
                     sqlx::query("UPDATE characters SET adventure_id=$4 WHERE realm=$1 AND owner=$2 AND id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(active.is_none().then_some(rev)).execute(&mut *tx).await?;
                 }
-                sqlx::query("INSERT INTO play_history VALUES ($1,$2,$3,$4,$5::text::jsonb,$6::text::jsonb,$7::text::jsonb)")
+                sqlx::query("INSERT INTO play_history
+                    SELECT realm,owner,character_id,$4,$5::text::jsonb,$6::text::jsonb,$7::text::jsonb,
+                        CASE WHEN $8::bytea IS NOT NULL THEN release END,$8
+                    FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).bind(&log)
-                    .bind(matches!(command,Command::Depart(_)).then_some(&state)).execute(&mut *tx).await?;
-                sqlx::query("UPDATE play_states SET revision=$4,state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
-                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).execute(&mut *tx).await?;
+                    .bind((digest.is_some() || matches!(command,Command::Depart(_))).then_some(&state)).bind(digest).execute(&mut *tx).await?;
+                sqlx::query("UPDATE play_states SET revision=$4,release=COALESCE($7,release),state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
+                    .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).bind(digest).execute(&mut *tx).await?;
             } else {
                 let duplicate:bool=sqlx::query_scalar("SELECT command=$5::text::jsonb FROM play_history WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision=$4")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).fetch_one(&mut *tx).await?;

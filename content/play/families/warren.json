@@ -12,10 +12,6 @@
       "scout",
       "cook"
     ],
-    "hazards": [
-      "Tripwire spikes",
-      "Spring blade"
-    ],
     "objects": [
       {
         "id": "cookbook",
@@ -24,7 +20,7 @@
         "aliases": [
           "book"
         ],
-        "detail": "A brass key marks the recipe for jailbird pie."
+        "detail": "Grease obscures a plan of the gate fastenings."
       },
       {
         "id": "ladle_lever",
@@ -42,7 +38,7 @@
         "aliases": [
           "door"
         ],
-        "detail": "A battered padlock holds the planks together."
+        "detail": "A battered padlock holds the planks together. It takes a iron key."
       },
       {
         "id": "red_chest",
@@ -78,16 +74,32 @@
         "aliases": [
           "debris"
         ],
-        "detail": "A tax purse lies wedged under the boards."
+        "detail": "Tins rattle above a gap beneath the barricade.",
+        "technique": {
+          "verb": "Sneak",
+          "skill": "stealth",
+          "dc": 15,
+          "success": "You slip past the rattling tins to the supply cache.",
+          "failure": "The hiding place shifts. You can still move the obstacle."
+        }
       },
       {
         "id": "dice_cup",
         "kind": "Clue",
-        "name": "Dice cup",
+        "name": "Alarm line",
         "aliases": [
-          "cup"
+          "alarm",
+          "line"
         ],
-        "detail": "The base is thicker than the rim."
+        "detail": "A lightly tensioned wire leads to the spring blades.",
+        "technique": {
+          "verb": "Silence",
+          "skill": "stealth",
+          "dc": 10,
+          "success": "You cut the alarm line. The spring blades fall slack.",
+          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "neutralizes": "Spring blade"
+        }
       }
     ],
     "rooms": [
@@ -99,7 +111,7 @@
       {
         "id": "guard_post",
         "name": "Guard post",
-        "description": "A stool still spins beside an abandoned horn."
+        "description": "Tins on a cord run from a guard stool into the tunnels."
       },
       {
         "id": "smoke_kitchen",
@@ -145,6 +157,30 @@
     "entry": "picket_mouth",
     "lair": "scrap_court",
     "passage": "A false palisade folds flat.",
-    "objective": "Defeat"
+    "objective": "Defeat",
+    "exploration": {
+      "loops": 64,
+      "secret": 40,
+      "gate": 75,
+      "key": "Iron",
+      "cache_gold": [
+        2,
+        4
+      ],
+      "traps": [
+        {
+          "name": "Tripwire spikes",
+          "damage": 1,
+          "notice": 11,
+          "disarm": 10
+        },
+        {
+          "name": "Spring blade",
+          "damage": 2,
+          "notice": 14,
+          "disarm": 15
+        }
+      ]
+    }
   }
 ]

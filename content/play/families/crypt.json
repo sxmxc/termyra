@@ -12,10 +12,6 @@
       "moth",
       "sentry"
     ],
-    "hazards": [
-      "Bone needles",
-      "Grave curse"
-    ],
     "objects": [
       {
         "id": "ivory_inscription",
@@ -24,7 +20,7 @@
         "aliases": [
           "inscription"
         ],
-        "detail": "The last mourner kept a key behind these words."
+        "detail": "A burial verse ends beside a little brass seal."
       },
       {
         "id": "bronze_lever",
@@ -42,7 +38,7 @@
         "aliases": [
           "door"
         ],
-        "detail": "A treble clef is cut into the lock."
+        "detail": "A treble clef is cut into the lock. It takes a brass key."
       },
       {
         "id": "rusted_chest",
@@ -78,16 +74,32 @@
         "aliases": [
           "statue"
         ],
-        "detail": "Coins glint beneath the plinth."
+        "detail": "Coins glint beneath the plinth.",
+        "technique": {
+          "verb": "Interpret",
+          "skill": "history",
+          "dc": 15,
+          "success": "The epitaph names the stone that hides the reliquary.",
+          "failure": "The hiding place shifts. You can still move the obstacle."
+        }
       },
       {
         "id": "funeral_mask",
         "kind": "Clue",
-        "name": "Funeral mask",
+        "name": "Burial seal",
         "aliases": [
-          "mask"
+          "seal",
+          "relic"
         ],
-        "detail": "One silver eye turns in its socket."
+        "detail": "The seal bears the words of a funeral rite.",
+        "technique": {
+          "verb": "Consecrate",
+          "skill": "religion",
+          "dc": 10,
+          "success": "The funeral rite stills the curses throughout the crypt.",
+          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "neutralizes": "Grave curse"
+        }
       }
     ],
     "rooms": [
@@ -109,7 +121,7 @@
       {
         "id": "ossuary",
         "name": "Ossuary",
-        "description": "Rows of skulls face a single empty niche."
+        "description": "The skulls face east. A mason cut prayer marks into the floor."
       },
       {
         "id": "sunken_chapel",
@@ -145,6 +157,30 @@
     "entry": "bell_porch",
     "lair": "widows_belfry",
     "passage": "A bell tolls beneath the floor.",
-    "objective": "Silence"
+    "objective": "Silence",
+    "exploration": {
+      "loops": 22,
+      "secret": 80,
+      "gate": 55,
+      "key": "Brass",
+      "cache_gold": [
+        2,
+        5
+      ],
+      "traps": [
+        {
+          "name": "Bone needles",
+          "damage": 2,
+          "notice": 14,
+          "disarm": 15
+        },
+        {
+          "name": "Grave curse",
+          "damage": 3,
+          "notice": 12,
+          "disarm": 10
+        }
+      ]
+    }
   }
 ]
