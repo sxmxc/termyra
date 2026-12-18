@@ -127,7 +127,64 @@ export function requireVacant(r) {
       "Players connected to " + r.slug + ". Drain first and wait for logout.",
     );
 }
-export async function start(r, previous = null) {
+export function verifyRealmImage(core, slug, inspect = docker) {
+  const tag = core + "-realm:infra";
+  const id = inspect([
+    "ps",
+    "-q",
+    "--no-trunc",
+    "--filter",
+    "label=com.docker.compose.project=" + core + "-r-" + slug,
+    "--filter",
+    "label=com.docker.compose.service=realm-" + slug,
+  ]).trim();
+  if (!/^[0-9a-f]{64}$/.test(id))
+    throw Error("Expected exactly one running container for realm " + slug);
+
+  const expected = inspect(["image", "inspect", "-f", "{{.Id}}", tag]).trim();
+  const actual = inspect([
+    "container",
+    "inspect",
+    "-f",
+    "{{.Image}}",
+    id,
+  ]).trim();
+  const digest = /^sha256:[0-9a-f]{64}$/;
+  if (!digest.test(expected) || !digest.test(actual))
+    throw Error("Invalid Docker image ID for realm " + slug);
+  if (actual === expected) return;
+
+  // Compose can retain a container when only the build attestation changed.
+  // Compare the engine's actual platform manifest against the pinned index.
+  const descriptor = JSON.parse(
+    inspect([
+      "container",
+      "inspect",
+      "-f",
+      "{{json .ImageManifestDescriptor}}",
+      id,
+    ]),
+  );
+  const { os, architecture, variant } = descriptor?.platform ?? {};
+  if (os && architecture && digest.test(descriptor.digest)) {
+    const platform = [os, architecture, variant].filter(Boolean).join("/");
+    const selected = inspect([
+      "image",
+      "inspect",
+      "--platform",
+      platform,
+      "-f",
+      "{{.Id}}",
+      expected,
+    ]).trim();
+    if (selected === descriptor.digest) return;
+  }
+  throw Error(
+    `Image mismatch for ${slug}: expected ${tag} (${expected}), running ${actual}`,
+  );
+}
+
+export async function start(r, { previous = null, recreate = false } = {}) {
   register(r, previous);
   composeRealm(
     r,
@@ -135,36 +192,16 @@ export async function start(r, previous = null) {
     "-d",
     "--no-build",
     "--wait",
-    ...(previous ? ["--force-recreate"] : []),
+    ...(previous || recreate ? ["--force-recreate"] : []),
   );
+  verifyRealmImage(project(), r.slug);
   for (let i = 0; i < 90; i++) {
     const row = inventory(r.slug);
-    if (["online", "full"].includes(row.split("|")[2])) {
-      const core = project();
-      const expected = docker([
-        "image",
-        "inspect",
-        "-f",
-        "{{.Id}}",
-        core + "-realm:infra",
-      ]).trim();
-      const ids = docker([
-        "ps",
-        "-q",
-        "--filter",
-        "label=com.docker.compose.project=" + core + "-r-" + r.slug,
-        "--filter",
-        "label=com.docker.compose.service=realm-" + r.slug,
-      ]).trim();
-      if (
-        !/^[0-9a-f]{12,64}$/.test(ids) ||
-        docker(["inspect", "-f", "{{.Image}}", ids]).trim() !== expected
+    if (
+      ["online", "full", "disabled", "maintenance", "draining"].includes(
+        row.split("|")[2],
       )
-        throw Error("Image mismatch for " + r.slug);
-      console.log(row);
-      return;
-    }
-    if (["disabled", "maintenance", "draining"].includes(row.split("|")[2])) {
+    ) {
       console.log(row);
       return;
     }

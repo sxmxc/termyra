@@ -27,7 +27,7 @@ const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|dow
 Manage development Compose on the selected Docker context and COMPOSE_PROJECT_NAME.
 Node 24+, Compose with reset support, .env from setup (except doctor and clean).
 up waits, down preserves volumes, --base omits development overrides, --external omits bundled Caddy, logs follows last 100.
-build tags all application images. rebuild replaces selected apps (default all) and checks image IDs.
+build tags all application images. rebuild forces replacement of selected apps (default all) and verifies running images.
 db-backup writes private backups/ SQL. clean removes only Cargo incremental caches.
 Example: node scripts/stack.mjs rebuild realms`;
 const args = process.argv.slice(2);
@@ -372,7 +372,7 @@ else if (action === "clean") {
       if (action === "build") break;
       for (const target of targets) {
         if (target === "realms") {
-          for (const r of records) await start(r);
+          for (const r of records) await start(r, { recreate: true });
           continue;
         }
         compose(

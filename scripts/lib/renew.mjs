@@ -45,7 +45,7 @@ export async function renew(service, force) {
     pki("verify", { service: name });
     if (record) {
       composeRealm(record, "stop", "-t", "15");
-      await start(record, previous);
+      await start(record, { previous });
     } else {
       selectIdentity(name);
       const files = ["compose", "-f", "compose.yaml"];

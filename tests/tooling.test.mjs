@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { verifyRealmImage } from "../scripts/lib/realm.mjs";
 import { plan } from "../scripts/lib/environment.mjs";
 
 import assert from "node:assert/strict";
@@ -288,4 +289,49 @@ test("workspace checks preserve unexpected files, trust state and symlink target
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("realm verification checks the running platform when only the image index changes", () => {
+  const id = "0".repeat(64);
+  const digest = (char) => "sha256:" + char.repeat(64);
+  const expected = digest("a");
+  const running = digest("b");
+  const manifest = digest("c");
+  const descriptor = JSON.stringify({
+    digest: manifest,
+    platform: { os: "linux", architecture: "arm64", variant: "v8" },
+  });
+  function verify(...outputs) {
+    const calls = [];
+    verifyRealmImage("custom", "west", (args) => {
+      calls.push(args);
+      assert.ok(outputs.length, "unexpected Docker inspection");
+      return outputs.shift();
+    });
+    assert.equal(outputs.length, 0);
+    return calls;
+  }
+  const direct = verify(id, expected, expected);
+  assert.ok(
+    direct[0].includes("label=com.docker.compose.project=custom-r-west"),
+  );
+  assert.ok(direct[0].includes("label=com.docker.compose.service=realm-west"));
+  assert.equal(direct[1].at(-1), "custom-realm:infra");
+  const equivalent = verify(id, expected, running, descriptor, manifest);
+  assert.deepEqual(equivalent.at(-1), [
+    "image",
+    "inspect",
+    "--platform",
+    "linux/arm64/v8",
+    "-f",
+    "{{.Id}}",
+    expected,
+  ]);
+  for (const ids of ["", id + "\n" + id])
+    assert.throws(() => verify(ids), /exactly one/);
+  assert.throws(() => verify(id, expected, running, "null"), /Image mismatch/);
+  assert.throws(
+    () => verify(id, expected, running, descriptor, digest("d")),
+    /Image mismatch/,
+  );
 });

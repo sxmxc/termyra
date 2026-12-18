@@ -92,7 +92,7 @@ Build and tag all application images in the configured Docker context. Realms sh
 
 ### just rebuild
 
-`just rebuild [scope]` builds and replaces selected application containers, waits for readiness and verifies their image IDs. Start dependencies first. Choose `web`, `accounts` or `realms`, or omit the scope for all applications. For example, `just rebuild realms` interrupts connections to all configured realms and leaves the database and ingress running.
+`just rebuild [scope]` builds and replaces selected application containers, waits for readiness and verifies their image IDs. Start dependencies first. Choose `web`, `accounts` or `realms`, or omit the scope for all applications. `just rebuild realms` requires vacant realms and forces replacement even when the platform image is unchanged. It leaves the database and ingress running. Ordinary startup can reuse an equivalent container. If image IDs differ, the running platform manifest must match the one selected from the rebuilt index.
 
 ## Database
 
@@ -334,7 +334,7 @@ Write a private PostgreSQL custom dump with `just realm-backup frosthold`. Back 
 
 ### just realm-upgrade
 
-Build the replacement image with `just build`, then use `just realm-upgrade frosthold` after backup and drain. Re-enable the realm once healthy.
+Build the replacement image with `just build`, then use `just realm-upgrade frosthold` after backup and drain. Upgrade forces container replacement. Re-enable the realm once healthy.
 
 ### just build-web
 

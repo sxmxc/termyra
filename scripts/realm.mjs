@@ -87,7 +87,7 @@ if (action === "create") {
     case "upgrade": {
       requireVacant(r);
       composeRealm(r, "stop", "-t", "15");
-      if (action !== "stop") await start(r);
+      if (action !== "stop") await start(r, { recreate: action === "upgrade" });
       break;
     }
   }
