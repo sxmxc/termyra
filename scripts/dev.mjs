@@ -27,7 +27,7 @@ const name = realmOnly ? process.argv[3] : (process.argv[2] ?? "cli");
 const env = process.env;
 const args = process.argv.slice(realmOnly ? 4 : 3);
 const usage = `Usage: node scripts/dev.mjs [cli [--server HTTPS] [--ca PEM] [--save-server] | ca | accounts | ${services.slice(1).join(" | ")} | proxy | web | migrate | --realm SERVICE]
-Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to target/development-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
+Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to .runtime/development-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
 ca copies only that public certificate. Rust services require setup and migrate on startup. Append migrate to a service for migration only.
 proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private static HTTPS on WEB_UPSTREAM (127.0.0.1:8091).
 Requires Node 24+, Cargo for native programs, Docker for ca, node scripts/web.mjs setup for web.
@@ -103,7 +103,7 @@ if (name === "web" || name === "proxy") {
 }
 if (["cli", "ca"].includes(name)) {
   cleanEnvironment();
-  const file = "target/development-root.crt";
+  const file = ".runtime/development-root.crt";
   const local = !args.length && !env.ACCOUNT_ORIGIN;
   if (
     name === "ca" ||
@@ -111,7 +111,7 @@ if (["cli", "ca"].includes(name)) {
       !env.ACCOUNT_CA &&
       (config().TLS_ISSUER || "internal") === "internal")
   ) {
-    mkdirSync("target", { recursive: true });
+    mkdirSync(".runtime", { recursive: true });
     run(
       "docker",
       "compose",

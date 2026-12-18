@@ -1,3 +1,5 @@
+import {homedir,tmpdir} from "node:os";
+import {mkdtempSync} from "node:fs";
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -10,7 +12,7 @@ import {
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 const usage = `Usage: node scripts/web.mjs setup|check|build
-setup installs the wasm32-unknown-unknown target and pinned wasm-bindgen CLI under target/wasm-tools.
+setup installs the wasm32-unknown-unknown target and pinned wasm-bindgen CLI under Cargo home/termyra/VERSION.
 check reports missing prerequisites without installing. build compiles and packages apps/web/dist.
 Set WASM_BINDGEN to an existing matching executable to skip local installation.
 Example: node scripts/web.mjs build`;
@@ -23,10 +25,11 @@ if (!["setup", "check", "build"].includes(cmd) || extra.length)
   throw Error(usage);
 const target = "wasm32-unknown-unknown",
   version = "0.2.130";
+const root = resolve(process.env.CARGO_HOME || resolve(homedir(), ".cargo"), "termyra", version);
 const tool =
   process.env.WASM_BINDGEN ||
   resolve(
-    "target/wasm-tools/bin/wasm-bindgen" +
+    root, "bin/wasm-bindgen" +
       (process.platform === "win32" ? ".exe" : ""),
   );
 const run = (file, ...args) => execFileSync(file, args, { stdio: "inherit" });
@@ -59,7 +62,7 @@ if (
     version,
     "--locked",
     "--root",
-    "target/wasm-tools",
+    root,
     "--bin",
     "wasm-bindgen",
   );
@@ -83,6 +86,8 @@ const dir = "apps/web/dist",
   tmp = dir + ".next";
 rmSync(tmp, { recursive: true, force: true });
 mkdirSync(tmp + "/assets", { recursive: true });
+const bindings = mkdtempSync(resolve(tmpdir(), "termyra-bindings-"));
+try {
 run(
   tool,
   "--target",
@@ -91,7 +96,7 @@ run(
   "--remove-name-section",
   "--remove-producers-section",
   "--out-dir",
-  "target/bindings",
+  bindings,
   "target/" + target + "/browser/termyra_web.wasm",
 );
 function asset(name, ext, data) {
@@ -104,12 +109,12 @@ const read = (s) => readFileSync(s, "utf8");
 const wasm = asset(
   "termyra_web",
   "wasm",
-  readFileSync("target/bindings/termyra_web_bg.wasm"),
+  readFileSync(bindings + "/termyra_web_bg.wasm"),
 );
 const js = asset(
   "termyra_web",
   "js",
-  read("target/bindings/termyra_web.js").replaceAll("termyra_web_bg.wasm", wasm),
+  read(bindings + "/termyra_web.js").replaceAll("termyra_web_bg.wasm", wasm),
 );
 const app = asset(
   "platform",
@@ -125,3 +130,4 @@ writeFileSync(
 );
 rmSync(dir, { recursive: true, force: true });
 renameSync(tmp, dir);
+} finally { rmSync(bindings, {recursive:true, force:true}); }

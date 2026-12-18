@@ -26,3 +26,9 @@ lto = true
 opt-level = "s"
 codegen-units = 1
 panic = "abort"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.test]
+debug = "line-tables-only"

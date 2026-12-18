@@ -1,3 +1,4 @@
+import {workspace} from "./lib/workspace.mjs";
 import { bindings, prepare, runtimeEnv } from "./lib/runtime.mjs";
 import {
   composeRealm,
@@ -22,7 +23,7 @@ import { config } from "./lib/config.mjs";
 import { reconcile } from "./lib/environment.mjs";
 import { run } from "./lib/run.mjs";
 
-const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean
+const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
 Manage development Compose on the selected Docker context and COMPOSE_PROJECT_NAME.
 Node 24+, Compose with reset support, .env from setup (except doctor and clean).
 up waits, down preserves volumes, --base omits development overrides, --external omits bundled Caddy, logs follows last 100.
@@ -56,7 +57,7 @@ const valid = [
   "rebuild",
   "db-status",
   "db-backup",
-  "clean",
+  "clean","clean-build","clean-review","disk-usage","hygiene",
 ];
 if (
   (!selected && action === "--help") ||
@@ -114,6 +115,7 @@ async function doctor() {
     "Node >=24 (" + process.version + ")",
     Number(process.versions.node.split(".")[0]) >= 24,
   );
+  report("certutil (libnss3-tools)", !spawnSync("certutil", ["-H"]).error, true);
   for (const [cmd, args, optional] of [
     ["docker", ["info"], false],
     ["docker", ["compose", "version"], false],
@@ -122,6 +124,7 @@ async function doctor() {
     ["rustc", ["--version"], true],
     ["python3", ["--version"], true],
     ["caddy", ["version"], true],
+    ["python3", ["-c","import playwright, pyte, websockets"], true],
     ["watchexec", ["--version"], true],
   ]) {
     const result = spawnSync(cmd, args, {
@@ -145,6 +148,7 @@ async function doctor() {
     }).status === 0,
     true,
   );
+  console.log("For Linux journeys activate .venv, install tests/requirements.txt, Chromium with dependencies, libnss3-tools and Caddy 2.11. See docs/development.md.");
   for (const file of [
     "compose.yaml",
     "compose.dev.yaml",
@@ -272,6 +276,7 @@ async function launch(core, records) {
   for (const r of records) await start(r);
 }
 if (action === "doctor") await doctor();
+else if (["clean-build","clean-review","disk-usage","hygiene"].includes(action)) workspace(action);
 else if (action === "clean") {
   for (const profile of ["debug", "release"]) {
     for (const path of ["target", "target/" + profile])

@@ -5,3 +5,7 @@ dist/
 /backups/
 
 /.runtime/
+/.venv/
+/artifacts/
+/.ruff_cache/
+__pycache__/

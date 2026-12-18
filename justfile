@@ -294,3 +294,19 @@ build-cli:
 
 [group('artifacts')]
 build-clients: build-cli build-web
+
+[group('artifacts')]
+clean-build:
+    node scripts/stack.mjs clean-build
+
+[group('artifacts')]
+clean-review:
+    node scripts/stack.mjs clean-review
+
+[group('artifacts')]
+disk-usage:
+    node scripts/stack.mjs disk-usage
+
+[group('artifacts')]
+hygiene:
+    node scripts/stack.mjs hygiene

@@ -53,7 +53,7 @@ with ExitStack() as stack:
     )
     edge = Path(directory, "Caddyfile")
     edge.write_text(
-        (ROOT.parent / "target/development.Caddyfile").read_text()
+        (ROOT.parent / ".runtime/development.Caddyfile").read_text()
         + """
 https://{$ALTERNATE_HOST} {
     bind 127.0.0.1

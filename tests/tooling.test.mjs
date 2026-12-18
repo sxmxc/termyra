@@ -245,3 +245,23 @@ test("binding tool and browser ABI match the Cargo lock", () => {
   );
   assert.ok(source("scripts/web.mjs").includes('version = "' + version + '"'));
 });
+
+test("workspace checks preserve unexpected files, trust state and symlink targets", () => {
+  const dir = mkdtempSync(join(tmpdir(), "termyra-clean-"));
+  const invoke = action => spawnSync(process.execPath,[resolve("scripts/stack.mjs"),action],{cwd:dir});
+  try {
+    const {mkdirSync,writeFileSync,symlinkSync} = process.getBuiltinModule("node:fs");
+    for(const path of ["target/debug/build", ".runtime","artifacts/review"])
+      mkdirSync(join(dir,path),{recursive:true});
+    writeFileSync(join(dir,".runtime/ca"),"preserve");
+    assert.equal(invoke("hygiene").status,0);
+    writeFileSync(join(dir,"target/debug/test3.log"),"inspect");
+    assert.equal(invoke("hygiene").status,1);
+    assert.equal(invoke("clean-build").status,1);
+    assert.equal(source(join(dir,"target/debug/test3.log")),"inspect");
+    assert.equal(invoke("clean-review").status,0);
+    symlinkSync(join(dir,".runtime"),join(dir,"artifacts/review"),"junction");
+    assert.equal(invoke("clean-review").status,1);
+    assert.equal(source(join(dir,".runtime/ca")),"preserve");
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

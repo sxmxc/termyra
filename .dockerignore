@@ -21,3 +21,7 @@
 .runtime/
 **/.runtime/
 !scripts/web.mjs
+
+**/.venv/
+**/artifacts/
+**/backups/

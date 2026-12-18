@@ -22,7 +22,7 @@ just ca
 
 - `just setup` creates or reconciles the private `.env`, starts PostgreSQL and Mailpit, provisions databases, applies migrations and installs the WASM target and pinned binding tool.
 - `just up` builds missing images, starts the development stack and waits for readiness.
-- `just ca` copies the public development CA certificate to `target/development-root.crt`. Verify its fingerprint before trusting it in a dedicated browser profile.
+- `just ca` copies the public development CA certificate to `.runtime/development-root.crt`. Verify its fingerprint before trusting it in a dedicated browser profile.
 
 Open [the game in a browser](https://localhost:8443/) or [launch the CLI](#launch-the-native-cli). Register with a test email address and retrieve the verification code from [Mailpit](http://127.0.0.1:8025/). These links use the local defaults. For another workstation, see [remote access](docs/deployment.md#remote-deployment).
 

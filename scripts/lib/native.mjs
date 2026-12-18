@@ -34,8 +34,8 @@ export function nativeEdge() {
       .replace("realm-{re.route.1}:8080", listener(slug))
       .replace("realm-{re.route.1}", "realm-" + slug),
   );
-  mkdirSync("target", { recursive: true });
-  const file = resolve("target/development.Caddyfile");
+  mkdirSync(".runtime", { recursive: true });
+  const file = resolve(".runtime/development.Caddyfile");
   writeFileSync(
     file,
     template.slice(0, from) + routes.join("") + template.slice(to),

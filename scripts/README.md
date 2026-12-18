@@ -66,7 +66,7 @@ The recipe takes no arguments. For explicit flags use `node scripts/dev.mjs cli 
 
 ### just ca
 
-With Compose Caddy running, copy its public development root to `target/development-root.crt`. This can replace a previous copy. Verify its fingerprint separately before trusting it. The command leaves system trust settings alone.
+With Compose Caddy running, copy its public development root to `.runtime/development-root.crt`. This can replace a previous copy. Verify its fingerprint separately before trusting it. The command leaves system trust settings alone.
 
 ### just dev
 
@@ -231,7 +231,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 
 See [daily operations](../docs/development.md) for stack examples.
 
-`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies target/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
+`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
 `node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 
@@ -344,7 +344,7 @@ Build the replacement image with `just build`, then use `just realm-upgrade fros
 
 Run `node scripts/web.mjs build` from the repository root with Node 24+, stable Rust and rustup. The locked browser profile emits termyra_web.wasm. Matching wasm-bindgen emits web bindings. The packager hashes the module, scripts and stylesheet and replaces apps/web/dist. A running native preview serves the new files immediately. Compose users run `just rebuild web` to rebuild and replace only that service.
 
-`node scripts/web.mjs setup` installs the target for the active toolchain and installs wasm-bindgen-cli 0.2.130 in target/wasm-tools if missing. Cold installs need network access and a linker. WASM_BINDGEN may point to an existing matching executable. `node scripts/web.mjs check` validates prerequisites without installation. No default command. Retry setup after correcting the toolchain, network or executable override. Build errors leave the last packaged site available until packaging succeeds.
+`node scripts/web.mjs setup` installs the target for the active toolchain and installs wasm-bindgen-cli 0.2.130 in $CARGO_HOME/termyra/0.2.130 if missing. Cold installs need network access and a linker. WASM_BINDGEN may point to an existing matching executable. `node scripts/web.mjs check` validates prerequisites without installation. No default command. Retry setup after correcting the toolchain, network or executable override. Build errors leave the last packaged site available until packaging succeeds.
 
 ### just build-clients
 
@@ -359,3 +359,19 @@ The configuration, environment, native, provision, realm, renew, route, runtime,
 ## Termyra comparisons
 
 Run `node scripts/check.mjs --social` with the same prerequisites as `just review`. This runs a disposable three-account journey and writes `target/termyra-review/index.html`. Keep `just review` for the broader integrated lifecycle and solo journey. The default Compose project is termyra.
+
+### just clean-build
+
+Runs Cargo clean on the root target directory after hygiene checks. Removes binaries and caches for all profiles. Rebuild before launching binaries directly.
+
+### just clean-review
+
+Deletes the generated artifacts/review tree, including individual captures. Keep personal files elsewhere. Refuses symlinked roots.
+
+### just disk-usage
+
+Reports generated directory sizes and the largest build categories in MiB without saving an inventory.
+
+### just hygiene
+
+Inspects Cargo output for unexpected files and copied projects. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only, plus Cargo for clean-build.
