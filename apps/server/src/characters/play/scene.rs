@@ -18,6 +18,7 @@ pub(super) fn command(action: Move) -> Command {
         Ability => Command::Fight(Action::Ability),
         Defend => Command::Fight(Action::Defend),
         Take => Command::Take,
+        TakeGold => Command::TakeGold,
         Drink => Command::Drink,
         Extract => Command::Extract,
         Rest => Command::Rest,
@@ -42,7 +43,18 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     for event in events {
         match event {
             Event::Interaction(out) => log.push(out.text.clone()),
-            Event::Arrived { opening, save } => {
+            Event::Arrived {
+                opening,
+                save,
+                revisit,
+                noticed,
+            } => {
+                if *revisit {
+                    log.push("You retrace your steps.".into())
+                }
+                if *noticed {
+                    log.push("You notice a trap before touching the mechanism.".into())
+                }
                 if let Some(roll) = save {
                     log.push(format!(
                         "Falling stone · DEX {} {:+} vs 10 · {}",
@@ -142,31 +154,52 @@ pub(super) fn project(
                 .iter()
                 .find(|e| e.id == book.release.boss)
                 .ok_or(Error::Unavailable)?;
-            let contracts = game
-                .board()
-                .ok_or(Error::Unavailable)?
-                .iter()
-                .map(|e| Contract {
-                    destination: e
-                        .spec
-                        .definition(book)
-                        .map(|f| protocol::play::Destination {
-                            name: e.spec.name.clone(),
+            let mut families = Vec::new();
+            let mut destinations = vec![];
+            let mut contracts = vec![];
+            for e in game.board().ok_or(Error::Unavailable)? {
+                let destination = if let Some(f) = e.spec.definition(book) {
+                    let index = if let Some(index) = families.iter().position(|id| *id == &f.id) {
+                        index
+                    } else {
+                        families.push(&f.id);
+                        destinations.push(wire::Destination {
                             family: f.title.clone(),
+                            objective: f.objective.clone(),
                             boss: book
                                 .enemies
                                 .iter()
                                 .find(|v| v.id == f.boss)
-                                .map(|v| v.name.clone())
-                                .unwrap_or_default(),
+                                .ok_or(Error::Unavailable)?
+                                .name
+                                .clone(),
                             warning: f.hazards.join(" / "),
-                        }),
+                        });
+                        destinations.len() - 1
+                    };
+                    Some(u8::try_from(index).map_err(|_| Error::Unavailable)?)
+                } else {
+                    None
+                };
+                let rooms = book
+                    .release
+                    .sizes
+                    .iter()
+                    .find(|[a, b]| (*a..=*b).contains(&e.spec.size))
+                    .map_or(e.spec.size, |[a, b]| (a + b) / 2);
+                contracts.push(Contract {
+                    destination,
+                    name: if destination.is_some() {
+                        e.spec.name.clone()
+                    } else {
+                        String::new()
+                    },
                     id: e.id,
-                    rooms: e.spec.size,
+                    rooms,
                     threat: e.spec.threat,
                     bounty: e.spec.bounty,
-                })
-                .collect();
+                });
+            }
             let services = home
                 .services()
                 .iter()
@@ -183,6 +216,7 @@ pub(super) fn project(
                 PlayState::Tavern(Tavern {
                     services,
                     board: DungeonBoard {
+                        destinations,
                         theme: book.release.theme.clone(),
                         boss: boss.name.clone(),
                         // Authored possibilities only. No layout or encounter draws.
@@ -206,7 +240,15 @@ pub(super) fn project(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let exploration = known(book, run, events)?;
+            let mut exploration = known(book, run, events)?;
+            if hero.hp == 0 || run.battle.is_some() {
+                exploration.objects.clear()
+            }
+            if hero.hp == hero.max_hp {
+                for o in &mut exploration.objects {
+                    o.actions.retain(|v| *v != wire::Verb::Pray)
+                }
+            }
             let (name, description) = if let Some(f) = run.spec.definition(book) {
                 let r = f
                     .rooms
@@ -321,6 +363,9 @@ pub(super) fn project(
                         )
                     }
                 }
+                if room.gold > 0 {
+                    offer(TakeGold, format!("Take {} gold", room.gold))
+                }
                 if let Some(t) = book
                     .tonics
                     .iter()
@@ -402,7 +447,16 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             Some('!')
         } else if r.gold > 0
             || r.tonic.is_some()
-            || r.objects.iter().any(|o| o.open && !o.collected)
+            || r.objects.iter().any(|o| {
+                o.open
+                    && !o.collected
+                    && run.spec.definition(book).is_some_and(|f| {
+                        f.objects.iter().any(|d| {
+                            d.id == o.id
+                                && matches!(d.kind, Kind::Chest | Kind::Clue | Kind::Rubble)
+                        })
+                    })
+            })
         {
             Some('$')
         } else {
@@ -436,7 +490,11 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             aliases.push("lock".into());
             "locked"
         } else if o.collected {
-            "empty"
+            if d.kind == Kind::Chest && o.open {
+                "open · empty"
+            } else {
+                "empty"
+            }
         } else if o.open {
             match d.kind {
                 Kind::BookPage => {
@@ -513,7 +571,13 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         objective: if run.boss_defeated {
             "Boss slain · return for bounty".into()
         } else {
-            format!("Defeat {}", boss.name)
+            format!(
+                "{} {}",
+                run.spec
+                    .definition(book)
+                    .map_or("Defeat", |f| f.objective.as_str()),
+                boss.name
+            )
         },
         carried: run.gold,
         keys: run.keys.iter().map(|k| format!("{k:?} key")).collect(),
@@ -522,4 +586,87 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         markers,
         outcome,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::creation::Draft;
+
+    #[test]
+    fn exploration_disclosure_and_wire_budget() {
+        let creation = game_content::load("../../content").unwrap();
+        let data = creation.data();
+        let mut book = game_content::load_play("../../content", data).unwrap();
+        book.release.board_tiers = Some(vec![3; Release::MAX_OFFERS as usize]);
+        let class = &book.classes[0];
+        let player = data
+            .review(Draft {
+                name: "Sable".into(),
+                pronouns: None,
+                build: data.recommend(&data.races[0].id, &class.id, None).unwrap(),
+            })
+            .unwrap();
+        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let mut largest = 0;
+        for seed in 0..32 {
+            let mut game = Game::new(
+                book.release.starting_location.clone(),
+                hero.clone(),
+                seed,
+                &book,
+            );
+            let home = project(&book, &game, 0, &[], false).unwrap();
+            assert!(home.valid());
+            let size = serde_json::to_vec(&home).unwrap().len();
+            assert!(size <= protocol::LIMIT - 100, "board {size}");
+            let id = game
+                .board()
+                .unwrap()
+                .iter()
+                .max_by_key(|e| e.spec.size)
+                .unwrap()
+                .id;
+            game.apply(&book, Command::Depart(id)).unwrap();
+            let entry = project(&book, &game, 1, &[Event::Departed], false).unwrap();
+            let PlayState::Expedition {
+                exploration, map, ..
+            } = entry.state
+            else {
+                panic!()
+            };
+            assert_eq!(map, vec![[0, 0]]);
+            assert_eq!(exploration.links.len(), 1);
+            assert_eq!(exploration.markers, vec![([0, 0], 'E')]);
+            assert!(
+                !exploration
+                    .objects
+                    .iter()
+                    .any(|o| o.aliases.iter().any(|a| a == "key" || a == "trap"))
+            );
+            game.apply(&book, Command::Interact(1, Verb::Pull)).unwrap();
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
+            for r in &mut run.rooms {
+                r.visited = true;
+                for o in &mut r.objects {
+                    o.examined = true;
+                    o.detected = true
+                }
+            }
+            let n = run.rooms.len();
+            for i in 0..n {
+                let Context::Dungeon(run) = &mut game.context else {
+                    panic!()
+                };
+                run.position = i;
+                let view = project(&book, &game, i64::MAX, &[], false).unwrap();
+                assert!(view.valid());
+                largest = largest.max(serde_json::to_vec(&view).unwrap().len());
+            }
+        }
+        println!("Largest discovered scene {largest} bytes");
+        assert!(largest <= protocol::LIMIT - 100);
+    }
 }

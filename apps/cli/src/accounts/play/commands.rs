@@ -132,6 +132,7 @@ fn choice_name(m: Move) -> Option<&'static str> {
         Move::East => "east",
         Move::West => "west",
         Move::Take => "take all",
+        Move::TakeGold => "take gold",
         Move::Drink => "drink",
         Move::Extract => "return",
         _ => return None,
@@ -148,6 +149,17 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
                 .filter_map(|c| choice_name(c.action).map(str::to_owned)),
         )
         .collect();
+    if choices.iter().any(|c| c.action == Move::Take) {
+        words.push("take".into())
+    }
+    if choices.iter().any(|c| {
+        matches!(
+            c.action,
+            Move::North | Move::South | Move::East | Move::West
+        )
+    }) {
+        words.push("go".into())
+    }
     for o in &e.objects {
         for v in o.actions.iter().chain([&Verb::Examine]) {
             let verb = verb_name(*v);
@@ -162,17 +174,25 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
             ));
         }
     }
-    if prefix.starts_with("go ") {
+    if prefix == "go" || prefix.starts_with("go ") {
         for c in choices {
             if let Some(dir @ ("north" | "south" | "east" | "west")) = choice_name(c.action) {
                 words.push(format!("go {dir}"))
             }
         }
     }
-    if prefix.starts_with("take ") && choices.iter().any(|c| c.action == Move::Take) {
-        words.push("take gold".into())
-    }
-    words.retain(|s| s.starts_with(&prefix) && (prefix.contains(' ') || !s.contains(' ')));
+    let exact = words.iter().any(|word| {
+        word.strip_prefix(&prefix)
+            .is_some_and(|tail| tail.starts_with(' '))
+    });
+    words.retain(|s| {
+        s.starts_with(&prefix)
+            && if exact {
+                s != &prefix
+            } else {
+                prefix.contains(' ') || !s.contains(' ')
+            }
+    });
     words.sort();
     words.dedup();
     words
@@ -335,11 +355,34 @@ impl Play {
             "w" | "west" => Some(Move::West),
             "s" | "south" => Some(Move::South),
             "drink" | "drink tonic" => Some(Move::Drink),
-            "take all" | "get all" | "take gold" | "get gold" => Some(Move::Take),
+            "take gold" | "get gold" => Some(Move::TakeGold),
+            "take all" | "get all" => {
+                if let Some(i) = e
+                    .objects
+                    .iter()
+                    .position(|o| o.actions.contains(&Verb::Take))
+                {
+                    return Ok(Some(Move::Interact(i as u8, Verb::Take)));
+                }
+                Some(Move::Take)
+            }
             "return" | "extract" | "abandon" => Some(Move::Extract),
             _ => None,
         };
         if let Some(m) = movement {
+            let delta = match m {
+                Move::North => [0, -1],
+                Move::East => [1, 0],
+                Move::South => [0, 1],
+                Move::West => [-1, 0],
+                _ => [0, 0],
+            };
+            if e.links.iter().any(|&(a, b, link)| {
+                link == protocol::play::Link::Locked
+                    && ((a == [0, 0] && b == delta) || (a == delta && b == [0, 0]))
+            }) {
+                return Err(format!("{m:?} is locked. Examine the gate."));
+            }
             let c = choices
                 .iter()
                 .find(|c| c.action == m)

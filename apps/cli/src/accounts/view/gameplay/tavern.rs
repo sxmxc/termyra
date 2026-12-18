@@ -100,18 +100,22 @@ impl Play {
                 _ => t.danger,
             };
             let mut cells = vec![
-                TableCell::from(c.rooms.to_string()),
+                TableCell::from(if c.destination.is_some() {
+                    format!("~{}", c.rooms)
+                } else {
+                    c.rooms.to_string()
+                }),
                 TableCell::from(tier(c.threat)).style(color),
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
             ];
             if !compact {
                 cells.insert(
                     0,
-                    TableCell::from(
-                        c.destination
-                            .as_ref()
-                            .map_or(board.theme.as_str(), |d| d.name.as_str()),
-                    ),
+                    TableCell::from(if c.destination.is_some() {
+                        c.name.as_str()
+                    } else {
+                        board.theme.as_str()
+                    }),
                 )
             }
             Row::new(cells).style(t.ink)
@@ -165,14 +169,17 @@ impl Play {
         ])
         .spacing(1)
         .areas(details);
-        let info = if let Some(d) = &c.destination {
+        let info = if let Some(d) = c
+            .destination
+            .and_then(|idx| board.destinations.get(usize::from(idx)))
+        {
             vec![
-                Line::styled(format!("{} / {}", d.name, tier(c.threat)), t.title),
+                Line::styled(format!("{} / {}", c.name, tier(c.threat)), t.title),
                 Line::styled(
-                    format!("{} · {} rooms · {} gold", d.family, c.rooms, c.bounty),
+                    format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
                     t.warning,
                 ),
-                Line::styled(format!("Defeat {}", d.boss), t.ink),
+                Line::styled(format!("{} {}", d.objective, d.boss), t.ink),
                 Line::styled(d.warning.clone(), t.muted),
             ]
         } else {
@@ -251,6 +258,7 @@ mod tests {
             .map(|id| Contract {
                 id,
                 destination: None,
+                name: String::new(),
                 rooms: 7,
                 threat: 1,
                 bounty: 100 + id as u16,

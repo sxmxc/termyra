@@ -431,3 +431,51 @@ fn discover_backtrack_and_unlock_once() {
     }
     assert_eq!(coverage.len(), 36);
 }
+
+#[test]
+fn pinned_legacy_dungeon_preserves_adjacency_and_draws() {
+    let (mut book, hero) = setup();
+    book.release.version = 1;
+    let mut old = serde_json::to_value(book).unwrap();
+    old.as_object_mut().unwrap().remove("families");
+    old["release"].as_object_mut().unwrap().remove("sizes");
+    let book: Book = serde_json::from_value(old).unwrap();
+    let mut game = Game::new("tin_bell".into(), hero, 72, &book);
+    game.apply(&book, Command::Depart(0)).unwrap();
+    let mut save = serde_json::to_value(&game).unwrap();
+    let run = &mut save["context"]["Dungeon"];
+    for key in ["name", "family"] {
+        run["spec"].as_object_mut().unwrap().remove(key);
+    }
+    run.as_object_mut().unwrap().remove("keys");
+    for room in run["rooms"].as_array_mut().unwrap() {
+        for key in ["links", "objects", "clue"] {
+            room.as_object_mut().unwrap().remove(key);
+        }
+    }
+    for key in ["skills", "attributes"] {
+        save["hero"].as_object_mut().unwrap().remove(key);
+    }
+    let mut resumed: Game = serde_json::from_value(save).unwrap();
+    assert_eq!(dungeon(&game).rooms, dungeon(&resumed).rooms);
+    let dir = dungeon(&game).passages(0)[0].dir;
+    assert_eq!(
+        game.apply(&book, Command::Walk(dir)).unwrap(),
+        resumed.apply(&book, Command::Walk(dir)).unwrap()
+    );
+    assert_eq!(game.context, resumed.context);
+}
+
+#[test]
+fn hidden_traps_have_no_completion_or_action_side_channel() {
+    let safe = Object::default();
+    let trapped = Object {
+        hazard: Some("Needles".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        trapped.actions(Kind::Chest, &[]),
+        safe.actions(Kind::Chest, &[])
+    );
+    assert!(!trapped.actions(Kind::Chest, &[]).contains(&Verb::Disarm));
+}

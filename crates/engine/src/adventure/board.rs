@@ -68,7 +68,7 @@ impl Board {
                 let Some(f) = families.get(i % families.len().max(1)) else {
                     return Offer {
                         family: String::new(),
-                        name: book.release.theme.clone(),
+                        name: String::new(),
                         seed: rng.fork().seed(),
                         size: 5 + rng.index(4) as u8,
                         threat,

@@ -14,6 +14,7 @@ pub enum Move {
     Ability,
     Defend,
     Take,
+    TakeGold,
     Drink,
     Extract,
     Rest,
@@ -31,7 +32,9 @@ pub enum Service {
 #[serde(deny_unknown_fields)]
 pub struct Contract {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub destination: Option<Destination>,
+    pub destination: Option<u8>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
     pub id: u32,
     pub rooms: u8,
     pub threat: u8,
@@ -40,6 +43,8 @@ pub struct Contract {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DungeonBoard {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub destinations: Vec<Destination>,
     pub theme: String,
     pub boss: String,
     pub inhabitants: Vec<String>,
@@ -138,11 +143,14 @@ impl Scene {
                             .iter()
                             .enumerate()
                             .all(|(i, s)| !t.services[..i].contains(s))
+                        && board.destinations.iter().all(|d| {
+                            [&d.objective, &d.family, &d.boss, &d.warning]
+                                .into_iter()
+                                .all(|s| label(s))
+                        })
                         && board.contracts.iter().enumerate().all(|(i, c)| {
-                            c.destination.as_ref().is_none_or(|d| {
-                                [&d.name, &d.family, &d.boss, &d.warning]
-                                    .into_iter()
-                                    .all(|s| label(s))
+                            c.destination.map_or(c.name.is_empty(), |n| {
+                                label(&c.name) && usize::from(n) < board.destinations.len()
                             }) && (5..=22).contains(&c.rooms)
                                 && c.threat <= 3
                                 && !board.contracts[..i].iter().any(|d| d.id == c.id)
@@ -216,7 +224,7 @@ mod tests {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Destination {
-    pub name: String,
+    pub objective: String,
     pub family: String,
     pub boss: String,
     pub warning: String,

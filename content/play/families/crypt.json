@@ -143,6 +143,8 @@
       }
     ],
     "entry": "bell_porch",
-    "lair": "widows_belfry"
+    "lair": "widows_belfry",
+    "passage": "A bell tolls beneath the floor.",
+    "objective": "Silence"
   }
 ]

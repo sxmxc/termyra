@@ -59,7 +59,8 @@ fn layout(size: usize, rng: &mut Stream) -> Vec<Place> {
     }
     places
 }
-/// Breadth-first order places the boss at maximum distance from the entrance.
+/// Family layouts use stable order (entry, guard, core, secret, vault, lair).
+/// Legacy releases retain their breadth-first, all-adjacent interpretation.
 /// Authored and generated coordinates share connectivity and population checks.
 pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Error> {
     if !spec.family.is_empty() {
@@ -256,7 +257,17 @@ fn graph(n: usize, rng: &mut Stream) -> Result<Vec<Place>, Error> {
         if frontier.is_empty() {
             return Err(Error::InvalidDefinition);
         }
-        core.push(frontier[rng.index(frontier.len())]);
+        let mut pick = frontier[rng.index(frontier.len())];
+        if core.len() == n - 3 {
+            // Prefer a distant frontier for the lair, with seeded tie breaking.
+            let distance = |p: Place| p.0.abs() + p.1.abs();
+            for &candidate in &frontier {
+                if distance(candidate) > distance(pick) {
+                    pick = candidate
+                }
+            }
+        }
+        core.push(pick);
     }
     let boss = core.pop().ok_or(Error::InvalidDefinition)?;
     core.extend([secret, vault, boss]);
@@ -401,6 +412,7 @@ fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Er
                 id: def.id.clone(),
                 locked,
                 hazard,
+                key: secret.then_some(Key::Iron),
                 ..Default::default()
             });
             Ok(())

@@ -743,3 +743,81 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     assert_eq!(upgraded["opportunities"], v["opportunities"]);
     assert_eq!(upgraded["board"], board);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
+    use protocol::play::{Move, PlayState, Verb};
+    use server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let session = roster.enter(id).await.unwrap();
+    let world = World::load(
+        &pool,
+        "west",
+        None,
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    session.play(&world, id, None).await.unwrap();
+    session
+        .play(&world, id, Some((0, Move::Depart(0))))
+        .await
+        .unwrap();
+    let state = "SELECT state::text FROM play_states WHERE realm='west' AND owner=1";
+    let before: String = sqlx::query_scalar(state).fetch_one(&pool).await.unwrap();
+    for invalid in [
+        Move::Interact(220, Verb::Search),
+        Move::Interact(1, Verb::Loot),
+    ] {
+        assert!(session.play(&world, id, Some((1, invalid))).await.is_err());
+    }
+    assert_eq!(
+        before,
+        sqlx::query_scalar::<_, String>(state)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    );
+    let search = Some((1, Move::Interact(1, Verb::Search)));
+    let (a, b) = tokio::join!(
+        session.play(&world, id, search),
+        session.play(&world, id, search)
+    );
+    let outcome = a.unwrap();
+    let PlayState::Expedition { exploration, .. } = &outcome.state else {
+        panic!()
+    };
+    assert!(exploration.outcome.as_ref().unwrap().check.is_some());
+    let view = serde_json::to_value(outcome).unwrap();
+    assert_eq!(view, serde_json::to_value(b.unwrap()).unwrap());
+    assert!(
+        session
+            .play(&world, id, Some((2, Move::Interact(1, Verb::Search))))
+            .await
+            .is_err()
+    );
+    let mut replacement = game_content::load_play("../../content", s.catalog()).unwrap();
+    for f in &mut replacement.families {
+        f.title = "Updated release".into();
+        for r in &mut f.rooms {
+            r.name = "New room".into()
+        }
+    }
+    let world = World::load(&pool, "west", None, replacement).await.unwrap();
+    let new_session = roster.enter(id).await.unwrap();
+    assert_eq!(
+        view,
+        serde_json::to_value(new_session.play(&world, id, None).await.unwrap()).unwrap()
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM play_history WHERE realm='west' AND owner=1"
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap(),
+        3
+    );
+}

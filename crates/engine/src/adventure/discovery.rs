@@ -5,6 +5,8 @@ use super::*;
 pub struct Family {
     pub id: String,
     pub title: String,
+    pub passage: String,
+    pub objective: String,
     pub names: Vec<String>,
     pub entry: String,
     pub lair: String,
@@ -12,11 +14,11 @@ pub struct Family {
     pub inhabitants: Vec<String>,
     pub boss: String,
     pub hazards: Vec<String>,
-    pub objects: Vec<Fixture>,
+    pub objects: Vec<FeatureDefinition>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Fixture {
+pub struct FeatureDefinition {
     pub id: String,
     pub kind: Kind,
     pub name: String,
@@ -73,6 +75,7 @@ pub struct Object {
     pub locked: bool,
     pub open: bool,
     pub collected: bool,
+    pub key: Option<Key>,
     pub hazard: Option<String>,
     pub detected: bool,
     pub tried: Vec<Verb>,
@@ -116,7 +119,12 @@ impl Object {
             Kind::Chest if !self.locked => actions.push(if self.open { Close } else { Open }),
             _ => {}
         }
-        if self.hazard.is_some() && !self.detected {
+        // Searching must be offered identically for safe and trapped objects.
+        if matches!(kind, Kind::Chest | Kind::Rubble)
+            && !self.detected
+            && !self.examined
+            && !self.open
+        {
             actions.push(Search)
         }
         if self.open && !self.collected && matches!(kind, Kind::Chest | Kind::Rubble | Kind::Clue) {
@@ -148,7 +156,7 @@ impl Expedition {
     ) -> Result<Outcome, Error> {
         use Verb::*;
         let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
-        let secret = self.position == self.rooms.len() - 3;
+
         let obj = self
             .rooms
             .get_mut(self.position)
@@ -160,7 +168,9 @@ impl Expedition {
             .find(|o| o.id == obj.id)
             .ok_or(Error::InvalidDefinition)?;
         let kind = def.kind;
-        if !obj.actions(kind, &self.keys).contains(&verb) {
+        if !obj.actions(kind, &self.keys).contains(&verb)
+            || (verb == Pray && hero.hp >= hero.max_hp)
+        {
             return Err(Error::Unavailable);
         }
         if !matches!(verb, Open | Close) {
@@ -169,6 +179,7 @@ impl Expedition {
         let skill = match verb {
             Pick | Disarm => Some(("sleight_of_hand", 1, 10)),
             Force | Move => Some(("athletics", 0, 15)),
+            Search if obj.hazard.is_none() && matches!(kind, Kind::Chest | Kind::Rubble) => None,
             Search => Some(("investigation", 3, 10)),
             Pray => Some(("religion", 3, 10)),
             _ => None,
@@ -202,7 +213,10 @@ impl Expedition {
                     obj.examined = true;
                     obj.detected = obj.hazard.is_some();
                     out.discovery = obj.detected;
-                    def.detail.clone()
+                    match &obj.hazard {
+                        Some(h) => format!("{} You spot a trap · {h}.", def.detail),
+                        None => def.detail.clone(),
+                    }
                 }
                 Read => {
                     obj.open = true;
@@ -219,11 +233,20 @@ impl Expedition {
                     out.discovery = true;
                     "You trace a trigger. Disarm it or leave it alone.".into()
                 }
+                Search if matches!(kind, Kind::Chest | Kind::Rubble) => {
+                    "The mechanism is safe.".into()
+                }
                 Pull | Search if kind == Kind::Lever => {
                     obj.open = true;
                     reveal = Some(Barrier::Hidden);
                     out.discovery = true;
-                    "The wall slides away. A secret passage opens.".into()
+                    let reward = if verb == Search {
+                        out.gold = 2;
+                        " You salvage 2 gold."
+                    } else {
+                        ""
+                    };
+                    format!("{} A secret passage opens.{reward}", f.passage)
                 }
                 Search | Move => {
                     obj.open = true;
@@ -256,9 +279,8 @@ impl Expedition {
                 Loot => {
                     obj.collected = true;
                     out.gold = 2;
-                    self.gold = self.gold.checked_add(2).ok_or(Error::Limit)?;
-                    if secret {
-                        self.keys.push(Key::Iron);
+                    if let Some(key) = obj.key.take() {
+                        self.keys.push(key);
                         "Packed 2 gold and an iron chest key.".into()
                     } else {
                         "Packed 2 gold.".into()
@@ -279,6 +301,10 @@ impl Expedition {
             hero.hp = (hero.hp - 1).max(0);
             out.text.push_str(&format!(" {trap} · 1 damage."));
         }
+        self.gold = self
+            .gold
+            .checked_add(u32::from(out.gold))
+            .ok_or(Error::Limit)?;
         if let Some(b) = reveal {
             self.reveal(b)?
         }

@@ -108,6 +108,46 @@ fn classes() -> Vec<Choice> {
 fn adventure(name: &str, sheet: Sheet) -> Play {
     let mut s: Scene =
         serde_json::from_str(include_str!("../../../../tests/support/tavern.json")).unwrap();
+    if let PlayState::Tavern(t) = &mut s.state {
+        t.board.destinations = [
+            (
+                "Crypt",
+                "The Bell Widow",
+                "Silence",
+                "Bone needles / Grave curse",
+            ),
+            (
+                "Goblin Warrens",
+                "Scrapfang Chief",
+                "Defeat",
+                "Tripwire spikes / Spring blade",
+            ),
+            (
+                "Abandoned Mine",
+                "The Deep Borer",
+                "Slay",
+                "Loose shale / Snapping cable",
+            ),
+        ]
+        .map(|(family, boss, objective, warning)| Destination {
+            family: family.into(),
+            boss: boss.into(),
+            objective: objective.into(),
+            warning: warning.into(),
+        })
+        .to_vec();
+        for (i, c) in t.board.contracts.iter_mut().enumerate() {
+            c.destination = Some((i % 3) as u8);
+            c.name = [
+                "The Bell Crypt",
+                "Scrapfang Warrens",
+                "Cinderdeep",
+                "Blackstone Ossuary",
+            ][i]
+                .into();
+            c.rooms = [6, 11, 18, 6][i];
+        }
+    }
     if name.starts_with("explore-")
         || matches!(
             name,
@@ -118,7 +158,9 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         s.location = "Gallery of masks".into();
         s.description = "A silent bell hangs above the stone arch.".into();
         s.log = vec!["Entered the gallery.".into()];
-        let moves = if fighting {
+        let moves = if name == "explore-entry" {
+            vec![(Move::North, "North")]
+        } else if fighting {
             vec![
                 (Move::Attack, "Attack"),
                 (Move::Ability, "Class ability"),
@@ -552,6 +594,14 @@ mod tests {
     }
 
     #[test]
+    fn map_owns_the_workspace() {
+        for (width, height) in [(80, 24), (112, 30)] {
+            let view = render(&fixture("explore-map"), width, height);
+            assert!(view.contains("DUNGEON MAP") && view.contains("Secret"));
+            assert!(!view.contains("Rusted chest") && !view.contains("DUNGEON MASTER"));
+        }
+    }
+    #[test]
     fn responsive_scenes_and_tabs() {
         for name in [
             "title",
@@ -680,6 +730,12 @@ mod exploration_tests {
     #[test]
     fn prompt_and_chat_are_separate() {
         let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        assert!(enter(p, "east").is_none());
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("locked"));
+        p.prompt.replace("ta".into());
+        assert_eq!(p.candidates(), ["take"]);
+        p.prompt.clear();
         for c in "ex".chars() {
             f.dispatch(KeyCode::Char(c));
         }

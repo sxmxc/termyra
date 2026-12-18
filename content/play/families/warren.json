@@ -143,6 +143,8 @@
       }
     ],
     "entry": "picket_mouth",
-    "lair": "scrap_court"
+    "lair": "scrap_court",
+    "passage": "A false palisade folds flat.",
+    "objective": "Defeat"
   }
 ]

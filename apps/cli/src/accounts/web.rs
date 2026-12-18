@@ -383,6 +383,13 @@ impl Client {
         }
         if let Some(p) = self.form.play_mut() {
             use social::Focus;
+            if key == "chat-overlay" && p.social.focus == Focus::Game {
+                if p.exploring() {
+                    p.social.slash("/");
+                    return false;
+                }
+                return self.key("/");
+            }
             if let Some(i) = key
                 .strip_prefix("channel:")
                 .and_then(|s| s.parse::<usize>().ok())

@@ -101,6 +101,19 @@ impl Play {
         else {
             return;
         };
+        if self.prompt.expanded {
+            let inner = panel(f, area, t, "DUNGEON MAP    [Esc] Back", true);
+            let [grid, legend] =
+                Layout::vertical([Fill(1), Length(if area.width >= 66 { 2 } else { 4 })])
+                    .areas(inner);
+            map(f, grid, t, seen, e, true);
+            let key = "@ You   E Entry   o Visited   ? Unknown   + Locked   : Secret\n$ Treasure   ! Trap   B Boss";
+            f.render_widget(
+                Paragraph::new(key).style(t.title).wrap(Wrap { trim: true }),
+                legend,
+            );
+            return;
+        }
         let [heading, body] = Layout::vertical([Length(2), Fill(1)]).areas(area);
         let options = choices
             .iter()
@@ -351,7 +364,7 @@ impl Play {
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(Line::styled(
                     format!(
-                        "{}  {} {:+} {:+} = {}  DC {}  {}",
+                        "{} {}{:+}{:+}={} DC {} {}",
                         c.skill,
                         c.die,
                         c.modifier,
@@ -404,23 +417,28 @@ impl Play {
             f.render_widget(Line::styled(help, t.muted), hint);
             let [prefix, field] = Layout::horizontal([Length(2), Fill(1)]).areas(command);
             f.render_widget(Line::styled("> ", t.title), prefix);
+            if self.prompt.confirm || self.social.focus != crate::accounts::social::Focus::Game {
+                f.render_widget(
+                    Line::styled(
+                        if self.prompt.confirm {
+                            "[Y] Confirm return    [Esc] Cancel"
+                        } else {
+                            self.prompt.line()
+                        },
+                        t.muted,
+                    ),
+                    field,
+                );
+                return;
+            }
             let mut draft = self.prompt.draft.clone();
             draft.set_style(t.selected);
             draft.set_cursor_line_style(t.selected);
             f.render_widget(&draft, field);
-            if self.prompt.expanded {
-                let inner = panel(f, area, t, "DUNGEON MAP    [Esc] Back", true);
-                let [grid, legend] = Layout::vertical([Fill(1), Length(2)]).areas(inner);
-                map(f, grid, t, seen, e, true);
-                f.render_widget(Paragraph::new("@ You   E Entry   o Visited   ? Unknown   + Locked   : Secret\n$ Treasure   ! Trap   B Boss").style(t.title).wrap(Wrap{trim:true}),legend)
-            } else if !self.prompt.confirm
-                && self.social.focus == crate::accounts::social::Focus::Game
-            {
-                self.social
-                    .targets
-                    .borrow_mut()
-                    .push((field, "Command".into(), "command".into()))
-            }
+            self.social
+                .targets
+                .borrow_mut()
+                .push((field, "Command".into(), "command".into()))
         }
     }
 }

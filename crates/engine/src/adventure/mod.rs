@@ -114,6 +114,7 @@ pub enum Command {
     Interact(u8, Verb),
     Fight(Action),
     Take,
+    TakeGold,
     Drink,
     Extract,
     Rest,
@@ -124,6 +125,10 @@ pub enum Event {
     Departed,
     Interaction(Outcome),
     Arrived {
+        #[serde(default)]
+        revisit: bool,
+        #[serde(default)]
+        noticed: bool,
         save: Option<Roll>,
         opening: Option<Strike>,
     },
@@ -313,6 +318,7 @@ impl Game {
                     .find(|(_, r)| r.at == at)
                     .ok_or(Error::Unavailable)?;
                 run.position = position;
+                let revisit = room.visited;
                 if !room.visited {
                     room.observe(&self.hero);
                 }
@@ -345,23 +351,35 @@ impl Game {
                     run.battle = Some(battle);
                     opening = hit;
                 }
-                Ok((Event::Arrived { save, opening }, 300))
+                Ok((
+                    Event::Arrived {
+                        save,
+                        opening,
+                        revisit,
+                        noticed: !revisit && room.clue,
+                    },
+                    300,
+                ))
             }
             (Context::Dungeon(run), Command::Interact(slot, verb)) if run.battle.is_none() => {
                 let outcome = run.interact(book, &mut self.hero, slot, verb)?;
                 Ok((Event::Interaction(outcome), 0))
             }
-            (Context::Dungeon(run), Command::Take) if run.battle.is_none() => {
+            (Context::Dungeon(run), Command::Take | Command::TakeGold) if run.battle.is_none() => {
                 let room = run
                     .rooms
                     .get_mut(run.position)
                     .ok_or(Error::InvalidDefinition)?;
-                if room.gold == 0 && (room.tonic.is_none() || self.pack.len() >= 8) {
+                if room.gold == 0
+                    && (matches!(command, Command::TakeGold)
+                        || room.tonic.is_none()
+                        || self.pack.len() >= 8)
+                {
                     return Err(Error::Unavailable);
                 }
                 let gold = std::mem::take(&mut room.gold);
                 run.gold = run.gold.checked_add(u32::from(gold)).ok_or(Error::Limit)?;
-                let tonic = if self.pack.len() < 8 {
+                let tonic = if matches!(command, Command::Take) && self.pack.len() < 8 {
                     room.tonic.take()
                 } else {
                     None

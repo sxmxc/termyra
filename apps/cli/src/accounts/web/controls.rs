@@ -245,7 +245,9 @@ impl Form {
                     false,
                 ));
             } else {
-                let k = if shortcut == "Left/Right" {
+                let k = if shortcut == "/" {
+                    "chat-overlay"
+                } else if shortcut == "Left/Right" {
                     "ArrowRight"
                 } else {
                     shortcut.split('/').next().unwrap_or(shortcut)

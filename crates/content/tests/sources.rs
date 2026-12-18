@@ -192,3 +192,26 @@ fn new_definition_needs_no_manifest_entry() {
         data.recommend("elf", "bard", None).unwrap().skills
     );
 }
+
+#[test]
+fn invalid_family_references_and_sizes() {
+    for (file, path, value) in [
+        ("play/families/mine.json", "/0/lair", json!("missing")),
+        ("play/families/warren.json", "/0/boss", json!("scout")),
+        (
+            "play/families/crypt.json",
+            "/0/objects/1/aliases",
+            json!(["\u{1b}"]),
+        ),
+        ("play/release.json", "/sizes/1", json!([4, 90])),
+    ] {
+        let tree = Tree::new();
+        tree.edit(file, |v| *v.pointer_mut(path).unwrap() = value);
+        let creation = load(&tree.0).unwrap();
+        assert!(
+            game_content::load_play(&tree.0, creation.data())
+                .unwrap_err()
+                .contains("play")
+        );
+    }
+}

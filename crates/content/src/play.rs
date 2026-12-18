@@ -71,18 +71,22 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     let mut names = std::collections::BTreeSet::new();
     for f in &book.families {
         use Kind::*;
-        let unique = |id: &str| {
+        let valid_id = |id: &str| {
             !id.is_empty()
                 && id.len() <= 40
                 && id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
         };
         if !label(&f.title)
+            || !label(&f.passage)
+            || f.passage.len() > 80
+            || !label(&f.objective)
+            || f.objective.len() > 16
             || f.names.is_empty()
             || !f
                 .names
                 .iter()
                 .all(|n| label(n) && n.len() <= 32 && names.insert(n))
-            || f.hazards.is_empty()
+            || !(1..=4).contains(&f.hazards.len())
             || !f.hazards.iter().all(|n| label(n) && n.len() <= 32)
             || f.inhabitants.is_empty()
             || f.inhabitants.contains(&f.boss)
@@ -97,7 +101,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 .iter()
                 .all(|id| f.rooms.iter().any(|r| r.id == **id))
             || !f.rooms.iter().enumerate().all(|(i, r)| {
-                unique(&r.id)
+                valid_id(&r.id)
                     && label(&r.name)
                     && label(&r.description)
                     && !f.rooms[..i].iter().any(|a| a.id == r.id)
@@ -106,7 +110,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 .iter()
                 .all(|k| f.objects.iter().any(|o| o.kind == *k))
             || !f.objects.iter().enumerate().all(|(i, o)| {
-                unique(&o.id)
+                valid_id(&o.id)
                     && label(&o.name)
                     && o.name.len() <= 24
                     && label(&o.detail)
