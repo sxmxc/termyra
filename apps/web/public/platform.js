@@ -198,6 +198,7 @@ function flush() {
 function paint() {
   if (disposed) return;
   const frame = JSON.parse(client.draw(busy));
+  if (frame.grid) window.grid = frame.grid;
   if (document.title !== frame.title) document.title = frame.title;
   document.querySelector("h1").textContent = frame.title;
   if (transcript.textContent !== frame.text)
@@ -312,7 +313,7 @@ async function run(start = false) {
   }
 }
 function dispatch(fn) {
-  if (fn()) void run();
+  if (fn() && !client.preview) void run();
   else paint();
 }
 function keydown(e) {
@@ -406,6 +407,8 @@ function toggleProbe() {
 async function boot() {
   await init();
   client = new Client();
+  // Only the development WASM build exports this method or returns a cell grid.
+  if (client.preview) client.preview(location.search.slice(1));
   limit = client.limit();
   if (
     location.protocol === "http:" &&
@@ -441,6 +444,6 @@ async function boot() {
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) location.reload();
   });
-  if (!probe) await run(true);
+  if (!probe && !client.preview) await run(true);
 }
 boot().catch(problem);

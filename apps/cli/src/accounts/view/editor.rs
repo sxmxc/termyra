@@ -23,7 +23,7 @@ impl Editor {
                 ))
             }
             if rows.first().is_some_and(|r| r.index > 0) || (*c == Class && self.focus > 0) {
-                out.push(("F", "First page", false))
+                out.push(("F", if *c == Class { "First" } else { "First page" }, false))
             }
         }
 
@@ -62,6 +62,14 @@ impl Editor {
                 (area.width * 53 / 100).min(46)
             } else {
                 (area.width * 51 / 100).clamp(34, 54)
+            };
+            // Keep the four full tab labels visible at 80 columns when possible.
+            let left = if let Some(tabs) = form.profile_tabs() {
+                let labels = tabs.iter().map(|s| s.len() as u16).sum::<u16>();
+                // Three separators, selection brackets, panel padding and gutter.
+                left.min(area.width.saturating_sub(labels + 10).max(30))
+            } else {
+                left
             };
             let [a, b] = Layout::horizontal([Length(left), Fill(1)])
                 .spacing(1)

@@ -31,26 +31,55 @@ fn classes() -> Vec<Choice> {
         "../../../../content/play/disciplines/starting.json"
     ))
     .unwrap();
-    macro_rules! catalog { ($($id:literal),*)=>{[$(include_str!(concat!("../../../../content/classes/",$id,"/class.json"))),*]} }
+    fn definitions(data: &str) -> Vec<serde_json::Value> {
+        serde_json::from_str(data).expect("preview definitions")
+    }
+    let skills = definitions(include_str!("../../../../content/skills/core.json"));
+    let proficiencies = definitions(include_str!(
+        "../../../../content/proficiencies/equipment.json"
+    ));
+    macro_rules! catalog {
+        ($($id:literal),*) => {[$((
+            include_str!(concat!("../../../../content/classes/", $id, "/class.json")),
+            include_str!(concat!("../../../../content/classes/", $id, "/specializations.json")),
+            include_str!(concat!("../../../../content/equipment/packages/", $id, ".json")),
+        )),*]}
+    }
     catalog!(
         "bard", "cleric", "druid", "mage", "paladin", "ranger", "rogue", "warlock", "warrior"
     )
-    .iter()
+    .into_iter()
     .enumerate()
-    .map(|(i, data)| {
+    .map(|(i, (data, paths, kits))| {
         let v: serde_json::Value = serde_json::from_str(data).expect("class fixture");
-        let strings = |key: &str| serde_json::from_value(v[key].clone()).expect("class labels");
+        let labels = |key: &str, source: &[serde_json::Value]| {
+            v[key]
+                .as_array()
+                .expect("class choices")
+                .iter()
+                .map(|id| {
+                    let entry = source
+                        .iter()
+                        .find(|entry| entry["id"] == *id)
+                        .expect("catalog entry");
+                    entry["display_name"]
+                        .as_str()
+                        .expect("display name")
+                        .to_owned()
+                })
+                .collect()
+        };
         let a = &v["recommended_attributes"]["purchased"];
         Choice {
             index: i as u16,
             name: v["display_name"].as_str().unwrap().into(),
             description: v["description"].as_str().unwrap().into(),
-            effects: strings("specializations"),
+            effects: labels("specializations", &definitions(paths)),
             context: Some(Context::Class {
-                training: strings("trained_skills"),
-                options: strings("skill_options"),
-                packages: strings("starting_packages"),
-                proficiencies: strings("equipment_proficiencies"),
+                training: labels("trained_skills", &skills),
+                options: labels("skill_options", &skills),
+                packages: labels("starting_packages", &definitions(kits)),
+                proficiencies: labels("equipment_proficiencies", &proficiencies),
                 recommended: [
                     "strength",
                     "dexterity",
@@ -178,37 +207,6 @@ pub(super) fn fixture(name: &str) -> Form {
         available: true,
         ..Default::default()
     };
-    let name = match name {
-        "class-training" => {
-            f.profile_tab = 1;
-            "class"
-        }
-        "class-equipment" => {
-            f.profile_tab = 2;
-            "class"
-        }
-        "class-progression" => {
-            f.profile_tab = 3;
-            "class"
-        }
-        "sheet-attributes" => {
-            f.profile_tab = 1;
-            "sheet"
-        }
-        "sheet-skills" => {
-            f.profile_tab = 2;
-            "sheet"
-        }
-        "sheet-equipment" => {
-            f.profile_tab = 3;
-            "sheet"
-        }
-        "review-training" => {
-            f.profile_tab = 2;
-            "review"
-        }
-        other => other,
-    };
     if name == "title" {
         return f;
     }
@@ -221,6 +219,17 @@ pub(super) fn fixture(name: &str) -> Form {
         return f;
     }
     f.open(Screen::SignedIn);
+    let (name, tab) = match name {
+        "class-training" => ("class", 1),
+        "class-equipment" => ("class", 2),
+        "class-progression" => ("class", 3),
+        "sheet-attributes" => ("sheet", 1),
+        "sheet-skills" => ("sheet", 2),
+        "sheet-equipment" => ("sheet", 3),
+        "review-training" => ("review", 2),
+        other => (other, 0),
+    };
+    f.profile_tab = tab;
     f.username = Some("Arlen".into());
     f.list = Some(
         ["Ashenfall", "Blackmarsh"]
@@ -377,6 +386,63 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n")
     }
+    #[test]
+    fn named_tabs_show_the_selected_section_on_first_draw() {
+        for (name, tab, content) in [
+            ("class-training", "Training", "Training options"),
+            ("class-equipment", "Equipment", "Mage Dirk"),
+            ("class-progression", "Progression", "Elementalist"),
+            ("sheet-attributes", "Attributes", "Base Add Total Mod Cost"),
+            ("sheet-skills", "Skills", "Investigation"),
+            ("sheet-equipment", "Equipment", "Ash Staff"),
+            ("review-training", "Training", "Arcana"),
+        ] {
+            let f = fixture(name);
+            assert_eq!(f.profile_tabs().unwrap()[f.profile_tab], tab, "{name}");
+            for (w, h) in [(80, 24), (112, 30)] {
+                let text = render(&f, w, h);
+                assert!(text.contains(content), "{name}: {text}");
+                assert!(text.contains(&format!("[{tab}]")), "{name}: {text}");
+                if name.starts_with("class-") {
+                    assert!(
+                        text.lines()
+                            .any(|line| line.contains("[F] First")
+                                && line.contains("[Left/Right] Tabs")),
+                        "{text}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sheet_groups_status_and_preserves_each_tab_offset() {
+        let mut form = fixture("sheet");
+        for width in [80, 112, 160] {
+            let text = render(&form, width, 24);
+            for label in [
+                "Human",
+                "Scholar",
+                "Armor class 12",
+                "Experience  50",
+                "Gold        24",
+                "Tonics      0",
+            ] {
+                assert!(text.contains(label), "{text}");
+            }
+            let line = text.lines().find(|l| l.contains("6/8")).unwrap();
+            let (_, meter) = line.split_once("HP").unwrap();
+            assert!(meter.split_once("6/8").unwrap().0.chars().count() < 36);
+        }
+        form.dispatch(KeyCode::PageDown);
+        let scrolled = render(&form, 32, 14);
+        assert!(scrolled.contains("PgUp/Dn  4-"), "{scrolled}");
+        form.dispatch(KeyCode::Right);
+        assert!(render(&form, 32, 14).contains("PgUp/Dn  1-"));
+        form.dispatch(KeyCode::Left);
+        assert_eq!(render(&form, 32, 14), scrolled);
+    }
+
     #[test]
     fn responsive_scenes_and_tabs() {
         for name in [

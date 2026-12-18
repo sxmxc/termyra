@@ -85,12 +85,11 @@ impl<'a> Pane<'a> {
         }
     }
     pub fn allocation(&mut self, b: &Preview) {
-        self.title("Attributes");
-        self.text("     Base Add Total Mod Cost", self.t.muted);
+        self.text("Stat Base Add Total Mod Cost", self.t.muted);
         for (i, a) in ATTRS.iter().enumerate() {
             self.text(
                 format!(
-                    "{a}    {:2}  +{}    {:2}  {:+}   {:2}",
+                    "{a:<4} {:>4} {:+3} {:>5} {:+3} {:>4}",
                     b.purchased[i], b.bonuses[i], b.attributes[i], b.modifiers[i], b.costs[i]
                 ),
                 self.t.ink,
@@ -147,7 +146,10 @@ impl<'a> Pane<'a> {
                 self.lesson(lesson);
             }
         } else {
-            self.group("Training", &b.skills)
+            self.title(format!("{} trained skills", b.skills.len()));
+            for skill in &b.skills {
+                self.text(skill, self.t.ink);
+            }
         }
         self.group("Proficiencies", &b.proficiencies);
     }

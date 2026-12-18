@@ -1,6 +1,6 @@
 # Backlog
 
-- [~] TERM-01 Review the paired Termyra gallery with the owner. Shared presentation, saved roster readiness, class profiles, native post-settlement management and three-account social checks passed. Keep P4-A6–14 separate.
+- [x] TERM-01 Owner accepted the engineering consolidation and interface foundations. Corrected named previews, responsive sheets and browser preview initialization. See the [handoff](docs/handoff.md) for focused verification.
 
 States are [ ] pending, [~] active, [x] verified and [!] blocked. Work top to bottom within each milestone. Keep IDs stable and record blockers with a resume condition. See [roadmap](docs/roadmap.md).
 
@@ -67,14 +67,14 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Hold checkpoint 3 for explicit approval after the unified client migration.
+The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. The next milestone is P4-A6. Await explicit direction before beginning checkpoint 3.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
 - [x] P4-A5 Board, preparation and departure approved at c77aa1b. See [evidence](docs/design/gameplay/README.md#audit-traceability).
 - [x] EVAL-01 [Browser evaluation](docs/ratzilla.md) at 6790cce. The owner selected Option C.
 - [x] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
-- [ ] P4-A6 Review exploration and discovered topology.
+- [ ] P4-A6 — Dungeon Generation, Exploration and Discovery. Review exploration and discovered topology.
 - [ ] P4-A7 Review manual tactical combat.
 - [ ] P4-A8 Implement and review the live sheet.
 - [ ] P4-A9 Implement and review inventory.

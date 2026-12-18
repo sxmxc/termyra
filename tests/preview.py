@@ -35,23 +35,7 @@ def browser_site():
         public = Path("apps/web/public")
         shutil.copy(public / "index.html", site)
         shutil.copy(public / "screen.css", site / "assets")
-        # Only the private development build receives fixture selection and raw rows.
-        js = (public / "platform.js").read_text()
-        for original, replacement in [
-            (
-                "client = new Client();",
-                "client = new Client(); client.preview(location.search.slice(1));",
-            ),
-            ("if (!probe) await run(true);", "paint();"),
-            ("if (fn()) void run();\n  else paint();", "fn(); paint();"),
-            (
-                "const frame = JSON.parse(client.draw(busy));",
-                "const frame = JSON.parse(client.draw(busy)); window.grid = frame.grid;",
-            ),
-        ]:
-            assert js.count(original) == 1, original
-            js = js.replace(original, replacement)
-        (site / "assets/platform.js").write_text(js)
+        shutil.copy(public / "platform.js", site / "assets")
         with ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(Static, directory=site)
         ) as http:
@@ -74,6 +58,14 @@ def check(scene, rows, width, height, reference):
         "pact": ["Pact charges"],
         "board": ["EXPEDITIONS", "READINESS", "CONTRACT"],
         "class": ["Glass Comet"],
+        "class-training": ["[Training]", "Training options"],
+        "class-equipment": ["[Equipment]", "Mage Dirk"],
+        "class-progression": ["[Progression]", "Elementalist"],
+        "review-training": ["[Training]", "Arcana"],
+        "sheet": ["[Overview]", "Armor class", "Experience", "Tonics"],
+        "sheet-attributes": ["[Attributes]", "Stat Base Add Total Mod Cost"],
+        "sheet-skills": ["[Skills]", "Investigation"],
+        "sheet-equipment": ["[Equipment]", "Ash Staff"],
         "prepare": ["PREPARE EXPEDITION", "EXPEDITIONS", "[D] Depart"],
         "combat": ["ACTIONS", "COMBAT LOG", "DETAIL"],
         "attributes": ["Base", "Total", "Cost", "points remaining"],
@@ -82,7 +74,7 @@ def check(scene, rows, width, height, reference):
     }
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
-    if scene in ("tavern", "pact", "combat", "roster", "board"):
+    if scene.startswith("sheet") or scene in ("tavern", "pact", "combat", "roster", "board"):
         hp = next(i for i, line in enumerate(rows) if "HP" in line and "6/8" in line)
         assert "4/8" in rows[hp + 1], (scene, rows)
     if reference:
@@ -164,12 +156,17 @@ def capture(states, size):
                     )
                     rows = screen.display
                     if size is None and scene in ("title", "class", "roster", "board"):
+                        # The class list and the active profile tab each own a highlight.
+                        end = w
+                        if scene == "class":
+                            heading = next(line for line in rows if "Choose Class" in line)
+                            end = heading.index("+", heading.index("Choose Class"))
+                            assert any("[Overview]" in line[end:] for line in rows)
                         selected = [
                             (x, y)
                             for y in range(h)
-                            for x in range(w)
+                            for x in range(end)
                             if screen.buffer[y][x].bg == "155571"
-                            and (scene != "class" or x < w // 2)
                         ]
                         assert (
                             len(selected) >= 12 and len({y for x, y in selected}) == 1

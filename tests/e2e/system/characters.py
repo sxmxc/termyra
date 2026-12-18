@@ -307,7 +307,7 @@ def native_custom(term, character, capture):
     os.write(term.master, b"f")
     term.expect("> Bard")
     os.write(term.master, b"n")
-    capture(term, "warrior", "Warrior", "[F] First page")
+    capture(term, "warrior", "Warrior", "[F] First", "[Left/Right] Tabs")
     os.write(term.master, b"f")
     term.expect("Choose Class", "> Bard")
     os.write(term.master, b"\r")

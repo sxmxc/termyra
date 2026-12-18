@@ -1,4 +1,4 @@
-pub(super) use social::{draw_meters, meters, resource};
+pub(super) use social::{draw_meters, resource};
 pub(super) use tavern::reading;
 mod dungeon;
 mod social;

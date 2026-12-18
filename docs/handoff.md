@@ -1,13 +1,15 @@
-# Termyra shared interface review
+# Termyra engineering consolidation
 
-TERM-01 awaits owner review of the [approved scenes](design/gameplay/README.md) alongside the generated artifacts/review/index.html. Run `just review` with the [preview prerequisites](development.md#scene-previews) to regenerate the gallery. Use a single capture for isolated changes.
+**TERM-01 is closed.** The owner accepted P4-INFRA, the unified Rust, Ratatui and Ratzilla clients, shared presentation, workspace hygiene, dependency consolidation, lightweight previews and native background inheritance.
 
-## Current state
+Accepted interface foundations cover authentication, realms, roster, attribute allocation, the social tavern, chat, presence, dungeon board and preparation. Exploration and combat presentation provide the starting point for later gameplay work.
 
-Both targets use the shared Ratatui character, tavern and solo flows. Character reads negotiate saved roster readiness and class ability information via v7 with v3 fallback. Play remains v6. Deploy compatible realms before clients. Keep the current development environment, Normal and Hardcore projects, volumes, backups and both trust domains intact. No running service was replaced for this work.
+## Next milestone
 
-## Evidence and limits
+**P4-A6 — Dungeon Generation, Exploration and Discovery** is pending. Keep P4-A6 through P4-A14 open and wait for explicit direction. The [gameplay guide](design/gameplay/README.md) retains the review gates. No mechanics changed in this increment.
 
-- The focused gameplay journey passed creation, expedition, settlement and subsequent native management. The separate social journey passed three-account delivery, isolation and combat over the real transports. Both used disposable services. Later login spacing and gallery file handling were checked independently. The broader authentication and deployment suites were outside this increment. Prior P4-INFRA evidence is inherited.
-- Preview checks cover multiple sizes, modal input, action selection, tabs and long resources. Captures cover 31 states per client including 16 paired references. Native screenshots reconstruct Crossterm cells using pyte and an explicit palette. Physical terminal color schemes and Windows remain unverified.
-- The game provides a solo crypt and a limited set of playable actions. Previews cannot verify server mutations. Review the live content differences, tab navigation and compact layouts with the owner before proceeding to P4-A6 exploration and discovered topology. Checkpoint 2 predates this redesign. Keep A6–14 open and seek separate approval for additional mechanics.
+## Evidence
+
+- At 8788c75, opening the signed-in form reset seven requested tab selections. Fixtures now select tabs after initialization. The temporary site loads the unchanged browser adapter and uses the preview-only WASM export. The shared sheet groups bounded meters and authoritative status beside tab details at standard widths and stacks them on narrow screens.
+- [Focused previews](development.md#scene-previews) cover selected tabs and content, scrolling, modal navigation, browser pointer and keyboard input and resizing. The canonical artifacts/review/index.html includes the corrected pairs at native 80×24 and Ratzilla 112×30. Preserve the approved references and refresh only affected views.
+- Earlier disposable gameplay and three-account social checks remain inherited. This increment did not repeat service journeys or deployment tests. Preview fixtures do not submit server mutations. Preserve the existing installation and both trust domains.
