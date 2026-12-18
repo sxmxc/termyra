@@ -197,6 +197,12 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         if key.kind == KeyEventKind::Repeat && key.code != KeyCode::Backspace {
             continue;
         }
+        if form.consent.is_some() && key.code != KeyCode::Esc {
+            let size = term.size()?;
+            if size.width < 32 || size.height < 14 {
+                continue;
+            }
+        }
         if key.code == KeyCode::Char('r')
             && key.modifiers.contains(KeyModifiers::CONTROL)
             && form.screen == Screen::Login

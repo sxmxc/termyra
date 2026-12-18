@@ -15,7 +15,9 @@ impl Form {
             return;
         };
         let (table, rules) = if wide {
-            let [a, b] = Layout::horizontal([Percentage(58), Fill(1)])
+            // Keep the 58% split while limiting the selectable row to 59 cells plus borders.
+            let columns = (u32::from(body.width) * 58 / 100).min(63) as u16;
+            let [a, b] = Layout::horizontal([Length(columns), Fill(1)])
                 .spacing(1)
                 .areas(body);
             (

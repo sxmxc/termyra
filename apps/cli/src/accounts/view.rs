@@ -430,7 +430,7 @@ impl Form {
         }
         let body = Paragraph::new(lines).wrap(Wrap { trim: false });
         let height = body.line_count(w as u16);
-        if height > room {
+        if height > room && self.consent.is_none() {
             frame.render_widget(ratatui::widgets::Clear, area);
             frame.render_widget(
                 Paragraph::new("More room needed. Enlarge terminal to continue.")
@@ -439,7 +439,7 @@ impl Form {
             );
             return;
         }
-        let gap = (room - height) / 2;
+        let gap = room.saturating_sub(height) / 2;
         let x = (area.width - w as u16) / 2;
         let y = if auth && height + 2 <= usize::from(bottom - top) {
             let outer = Rect::new(
@@ -467,7 +467,7 @@ impl Form {
             let button = |label, focus| {
                 Span::styled(label, if focus { t.selected } else { t.panel.fg(t.ink) })
             };
-            let lines = vec![
+            let mut lines = vec![
                 Line::from("Linux file storage selected.").fg(t.title),
                 Line::default(),
                 Line::from("Save a sign-in token in a private file under your Linux account?"),
@@ -491,6 +491,9 @@ impl Form {
                 ]),
                 Line::from("[Enter] Choose  [Esc] Back").fg(t.muted),
             ];
+            if body.width < 42 {
+                lines.retain(|l| !l.spans.is_empty());
+            }
             frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
         } else if !busy && let Some((cx, cy)) = cursor {
             frame.set_cursor_position((x + cx as u16, y + cy as u16))

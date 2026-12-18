@@ -167,7 +167,11 @@ impl Backend {
 }
 impl Lease {
     pub async fn select(origin: &str) -> Option<Self> {
-        let mode = env::var("TERMYRA_CREDENTIAL_STORE").unwrap_or_else(|_| "auto".into());
+        let mode = match env::var("TERMYRA_CREDENTIAL_STORE") {
+            Ok(mode) => mode,
+            Err(env::VarError::NotPresent) => "auto".into(),
+            Err(env::VarError::NotUnicode(_)) => return None,
+        };
         match mode.as_str() {
             "file" => Backend::File.acquire(origin).await.ok(),
             "system" => Backend::System.acquire(origin).await.ok(),

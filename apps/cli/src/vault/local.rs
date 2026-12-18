@@ -1,7 +1,7 @@
 //! Every lookup is relative to a verified directory descriptor. Never reopen
 //! a checked pathname for writing, even during rotation.
 use rustix::{
-    fs::{AtFlags, Mode, OFlags, mkdirat, openat, renameat, unlinkat},
+    fs::{AtFlags, Mode, OFlags, mkdirat, openat, renameat, statat, unlinkat},
     io::Errno,
     process::geteuid,
 };
@@ -61,6 +61,11 @@ impl Local {
             let Component::Normal(name) = part else {
                 return Err(io::ErrorKind::InvalidInput.into());
             };
+            // A misplaced XDG setting must never put a token in a checkout.
+            require(matches!(
+                statat(&dir, ".git", AtFlags::SYMLINK_NOFOLLOW),
+                Err(Errno::NOENT)
+            ))?;
             match mkdirat(&dir, name, Mode::RWXU) {
                 Ok(()) | Err(Errno::EXIST) => (),
                 Err(e) => return Err(e.into()),
@@ -186,7 +191,20 @@ fn isolated_rotation() {
     std::fs::remove_file(&path).unwrap();
     std::fs::write(&path, "invalid").unwrap();
     for mode in [0o600, 0o644] {
+        if mode == 0o644 {
+            std::fs::write(&path, "b".repeat(32)).unwrap();
+        }
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
         assert!(s.read().is_err());
     }
+    drop(s);
+    std::fs::set_permissions(
+        path.parent().unwrap(),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    assert!(open(origin).is_err());
+    let link = root.path().join("alias");
+    symlink(root.path(), &link).unwrap();
+    assert!(Local::at(&link, origin).is_err());
 }

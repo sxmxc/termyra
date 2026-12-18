@@ -1,5 +1,6 @@
 """Run against isolated services and Caddy, with a disposable NSS trust store."""
 from .browser import screen as visible, ready, button, press
+import hashlib
 import json
 import os
 from support.gallery import screenshot
@@ -206,11 +207,31 @@ def exercise(hardcore):
                 if remember:
                     os.write(term.master,b"\x03")
                     assert term.child.wait(5)==0
+                    saved = None
+                    if "XDG_STATE_HOME" in storage:
+                        saved = Path(storage["XDG_STATE_HOME"],"termyra/credentials",hashlib.sha256(ORIGIN.encode()).hexdigest())
+                        assert saved.stat().st_mode & 0o777 == 0o600
+                        before = saved.read_bytes()
+                        untrusted = Terminal(stack,None,args=("--server",ORIGIN),**storage)
+                        untrusted.expect("Cannot restore session")
+                        untrusted.quit()
+                        assert saved.read_bytes() == before
                     term=Terminal(stack,"127.0.0.1:8080",**storage)
                     term.expect("Choose a realm","Ashenfall","Available","@"+name)
+                    if saved:
+                        rotated = saved.read_bytes()
+                        assert len(rotated)==32 and rotated!=before
                     print("Native restart restored from isolated storage")
                 os.write(term.master,b"l")
                 term.expect("Signed out.")
+                if saved:
+                    assert not saved.exists()
+                    with open(saved,"xb",opener=lambda path,flags:os.open(path,flags,0o600)) as token:
+                        token.write(rotated)
+                    revoked=Terminal(stack,"127.0.0.1:8080",**storage)
+                    revoked.expect("Session ended")
+                    revoked.quit()
+                    assert not saved.exists()
                 os.write(term.master,f"l\x1b[Z\x1b[Z\r{email}\r".encode())
                 term.expect("If eligible")
                 new_password = identity()[2]
