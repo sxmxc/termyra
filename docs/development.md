@@ -1,6 +1,6 @@
 # Daily development
 
-From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24 with npm, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
+From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24+, rustup, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
 
 ## Container workflow
 
@@ -14,7 +14,7 @@ Use `just start web` or `just stop web` for individual core services. `just real
 
 ## Iterative workflow
 
-Use a trusted private development host. Vite serves editable source. Keep access limited to developers and use internal TLS. Choose this workflow instead of running competing service processes on the same ports. To switch deliberately from containers run `just down`, then `just setup`. Leave db and Mailpit running. Install Caddy 2.11 on the host.
+Use a trusted private development host. The browser upstream serves compiled static assets. Keep access limited to developers and use internal TLS. Choose this workflow instead of running competing service processes on the same ports. To switch deliberately from containers run `just down`, then `just setup`. Leave db and Mailpit running. Install Caddy 2.11 on the host.
 
 Run each in its own terminal with the same listener overrides, if any.
 
@@ -26,11 +26,11 @@ just dev-web
 just dev
 ```
 
-The last command expands the current bindings into native loopback routes for Caddy. Restart that native proxy after adding a binding. The container proxy discovers new routes automatically. Vite listens on 127.0.0.1:8091 by default. Open PUBLIC_ORIGIN over HTTPS for accounts, HMR and WSS. Vite also uses verified upstream TLS. Native Caddy has its own storage. Locate the data directory with `caddy environ` privately, verify pki/authorities/local/root.crt and trust it in the browser. For the CLI use [just cli with a custom origin and CA](../scripts/README.md#just-cli) or `node scripts/dev.mjs cli --server https://localhost:8443 --ca path/to/root.crt` with actual origin and public root. The Compose CA command applies only to container ingress.
+The last command expands the current bindings into native loopback routes for Caddy. Restart that native proxy after adding a binding. The container proxy discovers new routes automatically. The private static server listens on 127.0.0.1:8091 by default. Open PUBLIC_ORIGIN over HTTPS for accounts and WSS. Caddy verifies upstream TLS. Native Caddy has its own storage. Locate the data directory with `caddy environ` privately, verify pki/authorities/local/root.crt and trust it in the browser. For the CLI use [just cli with a custom origin and CA](../scripts/README.md#just-cli) or `node scripts/dev.mjs cli --server https://localhost:8443 --ca path/to/root.crt` with actual origin and public root. The Compose CA command applies only to container ingress.
 
-Ctrl+C stops a foreground process. Restart only the changed component. For optional automatic restart run `watchexec -r -w apps/server -w crates -w migrations -w content -- node scripts/dev.mjs normal`. For accounts watch apps/accounts and crates. A watcher is optional because Cargo already builds incrementally. Reconnect clients after a realm restart. For compiled web assets substitute `npm --prefix apps/web run build` and `caddy file-server --listen 127.0.0.1:8091 --root apps/web/dist` for Vite.
+Ctrl+C stops a foreground process. Restart affected native services after source changes and reconnect after realm restarts.
 
-For SSH, run commands on the service host. Tunnel HTTPS and mail with `ssh -L 8443:127.0.0.1:8443 -L 8025:127.0.0.1:8025 user@host` for a localhost origin at those ports. For a separate workstation on a private network use the [remote procedure](deployment.md#remote-deployment), matching browser and CLI origin, DNS, binding, certificate and advertised WSS endpoints. Keep db, mail and Vite private. Use [configuration](configuration.md) for listener, upstream and service URL overrides. Use protected authenticated links across hosts.
+For SSH, run commands on the service host. Tunnel HTTPS and mail with `ssh -L 8443:127.0.0.1:8443 -L 8025:127.0.0.1:8025 user@host` for a localhost origin at those ports. For a separate workstation on a private network use the [remote procedure](deployment.md#remote-deployment), matching browser and CLI origin, DNS, binding, certificate and advertised WSS endpoints. Keep db, mail and the static upstream private. Use [configuration](configuration.md) for listener, upstream and service URL overrides. Use protected authenticated links across hosts.
 
 ## Change impact
 
@@ -38,12 +38,12 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 
 | Edit | Iterative | Container action | Evidence |
 | --- | --- | --- | --- |
-| Browser TypeScript | dev-web HMR | rebuild web | test-web Roster or affected name, npm --prefix apps/web run build |
-| CSS or HTML | HMR or page reload | rebuild web | inspect affected width and zoom, keyboard focus |
+| Shared client or browser adapter | build-web and reload | rebuild web | test-cli and test-web |
+| CSS or HTML | build-web and reload | rebuild web | inspect affected width and zoom, keyboard focus |
 | CLI Rust | cli or explicit native target | local Cargo rebuild only | test-cli FILTER, affected PTY interaction |
 | Account Rust | restart dev-accounts | rebuild accounts | test-accounts FILTER, test-integration accounts FILTER for storage |
 | Realm Rust | restart dev-realm normal | rebuild realms | test-server FILTER, or cargo test --locked -p server closed_configuration |
-| Shared model or protocol | generate-protocol for wire edits, restart consumers | rebuild affected apps, realms before clients | check, test-protocol FILTER, affected decoders and compatibility |
+| Shared model or protocol | test-protocol for wire edits, restart consumers | rebuild affected apps, realms before clients | check, test-protocol FILTER, affected decoders and compatibility |
 | Engine Rust | test-engine then restart realms | rebuild realms | deterministic and rejected commands |
 | Character JSON | test-content then restart realms | rebuild realms | validate tree and pinned releases per [authoring](../content/README.md) |
 | New realm | provision a binding, then restart the native proxy | realm-create SLUG RULESET | check registry, verified upgrade and both clients |
@@ -59,6 +59,8 @@ Use `just check-full` for combined local coverage when justified. Linux journeys
 
 The [private PKI commands](pki.md) require OpenSSL 3. Keep deployment state outside target and source control.
 
-## Browser evaluation branch
+## Shared client iteration
 
-Use [the three-client procedure](ratzilla.md) on `evaluation/ratzilla`. `just ratzilla` starts the comparison project on separate loopback ports. `just ratzilla-down` stops only that project. The normal development commands and image tags stay independent.
+Run `node scripts/web.mjs setup` once when upgrading a checkout or changing Rust toolchains. It installs the wasm32-unknown-unknown target and a matching wasm-bindgen CLI. Use `node scripts/web.mjs check` to diagnose a missing target or tool. See the [command reference](../scripts/README.md#just-build-web).
+
+Edit the shared views and controllers under apps/cli/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](playing.md).

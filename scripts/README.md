@@ -14,9 +14,11 @@ Check your Docker context and `COMPOSE_PROJECT_NAME` before changing services. S
 
 ### just setup
 
-On first checkout, install the [development prerequisites](../README.md#first-checkout) and run `just setup`. It reconciles settings with backups, provisions persistent PostgreSQL roles and databases, starts Mailpit, runs migrations and replaces installed web dependencies with `npm ci`. Repeat after settings or dependency changes.
+On first checkout, install the [development prerequisites](../README.md#first-checkout) and run `just setup`. It reconciles settings with backups, provisions persistent PostgreSQL roles and databases, starts Mailpit, runs migrations and installs the WASM target and binding tool. Repeat after settings or dependency changes.
 
 ### just doctor
+
+Reports optional host WASM prerequisites through `node scripts/web.mjs check`. The Docker web build installs its own toolchain.
 
 Run before setup or when startup fails. Node inspects tools, settings, exported names, ports and available services. Missing prerequisites can cause a nonzero exit. It does not repair settings or start services.
 
@@ -72,7 +74,7 @@ Run host Caddy with the repository routes and configured upstreams. Requires Cad
 
 ### just dev-web
 
-With npm dependencies installed, start private Vite with hot reload on the configured web upstream (default `127.0.0.1:8091`). Open the public HTTPS origin through Caddy for account play.
+Build the optimized client and serve apps/web/dist privately over TLS using the web identity on WEB_UPSTREAM (default 127.0.0.1:8091). Run the native proxy and open PUBLIC_ORIGIN. Ctrl+C stops the preview.
 
 ### just dev-accounts
 
@@ -110,11 +112,11 @@ With Rust and the development database reachable from the host, run embedded acc
 
 ## Verification
 
-The service-free commands use local tools and may populate caches or temporary fixtures. Rust commands require Cargo and a linker. Web formatting, linting, builds and tests use the installed web dependencies. For isolated suites use local Docker with database and Compose selectors unset. See [test prerequisites and scenarios](../docs/testing/checks.md).
+The service-free commands use local tools and may populate caches or temporary fixtures. Rust commands require Cargo and a linker. Browser builds use the WASM target and wasm-bindgen tool installed by setup. For isolated suites use local Docker with database and Compose selectors unset. See [test prerequisites and scenarios](../docs/testing/checks.md).
 
 ### just check
 
-Run the fast checks with Git, Node, Rust, rustfmt and npm. Checks tooling, documentation links, both generated contracts and Rust and web formatting without rewriting sources. No services required.
+Run tooling, documentation, OpenAPI drift, browser module syntax and Rust formatting checks with Git, Node and rustfmt.
 
 ### just test
 
@@ -146,7 +148,7 @@ Run Node configuration and tooling tests, then [Rust component tests](#just-test
 
 ### just test-web
 
-`just test-web [pattern]` runs Node component tests. The default pattern `.*` selects all tests. Try `just test-web Roster`. Use Node directly for regular expressions outside the recipe’s allowed characters. No browser launches.
+Check browser JavaScript syntax, run Clippy for the WASM library and build optimized browser assets. Use `just test-cli` for shared tests and `just test-e2e` for real browser flows.
 
 ### just test-server
 
@@ -158,11 +160,11 @@ Run Node configuration and tooling tests, then [Rust component tests](#just-test
 
 ### just check-full
 
-Run static checks, workspace Clippy, web lint, tests and build, then a locked debug build and workspace tests with disposable database and mail services. Requires the fast-check tools, Clippy and Docker. Writes build output under `target` and `apps/web/dist`. Run client journeys and deployment separately when affected.
+Run static checks, workspace and WASM Clippy, browser syntax and build checks, then a locked debug build and workspace tests with disposable database and mail services. Requires the fast-check tools, Clippy and Docker. Writes build output under `target` and `apps/web/dist`. Run client journeys and deployment separately when affected.
 
 ### just test-e2e
 
-Run Linux terminal and browser journeys with disposable services. Requires Node, Rust, Docker, the Python test environment, Caddy, certutil, Chromium and web dependencies. Builds clients and services and exercises keyboard, authentication and connection flows without a review gallery.
+Run Linux terminal and browser journeys with disposable services. Requires Node, Rust, Docker, the Python test environment, Caddy, certutil, Chromium and WASM build tools. Builds clients and services and exercises keyboard, authentication and connection flows without a review gallery.
 
 ### just test-deployment
 
@@ -170,33 +172,33 @@ Build isolated Compose images and exercise remote entry and independent outages 
 
 ### just review
 
-Run the [end-to-end journeys](#just-test-e2e) with the same prerequisites and capture the comparison gallery under `target/review`. Set `REVIEW_BASELINE` to select a comparison baseline.
+Run [the end-to-end journeys](#just-test-e2e) with captures in `target/review`. Open index.html locally. The report pairs live PTY buffers and browser screenshots.
 
 ### just lint
 
-Run workspace Clippy with warnings treated as errors and web lint with Biome. Requires Clippy and npm. Leaves source files unchanged.
+Run native workspace and WASM Clippy with warnings denied.
 
 ### just fmt
 
-Run rustfmt across the workspace and apply Biome fixes to the web project using npm. This edits files. Review the diff before committing.
+Format Rust sources in place. Review edits before committing.
 
 ### just fmt-check
 
-Use rustfmt and npm to check workspace and web formatting. Reports differences without editing files.
+Check Rust formatting without writing.
 
 ## Artifacts
 
 ### just generate-accounts
 
-Use Node to regenerate `crates/protocol/src/account.rs` and `apps/web/src/account-api.ts` from OpenAPI. Review both tracked files.
+Use Node to regenerate crates/protocol/src/account.rs from OpenAPI. Review tracked changes.
 
-### just generate-protocol
+### just build-cli
 
-Use Cargo to compile and run the protocol example and rewrite `apps/web/src/protocol.ts` from Rust wire types.
+Build the optimized native executable with locked Cargo dependencies in target/release. No services required.
 
 ### just generate
 
-Run the account generator followed by the protocol generator. Requires Node and Rust and can overwrite all three tracked files. Use [just check](#just-check) for comparison only.
+Alias for `just generate-accounts`. Use `just check` for comparison only.
 
 ### just clean
 
@@ -206,16 +208,22 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 
 | Path and audience | Preferred just recipes | Direct use, prerequisites and effects |
 | --- | --- | --- |
-| scripts/setup.mjs · developer or operator | setup | Yes. Node and Docker. Reconciles .env with backups, provisions persistent roles, databases and development mail. Default also runs Cargo migrations and npm ci. |
+| scripts/setup.mjs · developer or operator | setup | Yes. Node and Docker. Reconciles .env with backups, provisions persistent roles, databases and development mail. Default also runs Cargo migrations and WASM tooling setup. |
 | scripts/stack.mjs · developer | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
-| scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, npm-installed Vite, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
+| scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, private HTTPS static preview, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
 | scripts/check.mjs · developer and CI | check, check-full, test-integration, test-server, test-e2e, test-deployment, review | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |
-| scripts/lib/account-types.mjs · API maintainer | generate-accounts | Yes. Node compares or writes Rust and browser requests from OpenAPI. |
-| crates/protocol/examples/types.rs · protocol maintainer | generate-protocol | Cargo example compares or writes browser protocol declarations. |
+| scripts/lib/account-types.mjs · API maintainer | generate-accounts | Yes. Node compares or writes Rust requests used on both targets from OpenAPI. |
+| scripts/web.mjs · developer and CI | build-web | Install or validate WASM tooling and package the static site. |
 | scripts/lib/config.mjs · launchers | internal | Import only. Loads directory and bindings, parses .env, constructs scoped URLs and strips credentials. |
 | scripts/lib/environment.mjs · setup and doctor | internal | Import only. Validates settings, checks volume ownership and reconciles legacy files. |
 | scripts/lib/provision.mjs · setup | internal | Import only. Uses Docker psql for SCRAM roles, ownership, connectivity and isolation. Runs native migrations in full setup. |
 | scripts/lib/run.mjs · Node entry points | internal | Import only. Foreground command exit handling and diagnostic bootstrap URL. |
+| scripts/lib/native.mjs | internal | Derive private listeners and routes for native development. |
+| scripts/lib/pki.mjs | internal | Validate identities and manage private TLS material for the PKI commands. |
+| scripts/lib/realm.mjs | internal | Manage realm manifests, resources and authenticated registration. |
+| scripts/lib/renew.mjs | internal | Coordinate private identity renewal and service reload. |
+| scripts/lib/route.mjs | internal | Check public reachability and socket upgrades. |
+| scripts/lib/runtime.mjs | internal | Load trusted runtime bindings and materialize operator configuration. |
 | config/docker/edge.sh · ingress | container entry point | Private sh inside Caddy. Derives SNI and CSP from deployment settings. |
 | apps/server/build.rs, crates/accounts/build.rs · Cargo | automatic | Embedded migrations trigger recompilation. No manual invocation. |
 
@@ -223,11 +231,11 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 
 See [daily operations](../docs/development.md) for stack examples.
 
-`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies target/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches private Vite and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
+`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies target/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
 `node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 
-`node scripts/lib/account-types.mjs [--check]` and `cargo run --locked -p protocol --example types -- [--check]` write by default. --check compares only. Other Cargo entry points are server, account-service (default serve, migrate or container healthcheck) and cli (binary sud). Use `cargo build --workspace --locked` or add --release for target/debug or target/release. `npm --prefix apps/web ci` installs the lockfile. npm run dev starts standalone Vite diagnostics, build checks TypeScript and writes apps/web/dist, test runs Node, lint and fmt-check read only, format writes fixes.
+`node scripts/lib/account-types.mjs [--check]` writes Rust by default. Pass --check to compare without writing. Native Rust services build with `cargo build --workspace --locked`.
 
 ## Internal verification utilities
 
@@ -332,22 +340,18 @@ Write a private PostgreSQL custom dump with `just realm-backup frosthold`. Back 
 
 Build the replacement image with `just build`, then use `just realm-upgrade frosthold` after backup and drain. Re-enable the realm once healthy.
 
-## Ratzilla evaluation branch
+### just build-web
 
-`node scripts/ratzilla.mjs --help` lists the actions. Run from this branch with the normal development prerequisites. Keep the ignored `.evaluation` directory private and preserve it alongside its volumes. It contains independent settings, service certificates and the random Compose project name. Commands here use separate application image tags, databases, ingress CA and synthetic accounts.
+Run `node scripts/web.mjs build` from the repository root with Node 24+, stable Rust and rustup. The locked browser profile emits gate.wasm. Matching wasm-bindgen emits web bindings. The packager hashes the module, scripts and stylesheet and replaces apps/web/dist. A running native preview serves the new files immediately. Compose users run `just rebuild web` to rebuild and replace only that service.
 
-### just ratzilla-build
+`node scripts/web.mjs setup` installs the target for the active toolchain and installs wasm-bindgen-cli 0.2.130 in target/wasm-tools if missing. Cold installs need network access and a linker. WASM_BINDGEN may point to an existing matching executable. `node scripts/web.mjs check` validates prerequisites without installation. No default command. Retry setup after correcting the toolchain, network or executable override. Build errors leave the last packaged site available until packaging succeeds.
 
-`node scripts/ratzilla.mjs build` compiles the optimized browser application and the locked WASM workspace into `.evaluation/site`. Requires installed web packages (`npm --prefix apps/web ci`) and rustup. Installs the missing wasm32-unknown-unknown target and matching wasm-bindgen CLI under target/wasm-tools on demand. Fetches require network access on a cold machine. Refresh open evaluation pages after rebuilding.
+### just build-clients
 
-### just ratzilla
+Run build-cli and build-web in sequence. No arguments. Neither launches services.
 
-`node scripts/ratzilla.mjs up` builds the site, builds missing evaluation images, prepares isolated development settings and starts the P4-INFRA stack. Keep ports 9443, 9088, 59432, 9025 and 9125 free on loopback. The dedicated evaluation proxy permits WebAssembly on /ratzilla/ only. See the [comparison procedure](../docs/ratzilla.md) for TLS trust and client access.
+## Private helpers
 
-### just ratzilla-cli
+`node scripts/lib/static.mjs 8091` serves the packaged files on IPv4 loopback until interrupted. Supply exactly one TCP port and provision the TLS identity under .runtime/services/web first. Use `just dev-web` to build and select the port automatically. Fix a busy port or missing identity before retrying.
 
-`node scripts/ratzilla.mjs cli` launches the native client against the evaluation origin using its exported public root. Start the evaluation first.
-
-### just ratzilla-down
-
-`node scripts/ratzilla.mjs down` stops the isolated project and its realms. It retains volumes, private settings and trust material for reuse.
+The configuration, environment, native, provision, realm, renew, route, runtime, PKI and process helpers under scripts/lib are imported by the launchers. Use their documented commands for changes to persistent state. Tests use tests/support/isolation.mjs for supervised disposable resources and tests/e2e/system/remote.mjs for private network probes with fixture input on standard input. Run them through the corresponding verification recipes.

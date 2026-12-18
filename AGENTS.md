@@ -66,10 +66,10 @@ Implement original game content and systems under the owner’s creative directi
 | [Accounts](crates/accounts/AGENTS.md) | Global account services and private SMTP delivery. |
 | [Server](apps/server/AGENTS.md) | Tokio/Axum HTTP and WebSockets, realm startup, SQLx and tracing. Tests in apps/server/src/tests.rs. |
 | [CLI](apps/cli/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/cli/src/main.rs. |
-| [Web](apps/web/AGENTS.md) | Vite, semantic HTML, CSS and strict TypeScript. Source in apps/web/src and Node tests in apps/web/test. |
-| [Protocol](crates/protocol/AGENTS.md) | Rust wire types and inline tests in crates/protocol/src/lib.rs. examples/types.rs in that crate generates apps/web/src/protocol.ts. |
+| [Web](apps/web/AGENTS.md) | Ratzilla platform integration and independent static image. Shared player code lives in apps/cli. |
+| [Protocol](crates/protocol/AGENTS.md) | Rust wire models and tests used directly on both targets. |
 | [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. [Compose](compose.yaml) defines application services. [Development overrides](compose.dev.yaml) add Mailpit and loopback database access. |
-| [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. apps/web/package.json owns web commands. |
+| [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. scripts/web.mjs packages the browser build. |
 
 - **Authority.** Clients capture input, manage preferences and connections, and render events. Never calculate authoritative combat, rewards or permissions in a client. Keep presentation out of domain logic.
 - **Accounts and realms.** Global account code owns authentication, directory and realm authorization. Realm code owns characters, adventures, rules and social state. Keep these responsibilities separate in separate account and realm databases. Never send account passwords to realms. Derive owner from the authenticated session and realm from trusted server configuration.
@@ -87,7 +87,7 @@ Treat configuration as an operator interface. Keep .env.example accurate and mig
 
 Keep one ignored root .env and a tracked .env.example. Scope credentials to the consuming service in native and Compose launches. Preserve and verify existing values during migrations. Keep game configuration in versioned files. Avoid new root configuration files.
 
-Review existing setup, dev and check commands before extending tooling. Keep commands stable and documented, helpers in scripts/lib and test implementations outside scripts. Keep component tests with their owners. Reuse tests/e2e/system and tests/support for cross-service flows instead of adding one-off runners. Justify new tooling languages. Put captures and generated build artifacts under ignored target, except reviewed contract declarations.
+Review existing setup, dev and check commands before extending tooling. Keep commands stable and documented, helpers in scripts/lib and test implementations outside scripts. Keep component tests with their owners. Reuse tests/e2e/system and tests/support for cross-service flows instead of adding one-off runners. Justify new tooling languages. Put captures and generated build artifacts under ignored target, except reviewed Rust account requests.
 
 ## Deployment independence and environment constraints
 
@@ -211,8 +211,8 @@ hypothetical deployment scenarios outside the approved product scope.
 - Name domain concepts and units precisely. Keep functions focused on one operation. Split code when unrelated state, branching or effects obscure invariants or independent testing. Use judgment rather than length quotas.
 - Model valid states explicitly. Validate configuration once, reject unknown fields and explain limits. Document public contracts, failure modes and non-obvious invariants. Remove dead paths, unused options, duplicate logic and wrappers without a purpose.
 - **Rust.** Borrow when practical, justify hot-path clones and allocations, use distinct identifiers where mix-ups matter, and match enums exhaustively. Use typed domain errors when callers must distinguish outcomes. Propagate recoverable errors with context. Avoid panics, unchecked unwraps and silent failures. Use rustfmt and Clippy on affected Rust surfaces. Never suppress lints broadly. Justify narrow exceptions. Workspace unsafe code is forbidden. Any proposed exception needs a demonstrated need, reviewed safety invariant and verification before changing policy.
-- **TypeScript.** Preserve strict checking. Narrow unknown input at runtime and avoid uncontrolled `any`. Separate connection ownership, explicit application state and DOM updates. Use generated types, safe text rendering and deterministic listener cleanup.
-- **Dependencies.** Inspect manifests and existing capabilities first. Check maintenance, license, security, toolchain compatibility and cost. Explain consequential additions. Keep Cargo.lock and apps/web/package-lock.json synchronized. Remove obsolete dependencies and avoid unrelated upgrades or large frameworks for small tasks.
+- **Browser adapter.** Use safe DOM APIs, semantic controls and deterministic listener cleanup. Follow [ADR 008](docs/decisions/008-unified-client.md) for shared Rust screens and platform boundaries.
+- **Dependencies.** Inspect manifests and existing capabilities first. Check maintenance, license, security, toolchain compatibility and cost. Explain consequential additions. Keep Cargo.lock and wasm-bindgen tool versions synchronized. Remove obsolete dependencies and avoid unrelated upgrades or large frameworks for small tasks.
 
 ## Client experience and interaction quality
 
@@ -275,7 +275,7 @@ Read [security and persistence](docs/engineering/security.md) when changing trus
 
 ## Protocol evolution
 
-Rust owns versioned semantic JSON. Never send canonical ANSI or hand-edit generated declarations. Check compatibility in both directions. Reject unsupported versions explicitly. Respect byte limits and validate at runtime. For request messages define stable error codes, correlation IDs and retry semantics. Correlation alone cannot prevent duplicate effects.
+Rust owns versioned semantic JSON. Never send canonical ANSI or hand-edit generated account requests. Check compatibility in both directions. Reject unsupported versions explicitly. Respect byte limits and validate at runtime. For request messages define stable error codes, correlation IDs and retry semantics. Correlation alone cannot prevent duplicate effects.
 
 ## Core system invariants
 
@@ -323,7 +323,7 @@ of the affected code.
 Before extending an existing component, evaluate whether its current
 structure can reasonably accommodate the change.
 
-Keep Rust `main.rs` and frontend entry points such as `src/main.ts` focused
+Keep Rust `main.rs` and browser entry points focused
 on initialization, composition and lifecycle. Move application logic into
 cohesive, independently testable modules as it grows.
 
@@ -428,3 +428,5 @@ Evaluate documentation impact before completion. In the same increment update [c
 ## Realm provisioning
 
 Follow [ADR 007](docs/decisions/007-realm-provisioning.md) for P4-INFRA. Preserve permanent IDs separately from slugs and instance leases. Keep signing material out of services and build contexts. Rehearse populated migrations in isolation and notify the owner before interrupting a working installation.
+
+Update documentation in the same assignment for architecture, dependency, tooling, configuration, deployment, workflow and gameplay changes. Check current examples, local links and recipe coverage with `just check`.

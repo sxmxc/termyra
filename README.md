@@ -8,7 +8,7 @@ Play a keyboard-first online RPG in a native terminal or a browser. One account 
 
 ## First checkout
 
-For development, install **just**, Git, OpenSSL 3, Node.js 24 with npm, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
+For development, install **just**, Git, OpenSSL 3, Node.js 24 or later, rustup, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
 
 Run these commands from the repository root in PowerShell or a Linux shell.
 
@@ -18,7 +18,7 @@ just up
 just ca
 ```
 
-- `just setup` creates or reconciles the private `.env`, starts PostgreSQL and Mailpit, provisions databases, applies migrations and installs web dependencies.
+- `just setup` creates or reconciles the private `.env`, starts PostgreSQL and Mailpit, provisions databases, applies migrations and installs the WASM target and pinned binding tool.
 - `just up` builds missing images, starts the development stack and waits for readiness.
 - `just ca` copies the public development CA certificate to `target/development-root.crt`. Verify its fingerprint before trusting it in a dedicated browser profile.
 
@@ -55,6 +55,7 @@ Use `just realm-list` to inspect the registry. With the stack online, `just real
 | Check prerequisites, configuration, ports and service availability | `just doctor` |
 | Show container health and published ports | `just status` |
 | Follow the last 100 log lines and new output | `just logs`, `just logs accounts` or `just realm-logs normal` |
+| Build native, browser or both | `just build-cli`, `just build-web`, `just build-clients` |
 | Apply browser changes | `just rebuild web` |
 | Update the account service | `just rebuild accounts` |
 | Build the shared realm image once and replace all realm instances | `just rebuild realms` |
@@ -76,7 +77,7 @@ Run each command in a **separate terminal**.
 | --- | --- |
 | Account service | `just dev-accounts` |
 | Normal and Hardcore realms | `just dev-realm normal` and `just dev-realm hardcore` |
-| Vite with hot reload | `just dev-web` |
+| Build and serve browser assets for native development | `just dev-web` |
 | Caddy HTTPS and WebSocket proxy | `just dev` |
 
 Open the configured HTTPS origin for authenticated play. Native Caddy uses its own CA. Follow the [iterative workflow](docs/development.md#iterative-workflow) for trust setup, CLI connections, optional Rust watching and SSH access. Restart only the native process you changed.
@@ -89,7 +90,7 @@ Choose the smallest check that exercises the change. **`just check` and `just te
 | --- | --- |
 | Check documentation, tooling, formatting and generated contracts | `just check` |
 | Run routine tooling, Rust and browser tests | `just test` |
-| Run one browser test by name | `just test-web Roster` |
+| Check and build the browser target | `just test-web` |
 | Check character definitions or engine rules | `just test-content`, `just test-engine` |
 | Test Rust components | `just test-rust`, `just test-cli`, `just test-accounts`, `just test-protocol` |
 | Run a server case or account library test with disposable services | `just test-server closed_configuration`, `just test-integration accounts mailpit` |
@@ -104,7 +105,7 @@ The last three Linux workflows are separate from `just check-full`. See [verific
 | Task | Command |
 | --- | --- |
 | Inspect database connections, save a private backup or apply migrations | `just db-status`, `just db-backup`, `just db-migrate` |
-| Regenerate both contracts or only one | `just generate`, `just generate-protocol`, `just generate-accounts` |
+| Regenerate Rust account requests | `just generate` |
 | Remove only Cargo incremental build caches | `just clean` |
 
 ## How it fits together
@@ -112,7 +113,7 @@ The last three Linux workflows are separate from `just check-full`. See [verific
 ```mermaid
 flowchart LR
     Clients[Browser and native CLI] -->|HTTPS and WSS| Edge[Caddy]
-    Edge -->|Static files| Web[Vite assets on Nginx]
+    Edge -->|Static files| Web[Rust WASM on Nginx]
     Edge -->|API| Accounts
     Edge -->|WebSockets| Realms[Independent realms]
     Realms -->|Private ticket redemption and renewal| Accounts
@@ -125,8 +126,8 @@ flowchart LR
 | --- | --- |
 | [Account service](apps/accounts/) and [account library](crates/accounts/) | Global identity, email, sessions and realm directory |
 | [Realm server](apps/server/) and [migrations](migrations/) | Rust, Tokio, Axum and SQLx over PostgreSQL |
-| [CLI](apps/cli/) and [web](apps/web/) | Ratatui and Crossterm terminal, strict TypeScript browser client |
-| [Protocol](crates/protocol/) | Rust wire types and generated browser declarations |
+| [CLI](apps/cli/) and [web](apps/web/) | One Rust interface using Ratatui with Crossterm or Ratzilla |
+| [Protocol](crates/protocol/) | Rust wire types for both targets |
 | [Engine](crates/engine/), [loader](crates/content/) and [content](content/README.md) | Headless character rules and versioned JSON definitions |
 | [Realm settings](config/realms/), [Compose](compose.yaml) and [development overlay](compose.dev.yaml) | Realm identities, application services and local dependencies |
 | [Tooling](scripts/README.md), [tests](tests/) and [CI](.github/workflows/check.yml) | Developer commands and automated verification |
@@ -137,4 +138,4 @@ The [deployment guide](docs/deployment.md) covers independent releases, TLS, ext
 
 See [internal certificate operations](docs/pki.md) for operator PKI prerequisites and renewal. The development ingress CA remains independent.
 
-On the isolated `evaluation/ratzilla` branch, see [the client comparison](docs/ratzilla.md) for the optional WASM build, separate development project and hands-on review.
+The [shared client decision](docs/decisions/008-unified-client.md) describes the two build targets. Visit PUBLIC_ORIGIN for the browser and use `just cli` for the terminal. Both use the same accounts and realms.

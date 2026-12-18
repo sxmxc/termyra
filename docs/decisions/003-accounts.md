@@ -1,5 +1,7 @@
 # ADR 003 · Account and realm isolation
 
+Browser implementation and binding generation superseded by [ADR 008](008-unified-client.md).
+
 Accepted for P2. Supersedes the shared database assumption of ADR 001 for accounts and gameplay. The [requirements](../product/requirements.md) govern player behavior.
 
 ## Trust boundaries and threats

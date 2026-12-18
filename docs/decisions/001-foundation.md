@@ -1,5 +1,7 @@
 # ADR 001 · Local connectivity foundation
 
+Browser implementation and binding generation superseded by [ADR 008](008-unified-client.md).
+
 Accepted for P0 and the P1 slice.
 
 - Use one local Rust server process per configured realm and one Compose database. This exercises real persistence with low operating cost. P1-04 added configurable loopback addresses for concurrent local servers. Realm identity is operator-assigned and stable. Unknown version keys fail closed, and updates require deliberate schema and data migration.

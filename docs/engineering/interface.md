@@ -11,7 +11,7 @@
 
 ## Presentation
 
-[Browser CSS](../../apps/web/src/style.css) and [terminal theme](../../apps/cli/src/accounts/view/theme.rs) own semantic colors. Use #10151C for the dark ground, #202A36 for fields, #204353 for selection, #D5DFE9 for ordinary text, #9EB0C4 for secondary text and #354658 for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](../design/gameplay/README.md#shared-language-and-input).
+[Browser CSS](../../apps/web/public/screen.css) and [terminal theme](../../apps/cli/src/accounts/view/theme.rs) own semantic colors. Use #10151C for the dark ground, #202A36 for fields, #204353 for selection, #D5DFE9 for ordinary text, #9EB0C4 for secondary text and #354658 for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](../design/gameplay/README.md#shared-language-and-input).
 
 Use ordinary monospace fonts in the browser, semantic controls, visible focus and polite status updates. Respect terminal defaults. SUD_BACKGROUND=dark opts into a painted surface and SUD_BACKGROUND=light adjusts accents without painting the background. SUD_COLOR accepts truecolor, 256, ansi and mono. A nonempty NO_COLOR wins. Otherwise detect COLORTERM and TERM. SUD_ASCII=1 uses simple separators. Measure terminal cells at grapheme boundaries. Restore terminal state on exit. No essential action may depend on color, font weight, glyph set or theme.
 
@@ -36,7 +36,7 @@ Keep combat targets, party resources, dice results, inventory and action choices
 
 ## Visual review
 
-Check affected views and input at representative sizes. For comprehensive reviews outside the focused gameplay checkpoints use the [Linux journeys](../testing/checks.md) with --review before and after. Save the first target/review directory separately and set REVIEW_BASELINE to that copy for the second run. Inspect target/review/index.html. Distinguish live Chromium screenshots from styled PTY cells reconstructed by pyte. Exclude secrets and raw streams. Choose affected cases from 80×24, 100×30, 120×40, 160×50 and smaller resizes, light and dark backgrounds, ASCII, Unicode, reduced color, desktop and narrow browser widths and zoom. Exercise keyboard focus, recovery, outages, long labels, empty states and interrupted input.
+Check real keyboard and pointer flows on both targets. Use `just review` for a full [gallery](../testing/checks.md). Verify compact and wide layouts, browser zoom, visible focus and readable status announcements.
 
 ### Expedition scenes
 

@@ -1,5 +1,7 @@
 # P4-A implementation audit
 
+Historical review of 7b0699c. Browser source references describe that revision. See [ADR 008](docs/decisions/008-unified-client.md) for the current implementation.
+
 **Decision for review — retain the playable solo loop and its persistence guarantees. Correct the gameplay model and wire contract before adding more screens or party mechanics.** The game generates and saves real dungeons. The current implementation falls short of the permanent-foundation requirement in the original P4 assignment (§§1, 4, 9–13, 19 and 29). A client cannot build a proper encounter display from a string describing an opponent. An encounter with one enemy field cannot represent two enemies.
 
 This distinction matters for the playtest. The player sees four versions of the same hunt because the board has four fixed slots and the entire release has one theme and one boss. Entering combat retains the room screen because the server appends combat lines to the same room response. The Mage loses the spell button because there is exactly one class action and the server omits it when unaffordable. These symptoms have different causes.
@@ -130,8 +132,8 @@ Rest restores HP, resets Rage and Conviction to zero and fills the others. Recov
 | Client | Actual path and behavior |
 |---|---|
 | Native | [Roster::input and Mode::Play](apps/cli/src/accounts/roster.rs) hold a scene, cached sheet and reading flag. [Roster renderer](apps/cli/src/accounts/view/roster.rs) renders an information pane and numbered action pane using shared wrapping and scroll. Page Up/Down scroll, digits submit immediately. No separate combat focus, ability chooser, target cursor or inspectable timeline. |
-| Browser | [validScene](apps/web/src/play.ts) validates the same shape. [roster.ts](apps/web/src/roster.ts) stores lastScene, calls play, rebuilds the two areas and focuses the first action. There are real buttons, keyboard navigation and click handlers. Every context uses this same renderer. No independent combat selection state. |
-| Sheet | The inspection snapshot originates in [characters/read.rs](apps/server/src/characters/read.rs). Native calls [allocation](apps/cli/src/accounts/view/sheet.rs) on the stored creation preview. Browser showSheet calls [summary and allocation](apps/web/src/sheet.ts). Hence Base/Add/Total/Mod/Cost. Neither represents a dedicated live combat sheet. |
+| Browser | validScene (`7b0699c:apps/web/src/play.ts`) validates the same shape. roster.ts (`7b0699c:apps/web/src/roster.ts`) stores lastScene, calls play, rebuilds the two areas and focuses the first action. There are real buttons, keyboard navigation and click handlers. Every context uses this same renderer. No independent combat selection state. |
+| Sheet | The inspection snapshot originates in [characters/read.rs](apps/server/src/characters/read.rs). Native calls [allocation](apps/cli/src/accounts/view/sheet.rs) on the stored creation preview. Browser showSheet calls summary and allocation (`7b0699c:apps/web/src/sheet.ts`). Hence Base/Add/Total/Mod/Cost. Neither represents a dedicated live combat sheet. |
 | Esc | With the sheet open it returns to the scene. In normal play it requests the roster list. The server calls Session::leave, releasing control by epoch. The battle stays saved, without a turn, retreat, extraction or reward. While a browser request is pending Esc can instead back out of the realm. A committed action still counts. |
 
 ### Actual messages from seed 2

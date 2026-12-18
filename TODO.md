@@ -2,7 +2,7 @@
 
 States are [ ] pending, [~] active, [x] verified and [!] blocked. Work top to bottom within each milestone. Keep IDs stable and record blockers with a resume condition. See [roadmap](docs/roadmap.md).
 
-- [x] P0-01 Initialize the workspace. A locked Rust build and a web build after npm ci succeed, the operating guides and handoff exist, and a CI workflow invokes the local checks.
+- [x] P0-01 Initialize the workspace. A locked Rust build and a browser build after setup succeed, the operating guides and handoff exist, and a CI workflow invokes the local checks.
 - [x] P0-02 Establish storage. Compose becomes healthy, the initial migration applies on clean PostgreSQL and reruns safely on an initialized database, and configuration rejects unknown keys, rules and conflicting realm bindings.
 - [x] P1-01 After P0, expose probes and versioned WebSockets. Verify missing binding and closed-pool readiness failures, serialized messages, origin rejection, mismatch, malformed and repeated hello, and generated type consistency.
 - [x] P1-02 After P1-01, connect both clients. Show genuine realm data and version, disconnect, reconnect and report unavailable servers. Verify manually or with a smoke harness in a terminal and browser. Automated lifecycle coverage belongs to P1-03.
@@ -65,12 +65,13 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Ratzilla evaluation is available on the isolated evaluation/ratzilla branch. Hold checkpoint 3 for the owner's architecture decision.
+The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Hold checkpoint 3 for explicit approval after the unified client migration.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
 - [x] P4-A5 Board, preparation and departure approved at c77aa1b. See [evidence](docs/design/gameplay/README.md#audit-traceability).
-- [x] EVAL-01 Shared native tavern and board on the isolated evaluation branch. [Comparison and findings](docs/ratzilla.md) await the owner’s architecture decision.
+- [x] EVAL-01 [Browser evaluation](docs/ratzilla.md) at 6790cce. The owner selected Option C.
+- [ ] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
 - [ ] P4-A6 Review exploration and discovered topology.
 - [ ] P4-A7 Review manual tactical combat.
 - [ ] P4-A8 Implement and review the live sheet.

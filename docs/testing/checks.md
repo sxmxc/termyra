@@ -8,13 +8,13 @@ Use the [change matrix](../../AGENTS.md#verification-matrix) to choose checks. R
 | --- | --- | --- |
 | T0 | Docs links and diff, command help and rejection without tools, format or affected type check | 30 s |
 | T1 | Filtered Rust or Node test, clipping by cell width, content validation, deterministic replay | 1 min |
-| T2 | SQLx transaction or upgrade, SMTP, protocol generation plus both decoders and relevant frame exchanges | 1–3 min |
+| T2 | SQLx transaction or upgrade, SMTP, protocol generation plus the shared decoder on both targets and relevant frame exchanges | 1–3 min |
 | T3 | Affected authenticated journey, interruption or focus. Inspect zoom at the changed view separately | As needed |
 | T4 | Changed TLS, deployment, upgrade, outage or restart guarantees on isolated infrastructure | As needed |
 
 Targets guide optimization only. Preserve timeouts and assertions. Use native filters. Record evidence by change and investigate failure before retry. Higher tiers do not imply lower suites.
 
-Install locked web dependencies once with `npm --prefix apps/web ci`. Local routine work selects T0/T1. [CI](../../.github/workflows/check.yml) requires static, component and integration evidence, Linux journeys and deployment on pushes and PRs. Reuse debug binaries, web bundle and disposable services in --ci. Keep deployment sequential to avoid disturbing Chromium. The expensive image replacements and browser runs are candidates for separate jobs if coverage remains mandatory. No scheduled workflow exists. Schedule larger seed corpora and platform checks when available. Release owners additionally rehearse populated upgrades, rollback, restore and external checks below.
+Install WASM prerequisites once with `node scripts/web.mjs setup`. Local routine work selects T0/T1. [CI](../../.github/workflows/check.yml) requires static, component and integration evidence, Linux journeys and deployment on pushes and PRs. Reuse debug binaries, web bundle and disposable services in --ci. Keep deployment sequential to avoid disturbing Chromium. The expensive image replacements and browser runs are candidates for separate jobs if coverage remains mandatory. No scheduled workflow exists. Schedule larger seed corpora and platform checks when available. Release owners additionally rehearse populated upgrades, rollback, restore and external checks below.
 
 Never run raw SQLx suites against an existing stack. Use `node scripts/check.mjs --integration accounts mailpit` or substitute server and a test filter. Local Docker with Compose reset support is required. Unset database and Compose selectors and Docker host/context overrides. The harness checks a random project, selects private loopback ports and fresh credentials, addresses the exact DB container for expiration tests, and tears down only its fixtures. After a hard kill inspect labels and establish ownership before manual cleanup. Never prune. Explicit operator shutdown is separate.
 
@@ -26,10 +26,10 @@ P3 incident review found no down operation in the original workspace path. It ac
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Rust lint including test targets |
 | `cargo build --workspace --locked` | Debug build using the lockfile |
 | `cargo test --workspace --locked` | Key and label handling, serialization, rule binding, readiness handler and live socket exchanges |
-| `cargo run --locked -p protocol --example types -- --check` | Generated declaration drift |
-| `npm --prefix apps/web run lint` | Biome checks within configured file scope |
-| `npm --prefix apps/web run test` | Node decoder tests |
-| `npm --prefix apps/web run build` | Strict TypeScript and production bundle |
+| `node scripts/lib/account-types.mjs --check` | Rust account contract drift |
+| `just test-web` | Adapter syntax, WASM Clippy and optimized build |
+| `just test-cli` | Shared state, rendering and decoding |
+| `just build-clients` | Native release and optimized WASM builds |
 
 The check script does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. CI runs the following additional step.
 
@@ -43,14 +43,14 @@ python3 -m playwright install --with-deps chromium
 node scripts/check.mjs --e2e
 ```
 
-An installed Chromium can be selected with CHROMIUM_PATH. The check uses ephemeral loopback ports, launches Vite and debug binaries, registers both example IDs in the disposable development database and terminates its children. Expect a narrow terminal capture, probe timings and a lifecycle success message. Local Linux debug baseline on 2026-12-17 with both clients connected, 100 alternating health/readiness requests and four workers measured p50 4.09 ms and p95 10.23 ms. This measures local request overhead including connection setup. No release target has been set.
+An installed Chromium can be selected with CHROMIUM_PATH. The check uses ephemeral loopback ports, launches the static WASM build and native debug binaries, registers both example IDs in the disposable development database and terminates its children. Expect a narrow terminal capture, probe timings and a lifecycle success message. Local Linux debug baseline on 2026-12-17 with both clients connected, 100 alternating health/readiness requests and four workers measured p50 4.09 ms and p95 10.23 ms. This measures local request overhead including connection setup. No release target has been set.
 
 ## Choose meaningful evidence
 
 | Risk | Appropriate test | Insufficient evidence |
 | --- | --- | --- |
 | Invalid configuration | Unit-test rejected values and confirm the persisted binding survives conflicting registration in PostgreSQL | Only parsing a valid example |
-| Protocol compatibility | Compare serialized JSON and both decoders, then exchange real frames with the server, including wrong versions | A Rust round trip or generated file check alone |
+| Protocol compatibility | Compare serialized JSON and the shared decoder on both targets, then exchange real frames with the server, including wrong versions | A Rust round trip or generated file check alone |
 | CLI or browser lifecycle | Drive a pseudo-terminal and a real browser end to end. Observe cancellation, focus, retry and cleanup | Mocking the connection being tested or only compiling |
 | Concurrent gameplay, when introduced | Race real database transactions and check final owner, outcome and reward count | Checking one successful response |
 | Dice and simulation, when introduced | Property-test bounds, overflow and invalid syntax. Replay fixed transcripts with a save boundary and compare events, state and next draw | Matching only a final score |
@@ -71,11 +71,11 @@ For defects reproduce the original failure, add a regression test where practica
 
 Run `node scripts/check.mjs --unit` for database-free checks, `--integration` for the Rust workspace with SQLx and Mailpit, or omit the flag for both. Run `--e2e` on Linux with Caddy 2.11, NSS certutil and the Python environment above. The suite owns ephemeral listeners and a private CA. It deliberately expires only generated records in sud_accounts and removes test data with the project. It covers SMTP failure, retries, restarts, registration, verification, recovery, races, invalid login, CSRF, revocation and both clients.
 
-Keep Rust tests close to services and browser tests in apps/web. Python remains limited to cross-process checks. Its Linux PTY, termios, pyte and Playwright support terminal restoration, browser focus and real services in one process tree. Windows lacks these PTY APIs. Maintain pinned test dependencies in tests/requirements.txt together. Replacing this harness with separate browser and terminal frameworks would duplicate process and failure cleanup.
+Keep Rust tests close to services and browser journeys in tests/e2e/system. Python remains limited to cross-process checks. Its Linux PTY, termios, pyte and Playwright support terminal restoration, browser focus and real services in one process tree. Windows lacks these PTY APIs. Maintain pinned test dependencies in tests/requirements.txt together. Replacing this harness with separate browser and terminal frameworks would duplicate process and failure cleanup.
 
 ## Environment independence and deployment
 
-Full verification runs format, static checks, contract generation, web build, component tests, PostgreSQL isolation tests and Mailpit delivery. CI also runs the Linux HTTPS journey and deployment probes via --ci. Choose the affected boundary for networking, configuration or trust changes. The HTTPS suite advertises Normal on another host, port and path, keeps Hardcore same-origin and checks both real clients with and without CA trust, browser restart, saved native connection options, origin rejection, directory and ticket failures, interrupted sockets and revocation. Only --review writes browser PNGs, styled pyte buffers and a standalone index.html in target/review. Copy the baseline captures to target/before before changing the clients to include comparisons. Use isolated test accounts only. The journey stops the supervised Hardcore process to verify offline selection and continued Normal entry. Set TEST_KEYRING=1 only under a disposable unlocked Linux Secret Service to require native restoration. Ordinary CI need not provide that service.
+Full verification runs format, static checks, contract generation, web build, component tests, PostgreSQL isolation tests and Mailpit delivery. CI also runs the Linux HTTPS journey and deployment probes via --ci. Choose the affected boundary for networking, configuration or trust changes. The HTTPS suite advertises Normal on another host, port and path, keeps Hardcore same-origin and checks both real clients with and without CA trust, browser restart, saved native connection options, origin rejection, directory and ticket failures, interrupted sockets and revocation. Only --review writes browser PNGs, styled pyte buffers and a standalone index.html in target/review. Open target/review/index.html to compare the two targets. Keep optional manual captures with the same revision. The additional board views browser-1.5.png and browser-2.png use 150% and 200% Chromium tab zoom at a 1280×800 initial viewport. Use isolated test accounts only. The journey stops the supervised Hardcore process to verify offline selection and continued Normal entry. Set TEST_KEYRING=1 only under a disposable unlocked Linux Secret Service to require native restoration. Ordinary CI need not provide that service.
 
 The deployment suite needs a local Linux Docker daemon with bind mounts, Node 24 and the Python test dependencies. It creates a randomly named project, provisions fresh credentials including URL punctuation, parses the base and development Compose models, builds images and checks both published and private paths. It registers through verified IPv4-literal HTTPS and Mailpit on ephemeral ports, recreates the project with a different hostname and checks the original CA and login. A separate client bridge sees only Caddy as game.test. The client uses verified TLS and directory-advertised WSS URLs during individual service outages. The suite builds the CLI, holds authorized WSS open across a web rebuild on a new address, enters Hardcore from a PTY during the outage and checks MIME and cache headers. Both test realms share a project-specific image tag. Cleanup removes only the disposable project's containers, networks, volumes and application image tags. The development stack and shared base images are independent. Never point these tests at production.
 

@@ -2,11 +2,19 @@
 
 ## Secure local stack
 
-Use Node 24+, OpenSSL 3 and Docker Compose with Linux containers and reset support. From the checkout run `node scripts/setup.mjs --database-only` then `node scripts/stack.mjs up` for development with Mailpit. Full `just setup` also runs native migrations and installs web dependencies. `just up` builds missing images and waits for health and registration. `just ca` copies the public development root. Protect the issuer private keys and avoid publishing the database or account and realm listeners. The Compose helper expects a local Docker engine with access to operator-owned bind mounts.
+Use Node 24+, OpenSSL 3 and Docker Compose with Linux containers and reset support. From the checkout run `node scripts/setup.mjs --database-only` then `node scripts/stack.mjs up` for development with Mailpit. Full `just setup` also runs native migrations and installs WASM build tools. `just up` builds missing images and waits for health and registration. `just ca` copies the public development root. Protect the issuer private keys and avoid publishing the database or account and realm listeners. The Compose helper expects a local Docker engine with access to operator-owned bind mounts.
 
 ### Independent updates
 
 `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm-list` and `just realm-drain frosthold`, wait for zero players, take `just realm-backup frosthold` and run `just realm-upgrade frosthold` followed by `just realm-enable frosthold`. Changes to the private manifest or image require container recreation. Stop and start retain the permanent identity and all database state. See the [command reference](../scripts/README.md#core-services-and-independent-realms).
+
+### Browser releases
+
+Use `node scripts/stack.mjs rebuild web` after a source update on an existing installation. Plain up reuses local image tags. The web image builds the browser library with the locked Rust toolchain image and matching wasm-bindgen CLI. The runtime contains Nginx and static files. Docker builds need network access for cold caches. The host needs no Rust toolchain for the image build.
+
+Keep the root document revalidated and the hashed assets immutable. Preserve application/wasm, gzip negotiation and the CSP allowing WASM compilation through `script-src 'self' 'wasm-unsafe-eval'`. Preserve frame, origin, form and connection restrictions. Use the configured WSS allowlist for remote endpoints. For [external Nginx](../config/docker/external-nginx.conf) keep those origins synchronized with the advertised realm directory.
+
+Before replacing a web image record its digest and keep the previous tag. To roll back a compatible UI, restore the previous image reference and recreate only web. Confirm the root and referenced modules load over trusted HTTPS. Established realm sockets are independent of web. Reload to use the new bundle. A wire version change requires the [protocol compatibility procedure](../crates/protocol/AGENTS.md) before release.
 
 ### Operator-managed ingress
 
@@ -51,7 +59,9 @@ Keep the original project name for cutover. Stop the old stack using its origina
 | Startup reports a ruleset mismatch | Restore the original binding or use a distinct ID for a separate realm. Migration-only startup skips the binding check. |
 | Diagnostic browser connection fails | Follow the [isolated lifecycle procedure](testing/diagnostics.md). |
 | The diagnostic session ends after five minutes | The v1 session has a five-minute receive timeout. Reconnect manually. |
-| Generated types are stale | Follow the [protocol change procedure](../crates/protocol/AGENTS.md) to regenerate and review the declarations. |
+| Browser startup fails | Check ingress trust and HTTP status, JS and WASM MIME types, CSP, asset hashes and a fresh root request. Rebuild web or restore the previous complete image. |
+| WASM tools missing | Run `node scripts/web.mjs check` then `node scripts/web.mjs setup` under the active stable toolchain. |
+| Account requests are stale | Run `just generate-accounts` and review the Rust changes. |
 
 
 
