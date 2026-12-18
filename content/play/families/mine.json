@@ -1,0 +1,148 @@
+[
+  {
+    "id": "mine",
+    "title": "Abandoned Mine",
+    "names": [
+      "The Hollow Excavation",
+      "Cinderdeep",
+      "Saltglass Drift"
+    ],
+    "boss": "borer",
+    "inhabitants": [
+      "rat",
+      "beetle"
+    ],
+    "hazards": [
+      "Loose shale",
+      "Snapping cable"
+    ],
+    "objects": [
+      {
+        "id": "shift_journal",
+        "kind": "Book",
+        "name": "Shift journal",
+        "aliases": [
+          "journal"
+        ],
+        "detail": "The foreman pressed a key into the last page."
+      },
+      {
+        "id": "brake_lever",
+        "kind": "Lever",
+        "name": "Brake lever",
+        "aliases": [
+          "lever"
+        ],
+        "detail": "A taut cable runs into the dark."
+      },
+      {
+        "id": "lift_gate",
+        "kind": "Gate",
+        "name": "Lift gate",
+        "aliases": [
+          "door"
+        ],
+        "detail": "A keyhole is stamped into the wheel."
+      },
+      {
+        "id": "ore_chest",
+        "kind": "Chest",
+        "name": "Ore chest",
+        "aliases": [
+          "box"
+        ],
+        "detail": "The company seal hides a second hinge."
+      },
+      {
+        "id": "pay_chest",
+        "kind": "Chest",
+        "name": "Pay chest",
+        "aliases": [
+          "safe"
+        ],
+        "detail": "A strip of lead covers the latch."
+      },
+      {
+        "id": "salt_altar",
+        "kind": "Shrine",
+        "name": "Salt altar",
+        "aliases": [
+          "altar"
+        ],
+        "detail": "Hundreds of hands wore the salt smooth."
+      },
+      {
+        "id": "unstable_supports",
+        "kind": "Rubble",
+        "name": "Unstable supports",
+        "aliases": [
+          "debris"
+        ],
+        "detail": "A miner’s purse swings from a split beam."
+      },
+      {
+        "id": "survey_dial",
+        "kind": "Clue",
+        "name": "Survey dial",
+        "aliases": [
+          "dial"
+        ],
+        "detail": "The needle points below its own base."
+      }
+    ],
+    "rooms": [
+      {
+        "id": "lamp_station",
+        "name": "Lamp station",
+        "description": "A row of numbered hooks holds one burning lamp."
+      },
+      {
+        "id": "ore_face",
+        "name": "Ore face",
+        "description": "A vein of green glass divides the rock."
+      },
+      {
+        "id": "flooded_cut",
+        "name": "Flooded cut",
+        "description": "Ripples run against the current."
+      },
+      {
+        "id": "winch_house",
+        "name": "Winch house",
+        "description": "The wheel turns a tooth at a time."
+      },
+      {
+        "id": "powder_store",
+        "name": "Powder store",
+        "description": "Wet black grains stick to your boots."
+      },
+      {
+        "id": "collapsed_shaft",
+        "name": "Collapsed shaft",
+        "description": "Timbers groan under a slant of rubble."
+      },
+      {
+        "id": "assay_bench",
+        "name": "Assay bench",
+        "description": "The scales are tipped by a single silver hair."
+      },
+      {
+        "id": "cart_siding",
+        "name": "Cart siding",
+        "description": "Twin rails twist into a knot."
+      },
+      {
+        "id": "ventilation_drift",
+        "name": "Ventilation drift",
+        "description": "Voices travel through a copper pipe."
+      },
+      {
+        "id": "drill_pit",
+        "name": "Drill pit",
+        "description": "A spiral of tooth marks descends into darkness."
+      }
+    ],
+    "entry": "lamp_station",
+    "lair": "drill_pit"
+  }
+]

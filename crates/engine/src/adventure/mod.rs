@@ -1,13 +1,15 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
 mod board;
 pub use board::{Board, Opportunity, Service};
+mod discovery;
 mod layout;
 use crate::{
     combat::*,
     modifier,
     resolution::{Degree, Edge, Roll, Stream},
 };
-pub use layout::{Direction, Place, Room, construct};
+pub use discovery::*;
+pub use layout::{Barrier, Direction, Passage, Place, Room, construct};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -23,6 +25,8 @@ pub struct Release {
     pub starting_location: String,
     pub version: u32,
     pub creation_version: u32,
+    #[serde(default)]
+    pub sizes: Vec<[u8; 2]>,
     pub theme: String,
     pub boss: String,
     pub inhabitants: Vec<String>,
@@ -45,6 +49,8 @@ pub struct Tonic {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Book {
+    #[serde(default)]
+    pub families: Vec<Family>,
     pub tonics: Vec<Tonic>,
     pub locations: Vec<Location>,
     pub release: Release,
@@ -56,6 +62,10 @@ pub struct Book {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
+    #[serde(default)]
+    pub family: String,
+    #[serde(default)]
+    pub name: String,
     pub seed: u64,
     pub size: u8,
     pub threat: u8,
@@ -64,6 +74,8 @@ pub struct Offer {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
     pub spec: Offer,
+    #[serde(default)]
+    pub keys: Vec<Key>,
     pub rooms: Vec<Room>,
     pub position: usize,
     pub battle: Option<Battle>,
@@ -99,6 +111,7 @@ pub struct Game {
 pub enum Command {
     Depart(u32),
     Walk(Direction),
+    Interact(u8, Verb),
     Fight(Action),
     Take,
     Drink,
@@ -109,6 +122,7 @@ pub enum Command {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     Departed,
+    Interaction(Outcome),
     Arrived {
         save: Option<Roll>,
         opening: Option<Strike>,
@@ -251,6 +265,7 @@ impl Game {
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Expedition {
                     spec,
+                    keys: vec![],
                     rooms,
                     position: 0,
                     battle: None,
@@ -276,12 +291,15 @@ impl Game {
                         .get_mut(run.position)
                         .ok_or(Error::InvalidDefinition)?
                         .enemy = None;
-                    run.boss_defeated |= enemy.id == book.release.boss;
+                    run.boss_defeated |= enemy.id == run.spec.boss(book);
                     run.battle = None;
                 }
                 Ok((Event::Fought(turn), 6))
             }
             (Context::Dungeon(run), Command::Walk(dir)) if run.battle.is_none() => {
+                if !run.can_walk(dir) {
+                    return Err(Error::Unavailable);
+                }
                 let at = run
                     .rooms
                     .get(run.position)
@@ -295,6 +313,9 @@ impl Game {
                     .find(|(_, r)| r.at == at)
                     .ok_or(Error::Unavailable)?;
                 run.position = position;
+                if !room.visited {
+                    room.observe(&self.hero);
+                }
                 room.visited = true;
                 let save = if std::mem::take(&mut room.hazard) {
                     let bonus = modifier(self.hero.dexterity)
@@ -325,6 +346,10 @@ impl Game {
                     opening = hit;
                 }
                 Ok((Event::Arrived { save, opening }, 300))
+            }
+            (Context::Dungeon(run), Command::Interact(slot, verb)) if run.battle.is_none() => {
+                let outcome = run.interact(book, &mut self.hero, slot, verb)?;
+                Ok((Event::Interaction(outcome), 0))
             }
             (Context::Dungeon(run), Command::Take) if run.battle.is_none() => {
                 let room = run

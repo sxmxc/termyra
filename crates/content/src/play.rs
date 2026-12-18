@@ -24,6 +24,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         }};
     }
     let book = Book {
+        families: list!("families", Family),
         tonics: list!("loot", Tonic),
         locations: list!("locations", Location),
         release,
@@ -50,7 +51,10 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 1
+        || r.version != 2
+        || r.sizes.len() != 3
+        || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
+        || book.families.is_empty()
         || r.creation_version != creation.version
         || !label(&r.theme)
         || book.rooms.len() < 8
@@ -63,6 +67,61 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .all(|id| book.enemies.iter().any(|e| e.id == *id))
     {
         return Err("invalid release, room count or creature references".into());
+    }
+    let mut names = std::collections::BTreeSet::new();
+    for f in &book.families {
+        use Kind::*;
+        let unique = |id: &str| {
+            !id.is_empty()
+                && id.len() <= 40
+                && id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+        };
+        if !label(&f.title)
+            || f.names.is_empty()
+            || !f
+                .names
+                .iter()
+                .all(|n| label(n) && n.len() <= 32 && names.insert(n))
+            || f.hazards.is_empty()
+            || !f.hazards.iter().all(|n| label(n) && n.len() <= 32)
+            || f.inhabitants.is_empty()
+            || f.inhabitants.contains(&f.boss)
+            || !f
+                .inhabitants
+                .iter()
+                .chain([&f.boss])
+                .all(|id| book.enemies.iter().any(|e| e.id == *id))
+            || f.rooms.len() < 3
+            || f.entry == f.lair
+            || ![&f.entry, &f.lair]
+                .iter()
+                .all(|id| f.rooms.iter().any(|r| r.id == **id))
+            || !f.rooms.iter().enumerate().all(|(i, r)| {
+                unique(&r.id)
+                    && label(&r.name)
+                    && label(&r.description)
+                    && !f.rooms[..i].iter().any(|a| a.id == r.id)
+            })
+            || ![BookPage, Lever, Gate, Chest, Shrine, Rubble, Clue]
+                .iter()
+                .all(|k| f.objects.iter().any(|o| o.kind == *k))
+            || !f.objects.iter().enumerate().all(|(i, o)| {
+                unique(&o.id)
+                    && label(&o.name)
+                    && o.name.len() <= 24
+                    && label(&o.detail)
+                    && o.aliases.len() <= 4
+                    && o.aliases.iter().all(|a| label(a) && a.len() <= 24)
+                    && !f.objects[..i]
+                        .iter()
+                        .any(|a| a.id == o.id || a.name == o.name)
+            })
+        {
+            return Err(format!(
+                "invalid play/families definition or references for {}",
+                f.id
+            ));
+        }
     }
     for t in &book.tonics {
         if !label(&t.name) || t.healing == 0 {

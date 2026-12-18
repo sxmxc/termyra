@@ -1,0 +1,148 @@
+[
+  {
+    "id": "crypt",
+    "title": "Crypt",
+    "names": [
+      "The Bell Crypt",
+      "Blackstone Ossuary",
+      "Ashveil Catacombs"
+    ],
+    "boss": "widow",
+    "inhabitants": [
+      "moth",
+      "sentry"
+    ],
+    "hazards": [
+      "Bone needles",
+      "Grave curse"
+    ],
+    "objects": [
+      {
+        "id": "ivory_inscription",
+        "kind": "Book",
+        "name": "Ivory inscription",
+        "aliases": [
+          "inscription"
+        ],
+        "detail": "The last mourner kept a key behind these words."
+      },
+      {
+        "id": "bronze_lever",
+        "kind": "Lever",
+        "name": "Bronze lever",
+        "aliases": [
+          "lever"
+        ],
+        "detail": "A bell rope disappears into a seam in the wall."
+      },
+      {
+        "id": "choir_gate",
+        "kind": "Gate",
+        "name": "Choir gate",
+        "aliases": [
+          "door"
+        ],
+        "detail": "A treble clef is cut into the lock."
+      },
+      {
+        "id": "rusted_chest",
+        "kind": "Chest",
+        "name": "Rusted chest",
+        "aliases": [
+          "coffer"
+        ],
+        "detail": "A clasp bears the mark of the undertaker."
+      },
+      {
+        "id": "lacquered_chest",
+        "kind": "Chest",
+        "name": "Lacquered chest",
+        "aliases": [
+          "box"
+        ],
+        "detail": "Fine cracks run around the rim."
+      },
+      {
+        "id": "ash_altar",
+        "kind": "Shrine",
+        "name": "Ash altar",
+        "aliases": [
+          "altar"
+        ],
+        "detail": "A bowl stands ready to receive a whispered name."
+      },
+      {
+        "id": "weeping_statue",
+        "kind": "Rubble",
+        "name": "Weeping statue",
+        "aliases": [
+          "statue"
+        ],
+        "detail": "Coins glint beneath the plinth."
+      },
+      {
+        "id": "funeral_mask",
+        "kind": "Clue",
+        "name": "Funeral mask",
+        "aliases": [
+          "mask"
+        ],
+        "detail": "One silver eye turns in its socket."
+      }
+    ],
+    "rooms": [
+      {
+        "id": "bell_porch",
+        "name": "Bell porch",
+        "description": "Wind rings the smallest bell. The others have no tongues."
+      },
+      {
+        "id": "gallery_of_masks",
+        "name": "Gallery of masks",
+        "description": "Porcelain faces watch the dust settle."
+      },
+      {
+        "id": "slate_cistern",
+        "name": "Slate cistern",
+        "description": "A funeral barge is moored in a handspan of water."
+      },
+      {
+        "id": "ossuary",
+        "name": "Ossuary",
+        "description": "Rows of skulls face a single empty niche."
+      },
+      {
+        "id": "sunken_chapel",
+        "name": "Sunken chapel",
+        "description": "Lilies grow through the broken font."
+      },
+      {
+        "id": "votive_alcove",
+        "name": "Votive alcove",
+        "description": "Fresh wax pools on an ancient stone."
+      },
+      {
+        "id": "processional_steps",
+        "name": "Processional steps",
+        "description": "Scuff marks stop halfway down the stairs."
+      },
+      {
+        "id": "choir_stalls",
+        "name": "Choir stalls",
+        "description": "Somewhere under the benches a child hums."
+      },
+      {
+        "id": "embalming_well",
+        "name": "Embalming well",
+        "description": "The air tastes of myrrh and copper."
+      },
+      {
+        "id": "widows_belfry",
+        "name": "Widow’s belfry",
+        "description": "A web of black cords holds the great bell still."
+      }
+    ],
+    "entry": "bell_porch",
+    "lair": "widows_belfry"
+  }
+]

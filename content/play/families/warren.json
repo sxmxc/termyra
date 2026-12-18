@@ -1,0 +1,148 @@
+[
+  {
+    "id": "warren",
+    "title": "Goblin Warrens",
+    "names": [
+      "Scrapfang Warrens",
+      "Bristleburrow",
+      "The Tallow Runs"
+    ],
+    "boss": "chief",
+    "inhabitants": [
+      "scout",
+      "cook"
+    ],
+    "hazards": [
+      "Tripwire spikes",
+      "Spring blade"
+    ],
+    "objects": [
+      {
+        "id": "cookbook",
+        "kind": "Book",
+        "name": "Cookbook",
+        "aliases": [
+          "book"
+        ],
+        "detail": "A brass key marks the recipe for jailbird pie."
+      },
+      {
+        "id": "ladle_lever",
+        "kind": "Lever",
+        "name": "Ladle lever",
+        "aliases": [
+          "lever"
+        ],
+        "detail": "The long handle pivots on a nail."
+      },
+      {
+        "id": "scrap_gate",
+        "kind": "Gate",
+        "name": "Scrap gate",
+        "aliases": [
+          "door"
+        ],
+        "detail": "A battered padlock holds the planks together."
+      },
+      {
+        "id": "red_chest",
+        "kind": "Chest",
+        "name": "Red chest",
+        "aliases": [
+          "box"
+        ],
+        "detail": "The lid smells of stolen pepper."
+      },
+      {
+        "id": "hide_chest",
+        "kind": "Chest",
+        "name": "Hide chest",
+        "aliases": [
+          "trunk"
+        ],
+        "detail": "A wire threads a row of old boot buckles."
+      },
+      {
+        "id": "tooth_altar",
+        "kind": "Shrine",
+        "name": "Tooth altar",
+        "aliases": [
+          "altar"
+        ],
+        "detail": "A chalk hand points to a worn kneeling mat."
+      },
+      {
+        "id": "broken_barricade",
+        "kind": "Rubble",
+        "name": "Broken barricade",
+        "aliases": [
+          "debris"
+        ],
+        "detail": "A tax purse lies wedged under the boards."
+      },
+      {
+        "id": "dice_cup",
+        "kind": "Clue",
+        "name": "Dice cup",
+        "aliases": [
+          "cup"
+        ],
+        "detail": "The base is thicker than the rim."
+      }
+    ],
+    "rooms": [
+      {
+        "id": "picket_mouth",
+        "name": "Picket mouth",
+        "description": "A line of helmets turns slowly on sticks."
+      },
+      {
+        "id": "guard_post",
+        "name": "Guard post",
+        "description": "A stool still spins beside an abandoned horn."
+      },
+      {
+        "id": "smoke_kitchen",
+        "name": "Smoke kitchen",
+        "description": "Something in the pot knocks back."
+      },
+      {
+        "id": "prison_pens",
+        "name": "Prison pens",
+        "description": "Tiny escape plans cover the bars."
+      },
+      {
+        "id": "toll_tunnel",
+        "name": "Toll tunnel",
+        "description": "A tin hand begs for exact change."
+      },
+      {
+        "id": "spoil_heap",
+        "name": "Spoil heap",
+        "description": "Split sacks spill a trail of dyed rice."
+      },
+      {
+        "id": "fletching_den",
+        "name": "Fletching den",
+        "description": "Blue feathers drift above the workbench."
+      },
+      {
+        "id": "rat_track",
+        "name": "Rat track",
+        "description": "Low rails circle a muddy pit."
+      },
+      {
+        "id": "stolen_pantry",
+        "name": "Stolen pantry",
+        "description": "Half the barrels bear the royal seal."
+      },
+      {
+        "id": "scrap_court",
+        "name": "Scrap court",
+        "description": "A throne of shields stands on a mound of spoons."
+      }
+    ],
+    "entry": "picket_mouth",
+    "lair": "scrap_court"
+  }
+]

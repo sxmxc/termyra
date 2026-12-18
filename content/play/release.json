@@ -1,6 +1,11 @@
 {
-  "board_tiers": [0, 1, 2, 3],
-  "version": 1,
+  "board_tiers": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "version": 2,
   "starting_location": "tin_bell",
   "creation_version": 1,
   "theme": "Bell crypt",
@@ -8,5 +13,19 @@
   "inhabitants": [
     "moth",
     "sentry"
+  ],
+  "sizes": [
+    [
+      5,
+      8
+    ],
+    [
+      9,
+      14
+    ],
+    [
+      15,
+      22
+    ]
   ]
 }

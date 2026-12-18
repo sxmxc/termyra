@@ -49,12 +49,42 @@ impl Board {
 
     pub(super) fn generate(rng: &mut Stream, book: &Book, start: u32) -> Self {
         let tiers = book.release.board_tiers.as_deref().unwrap_or(&[0, 1, 2, 3]);
+        let mut families: Vec<_> = book.families.iter().collect();
+        let offset = if families.is_empty() {
+            0
+        } else {
+            rng.index(families.len())
+        };
+        if !families.is_empty() {
+            families.rotate_left(offset)
+        }
+        let first_size = if families.is_empty() {
+            0
+        } else {
+            rng.index(book.release.sizes.len())
+        };
         Self::from_offers(
-            tiers.iter().map(|&threat| Offer {
-                seed: rng.fork().seed(),
-                size: 5 + rng.index(4) as u8,
-                threat,
-                bounty: 10 + u16::from(threat) * 8,
+            tiers.iter().enumerate().map(|(i, &threat)| {
+                let Some(f) = families.get(i % families.len().max(1)) else {
+                    return Offer {
+                        family: String::new(),
+                        name: book.release.theme.clone(),
+                        seed: rng.fork().seed(),
+                        size: 5 + rng.index(4) as u8,
+                        threat,
+                        bounty: 10 + u16::from(threat) * 8,
+                    };
+                };
+                let [min, max] = book.release.sizes
+                    [(first_size + i + i / families.len()) % book.release.sizes.len()];
+                Offer {
+                    seed: rng.fork().seed(),
+                    family: f.id.clone(),
+                    name: f.names[(i / families.len() + offset) % f.names.len()].clone(),
+                    size: min + rng.index(usize::from(max - min + 1)) as u8,
+                    threat,
+                    bounty: 10 + u16::from(threat) * 8,
+                }
             }),
             start,
         )

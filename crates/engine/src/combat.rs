@@ -69,6 +69,10 @@ pub struct Enemy {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
     pub class: String,
+    #[serde(default)]
+    pub attributes: [u8; 6],
+    #[serde(default)]
+    pub skills: std::collections::BTreeMap<String, i16>,
     pub max_hp: i16,
     pub hp: i16,
     pub ac: i16,
@@ -129,6 +133,12 @@ impl Hero {
         let (weapon, weapon_modifier) = weapon.unwrap_or((Die::D4, modifier(strength)));
         let mut hero = Self {
             class: class.id.clone(),
+            attributes: actor.attributes,
+            skills: actor
+                .training
+                .iter()
+                .map(|t| (t.skill.clone(), i16::from(t.rank.bonus() / 2) * proficiency))
+                .collect(),
             max_hp,
             hp: max_hp,
             ac: armor.unwrap_or(10 + dex) + shield.unwrap_or(0),
