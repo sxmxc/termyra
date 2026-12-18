@@ -121,6 +121,7 @@ export async function isolated(env, work) {
   localDocker(env);
   const dir = mkdtempSync(join(tmpdir(), "termyra-"));
   const project = "termyratest" + randomBytes(12).toString("hex");
+  console.log("Disposable project", project, "in", dir);
   const opts = { env: { ...env, COMPOSE_PROJECT_NAME: project }, cwd: dir };
   const compose = [
     "compose",
@@ -235,9 +236,12 @@ export async function isolated(env, work) {
           ...opts,
           stdio: "inherit",
         });
+    } catch (error) {
+      console.error("Could not remove disposable project", project, "at", dir);
+      throw error;
     } finally {
       for (const sig of ["SIGINT", "SIGTERM"]) process.off(sig, stop);
-      rmSync(dir, { recursive: true, force: true });
     }
+    rmSync(dir, { recursive: true, force: true });
   }
 }

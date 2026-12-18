@@ -6,14 +6,15 @@ import {
   testEnvironment,
 } from "../tests/support/isolation.mjs";
 
-const help = `Usage: node scripts/check.mjs [--fast|--unit|--integration [server|accounts [filter]]|--e2e|--review|--social|--deployment|--ci]
+const help = `Usage: node scripts/check.mjs [--fast|--unit|--integration [server|accounts [filter]]|--e2e|--review|--gameplay|--social|--deployment|--ci]
 Default: static checks, web build/tests and Rust workspace with disposable PostgreSQL and Mailpit.
 --fast  formatting and contract drift only (Node 24+, stable Rust)
 --unit  static checks, web and service-free Rust packages
 --integration  Rust workspace or selected package and optional test name (local Docker Compose)
 --e2e  Linux browser and PTY journeys (Docker, Python test dependencies, Chromium, certutil, Caddy)
 --review  same with artifacts/review/journey captures
---social  paired Termyra review with three accounts (same prerequisites as --e2e)
+--gameplay  focused character and settlement journey (same prerequisites as --e2e)
+--social  paired Termyra checks with three accounts (same prerequisites as --e2e)
 --deployment  Linux Compose builds and outage probes (Docker, Python test dependencies, Chromium, certutil)
 --ci  default plus e2e and deployment, reuse builds
 Unset Docker/Compose and database overrides. Builds write target and apps/web/dist.
@@ -26,6 +27,7 @@ const modes = [
   "--e2e",
   "--review",
   "--social",
+  "--gameplay",
   "--deployment",
   "--ci",
 ];
@@ -46,7 +48,13 @@ if (
   throw Error(help);
 
 const full = !mode || mode === "--ci";
-const journey = ["--e2e", "--review", "--social", "--ci"].includes(mode);
+const journey = [
+  "--e2e",
+  "--review",
+  "--social",
+  "--gameplay",
+  "--ci",
+].includes(mode);
 const deploy = ["--deployment", "--ci"].includes(mode);
 const env =
   full || journey || deploy || mode === "--integration"
@@ -64,6 +72,16 @@ if (full || mode === "--unit" || mode === "--fast") {
   run("cargo", "fmt", "--all", "--check");
   run("node", "--check", "apps/web/public/platform.js");
   if (mode === "--fast") process.exit(0);
+  run(
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "cli",
+    "--features",
+    "preview",
+    "preview::tests",
+  );
   run(
     "cargo",
     "clippy",
@@ -135,7 +153,9 @@ if (full || journey || mode === "--integration") {
     if (journey) {
       env.SUD_CAPTURE = mode === "--review" ? "1" : "0";
       env.TERMYRA_REVIEW = mode === "--social" ? "1" : "0";
-      if (mode !== "--social") await execute("python3", "tests/e2e/system/lifecycle.py");
+      env.TERMYRA_GAMEPLAY = mode === "--gameplay" ? "1" : "0";
+      if (mode !== "--social" && mode !== "--gameplay")
+        await execute("python3", "tests/e2e/system/lifecycle.py");
       delete env.DATABASE_URL;
       await execute("python3", "-m", "e2e.system");
     }

@@ -14,7 +14,7 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
 from websockets.sync.client import connect
 from support.runtime import Terminal
-from support.gallery import terminal_html, review_gallery
+from support.gallery import terminal_html
 from .registration import identity, mail_code
 
 ORIGIN = os.environ["ACCOUNT_ORIGIN"]
@@ -29,9 +29,8 @@ def capture(term,name,*labels):
     term.expect(*labels)
     while select.select([term.master],[],[],.08)[0]:
         term.read()
-    view = term.expect(*labels)
+    term.expect(*labels)
     if os.environ["SUD_CAPTURE"] == "1":
-        (OUT/(name+".txt")).write_text(view+"\n")
         (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name in ("mono","light")))
 
 def capabilities():
@@ -445,7 +444,8 @@ def exercise(hardcore):
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
     if os.environ["SUD_CAPTURE"] == "1":
-        review_gallery(OUT)
+        from preview import review_index
+        review_index()
     print("HTTPS, untrusted CA rejection and both WSS routes passed")
 
 def trust_local_ca(home):

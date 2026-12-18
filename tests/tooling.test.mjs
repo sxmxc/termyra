@@ -248,20 +248,44 @@ test("binding tool and browser ABI match the Cargo lock", () => {
 
 test("workspace checks preserve unexpected files, trust state and symlink targets", () => {
   const dir = mkdtempSync(join(tmpdir(), "termyra-clean-"));
-  const invoke = action => spawnSync(process.execPath,[resolve("scripts/stack.mjs"),action],{cwd:dir});
+  const invoke = (action) =>
+    spawnSync(process.execPath, [resolve("scripts/stack.mjs"), action], {
+      cwd: dir,
+    });
   try {
-    const {mkdirSync,writeFileSync,symlinkSync} = process.getBuiltinModule("node:fs");
-    for(const path of ["target/debug/build", ".runtime","artifacts/review"])
-      mkdirSync(join(dir,path),{recursive:true});
-    writeFileSync(join(dir,".runtime/ca"),"preserve");
-    assert.equal(invoke("hygiene").status,0);
-    writeFileSync(join(dir,"target/debug/test3.log"),"inspect");
-    assert.equal(invoke("hygiene").status,1);
-    assert.equal(invoke("clean-build").status,1);
-    assert.equal(source(join(dir,"target/debug/test3.log")),"inspect");
-    assert.equal(invoke("clean-review").status,0);
-    symlinkSync(join(dir,".runtime"),join(dir,"artifacts/review"),"junction");
-    assert.equal(invoke("clean-review").status,1);
-    assert.equal(source(join(dir,".runtime/ca")),"preserve");
-  } finally {rmSync(dir,{recursive:true,force:true});}
+    const { mkdirSync, writeFileSync, symlinkSync } =
+      process.getBuiltinModule("node:fs");
+    cpSync("config", join(dir, "config"), { recursive: true });
+    for (const path of ["target/debug/build", ".runtime", "artifacts/review"])
+      mkdirSync(join(dir, path), { recursive: true });
+    writeFileSync(join(dir, ".runtime/ca"), "preserve");
+    assert.equal(invoke("hygiene").status, 0);
+    writeFileSync(join(dir, "target/debug/test3.log"), "inspect");
+    assert.equal(invoke("hygiene").status, 1);
+    assert.equal(invoke("clean-build").status, 1);
+    assert.equal(source(join(dir, "target/debug/test3.log")), "inspect");
+    rmSync(join(dir, "target/debug/test3.log"));
+    mkdirSync(join(dir, "target/debug/incremental"));
+    assert.equal(invoke("clean").status, 0);
+    const { existsSync } = process.getBuiltinModule("node:fs");
+    assert.ok(!existsSync(join(dir, "target/debug/incremental")));
+    assert.ok(existsSync(join(dir, "target/debug/build")));
+    assert.equal(invoke("clean-build").status, 0);
+    assert.ok(!existsSync(join(dir, "target")));
+    const unknown = join(dir, "artifacts/review/notes");
+    writeFileSync(unknown, "preserve");
+    assert.equal(invoke("clean-review").status, 1);
+    assert.equal(source(unknown), "preserve");
+    rmSync(unknown);
+    assert.equal(invoke("clean-review").status, 0);
+    symlinkSync(
+      join(dir, ".runtime"),
+      join(dir, "artifacts/review"),
+      "junction",
+    );
+    assert.equal(invoke("clean-review").status, 1);
+    assert.equal(source(join(dir, ".runtime/ca")), "preserve");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

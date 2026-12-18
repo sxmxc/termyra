@@ -117,6 +117,11 @@ https://{$ALTERNATE_HOST} {
         child.service = dns
         servers[realm] = child
         wait_ready(child, addr)
+    if os.getenv("TERMYRA_GAMEPLAY") == "1":
+        from . import characters
+        sessions.start(stack)
+        characters.focused(stack)
+        raise SystemExit(0)
     if os.getenv("TERMYRA_REVIEW") == "1":
         from . import social
         sessions.start(stack)

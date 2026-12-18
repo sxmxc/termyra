@@ -1,4 +1,4 @@
-import {workspace} from "./lib/workspace.mjs";
+import { workspace } from "./lib/workspace.mjs";
 import { bindings, prepare, runtimeEnv } from "./lib/runtime.mjs";
 import {
   composeRealm,
@@ -57,7 +57,11 @@ const valid = [
   "rebuild",
   "db-status",
   "db-backup",
-  "clean","clean-build","clean-review","disk-usage","hygiene",
+  "clean",
+  "clean-build",
+  "clean-review",
+  "disk-usage",
+  "hygiene",
 ];
 if (
   (!selected && action === "--help") ||
@@ -115,7 +119,11 @@ async function doctor() {
     "Node >=24 (" + process.version + ")",
     Number(process.versions.node.split(".")[0]) >= 24,
   );
-  report("certutil (libnss3-tools)", !spawnSync("certutil", ["-H"]).error, true);
+  report(
+    "certutil (libnss3-tools)",
+    !spawnSync("certutil", ["-H"]).error,
+    true,
+  );
   for (const [cmd, args, optional] of [
     ["docker", ["info"], false],
     ["docker", ["compose", "version"], false],
@@ -124,11 +132,19 @@ async function doctor() {
     ["rustc", ["--version"], true],
     ["python3", ["--version"], true],
     ["caddy", ["version"], true],
-    ["python3", ["-c","import playwright, pyte, websockets"], true],
+    [
+      "python3",
+      [
+        "-c",
+        "import pyte, websockets; from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop(); print('Python journey modules and Chromium')",
+      ],
+      true,
+    ],
     ["watchexec", ["--version"], true],
   ]) {
     const result = spawnSync(cmd, args, {
       encoding: "utf8",
+      timeout: 15000,
     });
     report(
       cmd +
@@ -148,7 +164,9 @@ async function doctor() {
     }).status === 0,
     true,
   );
-  console.log("For Linux journeys activate .venv, install tests/requirements.txt, Chromium with dependencies, libnss3-tools and Caddy 2.11. See docs/development.md.");
+  console.log(
+    "For Linux journeys activate .venv, install tests/requirements.txt, Chromium with dependencies, libnss3-tools and Caddy 2.11. See docs/development.md.",
+  );
   for (const file of [
     "compose.yaml",
     "compose.dev.yaml",
@@ -276,7 +294,10 @@ async function launch(core, records) {
   for (const r of records) await start(r);
 }
 if (action === "doctor") await doctor();
-else if (["clean-build","clean-review","disk-usage","hygiene"].includes(action)) workspace(action);
+else if (
+  ["clean-build", "clean-review", "disk-usage", "hygiene"].includes(action)
+)
+  workspace(action);
 else if (action === "clean") {
   for (const profile of ["debug", "release"]) {
     for (const path of ["target", "target/" + profile])

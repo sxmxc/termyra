@@ -1,15 +1,12 @@
-"""Paired captures through real TLS clients, using disposable accounts only."""
-from pathlib import Path
+"""Paired checks through real TLS clients, using disposable accounts only."""
 import os
 import select
 import tempfile
 import time
 
 from .registration import identity, post, mail_code
-from .secure import Terminal, ORIGIN, trust_local_ca, sync_playwright, terminal_html
+from .secure import Terminal, ORIGIN, trust_local_ca, sync_playwright
 from .browser import screen, press
-
-OUT = Path("artifacts/review/social")
 
 
 def register():
@@ -20,7 +17,6 @@ def register():
 
 
 def exercise(stack):
-    OUT.mkdir(parents=True, exist_ok=True)
     home = stack.enter_context(tempfile.TemporaryDirectory())
     trust_local_ca(home)
     pw = stack.enter_context(sync_playwright())
@@ -29,7 +25,6 @@ def exercise(stack):
     stack.callback(browser.close)
     page = browser.new_page(viewport={"width":1130,"height":589})
     page.on("pageerror",lambda e:print("browser error",e,flush=True))
-    proof = browser.new_page(viewport={"width":800,"height":480})
     term = Terminal(stack,"127.0.0.1:8080",TERMYRA_THEME="termyra",SUD_COLOR="truecolor",SUD_ASCII="1",NO_COLOR="")
     term.resize(24,80)
     page.goto(ORIGIN)
@@ -41,17 +36,11 @@ def exercise(stack):
         screen(page,label)
         while select.select([term.master],[],[],.12)[0]:
             term.read()
-        proof.set_content(terminal_html(term.screen))
-        proof.add_style_tag(content="body,pre{margin:0} pre{font:16px/20px monospace!important;letter-spacing:.36px} span{display:inline-block;height:20px}")
-        proof.screenshot(path=OUT/f"native-{n:02}.png")
         assert page.locator("canvas").evaluate("c => [Math.floor(c.clientWidth/10)-1,Math.floor(c.clientHeight/19)-1]")==[112,30]
         if n==7:
             for lines,col in [(term.screen.display,49),(page.locator("pre").text_content().splitlines(),72)]:
                 assert lines[1][col] in "+┌"
                 assert lines[11 if col==49 else 14][col] in "+┌"
-        page.screenshot(path=OUT/f"ratzilla-{n:02}.png")
-        (OUT/f"native-{n:02}.txt").write_text("\n".join(term.screen.display))
-        (OUT/f"ratzilla-{n:02}.txt").write_text(page.locator("pre").text_content())
     def both(key):
         native({"ArrowDown":b"\x1b[B","Enter":b"\r","Escape":b"\x1b","Tab":b"\t"}.get(key,key.encode()))
         press(page,key)
@@ -202,37 +191,3 @@ def exercise(stack):
     both("ArrowDown")
     both("Enter")
     pair(6,"points remaining")
-    gallery()
-
-
-def gallery():
-    """Self-contained pairs. Preserve source pixels, including the Canvas inset."""
-    from html import escape
-    import json
-
-    root = Path("docs/design/gameplay/references/termyra")
-    html = ["""<!doctype html><meta charset="utf-8"><title>Termyra visual review</title>
-    <style>body{margin:3%;background:#0c1521;color:#e3edf7;font:16px/1.5 system-ui}
-    h1,h2{color:#6be9e6}section{display:grid;grid-template-columns:1fr 1fr;gap:1em}
-    img{width:100%;display:block}a{color:#94acbf}p{max-width:78ch}</style>
-    <h1>Termyra visual review</h1><p>Approved reference on the left, live capture on the right.
-    Open either image at full resolution. Native captures use 80 × 24 styled PTY cells.
-    Browser captures use 112 × 30 Ratzilla cells with Canvas margins.
-    Both clients used separate authenticated characters in a disposable realm.</p>
-    <p>Server-generated layouts, names, resources, combat rolls and party-free
-    encounters vary. The current release has one crypt theme. Creation retains
-    its extra choices, costs and training details. Login fields are empty to keep
-    credentials out of captures. The browser has no Quit action.</p>"""]
-    for n in range(1,17):
-        for platform in ("native","ratzilla"):
-            name=f"{platform}-{n:02}"
-            ref,=(root/"ref").glob(name+"-*.png")
-            cells=json.loads((root/"cells"/(ref.stem+".json")).read_text())
-            assert len(cells["text"]) == (24 if platform=="native" else 30)
-            assert len(cells["text"][0]) == (80 if platform=="native" else 112)
-            html.append(f"<h2>{escape(ref.stem)}</h2><section>")
-            for label,path in (("Approved",ref),("Production",OUT/(name+".png"))):
-                data=os.path.relpath(path,OUT)
-                html.append(f'<a href="{data}" download="{label}-{ref.name}">{label}<img alt="{label} {ref.stem}" src="{data}"></a>')
-            html.append("</section>")
-    (OUT/"index.html").write_text("\n".join(html))
