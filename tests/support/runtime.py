@@ -64,6 +64,7 @@ def wait_http(child, url):
 
 class Terminal:
     def __init__(self, stack, address, *, args=(), **settings):
+        settings.setdefault("TERMYRA_CREDENTIAL_STORE","disabled")
         self.master, self.slave = pty.openpty()
         for fd in (self.master, self.slave):
             stack.callback(os.close, fd)

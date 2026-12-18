@@ -84,6 +84,8 @@ struct Form {
     cursor: usize,
     available: bool,
     remember: bool,
+    local: bool,
+    consent: Option<bool>,
     #[cfg(not(target_arch = "wasm32"))]
     cookie: String,
     operation: Operation,
@@ -121,6 +123,7 @@ impl Form {
             online: self.online,
             abbreviation: std::mem::take(&mut self.abbreviation),
             available: self.available,
+            local: self.local,
             screen,
             field: screen.range().start,
             ..Self::default()

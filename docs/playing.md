@@ -6,7 +6,11 @@ Choose **Create account** and use a unique username, synthetic email and a 15–
 
 Choose **Log in** with a username or email. Use **Forgot password** to request a reset or resume with **Reset password**. Use the newest code within 15 minutes. Reset signs out all devices.
 
-Remembering is off by default. Tab to Remember me and use Space. Native storage uses Windows Credential Manager or the Linux Secret Service with an unlocked collection. If unavailable use ordinary login. Remembering lasts at most 30 days.
+Remembering is off by default and lasts at most 30 days. Tab to Remember me and press Space. Native uses Windows Credential Manager or Linux Secret Service. On headless Linux or SSH, choose Save locally only on a trusted account. The token is **unencrypted**. Anyone who reads it could sign in. Esc cancels. Sign out with L in the realm directory to forget this login.
+
+Set `TERMYRA_CREDENTIAL_STORE` in your shell before launching. `auto` prefers a system login, then a previously approved Linux file. It offers file storage if system storage is unavailable. `system` uses only the platform store, `file` uses only Linux files with confirmation, and `disabled` skips saved logins. If locked, unlock the system store and restart to restore that login. Changing stores does not transfer tokens. Sign out everywhere to revoke other logins.
+
+Files live in `$XDG_STATE_HOME/termyra/credentials/` (default `~/.local/state/termyra/credentials/`). Termyra directories use 0700 and files use 0600. Each HTTPS origin has its own token. Older system entries migrate automatically within the system store.
 
 Use arrows to inspect realms, then Enter or **Join**. Escape returns from a realm. Refresh with **Refresh** or R. Use **Account** to sign out here or everywhere. Ctrl+C exits the terminal. See the [interface guide](../docs/engineering/interface.md) for terminal color, background and ASCII overrides.
 

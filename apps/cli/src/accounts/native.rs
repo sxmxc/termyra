@@ -1,5 +1,5 @@
 use super::*;
-use crate::vault::{Change, access};
+use crate::vault::{Backend, Lease, valid};
 use reqwest::{Certificate, Client, Url};
 use std::{env, fs};
 
@@ -69,31 +69,34 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         abbreviation,
         ..Default::default()
     };
-    let saved = access(&api.origin, Change::Read).await;
-    form.available = saved.is_ok();
-    if let Ok(Some(value)) = saved {
-        if valid(&value) {
-            let result = api
-                .client
-                .post(format!("{}/api/v1/auth/refresh", api.origin))
-                .header("x-account-request", "1")
-                .header("cookie", format!("__Host-remember={value}"))
-                .send()
-                .await;
-            form.screen = Screen::Login;
-            form.remember = true;
-            if result.as_ref().is_ok_and(|r| r.status() == 401) {
-                form.available = access(&api.origin, Change::Forget).await.is_ok();
-                form.open(Screen::Menu);
-                form.status = "Session ended. Log in again.";
-            } else if result.as_ref().is_ok_and(|r| r.status() == 204) {
-                finish(&api, &mut form, result).await;
-            } else {
-                form.open(Screen::Menu);
-                form.status = "Cannot restore session. Check connection.";
+    let lease = Lease::select(&api.origin).await;
+    let backend = lease.as_ref().map(|l| l.backend);
+    form.available = backend.is_some();
+    form.local = backend == Some(Backend::File);
+    if let Some(lease) = lease
+        && let Some(value) = &lease.saved
+    {
+        let result = api
+            .client
+            .post(format!("{}/api/v1/auth/refresh", api.origin))
+            .header("x-account-request", "1")
+            .header("cookie", format!("__Host-remember={value}"))
+            .send()
+            .await;
+        match result.as_ref().ok().map(|r| r.status().as_u16()) {
+            Some(401) => {
+                form.status = if lease.replace(None).await.is_ok() {
+                    "Session ended. Log in again."
+                } else {
+                    "Session ended. Could not remove saved login."
+                }
             }
-        } else {
-            let _ = access(&api.origin, Change::Forget).await;
+            Some(204) => {
+                form.screen = Screen::Login;
+                form.remember = true;
+                finish(&api, &mut form, result, backend, Some(lease)).await;
+            }
+            _ => form.status = "Cannot restore session. Check connection.",
         }
     }
     let probe = api.ready();
@@ -147,6 +150,9 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             }
         };
         if let Event::Paste(text) = &event {
+            if form.consent.is_some() {
+                continue;
+            }
             if text.len() <= 1024
                 && !text.chars().any(char::is_control)
                 && form.screen.range().contains(&form.field)
@@ -195,7 +201,9 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             && key.modifiers.contains(KeyModifiers::CONTROL)
             && form.screen == Screen::Login
         {
-            form.remember = form.available && !form.remember;
+            if form.consent.is_none() {
+                form.toggle_remember();
+            }
             continue;
         }
         if checking
@@ -313,21 +321,24 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             }
         };
         if let Some(response) = result {
-            finish(&api, &mut form, response).await
+            finish(&api, &mut form, response, backend, None).await
         } else {
             form.status = "Cancelled. Check your inbox before retrying."
         }
     }
 }
 
-fn valid(v: &str) -> bool {
-    v.len() == 32 && v.bytes().all(|b| b.is_ascii_hexdigit())
-}
-async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, reqwest::Error>) {
+async fn finish(
+    api: &Api,
+    form: &mut Form,
+    response: Result<reqwest::Response, reqwest::Error>,
+    backend: Option<Backend>,
+    lease: Option<Lease>,
+) {
     let mut failed = false;
     if let Ok(reply) = &response
-        && reply.status() == 204
-        && form.available
+        && (reply.status() == 204 || form.screen == Screen::SignedIn && reply.status() == 401)
+        && let Some(backend) = backend
     {
         let change = match form.screen {
             Screen::Login if form.remember => {
@@ -341,23 +352,31 @@ async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, 
                 if value.is_none() {
                     failed = true
                 }
-                value.map(|v| Change::Write(v.into()))
+                Some(value.map(str::to_owned))
             }
-            Screen::Login | Screen::Reset => Some(Change::Forget),
-            Screen::SignedIn => Some(Change::Forget),
+            Screen::Login | Screen::Reset => Some(None),
+            Screen::SignedIn => Some(None),
             _ => None,
         };
-        if let Some(op) = change
-            && access(&api.origin, op).await.is_err()
-        {
-            failed = true;
+        if let Some(value) = change {
+            let store = match lease {
+                Some(l) => Ok(l),
+                None => backend.acquire(&api.origin).await,
+            };
+            failed |= match store {
+                Ok(l) => l.replace(value).await.is_err(),
+                Err(()) => true,
+            };
         }
     }
     if let Ok(response) = response {
         let header = |k: &str| response.headers().get(k).and_then(|v| v.to_str().ok());
-        let session = header("set-cookie")
-            .and_then(|v| v.split(';').next())
-            .and_then(|s| s.strip_prefix("__Host-session="))
+        let session = response
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find_map(|v| v.split(';').next()?.strip_prefix("__Host-session="))
             .filter(|v| valid(v));
         if form.screen == Screen::Login && response.status() == 204 {
             let Some(token) = session else {
@@ -374,7 +393,7 @@ async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, 
     }
     if failed {
         form.available = false;
-        form.status = "Secure storage unavailable. Login will not be remembered.";
+        form.status = "Could not update saved login. Check storage.";
     }
 }
 

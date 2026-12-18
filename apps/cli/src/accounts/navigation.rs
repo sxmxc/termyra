@@ -24,7 +24,31 @@ impl Form {
         };
         self.open(next);
     }
+    pub(super) fn toggle_remember(&mut self) {
+        if self.local && self.available && !self.remember {
+            self.consent = Some(false);
+        } else {
+            self.remember = self.available && !self.remember;
+        }
+    }
     pub(super) fn edit(&mut self, key: KeyCode) -> bool {
+        if let Some(save) = self.consent {
+            match key {
+                KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Tab
+                | KeyCode::BackTab
+                | KeyCode::Up
+                | KeyCode::Down => self.consent = Some(!save),
+                KeyCode::Esc => self.consent = None,
+                KeyCode::Enter => {
+                    self.remember = save;
+                    self.consent = None;
+                }
+                _ => {}
+            }
+            return false;
+        }
         if key == KeyCode::Esc {
             self.back();
             return false;
@@ -92,7 +116,7 @@ impl Form {
         }
         if matches!(key, KeyCode::Char(' ') | KeyCode::Enter) {
             if self.field < submit {
-                self.remember = self.available && !self.remember;
+                self.toggle_remember();
             } else if self.field == submit {
                 return true;
             } else if self.field == submit + 1 {
@@ -214,6 +238,30 @@ mod tests {
         f.edit(KeyCode::Esc);
         assert!(!f.remember);
         assert!(f.values.iter().all(String::is_empty));
+    }
+    #[test]
+    fn consent_defaults_to_cancel() {
+        let mut f = Form {
+            local: true,
+            available: true,
+            ..Default::default()
+        };
+        f.open(Screen::Login);
+        f.field = 3;
+        for key in [
+            KeyCode::Enter,
+            KeyCode::Enter,
+            KeyCode::Enter,
+            KeyCode::Left,
+            KeyCode::Esc,
+        ] {
+            assert!(!f.edit(key));
+        }
+        assert!(!f.remember && f.field == 3);
+        for key in [KeyCode::Enter, KeyCode::Tab, KeyCode::Enter] {
+            assert!(!f.edit(key));
+        }
+        assert!(f.remember && f.field == 3);
     }
     #[test]
     fn empty_directory_keeps_refresh_and_account_access() {

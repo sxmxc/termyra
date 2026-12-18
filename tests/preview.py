@@ -16,7 +16,7 @@ from pathlib import Path
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
 STATES.extend(FIGHTS)
-SIZES = {"fight-default":("fight-02",(80,24),None),
+SIZES = {"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
          "fight-wide": ("fight-04",(132,40),(125,36)),

@@ -101,20 +101,24 @@ def exercise(hardcore):
                 os.environ["ACCOUNT_CA"] = CA
             else:
                 os.environ.pop("ACCOUNT_CA", None)
-            term = Terminal(stack, "127.0.0.1:8080", SUD_COLOR="truecolor", SUD_BACKGROUND="dark")
+            storage = dict(TERMYRA_CREDENTIAL_STORE="auto", DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent",
+                           XDG_STATE_HOME=stack.enter_context(tempfile.TemporaryDirectory()))
+            if os.getenv("TEST_KEYRING"):
+                storage = dict(TERMYRA_CREDENTIAL_STORE="system")
+            term = Terminal(stack, "127.0.0.1:8080", **storage, SUD_COLOR="truecolor", SUD_BACKGROUND="dark")
             if not trusted:
                 capture(term,"failure","Unavailable")
             if trusted:
                 capabilities()
                 with ExitStack() as isolated:
-                    ordinary=Terminal(isolated,None,args=("--server",ORIGIN,"--ca",CA),DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
+                    ordinary=Terminal(isolated,None,args=("--server",ORIGIN,"--ca",CA),TERMYRA_CREDENTIAL_STORE="system",DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent")
                     ordinary.expect("Account online")
                     os.write(ordinary.master,b"C")
                     ordinary.expect("> Username","Account online")
                     os.write(ordinary.master,b"\x1b")
                     ordinary.expect("[L] Log in")
                     os.write(ordinary.master,b"L")
-                    capture(ordinary,"keyring","[ ] Remember me","no keyring","Account online")
+                    capture(ordinary,"keyring","[ ] Remember me","unavailable","Account online")
                     os.write(ordinary.master,b"\t\t")
                     ordinary.expect("> [ Log in ]")
                     os.write(ordinary.master,b"\x1b")
@@ -159,10 +163,14 @@ def exercise(hardcore):
                 view=term.expect("Username or email","Remember")
                 term.resize(30,100)
                 term.expect("Username or email","Remember")
-                remember="no keyring" not in view and "storage unavailable" not in view
-                if os.getenv("TEST_KEYRING"): assert remember
+                remember="unavailable" not in view and "storage unavailable" not in view
+                assert remember
+                assert ("local file" in view) == (not os.getenv("TEST_KEYRING"))
                 if remember:
                     os.write(term.master,b"\t\t ")
+                    if "local file" in view:
+                        term.expect("not encrypted","> Cancel")
+                        os.write(term.master,b"\t\r")
                     term.expect("[x] Remember me")
                     os.write(term.master,b"\x1b[Z\x1b[Z")
                 os.write(term.master,f"{name.lower()}\r{password}\r".encode())
@@ -198,9 +206,9 @@ def exercise(hardcore):
                 if remember:
                     os.write(term.master,b"\x03")
                     assert term.child.wait(5)==0
-                    term=Terminal(stack,"127.0.0.1:8080")
+                    term=Terminal(stack,"127.0.0.1:8080",**storage)
                     term.expect("Choose a realm","Ashenfall","Available","@"+name)
-                    print("Native restart restored from OS credentials")
+                    print("Native restart restored from isolated storage")
                 os.write(term.master,b"l")
                 term.expect("Signed out.")
                 os.write(term.master,f"l\x1b[Z\x1b[Z\r{email}\r".encode())

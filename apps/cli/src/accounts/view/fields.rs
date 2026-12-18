@@ -78,6 +78,8 @@ impl Form {
         if self.screen == Screen::Login {
             let label = if self.remember {
                 "[x] Remember me"
+            } else if self.local {
+                "[ ] Remember me (local file)"
             } else {
                 "[ ] Remember me"
             };
@@ -88,7 +90,7 @@ impl Form {
                     if w >= 45 {
                         "  [ ] Remember me (secure storage unavailable)"
                     } else {
-                        "  [ ] Remember me (no keyring)"
+                        "  [ ] Remember me (unavailable)"
                     },
                     theme.muted,
                 )

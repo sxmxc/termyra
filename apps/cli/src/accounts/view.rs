@@ -461,7 +461,38 @@ impl Form {
         frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
         #[cfg(target_arch = "wasm32")]
         self.body.set(Rect::new(x, y, w as u16, height as u16));
-        if !busy && let Some((cx, cy)) = cursor {
+        if let Some(save) = self.consent {
+            let r = modal(frame, area, &t, 54, 13);
+            let body = panel(frame, r, &t, "REMEMBER THIS ACCOUNT?", true);
+            let button = |label, focus| {
+                Span::styled(label, if focus { t.selected } else { t.panel.fg(t.ink) })
+            };
+            let lines = vec![
+                Line::from("Linux file storage selected.").fg(t.title),
+                Line::default(),
+                Line::from("Save a sign-in token in a private file under your Linux account?"),
+                Line::default(),
+                Line::from(
+                    "The token is not encrypted. Anyone who reads it may access your account.",
+                )
+                .fg(t.warning),
+                Line::default(),
+                Line::from(vec![
+                    button(
+                        if save {
+                            "> Save locally"
+                        } else {
+                            "  Save locally"
+                        },
+                        save,
+                    ),
+                    "  ".into(),
+                    button(if save { "  Cancel" } else { "> Cancel" }, !save),
+                ]),
+                Line::from("[Enter] Choose  [Esc] Back").fg(t.muted),
+            ];
+            frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
+        } else if !busy && let Some((cx, cy)) = cursor {
             frame.set_cursor_position((x + cx as u16, y + cy as u16))
         }
     }

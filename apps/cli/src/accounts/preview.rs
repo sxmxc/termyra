@@ -295,12 +295,19 @@ pub(super) fn fixture(name: &str) -> Form {
     if name == "title" {
         return f;
     }
-    if matches!(name, "login" | "register") {
-        f.open(if name == "login" {
+    if matches!(name, "login" | "login-file" | "login-consent" | "register") {
+        f.local = cfg!(target_os = "linux") && name.starts_with("login-");
+        f.open(if name.starts_with("login") {
             Screen::Login
         } else {
             Screen::Register
         });
+        if f.local {
+            f.field = 3;
+            if name == "login-consent" {
+                f.toggle_remember();
+            }
+        }
         return f;
     }
     f.open(Screen::SignedIn);
