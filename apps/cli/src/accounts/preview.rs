@@ -241,7 +241,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         "board" => ScreenMode::Board,
         "prepare" => ScreenMode::Prepare,
         "rest" => ScreenMode::Rest,
-        "sheet" => ScreenMode::Sheet,
+
         _ => ScreenMode::Main,
     };
     p.contract = 1;
@@ -311,13 +311,62 @@ pub(super) fn fixture(name: &str) -> Form {
         return f;
     }
     f.open(Screen::SignedIn);
+    let live = if name.starts_with("sheet") {
+        let n = match name {
+            "sheet-attributes" => 2,
+            "sheet-skills" => 3,
+            "sheet-equipment" => 5,
+            _ => name
+                .strip_prefix("sheet-")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(1),
+        };
+        let mut data: std::collections::BTreeMap<String, protocol::inspection::Report> =
+            serde_json::from_str(include_str!("../../../../tests/support/sheet.json")).unwrap();
+        let key = match (name, n) {
+            ("sheet-warrior", _) => "martial",
+            ("sheet-mage", _) => "caster",
+            ("sheet-legacy", _) => "legacy",
+            (_, 13..=15) => "depleted",
+            (_, 16) => "rested",
+            _ => "sheet",
+        };
+        let mut l = inspection::Live::new(data.remove(key).unwrap());
+        assert!(l.data.valid());
+        l.tab = match n {
+            1..=12 => (n - 1) % 6,
+            13 => 3,
+            15 => 2,
+            _ => 0,
+        };
+        l.rows = [
+            if n == 14 { 5 } else { 0 },
+            5,
+            3,
+            if n == 13 { 3 } else { 2 },
+            0,
+            2,
+        ];
+        if name == "sheet-mage" {
+            l.tab = 3;
+            l.rows[3] = 0;
+        }
+        if name == "sheet-legacy" {
+            l.rows[0] = 2;
+        }
+        if n == 15 {
+            l.input(KeyCode::Char('f'));
+        }
+        l.popup = matches!(n, 7..=12 | 14);
+        Some(Box::new(l))
+    } else {
+        None
+    };
     let (name, tab) = match name {
         "class-training" => ("class", 1),
         "class-equipment" => ("class", 2),
         "class-progression" => ("class", 3),
-        "sheet-attributes" => ("sheet", 1),
-        "sheet-skills" => ("sheet", 2),
-        "sheet-equipment" => ("sheet", 3),
+
         "review-training" => ("review", 2),
         other => (other, 0),
     };
@@ -417,6 +466,7 @@ pub(super) fn fixture(name: &str) -> Form {
         _ => Mode::Play(Box::new(adventure(name, sheet))),
     };
     f.roster = Some(Roster {
+        live,
         scroll: Default::default(),
         page: RosterPage {
             slots: 5,
@@ -684,6 +734,58 @@ mod tests {
             .join("\n")
     }
     #[test]
+    fn sheet_modal_restores_callers_and_selection() {
+        use KeyCode::*;
+        for (scene, key) in [
+            ("board", Char('c')),
+            ("prepare", Char('C')),
+            ("fight-split", Char('s')),
+            ("roster", Char('i')),
+        ] {
+            let mut f = fixture(scene);
+            let before = render(&f, 80, 24);
+            assert!(
+                matches!(
+                    f.dispatch(key),
+                    Action::Send(CharacterCommand::Character { .. })
+                ),
+                "{scene}"
+            );
+            f.roster.as_mut().unwrap().live = fixture("sheet-03").roster.unwrap().live;
+            for k in [
+                Char('f'),
+                Right,
+                Down,
+                Left,
+                Enter,
+                Char('d'),
+                Char('/'),
+                Right,
+            ] {
+                assert!(matches!(f.dispatch(k), Action::Stay))
+            }
+            assert!(render(&f, 80, 24).contains("INSPECT / INVESTIGATION"));
+            f.dispatch(Esc);
+            assert!(render(&f, 112, 30).contains("[F] Trained"));
+            f.dispatch(Esc);
+            assert_eq!(before, render(&f, 80, 24));
+        }
+        for alias in ["character", "status", "score"] {
+            let mut f = fixture("exploration");
+            let p = f.play_mut().unwrap();
+            p.prompt.replace(alias.into());
+            assert!(matches!(
+                p.input(Enter),
+                Some(CharacterCommand::Character {
+                    revision: Some(_),
+                    ..
+                })
+            ));
+            assert!(p.exploring());
+            assert_eq!(p.prompt.past.back().unwrap(), alias);
+        }
+    }
+    #[test]
     fn explicit_combat_selection_and_cancel() {
         use KeyCode::*;
         let mut f = fixture("fight-split");
@@ -786,13 +888,15 @@ mod tests {
             ("class-training", "Training", "Training options"),
             ("class-equipment", "Equipment", "Mage Dirk"),
             ("class-progression", "Progression", "Elementalist"),
-            ("sheet-attributes", "Attributes", "Base Add Total Mod Cost"),
+            ("sheet-attributes", "Attributes", "Charisma"),
             ("sheet-skills", "Skills", "Investigation"),
-            ("sheet-equipment", "Equipment", "Ash Staff"),
+            ("sheet-equipment", "Equipment", "Dirk"),
             ("review-training", "Training", "Arcana"),
         ] {
             let f = fixture(name);
-            assert_eq!(f.profile_tabs().unwrap()[f.profile_tab], tab, "{name}");
+            if !name.starts_with("sheet") {
+                assert_eq!(f.profile_tabs().unwrap()[f.profile_tab], tab, "{name}");
+            }
             for (w, h) in [(80, 24), (112, 30)] {
                 let text = render(&f, w, h);
                 assert!(text.contains(content), "{name}: {text}");
@@ -815,28 +919,28 @@ mod tests {
         for width in [80, 112, 160] {
             let text = render(&form, width, 24);
             for label in [
-                "Human",
-                "Scholar",
-                "Armor class 12",
-                "Experience  50",
-                "Gold        24",
-                "Tonics      0",
+                "Tiefling",
+                "Gravekeeper",
+                "Armor class",
+                "Experience",
+                "24 g",
+                "Tonics",
+                "1/2",
+                "6/10",
             ] {
                 assert!(text.contains(label), "{text}");
             }
-            let line = text.lines().find(|l| l.contains("6/8")).unwrap();
-            let (_, meter) = line.split_once("HP").unwrap();
-            assert!(meter.split_once("6/8").unwrap().0.chars().count() < 36);
+            assert!(!text.contains("Cost"));
+            assert!(text.lines().any(|l| l.contains("HP") && l.contains("6/10")));
         }
         form.dispatch(KeyCode::PageDown);
         let scrolled = render(&form, 32, 14);
-        assert!(scrolled.contains("PgUp/Dn  4-"), "{scrolled}");
+        assert!(scrolled.contains("Proficiency"), "{scrolled}");
         form.dispatch(KeyCode::Right);
-        assert!(render(&form, 32, 14).contains("PgUp/Dn  1-"));
+        assert!(render(&form, 32, 14).contains("Charisma"));
         form.dispatch(KeyCode::Left);
         assert_eq!(render(&form, 32, 14), scrolled);
     }
-
     #[test]
     fn map_owns_the_workspace() {
         for (width, height) in [(80, 24), (112, 30)] {
@@ -893,7 +997,7 @@ mod tests {
         assert!(render(&f, 112, 30).contains("Training options"));
         let mut f = fixture("sheet");
         f.dispatch(KeyCode::Right);
-        assert!(render(&f, 80, 24).contains("Base Add Total Mod Cost"));
+        assert!(render(&f, 80, 24).contains("SAVE"));
     }
     #[test]
     fn modals_capture_input_and_restore_selection() {

@@ -183,7 +183,9 @@ MAIL_UI_PORT={ui}
             os.write(term.master,b"\r")
             term.expect("Morn Vale","Dungeon board")
             os.write(term.master,b"c")
-            term.expect("Character sheet","Morn Vale","trained skills")
+            term.expect("Character sheet","Morn Vale","Armor class")
+            os.write(term.master,b"\x1b[C\x1b[C")
+            term.expect("[Skills]", "trained", "SOURCE")
             assert ws.ping().wait(5)
             os.write(term.master,b"\x03")
             assert term.child.wait(5)==0

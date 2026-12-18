@@ -16,7 +16,9 @@ from pathlib import Path
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
 STATES.extend(FIGHTS)
-SIZES = {"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
+SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
+STATES.extend(SHEETS)
+SIZES = {"sheet-legacy":("sheet-legacy",(80,24),(112,30)), "sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
          "fight-wide": ("fight-04",(132,40),(125,36)),
@@ -72,9 +74,9 @@ def check(scene, rows, width, height, reference):
         "class-progression": ["[Progression]", "Elementalist"],
         "review-training": ["[Training]", "Arcana"],
         "sheet": ["[Overview]", "Armor class", "Experience", "Tonics"],
-        "sheet-attributes": ["[Attributes]", "Stat Base Add Total Mod Cost"],
+        "sheet-attributes": ["[Attributes]", "Charisma", "SAVE"],
         "sheet-skills": ["[Skills]", "Investigation"],
-        "sheet-equipment": ["[Equipment]", "Ash Staff"],
+        "sheet-equipment": ["[Equipment]", "Dirk"],
         "prepare": ["PREPARE EXPEDITION", "EXPEDITIONS", "[D] Depart"],
         "combat": ["ENEMIES", "COMBAT LOG", "[1] Attack","[5] More"],
         "attributes": ["Base", "Total", "Cost", "points remaining"],
@@ -83,7 +85,19 @@ def check(scene, rows, width, height, reference):
     }
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
-    if scene.startswith("sheet") or scene in ("tavern", "pact", "combat", "roster", "board"):
+    if scene.startswith("sheet"):
+        if scene in SHEETS:
+            i=SHEETS.index(scene)
+            tab=["Overview","Attributes","Skills","Abilities","Equipment","Traits"][(i%6 if i<12 else [3,0,2,0][i-12])]
+            assert f"[{tab}]" in text and ("INSPECT /" in text)==(6<=i<12 or i==13), (scene,rows)
+            marker=["Armor class","Charisma","Investigation","Brand","Dirk","Fire resistance","ARMOR CLASS","CHARISMA","INVESTIGATION","BRAND","DIRK","FIRE RESISTANCE","Depleted","BURN","[F] Trained","10/10"][i]
+            assert marker in text,(scene,rows)
+        if "INSPECT /" not in text and scene!="sheet-16":
+            depleted = scene in ("sheet-13", "sheet-15")
+            hp=next(i for i,line in enumerate(rows) if "HP" in line and ("3/10" if depleted else "6/10") in line)
+            assert ("0/2" if depleted else "1/2") in rows[hp+1],(scene,rows)
+        return
+    if scene in ("tavern", "pact", "combat", "roster", "board"):
         hp = next(i for i, line in enumerate(rows) if "HP" in line and "6/8" in line)
         assert ("2/8" if scene=="combat" else "4/8") in rows[hp + 1], (scene, rows)
     if scene in FIGHTS or scene in ("combat","abilities","items","chat"):
@@ -185,9 +199,9 @@ def capture(states, size):
                         NO_COLOR="",
                         TERM="xterm-256color",
                     )
-                    if label=="fight-default":
+                    if label in ("fight-default","sheet-default"):
                         env.pop("TERMYRA_THEME")
-                    if label=="fight-mono":
+                    if label in ("fight-mono","sheet-mono"):
                         env["NO_COLOR"]="1"
                     pyte.ByteStream(screen).feed(
                         subprocess.check_output(
@@ -217,7 +231,7 @@ def capture(states, size):
                     page.goto("about:blank")
                     page.set_content(terminal_html(screen))
                     page.add_style_tag(
-                        content="body,pre{margin:0}pre{font:16px/20px 'DejaVu Sans Mono',monospace!important;letter-spacing:0}"
+                        content="body,pre{margin:0}pre{font:16px/20px 'DejaVu Sans Mono',monospace!important;letter-spacing:calc(10px - 1ch)}body{background:#10131a}"
                     )
                 else:
                     page.set_viewport_size(
@@ -225,13 +239,16 @@ def capture(states, size):
                     )
                     page.goto(url + scene)
                     page.wait_for_function("window.grid !== undefined", timeout=6000)
-                    if label=="fight-zoom":
+                    if label in ("fight-zoom","sheet-zoom"):
                         page.locator("html").evaluate("el=>el.style.zoom='150%'")
                         page.wait_for_function("window.grid[0].length<100")
                     rows = page.evaluate("window.grid")
-                page.screenshot(path=file, full_page=label == "fight-zoom")
-                if label=="fight-zoom":
-                    assert "CHOOSE TARGET" in "".join(rows)
+                page.screenshot(path=file, full_page=label in ("fight-zoom","sheet-zoom"))
+                if label in ("fight-zoom","sheet-zoom"):
+                    assert ("CHOOSE TARGET" if label=="fight-zoom" else "Depleted") in "".join(rows)
+                elif label in SIZES and label.startswith("sheet-"):
+                    marker = {"sheet-legacy":"Unarmed", "sheet-wide":"Warrior", "sheet-compact":"Investigation", "sheet-default":"Armor class", "sheet-mono":"CHARISMA"}[label]
+                    assert marker in "".join(rows), (label,rows)
                 elif not size or size == default:
                     check(scene, rows, w, h, reference(scene, platform))
             print(scene, flush=True)
@@ -244,9 +261,11 @@ def review_index():
     if index.is_symlink():
         raise ValueError(index)
     html = [
-        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#combat">Jump to tactical combat</a></p>'
+        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a></p>'
     ]
-    for scene in [*STATES, *SIZES]:
+    for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
+        if scene=="sheet-01":
+            html.append('<h2 id="sheet">P4-A8 · Live character sheet</h2><p>Azra Oathscar · Release 4 Warlock. Actual room, package, chosen training, pronouns and packed tonic replace sample details. Outside combat the sheet reports affordability. Native images reconstruct PTY cells. Inspect the additional Warrior, depleted Mage, unarmed legacy, compact and theme captures below.</p>')
         if scene == "fight-01":
             html.append('<h2 id="combat">Tactical combat</h2><p>Release 4 names, rolls, resources and legal actions replace sample values. Enemy turns resolve immediately and appear in history. Outcome panels use the resolved battlefield. L opens the final history. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
         for platform in ["native", "ratzilla"]:
@@ -254,13 +273,17 @@ def review_index():
             if not file.exists():
                 continue
             title = scene.title()
+            if scene in SHEETS:
+                title=["Overview","Attributes","Skills","Abilities","Equipment","Traits","Inspect defense","Inspect Charisma","Inspect Investigation","Inspect Brand","Inspect Dirk","Inspect fire resistance","Depleted","Inspect Burn","All skills","Rested"][SHEETS.index(scene)]
             if scene in FIGHTS[:22]:
                 title = ["Contact","Your turn","Spellbook","Choose target","Quick item","Tonic used","Inspect enemy","Enemy response","Zero mana","Defend","More","Flee","Boss encounter","Combat history","Realm chat","Victory","Death saves","Interrupted turn","Conditions","Escape successful","Defeat","Ward ready"][FIGHTS.index(scene)]
             html.append(f"<h2>{title} · {platform}</h2><section>")
             ref = reference(scene, platform)
             for label, path in [("Approved", ref), ("Rendered", file)]:
                 if path:
-                    if label == "Approved" and path.parent == OUT and not (REF.parent / "Termyra-Combat-Pack.zip").exists():
+                    if scene in SHEETS and label == "Approved":
+                        label = "Owner reference"
+                    if scene not in SHEETS and label == "Approved" and path.parent == OUT and not (REF.parent / "Termyra-Combat-Pack.zip").exists():
                         label = "Reference (previously extracted)"
                     src = Path(os.path.relpath(path, OUT)).as_posix()
                     html.append(
@@ -284,11 +307,11 @@ def reference(scene, platform):
     if scene in SIZES:
         return None
     key={"combat":"fight-02","abilities":"fight-03","items":"fight-05","chat":"fight-15"}.get(scene,scene)
-    if key in FIGHTS:
+    if key in FIGHTS or key in SHEETS:
         if not key[-2:].isdigit():
             return None
         dest = OUT / f"{platform}-approved-{key}.png"
-        archive = REF.parent / "Termyra-Combat-Pack.zip"
+        archive = REF.parent / ("Termyra-Sheet-Pack.zip" if key in SHEETS else "Termyra-Combat-Pack.zip")
         if dest.is_symlink():
             raise ValueError(dest)
         if not archive.exists():

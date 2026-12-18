@@ -77,6 +77,9 @@ pub(super) fn key(k: &str) -> Option<KeyCode> {
 }
 impl Form {
     pub(super) fn replace(&mut self, i: usize, value: String, focus: bool) -> bool {
+        if self.roster.as_ref().is_some_and(|r| r.live.is_some()) {
+            return false;
+        }
         if (i == 100 || i == 101)
             && let Some(p) = self.play_mut()
         {
@@ -133,6 +136,11 @@ impl Form {
     }
     pub(super) fn select_row(&mut self, i: usize) {
         match &mut self.roster {
+            Some(r) if r.live.is_some() => {
+                if let Some(l) = &mut r.live {
+                    l.select(i)
+                }
+            }
             Some(r) => match &mut r.mode {
                 Mode::Create(e) => e.focus = i,
                 Mode::List => r.selected = i,
@@ -147,7 +155,9 @@ impl Form {
         }
     }
     pub(super) fn controls(&self, lines: &[String], out: &mut Vec<Control>, width: usize) {
+        let live = self.roster.as_ref().and_then(|r| r.live.as_deref());
         if let Some(r) = &self.roster
+            && live.is_none()
             && let Mode::Play(p) = &r.mode
         {
             p.controls(lines, out);
@@ -190,7 +200,7 @@ impl Form {
                     }
                     e.focus
                 } else {
-                    r.selected
+                    live.map_or(r.selected, |l| l.selected())
                 };
                 out.push(Control::button(
                     label,
@@ -214,7 +224,14 @@ impl Form {
                 ));
             }
         }
-        let mut end = lines.len();
+        let mut end =
+            lines
+                .len()
+                .saturating_sub(if lines.len() > 15 && live.is_some_and(|l| l.popup) {
+                    2
+                } else {
+                    0
+                });
         for (shortcut, label, _) in self
             .hints(width.saturating_sub(if width >= 50 { 4 } else { 0 }), false)
             .into_iter()

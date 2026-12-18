@@ -16,7 +16,6 @@ pub(super) enum ScreenMode {
     Board,
     Prepare,
     Rest,
-    Sheet,
     Inventory,
     Menu,
 }
@@ -149,12 +148,26 @@ impl Play {
                 {
                     out.extend([("Up/Down", "Browse", false), ("Enter", "Prepare", false)])
                 }
-                out.extend([("Esc", "Tavern", false), ("/", "Chat", false)])
+                out.extend([
+                    ("C", "Sheet", false),
+                    ("Esc", "Tavern", false),
+                    ("/", "Chat", false),
+                ])
             }
-            Prepare => out.extend([("D", "Depart", false), ("Esc", "Board", false)]),
+            Prepare => out.extend([
+                ("C", "Sheet", false),
+                ("D", "Depart", false),
+                ("Esc", "Board", false),
+            ]),
             Rest => out.extend([("R", "Rest", false), ("Esc", "Cancel", false)]),
             Menu => out.extend([("L", "Return to roster", false), ("Esc", "Resume", false)]),
             _ => out.push(("Esc", "Back", false)),
+        }
+    }
+    pub fn inspect(&self) -> CharacterCommand {
+        CharacterCommand::Character {
+            id: self.sheet.id.clone(),
+            revision: Some(self.scene.revision.clone()),
         }
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
@@ -166,7 +179,12 @@ impl Play {
         }
         use ScreenMode::*;
         if self.exploring() {
-            let action = self.command(key)?;
+            let inspect = self.sheet_command(key);
+            let action = self.command(key);
+            if inspect {
+                return Some(self.inspect());
+            }
+            let action = action?;
             return Some(CharacterCommand::Play {
                 id: self.sheet.id.clone(),
                 revision: Some(self.scene.revision.clone()),
@@ -185,6 +203,9 @@ impl Play {
             };
             return None;
         }
+        if matches!(self.mode, Board | Prepare) && key == KeyCode::Char('c') {
+            return Some(self.inspect());
+        }
         let action = match (&self.scene.state, self.mode) {
             (PlayState::Tavern(t), Main) => {
                 if navigation::navigate(key, &mut self.service, t.services.len()) {
@@ -199,7 +220,7 @@ impl Play {
                 self.mode = match t.services.get(self.service)? {
                     Service::Board => Board,
                     Service::Rest => Rest,
-                    Service::Sheet => Sheet,
+                    Service::Sheet => return Some(self.inspect()),
                     Service::Inventory => Inventory,
                 };
                 return None;
@@ -218,8 +239,7 @@ impl Play {
             }
             (PlayState::Tavern(_), Rest) if key == KeyCode::Char('r') => Move::Rest,
             (_, Main) if matches!(key, KeyCode::Char('c' | 'i')) => {
-                self.mode = Sheet;
-                return None;
+                return Some(self.inspect());
             }
             (
                 PlayState::Expedition {

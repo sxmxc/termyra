@@ -1,0 +1,424 @@
+//! One layout for private roster and play inspection.
+mod entries;
+use super::*;
+use crate::accounts::inspection::Live;
+use entries::Entry;
+use ratatui::{
+    Frame,
+    layout::{Constraint::*, Layout},
+    widgets::{Cell, Row, Table, TableState, Tabs},
+};
+
+const TABS: [&str; 6] = [
+    "Overview",
+    "Attributes",
+    "Skills",
+    "Abilities",
+    "Equipment",
+    "Traits",
+];
+impl Form {
+    pub(super) fn live(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
+        let d = &l.data;
+        let area = if area.width >= 70 {
+            Rect::new(area.x - 1, area.y, area.width + 2, area.height)
+        } else {
+            area
+        };
+        let area = area.centered(Length(area.width.min(124)), Fill(1));
+        let roomy = area.height >= 19;
+        let [_, tabs, _, body] = Layout::vertical([
+            Length(u16::from(roomy)),
+            Length(1),
+            Length(u16::from(roomy)),
+            Fill(1),
+        ])
+        .areas(area);
+        let names = match tabs.width {
+            0..=42 => ["Bio", "Stat", "Skl", "Act", "Kit", "Ftr"],
+            43..=63 => ["Info", "Stats", "Skills", "Powers", "Gear", "Traits"],
+            _ => TABS,
+        };
+        let gap = if tabs.width >= 100 {
+            "     "
+        } else if tabs.width >= 69 {
+            "   "
+        } else {
+            " "
+        };
+        let tabs = tabs.centered(Length(tabs.width.saturating_sub(2)), Length(1));
+        #[cfg(target_arch = "wasm32")]
+        let mut x = tabs.x;
+        let labels = names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let label = if l.tab == i {
+                    format!("[{name}]")
+                } else {
+                    name.to_string()
+                };
+                #[cfg(target_arch = "wasm32")]
+                {
+                    if !l.popup {
+                        self.tabs.borrow_mut().push((
+                            Rect::new(x, tabs.y, label.len() as u16, 1),
+                            i,
+                            TABS[i].to_owned(),
+                        ))
+                    }
+                    x += (label.len() + gap.len()) as u16;
+                }
+                label
+            })
+            .collect::<Vec<_>>();
+        f.render_widget(
+            Tabs::new(labels)
+                .select(l.tab)
+                .divider(gap)
+                .padding("", "")
+                .style(t.muted)
+                .highlight_style(t.selected),
+            tabs,
+        );
+        let wide = body.width >= 74 && body.height >= 16;
+        let [main, side] = Layout::horizontal([
+            Fill(1),
+            Length(if wide { body.width * 38 / 100 + 1 } else { 0 }),
+        ])
+        .spacing(u16::from(wide))
+        .areas(body);
+        if wide {
+            let inner = panel(f, side, t, "STATUS", false);
+            status(f, inner, t, l)
+        }
+        let trained = d.skills.iter().filter(|s| s.5.is_some()).count();
+        let (heading, tag, headers) = match l.tab {
+            1 => (
+                "ATTRIBUTES".into(),
+                "Save totals".into(),
+                vec!["ATTRIBUTE", "SCORE", "MOD", "SAVE"],
+            ),
+            2 => (
+                "SKILLS".into(),
+                if l.all {
+                    format!("{} skills", d.skills.len())
+                } else {
+                    format!("{trained} trained")
+                },
+                vec!["SKILL", "STAT", "TOTAL", "SOURCE"],
+            ),
+            3 => (
+                d.combat
+                    .as_ref()
+                    .map_or("ABILITIES".into(), |c| c.menu.to_uppercase()),
+                d.class.clone(),
+                vec!["ABILITY", "COST", "TURN", "STATE"],
+            ),
+            4 => (
+                "LOADOUT".into(),
+                "Read only".into(),
+                vec!["ITEM", "TYPE", "STATUS"],
+            ),
+            5 => (
+                "TRAITS & ORIGINS".into(),
+                format!("{} known", usize::from(d.knowledge.is_some())),
+                vec!["FEATURE", "ORIGIN", "STATE"],
+            ),
+            _ => (
+                d.name.to_uppercase(),
+                format!("Lv {}", d.level),
+                vec!["COMBAT", "VALUE", "SOURCE"],
+            ),
+        };
+        let mut block = outline(t, &heading, true).style(t.panel);
+        if heading.width() + tag.width() + 8 < main.width.into() {
+            block = block.title(Line::styled(format!(" {tag}  "), t.title).right_aligned())
+        }
+        let inner = block.inner(main);
+        f.render_widget(block, main);
+        let space = inner.height;
+        let [_, list, details] = Layout::vertical([
+            Length(u16::from(space >= 14)),
+            Fill(1),
+            Length(if space >= 14 {
+                7
+            } else {
+                space.saturating_sub(3).min(4)
+            }),
+        ])
+        .areas(inner);
+        let entries = l.entries();
+        self.table(f, list, t, l, &entries, headers);
+        if let Some(row) = entries.get(l.selected()) {
+            let mut lines = vec![];
+            if details.height >= 4 {
+                lines.push(t.divider(details.width.into()))
+            }
+            if details.height >= 6 && row.cells[0].width() > 18 && inner.width < 52 {
+                lines.push(Line::styled(&*row.cells[0], t.magic))
+            }
+            lines.push(Line::styled(&*row.summary, t.title));
+            if details.height >= 6 && lines.len() <= 2 {
+                lines.push(Line::default())
+            }
+            lines.push(Line::styled(&*row.body, t.ink));
+            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), details);
+            if l.popup {
+                inspect(f, t, l, row)
+            }
+        }
+    }
+    fn table(
+        &self,
+        f: &mut Frame<'_>,
+        area: Rect,
+        t: &Theme,
+        l: &Live,
+        entries: &[Entry],
+        headers: Vec<&str>,
+    ) {
+        let compact = area.width < 38;
+        let widths = match (compact, l.tab) {
+            (true, 1..=3) => vec![Fill(1), Length(4), Length(4), Length(5)],
+            (true, _) => vec![Fill(1), Length(6), Length(6)],
+            (_, 1) => vec![Fill(1), Percentage(16), Percentage(13), Percentage(17)],
+            (_, 2) => vec![Fill(1), Percentage(11), Percentage(15), Percentage(28)],
+            (_, 3) => vec![Fill(1), Percentage(16), Percentage(13), Percentage(26)],
+            (_, 5) => vec![Fill(1), Length(11), Length(8)],
+            (_, 4) => vec![Fill(1), Percentage(28), Percentage(26)],
+            _ => vec![Fill(1), Percentage(17), Percentage(33)],
+        };
+        let step = if area.height >= 13 { 2 } else { 1 };
+        let rows = entries.iter().enumerate().map(|(i, e)| {
+            let cells = e.cells.iter().enumerate().map(|(j, s)| {
+                let display = match (l.tab, j, s.as_str()) {
+                    (5, 0, name) if area.width < 48 => {
+                        name.strip_prefix("Identify ").unwrap_or(name)
+                    }
+                    (5, 2, "Conditional") => "If met",
+                    (2, 3, "Background") if compact => "Bg",
+                    (2, 3, "Untrained") if compact => "-",
+                    (2, 3, "Chosen") if compact => "Pick",
+                    (3, 2, "Quick") if compact => "Q",
+                    (3, 3, "Affordable") if compact => "OK",
+                    (3, 3, "Depleted") if compact => "Empty",
+                    _ => s.as_str(),
+                };
+                Cell::from(display).style(match (l.tab, j, s.as_str()) {
+                    (_, _, "Pending" | "Depleted" | "Former") => t.warning,
+                    (_, _, "Ready" | "Equipped" | "Known" | "Affordable") => t.success,
+                    (3, 1, _) => t.magic,
+                    (1 | 2, 2, _) => t.title,
+                    _ => t.ink,
+                })
+            });
+            Row::new(cells).bottom_margin(if i + 1 < entries.len() { step - 1 } else { 0 })
+        });
+        let header = Row::new(if compact {
+            match l.tab {
+                1 => vec!["ATTRIBUTE", "VAL", "MOD", "SAVE"],
+                2 => vec!["SKILL", "STAT", "MOD", "FROM"],
+                3 => vec!["ABILITY", "COST", "ACT", "STATE"],
+                _ => headers,
+            }
+        } else {
+            headers
+        })
+        .style(t.muted);
+        let table = Table::new(rows, widths)
+            .header(header)
+            .column_spacing(1)
+            .highlight_symbol("> ")
+            .row_highlight_style(t.selected);
+        let offset = &l.offsets[l.tab];
+        let mut state = TableState::default()
+            .with_selected(Some(l.selected()))
+            .with_offset(offset.get().min(entries.len() - 1));
+        f.render_stateful_widget(table, area, &mut state);
+        offset.set(state.offset());
+        let visible = area.height.saturating_sub(1).div_ceil(step);
+        if entries.len() > usize::from(visible) * 2 {
+            scrollbar(
+                f,
+                Rect::new(area.right(), area.y + 1, 1, area.height.saturating_sub(1)),
+                entries.len() * step as usize,
+                state.offset() * step as usize,
+                t,
+            );
+        } else if entries.len() > usize::from(visible) {
+            let arrow = if state.offset() + usize::from(visible) < entries.len() {
+                "v"
+            } else {
+                "^"
+            };
+            f.render_widget(
+                Line::styled(arrow, t.title),
+                Rect::new(area.right(), area.y, 1, 1),
+            );
+        }
+        if !l.popup {
+            for (i, row) in entries
+                .iter()
+                .enumerate()
+                .skip(state.offset())
+                .take(visible.into())
+            {
+                self.region(
+                    Rect::new(
+                        area.x,
+                        area.y + 1 + (i - state.offset()) as u16 * step,
+                        area.width,
+                        1,
+                    ),
+                    i,
+                    &row.cells.join(" "),
+                )
+            }
+        }
+    }
+}
+fn status(f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
+    let d = &l.data;
+    let Some(c) = &d.combat else { return };
+    let big = area.height >= 20;
+    let mut lines = vec![
+        Line::default(),
+        Line::styled(
+            if d.name.width() + 7 < area.width as usize {
+                format!(
+                    "{} Lv {}",
+                    sheet::fit(
+                        &d.name,
+                        (area.width as usize - 6).min(20.max(d.name.width()))
+                    ),
+                    d.level
+                )
+            } else {
+                d.name.clone()
+            },
+            t.ink,
+        ),
+        Line::styled(format!("{} / {}", d.race, d.class), t.magic),
+        Line::styled(&*d.background, t.muted),
+        Line::styled(d.pronouns.as_deref().unwrap_or(""), t.muted),
+    ];
+    if big {
+        lines.push(Line::default())
+    }
+    let y = area.y + lines.len() as u16;
+    lines.extend([Line::default(), Line::default()]);
+    if !big && let Some(&(condition, n)) = c.effects.first() {
+        lines.push(Line::styled(
+            format!("{condition:?} / {}", entries::duration(condition, n)),
+            t.warning,
+        ));
+    } else {
+        lines.push(Line::default());
+    }
+    let pair = |name: &str, value: String, color| {
+        Line::from(vec![
+            Span::styled(
+                sheet::fit(name, (area.width as usize).saturating_sub(value.width())),
+                t.muted,
+            ),
+            Span::styled(value, color),
+        ])
+    };
+    lines.extend([
+        pair("Armor class", c.ac.to_string(), t.ink),
+        pair("Experience", format!("{} XP", c.xp), t.ink),
+        pair("Saved gold", format!("{} g", c.gold), t.warning),
+        pair("Tonics", c.tonics.to_string(), t.ink),
+    ]);
+    if big {
+        lines.push(pair(
+            "Condition",
+            c.effects.first().map_or("None".into(), |&(e, n)| {
+                format!("{e:?} / {}", entries::duration(e, n))
+            }),
+            t.warning,
+        ));
+        lines.push(Line::default())
+    }
+    lines.extend([
+        t.divider(area.width.into()),
+        Line::styled(&*c.location, t.title),
+        Line::styled(entries::journey(c), t.warning),
+    ]);
+    if big && let Some(name) = &c.dungeon {
+        lines.insert(lines.len() - 2, Line::styled(name.as_str(), t.title))
+    }
+    f.render_widget(Paragraph::new(lines), area);
+    gameplay::draw_meters(
+        f,
+        Rect::new(area.x, y, area.width, 2),
+        t,
+        (c.hp as u16, c.max_hp as u16),
+        (
+            if c.resource == "PactCharges" {
+                "Pact"
+            } else {
+                &c.resource
+            },
+            c.points,
+            c.capacity,
+        ),
+    );
+    if big
+        && area.width >= 36
+        && d.name.width() + 16 <= area.width as usize
+        && d.race.width() + d.class.width() + 12 <= area.width as usize
+        && d.background.width() + 9 <= area.width as usize
+        && d.pronouns
+            .as_ref()
+            .is_none_or(|s| s.width() + 9 <= area.width as usize)
+    {
+        let emblem = match c.menu.as_str() {
+            "Invocations" => ". + .\n< (o) >\n /|\\\n  V",
+            "Techniques" => "  /|\n / |\n===+\n   |",
+            "Oaths" => "[ + ]\n \\ /\n  V",
+            "Hunts" => " /)\n--|->\n \\)",
+            "Prayers" => "  +\n--+--\n  |",
+            "Wildcraft" => " /\\\n/ |)\n  |",
+            "Performances" => " /==/\n |  |\n o  o",
+            "Tricks" => " / /\n/ /\n+ +",
+            _ => "  *\n /|\\\n  |",
+        };
+        f.render_widget(
+            Paragraph::new(emblem).style(t.title),
+            Rect::new(area.right() - 8, area.y + 1, 8, 4),
+        )
+    }
+}
+fn inspect(f: &mut Frame<'_>, t: &Theme, l: &Live, row: &Entry) {
+    let area = f.area();
+    let r = modal(
+        f,
+        Rect {
+            height: area.height.saturating_sub(u16::from(area.height > 15)),
+            ..area
+        },
+        t,
+        if area.width >= 100 { 64 } else { 56 },
+        15,
+    );
+    let name = &row.cells[0];
+    let inner = panel(f, r, t, &format!("INSPECT / {}", name.to_uppercase()), true);
+    let [_, body, foot] = Layout::vertical([Length(1), Fill(1), Length(1)]).areas(inner);
+    let mut lines = vec![
+        Line::styled(row.summary.clone(), t.title),
+        Line::styled(row.source.clone(), t.magic),
+        Line::default(),
+        t.divider(body.width.into()),
+        Line::styled(row.body.clone(), t.ink),
+        Line::default(),
+        Line::styled(row.note.clone(), t.muted),
+    ];
+    if inner.width < 40 || name.width() + 12 > inner.width as usize {
+        lines.insert(0, Line::styled(row.cells.join(" / "), t.ink))
+    }
+    gameplay::reading(f, body, lines, &l.scroll, t);
+    f.render_widget(Line::styled("[Up/Down] Browse", t.title), foot);
+    f.render_widget(Line::styled("[Esc] Back", t.title).right_aligned(), foot);
+}

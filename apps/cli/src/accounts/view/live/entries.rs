@@ -1,0 +1,539 @@
+use super::*;
+use crate::accounts::selection::ATTRS;
+use gameplay::battle::{effect, popup::explain, reason};
+use protocol::{
+    inspection::*,
+    play::{Aim, Condition, Effect, Skill},
+};
+
+pub(in crate::accounts) struct Entry {
+    pub cells: Vec<String>,
+    pub summary: String,
+    pub source: String,
+    pub body: String,
+    pub note: String,
+}
+impl Entry {
+    fn new<const N: usize>(
+        cells: [&str; N],
+        summary: impl Into<String>,
+        source: impl Into<String>,
+        body: impl Into<String>,
+        note: impl Into<String>,
+    ) -> Self {
+        Self {
+            cells: cells.map(str::to_owned).into(),
+            summary: summary.into(),
+            source: source.into(),
+            body: body.into(),
+            note: note.into(),
+        }
+    }
+}
+impl Live {
+    pub(in crate::accounts) fn entries(&self) -> Vec<Entry> {
+        let d = &self.data;
+        let mut rows = match self.tab {
+            1 => attributes(d),
+            2 => skills(d, self.all),
+            3 => d.combat.as_ref().map(abilities).unwrap_or_default(),
+            4 => equipment(d),
+            5 => traits(d),
+            _ => d
+                .combat
+                .as_ref()
+                .map(|c| overview(d, c))
+                .unwrap_or_default(),
+        };
+        if rows.is_empty() {
+            rows.push(Entry::new(
+                ["No records"],
+                "No saved details",
+                "",
+                &d.name,
+                "",
+            ))
+        }
+        rows
+    }
+}
+fn armor(d: &Report, c: &Statistics) -> Entry {
+    let mut base = format!("10 base {:+} DEX", d.attributes[1].2);
+    let mut body = "Unarmored. Dexterity modifies your defense.".to_owned();
+    let mut shield = None;
+    for item in &d.items {
+        match &item.4 {
+            Some(Gear::Armor(kind, n, dex)) => {
+                base = format!("{n} base {dex:+} DEX");
+                body = format!(
+                    "{} / {kind} armor. {}",
+                    item.0,
+                    match kind.as_str() {
+                        "Medium" => "Dexterity adds at most two.",
+                        "Heavy" => "Dexterity does not apply.",
+                        _ => "Full Dexterity modifier.",
+                    }
+                )
+            }
+            Some(Gear::Shield(n)) => shield = Some(format!("{n:+} {}", item.0)),
+            _ => {}
+        }
+    }
+    if let Some(s) = shield {
+        base += &format!(" {s}")
+    } else {
+        body += " No shield equipped."
+    }
+    Entry::new(
+        ["Armor class", &c.ac.to_string(), "Defense"],
+        base,
+        format!("Armor class {}", c.ac),
+        body,
+        "Incoming attacks compare their roll against your armor class.",
+    )
+}
+fn weapon(d: &Report, c: &Statistics) -> Entry {
+    let item = d
+        .items
+        .iter()
+        .find(|i| matches!(i.4, Some(Gear::Weapon(_))));
+    let name = item.map_or("Unarmed", |i| &i.0);
+    let style = item
+        .and_then(|i| match &i.4 {
+            Some(Gear::Weapon(s)) => Some(s.as_str()),
+            _ => None,
+        })
+        .unwrap_or("Melee");
+    let stat = ATTRS[c.weapon_stat as usize];
+    let a = c.actions.iter().find(|a| a.0.skill == Skill::Weapon);
+    let element = a
+        .and_then(|v| v.0.element)
+        .map_or("Physical".into(), |e| format!("{e:?}"));
+    let damage = a
+        .and_then(|v| v.1.as_ref())
+        .map_or(String::new(), |(dice, m, [lo, hi])| {
+            format!("{dice} {m:+} damage ({lo} to {hi}).")
+        });
+    let choice = if style == "Finesse" {
+        format!(
+            "Finesse uses the higher of STR {:+} and DEX {:+}.",
+            d.attributes[0].2, d.attributes[1].2
+        )
+    } else {
+        format!("{style} uses {stat}.")
+    };
+    Entry::new(
+        [
+            &format!("{name} attack"),
+            &format!("{:+}", c.attack),
+            &element,
+        ],
+        format!("{element} / {style}"),
+        format!("Attack {:+} / Proficiency {:+}", c.attack, c.proficiency),
+        format!("{damage} Uses {stat} for this build."),
+        choice,
+    )
+}
+pub(super) fn duration(effect: Condition, n: u8) -> String {
+    match effect {
+        Condition::Ward => format!("{n} absorption"),
+        Condition::Counter | Condition::Guard => "Until next turn".into(),
+        _ if n == 1 => "1 turn".into(),
+        _ => format!("{n} turns"),
+    }
+}
+fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
+    let stat = ATTRS[c.ability_stat as usize];
+    let mut rows = vec![
+        armor(d, c),
+        Entry::new(
+            ["Initiative", &format!("{:+}", d.attributes[1].2), "DEX"],
+            format!("d20 {:+} DEX", d.attributes[1].2),
+            "Turn order",
+            "Roll at contact to determine when you act.",
+            "Opening this sheet never advances initiative.",
+        ),
+        weapon(d, c),
+        Entry::new(
+            ["Class attack", &format!("{:+}", c.ability_attack), stat],
+            format!(
+                "{} {:+} / proficiency {:+}",
+                stat, d.attributes[c.ability_stat as usize].2, c.proficiency
+            ),
+            &c.menu,
+            "Used for class attacks that require a hit roll.",
+            "Inspect Abilities for costs, targets and effects.",
+        ),
+        Entry::new(
+            [
+                "Proficiency",
+                &format!("{:+}", c.proficiency),
+                &format!("Level {}", d.level),
+            ],
+            format!("Level {} / {:+}", d.level, c.proficiency),
+            &d.class,
+            "Adds to attack rolls and trained saves. See Skills for each training bonus.",
+            format!("Play release {}", c.release),
+        ),
+    ];
+    if c.effects.is_empty() {
+        rows.push(Entry::new(
+            ["Conditions", "None", ""],
+            "No active conditions",
+            "Combat",
+            "No temporary effects on you.",
+            "",
+        ))
+    }
+    for &(e, n) in &c.effects {
+        let amount = duration(e, n);
+        rows.push(Entry::new(
+            [&format!("{e:?}"), &n.to_string(), "Condition"],
+            amount,
+            "Active condition",
+            explain(e),
+            if e == Condition::Burn {
+                "Damage occurs at the end of your main action."
+            } else {
+                "Inspect conditions in combat with C."
+            },
+        ))
+    }
+    rows.push(Entry::new(
+        ["Status", &format!("Lv {}", d.level), "Identity"],
+        format!("{} / {}", d.name, d.pronouns.as_deref().unwrap_or("")),
+        format!("{} / {} / {}", d.race, d.class, d.background),
+        format!(
+            "HP {}/{} / {} {}/{} / {} XP",
+            c.hp,
+            c.max_hp,
+            gameplay::resource(&c.resource),
+            c.points,
+            c.capacity,
+            c.xp
+        ),
+        format!(
+            "{} / {} saved gold / {} tonics. {}",
+            c.dungeon
+                .as_ref()
+                .map_or_else(|| c.location.clone(), |d| format!("{d} / {}", c.location)),
+            c.gold,
+            c.tonics,
+            journey(c)
+        ),
+    ));
+    rows
+}
+pub(super) fn journey(c: &Statistics) -> String {
+    c.carried.map_or_else(
+        || "".into(),
+        |g| {
+            format!(
+                "{} / {g} g carried",
+                if c.fighting { "Combat" } else { "Expedition" }
+            )
+        },
+    )
+}
+const STATS: [&str; 6] = [
+    "Strength",
+    "Dexterity",
+    "Constitution",
+    "Intelligence",
+    "Wisdom",
+    "Charisma",
+];
+fn attributes(d: &Report) -> Vec<Entry> {
+    d.attributes
+        .iter()
+        .enumerate()
+        .map(|(i, Score(base, total, m, save, bonus, trained))| {
+            let skills = d
+                .skills
+                .iter()
+                .filter(|s| s.2 as usize == i)
+                .map(|s| s.1.as_str())
+                .collect::<Vec<_>>();
+            let mut uses = skills.join(", ");
+            if i == 2 {
+                uses.push_str("Maximum health")
+            }
+            if i == 1 {
+                uses.push_str(" / initiative")
+            }
+            if let Some(c) = &d.combat {
+                if c.ability_stat as usize == i {
+                    uses += &format!(" / {}", c.menu)
+                }
+                if c.weapon_stat as usize == i {
+                    uses += " / weapon"
+                }
+            }
+            let save = format!("{save:+}");
+            Entry::new(
+                [STATS[i], &total.to_string(), &format!("{m:+}"), &save],
+                format!("{base} base {:+} chosen / {m:+} modifier", bonus),
+                format!(
+                    "Score {total} / Save {save} / {}",
+                    if *trained { "Trained" } else { "Untrained" }
+                ),
+                uses,
+                if *trained {
+                    format!(
+                        "{} save training adds {:+}.",
+                        d.class,
+                        d.combat.as_ref().map_or(0, |c| c.proficiency)
+                    )
+                } else {
+                    "No save training bonus.".into()
+                },
+            )
+        })
+        .collect()
+}
+fn skills(d: &Report, all: bool) -> Vec<Entry> {
+    d.skills
+        .iter()
+        .filter(|s| all || s.5.is_some())
+        .map(|Training(key, name, index, bonus, total, source, chosen)| {
+            let i = *index as usize;
+            let grant = source.as_deref().unwrap_or("Untrained");
+            let label = if *chosen { "Chosen" } else { grant };
+            let origin = match grant {
+                "Class" => &d.class,
+                "Race" => &d.race,
+                "Background" => &d.background,
+                _ => "",
+            };
+            let usage = match key.as_str() {
+                "investigation" => {
+                    "Investigate objects. Examine an object first to improve your chances."
+                }
+                "perception" => "Notice hazards and search for hidden details.",
+                "athletics" => "Force obstacles or move heavy objects.",
+                "sleight_of_hand" => "Pick locks or disarm traps.",
+                "religion" => "Pray at an altar or consecrate a site.",
+                "engineering" => "Brace or vent mechanisms.",
+                "history" => "Interpret inscriptions.",
+                "stealth" => "Sneak past or silence a hazard.",
+                _ => "No dedicated exploration action uses this skill yet.",
+            };
+            Entry::new(
+                [name, ATTRS[i], &format!("{total:+}"), label],
+                format!(
+                    "{} {:+} + {bonus} training = {total:+}",
+                    ATTRS[i], d.attributes[i].2
+                ),
+                format!("{origin} {grant} {}", if *chosen { "choice" } else { "" }),
+                usage,
+                if key == "investigation" {
+                    "Try examine chest, then investigate chest."
+                } else {
+                    STATS[i]
+                },
+            )
+        })
+        .collect()
+}
+fn recovery(c: &Statistics) -> &'static str {
+    if c.release < 4 {
+        return "Uses the original duel rules.";
+    }
+    match c.resource.as_str() {
+        "Rage" => "Gain 1 on a free main attack or Defend. Clears after combat.",
+        "Conviction" => "Gain 1 on a free main attack or Defend. Rest resets Conviction.",
+        "Energy" => "Recover 2 Energy after a main action.",
+        "Focus" => "Recover 1 Focus after a main action.",
+        "Inspiration" => "Interrupt a channel to recover 1 Inspiration.",
+        "PactCharges" if c.reclaimed => "Cursed kill recovery already used this battle.",
+        "PactCharges" => "The first cursed kill per battle restores 1 Pact charge.",
+        _ => "Rest in town to refill your resource.",
+    }
+}
+fn abilities(c: &Statistics) -> Vec<Entry> {
+    let mut rows = vec![];
+    for Technique(a, damage) in &c.actions {
+        if !matches!(a.skill, Skill::Ability(_)) {
+            continue;
+        }
+        let target = match a.aim {
+            Aim::One => "One enemy",
+            Aim::Pair => "Two foes",
+            Aim::All => "All foes",
+            Aim::SelfOnly => "Self",
+        };
+        let cost = if a.cost == 0 {
+            "Free".into()
+        } else {
+            format!(
+                "{} {}",
+                a.cost,
+                if c.resource == "PactCharges" {
+                    "Pact"
+                } else {
+                    "pts"
+                }
+            )
+        };
+        let turn = if a.quick { "Quick" } else { "Main" };
+        let state = if !c.fighting && a.reason.is_none() {
+            "Affordable"
+        } else {
+            reason(a)
+        };
+        let kind = a.element.map_or_else(
+            || {
+                if a.effect == Effect::None {
+                    "Healing".to_owned()
+                } else {
+                    format!("{:?}", a.effect)
+                }
+            },
+            |e| format!("{e:?}"),
+        );
+        let mut body = String::new();
+        if let Some((dice, m, [lo, hi])) = damage {
+            body = format!(
+                "{dice} {m:+} damage ({lo} to {hi}). {} attack {:+}. ",
+                ATTRS[c.ability_stat as usize], c.ability_attack
+            )
+        }
+        if a.heal > 0 {
+            body += &format!("Heal up to {} HP. ", a.heal)
+        }
+        if matches!(
+            a.effect,
+            Effect::Root | Effect::Entangle | Effect::Expose | Effect::Weaken
+        ) {
+            body += "On hit for 2 turns. "
+        }
+        body += match a.effect {
+            Effect::Curse => {
+                "Curse one foe for 2 turns. Hits deal +1. Moving the curse removes the previous one. Soul Leech heals 5 on a cursed hit."
+            }
+            Effect::Leech => "Heal 3 HP on hit, or 5 against a cursed foe.",
+            Effect::Interrupt => "On hit, interrupt a channeled intent.",
+            Effect::Mark => "Mark for 2 turns. The next hit deals +2.",
+            Effect::Iron => "Ward 5 and counter the first hit for 2 until your next turn.",
+            Effect::Veil => "Hinder the next incoming attack within 2 turns.",
+
+            _ => effect(a.effect),
+        };
+        rows.push(Entry::new(
+            [&a.name, &cost, turn, state],
+            format!("{kind} / {target} / {cost}"),
+            format!(
+                "{turn} action / {state} / {} {}/{}",
+                gameplay::resource(&c.resource),
+                c.points,
+                c.capacity
+            ),
+            body,
+            format!("Combat only. {}", recovery(c)),
+        ));
+    }
+    rows
+}
+fn equipment(d: &Report) -> Vec<Entry> {
+    d.items
+        .iter()
+        .map(|item| {
+            let (kind, state) = match item.4 {
+                Some(Gear::Weapon(_)) => ("Weapon", "Equipped"),
+                Some(Gear::Armor(..)) => ("Armor", "Equipped"),
+                Some(Gear::Shield(_)) => ("Shield", "Equipped"),
+                Some(Gear::Key) => ("Key", "Carried"),
+                Some(Gear::Tonic(..)) => ("Tonic", "Packed"),
+                None if !item.3 => ("Grant", "Former"),
+                None => ("Possession", "Carried"),
+            };
+            let mut entry = match (&item.4, &d.combat) {
+                (Some(Gear::Weapon(_)), Some(c)) => weapon(d, c),
+                (Some(Gear::Armor(..) | Gear::Shield(_)), Some(c)) => armor(d, c),
+                (Some(Gear::Key), _) => Entry::new(
+                    [""],
+                    "Expedition key",
+                    "Carried",
+                    "Use with a matching lock.",
+                    "",
+                ),
+                (Some(Gear::Tonic(n, count)), _) => Entry::new(
+                    [""],
+                    "Consumable",
+                    "Packed",
+                    format!("{count} packed. Each restores up to {n} HP."),
+                    "Use through existing item controls.",
+                ),
+                _ => Entry::new(
+                    [""],
+                    kind,
+                    state,
+                    if item.3 {
+                        "Owned. No combat modifier."
+                    } else {
+                        "Historical grant. No longer owned."
+                    },
+                    "",
+                ),
+            };
+            entry.cells = vec![item.0.clone(), kind.into(), state.into()];
+            let origin = match item.1.as_str() {
+                "Class" => &d.package,
+                "Background" => &d.background,
+                s => s,
+            };
+            entry.note += &format!(" From {origin}.");
+            if !item.2.is_empty() {
+                entry.note += &format!(" Requires {}.", item.2.join(", "))
+            }
+            entry
+        })
+        .collect()
+}
+fn traits(d: &Report) -> Vec<Entry> {
+    let mut entries = vec![];
+    if let Some(k) = &d.knowledge {
+        entries.push(Entry::new(
+            [k, "Knowledge", "Known"],
+            &d.background,
+            "Starting knowledge",
+            "Recorded knowledge. No automatic check bonus.",
+            "",
+        ))
+    }
+    for (name, origin) in &d.pending {
+        entries.push(Entry::new(
+            [name, origin, "Pending"],
+            origin,
+            "Pending / No active effect",
+            "This feature currently changes no rolls, damage or defenses.",
+            "Pending features contribute nothing to your totals.",
+        ))
+    }
+    for (name, benefit, drawback) in &d.traits {
+        entries.push(Entry::new(
+            [name, "Chosen", "Pending"],
+            "Chosen trait",
+            "No active effect",
+            format!("Proposed benefit: {benefit}"),
+            format!("Proposed drawback: {drawback}"),
+        ))
+    }
+    if let Some(c) = &d.combat {
+        entries.push(Entry::new(
+            [&c.menu, &d.class, "Active"],
+            format!("{} / {}", d.class, gameplay::resource(&c.resource)),
+            "Class training",
+            "Grants the actions listed in Abilities.",
+            recovery(c),
+        ));
+        entries.push(Entry::new(
+            ["Recovery", &d.class, "Conditional"],
+            gameplay::resource(&c.resource),
+            "Class resource",
+            recovery(c),
+            "",
+        ))
+    }
+    entries
+}

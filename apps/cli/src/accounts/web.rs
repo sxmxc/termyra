@@ -240,6 +240,9 @@ impl Client {
         p.battle.feedback > 0
     }
     pub fn battle_navigation(&self) -> bool {
+        if self.form.roster.as_ref().is_some_and(|r| r.live.is_some()) {
+            return true;
+        }
         matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if p.combat().is_some() && p.social.focus==social::Focus::Game)
     }
     pub fn playing(&self) -> bool {
@@ -384,6 +387,20 @@ impl Client {
         Ok(frame.to_string())
     }
     pub fn key(&mut self, key: &str) -> bool {
+        if let Some(l) = self.form.roster.as_mut().and_then(|r| r.live.as_mut()) {
+            if !l.popup
+                && let Some(i) = key
+                    .strip_prefix("profile:")
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .filter(|i| *i < 6)
+            {
+                l.tab = i;
+                return false;
+            }
+            if controls::key(key).is_none() {
+                return false;
+            }
+        }
         if let Some(i) = key
             .strip_prefix("profile:")
             .and_then(|s| s.parse::<usize>().ok())

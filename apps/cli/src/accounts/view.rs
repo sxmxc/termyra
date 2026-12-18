@@ -1,5 +1,6 @@
 mod editor;
 mod gameplay;
+mod live;
 mod profiles;
 mod roster;
 mod sheet;
@@ -59,6 +60,21 @@ impl Form {
             commands.push(("Esc", "Cancel", false))
         } else if let Some(r) = &self.roster {
             use super::roster::Mode;
+            if let Some(l) = &r.live {
+                if l.popup {
+                    return vec![("Up/Down", "Browse", false), ("Esc", "Back", false)];
+                }
+                if w < 63 {
+                    commands.extend([("Left/Right", "Tab", false), ("Up/Down", "Row", false)]);
+                } else {
+                    commands.extend([("Left/Right", "Tab", false), ("Up/Down", "Browse", false)])
+                }
+                if l.tab == 2 {
+                    commands.push(("F", if l.all { "Trained" } else { "All" }, false))
+                }
+                commands.extend([("Enter", "Inspect", false), ("Esc", "Back", false)]);
+                return commands;
+            }
             if let Mode::Create(editor) = &r.mode {
                 editor.hints(&mut commands)
             } else if let Mode::Play(play) = &r.mode {
@@ -159,16 +175,21 @@ impl Form {
     }
     fn commands(&self, t: &Theme, w: usize, busy: bool) -> Vec<Line<'static>> {
         let commands = self.hints(w, busy);
+        let gap = if self.roster.as_ref().is_some_and(|r| r.live.is_some()) {
+            "  "
+        } else {
+            "   "
+        };
         let mut lines = vec![];
         let mut line = Line::default();
         for (key, label, focus) in commands {
             let key = format!("[{key}]");
-            if line.width() + key.len() + label.len() + 4 > w {
+            if line.width() + key.len() + label.len() + gap.len() + 1 > w {
                 lines.push(line);
                 line = Line::default()
             }
             if line.width() > 0 {
-                line.push_span("   ")
+                line.push_span(gap)
             }
             if focus {
                 line.push_span(Span::styled(format!(">{key} {label}"), t.selected))
@@ -330,7 +351,8 @@ impl Form {
             return;
         }
         let workspace = Rect::new(inset, top, width, bottom.saturating_sub(top));
-        if self.profile(frame, workspace, &t) {
+        if let Some(live) = self.roster.as_ref().and_then(|r| r.live.as_deref()) {
+            self.live(frame, workspace, &t, live);
             return;
         }
         if let Some(roster) = &self.roster

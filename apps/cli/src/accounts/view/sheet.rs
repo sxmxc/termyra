@@ -153,20 +153,18 @@ impl<'a> Pane<'a> {
         }
         self.group("Proficiencies", &b.proficiencies);
     }
-    pub fn features(&mut self, b: &Preview, saved: bool) {
+    pub fn features(&mut self, b: &Preview) {
         self.training(b);
-        self.equipment(b, saved);
+        self.equipment(b);
         self.traits(b);
     }
-    pub fn equipment(&mut self, b: &Preview, saved: bool) {
+    pub fn equipment(&mut self, b: &Preview) {
         self.title("Starting package");
         self.text(&b.package, self.t.ink);
         if let Some(d) = &b.details {
             self.items("Equipment", &d.equipment);
             self.items("Background possessions", &d.possessions);
-            if saved {
-                self.items("Current inventory", &d.inventory)
-            }
+
             self.title("Starting knowledge");
             self.text(&d.knowledge, self.t.ink);
         } else {

@@ -173,7 +173,7 @@ impl Editor {
                 if let Some(b) = &self.build {
                     details.origin(b);
                     details.allocation(b);
-                    details.features(b, false)
+                    details.features(b)
                 }
                 "Customize build".into()
             }
@@ -275,7 +275,7 @@ impl Editor {
                 match form.profile_tab {
                     1 => details.allocation(b),
                     2 => details.training(b),
-                    3 => details.equipment(b, false),
+                    3 => details.equipment(b),
                     _ => {
                         details.pair("Package", &b.package);
                         details.stats(&b.attributes);

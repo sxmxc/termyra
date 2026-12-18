@@ -259,6 +259,12 @@ impl Play {
         }
         vec![]
     }
+    pub(super) fn sheet_command(&self, key: KeyCode) -> bool {
+        key == KeyCode::Enter
+            && !self.prompt.expanded
+            && !self.prompt.confirm
+            && is_sheet(&normalize(self.prompt.line()))
+    }
     pub(super) fn command(&mut self, key: KeyCode) -> Option<Move> {
         use KeyCode::*;
         if self.prompt.expanded {
@@ -386,8 +392,7 @@ impl Play {
                 self.open_map();
                 return Ok(None);
             }
-            "character" | "score" | "status" => {
-                self.mode = ScreenMode::Sheet;
+            s if is_sheet(s) => {
                 return Ok(None);
             }
             "inventory" | "i" | "equipment" | "eq" => {
@@ -644,4 +649,8 @@ pub fn check_text(c: &protocol::play::Check) -> String {
         c.target,
         if c.success { "Success" } else { "Failure" }
     )
+}
+
+fn is_sheet(line: &str) -> bool {
+    matches!(line, "character" | "score" | "status")
 }

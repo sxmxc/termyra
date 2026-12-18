@@ -278,7 +278,7 @@ impl Play {
         f.render_widget(body, inner)
     }
 }
-fn explain(c: Condition) -> &'static str {
+pub(in crate::accounts::view) fn explain(c: Condition) -> &'static str {
     use Condition::*;
     match c {
         Guard => "Block heavy blows until next turn",

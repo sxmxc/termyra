@@ -1,6 +1,6 @@
 use super::*;
 mod history;
-mod popup;
+pub(in crate::accounts::view) mod popup;
 use crate::accounts::play::battle::{Panel, Popup};
 use history::{feedback, initiative, result};
 use protocol::play::*;
@@ -32,7 +32,7 @@ fn short(b: &Combat, id: u16) -> String {
         s.split_whitespace().last().unwrap_or(s).into()
     }
 }
-fn effect(e: Effect) -> &'static str {
+pub(in crate::accounts::view) fn effect(e: Effect) -> &'static str {
     use Effect::*;
     match e {
         None => "",
@@ -71,7 +71,7 @@ fn intent(b: &Combat, f: &Opponent) -> String {
         Interrupted => "Channel interrupted".into(),
     }
 }
-fn reason(a: &OptionView) -> &'static str {
+pub(in crate::accounts::view) fn reason(a: &OptionView) -> &'static str {
     match a.reason {
         None => "Ready",
         Some(Reason::Depleted) => "Depleted",
@@ -405,9 +405,9 @@ impl Play {
                     "[I] Inspect   [C] Conditions   [L] History   [/] Chat   [Esc] Menu"
                 }
                 Panel::Targets if ui.choice(b).is_some_and(|a| a.aim == Aim::Pair) => {
-                    "[Space] Toggle   [Enter] Choose / Confirm both   [Esc] Back"
+                    "[Space] Toggle   [Enter] Choose / Confirm both   [S] Sheet   [Esc] Back"
                 }
-                Panel::Targets => "[Up/Down] Target   [Enter] Confirm   [Esc] Back",
+                Panel::Targets => "[Up/Down] Target   [Enter] Confirm   [S] Sheet   [Esc] Back",
                 _ => "[Up/Down] Browse   [Enter] Select   [Esc] Back",
             }
         };
@@ -426,6 +426,7 @@ impl Play {
             ("[I]", "i"),
             ("[L]", "l"),
             ("[C]", "c"),
+            ("[S]", "s"),
             ("[Space]", "Space"),
         ] {
             if let Some(i) = footer.find(token) {
@@ -607,6 +608,7 @@ impl Play {
                     ("Inspect          I        Free".into(), t.ink),
                     ("Conditions       C        Free".into(), t.ink),
                     ("Flee                      Main".into(), t.warning),
+                    ("Character Sheet  S        Free".into(), t.ink),
                 ]);
                 summary = if ui.row == 2 {
                     b.actions

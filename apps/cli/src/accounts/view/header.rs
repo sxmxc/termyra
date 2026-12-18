@@ -4,7 +4,20 @@ impl Form {
     pub(super) fn header(&self, title: &str, width: usize, t: &Theme) -> Line<'static> {
         let realm = self.inside.and_then(|i| self.list.as_ref()?.get(i));
         let battle;
-        let context = if let Some(super::super::roster::Mode::Play(p)) =
+        let context = if let Some(r) = &self.roster
+            && r.live.is_some()
+        {
+            battle = format!(
+                "{} / {}",
+                realm.map_or("", |v| &v.name),
+                if matches!(r.mode, crate::accounts::roster::Mode::List) {
+                    "Inspection"
+                } else {
+                    "Character sheet"
+                }
+            );
+            &battle
+        } else if let Some(super::super::roster::Mode::Play(p)) =
             self.roster.as_ref().map(|r| &r.mode)
             && p.combat().is_some()
         {

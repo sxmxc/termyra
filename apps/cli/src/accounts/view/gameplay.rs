@@ -1,6 +1,6 @@
 pub(super) use social::{draw_meters, resource};
 pub(super) use tavern::reading;
-mod battle;
+pub(super) mod battle;
 mod chart;
 mod dungeon;
 mod social;
@@ -124,20 +124,6 @@ impl Play {
                 a.text("Release control and keep the saved adventure.", t.ink);
                 a.title("[Esc] Resume");
                 status(&mut b, t, row, s);
-            }
-            (Sheet, _) => {
-                a.text("Character sheet", t.title);
-                if let Some(name) = &self.sheet.pronouns {
-                    a.pair("Pronouns", name)
-                }
-                a.stats(&self.sheet.attributes);
-                a.text(format!("{} trained skills", self.sheet.trained), t.muted);
-                if let Some(p) = self.sheet.profile.as_deref() {
-                    a.origin(p);
-                    b.features(p, true)
-                }
-                a.pair("XP", &s.xp);
-                status(&mut a, t, row, s);
             }
             (Inventory, _) => {
                 a.text("Inventory", t.title);

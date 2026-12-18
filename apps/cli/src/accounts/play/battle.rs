@@ -82,7 +82,7 @@ impl BattleUi {
                 self.foe = i
             }
             Panel::Skills | Panel::Items if i < self.list(b).len() => self.row = i,
-            Panel::More if i < 3 => self.row = i,
+            Panel::More if i < 4 => self.row = i,
             _ => {}
         }
     }
@@ -150,7 +150,7 @@ impl BattleUi {
                 let len = if targets {
                     b.foes.len()
                 } else if self.panel == More {
-                    3
+                    4
                 } else {
                     self.list(b).len()
                 };
@@ -168,10 +168,11 @@ impl BattleUi {
                 self.popup = Some(match self.row {
                     0 => Inspect,
                     1 => Conditions,
-                    _ => {
+                    2 => {
                         self.action = Some(Skill::Flee);
                         Confirm
                     }
+                    _ => return None,
                 })
             }
             Enter if self.panel == Skills || self.panel == Items => {
@@ -335,6 +336,13 @@ impl Play {
         {
             self.mode = ScreenMode::Menu;
             return None;
+        }
+        if b.saves.is_none()
+            && self.battle.popup.is_none()
+            && (k == Char('s')
+                || self.battle.panel == Panel::More && self.battle.row == 3 && k == Enter)
+        {
+            return Some(self.inspect());
         }
         let action = self.battle.input(k, b)?;
         Some(CharacterCommand::Play {

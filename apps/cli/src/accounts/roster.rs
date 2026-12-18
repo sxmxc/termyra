@@ -6,12 +6,13 @@ pub(super) enum Mode {
     List,
     Manage,
     Create(Box<creation::Editor>),
-    Sheet(Sheet, bool),
+    Unavailable,
     Play(Box<play::Play>),
     Confirm(Lifecycle, String),
 }
 #[derive(Clone)]
 pub(super) struct Roster {
+    pub live: Option<Box<inspection::Live>>,
     pub scroll: std::cell::Cell<usize>,
     pub page: RosterPage,
     pub selected: usize,
@@ -29,6 +30,7 @@ impl Roster {
             archive: self.page.archive,
             after: self.after.clone(),
         };
+        let offset = self.scroll.get();
         if !matches!(self.mode, Mode::Create(_))
             && !matches!(&self.mode,Mode::Play(p) if p.combat().is_some())
             && (!matches!(&self.mode, Mode::Play(p) if p.exploring())
@@ -44,7 +46,11 @@ impl Roster {
                 {
                     return Some(reload());
                 }
-                return controller.input(key);
+                let command = controller.input(key);
+                if matches!(command, Some(Character { .. })) {
+                    self.scroll.set(offset)
+                }
+                return command;
             }
             Mode::Manage if key != KeyCode::Esc => {
                 let KeyCode::Char(c) = key else { return None };
@@ -108,10 +114,17 @@ impl Roster {
                 archive: self.page.archive,
                 after: self.page.rows.last()?.id.clone(),
             }),
-            KeyCode::Enter | KeyCode::Char('i' | 'I') => Some(Inspect {
+            KeyCode::Enter if !self.page.archive => Some(Inspect {
                 id: row?.id.clone(),
-                select: key == KeyCode::Enter && !self.page.archive,
+                select: true,
             }),
+            KeyCode::Enter | KeyCode::Char('i' | 'I') => {
+                self.scroll.set(offset);
+                Some(Character {
+                    id: row?.id.clone(),
+                    revision: None,
+                })
+            }
             KeyCode::Char('m' | 'M')
                 if row.is_some_and(|r| {
                     matches!(
@@ -174,7 +187,9 @@ pub(super) async fn load(
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
-            version: if command.supports_profile() {
+            version: if matches!(command, CharacterCommand::Character { .. }) {
+                protocol::inspection::VERSION
+            } else if command.supports_profile() {
                 roster_version
             } else if matches!(command, CharacterCommand::Play { .. }) {
                 protocol::play::PLAY_VERSION
@@ -221,6 +236,7 @@ pub(super) async fn load(
                     .position(|r| Some(&r.id) == saved.as_ref().or_else(|| old.map(|r| &r.id)))
                     .unwrap_or_default();
                 return Ok(Roster {
+                    live: None,
                     scroll: Default::default(),
                     page,
                     selected,
@@ -251,7 +267,29 @@ pub(super) async fn load(
                     };
                     continue;
                 }
-                Mode::Sheet(sheet, selected)
+                return Err(Failure::Rejected);
+            }
+            (
+                CharacterCommand::Character { id, revision },
+                CharacterReply::Character { request: n, data },
+            ) if n == request
+                && old.is_some_and(|o| o.id == id)
+                && data.id == id
+                && data.valid()
+                && revision
+                    .as_ref()
+                    .is_none_or(|rev| data.revision.as_ref() == Some(rev)) =>
+            {
+                let mut next = current.ok_or(Failure::Rejected)?.clone();
+                next.serial = request;
+                next.live = Some(Box::new(inspection::Live::new(*data)));
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Mode::Play(p) = &mut next.mode {
+                    for event in events {
+                        p.social.receive(event, &id)
+                    }
+                }
+                return Ok(next);
             }
             (CharacterCommand::Play { id, .. }, CharacterReply::Playing { request: n, scene })
                 if n == request && scene.valid() =>
@@ -314,13 +352,14 @@ pub(super) async fn load(
                 }
                 return Ok(next);
             }
-            (CharacterCommand::Play { .. }, CharacterReply::Failed { request: n, code })
-                if n == request =>
-            {
+            (
+                CharacterCommand::Play { .. } | CharacterCommand::Character { .. },
+                CharacterReply::Failed { request: n, code },
+            ) if n == request => {
                 let mut next = current.ok_or(Failure::Rejected)?.clone();
                 next.serial = request;
-                if let Some(sheet) = selected_sheet {
-                    next.mode = Mode::Sheet(sheet, true)
+                if selected_sheet.is_some() {
+                    next.mode = Mode::Unavailable
                 }
                 if let Mode::Play(p) = &mut next.mode
                     && p.combat().is_some()
@@ -385,6 +424,7 @@ mod gameplay_tests {
             state: CharacterState::Active,
         };
         Roster {
+            live: None,
             scroll: Default::default(),
             page: RosterPage {
                 slots: 3,
@@ -412,17 +452,14 @@ mod gameplay_tests {
             matches!(r.input(Char('d')),Some(CharacterCommand::Play{action:Some(Move::Depart(17)),revision:Some(s),..}) if s=="12")
         );
         let mut r = tavern();
-        for key in [
-            Char('c'),
-            Esc,
-            Char('i'),
-            Esc,
-            Char('r'),
-            Esc,
-            Esc,
-            Esc,
-            Char('r'),
-        ] {
+        assert!(matches!(
+            r.input(Char('c')),
+            Some(CharacterCommand::Character {
+                revision: Some(_),
+                ..
+            })
+        ));
+        for key in [Char('i'), Esc, Char('r'), Esc, Esc, Esc, Char('r')] {
             assert!(r.input(key).is_none())
         }
         assert!(matches!(

@@ -23,6 +23,7 @@ pub(in crate::accounts::view) fn reading(
     let offset = scroll
         .get()
         .min(total.saturating_sub(usize::from(text.height)));
+    scroll.set(offset);
     frame.render_widget(body.scroll((offset as u16, 0)), text);
     if overflow {
         scrollbar(
@@ -234,7 +235,17 @@ impl Play {
                 Line::styled(format!("{}  /  Solo", row.name), t.muted)
             });
             f.render_widget(Paragraph::new(notes_text), notes);
-            f.render_widget(Line::styled("[D] Depart    [Esc] Cancel", t.title), keys);
+            f.render_widget(
+                Line::styled(
+                    if keys.width >= 36 {
+                        "[D] Depart   [C] Sheet   [Esc] Board"
+                    } else {
+                        "[D] Depart    [Esc] Cancel"
+                    },
+                    t.title,
+                ),
+                keys,
+            );
         }
     }
 }

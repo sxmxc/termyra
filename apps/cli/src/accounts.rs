@@ -1,4 +1,5 @@
 mod creation;
+mod inspection;
 mod navigation;
 mod play;
 #[cfg(feature = "preview")]
@@ -207,6 +208,14 @@ impl Form {
             } else {
                 Action::Stay
             };
+        }
+        if let Some(r) = &mut self.roster
+            && let Some(sheet) = &mut r.live
+        {
+            if sheet.input(key) {
+                r.live = None
+            }
+            return Action::Stay;
         }
         if let Some(p) = self.play_mut() {
             if p.battle.popup.is_some()
