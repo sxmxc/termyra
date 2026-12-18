@@ -1,10 +1,10 @@
 # P4-A visual checkpoint 2
 
-**Awaiting owner visual approval of the tavern and board.** Read the [audit checklist](design/gameplay/README.md#audit-traceability). Checkpoints 9a0f0f4, a72586a, 962153b and 786dd45 cover approved references, the v5 contract and save adapter, both clients and the native Ratatui review. The portable comparison gallery is in the ignored local file target/tavern-review/index.html. Open it before continuing. Proceed to exploration only after approval.
+**Owner approved the tavern and board at c77aa1b.** Read the [audit checklist](design/gameplay/README.md#audit-traceability). Checkpoints 9a0f0f4, a72586a, 962153b and 786dd45 cover approved references, the v5 contract and save adapter, both clients and the native Ratatui review. The portable comparison gallery is in the ignored local file target/tavern-review/index.html. Complete P4-INFRA then evaluate Ratzilla. Do not begin checkpoint 3.
 
 The CLI and Chromium used the [same fixture](../tests/support/tavern.json) through production presentation code. Reviewed 80×24, 100×30, 120×40, 160×50, 42×18, ASCII, ANSI, monochrome, desktop, 390px and 150% CSS zoom. A native resize test retained the last of 24 contracts. Browser keyboard and pointer checks covered review, cancellation, departure, menu, inspection and rest. The CLI PTY capture test ran explicitly. CLI, protocol, generated declarations, expedition tests, three disposable PostgreSQL expedition cases, focused web tests, TypeScript, browser build, formatting and affected lint checks passed. Full login, deployment, Windows and end-to-end journeys were not run for this checkpoint.
 
-The installed v4 game remains available. Use the [player guide](playing.md#first-expedition) for the appropriate controls. Keep P4-INFRA paused and never deploy the intermediate checkout to the playing installation. Preserve active play and notify the owner before disruption.
+The old development containers have been removed. Preserve the retained volumes. Use the [player guide](playing.md#first-expedition) for the appropriate controls. Rehearse migration and rollback on copies before upgrading development. Preserve active play and notify the owner before disruption.
 
 ## Inherited solo evidence
 
@@ -28,9 +28,9 @@ A fresh isolated run with upgraded dependencies completed separate native and Ch
 
 Linux format, workspace Clippy with warnings denied, 14 account and CLI unit tests, locked workspace build and isolated --e2e passed. Checked legacy password verification, failure and dummy comparisons, new salts, token format, email recovery, TLS rejection, both WSS routes and logout. A disposable D-Bus and GNOME Keyring session verified reading a v3 credential, replacing it through the CLI vault and deleting it. Windows remains unverified. Cargo audit reported no vulnerability and three unmaintained transitive crates in the Linux keyring path (RUSTSEC-2026-0370 through 0372). Recheck when upstream releases a replacement.
 
-## Paused by owner
+## Approval gate
 
-Hold at the first visual stop. Infrastructure expansion, cutover and gameplay beyond this correction remain paused. Preserve active play and notify the owner before any disruption.
+Pause gameplay development until the owner chooses a client architecture. Preserve active play and notify the owner before any disruption.
 
 ## CLI diagnostic review
 

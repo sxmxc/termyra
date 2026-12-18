@@ -107,11 +107,11 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 
 ## Audit traceability
 
-The baseline is the [implementation audit](../../../P4-A-IMPLEMENTATION-AUDIT.md). Evidence below covers a72586a and native layout revisions 962153b and 786dd45. Owner visual acceptance remains open. No additional deferrals have been approved.
+The baseline is the [implementation audit](../../../P4-A-IMPLEMENTATION-AUDIT.md). Evidence below covers a72586a and native layout revisions 962153b and 786dd45. The owner approved checkpoint 2 at c77aa1b. No additional deferrals have been approved.
 
 | Finding | Correction and evidence | Remaining work |
 | --- | --- | --- |
-| Tavern tied to four offers, numbered departures | Home, services and private board separated. Six-offer engine test reorders IDs. Both clients select the second row and submit ID 17 only after review. | Checkpoint 2 visual approval. Current release still authors four offers for one theme. |
+| Tavern tied to four offers, numbered departures | Home, services and private board separated. Six-offer engine test reorders IDs. Both clients select the second row and submit ID 17 only after review. | Checkpoint 2 approved. Current release still authors four offers for one theme. |
 | Pinning, migration and durable retries | v1 home and mid-turn adapters, v2 writes. Disposable PostgreSQL checks preserve pinned board and RNG through rejected departure and duplicate rest, session replacement, rollback and settlement. | Rehearse archived outcome and legacy history playback across versions before rollout. Content upgrade policy remains open. |
 | Roster rendering and generic wire state | Dedicated native and web gameplay controllers, typed v5 tavern, board and rest projections. Strict decoder and generated declaration checks. | Replace formatted expedition details, actions and latest event strings during checkpoints 3–5. |
 | Threat and variety | Display fixed world tier separately from current HP, resource totals, supplies and recovery. Rest preview tested across kits. | Progression-aware opportunity selection and wider objective variety remain open. No silent scaling. |

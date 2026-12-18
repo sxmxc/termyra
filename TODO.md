@@ -65,11 +65,12 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The first solo checks below cover the original loop. Visual acceptance remains open under the [corrective plan](docs/design/gameplay/README.md). Keep infrastructure and later gameplay paused. Review A4–5 together, then A6, A7, A8–13 together and A14.
+The owner approved checkpoint 2 at c77aa1b. Complete P4-INFRA, then evaluate Ratzilla on an isolated local branch. Hold checkpoint 3 for the owner's architecture decision.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
-- [~] P4-A4 Controlled tavern and versioned data implemented. Await [visual approval](docs/design/gameplay/README.md#audit-traceability).
-- [~] P4-A5 Board, preparation and departure implemented and captured. Await visual approval.
+- [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
+- [x] P4-A5 Board, preparation and departure approved at c77aa1b. See [evidence](docs/design/gameplay/README.md#audit-traceability).
+- [ ] EVAL-01 After INFRA-06, share the approved native gameplay UI with a Ratzilla evaluation and compare all three clients.
 - [ ] P4-A6 Review exploration and discovered topology.
 - [ ] P4-A7 Review manual tactical combat.
 - [ ] P4-A8 Implement and review the live sheet.
