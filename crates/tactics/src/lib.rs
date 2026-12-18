@@ -1,0 +1,45 @@
+//! Shared combat vocabulary. Actor zero denotes the hero. Foes receive
+//! monotonically allocated IDs within the room, never recycled on defeat.
+use serde::{Deserialize, Serialize};
+macro_rules! values {
+ ($($name:ident {$($body:tt)*})*)=>{$(
+ #[derive(Debug,Clone,Copy,PartialEq,Eq,Serialize,Deserialize)]
+ #[serde(deny_unknown_fields)]
+ pub enum $name {$($body)*}
+ )*};
+}
+values! {
+ Element {Slashing,Piercing,Bludgeoning,Radiant,Nature,Sonic,Void,Arcane,Cold}
+ Affinity {Weak,Resist,Immune}
+ Aim {One,Pair,All,SelfOnly}
+ Effect {None,Interrupt,Expose,Iron,Sanctuary,Weaken,Root,Mark,Cleanse,Entangle,Regrowth,Veil,Curse,Leech,Slow,Ward}
+ Intent {Attack,Distract,Brace,Crush,Mend,Alarm,Rally,Toll,Sing,Banner,Burrow,Surface,Interrupted,Prepare}
+ Skill {Weapon,Ability(u8),Drink(u8),Defend,Flee}
+ Reason {Depleted,Full,Spent,NeedPair,Trapped}
+ Condition {Guard,Ward,Counter,Weaken,Expose,Root,Mark,Burn,Slow,Curse,Regrowth,Veil,Armor}
+ BattleResult {Victory,Escaped,Downed}
+ Fact {
+ Initiative(i16),Used(Skill),Hit(i16,i16,i16,bool,i16),Miss(i16,i16,i16),Block,Absorb(i16),
+ Trait(Element,Affinity),Heal(i16),Points(i16),Applied(Condition,u8),Expired(Condition),
+ Intent(Intent),Interrupted,Fizzle,Summon,Defeated,Escape(i16,i16,i16,bool),Damage(i16),Ready
+ }
+}
+impl Intent {
+    pub fn channel(self) -> bool {
+        matches!(self, Self::Mend | Self::Alarm | Self::Toll | Self::Sing)
+    }
+    pub fn heavy(self) -> bool {
+        matches!(self, Self::Crush | Self::Surface)
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Decision {
+    pub encounter: u8,
+    pub skill: Skill,
+    /// Unused slots are zero. Area targets are derived at the supplied revision.
+    pub targets: [u16; 2],
+}
+/// Round, source, recipient and result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Record(pub u32, pub u16, pub u16, pub Fact);

@@ -560,15 +560,23 @@ async fn expedition_resume(pool: PgPool) {
     save_expedition(&pool, &game).await;
     let battle = replacement.play(&world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
-    let protocol::play::PlayState::Expedition { choices, .. } = &battle.state else {
+    let protocol::play::PlayState::Combat(b) = &battle.state else {
         panic!()
     };
-    assert!(choices.iter().any(|c| c.action == Move::Attack));
+    use protocol::play::{Decision, Skill};
+    assert!(b.actions.iter().any(|c| c.skill == Skill::Weapon));
     sqlx::query("ALTER TABLE play_history ADD CONSTRAINT reject_turn CHECK (revision<3)")
         .execute(&pool)
         .await
         .unwrap();
-    let attack = Some((2, Move::Attack));
+    let attack = Some((
+        2,
+        Move::Decide(Decision {
+            skill: Skill::Weapon,
+            encounter: b.encounter,
+            targets: [b.foes[0].id, 0],
+        }),
+    ));
     assert!(matches!(
         replacement.play(&world, id, attack).await,
         Err(Error::Storage(_))
@@ -819,7 +827,7 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     };
     assert_eq!(home.board.contracts.len(), 6);
     let saved = load_expedition(&pool).await;
-    assert_eq!(saved.release, 3);
+    assert_eq!(saved.release, 4);
     assert_eq!(saved.gold, game.gold + 5);
     assert!(!saved.hero.skills.is_empty());
     assert_ne!(saved.hero.attributes, [0; 6]);

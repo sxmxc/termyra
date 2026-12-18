@@ -67,7 +67,7 @@ fn compatible(
     next: &Book,
     record: &super::read::CreationRecord,
 ) -> Option<Hero> {
-    if !(game.release..=3).contains(&next.release.version)
+    if !(game.release..=4).contains(&next.release.version)
         || next.release.creation_version != record.version
         || game.hero.class != record.draft.build.class
         || !next.locations.iter().any(|l| l.id == game.home)
@@ -104,6 +104,9 @@ fn compatible(
     }
     if saved.skills.is_empty() {
         saved.skills.clone_from(&expected.skills)
+    }
+    if game.release < 4 {
+        saved.element = expected.element;
     }
     (saved == expected).then_some(saved)
 }
@@ -219,6 +222,7 @@ impl Session<'_> {
                 if let Some(hero) = transition {
                     game.hero.attributes = hero.attributes;
                     game.hero.skills = hero.skills;
+                    game.hero.element = hero.element;
                     book = next;
                 }
                 let state = json(&game)?;

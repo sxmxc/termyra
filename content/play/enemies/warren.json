@@ -1,35 +1,72 @@
 [
   {
     "id": "scout",
-    "name": "Goblin scout",
+    "name": "Goblin Scout",
     "hp": 4,
     "ac": 12,
-    "dexterity": 14,
+    "dexterity": 13,
     "attack": 2,
-    "damage": "d4-1",
+    "damage": "d4-2",
     "charge_every": null,
-    "weight": 3
+    "weight": 3,
+    "pattern": [
+      "Attack",
+      "Alarm",
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "cook",
+      "scout"
+    ],
+    "weak": "Nature",
+    "resist": null,
+    "summon": "scout"
   },
   {
     "id": "cook",
-    "name": "Cleaver cook",
-    "hp": 7,
+    "name": "Cleaver Cook",
+    "hp": 8,
     "ac": 10,
-    "dexterity": 7,
+    "dexterity": 9,
     "attack": 1,
-    "damage": "d4-2",
+    "damage": "d4-1",
     "charge_every": null,
-    "weight": 2
+    "weight": 2,
+    "pattern": [
+      "Rally",
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "scout",
+      "scout"
+    ],
+    "weak": "Piercing",
+    "resist": null,
+    "summon": null
   },
   {
     "id": "chief",
     "name": "Scrapfang Chief",
-    "hp": 22,
-    "ac": 11,
-    "dexterity": 10,
+    "hp": 18,
+    "ac": 12,
+    "dexterity": 11,
     "attack": 2,
-    "damage": "d4",
-    "charge_every": 3,
-    "weight": 1
+    "damage": "d4-1",
+    "charge_every": null,
+    "weight": 1,
+    "pattern": [
+      "Banner",
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "scout",
+      "cook"
+    ],
+    "weak": "Sonic",
+    "resist": null,
+    "summon": null
   }
 ]

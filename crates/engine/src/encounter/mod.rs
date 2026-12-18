@@ -1,0 +1,216 @@
+//! At a decision pending begins with the hero, followed by this round's unplayed suffix.
+use crate::{adventure::Book, combat::*, modifier, resolution::*};
+use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
+mod actions;
+mod enemies;
+pub use actions::*;
+pub type Knowledge = Vec<(String, Element, Affinity)>;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Effects(pub Vec<(Condition, u8)>);
+impl Effects {
+    pub fn get(&self, c: Condition) -> u8 {
+        self.0.iter().find(|x| x.0 == c).map_or(0, |x| x.1)
+    }
+    fn take(&mut self, c: Condition) -> u8 {
+        let n = self.get(c);
+        self.0.retain(|x| x.0 != c);
+        n
+    }
+    fn set(&mut self, c: Condition, n: u8) {
+        self.take(c);
+        if n > 0 {
+            self.0.push((c, n))
+        }
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Foe {
+    pub id: u16,
+    pub kind: String,
+    pub hp: i16,
+    pub initiative: i16,
+    pub dex: u8,
+    pub intent: Intent,
+    pub target: u16,
+    pub effects: Effects,
+    step: usize,
+    pub delayed: Option<u32>,
+    pub ready: u32,
+}
+impl Foe {
+    pub fn ac(&self, e: &Enemy) -> i16 {
+        e.ac + i16::from(self.effects.get(Condition::Armor))
+            - if self.effects.get(Condition::Expose) > 0 {
+                2
+            } else {
+                0
+            }
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Encounter {
+    pub room: u8,
+    pub exit: usize,
+    pub round: u32,
+    pub quick_spent: bool,
+    pub initiative: i16,
+    pub dex: u8,
+    pub foes: Vec<Foe>,
+    pub pending: VecDeque<u16>,
+    pub effects: Effects,
+    pub log: VecDeque<Record>,
+    pub cap: usize,
+    serial: u16,
+    reclaimed: bool,
+}
+fn enemy<'a>(book: &'a Book, id: &str) -> Result<&'a Enemy, Error> {
+    book.enemies
+        .iter()
+        .find(|e| e.id == id)
+        .ok_or(Error::InvalidDefinition)
+}
+impl Encounter {
+    #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
+    pub fn begin(
+        room: u8,
+        exit: usize,
+        lead: &Enemy,
+        threat: u8,
+        boss: bool,
+        hero: &mut Hero,
+        book: &Book,
+        rng: &mut Stream,
+    ) -> Result<Self, Error> {
+        let initiative = rng.roll(Die::D20) + modifier(hero.dexterity);
+        let mut b = Self {
+            room,
+            exit,
+            round: 1,
+            quick_spent: false,
+            initiative,
+            dex: hero.dexterity,
+            foes: vec![],
+            pending: VecDeque::new(),
+            effects: Effects::default(),
+            log: VecDeque::new(),
+            cap: if boss { 4 } else { 3 },
+            serial: 0,
+            reclaimed: false,
+        };
+        b.record(0, 0, Fact::Initiative(initiative));
+        b.spawn(lead, rng, 1)?;
+        let count = if boss {
+            usize::from(threat >= 2 || lead.pattern.contains(&Intent::Banner))
+                + usize::from(threat == 3)
+        } else {
+            match threat {
+                0 => 0,
+                1 => rng.index(2),
+                2 => 1,
+                _ => 1 + rng.index(2),
+            }
+        };
+        for id in lead.allies.iter().take(count) {
+            b.spawn(enemy(book, id)?, rng, 1)?;
+        }
+        b.pending = b.order(1);
+        b.advance(hero, book, rng)?;
+        Ok(b)
+    }
+    pub fn living(&self) -> impl Iterator<Item = &Foe> {
+        self.foes.iter().filter(|f| f.hp > 0)
+    }
+    fn index(&self, id: u16) -> Result<usize, Error> {
+        self.foes
+            .iter()
+            .position(|f| f.id == id && f.hp > 0)
+            .ok_or(Error::Unavailable)
+    }
+    fn record(&mut self, actor: u16, target: u16, fact: Fact) {
+        if self.log.len() >= 48 {
+            self.log.pop_front();
+        }
+        self.log.push_back(Record(self.round, actor, target, fact))
+    }
+    pub fn order(&self, round: u32) -> VecDeque<u16> {
+        let mut keys = vec![(false, -self.initiative, 255 - self.dex, 0)];
+        keys.extend(
+            self.living()
+                .filter(|f| f.ready <= round)
+                .map(|f| (f.delayed == Some(round), -f.initiative, 255 - f.dex, f.id)),
+        );
+        keys.sort_unstable();
+        keys.into_iter().map(|k| k.3).collect()
+    }
+    pub fn upcoming(&self) -> Vec<u16> {
+        let mut ids: Vec<_> = self
+            .pending
+            .iter()
+            .copied()
+            .filter(|id| *id == 0 || self.index(*id).is_ok())
+            .collect();
+        for id in self.order(self.round.saturating_add(1)) {
+            if !ids.contains(&id) {
+                ids.push(id)
+            }
+        }
+        ids
+    }
+    fn spawn(&mut self, e: &Enemy, rng: &mut Stream, ready: u32) -> Result<(), Error> {
+        let id = self.serial.checked_add(1).ok_or(Error::Limit)?;
+        self.serial = id;
+        let initiative = rng.roll(Die::D20) + modifier(e.dexterity);
+        let f = Foe {
+            id,
+            kind: e.id.clone(),
+            hp: e.hp,
+            initiative,
+            dex: e.dexterity,
+            intent: Intent::Prepare,
+            target: 0,
+            effects: Effects::default(),
+            step: 0,
+            delayed: None,
+            ready,
+        };
+        if self.foes.len() < self.cap {
+            self.foes.push(f)
+        } else {
+            let slot = self
+                .foes
+                .iter_mut()
+                .find(|f| f.hp == 0)
+                .ok_or(Error::Limit)?;
+            *slot = f;
+        }
+        self.record(id, 0, Fact::Initiative(initiative));
+        Ok(())
+    }
+    fn apply(&mut self, actor: u16, target: u16, c: Condition, n: u8) -> Result<(), Error> {
+        if target == 0 {
+            self.effects.set(c, n)
+        } else {
+            let i = self.index(target)?;
+            self.foes[i].effects.set(c, n)
+        }
+        self.record(actor, target, Fact::Applied(c, n));
+        Ok(())
+    }
+    fn heal(&mut self, h: &mut Hero, n: u8) {
+        let actual = h.heal(n);
+        if actual > 0 {
+            self.record(0, 0, Fact::Heal(actual))
+        }
+    }
+    fn hurt(&mut self, i: usize, n: i16) {
+        let f = &mut self.foes[i];
+        f.hp = (f.hp - n).max(0);
+        if f.hp == 0 {
+            let id = f.id;
+            self.pending.retain(|v| *v != id);
+            self.record(id, id, Fact::Defeated)
+        }
+    }
+}

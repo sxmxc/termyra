@@ -1,35 +1,71 @@
 [
   {
     "id": "rat",
-    "name": "Rock rat",
-    "hp": 4,
+    "name": "Rock Rat",
+    "hp": 3,
     "ac": 12,
-    "dexterity": 14,
+    "dexterity": 15,
     "attack": 2,
-    "damage": "d4-1",
+    "damage": "d4-2",
     "charge_every": null,
-    "weight": 3
+    "weight": 3,
+    "pattern": [
+      "Attack",
+      "Attack",
+      "Prepare"
+    ],
+    "allies": [
+      "rat",
+      "beetle"
+    ],
+    "weak": "Cold",
+    "resist": null,
+    "summon": null
   },
   {
     "id": "beetle",
-    "name": "Iron beetle",
+    "name": "Iron Beetle",
     "hp": 7,
-    "ac": 10,
-    "dexterity": 7,
+    "ac": 12,
+    "dexterity": 6,
     "attack": 1,
     "damage": "d4-2",
     "charge_every": null,
-    "weight": 2
+    "weight": 2,
+    "pattern": [
+      "Brace",
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "rat",
+      "rat"
+    ],
+    "weak": "Arcane",
+    "resist": "Slashing",
+    "summon": null
   },
   {
     "id": "borer",
     "name": "The Deep Borer",
-    "hp": 22,
-    "ac": 11,
-    "dexterity": 10,
+    "hp": 21,
+    "ac": 10,
+    "dexterity": 8,
     "attack": 2,
     "damage": "d4",
-    "charge_every": 3,
-    "weight": 1
+    "charge_every": null,
+    "weight": 1,
+    "pattern": [
+      "Burrow",
+      "Surface",
+      "Attack"
+    ],
+    "allies": [
+      "rat",
+      "beetle"
+    ],
+    "weak": "Cold",
+    "resist": null,
+    "summon": null
   }
 ]

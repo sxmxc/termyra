@@ -282,3 +282,4 @@ mod tests {
         party.deploy(&[]).unwrap();
     }
 }
+pub mod encounter;

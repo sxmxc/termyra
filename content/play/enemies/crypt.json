@@ -1,35 +1,110 @@
 [
   {
     "id": "moth",
-    "name": "Shroud moth",
+    "name": "Shroud Moth",
     "hp": 4,
     "ac": 12,
     "dexterity": 14,
     "attack": 2,
-    "damage": "d4-1",
+    "damage": "d4-2",
     "charge_every": null,
-    "weight": 3
+    "weight": 3,
+    "pattern": [
+      "Distract",
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "sentry",
+      "acolyte"
+    ],
+    "weak": "Sonic",
+    "resist": null,
+    "summon": null
   },
   {
     "id": "sentry",
-    "name": "Clay sentinel",
+    "name": "Clay Sentinel",
     "hp": 7,
     "ac": 10,
     "dexterity": 7,
     "attack": 1,
     "damage": "d4-2",
     "charge_every": null,
-    "weight": 2
+    "weight": 2,
+    "pattern": [
+      "Brace",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "acolyte",
+      "moth"
+    ],
+    "weak": "Bludgeoning",
+    "resist": "Piercing",
+    "summon": null
   },
   {
     "id": "widow",
     "name": "The Bell Widow",
-    "hp": 22,
+    "hp": 20,
     "ac": 11,
     "dexterity": 10,
     "attack": 2,
-    "damage": "d4",
-    "charge_every": 3,
-    "weight": 1
+    "damage": "d4-1",
+    "charge_every": null,
+    "weight": 1,
+    "pattern": [
+      "Attack",
+      "Attack",
+      "Toll"
+    ],
+    "allies": [
+      "moth",
+      "acolyte"
+    ],
+    "weak": "Radiant",
+    "resist": null,
+    "summon": "echo"
+  },
+  {
+    "id": "acolyte",
+    "name": "Grave Acolyte",
+    "hp": 6,
+    "ac": 13,
+    "dexterity": 9,
+    "attack": 2,
+    "damage": "d4-2",
+    "charge_every": null,
+    "weight": 3,
+    "pattern": [
+      "Mend",
+      "Attack"
+    ],
+    "allies": [],
+    "weak": "Radiant",
+    "resist": null,
+    "summon": null
+  },
+  {
+    "id": "echo",
+    "name": "Silk Echo",
+    "hp": 3,
+    "ac": 10,
+    "dexterity": 8,
+    "attack": 2,
+    "damage": "d4-2",
+    "charge_every": null,
+    "weight": 3,
+    "pattern": [
+      "Sing",
+      "Attack"
+    ],
+    "allies": [],
+    "weak": "Arcane",
+    "resist": null,
+    "summon": null,
+    "immune": "Void"
   }
 ]

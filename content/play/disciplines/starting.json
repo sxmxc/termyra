@@ -12,7 +12,44 @@
     "cost": 1,
     "damage": "2d8",
     "healing": 0,
-    "ability": "Sundering Chop"
+    "ability": "Sundering Chop",
+    "menu": "Techniques",
+    "element": "Slashing",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Pommel Strike",
+        "cost": 0,
+        "damage": "d4",
+        "element": "Bludgeoning",
+        "effect": "Interrupt",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Break Guard",
+        "cost": 1,
+        "damage": "d6",
+        "element": "Bludgeoning",
+        "effect": "Expose",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Iron Stance",
+        "cost": 2,
+        "damage": null,
+        "element": null,
+        "effect": "Iron",
+        "quick": false,
+        "aim": "SelfOnly",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "paladin",
@@ -27,7 +64,44 @@
     "cost": 1,
     "damage": "2d6",
     "healing": 2,
-    "ability": "Dawn Smite"
+    "ability": "Dawn Smite",
+    "menu": "Oaths",
+    "element": "Radiant",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Vow Strike",
+        "cost": 0,
+        "damage": "d6",
+        "element": "Radiant",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Sanctuary",
+        "cost": 1,
+        "damage": null,
+        "element": null,
+        "effect": "Sanctuary",
+        "quick": false,
+        "aim": "SelfOnly",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Judgment",
+        "cost": 2,
+        "damage": "2d8",
+        "element": "Radiant",
+        "effect": "Weaken",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "ranger",
@@ -42,7 +116,44 @@
     "cost": 3,
     "damage": "2d6",
     "healing": 0,
-    "ability": "Heartseeker"
+    "ability": "Heartseeker",
+    "menu": "Hunts",
+    "element": "Piercing",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Pinning Shot",
+        "cost": 0,
+        "damage": "d4",
+        "element": "Piercing",
+        "effect": "Root",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Quarry",
+        "cost": 1,
+        "damage": null,
+        "element": null,
+        "effect": "Mark",
+        "quick": true,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Split Shot",
+        "cost": 3,
+        "damage": "d4",
+        "element": "Piercing",
+        "effect": "None",
+        "quick": false,
+        "aim": "Pair",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "cleric",
@@ -57,7 +168,44 @@
     "cost": 2,
     "damage": "1d8",
     "healing": 4,
-    "ability": "Mercy Flame"
+    "ability": "Mercy Flame",
+    "menu": "Prayers",
+    "element": "Radiant",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Sacred Word",
+        "cost": 0,
+        "damage": "d6",
+        "element": "Radiant",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Benediction",
+        "cost": 2,
+        "damage": null,
+        "element": null,
+        "effect": "Cleanse",
+        "quick": false,
+        "aim": "SelfOnly",
+        "healing": 5
+      },
+      {
+        "id": 3,
+        "name": "Rebuke",
+        "cost": 1,
+        "damage": "d6",
+        "element": "Radiant",
+        "effect": "Interrupt",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "druid",
@@ -72,7 +220,44 @@
     "cost": 2,
     "damage": "2d4",
     "healing": 3,
-    "ability": "Briar Bloom"
+    "ability": "Briar Bloom",
+    "menu": "Wildcraft",
+    "element": "Piercing",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Thorn Lash",
+        "cost": 0,
+        "damage": "d6",
+        "element": "Piercing",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Entangle",
+        "cost": 1,
+        "damage": "d4",
+        "element": "Nature",
+        "effect": "Entangle",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Regrowth",
+        "cost": 2,
+        "damage": null,
+        "element": null,
+        "effect": "Regrowth",
+        "quick": false,
+        "aim": "SelfOnly",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "bard",
@@ -87,7 +272,44 @@
     "cost": 1,
     "damage": "2d4",
     "healing": 2,
-    "ability": "Rallying Verse"
+    "ability": "Rallying Verse",
+    "menu": "Performances",
+    "element": "Sonic",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Cutting Note",
+        "cost": 0,
+        "damage": "d4",
+        "element": "Sonic",
+        "effect": "Interrupt",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Discord",
+        "cost": 1,
+        "damage": "d6",
+        "element": "Sonic",
+        "effect": "Weaken",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Finale",
+        "cost": 2,
+        "damage": "d6",
+        "element": "Sonic",
+        "effect": "None",
+        "quick": false,
+        "aim": "All",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "rogue",
@@ -102,7 +324,44 @@
     "cost": 4,
     "damage": "2d8",
     "healing": 0,
-    "ability": "Kidney Strike"
+    "ability": "Kidney Strike",
+    "menu": "Tricks",
+    "element": "Bludgeoning",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Feint",
+        "cost": 0,
+        "damage": "d4",
+        "element": "Piercing",
+        "effect": "Expose",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Smoke Veil",
+        "cost": 3,
+        "damage": null,
+        "element": null,
+        "effect": "Veil",
+        "quick": false,
+        "aim": "SelfOnly",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Cheap Shot",
+        "cost": 2,
+        "damage": "d6",
+        "element": "Piercing",
+        "effect": "Interrupt",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "warlock",
@@ -117,7 +376,44 @@
     "cost": 1,
     "damage": "3d8",
     "healing": 0,
-    "ability": "Hollow Star"
+    "ability": "Hollow Star",
+    "menu": "Invocations",
+    "element": "Void",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Eldritch Spark",
+        "cost": 0,
+        "damage": "d6",
+        "element": "Void",
+        "effect": "None",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Brand",
+        "cost": 0,
+        "damage": null,
+        "element": null,
+        "effect": "Curse",
+        "quick": true,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Soul Leech",
+        "cost": 1,
+        "damage": "d8",
+        "element": "Void",
+        "effect": "Leech",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      }
+    ]
   },
   {
     "id": "mage",
@@ -132,6 +428,43 @@
     "cost": 2,
     "damage": "2d10",
     "healing": 0,
-    "ability": "Glass Comet"
+    "ability": "Glass Comet",
+    "menu": "Spellbook",
+    "element": "Arcane",
+    "skills": [
+      {
+        "id": 1,
+        "name": "Arcane Bolt",
+        "cost": 0,
+        "damage": "d6",
+        "element": "Arcane",
+        "effect": "Interrupt",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 2,
+        "name": "Frostbind",
+        "cost": 2,
+        "damage": "d6",
+        "element": "Cold",
+        "effect": "Slow",
+        "quick": false,
+        "aim": "One",
+        "healing": 0
+      },
+      {
+        "id": 3,
+        "name": "Arcane Ward",
+        "cost": 2,
+        "damage": null,
+        "element": null,
+        "effect": "Ward",
+        "quick": false,
+        "aim": "SelfOnly",
+        "healing": 0
+      }
+    ]
   }
 ]

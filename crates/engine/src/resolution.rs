@@ -106,6 +106,13 @@ impl std::str::FromStr for Dice {
     }
 }
 impl Dice {
+    pub fn range(&self) -> [i16; 2] {
+        self.components
+            .iter()
+            .fold([self.flat; 2], |[lo, hi], &(n, die)| {
+                [lo + i16::from(n), hi + i16::from(n) * die as i16]
+            })
+    }
     pub(crate) fn single(die: Die) -> Self {
         Self {
             components: vec![(1, die)],

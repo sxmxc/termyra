@@ -51,7 +51,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 3
+        || r.version != 4
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -198,7 +198,31 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     for e in &book.enemies {
-        if !label(&e.name)
+        let traits = [e.weak, e.resist, e.immune];
+        if e.pattern.is_empty()
+            || e.pattern.len() > 8
+            || e.pattern.contains(&Intent::Interrupted)
+            || e.allies.len() > 2
+            || e.allies
+                .iter()
+                .chain(&e.summon)
+                .any(|id| !book.enemies.iter().any(|other| other.id == *id))
+            || e.pattern
+                .iter()
+                .any(|i| matches!(i, Intent::Alarm | Intent::Toll))
+                != e.summon.is_some()
+            || traits
+                .iter()
+                .enumerate()
+                .any(|(i, a)| a.is_some() && traits[..i].contains(a))
+        {
+            return Err(format!(
+                "{} invalid pattern, summon, allies or traits",
+                e.id
+            ));
+        }
+        if e.name.len() > 18
+            || !label(&e.name)
             || !(1..=1000).contains(&e.hp)
             || !(1..=30).contains(&e.ac)
             || !(1..=30).contains(&e.dexterity)
@@ -211,6 +235,40 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     for c in &book.classes {
+        if c.element.is_none()
+            || !label(&c.menu)
+            || c.menu.len() > 14
+            || c.skills.len() != 3
+            || !c
+                .skills
+                .iter()
+                .any(|s| s.cost == 0 && !s.quick && s.damage.is_some() && s.aim == Aim::One)
+        {
+            return Err(format!(
+                "{} requires a menu, signature element and three skills including a free attack",
+                c.id
+            ));
+        }
+        for (i, s) in c.skills.iter().enumerate() {
+            if !label(&s.name)
+                || s.name.len() > 20
+                || s.id == 0
+                || c.skills[..i]
+                    .iter()
+                    .any(|a| a.id == s.id || a.name == s.name)
+                || s.cost > c.capacity
+                || s.damage.is_some() != s.element.is_some()
+                || s.damage
+                    .as_ref()
+                    .is_some_and(|d| d.parse::<Dice>().is_err())
+                || !s.valid_shape()
+            {
+                return Err(format!(
+                    "{} invalid skill {} (ID, cost, target, dice or effect)",
+                    c.id, s.name
+                ));
+            }
+        }
         if !creation.classes.iter().any(|x| x.id == c.id)
             || !label(&c.ability)
             || c.saves[0] == c.saves[1]
@@ -227,7 +285,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     for g in &book.gear {
         let valid = match g.effect {
-            Equipment::Weapon { .. } => true,
+            Equipment::Weapon { .. } => g.element.is_some(),
             Equipment::Shield(n) => (1..=5).contains(&n),
             Equipment::Light(n) | Equipment::Medium(n) | Equipment::Heavy(n) => {
                 (10..=20).contains(&n)

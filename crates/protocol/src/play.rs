@@ -1,9 +1,10 @@
 //! V8 adds discovered passages and object actions, multiplexes social events and uses company-scoped opportunity identities, never presentation indices.
 use super::*;
-pub const PLAY_VERSION: u16 = 9;
+pub const PLAY_VERSION: u16 = 10;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Decide(Decision),
     Depart(u32),
     Interact(u8, Verb),
     North,
@@ -85,6 +86,7 @@ pub struct Battle {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PlayState {
+    Combat(Box<Combat>),
     Tavern(Tavern),
     Expedition {
         map: Vec<[i16; 2]>,
@@ -98,6 +100,8 @@ pub enum PlayState {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<(BattleResult, Vec<Record>)>,
     pub revision: String,
     pub location: String,
     pub description: String,
@@ -131,6 +135,7 @@ impl Scene {
                 .chain(&self.log)
                 .all(|s| label(s))
             && match &self.state {
+                PlayState::Combat(b) => b.valid() && (self.hp > 0 || b.saves.is_some()),
                 PlayState::Tavern(t) => {
                     let board = &t.board;
                     self.hp > 0
@@ -198,7 +203,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 9);
+        assert_eq!(PLAY_VERSION, 10);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -342,5 +347,100 @@ impl Exploration {
                         && (0..=18).contains(&c.training)
                         && (5..=30).contains(&c.target)
                 })
+    }
+}
+
+pub use tactics::*;
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Combat {
+    pub encounter: u8,
+    pub round: u32,
+    pub boss: bool,
+    pub menu: String,
+    pub quick: bool,
+    pub order: Vec<u16>,
+    pub foes: Vec<Opponent>,
+    pub effects: Vec<(Condition, u8)>,
+    pub actions: Vec<OptionView>,
+    pub records: Vec<Record>,
+    pub escape: (String, i16, i16, u16),
+    pub saves: Option<[u8; 2]>,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Opponent {
+    pub id: u16,
+    pub name: String,
+    pub hp: i16,
+    pub max: i16,
+    pub ac: i16,
+    pub intent: Intent,
+    pub target: u16,
+    pub effects: Vec<(Condition, u8)>,
+    pub known: Vec<(Element, Affinity)>,
+    pub initiative: i16,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OptionView {
+    #[serde(rename = "s")]
+    pub skill: Skill,
+    #[serde(rename = "n")]
+    pub name: String,
+    #[serde(rename = "a")]
+    pub aim: Aim,
+    #[serde(rename = "q")]
+    pub quick: bool,
+    #[serde(rename = "e")]
+    pub effect: Effect,
+    #[serde(rename = "c")]
+    pub cost: u8,
+    #[serde(rename = "h")]
+    pub heal: u8,
+    #[serde(rename = "t")]
+    pub element: Option<Element>,
+    #[serde(rename = "r")]
+    pub reason: Option<Reason>,
+    #[serde(rename = "i")]
+    pub stock: u8,
+    /// Actor, basis points, ordinary damage bounds.
+    #[serde(rename = "p")]
+    pub previews: Vec<(u16, u16, [i16; 2])>,
+}
+impl Combat {
+    pub fn valid(&self) -> bool {
+        let safe =
+            |s: &str| !s.trim().is_empty() && s.len() <= 80 && !s.chars().any(char::is_control);
+        let living = |id| self.foes.iter().any(|f| f.id == id && f.hp > 0);
+        self.round > 0
+            && safe(&self.menu)
+            && safe(&self.escape.0)
+            && self.escape.3 <= 100
+            && self.records.len() <= 48
+            && (1..=4).contains(&self.foes.len())
+            && self.foes.iter().enumerate().all(|(i, f)| {
+                f.id != 0
+                    && safe(&f.name)
+                    && f.max > 0
+                    && (0..=f.max).contains(&f.hp)
+                    && (1..=32).contains(&f.ac)
+                    && !self.foes[..i].iter().any(|x| x.id == f.id)
+            })
+            && self
+                .order
+                .iter()
+                .enumerate()
+                .all(|(i, &id)| (id == 0 || living(id)) && !self.order[..i].contains(&id))
+            && (self.saves.is_some() || self.order.first() == Some(&0))
+            && (7..=15).contains(&self.actions.len())
+            && self.actions.iter().enumerate().all(|(i, a)| {
+                safe(&a.name)
+                    && !self.actions[..i].iter().any(|x| x.skill == a.skill)
+                    && a.previews.len() <= 4
+                    && a.previews
+                        .iter()
+                        .all(|&(id, ch, [lo, hi])| living(id) && ch <= 10000 && lo >= 0 && hi >= lo)
+            })
     }
 }

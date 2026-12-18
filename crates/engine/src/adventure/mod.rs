@@ -1,5 +1,6 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
 mod board;
+use crate::encounter::{Encounter, Knowledge, TurnContext};
 pub use board::{Board, Opportunity, Service};
 mod discovery;
 mod generation;
@@ -79,7 +80,14 @@ pub struct Expedition {
     pub keys: Vec<Key>,
     pub rooms: Vec<Room>,
     pub position: usize,
+    /// Releases 1–3 only.
     pub battle: Option<Battle>,
+    #[serde(default)]
+    pub encounter: Option<Box<Encounter>>,
+    #[serde(default)]
+    pub escaped: Vec<Encounter>,
+    #[serde(default)]
+    pub knowledge: Knowledge,
     pub gold: u32,
     pub boss_defeated: bool,
     pub saves: [u8; 2],
@@ -114,6 +122,7 @@ pub enum Command {
     Walk(Direction),
     Interact(u8, Verb),
     Fight(Action),
+    Decide(Decision),
     Take,
     TakeGold,
     Drink,
@@ -134,6 +143,7 @@ pub enum Event {
         opening: Option<Strike>,
     },
     Fought(Turn),
+    Combat(Option<BattleResult>, Vec<Record>),
     Pocketed(Key),
     Taken(u16, Option<String>),
     Drank(i16),
@@ -187,6 +197,7 @@ impl Game {
         };
         if self.hero.hp <= 0
             || self.hero.hp >= self.hero.max_hp
+            || run.encounter.is_some()
             || run.battle.as_ref().is_some_and(|b| b.quick_spent)
         {
             return None;
@@ -315,6 +326,9 @@ impl Game {
                     rooms,
                     position: 0,
                     battle: None,
+                    encounter: None,
+                    escaped: vec![],
+                    knowledge: vec![],
                     gold: 0,
                     boss_defeated: false,
                     saves: [0; 2],
@@ -324,7 +338,54 @@ impl Game {
                 });
                 Ok((Event::Departed, 0))
             }
-            (Context::Dungeon(run), Command::Fight(action)) => {
+            (Context::Dungeon(run), Command::Decide(d)) if book.release.version >= 4 => {
+                let mut b = run.encounter.take().ok_or(Error::Unavailable)?;
+                let first = b.log.len();
+                let previous = std::mem::take(&mut b.log);
+                let result = b.act(
+                    d,
+                    TurnContext {
+                        hero: &mut self.hero,
+                        class,
+                        book,
+                        rng: &mut run.combat,
+                        knowledge: &mut run.knowledge,
+                        pack: &mut self.pack,
+                        packed: &mut run.packed_at_home,
+                    },
+                )?;
+                let event = Event::Combat(result, b.log.iter().copied().collect());
+                let skip = (first + b.log.len()).saturating_sub(48);
+                b.log = previous.into_iter().chain(b.log).skip(skip).collect();
+                let elapsed = if b.quick_spent && result.is_none() {
+                    0
+                } else {
+                    6
+                };
+                match result {
+                    Some(BattleResult::Victory) => {
+                        let lead = run.rooms[run.position]
+                            .enemy
+                            .take()
+                            .ok_or(Error::Unavailable)?;
+                        run.boss_defeated |= lead == run.spec.boss(book);
+                    }
+                    Some(BattleResult::Escaped) => {
+                        if !run
+                            .rooms
+                            .get(b.exit)
+                            .is_some_and(|r| r.visited && r.enemy.is_none())
+                        {
+                            return Err(Error::Unavailable);
+                        }
+                        run.position = b.exit;
+                        run.escaped.push(*b)
+                    }
+                    _ => run.encounter = Some(b),
+                }
+                Ok((event, elapsed))
+            }
+            (Context::Dungeon(run), Command::Fight(action)) if book.release.version < 4 => {
                 let battle = run.battle.as_mut().ok_or(Error::Unavailable)?;
                 let enemy = book
                     .enemies
@@ -342,7 +403,9 @@ impl Game {
                 }
                 Ok((Event::Fought(turn), 6))
             }
-            (Context::Dungeon(run), Command::Walk(dir)) if run.battle.is_none() => {
+            (Context::Dungeon(run), Command::Walk(dir))
+                if run.battle.is_none() && run.encounter.is_none() =>
+            {
                 if !run.can_walk(dir) {
                     return Err(Error::Unavailable);
                 }
@@ -358,6 +421,7 @@ impl Game {
                     .enumerate()
                     .find(|(_, r)| r.at == at)
                     .ok_or(Error::Unavailable)?;
+                let exit = run.position;
                 run.position = position;
                 let revisit = room.visited;
                 if !room.visited {
@@ -388,9 +452,34 @@ impl Game {
                         .iter()
                         .find(|e| e.id == *id)
                         .ok_or(Error::InvalidDefinition)?;
-                    let (battle, hit) = Battle::start(&mut self.hero, foe, &mut run.combat)?;
-                    run.battle = Some(battle);
-                    opening = hit;
+                    if book.release.version >= 4 {
+                        let b = if let Some(slot) = run
+                            .escaped
+                            .iter()
+                            .position(|b| usize::from(b.room) == position)
+                        {
+                            let mut b = run.escaped.remove(slot);
+                            b.exit = exit;
+                            b.advance(&mut self.hero, book, &mut run.combat)?;
+                            b
+                        } else {
+                            Encounter::begin(
+                                position as u8,
+                                exit,
+                                foe,
+                                run.spec.threat,
+                                id == run.spec.boss(book),
+                                &mut self.hero,
+                                book,
+                                &mut run.combat,
+                            )?
+                        };
+                        run.encounter = Some(Box::new(b));
+                    } else {
+                        let (battle, hit) = Battle::start(&mut self.hero, foe, &mut run.combat)?;
+                        run.battle = Some(battle);
+                        opening = hit;
+                    }
                 }
                 Ok((
                     Event::Arrived {
@@ -402,11 +491,15 @@ impl Game {
                     300,
                 ))
             }
-            (Context::Dungeon(run), Command::Interact(slot, verb)) if run.battle.is_none() => {
+            (Context::Dungeon(run), Command::Interact(slot, verb))
+                if run.battle.is_none() && run.encounter.is_none() =>
+            {
                 let outcome = run.interact(book, &mut self.hero, slot, verb)?;
                 Ok((Event::Interaction(outcome), 0))
             }
-            (Context::Dungeon(run), Command::Take | Command::TakeGold) if run.battle.is_none() => {
+            (Context::Dungeon(run), Command::Take | Command::TakeGold)
+                if run.battle.is_none() && run.encounter.is_none() =>
+            {
                 let room = run
                     .rooms
                     .get_mut(run.position)
@@ -433,6 +526,7 @@ impl Game {
             }
             (Context::Dungeon(run), Command::Extract)
                 if run.battle.is_none()
+                    && run.encounter.is_none()
                     && (run.boss_defeated
                         || (run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited))) =>
             {

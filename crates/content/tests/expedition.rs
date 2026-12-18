@@ -192,7 +192,7 @@ fn enter_guard(game: &mut Game, book: &Book) {
         .unwrap();
     for d in route(&run.rooms, run.rooms[0].at, goal.at) {
         game.apply(book, Command::Walk(d)).unwrap();
-        if dungeon(game).battle.is_some() {
+        if dungeon(game).battle.is_some() || dungeon(game).encounter.is_some() {
             return;
         }
     }
@@ -234,18 +234,36 @@ fn every_kit_enters_combat() {
             game.apply(&book, Command::Depart(0)).unwrap();
             enter_guard(&mut game, &book);
             assert!(game.hero.hp > 0, "{kit} opening {:?}", game.hero);
-            assert!(dungeon(&game).battle.is_some());
+            let b = dungeon(&game).encounter.as_ref().unwrap();
+            let decide = |skill| {
+                Command::Decide(Decision {
+                    skill,
+                    encounter: b.room,
+                    targets: if skill == Skill::Defend {
+                        [0; 2]
+                    } else {
+                        [1, 0]
+                    },
+                })
+            };
+            let defend = decide(Skill::Defend);
+            let cast = decide(Skill::Ability(0));
             if game.hero.points < class.cost {
-                rejected(&mut game, &book, Command::Fight(Action::Ability));
-                game.apply(&book, Command::Fight(Action::Defend)).unwrap();
+                rejected(&mut game, &book, cast);
+                game.apply(&book, defend).unwrap();
             }
-            game.apply(&book, Command::Fight(Action::Ability)).unwrap();
+            game.apply(&book, cast).unwrap();
         }
     }
 }
 #[test]
 fn manual_turns_resume_and_settle_once() {
-    let (book, hero) = setup();
+    let (mut book, hero) = setup();
+    book.release.version = 3; // Rehearse the pinned pre-tactics settlement path.
+    book.enemies
+        .iter_mut()
+        .filter(|e| book.families.iter().any(|f| f.boss == e.id))
+        .for_each(|e| e.charge_every = Some(3));
     let mut wins = 0;
     let mut deaths = 0;
     let mut rescues = 0;
@@ -334,7 +352,8 @@ fn manual_turns_resume_and_settle_once() {
 
 #[test]
 fn quick_tonic_survives_reconnect_without_an_extra_turn() {
-    let (book, mut hero) = setup();
+    let (mut book, mut hero) = setup();
+    book.release.version = 3;
     hero.hp = hero.max_hp;
     let mut game = Game::new("inn".into(), hero, 13, &book);
     let tonic = book.tonics.iter().min_by_key(|t| t.healing).unwrap();
@@ -569,4 +588,68 @@ fn hidden_traps_have_no_completion_or_action_side_channel() {
         safe.actions(Kind::Chest, &[])
     );
     assert!(!trapped.actions(Kind::Chest, &[]).contains(&Verb::Disarm));
+}
+
+#[test]
+fn tactical_catalogue_replays_and_rejects_stale_targets() {
+    let creation = game_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let book = game_content::load_play(ROOT, data).unwrap();
+    for c in &book.classes {
+        let p = data
+            .review(Draft {
+                name: "Sable".into(),
+                pronouns: None,
+                build: data.recommend(&data.races[0].id, &c.id, None).unwrap(),
+            })
+            .unwrap();
+        let hero = Hero::initialize(p.actor(), p.grants(), 1, c, &book.gear).unwrap();
+        let mut g = Game::new("inn".into(), hero, 13, &book);
+        g.pack = vec!["brine".into(), "rowan".into()];
+        g.apply(&book, Command::Depart(0)).unwrap();
+        if let Context::Dungeon(r) = &mut g.context {
+            r.spec.threat = 2
+        }
+        enter_guard(&mut g, &book);
+        g.hero.points = c.capacity;
+        g.hero.hp = g.hero.max_hp - 1;
+        let b = dungeon(&g).encounter.as_ref().unwrap();
+        assert_eq!(b.pending.front(), Some(&0));
+        assert_eq!(b.living().count(), 2);
+        let room = b.room;
+        let cmd = |skill, targets| {
+            Command::Decide(Decision {
+                skill,
+                targets,
+                encounter: room,
+            })
+        };
+        for a in engine::encounter::Choice::list(&g.hero, c, &book, &g.pack).unwrap() {
+            let mut game = g.clone();
+            rejected(&mut game, &book, cmd(a.skill, [1, 1]));
+            rejected(&mut game, &book, cmd(a.skill, [99, 0]));
+            let targets = match a.aim {
+                Aim::One => [1, 0],
+                Aim::Pair => [1, 2],
+                _ => [0; 2],
+            };
+            let action = cmd(a.skill, targets);
+            let mut replay: Game =
+                serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
+            assert_eq!(
+                game.apply(&book, action).unwrap(),
+                replay.apply(&book, action).unwrap()
+            );
+            assert_eq!(game, replay);
+            if a.quick {
+                let mut saved: Game =
+                    serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
+                assert!(dungeon(&saved).encounter.as_ref().unwrap().quick_spent);
+                rejected(&mut saved, &book, action);
+                if let Skill::Drink(n) = a.skill {
+                    assert!(!saved.pack.contains(&book.tonics[n as usize].id))
+                }
+            }
+        }
+    }
 }

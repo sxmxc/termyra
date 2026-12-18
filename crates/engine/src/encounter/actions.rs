@@ -1,0 +1,399 @@
+use super::*;
+use Condition::*;
+
+pub struct Choice {
+    pub skill: Skill,
+    pub name: String,
+    pub cost: u8,
+    pub aim: Aim,
+    pub quick: bool,
+    pub effect: Effect,
+    pub healing: u8,
+    pub element: Option<Element>,
+    pub dice: Option<Dice>,
+    pub modifier: i16,
+    pub stock: u8,
+}
+fn dice(s: &str) -> Result<Dice, Error> {
+    s.parse().map_err(|_| Error::InvalidDefinition)
+}
+impl Choice {
+    pub fn list(
+        h: &Hero,
+        c: &Discipline,
+        book: &Book,
+        pack: &[String],
+    ) -> Result<Vec<Self>, Error> {
+        let basic = |skill, name: &str| Self {
+            skill,
+            name: name.into(),
+            cost: 0,
+            aim: Aim::SelfOnly,
+            quick: false,
+            effect: Effect::None,
+            healing: 0,
+            element: None,
+            dice: None,
+            modifier: 0,
+            stock: 0,
+        };
+        let mut list = vec![
+            Self {
+                aim: Aim::One,
+                dice: Some(Dice::single(h.weapon)),
+                element: Some(h.element.unwrap_or(Element::Bludgeoning)),
+                modifier: h.weapon_modifier,
+                ..basic(Skill::Weapon, "Attack")
+            },
+            Self {
+                aim: Aim::One,
+                dice: Some(dice(&c.damage)?),
+                element: c.element,
+                modifier: h.ability_modifier,
+                cost: c.cost,
+                healing: c.healing,
+                ..basic(Skill::Ability(0), &c.ability)
+            },
+        ];
+        for a in &c.skills {
+            list.push(Self {
+                skill: Skill::Ability(a.id),
+                name: a.name.clone(),
+                cost: a.cost,
+                aim: a.aim,
+                quick: a.quick,
+                effect: a.effect,
+                healing: a.healing,
+                element: a.element,
+                dice: a.damage.as_deref().map(dice).transpose()?,
+                modifier: h.ability_modifier,
+                stock: 0,
+            })
+        }
+        for (i, t) in book.tonics.iter().enumerate() {
+            let stock = pack.iter().filter(|s| **s == t.id).count() as u8;
+            if stock > 0 {
+                list.push(Self {
+                    healing: t.healing,
+                    quick: true,
+                    stock,
+                    ..basic(Skill::Drink(i as u8), &t.name)
+                })
+            }
+        }
+        list.push(basic(Skill::Defend, "Defend"));
+        list.push(basic(Skill::Flee, "Flee"));
+        Ok(list)
+    }
+    pub fn reason(&self, b: &Encounter, h: &Hero) -> Option<Reason> {
+        if self.quick && b.quick_spent {
+            Some(Reason::Spent)
+        } else if h.points < self.cost {
+            Some(Reason::Depleted)
+        } else if self.aim == Aim::Pair && b.living().count() < 2 {
+            Some(Reason::NeedPair)
+        } else if self.aim == Aim::SelfOnly
+            && self.healing > 0
+            && h.hp == h.max_hp
+            && b.effects.get(Burn) == 0
+        {
+            Some(Reason::Full)
+        } else if matches!(self.skill, Skill::Drink(_)) && h.hp == h.max_hp {
+            Some(Reason::Full)
+        } else if self.skill == Skill::Flee && b.exit == usize::from(b.room) {
+            Some(Reason::Trapped)
+        } else {
+            None
+        }
+    }
+    fn flat(&self, f: &Foe) -> i16 {
+        self.modifier + 2 * i16::from(f.effects.get(Mark) > 0) + i16::from(f.effects.get(Curse) > 0)
+    }
+    pub fn preview(
+        &self,
+        b: &Encounter,
+        h: &Hero,
+        f: &Foe,
+        e: &Enemy,
+        known: &Knowledge,
+    ) -> Option<(u16, [i16; 2])> {
+        let affinity = known
+            .iter()
+            .find(|(id, el, _)| id == &f.kind && Some(*el) == self.element)
+            .map(|v| v.2);
+        Some((
+            b.edge()
+                .attack_chance(h.proficiency + self.modifier, f.ac(e)),
+            self.dice
+                .as_ref()?
+                .range()
+                .map(|n| adjust(n + self.flat(f), affinity)),
+        ))
+    }
+}
+fn adjust(n: i16, affinity: Option<Affinity>) -> i16 {
+    let n = n.max(1);
+    match affinity {
+        Some(Affinity::Weak) => n + n / 2,
+        Some(Affinity::Resist) => (n / 2).max(1),
+        Some(Affinity::Immune) => 0,
+        None => n,
+    }
+}
+pub struct TurnContext<'a> {
+    pub hero: &'a mut Hero,
+    pub class: &'a Discipline,
+    pub book: &'a Book,
+    pub rng: &'a mut Stream,
+    pub knowledge: &'a mut Knowledge,
+    pub pack: &'a mut Vec<String>,
+    pub packed: &'a mut usize,
+}
+impl Encounter {
+    fn edge(&self) -> Edge {
+        Edge {
+            advantage: false,
+            disadvantage: self.effects.get(Weaken) > 0,
+        }
+    }
+    pub fn escape(&self) -> (i16, i16, u16) {
+        let bonus = modifier(self.dex);
+        let dc = 10 + self.living().map(|f| modifier(f.dex)).max().unwrap_or(0);
+        (bonus, dc, (21 + bonus - dc).clamp(0, 20) as u16 * 5)
+    }
+    fn targets(&self, a: &Choice, [one, two]: [u16; 2]) -> Result<Vec<usize>, Error> {
+        Ok(match a.aim {
+            Aim::One if two == 0 => vec![self.index(one)?],
+            Aim::Pair if one != two => vec![self.index(one)?, self.index(two)?],
+            Aim::SelfOnly if one == 0 && two == 0 => vec![],
+            Aim::All if one == 0 && two == 0 => self
+                .foes
+                .iter()
+                .enumerate()
+                .filter_map(|(i, f)| (f.hp > 0).then_some(i))
+                .collect(),
+            _ => return Err(Error::Unavailable),
+        })
+    }
+    pub(crate) fn act(
+        &mut self,
+        d: Decision,
+        mut ctx: TurnContext<'_>,
+    ) -> Result<Option<BattleResult>, Error> {
+        if d.encounter != self.room || self.pending.front() != Some(&0) {
+            return Err(Error::Unavailable);
+        }
+        let c = ctx.class;
+        let a = Choice::list(ctx.hero, c, ctx.book, ctx.pack)?
+            .into_iter()
+            .find(|a| a.skill == d.skill)
+            .ok_or(Error::Unavailable)?;
+        if a.reason(self, ctx.hero).is_some() {
+            return Err(Error::Unavailable);
+        }
+        let targets = self.targets(&a, d.targets)?;
+        let old = ctx.hero.points;
+        ctx.hero.points = old.checked_sub(a.cost).ok_or(Error::Exhausted)?;
+        self.record(0, d.targets[0], Fact::Used(d.skill));
+        self.heal(ctx.hero, a.healing);
+        let mut escaped = false;
+        match d.skill {
+            Skill::Drink(i) => {
+                let tonic = ctx
+                    .book
+                    .tonics
+                    .get(usize::from(i))
+                    .ok_or(Error::Unavailable)?;
+                let slot = ctx
+                    .pack
+                    .iter()
+                    .rposition(|id| *id == tonic.id)
+                    .ok_or(Error::Unavailable)?;
+                ctx.pack.remove(slot);
+                if slot < *ctx.packed {
+                    *ctx.packed -= 1;
+                }
+            }
+            Skill::Flee => {
+                let (bonus, dc, _) = self.escape();
+                let roll = ctx.rng.roll(Die::D20);
+                escaped = roll + bonus >= dc;
+                self.record(0, 0, Fact::Escape(roll, bonus, dc, escaped))
+            }
+            Skill::Defend => self.apply(0, 0, Guard, 1)?,
+            Skill::Ability(_) | Skill::Weapon => {
+                if a.aim == Aim::SelfOnly {
+                    self.support(a.effect)?
+                }
+                for i in targets {
+                    self.attack(i, &a, &mut ctx)?
+                }
+            }
+        }
+        if a.quick {
+            self.quick_spent = true;
+        } else {
+            self.pending.pop_front();
+            self.end_turn(ctx.hero);
+            let recovery = match c.resource {
+                Resource::Focus => 1,
+                Resource::Energy => 2,
+                Resource::Rage | Resource::Conviction if a.cost == 0 && d.skill != Skill::Flee => 1,
+                _ => 0,
+            };
+            ctx.hero.recover(c, recovery);
+            if ctx.hero.hp > 0 && !escaped {
+                self.advance(ctx.hero, ctx.book, ctx.rng)?
+            }
+        }
+        let result = if ctx.hero.hp == 0 {
+            Some(BattleResult::Downed)
+        } else if self.living().next().is_none() {
+            Some(BattleResult::Victory)
+        } else if escaped {
+            Some(BattleResult::Escaped)
+        } else {
+            None
+        };
+        if c.resource == Resource::Rage && result.is_some() {
+            ctx.hero.points = 0
+        }
+        if old != ctx.hero.points {
+            self.record(
+                0,
+                0,
+                Fact::Points(i16::from(ctx.hero.points) - i16::from(old)),
+            )
+        }
+        Ok(result)
+    }
+    fn support(&mut self, e: Effect) -> Result<(), Error> {
+        match e {
+            Effect::Iron => {
+                self.apply(0, 0, Counter, 2)?;
+                self.apply(0, 0, Ward, 5)
+            }
+            Effect::Ward => self.apply(0, 0, Ward, 5),
+            Effect::Sanctuary => self.apply(0, 0, Ward, 4),
+            Effect::Cleanse => {
+                if self.effects.take(Burn) > 0 {
+                    self.record(0, 0, Fact::Expired(Burn))
+                }
+                Ok(())
+            }
+            Effect::Regrowth => self.apply(0, 0, Regrowth, 3),
+            Effect::Veil => self.apply(0, 0, Veil, 2),
+            _ => Err(Error::InvalidDefinition),
+        }
+    }
+    fn attack(&mut self, i: usize, a: &Choice, ctx: &mut TurnContext<'_>) -> Result<(), Error> {
+        let id = self.foes[i].id;
+        if a.effect == Effect::Curse {
+            for f in &mut self.foes {
+                f.effects.take(Curse);
+            }
+            return self.apply(0, id, Curse, 2);
+        }
+        if a.effect == Effect::Mark {
+            return self.apply(0, id, Mark, 2);
+        }
+        let e = enemy(ctx.book, &self.foes[i].kind)?;
+        let ac = self.foes[i].ac(e);
+        let bonus = ctx.hero.proficiency + a.modifier;
+        let roll = self.edge().check(ctx.rng, bonus, ac);
+        self.effects.take(Weaken);
+        self.foes[i].effects.take(Expose);
+        if !roll.hits() {
+            self.record(0, id, Fact::Miss(roll.kept, bonus, ac));
+            return Ok(());
+        }
+        let el = a.element.ok_or(Error::InvalidDefinition)?;
+        let affinity = [
+            (e.weak, Affinity::Weak),
+            (e.resist, Affinity::Resist),
+            (e.immune, Affinity::Immune),
+        ]
+        .into_iter()
+        .find(|x| x.0 == Some(el))
+        .map(|x| x.1);
+        if let Some(v) = affinity {
+            let key = (e.id.clone(), el, v);
+            if !ctx.knowledge.contains(&key) {
+                ctx.knowledge.push(key)
+            }
+            self.record(0, id, Fact::Trait(el, v))
+        }
+        let crit = roll.kept == 20;
+        let raw = a
+            .dice
+            .as_ref()
+            .ok_or(Error::InvalidDefinition)?
+            .roll(ctx.rng, crit)
+            + a.flat(&self.foes[i]);
+        let n = adjust(raw, affinity);
+        self.foes[i].effects.take(Mark);
+        self.record(0, id, Fact::Hit(roll.kept, bonus, ac, crit, n));
+        let cursed = self.foes[i].effects.get(Curse) > 0;
+        if a.effect == Effect::Leech {
+            self.heal(ctx.hero, if cursed { 5 } else { 3 })
+        }
+        if a.effect == Effect::Interrupt && self.foes[i].intent.channel() {
+            self.foes[i].intent = Intent::Interrupted;
+            self.record(0, id, Fact::Interrupted);
+            if ctx.class.resource == Resource::Inspiration {
+                ctx.hero.recover(ctx.class, 1)
+            }
+        }
+        self.hurt(i, n);
+        if self.foes[i].hp == 0 {
+            if cursed && !self.reclaimed {
+                self.reclaimed = true;
+                ctx.hero.recover(ctx.class, 1)
+            }
+            return Ok(());
+        }
+        match a.effect {
+            Effect::Expose => self.apply(0, id, Expose, 2)?,
+            Effect::Root => self.apply(0, id, Root, 2)?,
+            Effect::Weaken => self.apply(0, id, Weaken, 2)?,
+            Effect::Entangle => {
+                self.apply(0, id, Root, 2)?;
+                self.apply(0, id, Weaken, 2)?
+            }
+            Effect::Slow => {
+                self.foes[i].delayed = Some(self.round.checked_add(1).ok_or(Error::Limit)?);
+                self.apply(0, id, Slow, 2)?
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    fn end_turn(&mut self, h: &mut Hero) {
+        for i in 0..self.foes.len() {
+            for c in [Expose, Root, Mark, Weaken, Curse, Slow] {
+                let f = &mut self.foes[i];
+                let n = f.effects.take(c);
+                if n > 1 {
+                    f.effects.set(c, n - 1)
+                } else if n == 1 {
+                    let id = f.id;
+                    self.record(0, id, Fact::Expired(c))
+                }
+            }
+        }
+        for c in [Burn, Veil] {
+            let n = self.effects.take(c);
+            if n > 0 {
+                if c == Burn {
+                    h.hp = (h.hp - 1).max(0);
+                    self.record(0, 0, Fact::Damage(1))
+                }
+                if n == 1 {
+                    self.record(0, 0, Fact::Expired(c))
+                } else {
+                    self.effects.set(c, n - 1)
+                }
+            }
+        }
+    }
+}

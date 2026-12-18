@@ -14,6 +14,7 @@ pub(super) fn command(action: Move) -> Command {
         South => Command::Walk(Direction::South),
         East => Command::Walk(Direction::East),
         West => Command::Walk(Direction::West),
+        Decide(d) => Command::Decide(d),
         Attack => Command::Fight(Action::Attack),
         Ability => Command::Fight(Action::Ability),
         Defend => Command::Fight(Action::Defend),
@@ -42,6 +43,15 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Combat(result, _) => match result {
+                Some(wire::BattleResult::Escaped) => {
+                    log.push("Escaped to safety. The expedition continues.".into())
+                }
+                Some(wire::BattleResult::Victory) => {
+                    log.push("Victory. Search the room for loot.".into())
+                }
+                _ => {}
+            },
             Event::Interaction(out) => log.push(out.text.clone()),
             Event::Arrived {
                 opening,
@@ -269,149 +279,157 @@ pub fn project(
                     text(&book.features, &room.feature)?,
                 )
             };
-            details.push(format!(
-                "{} · {} gold carried · {}",
-                exploration.dungeon, run.gold, exploration.objective
-            ));
-            let mut battle = None;
-            if hero.hp == 0 {
-                details.push(format!(
-                    "{} saves · {} failures",
-                    run.saves[1], run.saves[0]
-                ));
-                offer(DeathSave, "Roll death save".into());
-            } else if let Some(b) = &run.battle {
-                let e = book
-                    .enemies
-                    .iter()
-                    .find(|e| e.id == b.enemy)
-                    .ok_or(Error::Unavailable)?;
-                battle = Some(Box::new(protocol::play::Battle {
-                    enemy: e.name.clone(),
-                    hp: b.hp as u16,
-                    maximum: e.hp as u16,
-                    defense: e.ac as u16,
-                    round: b.round,
-                    charged: b.charging(e),
-                    enemy_first: b.enemy_first,
-                    initiative: b.initiative,
-                    ability: class.ability.clone(),
-                    cost: class.cost,
-                    effect: format!(
-                        "{} {:+} damage · heal {}",
-                        class.damage, hero.ability_modifier, class.healing
-                    ),
-                }));
-                offer(
-                    Attack,
-                    format!(
-                        "Attack · {:?} {:+} · {}%",
-                        hero.weapon,
-                        hero.weapon_modifier,
-                        Edge::default().attack_chance(hero.attack_bonus(), e.ac) / 100
-                    ),
-                );
-                if hero.points >= class.cost {
-                    let healing = if class.healing > 0 {
-                        format!(" · heal {}", class.healing)
-                    } else {
-                        String::new()
-                    };
-                    details.push(format!(
-                        "{} · {} {:+} damage{healing}",
-                        class.ability, class.damage, hero.ability_modifier
-                    ));
-                    offer(
-                        Ability,
-                        format!(
-                            "{} · {}% · costs {}",
-                            class.ability,
-                            Edge::default().attack_chance(hero.ability_bonus(), e.ac) / 100,
-                            class.cost
-                        ),
-                    )
-                }
-                offer(Defend, "Defend · hinder attacks".into());
-                if b.quick_spent {
-                    details.push("Quick action spent · main action ready".into())
-                } else if let Some(t) = game.available_tonic(book) {
-                    offer(
-                        Drink,
-                        format!("Quick · Drink {} · +{} HP", t.name, t.healing),
-                    )
-                }
+            if let Some(b) = &run.encounter {
+                (
+                    name,
+                    exploration.dungeon,
+                    PlayState::Combat(Box::new(combat(book, game, run, b, class)?)),
+                )
             } else {
-                for (action, direction) in [
-                    (North, Direction::North),
-                    (South, Direction::South),
-                    (East, Direction::East),
-                    (West, Direction::West),
-                ] {
-                    if run.can_walk(direction)
-                        && let Some(next) =
-                            run.rooms.iter().find(|r| r.at == room.at.step(direction))
-                    {
+                details.push(format!(
+                    "{} · {} gold carried · {}",
+                    exploration.dungeon, run.gold, exploration.objective
+                ));
+                let mut battle = None;
+                if hero.hp == 0 {
+                    details.push(format!(
+                        "{} saves · {} failures",
+                        run.saves[1], run.saves[0]
+                    ));
+                    offer(DeathSave, "Roll death save".into());
+                } else if let Some(b) = &run.battle {
+                    let e = book
+                        .enemies
+                        .iter()
+                        .find(|e| e.id == b.enemy)
+                        .ok_or(Error::Unavailable)?;
+                    battle = Some(Box::new(protocol::play::Battle {
+                        enemy: e.name.clone(),
+                        hp: b.hp as u16,
+                        maximum: e.hp as u16,
+                        defense: e.ac as u16,
+                        round: b.round,
+                        charged: b.charging(e),
+                        enemy_first: b.enemy_first,
+                        initiative: b.initiative,
+                        ability: class.ability.clone(),
+                        cost: class.cost,
+                        effect: format!(
+                            "{} {:+} damage · heal {}",
+                            class.damage, hero.ability_modifier, class.healing
+                        ),
+                    }));
+                    offer(
+                        Attack,
+                        format!(
+                            "Attack · {:?} {:+} · {}%",
+                            hero.weapon,
+                            hero.weapon_modifier,
+                            Edge::default().attack_chance(hero.attack_bonus(), e.ac) / 100
+                        ),
+                    );
+                    if hero.points >= class.cost {
+                        let healing = if class.healing > 0 {
+                            format!(" · heal {}", class.healing)
+                        } else {
+                            String::new()
+                        };
+                        details.push(format!(
+                            "{} · {} {:+} damage{healing}",
+                            class.ability, class.damage, hero.ability_modifier
+                        ));
                         offer(
-                            action,
+                            Ability,
                             format!(
-                                "{action:?} · {}",
-                                if next.visited {
-                                    "visited"
-                                } else {
-                                    "unexplored"
-                                }
+                                "{} · {}% · costs {}",
+                                class.ability,
+                                Edge::default().attack_chance(hero.ability_bonus(), e.ac) / 100,
+                                class.cost
                             ),
                         )
                     }
-                }
-                if room.gold > 0 {
-                    offer(TakeGold, format!("Take {} gold", room.gold))
-                }
-                if let Some(t) = book
-                    .tonics
-                    .iter()
-                    .find(|t| room.tonic.as_ref() == Some(&t.id))
-                    && game.pack.len() < 8
-                {
-                    offer(Take, format!("Take {} gold + {}", room.gold, t.name))
-                } else if room.gold > 0 {
-                    offer(Take, format!("Take {} gold", room.gold))
-                }
-                if book.release.version >= 3
-                    && exploration
-                        .objects
+                    offer(Defend, "Defend · hinder attacks".into());
+                    if b.quick_spent {
+                        details.push("Quick action spent · main action ready".into())
+                    } else if let Some(t) = game.available_tonic(book) {
+                        offer(
+                            Drink,
+                            format!("Quick · Drink {} · +{} HP", t.name, t.healing),
+                        )
+                    }
+                } else {
+                    for (action, direction) in [
+                        (North, Direction::North),
+                        (South, Direction::South),
+                        (East, Direction::East),
+                        (West, Direction::West),
+                    ] {
+                        if run.can_walk(direction)
+                            && let Some(next) =
+                                run.rooms.iter().find(|r| r.at == room.at.step(direction))
+                        {
+                            offer(
+                                action,
+                                format!(
+                                    "{action:?} · {}",
+                                    if next.visited {
+                                        "visited"
+                                    } else {
+                                        "unexplored"
+                                    }
+                                ),
+                            )
+                        }
+                    }
+                    if room.gold > 0 {
+                        offer(TakeGold, format!("Take {} gold", room.gold))
+                    }
+                    if let Some(t) = book
+                        .tonics
                         .iter()
-                        .any(|o| o.actions.contains(&wire::Verb::Take))
-                    && room.gold == 0
-                    && (room.tonic.is_none() || game.pack.len() >= 8)
-                {
-                    offer(Take, "Take key".into())
+                        .find(|t| room.tonic.as_ref() == Some(&t.id))
+                        && game.pack.len() < 8
+                    {
+                        offer(Take, format!("Take {} gold + {}", room.gold, t.name))
+                    } else if room.gold > 0 {
+                        offer(Take, format!("Take {} gold", room.gold))
+                    }
+                    if book.release.version >= 3
+                        && exploration
+                            .objects
+                            .iter()
+                            .any(|o| o.actions.contains(&wire::Verb::Take))
+                        && room.gold == 0
+                        && (room.tonic.is_none() || game.pack.len() >= 8)
+                    {
+                        offer(Take, "Take key".into())
+                    }
+                    if let Some(t) = game.available_tonic(book) {
+                        offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
+                    }
+                    if run.boss_defeated {
+                        offer(Extract, "Complete and return".into())
+                    } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
+                        offer(Extract, "Extract · forfeit bounty".into())
+                    }
                 }
-                if let Some(t) = game.available_tonic(book) {
-                    offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
-                }
-                if run.boss_defeated {
-                    offer(Extract, "Complete and return".into())
-                } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
-                    offer(Extract, "Extract · forfeit bounty".into())
-                }
+                (
+                    name,
+                    description,
+                    PlayState::Expedition {
+                        exploration: Box::new(exploration),
+                        details,
+                        choices,
+                        battle,
+                        map: run
+                            .rooms
+                            .iter()
+                            .filter(|r| r.visited || r.at == room.at)
+                            .map(|r| [r.at.0 - room.at.0, r.at.1 - room.at.1])
+                            .collect(),
+                    },
+                )
             }
-            (
-                name,
-                description,
-                PlayState::Expedition {
-                    exploration: Box::new(exploration),
-                    details,
-                    choices,
-                    battle,
-                    map: run
-                        .rooms
-                        .iter()
-                        .filter(|r| r.visited || r.at == room.at)
-                        .map(|r| [r.at.0 - room.at.0, r.at.1 - room.at.1])
-                        .collect(),
-                },
-            )
         }
     };
     let mut log = history(events, hard);
@@ -422,7 +440,13 @@ pub fn project(
             log.insert(0, format!("You enter {location}."))
         }
     }
-    Ok(Scene {
+    let mut scene = Scene {
+        result: events.iter().find_map(|e| match e {
+            Event::Combat(Some(r), records) if *r != wire::BattleResult::Downed => {
+                Some((*r, records.clone()))
+            }
+            _ => None,
+        }),
         revision: revision.to_string(),
         location,
         description,
@@ -437,7 +461,27 @@ pub fn project(
         state,
         tonics: game.pack.len().try_into().map_err(|_| Error::Unavailable)?,
         log,
-    })
+    };
+    // Bound the recent window using actual encoded lengths, reserving the
+    // same envelope margin as the transaction guard.
+    let len = json(&scene)?.len();
+    let mut excess = len.saturating_sub(protocol::LIMIT - 100);
+    let records = match &mut scene.state {
+        PlayState::Combat(b) => Some(&mut b.records),
+        _ => scene.result.as_mut().map(|(_, r)| r),
+    };
+    if let Some(v) = records {
+        let mut skip = 0;
+        for r in v.iter() {
+            if excess == 0 {
+                break;
+            }
+            excess = excess.saturating_sub(json(r)?.len());
+            skip += 1
+        }
+        v.drain(..skip);
+    }
+    Ok(scene)
 }
 
 use protocol::play::{self as wire, Exploration, Link, Visible};
@@ -755,4 +799,96 @@ mod tests {
         println!("Largest discovered scene {largest} bytes");
         assert!(largest <= protocol::LIMIT - 100);
     }
+}
+
+fn combat(
+    book: &Book,
+    game: &Game,
+    run: &Expedition,
+    b: &engine::encounter::Encounter,
+    class: &engine::combat::Discipline,
+) -> Result<wire::Combat, Error> {
+    use engine::encounter::Choice;
+    let h = &game.hero;
+    let mut foes = vec![];
+    let mut actions = vec![];
+    let choices = Choice::list(h, class, book, &game.pack).map_err(|_| Error::Unavailable)?;
+    let definition = |kind: &str| {
+        book.enemies
+            .iter()
+            .find(|e| e.id == kind)
+            .ok_or(Error::Unavailable)
+    };
+    for f in &b.foes {
+        let e = definition(&f.kind)?;
+        let mut name = e.name.clone();
+        if b.foes.iter().filter(|v| v.kind == f.kind).count() > 1 {
+            name.push_str(&format!(" #{}", f.id))
+        }
+        foes.push(wire::Opponent {
+            id: f.id,
+            name,
+            hp: f.hp,
+            max: e.hp,
+            ac: f.ac(e),
+            intent: f.intent,
+            target: f.target,
+            initiative: f.initiative,
+            effects: f.effects.0.clone(),
+            known: run
+                .knowledge
+                .iter()
+                .filter(|k| k.0 == f.kind)
+                .map(|k| (k.1, k.2))
+                .collect(),
+        })
+    }
+    for a in choices {
+        let mut previews = vec![];
+        for f in b.living() {
+            if let Some((chance, range)) = a.preview(b, h, f, definition(&f.kind)?, &run.knowledge)
+            {
+                previews.push((f.id, chance, range))
+            }
+        }
+        actions.push(wire::OptionView {
+            skill: a.skill,
+            reason: a.reason(b, h),
+            aim: a.aim,
+            quick: a.quick,
+            cost: a.cost,
+            element: a.element,
+            stock: a.stock,
+            effect: a.effect,
+            heal: a.healing.min((h.max_hp - h.hp) as u8),
+            name: a.name,
+            previews,
+        })
+    }
+    let (bonus, dc, chance) = b.escape();
+    let exit = run
+        .rooms
+        .get(b.exit)
+        .and_then(|r| {
+            run.spec
+                .definition(book)?
+                .rooms
+                .iter()
+                .find(|x| x.id == r.archetype)
+        })
+        .ok_or(Error::Unavailable)?;
+    Ok(wire::Combat {
+        encounter: b.room,
+        round: b.round,
+        boss: b.cap == 4,
+        menu: class.menu.clone(),
+        quick: !b.quick_spent,
+        order: b.upcoming(),
+        foes,
+        effects: b.effects.0.clone(),
+        actions,
+        records: b.log.iter().copied().collect(),
+        escape: (exit.name.clone(), bonus, dc, chance),
+        saves: (h.hp == 0).then_some(run.saves),
+    })
 }

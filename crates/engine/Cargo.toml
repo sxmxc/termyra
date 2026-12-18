@@ -8,4 +8,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+tactics = { path = "../tactics" }
 serde.workspace = true

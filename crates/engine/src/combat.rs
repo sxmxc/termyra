@@ -6,6 +6,7 @@ use crate::{
     resolution::*,
 };
 use serde::{Deserialize, Serialize};
+pub use tactics::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Resource {
@@ -20,6 +21,12 @@ pub enum Resource {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Discipline {
+    #[serde(default)]
+    pub menu: String,
+    #[serde(default)]
+    pub element: Option<Element>,
+    #[serde(default)]
+    pub skills: Vec<CombatSkill>,
     pub id: String,
     pub hit_die: Die,
     pub saves: [Attribute; 2],
@@ -40,6 +47,8 @@ pub enum Weapon {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gear {
+    #[serde(default)]
+    pub element: Option<Element>,
     pub id: String,
     pub effect: Equipment,
 }
@@ -56,6 +65,18 @@ pub enum Equipment {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enemy {
+    #[serde(default)]
+    pub pattern: Vec<Intent>,
+    #[serde(default)]
+    pub allies: Vec<String>,
+    #[serde(default)]
+    pub summon: Option<String>,
+    #[serde(default)]
+    pub weak: Option<Element>,
+    #[serde(default)]
+    pub resist: Option<Element>,
+    #[serde(default)]
+    pub immune: Option<Element>,
     pub id: String,
     pub name: String,
     pub hp: i16,
@@ -68,6 +89,8 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    #[serde(default)]
+    pub element: Option<Element>,
     pub class: String,
     #[serde(default)]
     pub attributes: [u8; 6],
@@ -122,7 +145,7 @@ impl Hero {
                         Weapon::Ranged => dex,
                         Weapon::Finesse => dex.max(modifier(strength)),
                     };
-                    weapon.replace((die, bonus)).is_some()
+                    weapon.replace((die, bonus, item.element)).is_some()
                 }
             };
             if duplicate {
@@ -130,7 +153,8 @@ impl Hero {
             }
         }
         // A legacy snapshot may have no weapon. An unarmed strike never grants an item.
-        let (weapon, weapon_modifier) = weapon.unwrap_or((Die::D4, modifier(strength)));
+        let (weapon, weapon_modifier, element) =
+            weapon.unwrap_or((Die::D4, modifier(strength), None));
         let mut hero = Self {
             class: class.id.clone(),
             attributes: actor.attributes,
@@ -143,6 +167,7 @@ impl Hero {
             hp: max_hp,
             ac: armor.unwrap_or(10 + dex) + shield.unwrap_or(0),
             dexterity,
+            element,
             weapon,
             weapon_modifier,
             ability_modifier: modifier(actor.attributes[class.attribute as usize]),
@@ -173,7 +198,7 @@ impl Hero {
             _ => class.capacity,
         }
     }
-    fn recover(&mut self, class: &Discipline, amount: u8) {
+    pub(crate) fn recover(&mut self, class: &Discipline, amount: u8) {
         self.points = self.points.saturating_add(amount).min(class.capacity);
     }
 }
@@ -334,5 +359,30 @@ impl Battle {
             healed,
             enemy: enemy_hit,
         })
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CombatSkill {
+    pub id: u8,
+    pub name: String,
+    pub cost: u8,
+    pub damage: Option<String>,
+    pub element: Option<Element>,
+    pub effect: Effect,
+    pub quick: bool,
+    pub aim: Aim,
+    pub healing: u8,
+}
+impl CombatSkill {
+    pub fn valid_shape(&self) -> bool {
+        use Effect::*;
+        match self.effect {
+            Iron | Sanctuary | Cleanse | Regrowth | Veil | Ward => {
+                self.aim == Aim::SelfOnly && self.damage.is_none() && !self.quick
+            }
+            Mark | Curse => self.aim == Aim::One && self.damage.is_none() && self.quick,
+            _ => self.aim != Aim::SelfOnly && self.damage.is_some() && !self.quick,
+        }
     }
 }

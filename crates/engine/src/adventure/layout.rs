@@ -63,7 +63,7 @@ fn layout(size: usize, rng: &mut Stream) -> Vec<Place> {
 /// Legacy releases retain their breadth-first, all-adjacent interpretation.
 /// Authored and generated coordinates share connectivity and population checks.
 pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Error> {
-    if book.release.version == 3 {
+    if book.release.version >= 3 {
         return generation::populate(book, spec, places);
     }
     if !spec.family.is_empty() {
@@ -156,7 +156,7 @@ pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room
 pub(super) fn generate(book: &Book, spec: &Offer) -> Result<Vec<Room>, Error> {
     let mut rng = Stream::new(spec.seed ^ 0x834b2a39);
     if !spec.family.is_empty() {
-        let places = if book.release.version == 3 {
+        let places = if book.release.version >= 3 {
             generation::grow(usize::from(spec.size), &mut rng)?
         } else {
             graph(usize::from(spec.size), &mut rng)?
