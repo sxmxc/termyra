@@ -117,12 +117,13 @@ https://{$ALTERNATE_HOST} {
         child.service = dns
         servers[realm] = child
         wait_ready(child, addr)
-    if os.getenv("TERMYRA_GAMEPLAY") == "1":
+    journey = os.getenv("TERMYRA_JOURNEY")
+    if journey in ("gameplay","characters"):
         from . import characters
         sessions.start(stack)
-        characters.focused(stack)
+        characters.focused(stack, journey)
         raise SystemExit(0)
-    if os.getenv("TERMYRA_REVIEW") == "1":
+    if journey == "social":
         from . import social
         sessions.start(stack)
         social.exercise(stack)
@@ -131,5 +132,7 @@ https://{$ALTERNATE_HOST} {
     with ExitStack() as service:
         sessions.start(service)
         registration.exercise()
+    if journey == "auth":
+        raise SystemExit(0)
     sessions.start(stack)
     secure.exercise(servers["hardcore"])

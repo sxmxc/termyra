@@ -65,7 +65,7 @@ MAIL_UI_PORT={ui}
 
     realm_image = f"{project}-realm:infra"
     def tool(script,*args):
-        run("node","scripts/"+script+".mjs",*args,cwd=tmp)
+        return run("node","scripts/"+script+".mjs",*args,cwd=tmp,stdout=subprocess.PIPE if args==("list",) else None)
 
     def compose(*args, base=False, **kwargs):
         files = [] if base else ["-f","compose.dev.yaml"]

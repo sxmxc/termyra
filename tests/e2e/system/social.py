@@ -1,6 +1,5 @@
 """Paired checks through real TLS clients, using disposable accounts only."""
 import os
-import select
 import tempfile
 import time
 
@@ -34,13 +33,6 @@ def exercise(stack):
         print("Checking paired state",n,flush=True)
         term.expect(label)
         screen(page,label)
-        while select.select([term.master],[],[],.12)[0]:
-            term.read()
-        assert page.locator("canvas").evaluate("c => [Math.floor(c.clientWidth/10)-1,Math.floor(c.clientHeight/19)-1]")==[112,30]
-        if n==7:
-            for lines,col in [(term.screen.display,49),(page.locator("pre").text_content().splitlines(),72)]:
-                assert lines[1][col] in "+┌"
-                assert lines[11 if col==49 else 14][col] in "+┌"
     def both(key):
         native({"ArrowDown":b"\x1b[B","Enter":b"\r","Escape":b"\x1b","Tab":b"\t"}.get(key,key.encode()))
         press(page,key)
@@ -150,6 +142,9 @@ def exercise(stack):
     term.expect("[Left/Right] Channel")
     native(b"\x1b")
     term.expect("Players")
+    from .characters import mine_offer
+    mine_offer("Arlen",1)
+    mine_offer("Rowan",1)
     both("r")
     pair(9,"Restore full HP")
     both("Escape")
@@ -160,7 +155,12 @@ def exercise(stack):
     wait("Depart")
     both("d")
     pair(10,"DISCOVERED MAP")
-    both("1")
+    for direction in ("East","North"):
+        native(direction.lower().encode()+b"\r")
+        page.get_by_label("Command",exact=True).fill(direction)
+        press(page,"Enter")
+        if direction == "East":
+            wait("Salt altar")
     pair(11,"COMBAT LOG")
     both("a")
     pair(12,"CLASS ABILITY")

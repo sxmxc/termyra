@@ -1,7 +1,7 @@
 """Maintain an admitted battle across independent realm changes."""
 from .browser import screen as visible, press
 
-import os, tempfile, time
+import os, tempfile, time, re
 from pathlib import Path
 from contextlib import ExitStack
 from e2e.system.secure import trust_local_ca, Terminal, sync_playwright, CA, ORIGIN
@@ -58,6 +58,33 @@ def native(stack, home, name, password):
     return term
 
 
+def wait_vacant(tool):
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
+        if re.search(r"^frosthold[|][^|]+[|]online[|]0/",tool("realm","list"),re.M):
+            return
+        time.sleep(0.4)
+    raise AssertionError("Frosthold did not report zero players")
+
+
+def seek_battle(page):
+    back = {"North":"South","South":"North","East":"West","West":"East"}
+    stack = []
+    for _ in range(45):
+        frame = page.locator("pre").text_content()
+        if "Round 1" in frame:
+            return
+        exit = re.search(r"(North|South|East|West)\?",frame)
+        if exit:
+            direction = exit[1]
+            stack.append(back[direction])
+        else:
+            direction = stack.pop()
+        page.get_by_label("Command",exact=True).fill(direction)
+        press(page,"Enter")
+    raise AssertionError("No battle found")
+
+
 def exercise(tool, snapshot, root):
     before = snapshot()
     trust = root / ".runtime/pki/trust/ca.crt"
@@ -106,7 +133,7 @@ def exercise(tool, snapshot, root):
             press(page,"Enter")
             page.keyboard.press("d")
             visible(page,"Find and defeat")
-            page.keyboard.press("1")
+            seek_battle(page)
             visible(page,"Round 1 ·")
             print("Browser tavern, board and active battle")
             tool("realm", "create", "frosthold", "normal_v1")
@@ -121,13 +148,13 @@ def exercise(tool, snapshot, root):
             page.keyboard.press("1")
             visible(page,"You ·")
             print("Battle advanced after Frosthold joined")
-            time.sleep(11)
+            wait_vacant(tool)
             tool("realm", "stop", "frosthold")
             tool("realm", "start", "frosthold")
             realm(page2, "Frosthold")
             page2.get_by_role("button", name=snow, exact=True).wait_for()
             page2.keyboard.press("Escape")
-            time.sleep(11)
+            wait_vacant(tool)
             cert = root / ".runtime/services/realm-frosthold/tls.crt"
             old = cert.read_bytes()
             tool("pki", "renew", "realm-frosthold", "--force")

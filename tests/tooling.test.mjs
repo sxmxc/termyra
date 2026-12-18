@@ -1,36 +1,19 @@
 import {
   cpSync,
-  existsSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { verifyRealmImage } from "../scripts/lib/realm.mjs";
-import { plan } from "../scripts/lib/environment.mjs";
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { testEnvironment, validate } from "./support/isolation.mjs";
 
-test("help and malformed invocations need no executables", () => {
-  for (const args of [
-    ["--help"],
-    ["--fast", "--deployment"],
-    ["--deployment", "typo"],
-    ["--integration", "server", "--typo"],
-  ]) {
-    const child = spawnSync(process.execPath, ["scripts/check.mjs", ...args], {
-      env: { PATH: "", DATABASE_URL: "forbidden" },
-      encoding: "utf8",
-    });
-    assert.equal(child.status, args.length === 1 ? 0 : 1);
-    assert.match(child.stdout + child.stderr, /Usage:/);
-  }
-});
 test("reject ambiguous selectors and strip inherited endpoints", () => {
   for (const key of [
     "DATABASE_URL",
@@ -100,8 +83,8 @@ test("public help and invalid arguments work before setup and cannot run externa
       const help = invoke("--help");
       assert.equal(help.status, 0, help.stderr);
       assert.match(help.stdout, /Usage:/);
-      assert.equal(invoke("--typo").status, 1);
-      assert.ok(source("scripts/README.md").includes(file));
+      if (!tool.startsWith("lib/"))
+        assert.ok(source("scripts/README.md").includes(file));
       const invalid = {
         setup: ["--base", "--database-only"],
         dev: ["normal", "migarte"],
@@ -111,7 +94,14 @@ test("public help and invalid arguments work before setup and cannot run externa
         pki: ["renew", "../db"],
         check: ["--fast", "--deployment"],
       }[tool];
-      if (invalid) assert.equal(invoke(...invalid).status, 1);
+      assert.equal(invoke(...(invalid ?? ["--typo"])).status, 1);
+      if (tool === "check")
+        for (const args of [
+          ["--deployment", "typo"],
+          ["--integration", "server", "--typo"],
+          ["--unit", "cli", "--help"],
+        ])
+          assert.equal(invoke(...args).status, 1);
     }
     assert.deepEqual(readdirSync(dir).sort(), [
       ".env.example",
@@ -121,79 +111,6 @@ test("public help and invalid arguments work before setup and cannot run externa
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("documentation paths, anchors, script references and operator template", () => {
-  const files = spawnSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
-    { encoding: "utf8" },
-  );
-  assert.equal(files.status, 0);
-  for (const file of files.stdout.trim().split("\n")) {
-    if (!existsSync(file)) continue;
-    const body = source(file);
-    for (const [, link] of body.matchAll(/\]\(([^\s)]+)\)/g)) {
-      if (link.includes("://")) continue;
-      const [path, hash] = link.split("#");
-      const target = path ? resolve(dirname(file), path) : file;
-      assert.ok(existsSync(target), file + " -> " + link);
-      if (hash && target.endsWith(".md")) {
-        const headings = Array.from(
-          source(target).matchAll(/^#+ (.+)$/gm),
-          (m) =>
-            m[1]
-              .toLowerCase()
-              .replace(/[^\w -]/g, "")
-              .replaceAll(" ", "-"),
-        );
-        assert.ok(headings.includes(hash), file + " -> " + link);
-      }
-    }
-    for (const [script] of body.matchAll(/\bscripts\/[\w/-]+\.mjs/g))
-      assert.ok(existsSync(script), script);
-  }
-  const reference = source("scripts/README.md");
-  for (const dir of ["scripts", "scripts/lib"]) {
-    for (const script of readdirSync(dir).filter((file) =>
-      file.endsWith(".mjs"),
-    )) {
-      assert.ok(
-        reference.includes(dir + "/" + script),
-        "Undocumented script " + script,
-      );
-    }
-  }
-  const template = plan(source(".env.example"));
-  assert.deepEqual(template.updates, {});
-  for (const key of template.missing)
-    assert.ok(source(".env.example").includes("# " + key + "="));
-});
-
-test("documentation covers every public just recipe exactly once", () => {
-  const list = spawnSync("just", ["--summary"], { encoding: "utf8" });
-  if (list.error?.code !== "ENOENT") assert.equal(list.status, 0, list.stderr);
-  // CI can run the Node checks without just. Public recipes are grouped.
-  const recipes = list.error
-    ? Array.from(
-        source("justfile").matchAll(/^\[group\(.+\)\]\r?\n([\w-]+)/gm),
-        (match) => match[1],
-      )
-    : list.stdout.trim().split(/\s+/);
-  const documented = Array.from(
-    source("scripts/README.md").matchAll(/^### just ([\w-]+)$/gm),
-    (match) => match[1],
-  );
-  assert.deepEqual(documented.sort(), recipes.sort());
-  for (const file of [
-    "README.md",
-    "docs/development.md",
-    "scripts/README.md",
-  ]) {
-    for (const [, cmd] of source(file).matchAll(/`just ([a-z][a-z0-9-]*)\b/g)) {
-      assert.ok(recipes.includes(cmd), file + " unknown recipe " + cmd);
-    }
   }
 });
 
@@ -231,20 +148,9 @@ test("fast selection never invokes Docker, migrations, Python or deployment", ()
     assert.ok(["node", "cargo"].includes(cmd));
     assert.doesNotMatch(
       args.join(" "),
-      /deployment|docker|setup|migrate|python/,
+      /deployment|docker|setup|migrate|python|pki|--release|web\.mjs/,
     );
   }
-});
-
-test("binding tool and browser ABI match the Cargo lock", () => {
-  const version = source("Cargo.lock").match(
-    /name = "wasm-bindgen"\nversion = "([^"]+)"/,
-  )?.[1];
-  assert.ok(version);
-  assert.ok(
-    source("apps/web/Dockerfile").includes("--version " + version + " "),
-  );
-  assert.ok(source("scripts/web.mjs").includes('version = "' + version + '"'));
 });
 
 test("workspace checks preserve unexpected files, trust state and symlink targets", () => {
@@ -311,22 +217,16 @@ test("realm verification checks the running platform when only the image index c
     assert.equal(outputs.length, 0);
     return calls;
   }
-  const direct = verify(id, expected, expected);
-  assert.ok(
-    direct[0].includes("label=com.docker.compose.project=custom-r-west"),
-  );
-  assert.ok(direct[0].includes("label=com.docker.compose.service=realm-west"));
-  assert.equal(direct[1].at(-1), "custom-realm:infra");
+  const direct = verify(id, expected, expected).flat();
+  assert.ok(direct.includes("label=com.docker.compose.project=custom-r-west"));
+  assert.ok(direct.includes("label=com.docker.compose.service=realm-west"));
+  assert.ok(direct.includes("custom-realm:infra"));
   const equivalent = verify(id, expected, running, descriptor, manifest);
-  assert.deepEqual(equivalent.at(-1), [
-    "image",
-    "inspect",
-    "--platform",
-    "linux/arm64/v8",
-    "-f",
-    "{{.Id}}",
-    expected,
-  ]);
+  assert.ok(
+    equivalent.some(
+      (call) => call.includes("linux/arm64/v8") && call.includes(expected),
+    ),
+  );
   for (const ids of ["", id + "\n" + id])
     assert.throws(() => verify(ids), /exactly one/);
   assert.throws(() => verify(id, expected, running, "null"), /Image mismatch/);

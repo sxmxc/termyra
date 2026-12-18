@@ -16,10 +16,23 @@ def wait_for_canvas(page):
         page.wait_for_timeout(50)
 
 
-def exercise(page, term, capture, output):
+def exercise(page, term, capture, output, journey="all"):
     character = "Ar" + "".join(chr(97 + int(c, 16)) for c in os.urandom(5).hex())
-    browser_quick(page, character, output)
-    expedition(page, term, character, capture, output)
+    if journey == "gameplay":
+        from .provisioning import quick, realm
+        realm(page, "Ashenfall")
+        quick(page, character)
+        press(page, "Escape")
+        visible(page, "Choose a realm")
+    else:
+        browser_quick(page, character, output)
+    if journey == "characters":
+        os.write(term.master, b"r")
+        term.expect(character, "1/5 active")
+    else:
+        expedition(page, term, character, capture, output)
+    if journey == "gameplay":
+        return
     time.sleep(1.05)
     native_management(term, character, capture)
     native_custom(term, character, capture)
@@ -375,10 +388,26 @@ def native_custom(term, character, capture):
     capture(term, "saved", "1/5 active", "Character saved.")
 
 
+def mine_offer(character, slot):
+    # A reproducible offer on the disposable realm. Only the seed and public
+    # contract inputs are selected. Both clients follow the generated exits.
+    from .private import sql
+    assert re.fullmatch("[A-Za-z]+", character) and slot in (0, 1)
+    spec = '{"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+    assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
+      FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
+      AND c.creation->'draft'->>'name'='{character}' AND s.revision=0 RETURNING 1""", normal=True) == "1"
+
+
 def expedition(page, term, character, capture, output):
     """Hand an unfinished encounter to the other client and explore by visible exits."""
     page.get_by_role("button", name="Ashenfall · Available").press("Enter")
     page.get_by_role("button", name=character, exact=True).press("Enter")
+    visible(page, "The Tin Bell")
+    mine_offer(character,0)
+    press(page, "Escape")
+    press(page, "l")
+    button(page, character).press("Enter")
     visible(page, "The Tin Bell")
     visible(page, character)
     press(page, "r")
@@ -396,7 +425,7 @@ def expedition(page, term, character, capture, output):
     screenshot(page, path=output / "departure.png")
     press(page, "d")
     visible(page, "Find and defeat")
-    screenshot(page, path=output / "crypt.png")
+    screenshot(page, path=output / "mine.png")
     def command(text):
         field = page.get_by_label("Command", exact=True)
         expect(field).to_be_focused()
@@ -406,41 +435,39 @@ def expedition(page, term, character, capture, output):
     def frame():
         return page.locator("pre").text_content()
 
-    first = re.search(r"Exits +(North|South|East|West)", frame())[1]
-    command("look at the lever")
-    visible(page, "lever · examined")
-    command("search lever")
-    visible(page, "DC 10")
-    if "secret passage opens" not in frame():
-        command("pull lever")
-    visible(page, "secret passage opens")
-    secret = re.search(r"(North|South|East|West):", frame())[1]
-    command("go " + secret)
-    command("open chest")
-    visible(page, "Coins shine")
-    command("loot chest")
-    visible(page, "iron chest key")
-    command("take all")
-    visible(page, "Packed")
+    def unexplored():
+        return re.search(r"(North|East|South|West)\?", frame())[1]
+
+    first = unexplored()
+    command("go " + first)
+    visible(page, "Salt altar")
+    command("examine altar")
+    visible(page, "altar · examined")
+    field = page.get_by_label("Command", exact=True)
+    field.fill("help search")
+    page.locator("html").evaluate("el=>el.style.zoom='150%'")
+    wait_for_canvas(page)
+    expect(field).to_have_value("help search")
+    page.locator("html").evaluate("el=>el.style.zoom=''")
     command("map")
     visible(page, "DUNGEON MAP")
+    press(page, "ArrowRight")
     press(page, "Escape")
+    expect(field).to_be_focused()
     press(page, "Escape")
     press(page, "l")
     os.write(term.master, b"r")
     term.expect(character, "1/5 active", "On expedition", "Armor class")
     os.write(term.master, b"\r")
-    capture(term, "crypt", "Iron key", "empty")
-    opposite = {"North": "South", "East": "West", "South": "North", "West": "East"}
-    os.write(term.master, (opposite[secret].lower()+"\r").encode())
-    term.expect("lever", "Iron key", absent=("Waiting for realm",))
+    capture(term, "mine", "Salt altar", "examined")
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
     term.expect("1/5 active")
-    press(page, "Enter")
-    visible(page, "Iron key")
-    command(first)
+    button(page,character).press("Enter")
+    visible(page, "altar · examined")
+    second = unexplored()
+    command(second)
     visible(page, "Round 1 ·")
     screenshot(page, path=output / "battle.png")
     page.set_viewport_size({"width": 360, "height": 640})
@@ -470,7 +497,7 @@ def expedition(page, term, character, capture, output):
     page.get_by_role("button", name=character, exact=True).press("Enter")
     visible(page, "You ·")
     opposite = {"North": "South", "East": "West", "South": "North", "West": "East"}
-    route = [opposite[first]]
+    route = [opposite[first], opposite[second]]
     for _ in range(100):
         buttons = page.locator("form button").filter(has_text=re.compile(r"^\[\d\] "))
         labels = buttons.all_text_contents()
@@ -504,7 +531,7 @@ def expedition(page, term, character, capture, output):
                 command(new[1])
             else:
                 command(route.pop())
-        time.sleep(0.16)
+        expect(page.locator("pre")).not_to_have_text(view)
     else:
         raise AssertionError("expedition did not settle")
     press(page, "Escape")
@@ -515,7 +542,7 @@ def expedition(page, term, character, capture, output):
     visible(page, "Choose a realm")
 
 
-def focused(stack):
+def focused(stack, journey):
     """Enter the shared character journey directly on a disposable realm."""
     import tempfile
     from . import secure, social
@@ -540,4 +567,4 @@ def focused(stack):
     term.expect("Ashenfall","Available")
     os.write(term.master,b"1")
     term.expect("No active characters.")
-    exercise(page,term,secure.capture,secure.OUT)
+    exercise(page,term,secure.capture,secure.OUT,journey)

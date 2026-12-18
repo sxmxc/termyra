@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import test from "node:test";
+import { plan } from "../scripts/lib/environment.mjs";
+const source = (file) => readFileSync(file, "utf8");
+
+function markdown() {
+  const files = spawnSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
+    { encoding: "utf8" },
+  );
+  assert.equal(files.status, 0);
+  return files.stdout
+    .trim()
+    .split("\n")
+    .filter((file) => existsSync(file));
+}
+
+test("documentation paths, anchors, script references and operator template", () => {
+  for (const file of markdown()) {
+    const body = source(file);
+    for (const [, link] of body.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (link.includes("://")) continue;
+      const [path, hash] = link.split("#");
+      const target = path ? resolve(dirname(file), path) : file;
+      assert.ok(existsSync(target), file + " -> " + link);
+      if (hash && target.endsWith(".md")) {
+        const headings = Array.from(
+          source(target).matchAll(/^#+ (.+)$/gm),
+          (m) =>
+            m[1]
+              .toLowerCase()
+              .replace(/[^\w -]/g, "")
+              .replaceAll(" ", "-"),
+        );
+        assert.ok(headings.includes(hash), file + " -> " + link);
+      }
+    }
+    for (const [script] of body.matchAll(/\bscripts\/[\w/-]+\.mjs/g))
+      assert.ok(existsSync(script), script);
+  }
+  const template = plan(source(".env.example"));
+  assert.deepEqual(template.updates, {});
+  for (const key of template.missing)
+    assert.match(
+      source(".env.example"),
+      new RegExp("^\\s*#\\s*" + key + "\\s*=", "m"),
+    );
+});
+
+test("documentation covers every public just recipe and names valid commands", () => {
+  const list = spawnSync("just", ["--summary"], { encoding: "utf8" });
+  if (list.error?.code !== "ENOENT") assert.equal(list.status, 0, list.stderr);
+  // CI can run the Node checks without just. Public recipes are grouped.
+  const recipes = list.error
+    ? Array.from(
+        source("justfile").matchAll(/^\[group\(.+\)\]\r?\n([\w-]+)/gm),
+        (match) => match[1],
+      )
+    : list.stdout.trim().split(/\s+/);
+  const manual = source("scripts/README.md");
+  for (const name of recipes)
+    assert.ok(new RegExp("just " + name + "(?![a-z0-9-])").test(manual), name);
+  for (const file of markdown()) {
+    for (const [, cmd] of source(file).matchAll(/`just ([a-z][a-z0-9-]*)\b/g)) {
+      assert.ok(recipes.includes(cmd), file + " unknown recipe " + cmd);
+    }
+  }
+});
+
+test("binding tool and browser ABI match the Cargo lock", () => {
+  const version = source("Cargo.lock").match(
+    /name = "wasm-bindgen"\nversion = "([^"]+)"/,
+  )?.[1];
+  assert.ok(version);
+  const docker = source("apps/web/Dockerfile").match(
+    /wasm-bindgen-cli[^\n]*--version\s+(\S+)/,
+  );
+  const packager = source("scripts/web.mjs").match(
+    /\bversion\s*=\s*["']([\d.]+)["']/,
+  );
+  assert.equal(docker?.[1], version);
+  assert.equal(packager?.[1], version);
+});

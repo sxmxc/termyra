@@ -200,10 +200,15 @@ export async function isolated(env, work) {
         throw Error("Test name collision");
     owned = true;
     // Complete provisioning before cleanup even if the parent receives SIGTERM.
-    execFileSync(process.execPath, ["scripts/setup.mjs", "--database-only"], {
-      ...opts,
-      stdio: "inherit",
-    });
+    try {
+      execFileSync(process.execPath, ["scripts/setup.mjs", "--database-only"], {
+        ...opts,
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+    } catch (error) {
+      if (error.stdout) process.stderr.write(error.stdout);
+      throw error;
+    }
     const id = read(...compose, "ps", "-q", "db");
     if (!/^[a-f0-9]{64}$/.test(id)) throw Error("Missing disposable database");
     Object.assign(env, {

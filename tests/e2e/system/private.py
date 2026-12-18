@@ -19,7 +19,12 @@ def fingerprint(service):
     return hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert)).hexdigest()
 
 
-def sql(query):
+def sql(query, *, normal=False):
+    from urllib.parse import urlsplit
+
+    database = urlsplit(os.environ["NORMAL_TEST_URL"]).path[1:] if normal else "termyra_accounts"
+    if not database.isidentifier():
+        raise ValueError("Invalid isolated database")
     return subprocess.run(
         [
             "docker",
@@ -31,7 +36,7 @@ def sql(query):
             "-U",
             "game",
             "-d",
-            "termyra_accounts",
+            database,
             "-v",
             "ON_ERROR_STOP=1",
         ],

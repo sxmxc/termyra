@@ -2,7 +2,10 @@ set windows-shell := ["cmd.exe", "/D", "/C"]
 
 [private]
 default:
-    @just --list
+    @echo "Start    setup   doctor   up   status   logs   down"
+    @echo "Develop  dev   cli   rebuild   check   test   clean"
+    @echo "Review   preview SCENE   capture SCENE   review"
+    @echo "More     just --list   just realm   just pki   just test --help"
 
 # Provision development databases, migrate and install WASM tools
 [group('environment')]
@@ -99,64 +102,20 @@ db-migrate:
 check:
     node scripts/check.mjs --fast
 
-# Run routine tooling, Rust and web tests
+# Service-free Rust tests including previews. Select engine, content, cli, protocol, accounts or transport
 [group('verification')]
-test:
-    node --test tests/config.test.mjs tests/tooling.test.mjs tests/pki.test.mjs
-    just test-rust
-    just test-web
+test package='' filter='':
+    node scripts/check.mjs --unit {{if package =~ '^[a-z-]*$' { package } else { error('Invalid package') }}} {{if filter =~ '^([a-zA-Z0-9_][a-zA-Z0-9_:.-]*)?$' { filter } else { error('Invalid filter') }}}
 
-# Run service-free Rust packages with an optional name filter
-[group('verification')]
-test-rust filter='':
-    cargo test --locked -p engine -p game-content -p cli -p protocol -p account-service {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Filter engine tests
-[group('verification')]
-test-engine filter='':
-    cargo test --locked -p engine {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Filter game-content tests
-[group('verification')]
-test-content filter='':
-    cargo test --locked -p game-content {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Filter cli tests
-[group('verification')]
-test-cli filter='':
-    cargo test --locked -p cli {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Filter account-service tests
-[group('verification')]
-test-accounts filter='':
-    cargo test --locked -p account-service {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Filter protocol tests
-[group('verification')]
-test-protocol filter='':
-    cargo test --locked -p protocol {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Filter server tests on disposable PostgreSQL
-[group('verification')]
-test-server filter='':
-    node scripts/check.mjs --integration server {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
-
-# Check the browser adapter and build the optimized WASM client
-[group('verification')]
-test-web:
-    node --check apps/web/public/platform.js
-    cargo clippy --locked -p cli --target wasm32-unknown-unknown --lib -- -D warnings
-    node scripts/web.mjs build
-
-# Run isolated Rust tests for workspace, server or accounts
+# Service-backed Rust tests on disposable databases
 [group('verification')]
 test-integration package='' filter='':
-    node scripts/check.mjs --integration {{if package =~ '^[a-zA-Z0-9_:.-]*$' { package } else { error('Invalid package') }}} {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
+    node scripts/check.mjs --integration {{if package =~ '^[a-z-]*$' { package } else { error('Invalid package') }}} {{if filter =~ '^([a-zA-Z0-9_][a-zA-Z0-9_:.-]*)?$' { filter } else { error('Invalid filter') }}}
 
-# Drive real Linux clients on disposable services
+# Run tooling, WASM lint or a real journey. See just verify --help
 [group('verification')]
-test-e2e:
-    node scripts/check.mjs --e2e
+verify scope='--help':
+    node scripts/check.mjs {{if scope == '--help' { '--help' } else if scope =~ '^(tools|wasm|gameplay|characters|social|auth|e2e|review|ci)$' { '--' + scope } else { error('Invalid verification selection') }}}
 
 # Build isolated images and exercise remote outages
 [group('verification')]
@@ -173,60 +132,30 @@ check-full:
 review:
     python3 -B tests/preview.py review
 
-# Check Rust and browser code
+# Lint workspace and WASM
 [group('verification')]
 lint:
-    cargo clippy --workspace --all-targets --locked -- -D warnings
-    cargo clippy --locked -p cli --target wasm32-unknown-unknown --lib -- -D warnings
+    node scripts/check.mjs --lint
 
-# Apply Rust formatting
+# Format Rust or pass --check for read-only verification
 [group('verification')]
-fmt:
-    cargo fmt --all
-
-# Check Rust formatting without edits
-[group('verification')]
-fmt-check:
-    cargo fmt --all --check
-
-# Write account request types from OpenAPI
-[group('artifacts')]
-generate-accounts:
-    node scripts/lib/account-types.mjs
+fmt flag='':
+    cargo fmt --all {{if flag =~ '^(--check)?$' { flag } else { error('Invalid flag') }}}
 
 # Regenerate account requests
 [group('artifacts')]
-generate: generate-accounts
+generate:
+    node scripts/lib/account-types.mjs
 
 # Remove Cargo incremental caches only
 [group('artifacts')]
 clean:
     node scripts/stack.mjs clean
 
-# Initialize the private service trust domain
+# Internal trust operations. Run without arguments for help
 [group('pki')]
-pki-init:
-    node scripts/pki.mjs init
-
-# Inspect service identity and expiration
-[group('pki')]
-pki-status service='':
-    node scripts/pki.mjs status {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}}
-
-# Check chain, service identity and key
-[group('pki')]
-pki-verify service='' live='':
-    node scripts/pki.mjs verify {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}} {{if live =~ '^(--live)?$' { live } else { error('Invalid flag') }}}
-
-# Renew service certificates due within 30 days
-[group('pki')]
-pki-renew service='' force='':
-    node scripts/pki.mjs renew {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}} {{if force =~ '^(--force)?$' { force } else { error('Invalid flag') }}}
-
-# Print only the public internal CA certificate
-[group('pki')]
-pki-export-ca:
-    @node scripts/pki.mjs export-ca
+pki action='--help' service='' flag='':
+    @node scripts/pki.mjs {{if action =~ '^[a-z-]+$' { action } else { error('Invalid action') }}} {{if service =~ '^([a-z][a-z0-9-]*|--live)?$' { service } else { error('Invalid service') }}} {{if flag =~ '^(--live|--force)?$' { flag } else { error('Invalid flag') }}}
 
 [group('environment')]
 start name:
@@ -236,53 +165,10 @@ start name:
 stop name:
     node scripts/stack.mjs stop {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
 
+# Independent realm operations. Run without arguments for help
 [group('realm')]
-realm-list:
-    node scripts/realm.mjs list
-
-[group('realm')]
-realm-create name ruleset:
-    node scripts/realm.mjs create {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}} {{if ruleset =~ '^[a-z][a-z0-9_-]*$' { ruleset } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-start name:
-    node scripts/realm.mjs start {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-stop name:
-    node scripts/realm.mjs stop {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-restart name:
-    node scripts/realm.mjs restart {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-status name:
-    node scripts/realm.mjs status {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-logs name:
-    node scripts/realm.mjs logs {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-drain name:
-    node scripts/realm.mjs drain {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-enable name:
-    node scripts/realm.mjs enable {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-disable name:
-    node scripts/realm.mjs disable {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-backup name:
-    node scripts/realm.mjs backup {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
-
-[group('realm')]
-realm-upgrade name:
-    node scripts/realm.mjs upgrade {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+realm action='--help' slug='' ruleset='':
+    node scripts/realm.mjs {{if action =~ '^[a-z-]+$' { action } else { error('Invalid action') }}} {{if slug =~ '^([a-z][a-z0-9-]*)?$' { slug } else { error('Invalid slug') }}} {{if ruleset =~ '^(normal_v1|hardcore_v1)?$' { ruleset } else { error('Invalid ruleset') }}}
 
 [group('artifacts')]
 build-web:

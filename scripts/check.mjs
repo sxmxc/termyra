@@ -6,28 +6,43 @@ import {
   testEnvironment,
 } from "../tests/support/isolation.mjs";
 
-const help = `Usage: node scripts/check.mjs [--fast|--unit|--integration [server|accounts [filter]]|--e2e|--review|--gameplay|--social|--deployment|--ci]
-Default: static checks, web build/tests and Rust workspace with disposable PostgreSQL and Mailpit.
---fast  formatting and contract drift only (Node 24+, stable Rust)
---unit  static checks, web and service-free Rust packages
---integration  Rust workspace or selected package and optional test name (local Docker Compose)
---e2e  Linux browser and PTY journeys (Docker, Python test dependencies, Chromium, certutil, Caddy)
---review  same with artifacts/review/journey captures
---gameplay  focused character and settlement journey (same prerequisites as --e2e)
---social  paired Termyra checks with three accounts (same prerequisites as --e2e)
---deployment  Linux Compose builds and outage probes (Docker, Python test dependencies, Chromium, certutil)
---ci  default plus e2e and deployment, reuse builds
-Unset Docker/Compose and database overrides. Builds write target and apps/web/dist.
-Example: node scripts/check.mjs --integration accounts mailpit`;
+const help = `Usage: node scripts/check.mjs [MODE [package [filter]]]
+--fast  formatting, links, recipe references, syntax and generated contracts
+--unit [engine|content|protocol|cli|accounts|transport [filter]]  service-free Rust including CLI previews and account-service
+--tools  Node tooling, configuration and PKI tests
+--lint  workspace and WASM Clippy
+--wasm  platform syntax and WASM Clippy only
+--integration [server|accounts [filter]]  disposable PostgreSQL and Mailpit
+--gameplay | --characters | --auth | --social  focused real client or service journeys
+--e2e  authenticated system journey including character lifecycle and gameplay
+--review  system journey with captures under artifacts/review/journey
+--deployment  Compose builds and outage probes
+Default: static, tooling, lint, browser packaging and isolated Rust workspace.
+--ci  default plus system, three-account social and deployment
+Real clients need Docker, Python test dependencies, Chromium, Caddy and certutil on Linux.
+Unset Docker/Compose and database overrides for isolated runs.`;
 const [mode, pkg, filter, ...extra] = process.argv.slice(2);
+const packages = new Map(
+  Object.entries({
+    engine: "engine",
+    content: "game-content",
+    cli: "cli",
+    protocol: "protocol",
+    accounts: "account-service",
+    transport: "service-transport",
+  }),
+);
+const focused = ["--social", "--gameplay", "--characters", "--auth"];
 const modes = [
   "--fast",
   "--unit",
+  "--tools",
+  "--wasm",
+  "--lint",
   "--integration",
   "--e2e",
   "--review",
-  "--social",
-  "--gameplay",
+  ...focused,
   "--deployment",
   "--ci",
 ];
@@ -41,26 +56,28 @@ if (
 if (
   (mode !== undefined && !modes.includes(mode)) ||
   (pkg !== undefined &&
-    (mode !== "--integration" || !["server", "accounts"].includes(pkg))) ||
-  filter?.startsWith("-") ||
+    !(mode === "--unit" && packages.has(pkg)) &&
+    !(mode === "--integration" && ["server", "accounts"].includes(pkg))) ||
+  (filter !== undefined && !/^[a-zA-Z0-9_][a-zA-Z0-9_:.-]*$/.test(filter)) ||
   extra.length
 )
   throw Error(help);
 
 const full = !mode || mode === "--ci";
-const journey = [
-  "--e2e",
-  "--review",
-  "--social",
-  "--gameplay",
-  "--ci",
-].includes(mode);
+const journey = ["--e2e", "--review", ...focused, "--ci"].includes(mode);
 const deploy = ["--deployment", "--ci"].includes(mode);
 const env =
   full || journey || deploy || mode === "--integration"
     ? testEnvironment(process.env)
     : {};
-if (full || mode === "--unit" || mode === "--fast") {
+if (full || mode === "--fast") {
+  run("node", "--test", "tests/static.test.mjs");
+  run("node", "scripts/lib/account-types.mjs", "--check");
+  run("cargo", "fmt", "--all", "--check");
+}
+if (full || mode === "--fast" || mode === "--wasm")
+  run("node", "--check", "apps/web/public/platform.js");
+if (full || mode === "--tools")
   run(
     "node",
     "--test",
@@ -68,20 +85,18 @@ if (full || mode === "--unit" || mode === "--fast") {
     "tests/tooling.test.mjs",
     "tests/pki.test.mjs",
   );
-  run("node", "scripts/lib/account-types.mjs", "--check");
-  run("cargo", "fmt", "--all", "--check");
-  run("node", "--check", "apps/web/public/platform.js");
-  if (mode === "--fast") process.exit(0);
+if (mode === "--unit") {
+  const selected = pkg ? [packages.get(pkg)] : [...packages.values()];
   run(
     "cargo",
     "test",
     "--locked",
-    "-p",
-    "cli",
-    "--features",
-    "preview",
-    "preview::tests",
+    ...selected.flatMap((name) => ["-p", name]),
+    ...(selected.includes("cli") ? ["--features", "cli/preview"] : []),
+    ...(filter ? [filter] : []),
   );
+}
+if (full || mode === "--wasm" || mode === "--lint")
   run(
     "cargo",
     "clippy",
@@ -95,6 +110,7 @@ if (full || mode === "--unit" || mode === "--fast") {
     "-D",
     "warnings",
   );
+if (full || mode === "--lint")
   run(
     "cargo",
     "clippy",
@@ -105,29 +121,13 @@ if (full || mode === "--unit" || mode === "--fast") {
     "-D",
     "warnings",
   );
-  run("node", "scripts/web.mjs", "build");
-  if (!full)
-    run(
-      "cargo",
-      "test",
-      "--locked",
-      "-p",
-      "engine",
-      "-p",
-      "game-content",
-      "-p",
-      "protocol",
-      "-p",
-      "cli",
-      "-p",
-      "account-service",
-    );
-}
+if (full) run("node", "scripts/web.mjs", "build");
 Object.assign(env, { PYTHONPATH: "tests", PYTHONDONTWRITEBYTECODE: "1" });
 if (env.TEST_KEYRING !== "1")
   env.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
 if (full || journey) run("cargo", "build", "--workspace", "--locked");
-if (journey && !full) run("node", "scripts/web.mjs", "build");
+if (journey && !full && mode !== "--auth")
+  run("node", "scripts/web.mjs", "build");
 if (full || journey || mode === "--integration") {
   await isolated(env, async (execute) => {
     if (mode === "--ci") {
@@ -148,17 +148,32 @@ if (full || journey || mode === "--integration") {
         "cargo",
         "test",
         "--locked",
-        ...(pkg ? ["-p", pkg, ...(filter ? [filter] : [])] : ["--workspace"]),
+        ...(pkg
+          ? ["-p", pkg, ...(filter ? [filter] : [])]
+          : ["--workspace", "--features", "cli/preview"]),
       );
     if (journey) {
       env.SUD_CAPTURE = mode === "--review" ? "1" : "0";
-      env.TERMYRA_REVIEW = mode === "--social" ? "1" : "0";
-      env.TERMYRA_GAMEPLAY = mode === "--gameplay" ? "1" : "0";
-      if (mode !== "--social" && mode !== "--gameplay")
+      env.TERMYRA_JOURNEY = mode.slice(2);
+      if (!focused.includes(mode))
         await execute("python3", "tests/e2e/system/lifecycle.py");
       delete env.DATABASE_URL;
       await execute("python3", "-m", "e2e.system");
     }
+  });
+}
+if (mode === "--ci") {
+  const social = testEnvironment(process.env);
+  Object.assign(social, {
+    PYTHONPATH: "tests",
+    PYTHONDONTWRITEBYTECODE: "1",
+    TERMYRA_JOURNEY: "social",
+    SUD_CAPTURE: "0",
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/nonexistent",
+  });
+  await isolated(social, async (execute) => {
+    delete social.DATABASE_URL;
+    await execute("python3", "-m", "e2e.system");
   });
 }
 if (deploy) {
