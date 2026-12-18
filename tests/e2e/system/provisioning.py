@@ -1,3 +1,4 @@
+from .browser import screen as visible, ready, button, press
 """Maintain an admitted battle across independent realm changes."""
 
 import os, tempfile, time
@@ -14,11 +15,11 @@ def realm(page, name):
 def quick(page, hero):
     page.get_by_role("button", name="Quick create").click()
     for k in ("Race", "Class"):
-        page.get_by_text("Choose " + k, exact=True).wait_for()
+        visible(page,"Choose " + k)
         page.keyboard.press("Enter")
     page.get_by_label("Name", exact=True).fill(hero)
     page.get_by_role("button", name="Review", exact=True).click()
-    page.get_by_text("Create " + hero + "?", exact=True).wait_for()
+    visible(page,"Create " + hero + "?")
     page.keyboard.press("y")
     page.get_by_role("button", name=hero, exact=True).wait_for()
     time.sleep(1.1)
@@ -26,13 +27,13 @@ def quick(page, hero):
 
 def login(page, name, password):
     page.goto(ORIGIN)
-    page.get_by_text("* Account online").wait_for()
+    visible(page,"* Account online")
     page.keyboard.press("l")
     page.keyboard.type(name)
     page.keyboard.press("Tab")
     page.keyboard.type(password)
     page.keyboard.press("Enter")
-    page.get_by_text("Choose a realm", exact=True).wait_for()
+    visible(page,"Choose a realm")
 
 
 def launch(pw, home):
@@ -100,13 +101,13 @@ def exercise(tool, snapshot, root):
             os.write(term.master, b"\x1b")
             term.expect("Choose a realm")
             page.get_by_role("button", name=amber, exact=True).press("Enter")
-            page.get_by_text("The Tin Bell", exact=True).wait_for()
+            visible(page,"The Tin Bell")
             page.keyboard.press("b")
-            page.locator(".contracts button").first.press("Enter")
+            press(page,"Enter")
             page.keyboard.press("d")
-            page.get_by_text("Find and defeat", exact=False).wait_for()
+            visible(page,"Find and defeat")
             page.keyboard.press("1")
-            page.get_by_text("Round 1 ·", exact=False).wait_for()
+            visible(page,"Round 1 ·")
             print("Browser tavern, board and active battle")
             tool("realm", "create", "frosthold", "normal_v1")
             os.write(term.master, b"r")
@@ -118,7 +119,7 @@ def exercise(tool, snapshot, root):
             page2.keyboard.press("Escape")
             page2.get_by_text("Choose a realm", exact=True).wait_for()
             page.keyboard.press("1")
-            page.get_by_text("You ·", exact=False).wait_for()
+            visible(page,"You ·")
             print("Battle advanced after Frosthold joined")
             time.sleep(11)
             tool("realm", "stop", "frosthold")
@@ -132,7 +133,7 @@ def exercise(tool, snapshot, root):
             tool("pki", "renew", "realm-frosthold", "--force")
             assert cert.read_bytes() != old and trust.read_bytes() == original
             assert snapshot() == before
-            assert page.get_by_text("You ·", exact=False).is_visible()
+            visible(page,"You ·")
             assert not disconnected
             print("Frosthold persisted and rotated")
         finally:

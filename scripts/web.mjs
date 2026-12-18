@@ -1,43 +1,127 @@
-import {execFileSync} from "node:child_process";
-import {existsSync,readFileSync,writeFileSync,mkdirSync,renameSync,rmSync} from "node:fs";
-import {createHash} from "node:crypto";
-import {resolve} from "node:path";
-const usage=`Usage: node scripts/web.mjs setup|check|build
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
+const usage = `Usage: node scripts/web.mjs setup|check|build
 setup installs the wasm32-unknown-unknown target and pinned wasm-bindgen CLI under target/wasm-tools.
 check reports missing prerequisites without installing. build compiles and packages apps/web/dist.
 Set WASM_BINDGEN to an existing matching executable to skip local installation.
 Example: node scripts/web.mjs build`;
-const [cmd,...extra]=process.argv.slice(2);
-if(cmd==="--help"&&!extra.length){console.log(usage);process.exit(0)}
-if(!["setup","check","build"].includes(cmd)||extra.length)throw Error(usage);
-const target="wasm32-unknown-unknown",version="0.2.130";
-const tool=process.env.WASM_BINDGEN||resolve("target/wasm-tools/bin/wasm-bindgen"+(process.platform==="win32"?".exe":""));
-const run=(file,...args)=>execFileSync(file,args,{stdio:"inherit"});
-const output=(file,...args)=>execFileSync(file,args,{encoding:"utf8"}).trim();
-if(!output("rustup","target","list","--installed").split(/\s+/).includes(target)){
- if(cmd!=="setup")throw Error("Missing Rust WASM target. Run node scripts/web.mjs setup");
- run("rustup","target","add",target);
+const [cmd, ...extra] = process.argv.slice(2);
+if (cmd === "--help" && !extra.length) {
+  console.log(usage);
+  process.exit(0);
 }
-if(!existsSync(tool)||output(tool,"--version")!=="wasm-bindgen "+version){
- if(cmd!=="setup"||process.env.WASM_BINDGEN)throw Error("Expected wasm-bindgen "+version+". Run node scripts/web.mjs setup or correct WASM_BINDGEN");
- run("cargo","install","wasm-bindgen-cli","--version",version,"--locked","--root","target/wasm-tools","--bin","wasm-bindgen");
+if (!["setup", "check", "build"].includes(cmd) || extra.length)
+  throw Error(usage);
+const target = "wasm32-unknown-unknown",
+  version = "0.2.130";
+const tool =
+  process.env.WASM_BINDGEN ||
+  resolve(
+    "target/wasm-tools/bin/wasm-bindgen" +
+      (process.platform === "win32" ? ".exe" : ""),
+  );
+const run = (file, ...args) => execFileSync(file, args, { stdio: "inherit" });
+const output = (file, ...args) =>
+  execFileSync(file, args, { encoding: "utf8" }).trim();
+if (
+  !output("rustup", "target", "list", "--installed")
+    .split(/\s+/)
+    .includes(target)
+) {
+  if (cmd !== "setup")
+    throw Error("Missing Rust WASM target. Run node scripts/web.mjs setup");
+  run("rustup", "target", "add", target);
 }
-if(cmd!=="build")process.exit(0);
-run("cargo","build","--locked","--profile","browser","-p","cli","--lib","--target",target,"--target-dir","target");
-const dir="apps/web/dist",tmp=dir+".next";
-mkdirSync(tmp+"/assets",{recursive:true});
-run(tool,"--target","web","--no-typescript","--remove-name-section","--remove-producers-section","--out-dir","target/bindings","target/"+target+"/browser/gate.wasm");
-function asset(name,ext,data){
- const hash=createHash("sha256").update(data).digest("hex").slice(0,16);
- const file=name+"-"+hash+"."+ext;
- writeFileSync(tmp+"/assets/"+file,data);
- return file;
+if (
+  !existsSync(tool) ||
+  output(tool, "--version") !== "wasm-bindgen " + version
+) {
+  if (cmd !== "setup" || process.env.WASM_BINDGEN)
+    throw Error(
+      "Expected wasm-bindgen " +
+        version +
+        ". Run node scripts/web.mjs setup or correct WASM_BINDGEN",
+    );
+  run(
+    "cargo",
+    "install",
+    "wasm-bindgen-cli",
+    "--version",
+    version,
+    "--locked",
+    "--root",
+    "target/wasm-tools",
+    "--bin",
+    "wasm-bindgen",
+  );
 }
-const read=(s)=>readFileSync(s,"utf8");
-const wasm=asset("gate","wasm",readFileSync("target/bindings/gate_bg.wasm"));
-const js=asset("gate","js",read("target/bindings/gate.js").replaceAll("gate_bg.wasm",wasm));
-const app=asset("platform","js",read("apps/web/public/platform.js").replace("./gate.js","./"+js));
-const css=asset("screen","css",read("apps/web/public/screen.css"));
-writeFileSync(tmp+"/index.html",read("apps/web/public/index.html").replace("platform.js",app).replace("screen.css",css));
-rmSync(dir,{recursive:true,force:true});
-renameSync(tmp,dir);
+if (cmd !== "build") process.exit(0);
+run(
+  "cargo",
+  "build",
+  "--locked",
+  "--profile",
+  "browser",
+  "-p",
+  "cli",
+  "--lib",
+  "--target",
+  target,
+  "--target-dir",
+  "target",
+);
+const dir = "apps/web/dist",
+  tmp = dir + ".next";
+rmSync(tmp, { recursive: true, force: true });
+mkdirSync(tmp + "/assets", { recursive: true });
+run(
+  tool,
+  "--target",
+  "web",
+  "--no-typescript",
+  "--remove-name-section",
+  "--remove-producers-section",
+  "--out-dir",
+  "target/bindings",
+  "target/" + target + "/browser/gate.wasm",
+);
+function asset(name, ext, data) {
+  const hash = createHash("sha256").update(data).digest("hex").slice(0, 16);
+  const file = name + "-" + hash + "." + ext;
+  writeFileSync(tmp + "/assets/" + file, data);
+  return file;
+}
+const read = (s) => readFileSync(s, "utf8");
+const wasm = asset(
+  "gate",
+  "wasm",
+  readFileSync("target/bindings/gate_bg.wasm"),
+);
+const js = asset(
+  "gate",
+  "js",
+  read("target/bindings/gate.js").replaceAll("gate_bg.wasm", wasm),
+);
+const app = asset(
+  "platform",
+  "js",
+  read("apps/web/public/platform.js").replace("./gate.js", "./" + js),
+);
+const css = asset("screen", "css", read("apps/web/public/screen.css"));
+writeFileSync(
+  tmp + "/index.html",
+  read("apps/web/public/index.html")
+    .replace("platform.js", app)
+    .replace("screen.css", css),
+);
+rmSync(dir, { recursive: true, force: true });
+renameSync(tmp, dir);

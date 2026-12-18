@@ -32,17 +32,17 @@ def terminal_html(screen, light=False):
     return f'<pre style="background:{paper};width:max-content;font:15px/1.25 monospace">' + "\n".join(rows) + "</pre>"
 
 
-def review_gallery(before, after):
+def review_gallery(after):
     """Create a portable review from the two journeys, including offline PTY views."""
     from base64 import b64encode
 
     sections = []
     for name in ("menu", "desktop", "login", "keyring", "ashenfall", "realms", "hardcore", "normal",
-                 "roster", "full", "selected", "race", "warrior", "custom", "allocation", "skills", "traits", "equipment", "identity", "draft", "zoom", "review", "permanence", "saved", "delete", "archive", "account", "registration", "verification", "resend", "recovery",
+                 "roster", "tavern", "board", "browser-1.5", "browser-2", "rest", "departure", "crypt", "battle", "battle-narrow", "settled", "full", "selected", "race", "warrior", "custom", "allocation", "skills", "traits", "equipment", "identity", "draft", "zoom", "review", "permanence", "saved", "delete", "archive", "account", "registration", "verification", "resend", "recovery",
                  "reset", "failure", "invalid", "pending", "expired", "offline",
                  "compact", "large", "stacked", "dense", "scroll", "ansi", "mono", "light", "wide", "long"):
         browsers, terminals = [], []
-        for folder, label in ((before, "Before"), (after, "After")):
+        for folder, label in ((after, "Shared Rust"),):
             png, cells = folder / (name + ".png"), folder / (name + ".html")
             if png.exists():
                 data = b64encode(png.read_bytes()).decode()
@@ -58,8 +58,9 @@ def review_gallery(before, after):
                          skills="Training choices and sources",traits="Incompatible traits",equipment="Equipment package and contents",
                          zoom="Identity at 150% CSS zoom",permanence="Hardcore review",saved="Successful creation")
             sizes.update(desktop="Main menu · desktop",keyring="Login without secure storage",ashenfall="Ashenfall · Normal",realms="Blackmarsh · Hardcore",normal="Normal realm entry",hardcore="Hardcore realm entry",dense="Nine realms",scroll="Last selection · 48-character name",failure="Connection failure",invalid="Rejected login",expired="Session expired")
+            sizes.update({"browser-1.5":"Dungeon board at 150% browser zoom","browser-2":"Dungeon board at 200% browser zoom","rest":"Recovery","crypt":"Exploration","battle":"Combat","settled":"Settlement"})
             sections.append(f'<h2 id="{name}">{sizes.get(name,name.title())}</h2>')
-            for pair in (browsers, terminals):
+            for pair in (terminals+browsers,):
                 if pair:
                     sections.append("<section>" + "".join(pair) + "</section>")
     (after / "index.html").write_text("""<!doctype html><html lang=en><meta charset=utf-8>
@@ -70,7 +71,7 @@ figure{min-width:0;margin:0;overflow:auto}figcaption{padding:.6rem 0}img{max-wid
 @media(max-width:980px){section{grid-template-columns:minmax(0,1fr)}pre{zoom:.8}}
 a{display:inline-block;color:#83bde8;margin-right:1.5em}
 </style><h1>Player interface review</h1>
-<nav><a href="#menu">Menu</a><a href="#login">Login</a><a href="#realms">Realms</a><a href="#roster">Characters</a><a href="#race">Creation</a><a href="#warrior">Classes</a><a href="#identity">Identity</a><a href="#review">Review</a><a href="#delete">Management</a><a href="#registration">Registration</a><a href="#offline">Outages</a><a href="#compact">80×24</a><a href="#large">120×40</a><a href="#ansi">Terminal modes</a></nav>
+<nav><a href="#menu">Menu</a><a href="#login">Login</a><a href="#realms">Realms</a><a href="#roster">Characters</a><a href="#tavern">Tavern</a><a href="#board">Board</a><a href="#battle">Combat</a><a href="#race">Creation</a><a href="#warrior">Classes</a><a href="#identity">Identity</a><a href="#review">Review</a><a href="#delete">Management</a><a href="#registration">Registration</a><a href="#offline">Outages</a><a href="#compact">80×24</a><a href="#large">120×40</a><a href="#ansi">Terminal modes</a></nav>
 <p>Browser screenshots and styled terminal buffers from live sessions. The Linux PTY runs the real client. Pyte reconstructs styled cells with illustrative terminal defaults and an ordinary monospace font. Scroll wide buffers horizontally.</p>
 """ + "".join(sections) + "</html>")
 

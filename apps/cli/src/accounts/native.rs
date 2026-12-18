@@ -36,16 +36,26 @@ impl Api {
     }
 
     async fn submit(&self, form: &Form) -> Result<reqwest::Response, reqwest::Error> {
-        let req=form.request();
-        let url=format!("{}{}",self.origin,req.path);
-        let builder=match req.method{
-          "DELETE"=>self.client.delete(url),
-          "GET"=>return self.ready().await,
-          _=>self.client.post(url)
+        let req = form.request();
+        let url = format!("{}{}", self.origin, req.path);
+        let builder = match req.method {
+            "DELETE" => self.client.delete(url),
+            "GET" => return self.ready().await,
+            _ => self.client.post(url),
         };
-        if let Some(body)=req.body{
-            builder.header("x-remember", if form.remember{"1"}else{"0"}).json(&body).send().await
-        }else{builder.header("cookie",&form.cookie).header("x-account-request","1").send().await}
+        if let Some(body) = req.body {
+            builder
+                .header("x-remember", if form.remember { "1" } else { "0" })
+                .json(&body)
+                .send()
+                .await
+        } else {
+            builder
+                .header("cookie", &form.cookie)
+                .header("x-account-request", "1")
+                .send()
+                .await
+        }
     }
 }
 pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
@@ -103,9 +113,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             )
             .await?;
             match result {
-                Some(Ok((list, username))) => {
-                    form.directory_loaded(list,username)
-                }
+                Some(Ok((list, username))) => form.directory_loaded(list, username),
                 Some(Err(failure)) => {
                     if matches!(failure, Failure::Offline) {
                         form.online = Some(false)
@@ -166,67 +174,74 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         if form.screen == Screen::Menu && form.field == 2 && key.code == KeyCode::Enter {
             return Ok(());
         }
-        let action=form.dispatch(key.code);
-        if form.inside.is_none() && let Some(mut ws)=socket.take(){let _=timeout(Duration::from_secs(1),ws.close(None)).await;}
+        let action = form.dispatch(key.code);
+        if form.inside.is_none()
+            && let Some(mut ws) = socket.take()
+        {
+            let _ = timeout(Duration::from_secs(1), ws.close(None)).await;
+        }
         match action {
-            Action::Stay|Action::Refresh=>continue,
-            Action::Submit=>{}
-            Action::Send(command)=>{
-              let Some(ws)=socket.as_mut() else {form.lost();continue};
-                    let result = wait_realm(
-                        term,
-                        &mut input,
-                        &form,
-                        &title,
-                        roster::load(ws, form.roster.as_ref(), command),
+            Action::Stay | Action::Refresh => continue,
+            Action::Submit => {}
+            Action::Send(command) => {
+                let Some(ws) = socket.as_mut() else {
+                    form.lost();
+                    continue;
+                };
+                let result = wait_realm(
+                    term,
+                    &mut input,
+                    &form,
+                    &title,
+                    roster::load(ws, form.roster.as_ref(), command),
+                )
+                .await?;
+                match result {
+                    Some(Ok(page)) => {
+                        form.status = page.notice;
+                        form.roster = Some(page)
+                    }
+                    Some(Err(failure)) => {
+                        socket = None;
+                        form.inside = None;
+                        form.roster = None;
+                        form.failure(failure)
+                    }
+                    None => return Ok(()),
+                }
+                continue;
+            }
+            Action::Join(index) => {
+                let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) else {
+                    continue;
+                };
+                let result = wait_realm(term, &mut input, &form, &title, async {
+                    let mut ws = realms::enter(&api, &form.cookie, realm).await?;
+                    let roster = roster::load(
+                        &mut ws,
+                        None,
+                        protocol::roster::CharacterCommand::List {
+                            archive: false,
+                            after: String::new(),
+                        },
                     )
                     .await?;
-                    match result {
-                        Some(Ok(page)) => {
-                            form.status = page.notice;
-                            form.roster = Some(page)
-                        }
-                        Some(Err(failure)) => {
-                            socket = None;
-                            form.inside = None;
-                            form.roster = None;
-                            form.failure(failure)
-                        }
-                        None => return Ok(()),
+                    Ok((ws, roster))
+                })
+                .await?;
+                match result {
+                    Some(Ok((open, page))) => {
+                        form.roster = Some(page);
+                        form.inside = Some(index);
+                        socket = Some(open);
+                        form.status = "";
                     }
- continue;
-            }
-            Action::Join(index)=>{
-                    let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) else {
-                        continue;
-                    };
-                    let result = wait_realm(term, &mut input, &form, &title, async {
-                        let mut ws = realms::enter(&api, &form.cookie, realm).await?;
-                        let roster = roster::load(
-                            &mut ws,
-                            None,
-                            protocol::roster::CharacterCommand::List {
-                                archive: false,
-                                after: String::new(),
-                            },
-                        )
-                        .await?;
-                        Ok((ws, roster))
-                    })
-                    .await?;
-                    match result {
-                        Some(Ok((open, page))) => {
-                            form.roster = Some(page);
-                            form.inside = Some(index);
-                            socket = Some(open);
-                            form.status = "";
-                        }
-                        Some(Err(failure)) => form.failure(failure),
-                        None => return Ok(()),
-                    }
-
-                    continue;
+                    Some(Err(failure)) => form.failure(failure),
+                    None => return Ok(()),
                 }
+
+                continue;
+            }
         }
         let result = {
             let pending = api.submit(&form);
@@ -288,15 +303,25 @@ async fn finish(api: &Api, form: &mut Form, response: Result<reqwest::Response, 
             failed = true;
         }
     }
-    if let Ok(response)=response {
-        let header=|k:&str| response.headers().get(k).and_then(|v|v.to_str().ok());
-        let session=header("set-cookie").and_then(|v|v.split(';').next()).and_then(|s|s.strip_prefix("__Host-session=")).filter(|v|valid(v));
-        if form.screen==Screen::Login && response.status()==204 {
-            let Some(token)=session else {form.status="Invalid session. Retry login.";return};
-            form.complete(204,None);
-            form.cookie=format!("__Host-session={token}");
-        }else{form.complete(response.status().as_u16(),header("x-invalid-field"));}
-    }else{form.complete(0,None);}
+    if let Ok(response) = response {
+        let header = |k: &str| response.headers().get(k).and_then(|v| v.to_str().ok());
+        let session = header("set-cookie")
+            .and_then(|v| v.split(';').next())
+            .and_then(|s| s.strip_prefix("__Host-session="))
+            .filter(|v| valid(v));
+        if form.screen == Screen::Login && response.status() == 204 {
+            let Some(token) = session else {
+                form.status = "Invalid session. Retry login.";
+                return;
+            };
+            form.complete(204, None);
+            form.cookie = format!("__Host-session={token}");
+        } else {
+            form.complete(response.status().as_u16(), header("x-invalid-field"));
+        }
+    } else {
+        form.complete(0, None);
+    }
     if failed {
         form.available = false;
         form.status = "Secure storage unavailable. Login will not be remembered.";

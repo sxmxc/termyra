@@ -30,7 +30,11 @@ impl Form {
             return false;
         }
         if self.screen == Screen::Menu {
-            if navigate(key, &mut self.field, if cfg!(target_arch="wasm32"){2}else{3}) {
+            if navigate(
+                key,
+                &mut self.field,
+                if cfg!(target_arch = "wasm32") { 2 } else { 3 },
+            ) {
                 return false;
             }
             match key {

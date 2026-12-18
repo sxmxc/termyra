@@ -10,12 +10,25 @@ assert.match(page.headers.get("cache-control"),/no-cache/);
 assert.match(page.headers.get("content-security-policy"),/frame-ancestors 'none'/);
 const assets=[...(await page.text()).matchAll(/"(\/assets\/[^"]+\.(js|css))"/g)];
 assert.deepEqual(assets.map(match=>match[2]).sort(),["css","js"]);
+assert.match(page.headers.get("content-security-policy"),/script-src [^;]*'wasm-unsafe-eval'/);
 for(const [,path,ext] of assets) {
   const asset=await request(origin+path);
   assert.equal(asset.status,200);
-  assert.match(asset.headers.get("content-type"),ext==="css"?/text\/css/:/javascript/);
+  assert.match(asset.headers.get("content-type"),ext==="css"?/text\/css/:ext==="wasm"?/application\/wasm/:/javascript/);
   assert.match(asset.headers.get("cache-control"),/max-age=31536000, immutable/);
+  const bytes=await asset.arrayBuffer();
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+  assert.ok(path.endsWith("-"+hash.slice(0,16)+"."+ext));
+  if(ext==="js"){
+    const imported=new TextDecoder().decode(bytes).match(/gate-[a-f0-9]{16}\.(js|wasm)/);
+    assert.ok(imported && assets.length<4);
+    assets.push([null,"/assets/"+imported[0],imported[1]]);
+  }else if(ext==="wasm"){
+    assert.ok(WebAssembly.validate(bytes));
+  }
 }
+assert.equal(assets.at(-1)[2],"wasm");
+
 assert.equal((await request(origin+"/internal/realms/local-normal/redeem")).status,404);
 if(down==="accounts"){
   assert.equal((await request(api+"/ready")).status,502);

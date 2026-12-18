@@ -4,7 +4,7 @@ mod vault;
 use anyhow::{Result, ensure};
 use crossterm::event::{Event, EventStream, KeyCode, KeyEventKind, KeyModifiers};
 use futures_util::{SinkExt, StreamExt};
-use protocol::{Client, LIMIT, Server, VERSION};
+use protocol::{Client, LIMIT, VERSION};
 use ratatui::{
     DefaultTerminal,
     style::Stylize,
@@ -18,15 +18,10 @@ use tokio_tungstenite::{
     tungstenite::{Message, protocol::WebSocketConfig},
 };
 
-fn endpoint(address: &str) -> Result<String> {
-    let addr: std::net::SocketAddrV4 = address.parse()?;
-    ensure!(
-        addr.ip().is_loopback() && addr.port() != 0,
-        "expected IPv4 loopback and nonzero port"
-    );
-    Ok(format!("ws://{addr}/ws"))
-}
-
+mod diagnostic;
+use diagnostic::{describe, endpoint};
+#[cfg(test)]
+use protocol::Server;
 enum Action {
     Connect,
     Disconnect,
@@ -50,52 +45,8 @@ fn action(event: Event) -> Action {
     Action::Redraw
 }
 fn draw(term: &mut DefaultTerminal, url: &str, status: &str, active: bool) -> Result<()> {
-    term.draw(|frame| {
-        let hint = if active {
-            "[Esc] Disconnect"
-        } else {
-            "[Enter] Connect"
-        };
-        let lines = vec![
-            Line::from("NETWORK  /  Session".bold()),
-            url.dark_gray().into(),
-            Line::default(),
-            status.cyan().into(),
-            Line::default(),
-            Line::from(vec![hint.bold(), "    [q] Quit".into()]),
-        ];
-        frame.render_widget(
-            Paragraph::new(lines).wrap(Wrap { trim: false }),
-            frame.area(),
-        );
-    })?;
+    term.draw(|frame| diagnostic::render(frame, url, status, active))?;
     Ok(())
-}
-fn describe(reply: Server) -> Result<(String, bool)> {
-    match reply {
-        Server::Welcome {
-            version,
-            title,
-            realm,
-            ruleset,
-        } if version == VERSION => {
-            ensure!(
-                protocol::valid_label(&title) && protocol::valid_label(&realm),
-                "invalid server labels"
-            );
-            Ok((
-                format!(
-                    "Connected · Protocol v{version} compatible · {title} / {realm} / {}",
-                    ruleset.key()
-                ),
-                true,
-            ))
-        }
-        Server::Welcome { version, .. } | Server::Incompatible { version } => Ok((
-            format!("Incompatible protocol · server v{version}, client v{VERSION}"),
-            false,
-        )),
-    }
 }
 type Socket =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;

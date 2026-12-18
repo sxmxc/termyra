@@ -120,14 +120,12 @@ async function doctor() {
     ["openssl", ["version"], false],
     ["cargo", ["--version"], true],
     ["rustc", ["--version"], true],
-    ["npm", ["--version"], true],
     ["python3", ["--version"], true],
     ["caddy", ["version"], true],
     ["watchexec", ["--version"], true],
   ]) {
     const result = spawnSync(cmd, args, {
       encoding: "utf8",
-      shell: process.platform === "win32" && cmd === "npm",
     });
     report(
       cmd +

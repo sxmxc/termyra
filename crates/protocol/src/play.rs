@@ -1,7 +1,7 @@
 //! V5 uses company-scoped opportunity identities, never presentation indices.
 use super::*;
 pub const PLAY_VERSION: u16 = 5;
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
     Depart(u32),
@@ -18,7 +18,7 @@ pub enum Move {
     Rest,
     DeathSave,
 }
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Service {
     Board,
@@ -26,7 +26,7 @@ pub enum Service {
     Sheet,
     Inventory,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contract {
     pub id: u32,
@@ -34,7 +34,7 @@ pub struct Contract {
     pub threat: u8,
     pub bounty: u16,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DungeonBoard {
     pub theme: String,
@@ -42,7 +42,7 @@ pub struct DungeonBoard {
     pub inhabitants: Vec<String>,
     pub contracts: Vec<Contract>,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tavern {
     pub services: Vec<Service>,
@@ -53,13 +53,13 @@ pub struct Tavern {
     pub rest_points: u8,
     pub rested: bool,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChoiceView {
     pub action: Move,
     pub label: String,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PlayState {
     Tavern(Tavern),
@@ -69,7 +69,7 @@ pub enum PlayState {
     },
     Memorial,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
     pub revision: String,

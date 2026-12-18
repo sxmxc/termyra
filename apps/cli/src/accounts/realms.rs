@@ -70,7 +70,7 @@ pub(super) async fn directory(
             .as_ref()
             .is_ok_and(|r| r.headers().get("x-more-realms").is_some_and(|v| v == "1"));
         let bytes = body(response).await?;
-        super::directory::append(&mut entries,&mut seen,&bytes,more)?;
+        super::directory::append(&mut entries, &mut seen, &bytes, more)?;
         if !more {
             break username;
         }

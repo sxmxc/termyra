@@ -1,225 +1,429 @@
-import init,{Client} from "./gate.js";
+import init, { Client } from "./gate.js";
 
-const root=document.querySelector("main"),screen=document.querySelector("#screen"),
- form=document.querySelector("form"),status=document.querySelector("output"),
- transcript=document.querySelector("pre");
-let client,busy=false,disposed=false,limit,controller,ws,waiting,observer;
-let width=0,height=0,scale=1,density=0,resizePending=false;
-const encoder=new TextEncoder();
-const events=new AbortController();
-const listen=(target,name,fn)=>target.addEventListener(name,fn,{signal:events.signal});
+const root = document.querySelector("main"),
+  screen = document.querySelector("#screen"),
+  form = document.querySelector("form"),
+  status = document.querySelector("output"),
+  transcript = document.querySelector("pre");
+let probe,
+  client,
+  busy = false,
+  disposed = false,
+  limit,
+  controller,
+  ws,
+  waiting,
+  observer;
+let width = 0,
+  height = 0,
+  scale = 1,
+  density = 0,
+  resizePending = false;
+const encoder = new TextEncoder();
+const events = new AbortController();
+const listen = (target, name, fn) =>
+  target.addEventListener(name, fn, { signal: events.signal });
 
-async function http(path,method,body,remember,after){
- const headers={"X-Account-Request":"1"};
- if(body)headers["Content-Type"]="application/json";
- if(remember)headers["X-Remember"]="1";
- if(after || path==="/api/v1/realms"){
-   headers["X-After-Realm"]=after;
-   headers["X-Directory-Version"]="2";
- }
- const signal=controller.signal;
- try{
-   const response=await fetch(path,{method,headers,credentials:"same-origin",mode:"same-origin",redirect:"error",cache:"no-store",body:body||undefined,signal});
-   const get=name=>response.headers.get(name);
-   const data=new Uint8Array(limit);
-   let n=0;
-   if(response.status===200&&response.body){
-     const reader=response.body.getReader();
-     while(true){
-       const {value,done}=await reader.read();
-       if(done)break;
-       if(n+value.length>limit){await reader.cancel();throw Error("Oversize reply")}
-       data.set(value,n);n+=value.length;
-     }
-   }else await response.body?.cancel();
-   return JSON.stringify({status:response.status,body:new TextDecoder("utf-8",{fatal:true}).decode(data.subarray(0,n)),invalid:get("x-invalid-field"),username:get("x-account-username"),abbr:get("x-game-abbr"),more:get("x-more-realms")==="1"});
- }catch{throw signal.reason==="cancel"?"cancel":"offline"}
-}
-function disconnect(){
- const old=ws;
- ws=null;
- if(old){
-   old.onclose=old.onopen=old.onerror=old.onmessage=null;
-   old.close();
- }
- waiting?.reject(controller?.signal.reason==="cancel"?"cancel":"offline");
- waiting=undefined;
-}
-function closed(text=""){
- if(!ws)return;
- const pending=waiting;
- disconnect();
- if(!pending&&!busy&&!disposed){client.lost(text);paint()}
-}
-function deliver(data){
- const pending=waiting;
- waiting=undefined;
- if(pending)pending.resolve(data);
- else closed(data);
-}
-function connect(endpoint){
- disconnect();
- if(!endpoint.startsWith("wss://")||controller.signal.aborted)throw Error("Invalid connection");
- return new Promise((resolve,reject)=>{
-   ws=new WebSocket(endpoint);
-   waiting={resolve,reject};
-   ws.onopen=()=>deliver("");
-   ws.onmessage=e=>{
-     if(typeof e.data!=="string"||e.data.length>limit||encoder.encode(e.data).length>limit)return closed();
-     deliver(e.data);
-   };
-   ws.onerror=ws.onclose=()=>closed();
- });
-}
-function message(text){
- return new Promise((resolve,reject)=>{
-   if(waiting||ws?.readyState!==WebSocket.OPEN||controller.signal.aborted)return reject("offline");
-   waiting={resolve,reject};
-   ws.send(text);
- });
-}
-globalThis.platform={http,connect,message,disconnect};
-
-function layout(){
- if(busy){resizePending=true;return}
- const w=root.clientWidth,h=root.clientHeight;
- if(!w||!h)return;
- const ratio=Math.min(devicePixelRatio,3);
- const s=Math.min(1,w/390);
- const nextW=Math.floor(w/s),nextH=Math.floor(h/s);
- if(width===nextW&&height===nextH&&ratio===density)return;
- width=nextW;height=nextH;scale=s;density=ratio;
- screen.replaceChildren();
- client.resize(width,height);
- const canvas=screen.querySelector("canvas");
- const ctx=canvas.getContext("2d");
- const px=density*scale;
- canvas.style.width=width*scale+"px";
- canvas.style.height=height*scale+"px";
- canvas.width=Math.round(width*px);
- canvas.height=Math.round(height*px);
- ctx.scale(px,px);
- ctx.textBaseline="top";
- ctx.font=getComputedStyle(root).fontSize+" "+getComputedStyle(root).fontFamily;
- paint();
-}
-function sync(input,focus){
- const ok=client.edit(+input.dataset.id,input.value,focus);
- if(ok)input.dataset.previous=input.value;
- else input.value=input.dataset.previous||"";
-}
-function flush(){
- for(const el of form.querySelectorAll("input:not([type=checkbox])"))sync(el,el===document.activeElement);
-}
-function paint(){
- if(disposed)return;
- const frame=JSON.parse(client.draw(busy));
- if(document.title!==frame.title)document.title=frame.title;
- document.querySelector("h1").textContent=frame.title;
- if(transcript.textContent!==frame.text)transcript.textContent=frame.text;
- const notice=busy?"Connecting…":frame.status||frame.text.split("\n")[1]||"";
- if(status.textContent!==notice)status.textContent=notice;
- form.setAttribute("aria-busy",String(busy));
- if(busy){form.inert=true;return}
- form.inert=false;
- const old=new Map([...form.children].map(el=>[el.dataset.key,el]));
- let active;
- frame.controls.forEach((control,id)=>{
-    const {kind,label,x,y,width,selected,value,autocomplete}=control;
-    const key=kind+"-"+id+"-"+label;
-    let el=old.get(key);
-    if(!el){
-      el=document.createElement(kind==="button"?"button":"input");
-      el.type=kind;
-      el.dataset.key=key;
-      el.setAttribute("aria-label",label);
-      if(kind==="button")el.textContent=label;
-      else if(kind!=="checkbox"){
-        el.name=label.toLowerCase().replaceAll(" ","-");
-        el.autocomplete=autocomplete;
-        el.spellcheck=false;
-        el.addEventListener("focus",()=>{if(!busy)sync(el,true)});
-        el.addEventListener("input",e=>{if(!e.isComposing&&!busy)sync(el,true)});
-        el.addEventListener("compositionend",()=>{if(!busy)sync(el,true)});
+async function http(path, method, body, remember, after) {
+  const headers = { "X-Account-Request": "1" };
+  if (body) headers["Content-Type"] = "application/json";
+  if (remember) headers["X-Remember"] = "1";
+  if (after || path === "/api/v1/realms") {
+    headers["X-After-Realm"] = after;
+    headers["X-Directory-Version"] = "2";
+  }
+  const signal = controller.signal;
+  try {
+    const response = await fetch(path, {
+      method,
+      headers,
+      credentials: "same-origin",
+      mode: "same-origin",
+      redirect: "error",
+      cache: "no-store",
+      body: body || undefined,
+      signal,
+    });
+    const get = (name) => response.headers.get(name);
+    const data = new Uint8Array(limit);
+    let n = 0;
+    if (response.status === 200 && response.body) {
+      const reader = response.body.getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (n + value.length > limit) {
+          await reader.cancel();
+          throw Error("Oversize reply");
+        }
+        data.set(value, n);
+        n += value.length;
       }
-      if(kind==="button"||kind==="checkbox"){
-       el.onclick=()=>{if(!busy){flush();dispatch(()=>client.activate(+el.dataset.id))}};
+    } else await response.body?.cancel();
+    return JSON.stringify({
+      status: response.status,
+      body: new TextDecoder("utf-8", { fatal: true }).decode(
+        data.subarray(0, n),
+      ),
+      invalid: get("x-invalid-field"),
+      username: get("x-account-username"),
+      abbr: get("x-game-abbr"),
+      more: get("x-more-realms") === "1",
+    });
+  } catch {
+    throw signal.reason === "cancel" ? "cancel" : "offline";
+  }
+}
+function disconnect() {
+  const old = ws;
+  ws = null;
+  if (old) {
+    old.onclose = old.onopen = old.onerror = old.onmessage = null;
+    old.close();
+  }
+  waiting?.reject(
+    controller?.signal.reason === "cancel" ? "cancel" : "offline",
+  );
+  waiting = undefined;
+}
+function closed(text = "") {
+  if (!ws) return;
+  const pending = waiting;
+  disconnect();
+  if (!pending && !busy && !disposed) {
+    client.lost(text);
+    paint();
+  }
+}
+function deliver(data) {
+  const pending = waiting;
+  waiting = undefined;
+  if (pending) pending.resolve(data);
+  else closed(data);
+}
+function connect(endpoint) {
+  disconnect();
+  if (!endpoint.startsWith("wss://") || controller.signal.aborted)
+    throw Error("Invalid connection");
+  return new Promise((resolve, reject) => {
+    ws = new WebSocket(endpoint);
+    waiting = { resolve, reject };
+    ws.onopen = () => deliver("");
+    ws.onmessage = (e) => {
+      if (
+        typeof e.data !== "string" ||
+        e.data.length > limit ||
+        encoder.encode(e.data).length > limit
+      )
+        return closed();
+      deliver(e.data);
+    };
+    ws.onerror = ws.onclose = () => closed();
+  });
+}
+function message(text) {
+  return new Promise((resolve, reject) => {
+    if (
+      waiting ||
+      ws?.readyState !== WebSocket.OPEN ||
+      controller.signal.aborted
+    )
+      return reject("offline");
+    waiting = { resolve, reject };
+    ws.send(text);
+  });
+}
+globalThis.platform = { http, connect, message, disconnect };
+
+function layout() {
+  if (busy) {
+    resizePending = true;
+    return;
+  }
+  const w = root.clientWidth,
+    h = root.clientHeight;
+  if (!w || !h) return;
+  const ratio = Math.min(
+    (devicePixelRatio * root.getBoundingClientRect().width) / w,
+    3,
+  );
+  const s = Math.min(1, w / 390);
+  const nextW = Math.floor(w / s),
+    nextH = Math.floor(h / s);
+  if (width === nextW && height === nextH && ratio === density) return;
+  width = nextW;
+  height = nextH;
+  scale = s;
+  density = ratio;
+  screen.replaceChildren();
+  client.resize(width, height);
+  const canvas = screen.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const px = density * scale;
+  canvas.style.width = width * scale + "px";
+  canvas.style.height = height * scale + "px";
+  canvas.width = Math.round(width * px);
+  canvas.height = Math.round(height * px);
+  ctx.scale(px, px);
+  ctx.textBaseline = "top";
+  ctx.font =
+    getComputedStyle(root).fontSize + " " + getComputedStyle(root).fontFamily;
+  paint();
+}
+const previous = new WeakMap();
+function sync(input, focus) {
+  const ok = client.edit(+input.dataset.id, input.value, focus);
+  if (ok) previous.set(input, input.value);
+  else input.value = previous.get(input) || "";
+}
+function flush() {
+  for (const el of form.querySelectorAll("input:not([type=checkbox])"))
+    sync(el, el === document.activeElement);
+}
+function paint() {
+  if (disposed) return;
+  const frame = JSON.parse(client.draw(busy));
+  if (document.title !== frame.title) document.title = frame.title;
+  document.querySelector("h1").textContent = frame.title;
+  if (transcript.textContent !== frame.text)
+    transcript.textContent = frame.text;
+  const notice = busy
+    ? "Connecting…"
+    : frame.status ||
+      frame.controls.find((c) => c.selected)?.label ||
+      frame.text.split("\n")[2] ||
+      "";
+  if (status.textContent !== notice) status.textContent = notice;
+  form.setAttribute("aria-busy", String(busy));
+  if (busy) {
+    form.inert = true;
+    return;
+  }
+  form.inert = false;
+  const old = new Map([...form.children].map((el) => [el.dataset.key, el]));
+  let active;
+  frame.controls.forEach((control, id) => {
+    const { kind, label, x, y, width, selected, value, autocomplete } = control;
+    const key = kind + "-" + id + "-" + label;
+    let el = old.get(key);
+    if (!el) {
+      el = document.createElement(kind === "button" ? "button" : "input");
+      el.type = kind;
+      el.dataset.key = key;
+      el.setAttribute("aria-label", label);
+      if (kind === "button") el.textContent = label;
+      else if (kind !== "checkbox") {
+        el.name = label.toLowerCase().replaceAll(" ", "-");
+        el.autocomplete = autocomplete;
+        el.spellcheck = false;
+        el.addEventListener("focus", () => {
+          if (!busy) sync(el, true);
+        });
+        el.addEventListener("input", (e) => {
+          if (!e.isComposing && !busy) sync(el, true);
+        });
+        el.addEventListener("compositionend", () => {
+          if (!busy) sync(el, true);
+        });
       }
-      form.append(el);
+      if (kind === "button" || kind === "checkbox") {
+        el.addEventListener("focus", () => {
+          if (
+            !busy &&
+            el.matches(":focus-visible") &&
+            el.ariaPressed !== "true" &&
+            client.focus(+el.dataset.id)
+          )
+            paint();
+        });
+        el.onclick = () => {
+          if (probe) return toggleProbe();
+          if (!busy) {
+            flush();
+            dispatch(() => client.activate(+el.dataset.id));
+          }
+        };
+      }
     }
+    if (form.children[id] !== el)
+      form.insertBefore(el, form.children[id] ?? null);
     old.delete(key);
-    el.dataset.id=id;
-    if(kind==="checkbox")el.checked=value==="true";
-    else if(kind!=="button"){
-      if(el.value!==value)el.value=value;
-      el.dataset.previous=value;
+    el.dataset.id = id;
+    if (kind === "checkbox") el.checked = value === "true";
+    else if (kind !== "button") {
+      if (el.value !== value) el.value = value;
+      previous.set(el, value);
     }
-    if(selected)active=el;
-    Object.assign(el.style,{left:(5+x*10)*scale+"px",top:(5+y*19)*scale+"px",width:Math.min(width*10*scale,root.clientWidth-(5+x*10)*scale)+"px",height:19*scale+"px",fontSize:16*scale+"px"});
- });
- for(const el of old.values())el.remove();
- if(active&&active!==document.activeElement)active.focus({preventScroll:true});
+    if (kind === "button" && control.selectable)
+      el.setAttribute("aria-pressed", String(selected));
+    if (selected) active = el;
+    Object.assign(el.style, {
+      left: (5 + x * 10) * scale + "px",
+      top: (5 + y * 19) * scale + "px",
+      width:
+        Math.min(width * 10 * scale, root.clientWidth - (5 + x * 10) * scale) +
+        "px",
+      height: 19 * scale + "px",
+      fontSize: 16 * scale + "px",
+    });
+  });
+  for (const el of old.values()) el.remove();
+  if (active && active !== document.activeElement)
+    active.focus({ preventScroll: true });
 }
-async function run(start=false){
- busy=true;controller=new AbortController();
- const cancel=()=>disconnect();
- controller.signal.addEventListener("abort",cancel,{once:true});
- const timer=setTimeout(()=>controller.abort("timeout"),18000);
- try{
-   paint();
-   if(start)await client.start();else await client.advance();
- }catch{problem()}
- finally{
-  clearTimeout(timer);controller.signal.removeEventListener("abort",cancel);
-  busy=false;
-  if(disposed)client.free();
-  else if(resizePending){resizePending=false;density=0;layout()}
+async function run(start = false) {
+  busy = true;
+  controller = new AbortController();
+  const cancel = () => disconnect();
+  controller.signal.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(() => controller.abort("timeout"), 18000);
+  try {
+    paint();
+    if (start) await client.start();
+    else await client.advance();
+  } catch {
+    problem();
+  } finally {
+    clearTimeout(timer);
+    controller.signal.removeEventListener("abort", cancel);
+    busy = false;
+    if (disposed) client.free();
+    else if (resizePending) {
+      resizePending = false;
+      density = 0;
+      layout();
+    } else paint();
+  }
+}
+function dispatch(fn) {
+  if (fn()) void run();
   else paint();
- }
 }
-function dispatch(fn){
- if(fn())void run();else paint();
+function keydown(e) {
+  if (probe) {
+    if (e.key === "Escape" && ws) toggleProbe();
+    return;
+  }
+  if (e.repeat && ["Enter", " "].includes(e.key)) {
+    e.preventDefault();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (busy) {
+    if (e.key === "Escape") controller.abort("cancel");
+    return;
+  }
+  const editable =
+    e.target instanceof HTMLInputElement && e.target.type !== "checkbox";
+  if (editable && !["Tab", "Enter", "Escape"].includes(e.key)) return;
+  if (
+    !editable &&
+    ["Enter", " "].includes(e.key) &&
+    e.target.matches("button,input")
+  )
+    return;
+  if (e.key === "Tab" && !editable) return;
+  if (
+    e.key.length > 1 &&
+    !/^(Arrow(Up|Down|Left|Right)|Backspace|Delete|Enter|Escape|Page(Up|Down)|Home|End|Tab)$/.test(
+      e.key,
+    )
+  )
+    return;
+  e.preventDefault();
+  if (e.repeat && !e.key.startsWith("Arrow")) return;
+  flush();
+  dispatch(() =>
+    client.key(e.shiftKey && e.key === "Tab" ? "Shift+Tab" : e.key),
+  );
 }
-function keydown(e){
- if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
- if(busy){if(e.key==="Escape")controller.abort("cancel");return}
- const editable=e.target instanceof HTMLInputElement&&e.target.type!=="checkbox";
- if(editable&&!["Tab","Enter","Escape"].includes(e.key))return;
- if(!editable&&["Enter"," "].includes(e.key)&&e.target.matches("button,input"))return;
- if(e.key==="Tab"&&!editable)return;
- if(e.key.length>1&&!/^(Arrow(Up|Down|Left|Right)|Backspace|Delete|Enter|Escape|Page(Up|Down)|Home|End|Tab)$/.test(e.key))return;
- e.preventDefault();
- if(e.repeat&&!e.key.startsWith("Arrow"))return;
- flush();
- dispatch(()=>client.key(e.shiftKey&&e.key==="Tab"?"Shift+Tab":e.key));
+function teardown() {
+  if (disposed) return;
+  disposed = true;
+  observer?.disconnect();
+  events.abort();
+  controller?.abort("cancel");
+  disconnect();
+  if (!busy) client?.free();
+  form.replaceChildren();
 }
-function teardown(){
- if(disposed)return;
- disposed=true;observer?.disconnect();events.abort();controller?.abort("cancel");disconnect();
- if(!busy)client?.free();
- form.replaceChildren();
+function problem() {
+  teardown();
+  status.className = "problem";
+  status.textContent =
+    "Unable to open the game. Check the connection and reload.";
 }
-function problem(){
- teardown();
- status.className="problem";
- status.textContent="Unable to open the game. Check the connection and reload.";
+// Only the explicit, uncredentialed loopback diagnostic uses plain WS.
+function toggleProbe() {
+  if (ws) {
+    controller.abort();
+    disconnect();
+    client.report("Disconnected");
+    paint();
+    return;
+  }
+  client.report("Connecting…");
+  paint();
+  ws = new WebSocket(probe);
+  const timer = setTimeout(() => finish("Server unavailable"), 6000);
+  function finish(status) {
+    clearTimeout(timer);
+    disconnect();
+    client.report(status);
+    paint();
+  }
+  ws.onopen = () => ws.send(client.hello());
+  ws.onclose = ws.onerror = () => finish("Server unavailable");
+  ws.onmessage = ({ data }) => {
+    clearTimeout(timer);
+    if (typeof data !== "string" || encoder.encode(data).length > limit)
+      return finish("Server unavailable");
+    if (!client.report("", data)) disconnect();
+    else
+      ws.onmessage = ws.onerror = ws.onclose = () => finish("Connection lost");
+    paint();
+  };
+  controller = new AbortController();
+  controller.signal.addEventListener("abort", () => clearTimeout(timer));
 }
-async function boot(){
- await init();
- client=new Client();
- limit=client.limit();
- layout();
- observer=new ResizeObserver(layout);observer.observe(root);
- listen(window,"resize",layout);
- listen(window,"keydown",keydown);
- listen(form,"submit",e=>{e.preventDefault();if(!busy){flush();dispatch(()=>client.key("Enter"))}});
- listen(root,"wheel",e=>{
-   if(!busy&&!e.ctrlKey&&e.deltaY&&transcript.textContent.includes("PgUp/Dn")){
-     e.preventDefault();dispatch(()=>client.key(e.deltaY>0?"PageDown":"PageUp"));
-   }
- });
- listen(window,"pagehide",teardown);
- window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
- await run(true);
+async function boot() {
+  await init();
+  client = new Client();
+  limit = client.limit();
+  if (
+    location.protocol === "http:" &&
+    location.hostname === "127.0.0.1" &&
+    location.hash.startsWith("#probe=")
+  ) {
+    probe = client.diagnostic(location.hash.slice(7));
+  }
+  layout();
+  observer = new ResizeObserver(layout);
+  observer.observe(root);
+  listen(window, "resize", layout);
+  listen(window, "keydown", keydown);
+  listen(form, "submit", (e) => {
+    e.preventDefault();
+    if (!busy) {
+      flush();
+      dispatch(() => client.key("Enter"));
+    }
+  });
+  listen(root, "wheel", (e) => {
+    if (
+      !busy &&
+      !e.ctrlKey &&
+      e.deltaY &&
+      transcript.textContent.includes("PgUp/Dn")
+    ) {
+      e.preventDefault();
+      dispatch(() => client.key(e.deltaY > 0 ? "PageDown" : "PageUp"));
+    }
+  });
+  listen(window, "pagehide", teardown);
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
+  if (!probe) await run(true);
 }
 boot().catch(problem);

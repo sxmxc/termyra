@@ -3,13 +3,12 @@ pub mod creation;
 pub mod play;
 pub mod roster;
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 pub const VERSION: u16 = 1;
 pub const ENTRY_VERSION: u16 = 2;
 pub const LIMIT: usize = 4096;
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, TS, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Ruleset {
     NormalV1,
@@ -27,13 +26,13 @@ impl Ruleset {
         }
     }
 }
-#[derive(Debug, Serialize, Deserialize, TS, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Client {
     Hello { version: u16 },
 }
 
-#[derive(Debug, Serialize, Deserialize, TS, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Server {
     Welcome {
@@ -150,7 +149,7 @@ mod tests {
 }
 
 /// Public directory and entry protocol. Diagnostic hello v1 remains unchanged.
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmInfo {
     pub endpoint: String,
@@ -159,17 +158,16 @@ pub struct RealmInfo {
     pub ruleset: Ruleset,
     pub available: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
     pub details: Option<RealmStatus>,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmStatus {
     pub status: Availability,
     pub players: Option<u16>,
     pub capacity: std::num::NonZeroU16,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Availability {
     Provisioning,
@@ -183,14 +181,14 @@ pub enum Availability {
     Stale,
 }
 
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {
     pub version: u16,
     pub ticket: String,
 }
 
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Admission {
     Entered { realm: String, ruleset: Ruleset },

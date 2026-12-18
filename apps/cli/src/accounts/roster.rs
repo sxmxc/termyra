@@ -1,7 +1,6 @@
 use super::*;
 use protocol::roster::*;
 
-
 #[derive(Clone)]
 pub(super) enum Mode {
     List,
@@ -128,22 +127,23 @@ impl Roster {
         }
     }
 }
-#[cfg(not(target_arch="wasm32"))]
-async fn exchange(socket:&mut Socket,text:String)->Result<String,Failure>{
-        socket
-            .send(Message::Text(text.into()))
-            .await
-            .map_err(|_| Failure::Offline)?;
-        let raw = loop {
-            match socket.next().await {
-                Some(Ok(Message::Text(raw))) => break raw,
-                Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
-                _ => return Err(Failure::Offline),
-            }
-        };
- Ok(raw.to_string())}
-#[cfg(target_arch="wasm32")]
-use super::web::{Socket,exchange};
+#[cfg(not(target_arch = "wasm32"))]
+async fn exchange(socket: &mut Socket, text: String) -> Result<String, Failure> {
+    socket
+        .send(Message::Text(text.into()))
+        .await
+        .map_err(|_| Failure::Offline)?;
+    let raw = loop {
+        match socket.next().await {
+            Some(Ok(Message::Text(raw))) => break raw,
+            Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
+            _ => return Err(Failure::Offline),
+        }
+    };
+    Ok(raw.to_string())
+}
+#[cfg(target_arch = "wasm32")]
+use super::web::{Socket, exchange};
 pub(super) async fn load(
     socket: &mut Socket,
     current: Option<&Roster>,
@@ -164,7 +164,7 @@ pub(super) async fn load(
             command,
         };
         let text = serde_json::to_string(&input).map_err(|_| Failure::Rejected)?;
-        let raw=exchange(socket,text).await?;
+        let raw = exchange(socket, text).await?;
         if matches!(
             serde_json::from_str::<protocol::Admission>(&raw),
             Ok(protocol::Admission::Rejected)

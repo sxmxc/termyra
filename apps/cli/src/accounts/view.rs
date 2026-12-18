@@ -23,7 +23,7 @@ impl Form {
         self.screen == Screen::SignedIn && !self.account && self.inside.is_none()
     }
 
-    pub(super) fn hints(&self,w:usize,busy:bool)->Vec<(&'static str,&'static str,bool)> {
+    pub(super) fn hints(&self, w: usize, busy: bool) -> Vec<(&'static str, &'static str, bool)> {
         let mut commands = vec![];
         if busy {
             commands.push(("Esc", "Cancel", false))
@@ -124,10 +124,10 @@ impl Form {
         }
         commands
     }
-    fn commands(&self, t:&Theme,w:usize,busy:bool)->Vec<Line<'static>>{
-        let commands=self.hints(w,busy);
-        let mut lines=vec![];
-        let mut line=Line::default();
+    fn commands(&self, t: &Theme, w: usize, busy: bool) -> Vec<Line<'static>> {
+        let commands = self.hints(w, busy);
+        let mut lines = vec![];
+        let mut line = Line::default();
         for (key, label, focus) in commands {
             let key = format!("[{key}]");
             if line.width() + key.len() + label.len() + 4 > w {
@@ -159,7 +159,9 @@ impl Form {
             [("Log in", "L"), ("Create account", "C"), ("Quit", "Q")]
         };
         for (i, (label, key)) in items.into_iter().enumerate() {
-            if cfg!(target_arch="wasm32") && key=="Q"{continue;}
+            if cfg!(target_arch = "wasm32") && key == "Q" {
+                continue;
+            }
             if room >= 12 {
                 lines.push(Line::default())
             }
@@ -191,141 +193,141 @@ impl Form {
             lines.push(row)
         }
     }
-    #[cfg(not(target_arch="wasm32"))]
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn draw(&self, term: &mut DefaultTerminal, title: &str, busy: bool) -> Result<()> {
-        term.draw(|frame| self.render(frame,title,busy))?;
+        term.draw(|frame| self.render(frame, title, busy))?;
         Ok(())
     }
-    pub(super) fn render(&self,frame:&mut ratatui::Frame<'_>,title:&str,busy:bool){
-        let t=Theme::detect();
-            let area = frame.area();
-            #[cfg(target_arch="wasm32")]
-            self.body.set(Rect::default());
-            frame.render_widget(Block::default().style(t.base), area);
-            if area.width < 32 || area.height < 14 {
-                frame.render_widget(
-                    Paragraph::new("Resize to 32x14 or larger").wrap(Wrap { trim: false }),
-                    area,
-                );
-                return;
-            }
-            let inset = u16::from(area.width >= 50) * 2;
-            let width = area.width - 2 * inset;
-            let full = usize::from(width);
-            let menu = self.screen == Screen::Menu || self.account;
-            let directory = self.directory_open();
-            let head = Paragraph::new(self.header(title, full, &t)).wrap(Wrap { trim: false });
-            let top = head.line_count(width) as u16;
-            let mut foot = vec![];
-            if busy || !self.status.is_empty() {
-                foot.push(Line::styled(
-                    if busy && self.roster.is_some() {
-                        "Waiting for realm..."
-                    } else if busy {
-                        "Connecting..."
-                    } else {
-                        self.status
-                    },
-                    if busy {
-                        t.muted
-                    } else {
-                        t.feedback(self.status)
-                    },
-                ))
-            }
-            foot.push(t.divider(full));
-            foot.extend(self.commands(&t, full, busy));
-            let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
-            let bottom = area.height.saturating_sub(foot.line_count(width) as u16);
-            let room = usize::from(bottom.saturating_sub(top + 1));
-            frame.render_widget(head, Rect::new(inset, 0, width, top));
-            frame.render_widget(t.divider(full), Rect::new(inset, top, width, 1));
-            frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
-            if let Some(roster) = &self.roster
-                && let super::roster::Mode::Play(play) = &roster.mode
-                && let Some(row) = roster.page.rows.get(roster.selected)
-            {
-                let area = Rect::new(inset, top + 1, width, room as u16);
-                play.draw_game(frame, area, &t, row, &roster.scroll);
-                return;
-            }
-            let w = full.min(if directory || self.roster.is_some() {
-                110
-            } else if menu {
-                40
+    pub(super) fn render(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
+        let t = Theme::detect();
+        let area = frame.area();
+        #[cfg(target_arch = "wasm32")]
+        self.body.set(Rect::default());
+        frame.render_widget(Block::default().style(t.base), area);
+        if area.width < 32 || area.height < 14 {
+            frame.render_widget(
+                Paragraph::new("Resize to 32x14 or larger").wrap(Wrap { trim: false }),
+                area,
+            );
+            return;
+        }
+        let inset = u16::from(area.width >= 50) * 2;
+        let width = area.width - 2 * inset;
+        let full = usize::from(width);
+        let menu = self.screen == Screen::Menu || self.account;
+        let directory = self.directory_open();
+        let head = Paragraph::new(self.header(title, full, &t)).wrap(Wrap { trim: false });
+        let top = head.line_count(width) as u16;
+        let mut foot = vec![];
+        if busy || !self.status.is_empty() {
+            foot.push(Line::styled(
+                if busy && self.roster.is_some() {
+                    "Waiting for realm..."
+                } else if busy {
+                    "Connecting..."
+                } else {
+                    self.status
+                },
+                if busy {
+                    t.muted
+                } else {
+                    t.feedback(self.status)
+                },
+            ))
+        }
+        foot.push(t.divider(full));
+        foot.extend(self.commands(&t, full, busy));
+        let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
+        let bottom = area.height.saturating_sub(foot.line_count(width) as u16);
+        let room = usize::from(bottom.saturating_sub(top + 1));
+        frame.render_widget(head, Rect::new(inset, 0, width, top));
+        frame.render_widget(t.divider(full), Rect::new(inset, top, width, 1));
+        frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
+        if let Some(roster) = &self.roster
+            && let super::roster::Mode::Play(play) = &roster.mode
+            && let Some(row) = roster.page.rows.get(roster.selected)
+        {
+            let area = Rect::new(inset, top + 1, width, room as u16);
+            play.draw_game(frame, area, &t, row, &roster.scroll);
+            return;
+        }
+        let w = full.min(if directory || self.roster.is_some() {
+            110
+        } else if menu {
+            40
+        } else {
+            56
+        });
+        let mut lines = vec![];
+        let mut cursor = None;
+        if let Some(roster) = &self.roster {
+            if let super::roster::Mode::Create(editor) = &roster.mode {
+                cursor = editor.render(
+                    &t,
+                    w,
+                    room,
+                    &mut lines,
+                    self.inside
+                        .and_then(|i| self.list.as_ref()?.get(i))
+                        .is_some_and(|entry| entry.ruleset.permanent_death()),
+                )
             } else {
-                56
-            });
-            let mut lines = vec![];
-            let mut cursor = None;
-            if let Some(roster) = &self.roster {
-                if let super::roster::Mode::Create(editor) = &roster.mode {
-                    cursor = editor.render(
-                        &t,
-                        w,
-                        room,
-                        &mut lines,
-                        self.inside
-                            .and_then(|i| self.list.as_ref()?.get(i))
-                            .is_some_and(|entry| entry.ruleset.permanent_death()),
-                    )
-                } else {
-                    roster.render(&t, w, room, &mut lines)
-                }
+                roster.render(&t, w, room, &mut lines)
+            }
+        } else {
+            let heading = if directory {
+                "Choose a realm"
+            } else if self.account {
+                "Account"
             } else {
-                let heading = if directory {
-                    "Choose a realm"
-                } else if self.account {
-                    "Account"
-                } else {
-                    self.screen.name()
-                };
-                lines.push(Line::styled(heading, t.title).bold());
-                if room >= 11 {
-                    lines.push(Line::default())
-                }
-                if menu {
-                    self.menu(&t, w, room, &mut lines)
-                } else if directory {
-                    self.directory(&t, w, room, &mut lines)
-                } else {
-                    cursor = self.fields(&t, w, &mut lines)
-                }
+                self.screen.name()
+            };
+            lines.push(Line::styled(heading, t.title).bold());
+            if room >= 11 {
+                lines.push(Line::default())
             }
-            if lines.len() > room {
-                if let Some((_, cy)) = &mut cursor {
-                    *cy = lines[..*cy]
-                        .iter()
-                        .filter(|line| !line.spans.is_empty())
-                        .count();
-                }
-                lines.retain(|line| !line.spans.is_empty());
+            if menu {
+                self.menu(&t, w, room, &mut lines)
+            } else if directory {
+                self.directory(&t, w, room, &mut lines)
+            } else {
+                cursor = self.fields(&t, w, &mut lines)
             }
-            let body = Paragraph::new(lines).wrap(Wrap { trim: false });
-            let height = body.line_count(w as u16);
-            if height > room {
-                frame.render_widget(ratatui::widgets::Clear, area);
-                frame.render_widget(
-                    Paragraph::new("More room needed. Enlarge terminal to continue.")
-                        .wrap(Wrap { trim: false }),
-                    area,
-                );
-                return;
+        }
+        if lines.len() > room {
+            if let Some((_, cy)) = &mut cursor {
+                *cy = lines[..*cy]
+                    .iter()
+                    .filter(|line| !line.spans.is_empty())
+                    .count();
             }
-            let gap = (room - height) / 2;
-            let x = (area.width - w as u16) / 2;
-            let y = top
-                + 1
-                + if directory || self.roster.is_some() {
-                    gap.min(2)
-                } else {
-                    gap
-                } as u16;
-            frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
-            #[cfg(target_arch="wasm32")]
-            self.body.set(Rect::new(x,y,w as u16,height as u16));
-            if !busy && let Some((cx, cy)) = cursor {
-                frame.set_cursor_position((x + cx as u16, y + cy as u16))
-            }
+            lines.retain(|line| !line.spans.is_empty());
+        }
+        let body = Paragraph::new(lines).wrap(Wrap { trim: false });
+        let height = body.line_count(w as u16);
+        if height > room {
+            frame.render_widget(ratatui::widgets::Clear, area);
+            frame.render_widget(
+                Paragraph::new("More room needed. Enlarge terminal to continue.")
+                    .wrap(Wrap { trim: false }),
+                area,
+            );
+            return;
+        }
+        let gap = (room - height) / 2;
+        let x = (area.width - w as u16) / 2;
+        let y = top
+            + 1
+            + if directory || self.roster.is_some() {
+                gap.min(2)
+            } else {
+                gap
+            } as u16;
+        frame.render_widget(body, Rect::new(x, y, w as u16, height as u16));
+        #[cfg(target_arch = "wasm32")]
+        self.body.set(Rect::new(x, y, w as u16, height as u16));
+        if !busy && let Some((cx, cy)) = cursor {
+            frame.set_cursor_position((x + cx as u16, y + cy as u16))
+        }
     }
 }

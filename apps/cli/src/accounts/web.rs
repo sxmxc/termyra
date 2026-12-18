@@ -1,163 +1,404 @@
 //! Browser lifecycle. All commands pass through Form and the native roster decoder.
 use super::*;
 use protocol::{Admission, Entry, roster::CharacterCommand};
-use ratzilla::backend::canvas::{CanvasBackend,CanvasBackendOptions};
+use ratzilla::backend::canvas::{CanvasBackend, CanvasBackendOptions};
 use wasm_bindgen::prelude::*;
 mod controls;
-use controls::{Control,Target};
+use controls::{Control, Target};
 
 #[wasm_bindgen]
 extern "C" {
- #[wasm_bindgen(catch,js_namespace=platform)]
- async fn http(path:&str,method:&str,body:&str,remember:bool,after:&str)->Result<JsValue,JsValue>;
- #[wasm_bindgen(catch,js_namespace=platform)]
- async fn connect(endpoint:&str)->Result<JsValue,JsValue>;
- #[wasm_bindgen(catch,js_namespace=platform)]
- async fn message(text:&str)->Result<JsValue,JsValue>;
- #[wasm_bindgen(js_namespace=platform)]
- fn disconnect();
+    #[wasm_bindgen(catch,js_namespace=platform)]
+    async fn http(
+        path: &str,
+        method: &str,
+        body: &str,
+        remember: bool,
+        after: &str,
+    ) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(catch,js_namespace=platform)]
+    async fn connect(endpoint: &str) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(catch,js_namespace=platform)]
+    async fn message(text: &str) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(js_namespace=platform)]
+    fn disconnect();
 }
 #[derive(serde::Deserialize)]
-struct Response{status:u16,body:String,invalid:Option<String>,username:Option<String>,abbr:Option<String>,more:bool}
-async fn fetch(path:&str,method:&str,body:&str,remember:bool,after:&str)->Result<Response,Failure>{
- let raw=http(path,method,body,remember,after).await.map_err(failure)?.as_string().ok_or(Failure::Offline)?;
- serde_json::from_str(&raw).map_err(|_|Failure::Rejected)
+struct Response {
+    status: u16,
+    body: String,
+    invalid: Option<String>,
+    username: Option<String>,
+    abbr: Option<String>,
+    more: bool,
 }
-fn failure(value:JsValue)->Failure{
- match value.as_string().as_deref(){Some("cancel")=>Failure::Cancelled,Some("expired")=>Failure::Expired,_=>Failure::Offline}
+async fn fetch(
+    path: &str,
+    method: &str,
+    body: &str,
+    remember: bool,
+    after: &str,
+) -> Result<Response, Failure> {
+    let raw = http(path, method, body, remember, after)
+        .await
+        .map_err(failure)?
+        .as_string()
+        .ok_or(Failure::Offline)?;
+    serde_json::from_str(&raw).map_err(|_| Failure::Rejected)
 }
-impl Response{
- fn check(self)->Result<Self,Failure>{match self.status{200=>Ok(self),401=>Err(Failure::Expired),_=>Err(Failure::Offline)}}
+fn failure(value: JsValue) -> Failure {
+    match value.as_string().as_deref() {
+        Some("cancel") => Failure::Cancelled,
+        Some("expired") => Failure::Expired,
+        _ => Failure::Offline,
+    }
+}
+impl Response {
+    fn check(self) -> Result<Self, Failure> {
+        match self.status {
+            200 => Ok(self),
+            401 => Err(Failure::Expired),
+            _ => Err(Failure::Offline),
+        }
+    }
 }
 pub(super) struct Socket;
-pub(super) async fn exchange(_: &mut Socket,text:String)->Result<String,Failure>{
- if text.len()>LIMIT{return Err(Failure::Rejected)}
- message(&text).await.map_err(failure)?.as_string().filter(|s|s.len()<=LIMIT).ok_or(Failure::Rejected)
+pub(super) async fn exchange(_: &mut Socket, text: String) -> Result<String, Failure> {
+    if text.len() > LIMIT {
+        return Err(Failure::Rejected);
+    }
+    message(&text)
+        .await
+        .map_err(failure)?
+        .as_string()
+        .filter(|s| s.len() <= LIMIT)
+        .ok_or(Failure::Rejected)
 }
-async fn directory(form:&mut Form)->Result<(),Failure>{
- let mut list=Vec::<protocol::RealmInfo>::new();
- let mut seen=std::collections::HashSet::new();
- loop{
-  let response=fetch("/api/v1/realms","GET","",false,list.last().map_or("",|r|r.id.as_str())).await?.check()?;
-  directory::append(&mut list,&mut seen,response.body.as_bytes(),response.more)?;
-  if !response.more{
-    let username=response.username.filter(|v|(3..=24).contains(&v.len()) && v.as_bytes()[0].is_ascii_alphabetic() && v.bytes().all(|c|c.is_ascii_alphanumeric()||c==b'_'));
-    list.sort_by(|a,b|a.name.cmp(&b.name));
-    form.directory_loaded(list,username);
-    return Ok(())
-  }
- }
+async fn directory(form: &mut Form) -> Result<(), Failure> {
+    let mut list = Vec::<protocol::RealmInfo>::new();
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        let response = fetch(
+            "/api/v1/realms",
+            "GET",
+            "",
+            false,
+            list.last().map_or("", |r| r.id.as_str()),
+        )
+        .await?
+        .check()?;
+        directory::append(
+            &mut list,
+            &mut seen,
+            response.body.as_bytes(),
+            response.more,
+        )?;
+        if !response.more {
+            let username = response.username.filter(|v| {
+                (3..=24).contains(&v.len())
+                    && v.as_bytes()[0].is_ascii_alphabetic()
+                    && v.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+            });
+            list.sort_by(|a, b| a.name.cmp(&b.name));
+            form.directory_loaded(list, username);
+            return Ok(());
+        }
+    }
 }
-async fn join(form:&mut Form,index:usize)->Result<(),Failure>{
- let realm=form.list.as_ref().and_then(|l|l.get(index)).filter(|r|r.available).ok_or(Failure::Offline)?;
- let path=format!("/api/v1/realms/{}/ticket",realm.id);
- let ticket=fetch(&path,"POST","",false,"").await?.check()?.body;
- if !protocol::valid_secret(&ticket){return Err(Failure::Rejected)}
- connect(&realm.endpoint).await.map_err(failure)?;
- let text=serde_json::to_string(&Entry{version:protocol::ENTRY_VERSION,ticket}).map_err(|_|Failure::Rejected)?;
- let raw=exchange(&mut Socket,text).await?;
- match serde_json::from_str::<Admission>(&raw){
-  Ok(Admission::Entered{realm:id,ruleset}) if realm.id==id&&realm.ruleset==ruleset=>{},
-  Ok(Admission::Unavailable)=>return Err(Failure::Offline),
-  _=>return Err(Failure::Rejected)
- }
- let page=roster::load(&mut Socket,None,CharacterCommand::List{archive:false,after:String::new()}).await?;
- form.inside=Some(index);form.roster=Some(page);form.status="";Ok(())
+async fn join(form: &mut Form, index: usize) -> Result<(), Failure> {
+    let realm = form
+        .list
+        .as_ref()
+        .and_then(|l| l.get(index))
+        .filter(|r| r.available)
+        .ok_or(Failure::Offline)?;
+    let path = format!("/api/v1/realms/{}/ticket", realm.id);
+    let ticket = fetch(&path, "POST", "", false, "").await?.check()?.body;
+    if !protocol::valid_secret(&ticket) {
+        return Err(Failure::Rejected);
+    }
+    connect(&realm.endpoint).await.map_err(failure)?;
+    let text = serde_json::to_string(&Entry {
+        version: protocol::ENTRY_VERSION,
+        ticket,
+    })
+    .map_err(|_| Failure::Rejected)?;
+    let raw = exchange(&mut Socket, text).await?;
+    match serde_json::from_str::<Admission>(&raw) {
+        Ok(Admission::Entered { realm: id, ruleset })
+            if realm.id == id && realm.ruleset == ruleset => {}
+        Ok(Admission::Unavailable) => return Err(Failure::Offline),
+        _ => return Err(Failure::Rejected),
+    }
+    let page = roster::load(
+        &mut Socket,
+        None,
+        CharacterCommand::List {
+            archive: false,
+            after: String::new(),
+        },
+    )
+    .await?;
+    form.inside = Some(index);
+    form.roster = Some(page);
+    form.status = "";
+    Ok(())
 }
 #[wasm_bindgen]
 #[derive(Default)]
-pub struct Client{
- form:Form,title:String,terminal:Option<DefaultTerminal>,pending:Option<Action>,controls:Vec<Control>
+pub struct Client {
+    probe: Option<(String, String, bool)>,
+    form: Form,
+    title: String,
+    terminal: Option<DefaultTerminal>,
+    pending: Option<Action>,
+    controls: Vec<Control>,
 }
-fn error(e:impl std::fmt::Display)->JsValue{JsValue::from_str(&e.to_string())}
+fn error(e: impl std::fmt::Display) -> JsValue {
+    JsValue::from_str(&e.to_string())
+}
 #[wasm_bindgen]
 impl Client {
- #[wasm_bindgen(constructor)]
- pub fn new()->Self{Self{title:"Adventurer's Gate".into(),form:Form{available:true,..Form::default()},..Self::default()}}
- pub fn limit(&self)->usize{LIMIT}
- pub async fn start(&mut self){
-  if let Ok(r)=fetch("/api/v1/title","GET","",false,"").await && r.status==200 && protocol::valid_label(&r.body){
-   self.form.abbreviation=protocol::abbreviation(&r.body,r.abbr.as_deref()).unwrap_or_default();
-   self.title=r.body;
-  }
-  let mut status=fetch("/api/v1/account","GET","",false,"").await;
-  if matches!(&status,Ok(r) if r.status==401){status=fetch("/api/v1/auth/refresh","POST","",false,"").await}
-  match status{
-    Ok(r) if r.status==204=>{self.form.open(Screen::SignedIn);self.pending=Some(Action::Refresh);self.advance().await;}
-    Ok(r) if r.status==401=>self.form.online=Some(true),
-    _=>self.form.complete(0,None)
-  }
- }
- pub fn lost(&mut self,raw:&str){
-   if self.form.inside.is_none(){return}
-   if matches!(serde_json::from_str::<Admission>(raw),Ok(Admission::Rejected)){self.form.failure(Failure::Expired)}else{self.form.lost()}
- }
- pub async fn advance(&mut self){
-   let Some(action)=self.pending.take() else{return};
-   let form=&mut self.form;
-   let result=match action{
-    Action::Stay=>Ok(()),
-    Action::Join(index)=>join(form,index).await,
-    Action::Send(cmd)=>roster::load(&mut Socket,form.roster.as_ref(),cmd).await.map(|r|{form.status=r.notice;form.roster=Some(r)}),
-    Action::Refresh=>directory(form).await,
-    Action::Submit=>{
-      let req=form.request();
-      let body=req.body.map(|v|v.to_string()).unwrap_or_default();
-      match fetch(req.path,req.method,&body,form.remember,"").await{
-       Ok(r)=>form.complete(r.status,r.invalid.as_deref()),
-       Err(Failure::Cancelled)=>form.status="Cancelled. Check your inbox before retrying.",
-       Err(_)=>form.complete(0,None),
-      }
-      if form.screen==Screen::SignedIn&&form.list.is_none(){directory(form).await}else{Ok(())}
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self {
+            title: "Adventurer's Gate".into(),
+            form: Form {
+                available: true,
+                ..Form::default()
+            },
+            ..Self::default()
+        }
     }
-   };
-   if let Err(e)=result{
-     disconnect();
-     form.roster=None;form.inside=None;
-     if matches!(e,Failure::Offline)&&form.list.is_none(){form.online=Some(false)}
-     form.failure(e);
-   }
- }
- pub fn resize(&mut self,w:u32,h:u32)->Result<(),JsValue>{
-  if !(330..=4096).contains(&w)||!(285..=2500).contains(&h){return Err(error("Invalid viewport"))}
-  let mut backend=CanvasBackend::new_with_options(CanvasBackendOptions::new().grid_id("screen").size((w,h))).map_err(error)?;
-  backend.set_background_color(ratatui::style::Color::Rgb(16,21,28));
-  self.terminal=Some(DefaultTerminal::new(backend).map_err(error)?);Ok(())
- }
- pub fn draw(&mut self,busy:bool)->Result<String,JsValue>{
-   let term=self.terminal.as_mut().ok_or_else(||error("Missing display"))?;
-   if let Some(roster::Roster{mode:roster::Mode::Play(p),..})=&self.form.roster {p.targets.set(Targets::default());}
-   let frame=term.draw(|f|self.form.render(f,&self.title,busy)).map_err(error)?;
-   self.controls.clear();
-   let mut lines=Vec::new();
-   for row in frame.buffer.content.chunks(usize::from(frame.area.width)){
-     let mut line=String::new();for cell in row{line.push_str(cell.symbol())}
-     lines.push(line.trim_end().to_string());
-   }
-   if !busy{self.form.controls(&lines,&mut self.controls,frame.area.width as usize);}
-   let text=lines.iter().map(|s|s.trim_end()).filter(|s|!s.is_empty()).collect::<Vec<_>>().join("\n");
-   Ok(serde_json::json!({"text":text,"title":self.title,"controls":self.controls,"status":self.form.status}).to_string())
- }
- pub fn key(&mut self,key:&str)->bool{
-    let Some(code)=controls::key(key) else{return false};
-    let joined=self.form.inside.is_some();
-    let action=self.form.dispatch(code);
-    if joined && self.form.inside.is_none(){disconnect()}
-    if matches!(action,Action::Stay){return false}
-    self.pending=Some(action);true
- }
- pub fn activate(&mut self,index:usize)->bool{
-   let Some(control)=self.controls.get(index) else{return false};
-   let key=match &control.target{
-    Target::Key(key)=>key.clone(),
-    Target::Row(index)=>{self.form.select_row(*index); "Enter".into()},
-    Target::Contract(index)=>{if let Some(roster::Roster{mode:roster::Mode::Play(p),scroll,..})=&mut self.form.roster && p.contract!=*index{p.contract=*index;scroll.set(0);return false} "Enter".into()},
-    Target::Input(_)=>return false,
-   };
-   self.key(&key)
- }
- pub fn edit(&mut self,index:usize,value:String,focus:bool)->bool{
-   let Some(Control{target:Target::Input(i),..})=self.controls.get(index) else{return false};
-   self.form.replace(*i,value,focus)
- }
+    pub fn diagnostic(&mut self, address: &str) -> Result<String, JsValue> {
+        let url = crate::diagnostic::endpoint(address).map_err(error)?;
+        self.probe = Some((url.clone(), "Disconnected".into(), false));
+        Ok(url)
+    }
+    pub fn report(&mut self, status: &str, reply: Option<String>) -> bool {
+        let Some((_, text, active)) = &mut self.probe else {
+            return false;
+        };
+        (*text, *active) = if let Some(raw) = reply {
+            serde_json::from_str(&raw)
+                .ok()
+                .and_then(|r| crate::diagnostic::describe(r).ok())
+                .unwrap_or_else(|| ("Server unavailable or invalid handshake".into(), false))
+        } else {
+            (status.into(), status == "Connecting…")
+        };
+        *active
+    }
+    pub fn hello(&self) -> Result<String, JsValue> {
+        serde_json::to_string(&protocol::Client::Hello {
+            version: protocol::VERSION,
+        })
+        .map_err(error)
+    }
+    pub fn limit(&self) -> usize {
+        LIMIT
+    }
+    pub async fn start(&mut self) {
+        if let Ok(r) = fetch("/api/v1/title", "GET", "", false, "").await
+            && r.status == 200
+            && protocol::valid_label(&r.body)
+        {
+            self.form.abbreviation =
+                protocol::abbreviation(&r.body, r.abbr.as_deref()).unwrap_or_default();
+            self.title = r.body;
+        }
+        let mut status = fetch("/api/v1/account", "GET", "", false, "").await;
+        if matches!(&status,Ok(r) if r.status==401) {
+            status = fetch("/api/v1/auth/refresh", "POST", "", false, "").await
+        }
+        match status {
+            Ok(r) if r.status == 204 => {
+                self.form.open(Screen::SignedIn);
+                self.pending = Some(Action::Refresh);
+                self.advance().await;
+            }
+            Ok(r) if r.status == 401 => self.form.online = Some(true),
+            _ => self.form.complete(0, None),
+        }
+    }
+    pub fn lost(&mut self, raw: &str) {
+        if self.form.inside.is_none() {
+            return;
+        }
+        if matches!(
+            serde_json::from_str::<Admission>(raw),
+            Ok(Admission::Rejected)
+        ) {
+            self.form.failure(Failure::Expired)
+        } else {
+            self.form.lost()
+        }
+    }
+    pub async fn advance(&mut self) {
+        let Some(action) = self.pending.take() else {
+            return;
+        };
+        let form = &mut self.form;
+        let result = match action {
+            Action::Stay => Ok(()),
+            Action::Join(index) => join(form, index).await,
+            Action::Send(cmd) => roster::load(&mut Socket, form.roster.as_ref(), cmd)
+                .await
+                .map(|r| {
+                    form.status = r.notice;
+                    form.roster = Some(r)
+                }),
+            Action::Refresh => directory(form).await,
+            Action::Submit => {
+                let req = form.request();
+                let body = req.body.map(|v| v.to_string()).unwrap_or_default();
+                match fetch(req.path, req.method, &body, form.remember, "").await {
+                    Ok(r) => form.complete(r.status, r.invalid.as_deref()),
+                    Err(Failure::Cancelled) => {
+                        form.status = "Cancelled. Check your inbox before retrying."
+                    }
+                    Err(_) => form.complete(0, None),
+                }
+                if form.screen == Screen::SignedIn && form.list.is_none() {
+                    directory(form).await
+                } else {
+                    Ok(())
+                }
+            }
+        };
+        if let Err(e) = result {
+            disconnect();
+            form.roster = None;
+            form.inside = None;
+            if matches!(e, Failure::Offline) && form.list.is_none() {
+                form.online = Some(false)
+            }
+            form.failure(e);
+        }
+    }
+    pub fn resize(&mut self, w: u32, h: u32) -> Result<(), JsValue> {
+        if !(330..=4096).contains(&w) || !(285..=2500).contains(&h) {
+            return Err(error("Invalid viewport"));
+        }
+        let mut backend = CanvasBackend::new_with_options(
+            CanvasBackendOptions::new().grid_id("screen").size((w, h)),
+        )
+        .map_err(error)?;
+        backend.set_background_color(ratatui::style::Color::Rgb(16, 21, 28));
+        self.terminal = Some(DefaultTerminal::new(backend).map_err(error)?);
+        Ok(())
+    }
+    pub fn draw(&mut self, busy: bool) -> Result<String, JsValue> {
+        let term = self
+            .terminal
+            .as_mut()
+            .ok_or_else(|| error("Missing display"))?;
+        if let Some(roster::Roster {
+            mode: roster::Mode::Play(p),
+            ..
+        }) = &self.form.roster
+        {
+            p.targets.set(Targets::default());
+        }
+        let frame = term
+            .draw(|f| {
+                if let Some((url, status, active)) = &self.probe {
+                    crate::diagnostic::render(f, url, status, *active)
+                } else {
+                    self.form.render(f, &self.title, busy)
+                }
+            })
+            .map_err(error)?;
+        self.controls.clear();
+        let mut lines = Vec::new();
+        for row in frame.buffer.content.chunks(usize::from(frame.area.width)) {
+            let mut line = String::new();
+            for cell in row {
+                line.push_str(cell.symbol())
+            }
+            lines.push(line.trim_end().to_string());
+        }
+        if let Some((_, _, active)) = &self.probe {
+            self.controls.push(Control::button(
+                if *active { "Disconnect" } else { "Connect" },
+                0,
+                5,
+                18,
+                Target::Key("Enter".into()),
+                true,
+            ));
+        } else if !busy {
+            self.form
+                .controls(&lines, &mut self.controls, frame.area.width as usize);
+        }
+        let text = lines
+            .iter()
+            .map(|s| s.trim_end())
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n");
+        Ok(serde_json::json!({"text":text,"title":self.title,"controls":self.controls,"status":self.form.status}).to_string())
+    }
+    pub fn key(&mut self, key: &str) -> bool {
+        let Some(code) = controls::key(key) else {
+            return false;
+        };
+        let joined = self.form.inside.is_some();
+        let action = self.form.dispatch(code);
+        if joined && self.form.inside.is_none() {
+            disconnect()
+        }
+        if matches!(action, Action::Stay) {
+            return false;
+        }
+        self.pending = Some(action);
+        true
+    }
+    /// Update selection and details without invoking an operation.
+    pub fn focus(&mut self, index: usize) -> bool {
+        let Some(control) = self.controls.get(index) else {
+            return false;
+        };
+        match control.target {
+            Target::Row(i) => self.form.select_row(i),
+            Target::Service(i) | Target::Contract(i) => {
+                let Some(roster::Roster {
+                    mode: roster::Mode::Play(play),
+                    scroll,
+                    ..
+                }) = &mut self.form.roster
+                else {
+                    return false;
+                };
+                if matches!(control.target, Target::Contract(_)) {
+                    play.contract = i
+                } else {
+                    play.service = i
+                }
+                scroll.set(0);
+            }
+            _ => return false,
+        }
+        true
+    }
+    pub fn activate(&mut self, index: usize) -> bool {
+        let Some(control) = self.controls.get(index) else {
+            return false;
+        };
+        if let Target::Key(key) = &control.target {
+            return self.key(&key.clone());
+        }
+        let preview = matches!(control.target, Target::Contract(_)) && !control.selected;
+        self.focus(index) && !preview && self.key("Enter")
+    }
+    pub fn edit(&mut self, index: usize, value: String, focus: bool) -> bool {
+        let Some(Control {
+            target: Target::Input(i),
+            ..
+        }) = self.controls.get(index)
+        else {
+            return false;
+        };
+        self.form.replace(*i, value, focus)
+    }
 }

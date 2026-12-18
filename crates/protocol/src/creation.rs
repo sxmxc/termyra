@@ -2,7 +2,7 @@
 use super::*;
 pub const CHARACTER_VERSION: u16 = 3;
 
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Context {
     Race {
@@ -64,14 +64,14 @@ impl Context {
         }
     }
 }
-#[derive(Clone, Copy, Serialize, Deserialize, TS)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Origin {
     Race,
     Class,
     Background,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lesson {
     pub skill: String,
@@ -79,14 +79,14 @@ pub struct Lesson {
     pub source: Origin,
     pub chosen: bool,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tradeoff {
     pub name: String,
     pub benefit: String,
     pub drawback: String,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Breakdown {
     pub training: Vec<Lesson>,
@@ -114,7 +114,7 @@ impl Breakdown {
     }
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Category {
     Race,
@@ -127,22 +127,20 @@ pub enum Category {
     PlusTwo,
     PlusOne,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Choice {
     pub index: u16,
     pub name: String,
     pub description: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
     pub context: Option<Context>,
     pub effects: Vec<String>,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Preview {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
     pub details: Option<Box<Breakdown>>,
     pub race: String,
     pub class: String,

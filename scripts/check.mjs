@@ -8,11 +8,11 @@ import {
 
 const help = `Usage: node scripts/check.mjs [--fast|--unit|--integration [server|accounts [filter]]|--e2e|--review|--deployment|--ci]
 Default: static checks, web build/tests and Rust workspace with disposable PostgreSQL and Mailpit.
---fast  formatting and contract drift only (Node 24+, stable Rust, installed web dependencies)
+--fast  formatting and contract drift only (Node 24+, stable Rust)
 --unit  static checks, web and service-free Rust packages
 --integration  Rust workspace or selected package and optional test name (local Docker Compose)
 --e2e  Linux browser and PTY journeys (Docker, Python test dependencies, Chromium, certutil, Caddy)
---review  same with target/review captures (optional REVIEW_BASELINE)
+--review  same with target/review captures
 --deployment  Linux Compose builds and outage probes (Docker, Python test dependencies, Chromium, certutil)
 --ci  default plus e2e and deployment, reuse builds
 Unset Docker/Compose and database overrides. Builds write target and apps/web/dist.
@@ -51,24 +51,30 @@ const env =
     ? testEnvironment(process.env)
     : {};
 if (full || mode === "--unit" || mode === "--fast") {
-  run("node", "--test", "tests/config.test.mjs", "tests/tooling.test.mjs", "tests/pki.test.mjs");
+  run(
+    "node",
+    "--test",
+    "tests/config.test.mjs",
+    "tests/tooling.test.mjs",
+    "tests/pki.test.mjs",
+  );
   run("node", "scripts/lib/account-types.mjs", "--check");
   run("cargo", "fmt", "--all", "--check");
+  run("node", "--check", "apps/web/public/platform.js");
+  if (mode === "--fast") process.exit(0);
   run(
     "cargo",
-    "run",
+    "clippy",
     "--locked",
     "-p",
-    "protocol",
-    "--example",
-    "types",
+    "cli",
+    "--target",
+    "wasm32-unknown-unknown",
+    "--lib",
     "--",
-    "--check",
+    "-D",
+    "warnings",
   );
-  if (mode === "--fast") {
-    run("npm", "--prefix", "apps/web", "run", "fmt-check");
-    process.exit(0);
-  }
   run(
     "cargo",
     "clippy",
@@ -79,8 +85,7 @@ if (full || mode === "--unit" || mode === "--fast") {
     "-D",
     "warnings",
   );
-  for (const task of ["lint", "test", "build"])
-    run("npm", "--prefix", "apps/web", "run", task);
+  run("node", "scripts/web.mjs", "build");
   if (!full)
     run(
       "cargo",
@@ -102,7 +107,7 @@ Object.assign(env, { PYTHONPATH: "tests", PYTHONDONTWRITEBYTECODE: "1" });
 if (env.TEST_KEYRING !== "1")
   env.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
 if (full || journey) run("cargo", "build", "--workspace", "--locked");
-if (journey && !full) run("npm", "--prefix", "apps/web", "run", "build");
+if (journey && !full) run("node", "scripts/web.mjs", "build");
 if (full || journey || mode === "--integration") {
   await isolated(env, async (execute) => {
     if (mode === "--ci") {

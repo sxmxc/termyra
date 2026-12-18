@@ -3,14 +3,14 @@
 use super::*;
 use crate::creation::*;
 
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterRequest {
     pub version: u16,
     pub request: u32,
     pub command: CharacterCommand,
 }
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
     Play {
@@ -57,7 +57,7 @@ pub enum CharacterCommand {
         pronouns: Option<String>,
     },
 }
-#[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Lifecycle {
     Delete,
@@ -65,11 +65,10 @@ pub enum Lifecycle {
     Retire,
 }
 
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sheet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
     pub profile: Option<Box<Preview>>,
 
     pub id: String,
@@ -92,7 +91,7 @@ impl Sheet {
     }
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, TS, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum CharacterState {
     Active,
@@ -102,7 +101,7 @@ pub enum CharacterState {
     Deceased,
 }
 
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Summary {
     pub background: Option<String>,
@@ -112,11 +111,10 @@ pub struct Summary {
     pub package: Option<String>,
     pub recover_until: Option<String>,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
     pub summary: Option<Box<Summary>>,
 
     pub id: String,
@@ -126,7 +124,7 @@ pub struct CharacterRow {
     pub level: Option<u8>,
     pub state: CharacterState,
 }
-#[derive(Clone, Serialize, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RosterPage {
     pub slots: u8,
@@ -135,7 +133,7 @@ pub struct RosterPage {
     pub more: bool,
     pub rows: Vec<CharacterRow>,
 }
-#[derive(Serialize, Deserialize, TS)]
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterReply {
     Playing {
@@ -177,7 +175,7 @@ pub enum CharacterReply {
         code: CharacterError,
     },
 }
-#[derive(Clone, Copy, Serialize, Deserialize, TS, PartialEq, Debug)]
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(rename_all = "snake_case")]
 pub enum CharacterError {
     Incompatible,

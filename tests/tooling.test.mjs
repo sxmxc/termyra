@@ -82,11 +82,12 @@ test("public help and invalid arguments work before setup and cannot run externa
       "setup",
       "dev",
       "stack",
-      "ratzilla",
+      "web",
       "realm",
       "pki",
       "check",
       "lib/account-types",
+      "lib/static",
     ]) {
       const file = "scripts/" + tool + ".mjs";
       const invoke = (...args) =>
@@ -104,7 +105,7 @@ test("public help and invalid arguments work before setup and cannot run externa
         setup: ["--base", "--database-only"],
         dev: ["normal", "migarte"],
         stack: ["down", "--volumes"],
-        ratzilla: ["down", "--volumes"],
+        web: ["down", "--volumes"],
         realm: ["create", "../db", "normal_v1"],
         pki: ["renew", "../db"],
         check: ["--fast", "--deployment"],
@@ -152,6 +153,12 @@ test("documentation paths, anchors, script references and operator template", ()
     for (const [script] of body.matchAll(/\bscripts\/[\w/-]+\.mjs/g))
       assert.ok(existsSync(script), script);
   }
+  const reference = source("scripts/README.md");
+  for(const dir of ["scripts","scripts/lib"]){
+    for(const script of readdirSync(dir).filter(file=>file.endsWith(".mjs"))){
+      assert.ok(reference.includes(dir+"/"+script), "Undocumented script "+script);
+    }
+  }
   const template = plan(source(".env.example"));
   assert.deepEqual(template.updates, {});
   for (const key of template.missing)
@@ -173,6 +180,11 @@ test("documentation covers every public just recipe exactly once", () => {
     (match) => match[1],
   );
   assert.deepEqual(documented.sort(), recipes.sort());
+  for(const file of ["README.md","docs/development.md","scripts/README.md"]){
+    for(const [,cmd] of source(file).matchAll(/`just ([a-z][a-z0-9-]*)\b/g)){
+      assert.ok(recipes.includes(cmd),file + " unknown recipe " + cmd);
+    }
+  }
 });
 
 test("fast selection never invokes Docker, migrations, Python or deployment", () => {
@@ -206,7 +218,7 @@ test("fast selection never invokes Docker, migrations, Python or deployment", ()
     .map((row) => JSON.parse(row));
   assert.ok(calls.some((call) => call.includes("--check")));
   for (const [cmd, ...args] of calls) {
-    assert.ok(["node", "npm", "cargo"].includes(cmd));
+    assert.ok(["node", "cargo"].includes(cmd));
     assert.doesNotMatch(
       args.join(" "),
       /deployment|docker|setup|migrate|python/,

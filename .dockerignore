@@ -13,7 +13,6 @@
 !config/**
 !Caddyfile
 **/.env*
-**/node_modules
 **/dist
 **/target
 **/*.key

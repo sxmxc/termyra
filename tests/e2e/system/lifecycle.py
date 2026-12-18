@@ -1,4 +1,4 @@
-"""Real Vite and terminal lifecycle against disposable listeners."""
+"""Production WASM and terminal lifecycle against disposable listeners."""
 import json
 import os
 
@@ -81,28 +81,27 @@ def exercise(stack):
     port, other, web = ports
     address = f"{HOST}:{port}"
     origin = f"http://{HOST}:{web}"
-    vite = stack.enter_context(process([
-        "node", "apps/web/node_modules/vite/bin/vite.js", "apps/web",
-        "--bypass-lock", "--host", HOST, "--port", str(web), "--strictPort"], VITE_SERVER_ADDR=address))
-    wait_http(vite, origin)
+    import sys
+    static = stack.enter_context(process([sys.executable, "-m", "http.server", str(web),
+        "--bind", HOST, "--directory", "apps/web/dist"]))
+    wait_http(static, origin)
     cli = Terminal(stack, address)
     pw = stack.enter_context(sync_playwright())
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), timeout=15000)
     stack.callback(browser.close)
     page = browser.new_page()
     page.set_default_timeout(8000)
-    page.goto(origin)
-    page.keyboard.press("Tab")
-    button = page.locator("#toggle")
+    page.goto(origin+"#probe="+address)
+    button = page.get_by_role("button")
 
     def check(state, *labels, key=b"\r"):
         if key:
             os.write(cli.master, key)
             page.keyboard.press("Enter")
-        expect(page.locator("#status")).to_have_text(state)
+        expect(page.locator("pre")).to_contain_text(state)
         expect(button).to_be_focused()
         for label in labels:
-            expect(page.locator("#details")).to_contain_text(label)
+            expect(page.locator("pre")).to_contain_text(label)
         return cli.expect(state, *labels)
 
     check("Disconnected", key=None)

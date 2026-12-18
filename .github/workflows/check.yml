@@ -13,7 +13,7 @@ jobs:
           node-version: 24
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: rustup default stable
-      - run: npm --prefix apps/web ci
+      - run: node scripts/web.mjs setup
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'

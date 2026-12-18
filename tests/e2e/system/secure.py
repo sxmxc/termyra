@@ -1,3 +1,4 @@
+from .browser import screen as visible, ready, button, press
 """Run against isolated services and Caddy, with a disposable NSS trust store."""
 import json
 import os
@@ -231,7 +232,7 @@ def exercise(hardcore):
                 assert not trusted and "ERR_CERT_AUTHORITY_INVALID" in str(error), error
             else:
                 assert trusted
-                page.wait_for_function("document.querySelector('[role=status]')?.textContent === ''")
+                visible(page,"Account online")
                 screenshot(page, path=OUT/"menu.png",full_page=True)
                 page.set_viewport_size({"width":1200,"height":760})
                 screenshot(page, path=OUT/"desktop.png")
@@ -240,7 +241,7 @@ def exercise(hardcore):
                 page.keyboard.press("Escape")
                 page.keyboard.press("l")
                 page.get_by_label("Username or email").wait_for()
-                page.get_by_text("* Account online").wait_for()
+                visible(page,"* Account online")
                 page.keyboard.press("Escape")
                 page.keyboard.press("ArrowDown")
                 assert page.evaluate("document.activeElement.textContent")=="Create account"
@@ -248,16 +249,23 @@ def exercise(hardcore):
                 page.keyboard.press("Enter")
                 assert page.evaluate("document.activeElement.autocomplete")=="username"
                 screenshot(page, path=OUT/"login.png")
-                page.keyboard.type("Draft")
+                page.keyboard.type("DraX")
+                page.keyboard.press("Backspace")
+                page.keyboard.type("ft")
+                page.keyboard.press("Control+a")
+                page.keyboard.press("Control+c")
+                page.keyboard.press("Backspace")
+                page.keyboard.press("Control+v")
+                assert page.evaluate("document.activeElement.value")=="Draft"
                 page.set_viewport_size({"width":360,"height":640})
                 assert page.evaluate("document.activeElement.value")=="Draft"
                 page.keyboard.press("Tab")
                 page.keyboard.type("incorrect-password")
                 assert page.evaluate("document.activeElement.type")=="password"
                 page.keyboard.press("Enter")
-                page.get_by_text("Connecting…",exact=True).wait_for()
+                page.locator("output").filter(has_text="Connecting").wait_for()
                 screenshot(page, path=OUT/"pending.png",full_page=True)
-                page.get_by_text("Check your username",exact=False).wait_for()
+                visible(page,"Check your username")
                 screenshot(page, path=OUT/"invalid.png",full_page=True)
                 page.keyboard.press("Escape")
                 page.keyboard.press("Enter")
@@ -277,7 +285,7 @@ def exercise(hardcore):
                 with page.expect_response("**/api/v1/auth/register") as registration:
                     page.keyboard.press("Enter")
                 assert registration.value.status == 204, registration.value.status
-                page.get_by_text("Check your inbox.",exact=False).wait_for()
+                visible(page,"Check your inbox.")
                 assert page.evaluate("document.activeElement.autocomplete")=="current-password"
                 page.keyboard.type(password,delay=12)
                 page.keyboard.press("Tab")
@@ -287,7 +295,7 @@ def exercise(hardcore):
                 with page.expect_response("**/api/v1/auth/verify-email") as verification:
                     page.keyboard.press("Enter")
                 assert verification.value.status==204,verification.value.status
-                page.get_by_text("Email verified.").wait_for()
+                visible(page,"Email verified.")
                 page.get_by_role("button", name="Log in").press("Enter")
                 page.get_by_label("Username or email").fill(name.lower())
                 page.keyboard.press("Tab")
@@ -300,72 +308,69 @@ def exercise(hardcore):
                 with page.expect_response(ORIGIN+"/api/v1/auth/login") as login_response:
                     page.keyboard.press("Enter")
                 assert login_response.value.status==204,login_response.value.status
-                page.get_by_text("Choose a realm",exact=True).wait_for()
+                visible(page,"Choose a realm")
                 browser.close()
                 browser,page=launch()
                 page.goto(ORIGIN)
-                page.get_by_text("Choose a realm",exact=True).wait_for()
+                visible(page,"Choose a realm")
                 print("Browser restart restored from HttpOnly cookie")
                 page.reload()
-                page.get_by_text("Choose a realm",exact=True).wait_for()
+                visible(page,"Choose a realm")
                 page.get_by_role("button",name="Blackmarsh · Available").wait_for()
-                page.get_by_text("@"+name,exact=True).wait_for()
                 screenshot(page, path=OUT/"ashenfall.png",full_page=True)
                 page.keyboard.press("ArrowDown")
-                page.get_by_text("Death is permanent.",exact=False).wait_for()
+                visible(page,"Death is permanent.")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 screenshot(page, path=OUT/"compact.png",full_page=True)
                 page.set_viewport_size({"width":1200,"height":760})
                 assert page.evaluate("document.activeElement.getAttribute('aria-pressed')")=="true"
+                visible(page,"@"+name)
                 screenshot(page, path=OUT/"realms.png")
-                assert page.evaluate("""() => {
-                    const row=document.querySelector('[aria-pressed=true]');
-                    return row.getBoundingClientRect().right < document.querySelector('.directory section').getBoundingClientRect().left
-                        && [...row.children].every((c,i)=>c.getBoundingClientRect().left===document.querySelector('.columns').children[i].getBoundingClientRect().left);
-                }""")
-                page.keyboard.press("r")
-                page.locator(".rows button[aria-pressed=true]").filter(has_text="Blackmarsh").wait_for()
+                row=page.locator('button[aria-pressed=true]')
+                assert row.bounding_box()["width"] < 600
+                press(page,"r")
+                page.locator("button[aria-pressed=true]").filter(has_text="Blackmarsh").wait_for()
                 page.keyboard.press("a")
                 page.get_by_role("button", name="Return to realms").wait_for()
                 page.keyboard.press("Escape")
-                page.get_by_text("Choose a realm",exact=True).wait_for()
+                visible(page,"Choose a realm")
                 page.keyboard.press("Escape")
                 screenshot(page, path=OUT/"account.png",full_page=True)
                 page.get_by_role("button",name="Return to realms").press("Enter")
                 for label in ["Ashenfall","Blackmarsh"]:
                     page.get_by_role("button",name=label+" · Available").press("Enter")
-                    page.get_by_text("/ "+label,exact=True).wait_for()
-                    page.get_by_text("No active characters.").wait_for()
-                    page.get_by_text("* Realm online").wait_for()
-                    page.get_by_text("@"+name).wait_for()
+                    visible(page,"/ "+label)
+                    visible(page,"No active characters.")
+                    visible(page,"* Realm online")
+                    visible(page,"@"+name)
                     screenshot(page, path=OUT/(("normal" if label=="Ashenfall" else "hardcore")+".png"),full_page=True)
                     page.keyboard.press("a")
-                    page.get_by_text("No archived characters.").wait_for()
+                    visible(page,"No archived characters.")
                     page.keyboard.press("a")
-                    page.get_by_text("No active characters.").wait_for()
+                    visible(page,"No active characters.")
                     if label=="Blackmarsh":
                         page.keyboard.press("q")
                         for step in ("Choose Race","Choose Class"):
-                            page.get_by_text(step,exact=True).wait_for()
+                            visible(page,step)
                             page.keyboard.press("Enter")
                         page.get_by_label("Name",exact=True).fill("Storm Haven")
-                        page.keyboard.press("Enter")
-                        page.get_by_text("Hardcore · death archives permanently.").wait_for()
+                        button(page,"Review").click()
+                        visible(page,"Hardcore")
                         screenshot(page, path=OUT/"permanence.png")
-                        page.keyboard.press("Enter")
+                        press(page,"Escape")
                         assert page.get_by_label("Name",exact=True).input_value()=="Storm Haven"
-                        page.keyboard.press("Enter")
-                        page.get_by_text("Create Storm Haven?").wait_for()
+                        button(page,"Review").click()
+                        visible(page,"Create Storm Haven?")
                         page.keyboard.press("x")
-                        page.get_by_text("No active characters.").wait_for()
-                    page.get_by_role("button",name="Return to realms").press("Enter")
+                        visible(page,"No active characters.")
+                    press(page,"Escape")
                 page.get_by_role("button",name="Blackmarsh · Available").wait_for()
                 browser.set_offline(True)
-                page.get_by_role("button",name="Refresh realms").press("Enter")
-                page.get_by_text("Directory unavailable.",exact=False).wait_for()
+                press(page,"r")
+                visible(page,"Unavailable. Press R")
                 screenshot(page, path=OUT/"failure.png",full_page=True)
                 browser.set_offline(False)
-                page.get_by_role("button",name="Refresh realms").press("Enter")
+                press(page,"r")
                 page.get_by_role("button",name="Blackmarsh · Available").wait_for()
                 from .sessions import login, session
                 active = login(email,password)
@@ -399,9 +404,10 @@ def exercise(hardcore):
                     capture(term,"offline","Realm offline","Available","Death is permanent")
                     os.write(term.master,b"1")
                     term.expect("Ashenfall","Realm online","No active characters.")
-                    page.get_by_role("button",name="Refresh realms").click()
+                    button(page,"Refresh").click()
+                    ready(page)
                     page.get_by_role("button",name="Blackmarsh · Offline").click()
-                    assert page.get_by_role("button",name="Join realm").is_disabled()
+                    assert not button(page,"Join").count()
                     screenshot(page, path=OUT/"offline.png")
                     from . import characters
                     characters.exercise(page,term,capture,OUT)
@@ -410,18 +416,18 @@ def exercise(hardcore):
                 time.sleep(max(0,recovery_window-time.monotonic()))
                 page.get_by_role("button",name="Account").click()
                 page.get_by_role("button", name="Log out",exact=True).press("Enter")
-                page.get_by_text("Signed out.").wait_for()
+                visible(page,"Signed out.")
                 page.get_by_role("button",name="Log in").press("Enter")
                 page.get_by_role("button", name="Forgot password").press("Enter")
                 page.keyboard.type(email)
                 page.keyboard.press("Enter")
-                page.get_by_text("If eligible",exact=False).wait_for()
+                visible(page,"If eligible")
                 new_password=identity()[2]
                 page.keyboard.type(new_password)
                 page.keyboard.press("Tab")
                 page.keyboard.type(mail_code(email,subject="Reset your password"))
                 page.keyboard.press("Enter")
-                page.get_by_text("Password changed.",exact=False).wait_for()
+                visible(page,"Password changed.")
                 assert session(active)==401
                 first,second=login(name,new_password),login(email,new_password)
                 page.get_by_role("button",name="Log in").click()
@@ -429,16 +435,17 @@ def exercise(hardcore):
                 page.keyboard.press("Tab")
                 page.keyboard.type(new_password)
                 page.keyboard.press("Enter")
-                page.get_by_text("@"+name).wait_for()
+                visible(page,"@"+name)
                 assert session(second,"DELETE")==204 and session(first)==401
-                page.get_by_role("button",name="Refresh realms").click()
-                page.get_by_text("Session ended. Log in again.").wait_for()
-                assert not page.get_by_text("@"+name).count()
+                button(page,"Refresh").click()
+                ready(page)
+                visible(page,"Session ended. Log in again.")
+                assert "@"+name not in page.locator("pre").text_content()
                 screenshot(page, path=OUT/"expired.png")
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
     if os.environ["SUD_CAPTURE"] == "1":
-        review_gallery(Path(os.getenv("REVIEW_BASELINE","target/before")), OUT)
+        review_gallery(OUT)
     print("HTTPS, untrusted CA rejection and both WSS routes passed")
 
 def trust_local_ca(home):
@@ -470,7 +477,7 @@ def inspect_directory(name,password,last):
             viewport={"width":1024,"height":640})
         page=browser.pages[0]
         page.goto(ORIGIN)
-        page.get_by_text("* Account online").wait_for()
+        visible(page,"* Account online")
         page.keyboard.press("l")
         assert page.evaluate("document.activeElement.autocomplete==='username' && !document.activeElement.value")
         page.get_by_label("Username or email").fill(name)
@@ -479,14 +486,14 @@ def inspect_directory(name,password,last):
         with page.expect_response(ORIGIN+"/api/v1/auth/login") as login:
             field.press("Enter")
         assert login.value.status==204,login.value.status
-        page.get_by_text("Choose a realm",exact=True).wait_for()
+        visible(page,"Choose a realm")
         screenshot(page, path=OUT/"dense.png")
         page.set_viewport_size({"width":320,"height":640})
-        page.keyboard.press("End")
-        page.get_by_role("heading",name=last,exact=True).wait_for()
-        assert page.evaluate("document.querySelector('.rows').scrollTop > 0 && document.documentElement.scrollWidth <= innerWidth")
+        press(page,"9")
+        button(page,last+" · Offline").wait_for()
+        assert page.evaluate("document.activeElement.ariaPressed==='true' && document.documentElement.scrollWidth <= innerWidth")
         screenshot(page, path=OUT/"scroll.png",full_page=True)
-        page.keyboard.press("r")
-        page.get_by_role("heading",name=last,exact=True).wait_for()
-        assert page.get_by_role("button",name="Join realm").is_disabled()
+        press(page,"r")
+        button(page,last+" · Offline").wait_for()
+        assert not button(page,"Join").count()
         browser.close()

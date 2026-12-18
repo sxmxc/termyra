@@ -1,7 +1,7 @@
 mod creation;
 mod navigation;
 mod play;
-#[cfg(not(target_arch="wasm32"))]
+#[cfg(not(target_arch = "wasm32"))]
 mod realms;
 use directory::Failure;
 mod roster;
@@ -9,13 +9,13 @@ mod selection;
 mod view;
 use super::*;
 use std::env;
-#[cfg(not(target_arch="wasm32"))]
+#[cfg(not(target_arch = "wasm32"))]
 mod native;
-#[cfg(not(target_arch="wasm32"))]
-pub use native::{Api,menu};
-#[cfg(target_arch="wasm32")]
-mod web;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native::{Api, menu};
 mod directory;
+#[cfg(target_arch = "wasm32")]
+mod web;
 use protocol::account::{Forgot, Login, Register, Resend, Reset, Verify};
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Screen {
@@ -61,7 +61,7 @@ enum Operation {
 }
 #[derive(Default)]
 struct Form {
-    #[cfg(target_arch="wasm32")]
+    #[cfg(target_arch = "wasm32")]
     body: std::cell::Cell<ratatui::layout::Rect>,
     abbreviation: String,
     username: Option<String>,
@@ -75,7 +75,7 @@ struct Form {
     cursor: usize,
     available: bool,
     remember: bool,
-    #[cfg(not(target_arch="wasm32"))]
+    #[cfg(not(target_arch = "wasm32"))]
     cookie: String,
     operation: Operation,
     screen: Screen,
@@ -117,13 +117,16 @@ impl Form {
             ..Self::default()
         };
     }
-    fn complete(&mut self,status:u16, invalid:Option<&str>){
-        self.online=Some((100..500).contains(&status));
-        self.status=match status {
-            0=>"Unavailable - check connection and certificate",
-            204=>match self.screen{
-                Screen::Menu=>"",
-                Screen::Login=>{self.open(Screen::SignedIn);""}
+    fn complete(&mut self, status: u16, invalid: Option<&str>) {
+        self.online = Some((100..500).contains(&status));
+        self.status = match status {
+            0 => "Unavailable - check connection and certificate",
+            204 => match self.screen {
+                Screen::Menu => "",
+                Screen::Login => {
+                    self.open(Screen::SignedIn);
+                    ""
+                }
                 Screen::Forgot => {
                     let email = std::mem::take(&mut self.values[1]);
                     self.open(Screen::Reset);
@@ -152,7 +155,7 @@ impl Form {
                     "Check your inbox. Use the newest code within 30 minutes."
                 }
             },
-            422=>match invalid {
+            422 => match invalid {
                 Some("username") => {
                     "Use 3-24 ASCII letters, digits or underscores. Start with a letter. Avoid reserved names, double or final underscores."
                 }
@@ -175,54 +178,135 @@ impl Form {
     }
 }
 
-
-enum Action{Stay,Submit,Refresh,Join(usize),Send(protocol::roster::CharacterCommand)}
-impl Form{
- fn dispatch(&mut self,key:KeyCode)->Action{
-    use navigation::RealmAction;
-    if self.screen!=Screen::SignedIn{return if self.edit(key){Action::Submit}else{Action::Stay}}
-    if let Some(r)=&mut self.roster {
-       if let Some(command)=r.input(key){return Action::Send(command)}
-       if !matches!(r.mode,roster::Mode::List){self.status="";return Action::Stay}
-       if !matches!(key,KeyCode::Esc|KeyCode::Char('l'|'L')){return Action::Stay}
-       self.inside=None;self.roster=None;
-       if key==KeyCode::Esc{self.refresh();return Action::Refresh}
+enum Action {
+    Stay,
+    Submit,
+    Refresh,
+    Join(usize),
+    Send(protocol::roster::CharacterCommand),
+}
+impl Form {
+    fn dispatch(&mut self, key: KeyCode) -> Action {
+        use navigation::RealmAction;
+        if self.screen != Screen::SignedIn {
+            return if self.edit(key) {
+                Action::Submit
+            } else {
+                Action::Stay
+            };
+        }
+        if let Some(r) = &mut self.roster {
+            if let Some(command) = r.input(key) {
+                return Action::Send(command);
+            }
+            if !matches!(r.mode, roster::Mode::List) {
+                self.status = "";
+                return Action::Stay;
+            }
+            if !matches!(key, KeyCode::Esc | KeyCode::Char('l' | 'L')) {
+                return Action::Stay;
+            }
+            self.inside = None;
+            self.roster = None;
+            if key == KeyCode::Esc {
+                self.refresh();
+                return Action::Refresh;
+            }
+        }
+        match self.realm_key(key) {
+            RealmAction::Stay => Action::Stay,
+            RealmAction::Submit => Action::Submit,
+            RealmAction::Refresh => {
+                self.refresh();
+                Action::Refresh
+            }
+            RealmAction::Join(i) => Action::Join(i),
+        }
     }
-    match self.realm_key(key){
-     RealmAction::Stay=>Action::Stay,
-     RealmAction::Submit=>Action::Submit,
-     RealmAction::Refresh=>{self.refresh();Action::Refresh}
-     RealmAction::Join(i)=>Action::Join(i)
+    fn directory_loaded(&mut self, list: Vec<protocol::RealmInfo>, username: Option<String>) {
+        self.username = username;
+        self.online = Some(true);
+        self.selected = self
+            .refresh_selection
+            .take()
+            .and_then(|id| list.iter().position(|entry| entry.id == id))
+            .unwrap_or_default();
+        self.field = self.selected;
+        self.list = Some(list)
     }
- }
- fn directory_loaded(&mut self,list:Vec<protocol::RealmInfo>,username:Option<String>){
-    self.username=username; self.online=Some(true);
-    self.selected=self.refresh_selection.take().and_then(|id|list.iter().position(|entry|entry.id==id)).unwrap_or_default();
-    self.field=self.selected; self.list=Some(list)
- }
- fn lost(&mut self){self.inside=None;self.roster=None;self.status="Connection lost. Select a realm to retry.";}
+    fn lost(&mut self) {
+        self.inside = None;
+        self.roster = None;
+        self.status = "Connection lost. Select a realm to retry.";
+    }
 }
 
 struct Request {
- path:&'static str,method:&'static str,body:Option<serde_json::Value>
+    path: &'static str,
+    method: &'static str,
+    body: Option<serde_json::Value>,
 }
 impl Form {
- fn request(&self)->Request{
-  use serde_json::json;
-  let [username,email,password,code]=self.values.clone();
-  let (path,body)=match self.screen{
-   Screen::Login=>(Login::PATH,json!(Login{identifier:email,password})),
-   Screen::Register=>(Register::PATH,json!(Register{username,email,password})),
-   Screen::Forgot=>(Forgot::PATH,json!(Forgot{email})),
-   Screen::Resend=>(Resend::PATH,json!(Resend{email,password})),
-   Screen::Verify=>(Verify::PATH,json!(Verify{email,password,code})),
-   Screen::Reset=>(Reset::PATH,json!(Reset{email,password,code})),
-   Screen::SignedIn=>{let (method,path)=match self.operation{
-    Operation::Logout=>("POST","/api/v1/auth/logout"),
-    Operation::Revoke=>("DELETE","/api/v1/account/sessions")
-   };return Request{method,path,body:None}},
-   Screen::Menu=>return Request{method:"GET",path:"/api/v1/account",body:None},
-  };
-  Request{path,method:"POST",body:Some(body)}
- }
+    fn request(&self) -> Request {
+        use serde_json::json;
+        let [username, email, password, code] = self.values.clone();
+        let (path, body) = match self.screen {
+            Screen::Login => (
+                Login::PATH,
+                json!(Login {
+                    identifier: email,
+                    password
+                }),
+            ),
+            Screen::Register => (
+                Register::PATH,
+                json!(Register {
+                    username,
+                    email,
+                    password
+                }),
+            ),
+            Screen::Forgot => (Forgot::PATH, json!(Forgot { email })),
+            Screen::Resend => (Resend::PATH, json!(Resend { email, password })),
+            Screen::Verify => (
+                Verify::PATH,
+                json!(Verify {
+                    email,
+                    password,
+                    code
+                }),
+            ),
+            Screen::Reset => (
+                Reset::PATH,
+                json!(Reset {
+                    email,
+                    password,
+                    code
+                }),
+            ),
+            Screen::SignedIn => {
+                let (method, path) = match self.operation {
+                    Operation::Logout => ("POST", "/api/v1/auth/logout"),
+                    Operation::Revoke => ("DELETE", "/api/v1/account/sessions"),
+                };
+                return Request {
+                    method,
+                    path,
+                    body: None,
+                };
+            }
+            Screen::Menu => {
+                return Request {
+                    method: "GET",
+                    path: "/api/v1/account",
+                    body: None,
+                };
+            }
+        };
+        Request {
+            path,
+            method: "POST",
+            body: Some(body),
+        }
+    }
 }

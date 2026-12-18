@@ -29,8 +29,8 @@ const args = process.argv.slice(realmOnly ? 4 : 3);
 const usage = `Usage: node scripts/dev.mjs [cli [--server HTTPS] [--ca PEM] [--save-server] | ca | accounts | ${services.slice(1).join(" | ")} | proxy | web | migrate | --realm SERVICE]
 Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to target/development-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
 ca copies only that public certificate. Rust services require setup and migrate on startup. Append migrate to a service for migration only.
-proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private Vite on WEB_UPSTREAM (127.0.0.1:8091).
-Requires Node 24+, Cargo for native programs, Docker for ca, npm ci for web.
+proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private static HTTPS on WEB_UPSTREAM (127.0.0.1:8091).
+Requires Node 24+, Cargo for native programs, Docker for ca, node scripts/web.mjs setup for web.
 Example: node scripts/dev.mjs normal migrate`;
 if (
   realmOnly &&
@@ -80,8 +80,8 @@ if (name === "web" || name === "proxy") {
   )
     throw Error("Use loopback WEB_UPSTREAM with a valid port");
   if (name === "web") {
-    env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS = origin.hostname;
-    run("node", "scripts/lib/vite.mjs", address.split(":")[1]);
+    run("node", "scripts/web.mjs", "build");
+    run("node", "scripts/lib/static.mjs", address.split(":")[1]);
   } else {
     Object.assign(env, {
       PUBLIC_ORIGIN: origin.origin,

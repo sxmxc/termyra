@@ -44,7 +44,7 @@ logs service='':
 dev:
     node scripts/dev.mjs proxy
 
-# Run private Vite with hot reload
+# Run private static browser server with hot reload
 [group('development')]
 dev-web:
     node scripts/dev.mjs web
@@ -141,10 +141,12 @@ test-protocol filter='':
 test-server filter='':
     node scripts/check.mjs --integration server {{if filter =~ '^[a-zA-Z0-9_:.-]*$' { filter } else { error('Invalid filter') }}}
 
-# Filter browser component tests by name
+# Check the browser adapter and build the optimized WASM client
 [group('verification')]
-test-web pattern='.*':
-    node --test --test-name-pattern="{{if pattern =~ '^[a-zA-Z0-9_ .*|^-]+$' { pattern } else { error('Invalid pattern') }}}" "apps/web/test/*.test.mjs"
+test-web:
+    node --check apps/web/public/platform.js
+    cargo clippy --locked -p cli --target wasm32-unknown-unknown --lib -- -D warnings
+    node scripts/web.mjs build
 
 # Run isolated Rust tests for workspace, server or accounts
 [group('verification')]
@@ -175,35 +177,26 @@ review:
 [group('verification')]
 lint:
     cargo clippy --workspace --all-targets --locked -- -D warnings
-    npm --prefix apps/web run lint
+    cargo clippy --locked -p cli --target wasm32-unknown-unknown --lib -- -D warnings
 
-# Apply Rust formatting and browser Biome fixes
+# Apply Rust formatting
 [group('verification')]
 fmt:
     cargo fmt --all
-    npm --prefix apps/web run format
 
-# Check Rust and browser formatting without edits
+# Check Rust formatting without edits
 [group('verification')]
 fmt-check:
     cargo fmt --all --check
-    npm --prefix apps/web run fmt-check
 
 # Write account request types from OpenAPI
 [group('artifacts')]
 generate-accounts:
     node scripts/lib/account-types.mjs
 
-# Write browser declarations from Rust
+# Regenerate account requests
 [group('artifacts')]
-generate-protocol:
-    cargo run --locked -p protocol --example types
-
-# Regenerate both contracts
-[group('artifacts')]
-generate:
-    just generate-accounts
-    just generate-protocol
+generate: generate-accounts
 
 # Remove Cargo incremental caches only
 [group('artifacts')]
@@ -291,18 +284,13 @@ realm-backup name:
 realm-upgrade name:
     node scripts/realm.mjs upgrade {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
 
-[group('evaluation')]
-ratzilla-build:
-    node scripts/ratzilla.mjs build
+[group('artifacts')]
+build-web:
+    node scripts/web.mjs build
 
-[group('evaluation')]
-ratzilla:
-    node scripts/ratzilla.mjs up
+[group('artifacts')]
+build-cli:
+    cargo build --locked -p cli --release
 
-[group('evaluation')]
-ratzilla-cli:
-    node scripts/ratzilla.mjs cli
-
-[group('evaluation')]
-ratzilla-down:
-    node scripts/ratzilla.mjs down
+[group('artifacts')]
+build-clients: build-cli build-web
