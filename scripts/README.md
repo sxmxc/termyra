@@ -331,3 +331,23 @@ Write a private PostgreSQL custom dump with `just realm-backup frosthold`. Back 
 ### just realm-upgrade
 
 Build the replacement image with `just build`, then use `just realm-upgrade frosthold` after backup and drain. Re-enable the realm once healthy.
+
+## Ratzilla evaluation branch
+
+`node scripts/ratzilla.mjs --help` lists the actions. Run from this branch with the normal development prerequisites. Keep the ignored `.evaluation` directory private and preserve it alongside its volumes. It contains independent settings, service certificates and the random Compose project name. Commands here use separate application image tags, databases, ingress CA and synthetic accounts.
+
+### just ratzilla-build
+
+`node scripts/ratzilla.mjs build` compiles the optimized browser application and the locked WASM workspace into `.evaluation/site`. Requires installed web packages (`npm --prefix apps/web ci`) and rustup. Installs the missing wasm32-unknown-unknown target and matching wasm-bindgen CLI under target/wasm-tools on demand. Fetches require network access on a cold machine. Refresh open evaluation pages after rebuilding.
+
+### just ratzilla
+
+`node scripts/ratzilla.mjs up` builds the site, builds missing evaluation images, prepares isolated development settings and starts the P4-INFRA stack. Keep ports 9443, 9088, 59432, 9025 and 9125 free on loopback. The dedicated evaluation proxy permits WebAssembly on /ratzilla/ only. See the [comparison procedure](../docs/ratzilla.md) for TLS trust and client access.
+
+### just ratzilla-cli
+
+`node scripts/ratzilla.mjs cli` launches the native client against the evaluation origin using its exported public root. Start the evaluation first.
+
+### just ratzilla-down
+
+`node scripts/ratzilla.mjs down` stops the isolated project and its realms. It retains volumes, private settings and trust material for reuse.

@@ -3,6 +3,7 @@ mod navigation;
 mod play;
 mod realms;
 mod roster;
+mod selection;
 mod view;
 use super::*;
 use crate::vault::{Change, access};

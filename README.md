@@ -136,3 +136,5 @@ flowchart LR
 The [deployment guide](docs/deployment.md) covers independent releases, TLS, external SMTP, upgrades and recovery. Deployed services run without just. See [configuration](docs/configuration.md) for settings and adding realms, [architecture](docs/architecture/system.md) for runtime boundaries and the [documentation index](docs/README.md) for design and project status.
 
 See [internal certificate operations](docs/pki.md) for operator PKI prerequisites and renewal. The development ingress CA remains independent.
+
+On the isolated `evaluation/ratzilla` branch, see [the client comparison](docs/ratzilla.md) for the optional WASM build, separate development project and hands-on review.

@@ -1,6 +1,6 @@
 //! Keep navigation pinned while longer descriptions and receipts scroll.
+use super::super::super::play::service_info;
 use super::*;
-use crate::accounts::play::service_info;
 use protocol::play::Service;
 use ratatui::{
     Frame,
@@ -136,6 +136,9 @@ impl Play {
         .highlight_style(t.selected);
         let mut state = ListState::default().with_selected(Some(self.service * usize::from(step)));
         frame.render_stateful_widget(services, choices, &mut state);
+        #[cfg(target_arch = "wasm32")]
+        self.targets
+            .set(crate::Targets::new(choices, state.offset(), step));
         let detail = match home.services[self.service] {
             Service::Board => format!("Browse {} expeditions", home.board.contracts.len()),
             Service::Rest => format!(
@@ -228,6 +231,16 @@ impl Play {
             .row_highlight_style(t.selected);
         let mut state = TableState::default().with_selected((count > 0).then_some(self.contract));
         frame.render_stateful_widget(table_widget, table, &mut state);
+        #[cfg(target_arch = "wasm32")]
+        self.targets.set(crate::Targets::new(
+            Rect {
+                y: table.y + 1 + gap,
+                height: visible,
+                ..table
+            },
+            state.offset(),
+            1,
+        ));
         frame.render_widget(t.divider(area.width.into()), rule);
         details
     }

@@ -1,16 +1,7 @@
 use super::*;
 use unicode_segmentation::UnicodeSegmentation;
 
-pub(super) fn navigate(key: KeyCode, current: &mut usize, count: usize) -> bool {
-    *current = match key {
-        KeyCode::BackTab | KeyCode::Up | KeyCode::Left => (*current + count - 1) % count,
-        KeyCode::Tab | KeyCode::Down | KeyCode::Right => (*current + 1) % count,
-        KeyCode::Home | KeyCode::PageUp => 0,
-        KeyCode::End | KeyCode::PageDown => count - 1,
-        _ => return false,
-    };
-    true
-}
+pub(super) use super::selection::navigate;
 
 impl Form {
     pub(super) fn links(&self) -> &'static [Screen] {

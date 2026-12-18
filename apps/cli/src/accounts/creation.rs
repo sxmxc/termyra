@@ -5,7 +5,7 @@ use protocol::{
     roster::{CharacterCommand as Cmd, CharacterError, CharacterReply as Reply},
 };
 
-pub(super) const ATTRS: [&str; 6] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+pub(super) use super::selection::ATTRS;
 pub(super) const EDITS: [Category; 7] = [
     Background, Purchase, PlusTwo, PlusOne, Skill, Trait, Package,
 ];

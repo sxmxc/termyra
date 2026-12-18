@@ -290,3 +290,19 @@ realm-backup name:
 [group('realm')]
 realm-upgrade name:
     node scripts/realm.mjs upgrade {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('evaluation')]
+ratzilla-build:
+    node scripts/ratzilla.mjs build
+
+[group('evaluation')]
+ratzilla:
+    node scripts/ratzilla.mjs up
+
+[group('evaluation')]
+ratzilla-cli:
+    node scripts/ratzilla.mjs cli
+
+[group('evaluation')]
+ratzilla-down:
+    node scripts/ratzilla.mjs down

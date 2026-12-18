@@ -25,7 +25,9 @@ pub(super) struct Theme {
 impl Theme {
     pub(super) fn detect() -> Self {
         let term = env::var("TERM").unwrap_or_default();
-        let depth = if env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty()) {
+        let depth = if cfg!(target_arch = "wasm32") {
+            Depth::Rgb
+        } else if env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty()) {
             Depth::Mono
         } else {
             match env::var("SUD_COLOR").as_deref() {
@@ -47,8 +49,9 @@ impl Theme {
             Depth::Indexed => Color::Indexed(index),
             Depth::Rgb => Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         };
-        let dark =
-            env::var("SUD_BACKGROUND").as_deref() == Ok("dark") && !matches!(depth, Depth::Mono);
+        let dark = (cfg!(target_arch = "wasm32")
+            || env::var("SUD_BACKGROUND").as_deref() == Ok("dark"))
+            && !matches!(depth, Depth::Mono);
         let base = if dark {
             Style::new()
                 .fg(color(0xd5dfe9, 253, Color::White))

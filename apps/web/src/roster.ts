@@ -14,6 +14,7 @@ import {
 	type Scene,
 	type Sheet,
 } from "./protocol.ts";
+import { mount } from "./ratzilla.ts";
 import { line, overview, pair, spread, summary, watchPanes } from "./sheet.ts";
 import { hint, type shell } from "./shell.ts";
 
@@ -138,6 +139,7 @@ export function roster(
 	back: () => void,
 	hard: boolean,
 ) {
+	let detach: (() => void) | undefined;
 	let saved = false;
 	let controlled: Sheet | undefined;
 	let lastScene: Scene | undefined;
@@ -157,6 +159,8 @@ export function roster(
 	}
 	function ask(query: CharacterCommand) {
 		if (pending) return;
+		detach?.();
+		detach = undefined;
 		pending = query;
 		ui.status.className = "";
 		ui.status.textContent = query.type === "confirm" ? "Saving…" : "Loading…";
@@ -208,6 +212,24 @@ export function roster(
 	function play(scene: Scene, item: CharacterRow) {
 		if (!controlled) return;
 		lastScene = scene;
+		if (
+			import.meta.env?.MODE === "ratzilla" &&
+			window.location.pathname === "/ratzilla/" &&
+			scene.state.kind === "tavern"
+		) {
+			keys.clear();
+			detach = mount(
+				ui,
+				box,
+				scene,
+				item,
+				controlled,
+				(action) =>
+					ask({ type: "play", id: item.id, revision: scene.revision, action }),
+				() => load(archive, after),
+			);
+			return;
+		}
 		gameplay(
 			ui,
 			box,
@@ -381,8 +403,12 @@ export function roster(
 		}
 	}
 	load(false);
+	const stopPanes = watchPanes(box);
 	return {
-		stop: watchPanes(box),
+		stop() {
+			detach?.();
+			stopPanes();
+		},
 		key: (key: string) => {
 			if (key === "Escape") {
 				if (pending) back();

@@ -577,3 +577,43 @@ h2[data-overflow][data-overflow*="Details"]::after {
 		margin-block: 0;
 	}
 }
+
+#tavern-canvas {
+	background: var(--night);
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-height: 266px;
+	overflow: auto;
+	outline-offset: 2px;
+}
+#tavern-canvas canvas {
+	display: block;
+}
+#tavern-canvas pre {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+	overflow: hidden;
+	margin: 0;
+}
+.gate:has(#tavern-canvas) > div {
+	width: 100%;
+	padding: 0;
+}
+
+@media (min-height: 26rem) {
+	.gate:has(#tavern-canvas) {
+		position: fixed;
+		inset: 0;
+		min-height: 0;
+		height: auto;
+	}
+	.gate:has(#tavern-canvas) > div,
+	.gate:has(#tavern-canvas) > div > div {
+		height: 100%;
+		min-height: 0;
+		margin: 0;
+	}
+}

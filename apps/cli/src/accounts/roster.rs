@@ -30,18 +30,8 @@ impl Roster {
             archive: self.page.archive,
             after: self.after.clone(),
         };
-        if !matches!(self.mode, Mode::Create(_)) {
-            match key {
-                KeyCode::PageDown => {
-                    self.scroll.set(self.scroll.get().saturating_add(3));
-                    return None;
-                }
-                KeyCode::PageUp => {
-                    self.scroll.set(self.scroll.get().saturating_sub(3));
-                    return None;
-                }
-                _ => self.scroll.set(0),
-            }
+        if !matches!(self.mode, Mode::Create(_)) && selection::scroll(key, &self.scroll) {
+            return None;
         }
         match &mut self.mode {
             Mode::Play(controller) => {

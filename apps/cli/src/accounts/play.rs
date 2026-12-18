@@ -22,6 +22,8 @@ pub(super) struct Play {
     pub mode: ScreenMode,
     pub service: usize,
     pub contract: usize,
+    #[cfg(target_arch = "wasm32")]
+    pub targets: std::cell::Cell<crate::Targets>,
 }
 impl Play {
     pub fn new(scene: Box<Scene>, sheet: Sheet) -> Self {
@@ -31,6 +33,8 @@ impl Play {
             mode: ScreenMode::Main,
             service: 0,
             contract: 0,
+            #[cfg(target_arch = "wasm32")]
+            targets: Default::default(),
         }
     }
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {

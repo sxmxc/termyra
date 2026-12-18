@@ -58,3 +58,7 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 Use `just check-full` for combined local coverage when justified. Linux journeys and deployment remain explicit. See [command reference](../scripts/README.md).
 
 The [private PKI commands](pki.md) require OpenSSL 3. Keep deployment state outside target and source control.
+
+## Browser evaluation branch
+
+Use [the three-client procedure](ratzilla.md) on `evaluation/ratzilla`. `just ratzilla` starts the comparison project on separate loopback ports. `just ratzilla-down` stops only that project. The normal development commands and image tags stay independent.

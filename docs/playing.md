@@ -19,11 +19,9 @@ Use A to switch between active and archived characters, R to refresh, N for the 
 
 Choose a Normal realm for a recoverable first trip.
 
-**Corrective checkpoint with play v5** — Enter selects a character. At home press B to browse contracts. Use Up and Down or click a row to inspect it. Choose a Low threat contract, press Enter to prepare, then D to depart. Esc cancels preparation or returns from the board. R reviews rest and a second R confirms it. C opens the sheet and I opens inventory at home. Esc at the root opens a menu. L releases control and saves your place. These changes are pending visual approval and have not been deployed to the existing installation.
+Select an active character with **Enter**. At the tavern **B** opens the dungeon board. Use Up and Down to inspect the rooms, threat and reward for each opportunity. In the browser you can also click a row. **R** reviews recovery and a second **R** confirms it. **C** opens your sheet and **I** opens inventory. **Esc** backs out of a review or opens the game menu at the tavern. Use **L** from that menu before switching clients.
 
-**Existing installation with play v4** — Highlight any active character and press Enter. The first visit opens that realm’s tavern. In play, **I** opens your sheet and **Esc** closes it. From the main scene Esc releases control and leaves your progress saved.
-
-1. Pick **1** on the board for the lowest threat. The board lists size and completion gold. Each contract leads to its own Bell crypt.
+1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
 2. Pick **1** at the entrance to reach a guard. Use the numbers beside actions or click in the browser. Choices change as you move. Visit unexplored exits and backtrack through visited ones.
 3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
 4. Take gold and tonics in cleared rooms. When wounded, drink the most recently packed tonic between fights or as a quick action before your main combat action. A quick action leaves the turn with you. Attacking, using a class ability or defending ends the turn. Pick **Complete and return** after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
