@@ -6,13 +6,15 @@ Use bounded compound dice, floor attribute modifiers, natural score cap 20, leve
 
 Use maximum hit die plus Constitution at level one and rounded-up average plus Constitution thereafter, minimum one per level. Roll initiative once, breaking ties by Dexterity then stable actor order. Players manually control up to four adventurers in two rows. Solo defeat uses three death save successes or failures. Confirmed Hardcore death is permanent. Normal recovery and stabilization return the solo character at 1 HP without expedition spoils. Initial numbers and content are provisional.
 
-Save format 1 fixes SplitMix64, generator 1 and simulation rules together. Gameplay releases are independently pinned. Failed actions consume no time, rolls or resources. See [authoring](../../content/README.md) for active definitions.
+Save format 2 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
 
 ## P4-A6 exploration tuning
 
-The engine Dungeon Master builds the board and connected graph, populates compatible rooms and resolves commands against pinned state. Each ordinary room can draw a clue, obstacle, altar or chest. One guard plus tier and one extra per eight rooms beyond five are capped by available core rooms. Boss and first guard carry tonics. The optional secret room also supplies one. Loot adds 2 carried gold per cache. Bounty and settlement rules are unchanged.
+Release 3 keeps the three size bands and independent threat tiers. A seeded path grows branches and optional loops. The most distant room by shortest route holds the keeper. Only optional leaves may be locked or hidden. A required key is reachable on the open graph. Resolving a retreat still replaces the board after travel. Leaving immediately is unavailable. Entry pays nothing and opening a secret never pays directly.
 
-Passive Perception of 12 reveals hazards once on arrival. Investigation, Sleight of Hand and Religion use DC 10, Athletics DC 15. Apply the mapped ability modifier and training rank through the existing d20 rules. Searching the lever successfully salvages 2 gold. Pulling it still opens the passage without salvage. An altar can restore 2 HP. Each check is available once per object and approach. Only approved gear effects apply. No descriptive grant adds a check bonus. These values are provisional.
+Guard count starts at one plus tier plus one per eight rooms beyond five, capped by available ordinary sites. Guarded drops provide 1–5 gold and a possible tonic. The boss also carries a tonic. Early unguarded caches involve a trap or a check. Family data sets cache bounds and trap damage. Extraction retains collected loot. Only completion pays the bounty.
+
+Examination describes physical evidence. Passive Perception compares 10 plus Wisdom modifier and training with each trap's notice target. Search rolls Perception against 10 even on a safe mechanism. Investigation uses Intelligence against 15, reduced to 10 after examination. Disarming uses Sleight of Hand against the trap target. Picking and prayer use DC 10, physical force and moving obstacles use DC 15. The appropriate skill rank and attribute apply once. Failed approaches persist. An altar can heal 2 HP. Family techniques can expose a cache safely or neutralize one hazard type throughout the expedition. Tuning awaits owner review.
 
 ## Historical discussion
 

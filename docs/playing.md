@@ -22,7 +22,7 @@ Choose a Normal realm for a recoverable first trip.
 Select an active character with **Enter**. At the tavern **B** opens the dungeon board. Use Up and Down to inspect the rooms, threat and reward for each opportunity. In the browser you can also click a row. **R** reviews recovery and a second **R** confirms it. **C** opens your sheet and **I** opens inventory. **Esc** backs out of a review or opens the game menu at the tavern. Use **L** from that menu before switching clients.
 
 1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
-2. Type `look`, `examine lever` or a visible direction and press Enter. A guard starts manual combat. Use arrows and Enter, a numbered battle action or a browser click.
+2. Type `look`, `exits` or a visible direction and press Enter. A guard starts manual combat. Use arrows and Enter, a numbered battle action or a browser click.
 3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
 4. Take gold and tonics in cleared rooms. When wounded, drink the most recently packed tonic between fights or as a quick action before your main combat action. A quick action leaves the turn with you. Attacking, using a class ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
@@ -43,7 +43,15 @@ New play records use Crypt, Goblin Warrens and Abandoned Mine contracts. The roo
 
 Tab and Shift+Tab cycle completions. Up and Down recall commands. Use Left, Right, Home, End, Delete and Backspace to edit. Page Up and Page Down read recent outcomes. Slash messages stay out of command history. Map symbols are @ you, E entrance, o visited, ? unexplored, + locked, : secret, ! hazard, $ supplies and B boss.
 
-A failed check spends that approach. Forcing a trapped lock, moving unsafe debris or botching a disarm can cost 1 HP. Try a matching key, another approach or a different route. No optional check gates the boss.
+Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. Esc returns without moving. Use [ and ] to scroll a long room description.
+
+On new contracts, examine an object for clues before investigating. Search relies on Perception. Investigation benefits from examination. Reading can uncover a key. Try `use iron key on gate` when you have the matching key. `take all` collects exposed keys, loose gold and a tonic if there is space. Open and loot containers separately.
+
+In a crypt, try `consecrate seal` or `interpret statue`. In the warrens, `silence line` can stop spring blades and `sneak barricade` can reveal supplies. In a mine, `vent wheel` can clear gas. Use Tab to find what you can brace. These features vary by expedition.
+
+A failed check spends that approach. Forcing a trapped lock, moving unsafe debris or botching a disarm can cost HP depending on the hazard. Try a matching key, another approach or a different route. No optional check gates the boss.
+
+Current offers and expeditions keep their original rules through rest and reconnects. The next board after settlement uses compatible new content.
 
 At zero HP, press Enter to roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.
 

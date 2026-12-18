@@ -1,21 +1,17 @@
 # Termyra · P4-A6 owner review
 
-Stop for gameplay and visual approval. P4-A7 through A14 remain open. TERM-01 and P4-INFRA remain accepted. The inherited baseline is dcbb55f, including explicit realm replacement on rebuild. No deployment or modification of the working installation was requested.
+Await owner gameplay and visual approval. TERM-01 and P4-INFRA remain accepted. P4-A7 has not started. The starting point was 51ebe0a. No deployment or push was performed.
 
 ## Play and inspect
 
-Use [development rebuild instructions](development.md#container-workflow) when realms are vacant. Rebuild realms before web and launch the current CLI. Play v8 requires matching clients. Use a character without a prior play record for the new families. Previously initialized boards and expeditions remain pinned to their original release. No existing save was upgraded in place. Keep both trust domains and all release rows.
+Read the [controls](playing.md#exploration-commands) and open artifacts/review/index.html locally. Compare explore-hidden and explore-secret, inspect the map, and try search, investigation and family techniques with different classes. The gallery uses real generated graphs with arranged cleared trails for deep views. Ambiguity and overlay boundaries use presentation fixtures.
 
-The [player commands](playing.md#exploration-commands) and [authoring rules](../content/README.md#solo-expedition-content) describe the new behavior. Review artifacts/review/index.html for native and Ratzilla pairs. Inspect the cost of optional checks, pack pressure and room variety before approving [checkpoint 3](design/gameplay/README.md#corrective-sequence-and-acceptance).
+For the existing [development installation](development.md#container-workflow), check `just realm list` and wait for vacancy. Back up with `just db-backup`, then use `just rebuild realms`, `just rebuild web`, `just status` and `just cli`. Reload the browser at PUBLIC_ORIGIN. Realm startup applies migration 0005. Use matching play v9 clients. A prior board or expedition stays pinned until resolution. A compatible replacement board introduces [release 3](../content/README.md#solo-expedition-content). Preserve release rows with history and saves.
 
-## Evidence
+## Evidence and limits
 
-- e1fee5b added family construction and interaction rules. 032526a added the discovered projection. 149cae7 integrated both clients. The disposable gameplay journey at this stage exercised authenticated entry, lever investigation, a secret cache, backtracking, client handoff, combat and settlement. Its end condition accepts victory, rescue or Normal revival. It does not identify which occurred.
-- afe1b67 includes subsequent board compression, size estimates, check consequences, separate gold collection, disclosure and presentation corrections. Targeted headless checks covered 256 reconstruction seeds, all 36 family, size and tier combinations, explicit paths, repeated actions, combat outcomes, legacy RNG and invalid sources. Maximum observed discovered scene in the server sample was 2,084 bytes. A 24-contract board fit the wire budget.
-- Four isolated PostgreSQL expedition tests passed in 5.59 seconds, including concurrent search retries, rejection with unchanged saved state, pinned release replacement, rollback, legacy home and settlement. No working databases were used.
-- Protocol and shared client tests, Clippy, formatting, web checks and focused Chromium input checks covered the affected surfaces. The gallery was regenerated and affected previews recaptured after correcting map overlap. A browser check exercised focus, Tab and Shift+Tab, expanded map, pointer chat and draft recovery. One optional native tavern PTY test remains ignored by default.
-- The integrated journey was not repeated after the follow-up refinements. Live process restart evidence is inherited from d82ac35. Current persistence evidence uses serialization and fresh sessions. No deployment suite, production rollout or blanket content migration was performed.
-
-## Review limits
-
-All three families share the solo keeper objective and interaction rules. Entrances introduce the lever and key clue. The first guard protects access to the optional vault. Hazard names vary by family and use the same provisional damage. No new equipment bonuses were inferred from descriptive grants. Recent command and narration buffers are client-local. Resuming loads the latest authoritative result and persistent world state. In dungeons, presence exposes the realm count and whispers use known contacts.
+- cf5469d and ee8894f cover generation, discovery, compatibility, shared input, map and preview export. A 256-seed sample gave 40 combinations of opening degree, first adjacent encounter, loop, lock and secret presence. The largest sampled disclosed scene was 2,610 bytes.
+- Service-free Rust tests, focused command and content checks, native and WASM Clippy, tooling and gallery checks passed. Verified background inheritance and monochrome with native terminal output. Reviewed native and Ratzilla captures including the corrected large map.
+- Four isolated PostgreSQL expedition checks passed in 4.48 seconds with upgrade rollback, concurrent retry, legacy hydration, incompatible release retention, combat and settlement. These use reconstructed legacy data. Process restart evidence remains inherited from d82ac35.
+- The isolated gameplay journey passed with browser zoom, exploration, native handoff, combat and settlement. Separate social and character journeys passed using the same package. Subsequent map label, command history and equipment compatibility refinements received focused checks. No second full journey or optimized browser package was requested.
+- ecf7af8 groups 42 public recipes. See [verification selections](testing/checks.md). The full CI sequence, separate auth selection, deployment rehearsal, Windows and a real installation upgrade were not run. The deployment probe now waits for an empty realm and follows displayed exits.

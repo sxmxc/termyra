@@ -13,7 +13,7 @@
 | P4-INFRA | Independent realm deployments, registered instances, separate internal PKI and populated migration before cutover | INFRA-01–06 |
 | Unified client | Use one shared Ratatui implementation on the native and Ratzilla targets. | EVAL-01, CLIENT-01 |
 | Termyra | Engineering consolidation and shared interface foundations accepted | TERM-01 |
-| Owner review | **P4-A6 — Dungeon Generation, Exploration and Discovery** adds family graphs, typed interactions, locks, hazards, secrets, discovery and resumption | P4-A6 |
+| Owner review | **P4-A6 — Dungeon Generation, Exploration and Discovery** adds release 3 family graphs, typed interactions, skill checks, map inspection, resumption and compatible board upgrades | P4-A6 |
 | Remaining P4-A | Tactical combat through integrated journey review | P4-A7–14 |
 | P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
 | P4-C | Equipment, merchants, storage, rest, supplies and journal | FUNDS-01, P8-02, TRADE-01 |

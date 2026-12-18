@@ -4,6 +4,6 @@ Follow [ADR 008](../../docs/decisions/008-unified-client.md) and the [shared cli
 
 Keep fetch same-origin, credentials in protected cookies, admission on verified WSS and reply sizes bounded. Cancel outstanding work on teardown. Never reconnect by replaying a mutation. Maintain the production CSP. The image contains only the static application, Nginx configuration and runtime.
 
-Run `just test-web`, relevant `just test-cli` filters and focused Chromium checks. Use `just review` for a full comparison. Check high density, narrow windows, keyboard and pointer behavior after resize. Update the build and deployment guides with any change to browser dependencies or assets.
+Run `just verify wasm`, relevant `just test cli` filters and focused Chromium checks. Use `just review` for a full comparison. Check high density, narrow windows, keyboard and pointer behavior after resize. Update the build and deployment guides with any change to browser dependencies or assets.
 
 Separate pushed events from request replies. Preserve native input composition and prevent pointer events through overlays. Measure the effective Canvas grid before accepting [reference comparisons](../../docs/testing/checks.md).

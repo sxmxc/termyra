@@ -50,13 +50,13 @@ Run **`just`** to list commands by purpose. Use `just --show rebuild` to inspect
 
 ### Manage the container stack
 
-Use `just realm-list` to inspect the registry. With the stack online, `just realm-create frosthold normal_v1` provisions an independent realm. Refresh the client directory to join it. Keep .runtime, .env and the persistent volumes together. Read the [upgrade and rollback procedure](docs/deployment.md#database-migrations) before upgrading an older installation.
+Use `just realm list` to inspect the registry. With the stack online, `just realm create frosthold normal_v1` provisions an independent realm. Refresh the client directory to join it. Keep .runtime, .env and the persistent volumes together. Read the [upgrade and rollback procedure](docs/deployment.md#database-migrations) before upgrading an older installation.
 
 | Task | Command |
 | --- | --- |
 | Check prerequisites, configuration, ports and service availability | `just doctor` |
 | Show container health and published ports | `just status` |
-| Follow the last 100 log lines and new output | `just logs`, `just logs accounts` or `just realm-logs normal` |
+| Follow the last 100 log lines and new output | `just logs`, `just logs accounts` or `just realm logs normal` |
 | Build native, browser or both | `just build-cli`, `just build-web`, `just build-clients` |
 | Apply browser changes | `just rebuild web` |
 | Update the account service | `just rebuild accounts` |
@@ -90,18 +90,19 @@ Choose the smallest check that exercises the change. **`just check` and `just te
 
 | Task | Command |
 | --- | --- |
-| Check documentation, tooling, formatting and generated contracts | `just check` |
+| Check documentation, formatting and generated contracts | `just check` |
+| Test configuration, PKI and tooling behavior | `just verify tools` |
 | Run routine tooling, Rust and browser tests | `just test` |
-| Check and build the browser target | `just test-web` |
-| Check character definitions or engine rules | `just test-content`, `just test-engine` |
-| Test Rust components | `just test-rust`, `just test-cli`, `just test-accounts`, `just test-protocol` |
-| Run a server case or account library test with disposable services | `just test-server closed_configuration`, `just test-integration accounts mailpit` |
-| Lint, check formatting or apply fixes | `just lint`, `just fmt-check`, `just fmt` |
+| Lint or package the browser target | `just verify wasm`, `just build-web` |
+| Check character definitions or engine rules | `just test content`, `just test engine` |
+| Test service-free Rust components including preview behavior | `just test`, `just test cli`, `just test accounts`, `just test protocol` |
+| Run a server case or account library test with disposable services | `just test-integration server closed_configuration`, `just test-integration accounts mailpit` |
+| Lint, check formatting or apply fixes | `just lint`, `just fmt --check`, `just fmt` |
 | Run static checks, builds and workspace tests with disposable services | `just check-full` |
 | [Preview and capture scenes](docs/development.md#scene-previews) | `just preview tavern`, `just preview combat browser`, `just capture class` |
-| Run Linux client journeys, capture a gallery or test deployment | `just test-e2e`, `just review`, `just test-deployment` |
+| Run focused play, Linux journeys, the gallery or deployment | `just verify gameplay`, `just verify e2e`, `just review`, `just test-deployment` |
 
-The last three Linux workflows are separate from `just check-full`. See [verification prerequisites](docs/testing/checks.md) for Docker, Python and browser tooling.
+The Linux journeys, visual review and deployment probes run separately from `just check-full`. See [verification prerequisites](docs/testing/checks.md) for Docker, Python and browser tooling.
 
 ### Database and generated files
 

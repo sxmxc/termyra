@@ -15,7 +15,7 @@
 
 Setup reconciles missing settings, renames PUBLIC_HOST, PUBLIC_BIND and VITE_GAME_TITLE, and removes recognized Compose selectors and redundant CSP lists. A protected .env.backup-* is created before replacement. Restrict the project directory and backups to the operator, including Windows ACLs. Check mode reads only and rejects duplicates, unknown variables, invalid origins, conflicting ports and incomplete credentials. Setup checks for the project's data volume before generating credentials. Restore missing secrets from backup on an existing installation. Use one literal per line without interpolation. Credentials and their backups are ignored.
 
-Use `just realm-create west normal_v1`. New deployments receive a private .runtime/realms/west directory. Keep the ID, routing slug, versioned ruleset, slots, database ownership and endpoint consistent with the registry. Changes to an established binding require migration.
+Use `just realm create west normal_v1`. New deployments receive a private .runtime/realms/west directory. Keep the ID, routing slug, versioned ruleset, slots, database ownership and endpoint consistent with the registry. Changes to an established binding require migration.
 
 Direct server and diagnostic settings follow.
 

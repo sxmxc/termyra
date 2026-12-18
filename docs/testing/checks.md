@@ -4,6 +4,11 @@ Use the [change matrix](../../AGENTS.md#verification-matrix) to choose checks. R
 
 ## Choose by impact
 
+Use `just check` for cheap static checks and `just test` for service-free Rust behavior. Select `just test cli exploration_tests`, `just test content discover` or another package and filter when possible. Use `just verify tools` for Node behavior and PKI. `just test accounts` covers the executable. `just test-integration accounts` covers database and email.
+
+`just verify gameplay` uses a disposable account and one seeded mine contract. It checks inspection, map focus, browser zoom, handoff, battle and settlement. Use `just verify characters` for roster and creation, `just verify auth` for account and session services, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. CI adds the independent social and deployment runs. Use `just review` for the canonical service-free gallery.
+
+
 | Tier | Change and smallest evidence | Warm aim |
 | --- | --- | --- |
 | T0 | Docs links and diff, command help and rejection without tools, format or affected type check | 30 s |
@@ -27,11 +32,12 @@ P3 incident review found no down operation in the original workspace path. It ac
 | `cargo build --workspace --locked` | Debug build using the lockfile |
 | `cargo test --workspace --locked` | Key and label handling, serialization, rule binding, readiness handler and live socket exchanges |
 | `node scripts/lib/account-types.mjs --check` | Rust account contract drift |
-| `just test-web` | Adapter syntax, WASM Clippy and optimized build |
-| `just test-cli` | Shared state, rendering and decoding |
+| `just verify wasm` | Adapter syntax and WASM Clippy |
+| `just build-web` | Optimized packaging without browser interaction |
+| `just test cli` | Shared state, rendering and decoding |
 | `just build-clients` | Native release and optimized WASM builds |
 
-The check script does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. CI runs the following additional step.
+The default check script invocation does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. The broader Linux journey includes the following step.
 
 ## Linux client lifecycle
 
@@ -77,7 +83,7 @@ Keep Rust tests close to services and browser journeys in tests/e2e/system. Pyth
 
 ## Environment independence and deployment
 
-Full verification runs format, static checks, contract generation, web build, component tests, PostgreSQL isolation tests and Mailpit delivery. CI also runs the Linux HTTPS journey and deployment probes via --ci. Choose the affected boundary for networking, configuration or trust changes. The HTTPS suite advertises Normal on another host, port and path, keeps Hardcore same-origin and checks both real clients with and without CA trust, browser restart, saved native connection options, origin rejection, directory and ticket failures, interrupted sockets and revocation. Only --review writes browser PNGs, styled pyte buffers and a standalone index.html in artifacts/review/journey. Open artifacts/review/journey/index.html to compare the two targets. Keep optional manual captures with the same revision. The additional board views browser-1.5.png and browser-2.png use 150% and 200% Chromium tab zoom at a 1280×800 initial viewport. Use isolated test accounts only. The journey stops the supervised Hardcore process to verify offline selection and continued Normal entry. Set TEST_KEYRING=1 only under a disposable unlocked Linux Secret Service to require native restoration. Ordinary CI need not provide that service.
+Full verification runs format, static checks, contract generation, web build, component tests, PostgreSQL isolation tests and Mailpit delivery. CI also runs the Linux HTTPS journey, separate three-account social journey and deployment probes via --ci. Choose the affected boundary for networking, configuration or trust changes. The HTTPS suite advertises Normal on another host, port and path, keeps Hardcore same-origin and checks both real clients with and without CA trust, browser restart, saved native connection options, origin rejection, directory and ticket failures, interrupted sockets and revocation. Only --review writes browser PNGs, styled pyte buffers and a standalone index.html in artifacts/review/journey. Open artifacts/review/journey/index.html to compare the two targets. Keep optional manual captures with the same revision. The focused gameplay journey checks the exploration draft at 150% page zoom. Use isolated test accounts only. The journey stops the supervised Hardcore process to verify offline selection and continued Normal entry. Set TEST_KEYRING=1 only under a disposable unlocked Linux Secret Service to require native restoration. Ordinary CI need not provide that service.
 
 The deployment suite needs a local Linux Docker daemon with bind mounts, Node 24 and the Python test dependencies. It creates a randomly named project, provisions fresh credentials including URL punctuation, parses the base and development Compose models, builds images and checks both published and private paths. It registers through verified IPv4-literal HTTPS and Mailpit on ephemeral ports, recreates the project with a different hostname and checks the original CA and login. A separate client bridge sees only Caddy as game.test. The client uses verified TLS and directory-advertised WSS URLs during individual service outages. The suite builds the CLI, holds authorized WSS open across a web rebuild on a new address, enters Hardcore from a PTY during the outage and checks MIME and cache headers. Both test realms share a project-specific image tag. Cleanup removes only the disposable project's containers, networks, volumes and application image tags. The development stack and shared base images are independent. Never point these tests at production.
 
@@ -93,7 +99,7 @@ Run `cargo test --locked -p game-content` for source discovery, malformed conten
 
 For layout changes use [scene previews](../development.md#scene-previews). Use `node scripts/check.mjs --gameplay` for the isolated shared character journey. This skips unrelated account lifecycle and deployment suites.
 
-Use `cargo test --locked -p game-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just test-e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
+Use `cargo test --locked -p game-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just verify e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
 
 Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite creates temporary authorities and ephemeral listeners and never consumes operator credentials.
 

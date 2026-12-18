@@ -137,13 +137,11 @@ Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/
 
 ## Verification matrix
 
-From the root choose the smallest evidence covering the change under [verification procedures](docs/testing/checks.md). T0 checks edited surfaces, T1 tests behavior, T2 exercises affected boundaries, T3 covers substantial client journeys and T4 proves infrastructure guarantees. These are independent choices. Filter by test name, crate, view and risk. Check generated contracts and affected consumers together. Exercise affected security, migration and failure guarantees. Keep engine and content checks service-free.
+Select the smallest [checks](docs/testing/checks.md) for the changed behavior. T0 static, T1 behavior, T2 boundaries, T3 clients and T4 infrastructure are independent. Reuse existing coverage and test enduring guarantees. Keep one-off diagnostics in private OS temporary directories. Avoid unnecessary dependencies. Use preview, capture and review for the canonical gallery. Gameplay and visual acceptance require owner review.
 
 Never verify against a working installation. Use owned disposable projects for mutations including setup, mail, sessions, migrations, restarts and outages. Validate selectors, endpoints, ports, mounts, images and cleanup ownership before starting. Fail closed on uncertainty. Preserve developer data, credentials, CA, inbox and availability.
 
-Record which revisions checks cover and timings when available. Batch broad checks once when justified. After a fix rerun failures and invalidated evidence only. Investigate flakes. Skip unchanged suites at commit and handoff. Review relevant dimensions separately from functional tests. Reserve full galleries for explicit review or redesign. Preserve mandatory CI coverage.
-
-Unit tests isolate rules. Integration tests exercise real boundaries. Preserve meaningful integration coverage. Add regression coverage for defects where practical. Never mock the subject, weaken assertions just to pass, remove tests to hide failures or substitute test counts or compilation for observed behavior. Report blocked checks with the command, blocker, remaining uncertainty and checks that did run.
+Run broad checks once when justified. Record revision, timing and limitations. Rerun only failed or invalidated evidence. Investigate flakes. Preserve CI, security, persistence, isolation and deployment coverage. Exercise real boundaries. Never weaken assertions, mock the subject or claim runtime evidence from a build.
 
 ## Completion
 

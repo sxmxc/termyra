@@ -47,6 +47,10 @@ P4-A6 supersedes the old exploration selection model. Keep the dungeon and room,
 
 Draw only disclosed edges. Show unknown endpoints without disclosing the total, lock or secret state until known. A movement command follows a cardinal edge. Discovery can change available commands and edges. Enter submits one command. Tab cycles visible completions and Up recalls recent commands. Keep slash chat separate. Combat suspends editing until control returns. See the [command reference](../../playing.md#exploration-commands).
 
+The room footer reserves exits, objective and loose supplies. Use [ and ] for long room text and Page Up or Page Down for history. The shared Ratatui widget keeps the cardinal grid fixed, scales cell spacing and clips to a cursor-centered viewport when necessary. Cycle visited rooms with arrows or Tab and inspect the full name below the chart. The route starts at the hero and excludes fog and closed gates.
+
+The [tui-nodes 0.10 manifest](https://docs.rs/crate/tui-nodes/0.10.0/source/Cargo.toml) allows Ratatui 0.30 with default features disabled. Our map needs exact terminal cells, symbols on partial edges, a selected coordinate and labels that fit the available spacing. Drawing directly to a [Ratatui buffer](https://docs.rs/ratatui/0.30.2/ratatui/widgets/) keeps this logic shared with WASM and avoids adding a graph dependency. Existing panels, wrapped paragraphs, meters, scrollbar and textarea handle the surrounding interface.
+
 ### Combat
 
 Keep a dedicated tactical screen even for one hero and one enemy. Lead with round, active actor and room. Upper left shows enemy rows with target marker, HP, known defenses and disclosed intent. Show the selected action, legal target, authoritative hit chance, damage and cost where known. Upper right keeps party resources and ordered initiative with the active actor marked in text. Separate target, acting combatant and keyboard focus visually.

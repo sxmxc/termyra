@@ -1,6 +1,6 @@
 # Command and utility reference
 
-Run from the repository root. [justfile](../justfile) is the developer command list. Use `just --list`, `just --show test-server` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume OpenSSL 3, Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
+Run from the repository root. [justfile](../justfile) is the developer command list. Use `just --list`, `just --show test-integration` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume OpenSSL 3, Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
 
 ## Recipe index
 
@@ -40,7 +40,7 @@ List running and stopped containers, published ports and health. This is a read-
 
 ### just logs
 
-`just logs [service]` prints the last 100 lines and follows new output. Omit the service for core logs or use a Compose service name, for example `just logs accounts` or `just realm-logs normal`. Ctrl+C stops following and leaves services running.
+`just logs [service]` prints the last 100 lines and follows new output. Omit the service for core logs or use a Compose service name, for example `just logs accounts` or `just realm logs normal`. Ctrl+C stops following and leaves services running.
 
 ## Development
 
@@ -116,43 +116,17 @@ The service-free commands use local tools and may populate caches or temporary f
 
 ### just check
 
-Run tooling, documentation, OpenAPI drift, browser module syntax and Rust formatting checks with Git, Node and rustfmt.
+Check Markdown links, public recipes, the configuration template, binding versions, OpenAPI drift, browser module syntax and Rust formatting. Requires Git, Node and rustfmt. Gameplay tests run separately.
 
 ### just test
 
-Run Node configuration and tooling tests, then [Rust component tests](#just-test-rust) and [web tests](#just-test-web). Requires Git, Node and Rust. No database required.
+Run service-free Rust behavior tests including shared preview tests. Choose a package and optional Cargo name filter, for example `just test content generate_and_reconstruct` or `just test cli exploration_tests`. Packages are engine, content, cli, protocol, accounts (the account-service executable) and transport. Use test-integration accounts for storage and email.
 
-### just test-rust
+### just verify
 
-`just test-rust [filter]` runs engine, game-content, cli, protocol and account-service tests. For example, `just test-rust local_endpoint`. This and the individual Cargo recipes below compile test binaries and accept an optional test name substring. Omit it to run all tests in scope. Check the matched count because an unmatched filter can exit successfully.
+Use `just verify --help` for modes. Choose tools for Node configuration, PKI and safety tests or wasm for adapter syntax and WASM Clippy. Use build-web for optimized packaging. Neither lint nor packaging launches Chromium.
 
-### just test-engine
-
-`just test-engine [filter]` runs headless engine tests. Try `just test-engine company`.
-
-### just test-content
-
-`just test-content [filter]` runs game-content validation tests. Try `just test-content invalid_data`.
-
-### just test-cli
-
-`just test-cli [filter]` runs native client tests without opening an interactive terminal. Try `just test-cli background_choice`.
-
-### just test-accounts
-
-`just test-accounts [filter]` runs the account-service executable tests. Try `just test-accounts canonical_origin_only`. For the accounts library with real database and mail fixtures use [test-integration](#just-test-integration).
-
-### just test-protocol
-
-`just test-protocol [filter]` runs wire contract tests. Try `just test-protocol closed_contract`. Regeneration is separate.
-
-### just test-web
-
-Check browser JavaScript syntax, run Clippy for the WASM library and build optimized browser assets. Use `just test-cli` for shared tests and `just test-e2e` for real browser flows.
-
-### just test-server
-
-`just test-server [filter]` uses Node, Rust and Docker to run server tests against disposable services. Try `just test-server closed_configuration`. Fixtures are removed afterwards.
+For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account and session checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures. The ci selection also runs tooling, migration, workspace, browser build, social and deployment checks.
 
 ### just test-integration
 
@@ -161,10 +135,6 @@ Check browser JavaScript syntax, run Clippy for the WASM library and build optim
 ### just check-full
 
 Run static checks, workspace and WASM Clippy, browser syntax and build checks, then a locked debug build and workspace tests with disposable database and mail services. Requires the fast-check tools, Clippy and Docker. Writes build output under `target` and `apps/web/dist`. Run client journeys and deployment separately when affected.
-
-### just test-e2e
-
-Run Linux terminal and browser journeys with disposable services. Requires Node, Rust, Docker, the Python test environment, Caddy, certutil, Chromium and WASM build tools. Builds clients and services and exercises keyboard, authentication and connection flows without a review gallery.
 
 ### just test-deployment
 
@@ -182,15 +152,9 @@ Run native workspace and WASM Clippy with warnings denied.
 
 Format Rust sources in place. Review edits before committing.
 
-### just fmt-check
-
-Check Rust formatting without writing.
+Pass `just fmt --check` to check formatting without edits.
 
 ## Artifacts
-
-### just generate-accounts
-
-Use Node to regenerate crates/protocol/src/account.rs from OpenAPI. Review tracked changes.
 
 ### just build-cli
 
@@ -198,7 +162,7 @@ Build the optimized native executable with locked Cargo dependencies in target/r
 
 ### just generate
 
-Alias for `just generate-accounts`. Use `just check` for comparison only.
+Regenerate Rust account requests from the OpenAPI contract. Use `just check` for comparison only.
 
 ### just clean
 
@@ -211,8 +175,8 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/setup.mjs · developer or operator | setup | Yes. Node and Docker. Reconciles .env with backups, provisions persistent roles, databases and development mail. Default also runs Cargo migrations and WASM tooling setup. |
 | scripts/stack.mjs · developer | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
 | scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, private HTTPS static preview, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
-| scripts/check.mjs · developer and CI | check, check-full, test-integration, test-server, test-e2e, test-deployment, review | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |
-| scripts/lib/account-types.mjs · API maintainer | generate-accounts | Yes. Node compares or writes Rust requests used on both targets from OpenAPI. |
+| scripts/check.mjs · developer and CI | check, test, verify, check-full, test-integration, test-deployment | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |
+| scripts/lib/account-types.mjs · API maintainer | generate | Yes. Node compares or writes Rust requests used on both targets from OpenAPI. |
 | scripts/web.mjs · developer and CI | build-web | Install or validate WASM tooling and package the static site. |
 | scripts/lib/config.mjs · launchers | internal | Import only. Loads directory and bindings, parses .env, constructs scoped URLs and strips credentials. |
 | scripts/lib/environment.mjs · setup and doctor | internal | Import only. Validates settings, checks volume ownership and reconciles legacy files. |
@@ -233,7 +197,7 @@ See [daily operations](../docs/development.md) for stack examples.
 
 `node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
-`node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --gameplay, --social, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
+`node scripts/check.mjs` defaults to check-full. See `just verify --help` and [verification](#verification). Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 
 `node scripts/lib/account-types.mjs [--check]` writes Rust by default. Pass --check to compare without writing. Native Rust services build with `cargo build --workspace --locked`.
 
@@ -241,7 +205,8 @@ See [daily operations](../docs/development.md) for stack examples.
 
 | Path under tests | Caller and role |
 | --- | --- |
-| config.test.mjs, tooling.test.mjs | Node test runner, temporary config migrations, paths, help, argument and ownership tests |
+| static.test.mjs | Links, recipe references, template and browser ABI |
+| config.test.mjs, tooling.test.mjs, pki.test.mjs | Temporary config migration, help, argument, ownership and trust tests |
 | support/isolation.mjs | check.mjs only, validates Docker targets, creates private database/mail fixture and removes it in finally |
 | e2e/system/lifecycle.py | --e2e diagnostic peer, PTY, Chromium, probe timings and cleanup |
 | e2e/system/__main__.py | --e2e authenticated listeners and temporary CA |
@@ -256,23 +221,27 @@ These are internal fixtures. Use the owning check command for setup, credential 
 
 Use Node 24+ and OpenSSL 3 in an operator-only checkout. See [certificate operations](../docs/pki.md). Run `node scripts/pki.mjs --help` for direct usage.
 
-### just pki-init
+### just pki
+
+Use `just pki` for help.
+
+### just pki init
 
 Initialize the protected deployment CA and initial service certificates. Preserve existing state on subsequent runs.
 
-### just pki-status
+### just pki status
 
 List verified identities and remaining lifetimes. Optionally supply one identity such as `realm-normal`.
 
-### just pki-verify
+### just pki verify
 
-Validate chain, names, lifetime, purposes and matching keys. Use `just pki-verify --live` or `just pki-verify realm-normal --live` for listener fingerprint checks from the private Compose network.
+Validate chain, names, lifetime, purposes and matching keys. Use `just pki verify --live` or `just pki verify realm-normal --live` for listener fingerprint checks from the private Compose network.
 
-### just pki-renew
+### just pki renew
 
-Publish replacements within 30 days of expiry and recreate affected services. Use `just pki-renew realm-normal --force` to replace a specific identity immediately. See the activation and scheduling procedure before use.
+Publish replacements within 30 days of expiry and recreate affected services. Use `just pki renew realm-normal --force` to replace a specific identity immediately. See the activation and scheduling procedure before use.
 
-### just pki-export-ca
+### just pki export-ca
 
 Write the internal public trust certificate to stdout. Reserve this for private proxy and application hosts. Players use `just ca`.
 
@@ -288,53 +257,57 @@ Start a single core service, for example `just start web`. Its dependencies must
 
 Stop one core service, for example `just stop web`. Stopping accounts or PostgreSQL affects every realm.
 
-### just realm-list
+### just realm
+
+Use `just realm` for help.
+
+### just realm list
 
 List the registry, availability, last reported population, capacity and version.
 
-### just realm-create
+### just realm create
 
-Run `just realm-create frosthold normal_v1` or use `hardcore_v1` with a different slug. A lowercase DNS label up to 48 characters becomes the permanent identity. Repeat the identical command to resume interrupted provisioning. Keep the private .runtime directory with the cluster.
+Run `just realm create frosthold normal_v1` or use `hardcore_v1` with a different slug. A lowercase DNS label up to 48 characters becomes the permanent identity. Repeat the identical command to resume interrupted provisioning. Keep the private .runtime directory with the cluster.
 
-### just realm-status
+### just realm status
 
-Inspect one registration with `just realm-status frosthold`.
+Inspect one registration with `just realm status frosthold`.
 
-### just realm-logs
+### just realm logs
 
-Follow the last 100 lines with `just realm-logs frosthold`.
+Follow the last 100 lines with `just realm logs frosthold`.
 
-### just realm-drain
+### just realm drain
 
-Use `just realm-drain frosthold` to close new admissions while current players finish.
+Use `just realm drain frosthold` to close new admissions while current players finish.
 
-### just realm-disable
+### just realm disable
 
-Use `just realm-disable frosthold` to deny admissions and lease renewal.
+Use `just realm disable frosthold` to deny admissions and lease renewal.
 
-### just realm-enable
+### just realm enable
 
-Restore admission with `just realm-enable frosthold`. Wait for registration if previously disabled.
+Restore admission with `just realm enable frosthold`. Wait for registration if previously disabled.
 
-### just realm-stop
+### just realm stop
 
-Use `just realm-stop frosthold` after draining. The database and permanent binding remain.
+Use `just realm stop frosthold` after draining. The database and permanent binding remain.
 
-### just realm-start
+### just realm start
 
-Use `just realm-start frosthold` to start the deployment. Administrative state persists.
+Use `just realm start frosthold` to start the deployment. Administrative state persists.
 
-### just realm-restart
+### just realm restart
 
-Use `just realm-restart frosthold` to stop and start the selected realm.
+Use `just realm restart frosthold` to stop and start the selected realm.
 
-### just realm-backup
+### just realm backup
 
-Write a private PostgreSQL custom dump with `just realm-backup frosthold`. Back up the registry, settings and private service state separately.
+Write a private PostgreSQL custom dump with `just realm backup frosthold`. Back up the registry, settings and private service state separately.
 
-### just realm-upgrade
+### just realm upgrade
 
-Build the replacement image with `just build`, then use `just realm-upgrade frosthold` after backup and drain. Upgrade forces container replacement. Re-enable the realm once healthy.
+Build the replacement image with `just build`, then use `just realm upgrade frosthold` after backup and drain. Upgrade forces container replacement. Re-enable the realm once healthy.
 
 ### just build-web
 
@@ -354,7 +327,7 @@ The configuration, environment, native, provision, realm, renew, route, runtime,
 
 ## Termyra comparisons
 
-With the [journey prerequisites](#just-test-e2e), use `node scripts/check.mjs --gameplay` for the two-client creation, settlement and management sequence. Use `--social` for three-account delivery and isolation, or `--review` for the full journey with evidence under artifacts/review/journey. The same artifacts/review/index.html links any journey evidence. Social checks retain no screenshots.
+Use `just verify gameplay` for live exploration and settlement. The deterministic gallery uses the same shared UI without authentication. Refresh its generated scenes from the root with `cargo run --locked -q -p server --features preview --example exploration > tests/support/exploration.json` after changing the projection or definitions. The exporter populates cleared trails on seeded graphs and runs actual checks. Review the resulting changes before committing.
 
 ### just clean-build
 
