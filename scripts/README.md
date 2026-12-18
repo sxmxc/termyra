@@ -172,7 +172,7 @@ Build isolated Compose images and exercise remote entry and independent outages 
 
 ### just review
 
-Run [the end-to-end journeys](#just-test-e2e) with captures in `target/review`. Open index.html locally. The report pairs live PTY buffers and browser screenshots.
+Render all development fixtures with the same prerequisites as [capture](#just-capture). Open artifacts/review/index.html. No account or services required.
 
 ### just lint
 
@@ -233,7 +233,7 @@ See [daily operations](../docs/development.md) for stack examples.
 
 `node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
-`node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
+`node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --gameplay, --social, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 
 `node scripts/lib/account-types.mjs [--check]` writes Rust by default. Pass --check to compare without writing. Native Rust services build with `cargo build --workspace --locked`.
 
@@ -251,10 +251,6 @@ See [daily operations](../docs/development.md) for stack examples.
 | support/runtime.py, gallery.py | Linux supervised children and PTYs, optional review HTML and screenshots |
 
 These are internal fixtures. Use the owning check command for setup, credential scoping and cleanup. No separate Python or PowerShell launcher is required for routine checks.
-
-## Audit notes
-
-The previous README mixed the HTTP diagnostic and HTTPS workflows, described character mutations as pending and assumed fixed test ports. Tests depended on the private bootstrap and mailbox. Keep v1 for negotiation and restoration coverage pending [compatibility review](../docs/testing/diagnostics.md). Setup, launch and contract scripts remain useful directly. All cross-service fixtures live under tests. Shared Node orchestration avoids shell-specific wrappers. There are no standalone PowerShell tools or orphan deployment scripts. The image builder still compiles both Rust executables in a shared cache stage. Only the selected runtime images are published locally.
 
 ## Internal certificates
 
@@ -358,11 +354,11 @@ The configuration, environment, native, provision, realm, renew, route, runtime,
 
 ## Termyra comparisons
 
-Run `node scripts/check.mjs --social` with the same prerequisites as `just review`. This runs a disposable three-account journey and writes `target/termyra-review/index.html`. Keep `just review` for the broader integrated lifecycle and solo journey. The default Compose project is termyra.
+With the [journey prerequisites](#just-test-e2e), use `node scripts/check.mjs --gameplay` for the two-client creation, settlement and management sequence. Use `--social` for three-account delivery and isolation, or `--review` for the full journey with evidence under artifacts/review/journey. The same artifacts/review/index.html links any journey evidence. Social checks retain no screenshots.
 
 ### just clean-build
 
-Runs Cargo clean on the root target directory after hygiene checks. Removes binaries and caches for all profiles. Rebuild before launching binaries directly.
+Deletes the root target directory after hygiene checks. Ignores external Cargo path overrides. Removes binaries and caches for all profiles. Rebuild before launching binaries directly.
 
 ### just clean-review
 
@@ -374,7 +370,7 @@ Reports generated directory sizes and the largest build categories in MiB withou
 
 ### just hygiene
 
-Inspects Cargo output for unexpected files and copied projects. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only, plus Cargo for clean-build.
+Inspects Cargo output for unexpected files and copied projects, checks review ownership and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
 
 ### just preview
 
