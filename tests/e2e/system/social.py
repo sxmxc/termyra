@@ -9,7 +9,7 @@ from .registration import identity, post, mail_code
 from .secure import Terminal, ORIGIN, trust_local_ca, sync_playwright, terminal_html
 from .browser import screen, press
 
-OUT = Path("target/termyra-review")
+OUT = Path("artifacts/review/social")
 
 
 def register():
@@ -30,7 +30,7 @@ def exercise(stack):
     page = browser.new_page(viewport={"width":1130,"height":589})
     page.on("pageerror",lambda e:print("browser error",e,flush=True))
     proof = browser.new_page(viewport={"width":800,"height":480})
-    term = Terminal(stack,"127.0.0.1:8080",SUD_COLOR="truecolor",SUD_ASCII="1",NO_COLOR="")
+    term = Terminal(stack,"127.0.0.1:8080",TERMYRA_THEME="termyra",SUD_COLOR="truecolor",SUD_ASCII="1",NO_COLOR="")
     term.resize(24,80)
     page.goto(ORIGIN)
     def native(data):
@@ -207,7 +207,6 @@ def exercise(stack):
 
 def gallery():
     """Self-contained pairs. Preserve source pixels, including the Canvas inset."""
-    from base64 import b64encode
     from html import escape
     import json
 
@@ -233,7 +232,7 @@ def gallery():
             assert len(cells["text"][0]) == (80 if platform=="native" else 112)
             html.append(f"<h2>{escape(ref.stem)}</h2><section>")
             for label,path in (("Approved",ref),("Production",OUT/(name+".png"))):
-                data=b64encode(path.read_bytes()).decode("ascii")
-                html.append(f'<a href="data:image/png;base64,{data}" download="{label}-{ref.name}">{label}<img alt="{label} {ref.stem}" src="data:image/png;base64,{data}"></a>')
+                data=os.path.relpath(path,OUT)
+                html.append(f'<a href="{data}" download="{label}-{ref.name}">{label}<img alt="{label} {ref.stem}" src="{data}"></a>')
             html.append("</section>")
     (OUT/"index.html").write_text("\n".join(html))

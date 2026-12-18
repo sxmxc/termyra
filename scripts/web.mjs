@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-const usage = `Usage: node scripts/web.mjs setup|check|build
+const usage = `Usage: node scripts/web.mjs setup|check|build|preview
 setup installs the wasm32-unknown-unknown target and pinned wasm-bindgen CLI under Cargo home/termyra/VERSION.
 check reports missing prerequisites without installing. build compiles and packages apps/web/dist.
 Set WASM_BINDGEN to an existing matching executable to skip local installation.
@@ -21,7 +21,7 @@ if (cmd === "--help" && !extra.length) {
   console.log(usage);
   process.exit(0);
 }
-if (!["setup", "check", "build"].includes(cmd) || extra.length)
+if (!["setup", "check", "build","preview"].includes(cmd) || extra.length)
   throw Error(usage);
 const target = "wasm32-unknown-unknown",
   version = "0.2.130";
@@ -66,6 +66,13 @@ if (
     "--bin",
     "wasm-bindgen",
   );
+}
+if (cmd === "preview") {
+  const dest = process.env.TERMYRA_PREVIEW_DIR;
+  if (!dest || existsSync(dest)) throw Error("Use just preview SCENE browser");
+  run("cargo","build","--locked","-p","cli","--lib","--features","preview","--target",target,"--target-dir","target");
+  run(tool,"--target","web","--no-typescript","--out-dir",dest+"/assets","target/"+target+"/debug/termyra_web.wasm");
+  process.exit(0);
 }
 if (cmd !== "build") process.exit(0);
 run(

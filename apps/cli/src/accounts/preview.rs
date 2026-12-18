@@ -1,0 +1,301 @@
+//! Service-free presentation fixtures. Never perform an operation returned by dispatch.
+use super::*;
+use play::{Play, ScreenMode};
+use protocol::{creation::*, play::*, roster::*};
+use roster::{Mode, Roster};
+use social::Focus;
+
+fn profile() -> Preview {
+    Preview {
+        race: "Human".into(),
+        class: "Mage".into(),
+        background: "Scholar".into(),
+        package: "Ash Staff".into(),
+        attributes: [8, 13, 15, 17, 12, 10],
+        purchased: [8, 13, 14, 15, 12, 10],
+        bonuses: [0, 0, 1, 2, 0, 0],
+        modifiers: [-1, 1, 2, 3, 1, 0],
+        costs: [0, 5, 7, 9, 4, 2],
+        remaining: 0,
+        skills: vec!["Arcana".into(), "Investigation".into()],
+        choices: vec![],
+        traits: vec![],
+        items: vec!["Ash Staff".into()],
+        proficiencies: vec!["Staves".into()],
+        pending: vec![],
+        details: None,
+    }
+}
+fn classes() -> Vec<Choice> {
+    macro_rules! catalog { ($($id:literal),*)=>{[$(include_str!(concat!("../../../../content/classes/",$id,"/class.json"))),*]} }
+    catalog!(
+        "bard", "cleric", "druid", "mage", "paladin", "ranger", "rogue", "warlock", "warrior"
+    )
+    .iter()
+    .enumerate()
+    .map(|(i, data)| {
+        let v: serde_json::Value = serde_json::from_str(data).expect("class fixture");
+        let strings = |key: &str| serde_json::from_value(v[key].clone()).expect("class labels");
+        let a = &v["recommended_attributes"]["purchased"];
+        Choice {
+            index: i as u16,
+            name: v["display_name"].as_str().unwrap().into(),
+            description: v["description"].as_str().unwrap().into(),
+            effects: strings("specializations"),
+            context: Some(Context::Class {
+                training: strings("trained_skills"),
+                options: strings("skill_options"),
+                packages: strings("starting_packages"),
+                proficiencies: strings("equipment_proficiencies"),
+                recommended: [
+                    "strength",
+                    "dexterity",
+                    "constitution",
+                    "intelligence",
+                    "wisdom",
+                    "charisma",
+                ]
+                .map(|k| a[k].as_u64().unwrap() as u8),
+                specialization_level: 3,
+            }),
+        }
+    })
+    .collect()
+}
+fn adventure(name: &str, sheet: Sheet) -> Play {
+    let mut s: Scene =
+        serde_json::from_str(include_str!("../../../../tests/support/tavern.json")).unwrap();
+    if matches!(
+        name,
+        "exploration" | "combat" | "abilities" | "items" | "chat"
+    ) {
+        let fighting = name != "exploration";
+        s.location = "Bell crypt / Gallery".into();
+        s.description = "A silent bell hangs above the stone arch.".into();
+        s.log = vec!["Entered the gallery.".into()];
+        let moves = if fighting {
+            vec![
+                (Move::Attack, "Attack"),
+                (Move::Ability, "Class ability"),
+                (Move::Defend, "Defend"),
+            ]
+        } else {
+            vec![
+                (Move::North, "North"),
+                (Move::West, "West"),
+                (Move::Take, "Take supplies"),
+            ]
+        };
+        s.state = PlayState::Expedition {
+            map: vec![[-1, 0], [0, 0], [-1, 1]],
+            details: vec!["Defeat The Bell Widow".into(), "Carried: 0 gold".into()],
+            choices: moves
+                .into_iter()
+                .map(|(action, label)| ChoiceView {
+                    action,
+                    label: label.into(),
+                })
+                .collect(),
+            battle: fighting.then(|| {
+                Box::new(Battle {
+                    enemy: "Clay sentinel".into(),
+                    hp: 6,
+                    maximum: 8,
+                    defense: 12,
+                    round: 2,
+                    charged: true,
+                    enemy_first: false,
+                    initiative: [16, 9],
+                    ability: "Arcane bolt".into(),
+                    cost: 2,
+                    effect: "Magic damage".into(),
+                })
+            }),
+        };
+    }
+    if name == "pact" {
+        s.resource = "PactCharges".into();
+    }
+    assert!(s.valid());
+    let mut p = Play::new(Box::new(s), sheet);
+    p.mode = match name {
+        "board" => ScreenMode::Board,
+        "prepare" => ScreenMode::Prepare,
+        "rest" => ScreenMode::Rest,
+        "abilities" => ScreenMode::Ability,
+        "items" => ScreenMode::Item,
+        "sheet" => ScreenMode::Sheet,
+        _ => ScreenMode::Main,
+    };
+    p.contract = 1;
+    let c = &mut p.social;
+    c.online = Some(2);
+    c.players = vec![protocol::social::Player {
+        id: "2".into(),
+        name: "Rowan".into(),
+        class: "Warrior".into(),
+        level: 1,
+    }];
+    c.selected = "2".into();
+    c.focus = match name {
+        "presence" => Focus::Players,
+        "actions" => Focus::Actions,
+        "whisper" | "chat" => Focus::Edit,
+        _ => Focus::Game,
+    };
+    if name == "whisper" {
+        c.peer = "2".into();
+        c.tab = 2;
+        c.contacts.insert(c.peer.clone(), c.players[0].clone());
+    }
+    if name == "chat" {
+        c.tab = 1;
+    }
+    c.histories
+        .entry(c.key(c.tab))
+        .or_default()
+        .lines
+        .push_back("12:00 Rowan  Ready for the board?".into());
+    p
+}
+pub(super) fn fixture(name: &str) -> Form {
+    let mut f = Form {
+        online: Some(true),
+        available: true,
+        ..Default::default()
+    };
+    if name == "title" {
+        return f;
+    }
+    if matches!(name, "login" | "register") {
+        f.open(if name == "login" {
+            Screen::Login
+        } else {
+            Screen::Register
+        });
+        return f;
+    }
+    f.open(Screen::SignedIn);
+    f.username = Some("Arlen".into());
+    f.list = Some(
+        ["Ashenfall", "Blackmarsh"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| protocol::RealmInfo {
+                name: n.into(),
+                id: (i + 1).to_string(),
+                ruleset: if i == 0 {
+                    protocol::Ruleset::NormalV1
+                } else {
+                    protocol::Ruleset::HardcoreV1
+                },
+                available: true,
+                details: None,
+                endpoint: "wss://example.invalid/ws".into(),
+            })
+            .collect(),
+    );
+    if name == "realms" {
+        return f;
+    }
+    f.inside = Some(0);
+    let build = profile();
+    assert!(build.valid());
+    let sheet = Sheet {
+        profile: Some(Box::new(build.clone())),
+        id: "1".into(),
+        attributes: build.attributes,
+        pronouns: Some("they/them".into()),
+        items: 1,
+        trained: 2,
+    };
+    let rows = if name == "empty" {
+        vec![]
+    } else {
+        vec![CharacterRow {
+            summary: None,
+            id: "1".into(),
+            name: "Arlen".into(),
+            race: Some("Human".into()),
+            class: Some("Mage".into()),
+            level: Some(1),
+            state: CharacterState::Active,
+        }]
+    };
+    let mode = match name {
+        "roster" | "empty" => Mode::List,
+        "class" | "attributes" | "review" | "identity" => {
+            let mut e = creation::Editor::default();
+            e.custom = true;
+            e.fields[0] = "Arlen".into();
+            e.cursor = 5;
+            e.build = Some(Box::new(build));
+            e.step = match name {
+                "class" => {
+                    e.focus = 3;
+                    let choices = classes();
+                    assert!(choices.iter().all(Choice::valid));
+                    creation::Step::Options(Category::Class, choices, false)
+                }
+                "attributes" => creation::Step::Slot(Category::Purchase),
+                "review" => creation::Step::Review(String::new()),
+                _ => creation::Step::Identity,
+            };
+            Mode::Create(Box::new(e))
+        }
+        _ => Mode::Play(Box::new(adventure(name, sheet))),
+    };
+    f.roster = Some(Roster {
+        scroll: Default::default(),
+        page: RosterPage {
+            slots: 5,
+            used: rows.len() as u32,
+            archive: false,
+            more: false,
+            rows,
+        },
+        selected: 0,
+        after: String::new(),
+        mode,
+        notice: "",
+        serial: 0,
+    });
+    f
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn run() -> Result<()> {
+    use crossterm::event::read;
+    let mut args = env::args().skip(2);
+    let mut form = fixture(&args.next().unwrap_or_default());
+    if let Some(width) = args.next() {
+        let size = ratatui::layout::Rect::new(
+            0,
+            0,
+            width.parse()?,
+            args.next().unwrap_or_default().parse()?,
+        );
+        let mut terminal = ratatui::Terminal::with_options(
+            ratatui::backend::CrosstermBackend::new(std::io::stdout()),
+            ratatui::TerminalOptions {
+                viewport: ratatui::Viewport::Fixed(size),
+            },
+        )?;
+        terminal.draw(|f| form.render(f, "Termyra", false))?;
+        return Ok(());
+    }
+    let mut terminal = ratatui::init();
+    let result = (|| loop {
+        form.draw(&mut terminal, "Termyra", false)?;
+        if let Event::Key(k) = read()?
+            && k.kind == KeyEventKind::Press
+        {
+            if k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL) {
+                break Ok(());
+            }
+            let _ = form.dispatch(k.code);
+        }
+    })();
+    ratatui::restore();
+    result
+}

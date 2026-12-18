@@ -168,10 +168,10 @@ test-deployment:
 check-full:
     node scripts/check.mjs
 
-# Run Linux journeys and capture the comparison gallery
+# Compare all deterministic native and browser scenes
 [group('verification')]
 review:
-    node scripts/check.mjs --review
+    python3 -B tests/preview.py review
 
 # Check Rust and browser code
 [group('verification')]
@@ -310,3 +310,11 @@ disk-usage:
 [group('artifacts')]
 hygiene:
     node scripts/stack.mjs hygiene
+
+[group('artifacts')]
+preview scene *options:
+    python3 -B tests/preview.py preview {{quote(scene)}} {{quote(options)}}
+
+[group('artifacts')]
+capture scene *options:
+    python3 -B tests/preview.py capture {{quote(scene)}} {{quote(options)}}

@@ -137,6 +137,10 @@ async fn run(term: &mut DefaultTerminal, url: &str) -> Result<()> {
 }
 #[tokio::main]
 async fn main() -> Result<()> {
+    #[cfg(feature = "preview")]
+    if std::env::args().nth(1).as_deref() == Some("--preview") {
+        return accounts::preview::run();
+    }
     if let Some(api) = preferences::connection()? {
         let mut term = ratatui::init();
         use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};

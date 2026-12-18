@@ -172,6 +172,10 @@ impl Client {
             ..Self::default()
         }
     }
+    #[cfg(feature = "preview")]
+    pub fn preview(&mut self, name: &str) {
+        self.form = preview::fixture(name);
+    }
     pub fn diagnostic(&mut self, address: &str) -> Result<String, JsValue> {
         let url = crate::diagnostic::endpoint(address).map_err(error)?;
         self.probe = Some((url.clone(), "Disconnected".into(), false));
@@ -349,13 +353,22 @@ impl Client {
             self.form
                 .controls(&lines, &mut self.controls, frame.area.width as usize);
         }
+        #[cfg(feature = "preview")]
+        let grid = lines.clone();
         let text = lines
             .iter()
             .map(|s| s.trim_end())
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join("\n");
-        Ok(serde_json::json!({"text":text,"title":self.title,"controls":self.controls,"status":self.form.status}).to_string())
+        let frame = serde_json::json!({"text":text,"title":self.title,"controls":self.controls,"status":self.form.status});
+        #[cfg(feature = "preview")]
+        let frame = {
+            let mut data = frame;
+            data["grid"] = serde_json::json!(grid);
+            data
+        };
+        Ok(frame.to_string())
     }
     pub fn key(&mut self, key: &str) -> bool {
         if let Some(p) = self.form.play_mut() {

@@ -52,7 +52,6 @@ def terminal_html(screen, light=False):
 
 def review_gallery(after):
     """Create a portable review from the two journeys, including offline PTY views."""
-    from base64 import b64encode
 
     sections = []
     for name in (
@@ -122,10 +121,9 @@ def review_gallery(after):
                 f"<figure><figcaption>Native · Linux PTY via pyte</figcaption>{cells.read_text()}</figure>"
             )
         if png.exists():
-            data = b64encode(png.read_bytes()).decode()
             figures.append(
                 f"<figure><figcaption>Ratzilla · Chromium</figcaption>"
-                f'<img alt="{name}" src="data:image/png;base64,{data}"></figure>'
+                f'<img alt="{name}" src="{png.name}"></figure>'
             )
         if figures:
             sizes = {

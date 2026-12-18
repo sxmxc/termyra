@@ -21,7 +21,7 @@ ORIGIN = os.environ["ACCOUNT_ORIGIN"]
 CA = os.environ["ACCOUNT_CA"]
 os.environ["ACCOUNT_ORIGIN"] = ORIGIN
 
-OUT=Path("target/review")
+OUT=Path("artifacts/review/journey")
 if os.environ["SUD_CAPTURE"] == "1":
     OUT.mkdir(parents=True,exist_ok=True)
 

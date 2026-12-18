@@ -12,7 +12,7 @@ Default: static checks, web build/tests and Rust workspace with disposable Postg
 --unit  static checks, web and service-free Rust packages
 --integration  Rust workspace or selected package and optional test name (local Docker Compose)
 --e2e  Linux browser and PTY journeys (Docker, Python test dependencies, Chromium, certutil, Caddy)
---review  same with target/review captures
+--review  same with artifacts/review/journey captures
 --social  paired Termyra review with three accounts (same prerequisites as --e2e)
 --deployment  Linux Compose builds and outage probes (Docker, Python test dependencies, Chromium, certutil)
 --ci  default plus e2e and deployment, reuse builds

@@ -375,3 +375,11 @@ Reports generated directory sizes and the largest build categories in MiB withou
 ### just hygiene
 
 Inspects Cargo output for unexpected files and copied projects. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only, plus Cargo for clean-build.
+
+### just preview
+
+Run `just preview SCENE [browser]`. Native requires Python 3 and stable Rust. Ctrl+C exits. Browser builds development WASM via scripts/web.mjs preview into a private temporary site, prints its loopback URL and stops on Ctrl+C. No account or network operations are executed by fixtures.
+
+### just capture
+
+Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies, Chromium and WASM tools. Replaces the scene pair and updates artifacts/review/index.html. Defaults to 80×24 and 112×30. See tests/preview.py --help for scene names. Use just review to refresh all scenes.

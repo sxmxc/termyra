@@ -18,7 +18,7 @@ pub(super) struct Roster {
     pub after: String,
     pub mode: Mode,
     pub notice: &'static str,
-    serial: u32,
+    pub(super) serial: u32,
 }
 
 impl Roster {

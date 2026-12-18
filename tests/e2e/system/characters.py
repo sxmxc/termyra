@@ -228,7 +228,7 @@ def native_management(term, character, capture):
     os.write(term.master, b"\r")
     capture(term, "departure", "Depart")
     os.write(term.master, b"\x1b")
-    term.expect("DUNGEON BOARD")
+    term.expect("DUNGEON BOARD", absent=("PREPARE EXPEDITION",))
     os.write(term.master, b"\x1b")
     term.expect("Safe location")
     os.write(term.master, b"c")
