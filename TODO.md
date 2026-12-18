@@ -67,7 +67,9 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Checkpoint 3 implementation is authorized. Stop before A7 for owner review.
+The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 is authorized through owner review.
+
+- [ ] Follow up on combined WSS intermittency immediately if reproduced, Windows Credential Manager and unlocked Linux Secret Service, sustained combat balance, browser coverage and play message capacity.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.

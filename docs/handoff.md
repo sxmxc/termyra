@@ -1,6 +1,6 @@
 # Termyra · Native login and P4-A7 review
 
-Local main started at 051f775. Checkpoints 8d6180a and 0806165 cover native storage and client checks. b8d5219 covers combat, shared clients and play v11. P4-A6 and P4-A7 await owner gameplay and visual review. P4-A8 has not started. No push, deployment or working installation changes.
+Local main started at 051f775. Checkpoints 8d6180a and 0806165 cover native storage and client checks. b8d5219 covers combat, shared clients and play v11. The owner approved A6, A7 and native credential storage through 927463b. A8 is authorized. No push, deployment or working installation changes.
 
 ## Update and play
 

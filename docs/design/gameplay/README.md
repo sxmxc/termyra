@@ -109,7 +109,7 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 6. **P4-A8 through P4-A13** — In order, live sheet, inventory, encounter resolution, completion, defeat and recovery, settlement. Review together, preserving approved mechanics. Defer unsupported operations to the relevant authorized milestone.
 7. **P4-A14** — Review the integrated journey across clients, including reconnect, restart, rejection and exactly-once settlement. Reconcile outstanding gaps before proposing resumption of P4-INFRA or later gameplay. No cutover is authorized here.
 
-**Stop for explicit owner visual approval after each group.** Checkpoint 1 is the foundation and proceeds directly to checkpoint 2 (A4 and A5 together). Then review checkpoint 3 (A6), 4 (A7), 5 (A8–13) and 6 (A14). For each, provide the following evidence together.
+Checkpoints 1–4 are accepted through 927463b. Return A8 for explicit review before A9. For each remaining review, provide the following evidence together.
 
 1. Identify the approved frame or approved additional design, revision, state or fixture, dimensions, display mode and client.
 2. Capture actual production CLI output and browser rendering using real play or deterministic fixtures through production presentation code. Label reconstructed PTY cells. Exclude credentials. A study rendering or independent mock cannot establish acceptance.
@@ -127,8 +127,8 @@ The baseline is the implementation audit at revision 7e30445. Evidence below cov
 | Pinning, migration and durable retries | v1 home and mid-turn adapters, v2 writes. Disposable PostgreSQL checks preserve pinned board and RNG through rejected departure and duplicate rest, session replacement, rollback and settlement. | Rehearse archived outcome and legacy history playback across versions before rollout. Content upgrade policy remains open. |
 | Roster rendering and generic wire state | Dedicated native and web gameplay controllers, typed v5 tavern, board and rest projections. Strict decoder and generated declaration checks. | Replace formatted expedition details, actions and latest event strings during checkpoints 3–5. |
 | Threat and variety | Display fixed world tier separately from current HP, resource totals, supplies and recovery. Rest preview tested across kits. | Progression-aware opportunity selection and wider objective variety remain open. No silent scaling. |
-| Decorative features, room limits and map | Explicit family graphs, optional leaves, deterministic discovery and guaranteed boss. | Checkpoint 3 awaits owner gameplay and visual approval. |
-| Duel, single paid ability, incomplete feedback | Existing manual resolver retained for active runs. | Checkpoint 4 covers actors, targeting, effects, resource options, damage prevention and history. Depleted Mage and zero damage remain open. |
+| Decorative features, room limits and map | Explicit family graphs, optional leaves, deterministic discovery and guaranteed boss. | Approved at 927463b. |
+| Duel, single paid ability, incomplete feedback | Legacy duels retained for pinned runs. | Tactical combat approved at 927463b. |
 | Live data and outcome presentation | Tavern provides basic inspection and inventory access. | Checkpoint 5 covers full live views and results. Checkpoint 6 covers authenticated integrated journeys. |
 
 Use the [Ratatui 0.30.2 layout API](https://docs.rs/ratatui/0.30.2/ratatui/layout/struct.Layout.html) and [widgets](https://docs.rs/ratatui/0.30.2/ratatui/widgets/) as in the native tavern. Keep list selection and table viewport separate from simulation. For exploration and combat reserve stable regions for the current decision and resources, let history or map detail scroll independently and use an overlay only when it preserves essential context. Preserve numeric gauges and ASCII focus markers across color modes.
