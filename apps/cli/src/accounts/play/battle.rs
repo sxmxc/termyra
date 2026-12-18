@@ -32,6 +32,9 @@ pub struct BattleUi {
     pub selected: Vec<u16>,
     pub action: Option<Skill>,
     pub offset: usize,
+    pub unread: usize,
+    pub feedback: usize,
+    pub return_to: Option<Popup>,
     pub previous: Option<Box<Combat>>,
 }
 impl BattleUi {
@@ -107,13 +110,6 @@ impl BattleUi {
             match (p, k) {
                 (Lost, _) => {}
                 (Confirm, Enter) => return self.decide(b),
-                (History, Up | PageUp) => {
-                    self.offset = (self.offset + if k == Up { 1 } else { 4 })
-                        .min(b.records.len().saturating_sub(1))
-                }
-                (History, Down | PageDown) => {
-                    self.offset = self.offset.saturating_sub(if k == Down { 1 } else { 4 })
-                }
                 (_, Esc | Enter) => {
                     self.popup = None;
                     self.previous = None;
@@ -142,7 +138,7 @@ impl BattleUi {
             }
             Char('i') => self.popup = Some(Inspect),
             Char('c') => self.popup = Some(Conditions),
-            Char('l') => self.popup = Some(History),
+
             Char(n @ '1'..='5') => self.category(n as usize - '1' as usize),
             Left | Right => {
                 self.category = (self.category + if k == Left { 4 } else { 1 }) % 5;
@@ -215,8 +211,30 @@ impl Play {
         }
     }
     pub fn resume_battle(&mut self, old: &Play) {
-        if let PlayState::Combat(b) = &self.scene.state {
+        if let PlayState::Combat(b) = &mut self.scene.state {
             if let Some(prior) = old.combat() {
+                let added = b.serial.saturating_sub(prior.serial) as usize;
+                if added <= b.records.len() {
+                    let mut log = prior.records.clone();
+                    log.extend_from_slice(&b.records[b.records.len() - added..]);
+                    log.drain(..log.len().saturating_sub(48));
+                    b.records = log;
+                    for entry in &prior.retired {
+                        if !b.retired.contains(entry)
+                            && b.records.iter().any(|r| r.1 == entry.0 || r.2 == entry.0)
+                        {
+                            b.retired.push(entry.clone())
+                        }
+                    }
+                }
+                if old.battle.offset > 0 {
+                    self.battle.offset =
+                        (old.battle.offset + added).min(b.records.len().saturating_sub(1));
+                    self.battle.unread = (old.battle.unread + added).min(self.battle.offset);
+                }
+                if b.saves.is_none() {
+                    self.battle.feedback = added.min(b.records.len());
+                }
                 let selected = prior.foes.get(old.battle.foe).map(|f| f.id);
                 if let Some(i) = b
                     .foes
@@ -230,18 +248,79 @@ impl Play {
             }
         } else if let Some(b) = old.combat() {
             let mut last = b.clone();
-            if let Some((result, records)) = &self.scene.result {
-                self.battle.popup = Some(Popup::Result(*result));
-                last.records.extend(records)
-            } else if b.saves.is_some() {
-                self.battle.popup = Some(Popup::Defeat)
-            } else {
-                return;
+            let before = last.records.len();
+            match &self.scene.result {
+                Some(Ending::Battle {
+                    result,
+                    round,
+                    foes,
+                    effects,
+                    records,
+                }) => {
+                    if foes.len() != last.foes.len() {
+                        return;
+                    }
+                    for f in &mut last.foes {
+                        let Some(FinalFoe(_, hp, ac, conditions)) =
+                            foes.iter().find(|v| v.0 == f.id)
+                        else {
+                            return;
+                        };
+                        f.hp = *hp;
+                        f.ac = *ac;
+                        f.effects.clone_from(conditions);
+                    }
+                    last.round = *round;
+                    last.effects.clone_from(effects);
+                    last.records.extend(records);
+                    self.battle.popup = Some(Popup::Result(*result));
+                }
+                Some(Ending::Save { roll, saves }) => {
+                    last.saves = Some(*saves);
+                    last.records
+                        .push(Record(last.round, 0, 0, Fact::Save(*roll)));
+                    self.battle.popup = Some(Popup::Defeat);
+                }
+                None => return,
             }
+            if old.battle.offset > 0 {
+                let added = last.records.len() - before;
+                self.battle.offset = (old.battle.offset + added).min(47);
+                self.battle.unread = (old.battle.unread + added).min(self.battle.offset);
+            }
+            last.records.drain(..last.records.len().saturating_sub(48));
+            last.quick = false;
+            last.order.clear();
+            last.next.clear();
             self.battle.previous = Some(Box::new(last))
         }
     }
     pub fn battle_input(&mut self, k: KeyCode) -> Option<CharacterCommand> {
+        use KeyCode::*;
+        if std::mem::take(&mut self.battle.feedback) > 0 && matches!(k, Enter | Char(' ')) {
+            return None;
+        }
+        if self.battle.popup == Some(Popup::History) {
+            let max = self.combat()?.records.len().saturating_sub(1);
+            let ui = &mut self.battle;
+            match k {
+                Up | PageUp => ui.offset = (ui.offset + if k == Up { 1 } else { 8 }).min(max),
+                Down | PageDown => {
+                    ui.offset = ui.offset.saturating_sub(if k == Down { 1 } else { 8 })
+                }
+                Home => ui.offset = max,
+                End => ui.offset = 0,
+                Enter | Esc | Char('l') => ui.popup = ui.return_to.take(),
+                _ => {}
+            }
+            ui.unread = ui.unread.min(ui.offset);
+            return None;
+        }
+        if k == Char('l') && self.battle.popup != Some(Popup::Lost) {
+            self.battle.return_to = self.battle.popup;
+            self.battle.popup = Some(Popup::History);
+            return None;
+        }
         if self.battle.previous.is_some() {
             if matches!(k, KeyCode::Enter | KeyCode::Esc) {
                 self.battle = BattleUi::default()

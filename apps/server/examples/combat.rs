@@ -59,6 +59,7 @@ fn main() {
         b.round = 2;
         if key == "combat" {
             b.foes[2].hp = 3;
+            b.foes[1].hp = 4;
             b.foes[1].intent = Intent::Crush;
             b.foes[2].intent = Intent::Mend;
             b.foes[2].target = 2;
@@ -77,12 +78,15 @@ fn main() {
             echo.id = 4;
             echo.kind = "echo".into();
             echo.hp = 3;
-            echo.intent = Intent::Sing;
+            echo.intent = Intent::Prepare;
+            echo.ready = 3;
+            b.foes[0].delayed = Some(3);
             echo.target = 0;
             echo.dex = 8;
             echo.effects = Default::default();
             b.foes.push(echo);
         }
+        b.sequence = b.log.len() as u64;
         r.position = 1;
         r.rooms[1].visited = true;
         r.rooms[1].enemy = Some(lead.into());

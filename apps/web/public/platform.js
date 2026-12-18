@@ -195,8 +195,21 @@ function flush() {
   for (const el of form.querySelectorAll("input:not([type=checkbox])"))
     sync(el, el === document.activeElement);
 }
+let feedbackTimer;
 function paint() {
   if (disposed) return;
+  if (!busy && !client.preview && client.feedback(matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    feedbackTimer ??= setTimeout(() => {
+      feedbackTimer = undefined;
+      if (!disposed && !busy) {
+        client.feedback(true);
+        paint();
+      }
+    }, 850);
+  } else {
+    clearTimeout(feedbackTimer);
+    feedbackTimer = undefined;
+  }
   const frame = JSON.parse(client.draw(busy));
   if (frame.grid) window.grid = frame.grid;
   if (document.title !== frame.title) document.title = frame.title;
@@ -361,6 +374,7 @@ function keydown(e) {
 function teardown() {
   if (disposed) return;
   disposed = true;
+  clearTimeout(feedbackTimer);
   observer?.disconnect();
   events.abort();
   controller?.abort("cancel");
@@ -437,7 +451,8 @@ async function boot() {
       !busy &&
       !e.ctrlKey &&
       e.deltaY &&
-      transcript.textContent.includes("PgUp/Dn")
+      (transcript.textContent.includes("PgUp/Dn") ||
+        transcript.textContent.includes("[PgUp]"))
     ) {
       e.preventDefault();
       dispatch(() => client.key(e.deltaY > 0 ? "PageDown" : "PageUp"));

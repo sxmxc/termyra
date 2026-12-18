@@ -43,6 +43,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Victory(_) => log.push("Victory. Search the room for loot.".into()),
             Event::Combat(result, _) => match result {
                 Some(wire::BattleResult::Escaped) => {
                     log.push("Escaped to safety. The expedition continues.".into())
@@ -114,7 +115,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
             Event::Downed => log.push(
                 "Incapacitated. Three saves stabilize you. Three failures mean death.".into(),
             ),
-            Event::Saved { roll, result } => log.push(format!(
+            Event::Saved { roll, result, .. } => log.push(format!(
                 "Death save {} vs 10 · {}",
                 roll.kept,
                 match result {
@@ -283,7 +284,7 @@ pub fn project(
                 (
                     name,
                     exploration.dungeon,
-                    PlayState::Combat(Box::new(combat(book, game, run, b, class)?)),
+                    PlayState::Combat(Box::new(combat(book, game, run, b, class, hard)?)),
                 )
             } else {
                 details.push(format!(
@@ -440,13 +441,56 @@ pub fn project(
             log.insert(0, format!("You enter {location}."))
         }
     }
-    let mut scene = Scene {
-        result: events.iter().find_map(|e| match e {
-            Event::Combat(Some(r), records) if *r != wire::BattleResult::Downed => {
-                Some((*r, records.clone()))
-            }
-            _ => None,
+    let ending = |b: &engine::encounter::Encounter, result, records| -> Result<_, Error> {
+        let foes = b
+            .foes
+            .iter()
+            .map(|f| {
+                let e = book
+                    .enemies
+                    .iter()
+                    .find(|e| e.id == f.kind)
+                    .ok_or(Error::Unavailable)?;
+                Ok(wire::FinalFoe(f.id, f.hp, f.ac(e), f.effects.0.clone()))
+            })
+            .collect::<Result<_, Error>>()?;
+        Ok(wire::Ending::Battle {
+            result,
+            round: b.round,
+            foes,
+            effects: b.effects.0.clone(),
+            records,
+        })
+    };
+    let result = match (events.first(), &game.context) {
+        (Some(Event::Victory(b)), _) => Some(ending(
+            b,
+            wire::BattleResult::Victory,
+            b.log.iter().copied().collect(),
+        )?),
+        (
+            Some(Event::Combat(Some(wire::BattleResult::Escaped), records)),
+            Context::Dungeon(run),
+        ) => Some(ending(
+            run.escaped.last().ok_or(Error::Unavailable)?,
+            wire::BattleResult::Escaped,
+            records.clone(),
+        )?),
+        (
+            Some(Event::Saved {
+                roll,
+                result: Some(_),
+                saves,
+            }),
+            _,
+        ) if saves.contains(&3) => Some(wire::Ending::Save {
+            roll: roll.kept,
+            saves: *saves,
         }),
+        _ => None,
+    };
+    let mut scene = Scene {
+        result,
         revision: revision.to_string(),
         location,
         description,
@@ -468,7 +512,10 @@ pub fn project(
     let mut excess = len.saturating_sub(protocol::LIMIT - 100);
     let records = match &mut scene.state {
         PlayState::Combat(b) => Some(&mut b.records),
-        _ => scene.result.as_mut().map(|(_, r)| r),
+        _ => match &mut scene.result {
+            Some(wire::Ending::Battle { records, .. }) => Some(records),
+            _ => None,
+        },
     };
     if let Some(v) = records {
         let mut skip = 0;
@@ -723,6 +770,7 @@ fn combat(
     run: &Expedition,
     b: &engine::encounter::Encounter,
     class: &engine::combat::Discipline,
+    hard: bool,
 ) -> Result<wire::Combat, Error> {
     use engine::encounter::Choice;
     let h = &game.hero;
@@ -799,7 +847,31 @@ fn combat(
         boss: b.cap == 4,
         menu: class.menu.clone(),
         quick: !b.quick_spent,
-        order: b.upcoming(),
+        order: b.pending.iter().copied().collect(),
+        next: b.order(b.round.saturating_add(1)).into(),
+        delayed: b
+            .living()
+            .filter(|f| f.delayed == b.round.checked_add(1))
+            .map(|f| f.id)
+            .collect(),
+        serial: b.sequence,
+        consumed: book
+            .tonics
+            .iter()
+            .enumerate()
+            .filter_map(|(i, t)| {
+                let skill = wire::Skill::Drink(i as u8);
+                (!actions.iter().any(|a| a.skill == skill)
+                    && b.log.iter().any(|r| r.3 == wire::Fact::Used(skill)))
+                .then(|| (i as u8, t.name.clone()))
+            })
+            .collect(),
+        hardcore: hard,
+        retired: b
+            .retired
+            .iter()
+            .map(|(id, kind)| Ok((*id, format!("{} #{id}", definition(kind)?.name))))
+            .collect::<Result<_, Error>>()?,
         foes,
         effects: b.effects.0.clone(),
         actions,
@@ -848,7 +920,10 @@ mod tests {
             echo.kind = "echo".into();
             echo.hp = 3;
             echo.intent = Intent::Sing;
+            echo.ready = b.round + 1;
             b.foes.push(echo);
+            b.foes[0].delayed = Some(b.round + 1);
+            b.retired.push((7, "moth".into()));
             b.effects.0 = vec![(Condition::Burn, 2), (Condition::Weaken, 1)];
             for f in &b.foes {
                 run.knowledge
@@ -865,6 +940,10 @@ mod tests {
                 panic!()
             };
             assert_eq!(view.foes.len(), 4);
+            assert!(!view.order.contains(&4) && view.next.contains(&4));
+            assert_eq!(view.next.last(), Some(&1));
+            assert_eq!(view.delayed, [1]);
+            assert_eq!(view.retired[0].1, "Shroud Moth #7");
             assert!(view.records.len() >= 8);
             let bytes = serde_json::to_vec(&CharacterReply::Playing {
                 request: u32::MAX,
@@ -874,6 +953,48 @@ mod tests {
             assert!(bytes.len() <= protocol::LIMIT);
             assert!(serde_json::from_slice::<CharacterReply>(&bytes).is_ok());
             largest = largest.max(bytes.len());
+            // Resolve against the actual engine and check the public boundary,
+            // including the delta on top of an already full history.
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
+            run.rooms[1].enemy = Some(e.id.clone());
+            let b = run.encounter.as_mut().unwrap();
+            b.effects.0.clear();
+            for foe in &mut b.foes {
+                foe.hp = i16::from(foe.id == 1)
+            }
+            b.pending = [0, 1].into();
+            game.hero.hp = game.hero.max_hp;
+            let mut won = false;
+            let mut attempt = game;
+            for _ in 0..8 {
+                let events = attempt
+                    .apply(
+                        &book,
+                        Command::Decide(Decision {
+                            encounter: 1,
+                            skill: Skill::Weapon,
+                            targets: [1, 0],
+                        }),
+                    )
+                    .unwrap();
+                if !matches!(events.first(), Some(Event::Victory(_))) {
+                    continue;
+                }
+                let view = project(&book, &attempt, i64::MAX, &events, false).unwrap();
+                assert!(view.valid() && json(&view).unwrap().len() <= protocol::LIMIT - 100);
+                let Some(wire::Ending::Battle { foes, records, .. }) = &view.result else {
+                    panic!()
+                };
+                assert!(foes.iter().all(|f| f.1 == 0));
+                assert_eq!(records[0].3, Fact::Used(Skill::Weapon));
+                assert!(records.iter().any(|r| r.3 == Fact::Defeated));
+                assert_eq!(view.points, attempt.hero.points);
+                won = true;
+                break;
+            }
+            assert!(won);
         }
         println!("Largest four-foe playing envelope {largest} bytes");
     }

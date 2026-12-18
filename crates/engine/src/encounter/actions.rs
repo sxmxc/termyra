@@ -193,6 +193,7 @@ impl Encounter {
         let old = ctx.hero.points;
         ctx.hero.points = old.checked_sub(a.cost).ok_or(Error::Exhausted)?;
         self.record(0, d.targets[0], Fact::Used(d.skill));
+        self.points(old, ctx.hero.points);
         self.heal(ctx.hero, a.healing);
         let mut escaped = false;
         match d.skill {
@@ -244,7 +245,7 @@ impl Encounter {
                 Resource::Rage | Resource::Conviction if a.cost == 0 && d.skill != Skill::Flee => 1,
                 _ => 0,
             };
-            ctx.hero.recover(c, recovery);
+            self.recover(&mut ctx, recovery);
             if ctx.hero.hp > 0 && !escaped {
                 self.advance(ctx.hero, ctx.book, ctx.rng)?
             }
@@ -259,16 +260,20 @@ impl Encounter {
             None
         };
         if c.resource == Resource::Rage && result.is_some() {
+            self.points(ctx.hero.points, 0);
             ctx.hero.points = 0
         }
-        if old != ctx.hero.points {
-            self.record(
-                0,
-                0,
-                Fact::Points(i16::from(ctx.hero.points) - i16::from(old)),
-            )
-        }
         Ok(result)
+    }
+    fn points(&mut self, before: u8, after: u8) {
+        if before != after {
+            self.record(0, 0, Fact::Points(i16::from(after) - i16::from(before)))
+        }
+    }
+    fn recover(&mut self, ctx: &mut TurnContext<'_>, amount: u8) {
+        let before = ctx.hero.points;
+        ctx.hero.recover(ctx.class, amount);
+        self.points(before, ctx.hero.points);
     }
     fn support(&mut self, e: Effect) -> Result<(), Error> {
         match e {
@@ -345,14 +350,14 @@ impl Encounter {
             self.foes[i].intent = Intent::Interrupted;
             self.record(0, id, Fact::Interrupted);
             if ctx.class.resource == Resource::Inspiration {
-                ctx.hero.recover(ctx.class, 1)
+                self.recover(ctx, 1)
             }
         }
         self.hurt(i, n);
         if self.foes[i].hp == 0 {
             if cursed && !self.reclaimed {
                 self.reclaimed = true;
-                ctx.hero.recover(ctx.class, 1)
+                self.recover(ctx, 1)
             }
             return Ok(());
         }

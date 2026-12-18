@@ -141,6 +141,8 @@ pub enum Fact {
     Escape(i16, i16, i16, bool),
     Damage(i16),
     Ready,
+    Empowered,
+    Save(i16),
 }
 impl Intent {
     pub fn channel(self) -> bool {

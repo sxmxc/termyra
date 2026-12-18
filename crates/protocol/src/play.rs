@@ -1,6 +1,6 @@
-//! V10 separates combat from exploration and addresses each action by encounter and actor.
+//! V11 separates initiative rounds and carries resolved combat outcomes.
 use super::*;
-pub const PLAY_VERSION: u16 = 10;
+pub const PLAY_VERSION: u16 = 11;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -99,9 +99,28 @@ pub enum PlayState {
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub enum Ending {
+    /// Only fields that can change during the final decision. The preceding
+    /// encounter supplies the stable roster and action definitions.
+    Battle {
+        result: BattleResult,
+        round: u32,
+        foes: Vec<FinalFoe>,
+        effects: Vec<(Condition, u8)>,
+        records: Vec<Record>,
+    },
+    Save {
+        roll: i16,
+        saves: [u8; 2],
+    },
+}
+#[derive(Clone, Serialize, Deserialize)]
+pub struct FinalFoe(pub u16, pub i16, pub i16, pub Vec<(Condition, u8)>);
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Scene {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result: Option<(BattleResult, Vec<Record>)>,
+    pub result: Option<Ending>,
     pub revision: String,
     pub location: String,
     pub description: String,
@@ -123,7 +142,32 @@ impl Scene {
         let label = |s: &str| {
             !s.is_empty() && s.trim() == s && s.len() <= 200 && !s.chars().any(char::is_control)
         };
-        number(&self.revision)
+        let valid_end = match &self.result {
+            None => true,
+            Some(Ending::Battle {
+                round,
+                foes,
+                records,
+                result,
+                ..
+            }) => {
+                *round > 0
+                    && (1..=4).contains(&foes.len())
+                    && records.len() <= 48
+                    && *result != BattleResult::Downed
+                    && foes.iter().all(|f| {
+                        f.0 > 0
+                            && f.1 >= 0
+                            && (1..=32).contains(&f.2)
+                            && (*result != BattleResult::Victory || f.1 == 0)
+                    })
+            }
+            Some(Ending::Save { roll, saves }) => {
+                (1..=20).contains(roll) && saves.contains(&3) && saves.iter().all(|&n| n <= 3)
+            }
+        };
+        valid_end
+            && number(&self.revision)
             && number(&self.gold)
             && number(&self.xp)
             && self.hp <= self.max_hp
@@ -199,11 +243,11 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v10_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v11_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 10);
+        assert_eq!(PLAY_VERSION, 11);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -360,6 +404,15 @@ pub struct Combat {
     pub menu: String,
     pub quick: bool,
     pub order: Vec<u16>,
+    pub next: Vec<u16>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub delayed: Vec<u16>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub retired: Vec<(u16, String)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub consumed: Vec<(u8, String)>,
+    pub serial: u64,
+    pub hardcore: bool,
     pub foes: Vec<Opponent>,
     pub effects: Vec<(Condition, u8)>,
     pub actions: Vec<OptionView>,
@@ -398,14 +451,14 @@ pub struct OptionView {
     pub cost: u8,
     #[serde(rename = "h")]
     pub heal: u8,
-    #[serde(rename = "t")]
+    #[serde(rename = "t", default, skip_serializing_if = "Option::is_none")]
     pub element: Option<Element>,
-    #[serde(rename = "r")]
+    #[serde(rename = "r", default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
     #[serde(rename = "i")]
     pub stock: u8,
     /// Actor, basis points, ordinary damage bounds.
-    #[serde(rename = "p")]
+    #[serde(rename = "p", default, skip_serializing_if = "Vec::is_empty")]
     pub previews: Vec<(u16, u16, [i16; 2])>,
 }
 impl Combat {
@@ -414,6 +467,16 @@ impl Combat {
             |s: &str| !s.trim().is_empty() && s.len() <= 80 && !s.chars().any(char::is_control);
         let living = |id| self.foes.iter().any(|f| f.id == id && f.hp > 0);
         self.round > 0
+            && self.next.contains(&0)
+            && self.next.len() == 1 + self.foes.iter().filter(|f| f.hp > 0).count()
+            && self.consumed.iter().all(|(_, name)| safe(name))
+            && self
+                .next
+                .iter()
+                .enumerate()
+                .all(|(i, &id)| (id == 0 || living(id)) && !self.next[..i].contains(&id))
+            && self.delayed.iter().all(|id| living(*id))
+            && self.retired.iter().all(|(id, name)| *id != 0 && safe(name))
             && safe(&self.menu)
             && safe(&self.escape.0)
             && self.escape.3 <= 100

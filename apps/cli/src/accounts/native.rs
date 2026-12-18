@@ -106,6 +106,8 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         form.status = "Connecting...";
     }
     let mut socket: Option<Socket> = None;
+    let mut emphasis = None;
+    let reduced = env::var_os("TERMYRA_REDUCED_MOTION").is_some();
     loop {
         if form.screen == Screen::SignedIn && form.list.is_none() {
             let result = wait_realm(
@@ -127,8 +129,24 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                 None => return Ok(()),
             }
         }
+        if let Some(p) = form.play_mut()
+            && p.battle.feedback > 0
+            && !reduced
+        {
+            emphasis
+                .get_or_insert_with(|| tokio::time::Instant::now() + Duration::from_millis(850));
+        } else {
+            emphasis = None;
+            if let Some(p) = form.play_mut() {
+                p.battle.feedback = 0;
+            }
+        }
         form.draw(term, &title, false)?;
         let event = tokio::select! {
+            _=tokio::time::sleep_until(emphasis.unwrap_or_else(tokio::time::Instant::now)),if emphasis.is_some()=>{
+                if let Some(p)=form.play_mut(){p.battle.feedback=0;}
+                continue
+            }
             response=&mut probe,if checking=>{
               checking=false;
               let online=response.is_ok_and(|r|r.status()==204);

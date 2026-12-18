@@ -487,6 +487,24 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
     let PlayState::Combat(b) = &mut s.state else {
         panic!()
     };
+    if matches!(name, "fight-14" | "fight-08") {
+        b.records.truncate(7);
+        b.records.extend([
+            Record(1, 0, 3, Fact::Used(Skill::Ability(1))),
+            Record(1, 0, 3, Fact::Hit(14, 5, 13, false, 4)),
+            Record(1, 0, 3, Fact::Interrupted),
+            Record(1, 2, 0, Fact::Intent(Intent::Attack)),
+            Record(1, 2, 0, Fact::Miss(4, 1, 11)),
+            Record(2, 0, 0, Fact::Ready),
+            Record(2, 0, 0, Fact::Used(Skill::Defend)),
+            Record(2, 2, 0, Fact::Intent(Intent::Crush)),
+            Record(2, 2, 0, Fact::Block),
+            Record(3, 0, 0, Fact::Ready),
+        ]);
+        b.round = 3;
+        b.foes[2].intent = Intent::Interrupted;
+        b.foes[2].hp = 2;
+    }
     if name == "fight-09" {
         s.points = 0;
         for a in &mut b.actions {
@@ -499,6 +517,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         b.quick = false;
         s.hp = s.max_hp;
         s.tonics = 1;
+        b.consumed.push((1, "Rowan cordial".into()));
         b.actions.retain(|a| a.skill != Skill::Drink(1));
         for a in &mut b.actions {
             if a.quick {
@@ -510,19 +529,20 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
             Record(2, 0, 0, Fact::Heal(2)),
         ])
     }
-    if name == "fight-17" {
-        b.saves = Some([1, 2]);
+    if matches!(name, "fight-17" | "fight-21") {
+        let recovered = name == "fight-21";
+        b.saves = Some(if recovered { [2, 1] } else { [1, 2] });
+        for roll in [13, 6, if recovered { 7 } else { 11 }] {
+            b.records.push(Record(2, 0, 0, Fact::Save(roll)));
+        }
         s.hp = 0
     }
     if name == "fight-19" {
         b.effects = vec![(Condition::Ward, 3), (Condition::Burn, 1)]
     }
     if name == "fight-08" {
-        b.records.push(Record(2, 1, 0, Fact::Miss(6, 2, 11)))
-    }
-    if name == "fight-20" {
         b.records
-            .push(Record(2, 0, 0, Fact::Escape(15, 1, 12, true)))
+            .insert(b.records.len() - 1, Record(3, 1, 0, Fact::Miss(6, 2, 11)))
     }
     assert!(s.valid());
     let mut p = Play::new(Box::new(s), sheet);
@@ -531,11 +551,10 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         "fight-01" => Some(Contact),
         "fight-07" => Some(Inspect),
         "fight-14" => Some(History),
-        "fight-16" => Some(Result(BattleResult::Victory)),
+
         "fight-18" => Some(Lost),
         "fight-19" => Some(Conditions),
-        "fight-20" => Some(Result(BattleResult::Escaped)),
-        "fight-21" => Some(Defeat),
+
         _ => None,
     };
     let keys = match name {
@@ -573,17 +592,77 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
             .push_back("12:00 Rowan   Still in the crypt?".into());
     }
     p.social.online = Some(24);
-    if name == "fight-16" {
-        p.scene.log = vec!["The Bell Widow falls. Search the room or return.".into()]
-    }
-    if name == "fight-20" {
-        if let PlayState::Combat(b) = &p.scene.state {
-            p.scene.location.clone_from(&b.escape.0);
+    p.battle.feedback = match name {
+        "fight-06" => 2,
+        "fight-08" => 12,
+        _ => 0,
+    };
+    if matches!(name, "fight-16" | "fight-20" | "fight-21") {
+        let death = name == "fight-21";
+        let win = name == "fight-16";
+        let mut out = adventure(
+            if death { "tavern" } else { "exploration" },
+            p.sheet.clone(),
+        );
+        let b = p.combat().unwrap();
+        out.scene.hp = if death { 1 } else { 6 };
+        out.scene.points = if win { 0 } else { 2 };
+        out.scene.location = if death {
+            "Tin Bell".into()
+        } else if win {
+            p.scene.location.clone()
+        } else {
+            b.escape.0.clone()
+        };
+        out.scene.tonics = if death { 0 } else { 2 };
+        out.scene.armor = p.scene.armor;
+        out.scene.log.clear();
+        if death {
+            out.scene
+                .log
+                .push("Death save 4 vs 10 · Revived at the tavern. Expedition spoils lost.".into());
+            out.scene.result = Some(Ending::Save {
+                roll: 4,
+                saves: [3, 1],
+            });
+        } else {
+            if win
+                && let PlayState::Expedition {
+                    exploration,
+                    choices,
+                    ..
+                } = &mut out.scene.state
+            {
+                exploration.objective = "Boss slain · return for bounty".into();
+                choices.last_mut().unwrap().label = "Take 4 gold + Rowan cordial".into();
+            }
+            out.scene.result = Some(Ending::Battle {
+                result: if win {
+                    BattleResult::Victory
+                } else {
+                    BattleResult::Escaped
+                },
+                round: 2,
+                foes: b
+                    .foes
+                    .iter()
+                    .map(|f| FinalFoe(f.id, if win { 0 } else { f.hp }, f.ac, vec![]))
+                    .collect(),
+                effects: vec![],
+                records: if win {
+                    vec![
+                        Record(2, 0, 1, Fact::Used(Skill::Ability(0))),
+                        Record(2, 0, 0, Fact::Points(-2)),
+                        Record(2, 0, 1, Fact::Hit(16, 5, 11, false, 12)),
+                        Record(2, 1, 1, Fact::Defeated),
+                    ]
+                } else {
+                    vec![Record(2, 0, 0, Fact::Escape(15, 1, 12, true))]
+                },
+            });
         }
-        p.scene.log = vec!["You slip away and keep the loot.".into()]
-    }
-    if name == "fight-21" {
-        p.scene.log = vec!["Three failed saves. You wake at the Tin Bell with 1 HP.".into()]
+        out.resume_battle(&p);
+        return out;
     }
     p
 }
@@ -664,6 +743,42 @@ mod tests {
         f.dispatch(Down);
         render(&f, 32, 14);
         assert_eq!(initial, render(&f, 80, 24));
+    }
+    #[test]
+    fn linux_consent_is_readable_at_minimum_size() {
+        if cfg!(target_os = "linux") {
+            let f = fixture("login-consent");
+            for (w, h) in [(32, 14), (80, 24)] {
+                let view = render(&f, w, h);
+                assert!(
+                    view.contains("not encrypted") && view.contains("> Cancel"),
+                    "{view}"
+                );
+            }
+        }
+    }
+    #[test]
+    fn resolved_battle_and_feedback_are_read_only() {
+        use KeyCode::*;
+        for (scene, finish) in [
+            ("fight-16", "Glass Comet"),
+            ("fight-20", "escaped"),
+            ("fight-21", "Death save 4"),
+        ] {
+            let mut f = fixture(scene);
+            let view = render(&f, 80, 24);
+            assert!(!view.contains("[1] Attack"));
+            if scene == "fight-16" {
+                assert!(view.contains("0/20") && !view.contains("Toll"));
+            }
+            assert!(matches!(f.dispatch(Char('l')), Action::Stay));
+            assert!(render(&f, 80, 24).contains(finish));
+            assert!(matches!(f.dispatch(Esc), Action::Stay));
+            assert_eq!(render(&f, 80, 24), view);
+        }
+        let mut f = fixture("fight-08");
+        assert!(matches!(f.dispatch(Enter), Action::Stay));
+        assert!(!render(&f, 80, 24).contains("CHOOSE TARGET"));
     }
     #[test]
     fn named_tabs_show_the_selected_section_on_first_draw() {

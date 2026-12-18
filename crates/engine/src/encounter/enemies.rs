@@ -7,20 +7,33 @@ impl Encounter {
     fn plan(&mut self, i: usize, book: &Book) -> Result<(), Error> {
         let f = &self.foes[i];
         let e = enemy(book, &f.kind)?;
-        if f.rally {
+        // A delayed foe may act twice between decisions. Only consume a
+        // queued order if the hero can see the new plan before it executes.
+        if f.rally && self.hero_before(f.id) {
             self.foes[i].rally = false;
             self.foes[i].intent = Intent::Crush;
             self.foes[i].target = 0;
             return Ok(());
         }
         let mut intent = *e.pattern.get(f.step).ok_or(Error::InvalidDefinition)?;
-        let other = self
-            .living()
-            .filter(|a| a.id != f.id)
-            .min_by_key(|a| a.hp)
-            .map(|a| a.id);
+        let allies = || self.living().filter(|a| a.id != f.id);
         let target = match intent {
-            Intent::Mend | Intent::Rally | Intent::Banner => other.unwrap_or(0),
+            Intent::Mend => {
+                let mut best = None;
+                for a in allies() {
+                    let max = enemy(book, &a.kind)?.hp;
+                    let missing = max - a.hp;
+                    let score = (missing.min(4), missing, max, std::cmp::Reverse(a.id));
+                    if missing > 0 && best.is_none_or(|old| score > old) {
+                        best = Some(score)
+                    }
+                }
+                best.map_or(0, |(_, _, _, id)| id.0)
+            }
+            Intent::Rally | Intent::Banner => allies()
+                .filter(|a| !a.rally)
+                .min_by_key(|a| a.id)
+                .map_or(0, |a| a.id),
             _ => 0,
         };
         if target == 0 && matches!(intent, Intent::Mend | Intent::Rally) {
@@ -35,6 +48,14 @@ impl Encounter {
         self.foes[i].intent = intent;
         self.foes[i].target = target;
         Ok(())
+    }
+    fn hero_before(&self, id: u16) -> bool {
+        self.pending
+            .iter()
+            .copied()
+            .chain(self.order(self.round.saturating_add(1)))
+            .find(|actor| *actor == 0 || *actor == id)
+            == Some(0)
     }
     pub(crate) fn advance(
         &mut self,
@@ -81,7 +102,7 @@ impl Encounter {
             self.foes[i].step = (self.foes[i].step + 1) % e.pattern.len();
             self.foes[i].intent = Intent::Prepare;
             if intent.heavy() && self.foes[i].effects.take(Root) > 0 {
-                self.record(id, 0, Fact::Interrupted);
+                self.record(id, id, Fact::Interrupted);
             } else {
                 use Intent::*;
                 match intent {
@@ -96,15 +117,17 @@ impl Encounter {
                                 let max = enemy(book, &self.foes[j].kind)?.hp;
                                 let n = (max - self.foes[j].hp).min(4);
                                 self.foes[j].hp += n;
-                                self.record(id, target, Fact::Heal(n));
+                                self.record(
+                                    id,
+                                    target,
+                                    if n > 0 { Fact::Heal(n) } else { Fact::Fizzle },
+                                );
                             } else {
-                                // Respect any intent already shown to the hero.
-                                if self.pending.contains(&target) {
-                                    self.foes[j].rally = true
+                                if self.foes[j].rally {
+                                    self.record(id, target, Fact::Fizzle)
                                 } else {
-                                    self.foes[j].intent = Crush;
-                                    self.foes[j].target = 0;
-                                    self.record(target, 0, Fact::Intent(Crush));
+                                    self.foes[j].rally = true;
+                                    self.record(id, target, Fact::Empowered);
                                 }
                             }
                         } else {
@@ -125,7 +148,8 @@ impl Encounter {
                             self.record(id, 0, Fact::Fizzle)
                         }
                     }
-                    Interrupted | Prepare => self.record(id, 0, Fact::Fizzle),
+                    Interrupted => (),
+                    Prepare => self.record(id, 0, Fact::Fizzle),
                 }
             }
             if intent == Intent::Surface && self.foes[i].hp > 0 {

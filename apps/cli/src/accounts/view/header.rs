@@ -6,9 +6,17 @@ impl Form {
         let battle;
         let context = if let Some(super::super::roster::Mode::Play(p)) =
             self.roster.as_ref().map(|r| &r.mode)
-            && matches!(p.scene.state, protocol::play::PlayState::Combat(_))
+            && p.combat().is_some()
         {
-            battle = format!("{} / {}", p.scene.description, p.scene.location);
+            battle = match &p.scene.state {
+                protocol::play::PlayState::Combat(_) => {
+                    format!("{} / {}", p.scene.description, p.scene.location)
+                }
+                protocol::play::PlayState::Expedition { exploration, .. } => {
+                    format!("{} / {}", exploration.dungeon, p.scene.location)
+                }
+                _ => p.scene.location.clone(),
+            };
             &battle
         } else if let Some(entry) = realm {
             &entry.name

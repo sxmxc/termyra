@@ -144,6 +144,7 @@ pub enum Event {
     },
     Fought(Turn),
     Combat(Option<BattleResult>, Vec<Record>),
+    Victory(Box<Encounter>),
     Pocketed(Key),
     Taken(u16, Option<String>),
     Drank(i16),
@@ -157,6 +158,8 @@ pub enum Event {
     Saved {
         roll: Roll,
         result: Option<Fate>,
+        #[serde(default)]
+        saves: [u8; 2],
     },
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -273,10 +276,15 @@ impl Game {
             let success = roll.kept >= 10;
             let count = &mut run.saves[usize::from(success)];
             *count = count.checked_add(1).ok_or(Error::Limit)?;
-            if *count == 3 {
+            let count = *count;
+            let saves = run.saves;
+            if let Some(b) = &mut run.encounter {
+                b.record(0, 0, Fact::Save(roll.kept));
+            }
+            if count == 3 {
                 self.pack.truncate(run.packed_at_home);
             }
-            let result = if *count < 3 {
+            let result = if count < 3 {
                 None
             } else if success {
                 self.hero.hp = 1;
@@ -286,7 +294,14 @@ impl Game {
                 self.context = Context::Fallen;
                 Some(Fate::Died)
             };
-            return Ok((Event::Saved { roll, result }, 6));
+            return Ok((
+                Event::Saved {
+                    roll,
+                    result,
+                    saves,
+                },
+                6,
+            ));
         }
         if matches!(command, Command::Drink) {
             let tonic = self.available_tonic(book).ok_or(Error::Unavailable)?;
@@ -354,34 +369,36 @@ impl Game {
                         packed: &mut run.packed_at_home,
                     },
                 )?;
+                if result == Some(BattleResult::Victory) {
+                    let lead = run.rooms[run.position]
+                        .enemy
+                        .take()
+                        .ok_or(Error::Unavailable)?;
+                    run.boss_defeated |= lead == run.spec.boss(book);
+                    // Only the finishing decision belongs in this event.
+                    return Ok((Event::Victory(b), 6));
+                }
                 let event = Event::Combat(result, b.log.iter().copied().collect());
                 let skip = (first + b.log.len()).saturating_sub(48);
                 b.log = previous.into_iter().chain(b.log).skip(skip).collect();
+                b.prune_names();
                 let elapsed = if b.quick_spent && result.is_none() {
                     0
                 } else {
                     6
                 };
-                match result {
-                    Some(BattleResult::Victory) => {
-                        let lead = run.rooms[run.position]
-                            .enemy
-                            .take()
-                            .ok_or(Error::Unavailable)?;
-                        run.boss_defeated |= lead == run.spec.boss(book);
+                if result == Some(BattleResult::Escaped) {
+                    if !run
+                        .rooms
+                        .get(b.exit)
+                        .is_some_and(|r| r.visited && r.enemy.is_none())
+                    {
+                        return Err(Error::Unavailable);
                     }
-                    Some(BattleResult::Escaped) => {
-                        if !run
-                            .rooms
-                            .get(b.exit)
-                            .is_some_and(|r| r.visited && r.enemy.is_none())
-                        {
-                            return Err(Error::Unavailable);
-                        }
-                        run.position = b.exit;
-                        run.escaped.push(*b)
-                    }
-                    _ => run.encounter = Some(b),
+                    run.position = b.exit;
+                    run.escaped.push(*b)
+                } else {
+                    run.encounter = Some(b)
                 }
                 Ok((event, elapsed))
             }

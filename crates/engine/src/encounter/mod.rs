@@ -63,6 +63,10 @@ pub struct Encounter {
     pub pending: VecDeque<u16>,
     pub effects: Effects,
     pub log: VecDeque<Record>,
+    #[serde(default)]
+    pub sequence: u64,
+    #[serde(default)]
+    pub retired: Vec<(u16, String)>,
     pub cap: usize,
     serial: u16,
     reclaimed: bool,
@@ -97,7 +101,9 @@ impl Encounter {
             pending: VecDeque::new(),
             effects: Effects::default(),
             log: VecDeque::new(),
+            sequence: 0,
             cap: if boss { 4 } else { 3 },
+            retired: vec![],
             serial: 0,
             reclaimed: false,
         };
@@ -130,7 +136,8 @@ impl Encounter {
             .position(|f| f.id == id && f.hp > 0)
             .ok_or(Error::Unavailable)
     }
-    fn record(&mut self, actor: u16, target: u16, fact: Fact) {
+    pub(crate) fn record(&mut self, actor: u16, target: u16, fact: Fact) {
+        self.sequence = self.sequence.saturating_add(1);
         if self.log.len() >= 48 {
             self.log.pop_front();
         }
@@ -146,19 +153,13 @@ impl Encounter {
         keys.sort_unstable();
         keys.into_iter().map(|k| k.3).collect()
     }
-    pub fn upcoming(&self) -> Vec<u16> {
-        let mut ids: Vec<_> = self
-            .pending
-            .iter()
-            .copied()
-            .filter(|id| *id == 0 || self.index(*id).is_ok())
-            .collect();
-        for id in self.order(self.round.saturating_add(1)) {
-            if !ids.contains(&id) {
-                ids.push(id)
-            }
-        }
-        ids
+    /// Keep identities for the bounded record window, even when a summon
+    /// reuses a defeated foe's display slot.
+    pub(crate) fn prune_names(&mut self) {
+        self.retired.retain(|(id, _)| {
+            self.log.iter().any(|r| r.1 == *id || r.2 == *id)
+                || self.foes.iter().any(|f| f.target == *id)
+        });
     }
     fn spawn(&mut self, e: &Enemy, rng: &mut Stream, ready: u32) -> Result<(), Error> {
         let id = self.serial.checked_add(1).ok_or(Error::Limit)?;
@@ -186,6 +187,7 @@ impl Encounter {
                 .iter_mut()
                 .find(|f| f.hp == 0)
                 .ok_or(Error::Limit)?;
+            self.retired.push((slot.id, std::mem::take(&mut slot.kind)));
             *slot = f;
         }
         self.record(id, 0, Fact::Initiative(initiative));

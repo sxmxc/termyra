@@ -230,6 +230,15 @@ impl Client {
     pub fn social(&mut self, raw: &str) -> bool {
         self.form.social_event(raw)
     }
+    pub fn feedback(&mut self, clear: bool) -> bool {
+        let Some(p) = self.form.play_mut() else {
+            return false;
+        };
+        if clear {
+            p.battle.feedback = 0;
+        }
+        p.battle.feedback > 0
+    }
     pub fn battle_navigation(&self) -> bool {
         matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if p.combat().is_some() && p.social.focus==social::Focus::Game)
     }
@@ -392,6 +401,7 @@ impl Client {
                 && p.battle.popup.is_none()
                 && p.social.focus == social::Focus::Game
             {
+                p.battle.feedback = 0;
                 p.battle.browse(b, i);
                 return false;
             }

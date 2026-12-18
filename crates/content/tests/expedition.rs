@@ -636,10 +636,26 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
             let action = cmd(a.skill, targets);
             let mut replay: Game =
                 serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
-            assert_eq!(
-                game.apply(&book, action).unwrap(),
-                replay.apply(&book, action).unwrap()
-            );
+            let events = game.apply(&book, action).unwrap();
+            assert_eq!(events, replay.apply(&book, action).unwrap());
+            if let Event::Combat(_, records) = &events[0]
+                && a.cost > 0
+            {
+                assert_eq!(records[0].3, Fact::Used(a.skill));
+                assert_eq!(
+                    records[1],
+                    Record(b.round, 0, 0, Fact::Points(-i16::from(a.cost)))
+                );
+                if c.resource == Resource::Focus && !a.quick {
+                    let gain = records.iter().position(|r| r.3 == Fact::Points(1)).unwrap();
+                    assert_eq!(records[gain].0, b.round);
+                    assert!(
+                        !records[..gain]
+                            .iter()
+                            .any(|r| matches!(r.3, Fact::Intent(_)))
+                    );
+                }
+            }
             assert_eq!(game, replay);
             if a.quick {
                 let mut saved: Game =
@@ -757,5 +773,263 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
         assert!(b.living().count() <= 4);
         assert_eq!(b.pending.front(), Some(&0));
     }
-    assert!(summoned.is_some() && full)
+    assert!(summoned.is_some() && full);
+
+    // Arrange one vacant slot before the next Toll. The earlier identity
+    // must survive both slot reuse and a subsequent save and reload.
+    let Context::Dungeon(run) = &mut g.context else {
+        unreachable!()
+    };
+    let b = run.encounter.as_mut().unwrap();
+    let prior = (b.foes[1].id, b.foes[1].kind.clone());
+    b.foes[1].hp = 0;
+    b.log.pop_front();
+    b.log
+        .push_back(Record(b.round, prior.0, prior.0, Fact::Defeated));
+    b.foes[0].intent = Intent::Toll;
+    b.pending = [0, 1].into();
+    g.apply(
+        &book,
+        Command::Decide(Decision {
+            skill: Skill::Defend,
+            encounter: 1,
+            targets: [0, 0],
+        }),
+    )
+    .unwrap();
+    let resumed: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+    let b = dungeon(&resumed).encounter.as_ref().unwrap();
+    assert!(b.retired.contains(&prior));
+    assert_ne!(b.foes[1].id, prior.0);
+    assert_eq!(b.foes[1].kind, "echo");
+    assert!(b.log.len() <= 48);
+}
+
+#[test]
+fn support_respects_disclosure_and_heals_injuries() {
+    use engine::{encounter::Encounter, resolution::Stream};
+    let (book, hero) = setup();
+    for (lead, intent) in [
+        ("chief", Intent::Banner),
+        ("cook", Intent::Rally),
+        ("widow", Intent::Mend),
+    ] {
+        let mut g = Game::new("inn".into(), hero.clone(), 13, &book);
+        g.apply(&book, Command::Depart(0)).unwrap();
+        let Context::Dungeon(r) = &mut g.context else {
+            panic!()
+        };
+        let e = book.enemies.iter().find(|e| e.id == lead).unwrap();
+        let mut b = (1..=64)
+            .find_map(|seed| {
+                let b = Encounter::begin(
+                    1,
+                    0,
+                    e,
+                    3,
+                    true,
+                    &mut g.hero.clone(),
+                    &book,
+                    &mut Stream::new(seed),
+                )
+                .unwrap();
+                (b.pending.len() == 4).then_some(b)
+            })
+            .expect("hero opens before support");
+        g.hero.hp = 50;
+        g.hero.max_hp = 50;
+        b.initiative = 10;
+        b.foes[1].initiative = 20;
+        b.foes[1].intent = Intent::Attack;
+        let i = if intent == Intent::Mend { 2 } else { 0 };
+        b.foes[i].initiative = 1;
+        b.foes[i].intent = intent;
+        b.foes[i].target = 2;
+        b.pending = [0, b.foes[i].id].into();
+        if intent == Intent::Mend {
+            // Ask the actual planner to choose between a full moth and an injured boss.
+            b.foes[0].hp = 5;
+            b.foes[i].intent = Intent::Prepare;
+        }
+        r.position = 1;
+        r.rooms[1].enemy = Some(e.id.clone());
+        r.encounter = Some(Box::new(b));
+        let command = Command::Decide(Decision {
+            encounter: 1,
+            skill: Skill::Defend,
+            targets: [0, 0],
+        });
+        let mut saved: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        let events = g.apply(&book, command).unwrap();
+        assert_eq!(events, saved.apply(&book, command).unwrap());
+        let Event::Combat(None, records) = &events[0] else {
+            panic!()
+        };
+        if intent == Intent::Mend {
+            assert!(
+                records.iter().any(|r| r.2 == 1 && r.3 == Fact::Heal(4)),
+                "{records:?}"
+            );
+        } else {
+            assert!(records.iter().any(|r| r.3 == Fact::Empowered));
+            assert!(
+                records
+                    .iter()
+                    .any(|r| r.1 == 2 && r.3 == Fact::Intent(Intent::Attack))
+            );
+            assert_eq!(
+                dungeon(&g).encounter.as_ref().unwrap().foes[1].intent,
+                Intent::Crush
+            );
+        }
+    }
+}
+
+#[test]
+fn depleted_kits_can_damage_echoes_and_face_the_widow() {
+    use engine::{
+        encounter::{Choice, Encounter},
+        resolution::Stream,
+    };
+    let creation = game_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let book = game_content::load_play(ROOT, data).unwrap();
+    let widow = book.enemies.iter().find(|e| e.id == "widow").unwrap();
+    let echo = book.enemies.iter().find(|e| e.id == "echo").unwrap();
+    for class in &book.classes {
+        let player = data
+            .review(Draft {
+                name: "Sable".into(),
+                pronouns: None,
+                build: data.recommend("human", &class.id, None).unwrap(),
+            })
+            .unwrap();
+        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let mut wins = [0; 3];
+        for (scenario, total) in wins.iter_mut().enumerate() {
+            for seed in 1..=6 {
+                let mut g = Game::new("inn".into(), hero.clone(), seed, &book);
+                g.apply(&book, Command::Depart(0)).unwrap();
+                let mut stream = Stream::new(seed);
+                if scenario == 1 {
+                    g.hero.points = 0;
+                } else if scenario == 2 {
+                    // Spend what is available against a guard, then carry
+                    // injuries and points into the boss room without resting.
+                    let guard = book.enemies.iter().find(|e| e.id == "moth").unwrap();
+                    let Context::Dungeon(run) = &mut g.context else {
+                        panic!()
+                    };
+                    run.position = 2;
+                    run.rooms[2].enemy = Some(guard.id.clone());
+                    run.encounter = Some(Box::new(
+                        Encounter::begin(2, 0, guard, 0, false, &mut g.hero, &book, &mut stream)
+                            .unwrap(),
+                    ));
+                    for _ in 0..12 {
+                        let Some(b) = dungeon(&g).encounter.as_ref() else {
+                            break;
+                        };
+                        if g.hero.hp == 0 {
+                            break;
+                        }
+                        let skill = Choice::list(&g.hero, class, &book, &[])
+                            .unwrap()
+                            .into_iter()
+                            .find(|a| {
+                                a.skill == Skill::Ability(0)
+                                    && a.aim == Aim::One
+                                    && a.reason(b, &g.hero).is_none()
+                            })
+                            .map_or(Skill::Weapon, |a| a.skill);
+                        g.apply(
+                            &book,
+                            Command::Decide(Decision {
+                                encounter: 2,
+                                skill,
+                                targets: [1, 0],
+                            }),
+                        )
+                        .unwrap();
+                    }
+                    if dungeon(&g).encounter.is_some() {
+                        continue;
+                    }
+                }
+                let Context::Dungeon(r) = &mut g.context else {
+                    panic!()
+                };
+                let test = Encounter::begin(
+                    1,
+                    0,
+                    echo,
+                    0,
+                    false,
+                    &mut g.hero.clone(),
+                    &book,
+                    &mut stream.clone(),
+                )
+                .unwrap();
+                let weapon = Choice::list(&g.hero, class, &book, &[]).unwrap().remove(0);
+                let knowledge = vec![(echo.id.clone(), Element::Void, Affinity::Immune)];
+                let (chance, [lo, _]) = weapon
+                    .preview(&test, &g.hero, &test.foes[0], echo, &knowledge)
+                    .unwrap();
+                assert!(weapon.cost == 0 && chance > 0 && lo > 0);
+                r.position = 1;
+                r.rooms[1].enemy = Some(widow.id.clone());
+                r.encounter = Some(Box::new(
+                    Encounter::begin(1, 0, widow, 0, true, &mut g.hero, &book, &mut stream)
+                        .unwrap(),
+                ));
+                for _ in 0..24 {
+                    let r = dungeon(&g);
+                    let b = r.encounter.as_ref().unwrap();
+                    if g.hero.hp == 0 {
+                        break;
+                    }
+                    let target = b.living().min_by_key(|f| f.hp).unwrap();
+                    let choices = Choice::list(&g.hero, class, &book, &[]).unwrap();
+                    let available =
+                        |a: &&Choice| a.reason(b, &g.hero).is_none() && a.aim == Aim::One;
+                    let action = choices
+                        .iter()
+                        .filter(available)
+                        .find(|a| a.effect == Effect::Curse)
+                        .or_else(|| {
+                            choices
+                                .iter()
+                                .filter(available)
+                                .filter(|a| {
+                                    a.dice.is_some()
+                                        && !(target.kind == "echo"
+                                            && a.element == Some(Element::Void))
+                                })
+                                .max_by_key(|a| a.dice.as_ref().unwrap().range()[1] + a.modifier)
+                        })
+                        .unwrap();
+                    let events = g
+                        .apply(
+                            &book,
+                            Command::Decide(Decision {
+                                encounter: 1,
+                                skill: action.skill,
+                                targets: [target.id, 0],
+                            }),
+                        )
+                        .unwrap();
+                    if let Event::Victory(end) = &events[0] {
+                        assert!(end.foes.iter().all(|f| f.hp == 0));
+                        *total += 1;
+                        break;
+                    }
+                }
+            }
+        }
+        println!(
+            "{} rested / depleted / after guard wins out of six: {wins:?}",
+            class.id
+        );
+        assert!(wins[1] > 0);
+    }
 }

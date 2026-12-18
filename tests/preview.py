@@ -88,6 +88,14 @@ def check(scene, rows, width, height, reference):
         assert ("2/8" if scene=="combat" else "4/8") in rows[hp + 1], (scene, rows)
     if scene in FIGHTS or scene in ("combat","abilities","items","chat"):
         if width>=80 and height>=24:
+            if scene=="fight-14":
+                assert "HISTORY" in text and "Round 2" in text and "[PgUp]" in text
+                return
+            if scene in ("fight-16","fight-17","fight-20","fight-21"):
+                assert "[1] Attack" not in text and "[L] History" in text
+                for label in {"fight-16":["VICTORY","0/20","Loose"],"fight-17":["DOWNED","Successes"],"fight-20":["ESCAPED","vs DC"],"fight-21":["RECOVERY","Revived"]}[scene]:
+                    assert label in text,(scene,rows)
+                return
             assert ("CONDITIONS" in text if scene=="fight-19" else "COMBAT L" in text if scene in ("chat","fight-15") else "COMBAT LOG" in text) and "[1] Attack" in text, (scene,rows)
             assert "HERO" in rows[4] and "ORDER" in rows[12 if height==24 else 15], (scene,rows)
             expected={"fight-01":"CONTACT","fight-03":"SPELLBOOK","fight-04":"CHOOSE TARGET",
@@ -240,7 +248,7 @@ def review_index():
     ]
     for scene in [*STATES, *SIZES]:
         if scene == "fight-01":
-            html.append('<h2 id="combat">Tactical combat</h2><p>Release 4 names, rolls, resources and legal actions replace sample values. Enemy turns resolve immediately and appear in history. Outcome panels retain the preceding battlefield. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
+            html.append('<h2 id="combat">Tactical combat</h2><p>Release 4 names, rolls, resources and legal actions replace sample values. Enemy turns resolve immediately and appear in history. Outcome panels use the resolved battlefield. L opens the final history. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
         for platform in ["native", "ratzilla"]:
             file = OUT / f"{platform}-{scene}.png"
             if not file.exists():
@@ -252,6 +260,8 @@ def review_index():
             ref = reference(scene, platform)
             for label, path in [("Approved", ref), ("Rendered", file)]:
                 if path:
+                    if label == "Approved" and path.parent == OUT and not (REF.parent / "Termyra-Combat-Pack.zip").exists():
+                        label = "Reference (previously extracted)"
                     src = Path(os.path.relpath(path, OUT)).as_posix()
                     html.append(
                         f'<a href="{src}">{label}<img alt="{label} {scene}" src="{src}"></a>'
@@ -279,10 +289,11 @@ def reference(scene, platform):
             return None
         dest = OUT / f"{platform}-approved-{key}.png"
         archive = REF.parent / "Termyra-Combat-Pack.zip"
-        if not archive.exists():
-            return None
         if dest.is_symlink():
             raise ValueError(dest)
+        if not archive.exists():
+            # The owner may move the optional archive after initial extraction.
+            return dest if dest.is_file() else None
         with zipfile.ZipFile(archive) as z:
             member, = [n for n in z.namelist() if n.startswith(f"ref/{platform}-{key[-2:]}-")]
             dest.write_bytes(z.read(member))
@@ -296,13 +307,15 @@ def reference(scene, platform):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["preview", "capture", "review"])
-    parser.add_argument("scene", nargs="?", choices=STATES)
+    parser.add_argument("scene", nargs="?", choices=STATES + ["login-file", "login-consent"])
     parser.add_argument("options", nargs="?", default="")
     args = parser.parse_args()
     if (args.command == "review") != (args.scene is None):
         parser.error("Select one scene for preview or capture")
     options = args.options.split()
     if args.command == "preview" and options == ["browser"]:
+        if args.scene in ("login-file", "login-consent"):
+            parser.error("Local credential previews are native only")
         with browser_site() as url:
             print(url + args.scene, flush=True)
             try:
