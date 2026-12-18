@@ -1,10 +1,11 @@
-//! V6 multiplexes social events and uses company-scoped opportunity identities, never presentation indices.
+//! V8 adds discovered passages and object actions, multiplexes social events and uses company-scoped opportunity identities, never presentation indices.
 use super::*;
-pub const PLAY_VERSION: u16 = 6;
+pub const PLAY_VERSION: u16 = 8;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
     Depart(u32),
+    Interact(u8, Verb),
     North,
     South,
     East,
@@ -29,6 +30,8 @@ pub enum Service {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contract {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination: Option<Destination>,
     pub id: u32,
     pub rooms: u8,
     pub threat: u8,
@@ -80,6 +83,7 @@ pub enum PlayState {
     Tavern(Tavern),
     Expedition {
         map: Vec<[i16; 2]>,
+        exploration: Box<Exploration>,
         battle: Option<Box<Battle>>,
         details: Vec<String>,
         choices: Vec<ChoiceView>,
@@ -135,7 +139,11 @@ impl Scene {
                             .enumerate()
                             .all(|(i, s)| !t.services[..i].contains(s))
                         && board.contracts.iter().enumerate().all(|(i, c)| {
-                            c.rooms > 0
+                            c.destination.as_ref().is_none_or(|d| {
+                                [&d.name, &d.family, &d.boss, &d.warning]
+                                    .into_iter()
+                                    .all(|s| label(s))
+                            }) && (5..=22).contains(&c.rooms)
                                 && c.threat <= 3
                                 && !board.contracts[..i].iter().any(|d| d.id == c.id)
                         })
@@ -144,9 +152,11 @@ impl Scene {
                     details,
                     choices,
                     map,
+                    exploration,
                     battle,
                 } => {
-                    !map.is_empty()
+                    exploration.valid()
+                        && !map.is_empty()
                         && map.len() <= 128
                         && map
                             .iter()
@@ -175,11 +185,11 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v6_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v8_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 6);
+        assert_eq!(PLAY_VERSION, 8);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -200,5 +210,113 @@ mod tests {
         );
         raw["state"]["board"]["seed"] = 42.into();
         assert!(serde_json::from_value::<Scene>(raw).is_err());
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Destination {
+    pub name: String,
+    pub family: String,
+    pub boss: String,
+    pub warning: String,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verb {
+    Examine,
+    Read,
+    Search,
+    Open,
+    Close,
+    Pick,
+    Unlock,
+    Force,
+    Disarm,
+    Move,
+    Pull,
+    Pray,
+    Take,
+    Loot,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Visible {
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub state: String,
+    pub detail: Option<String>,
+    pub actions: Vec<Verb>,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Link {
+    Open,
+    Locked,
+    Secret,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResultView {
+    pub verb: Verb,
+    pub discovery: bool,
+    pub gold: u8,
+    pub damage: u8,
+    pub check: Option<Check>,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Check {
+    pub skill: String,
+    pub die: i16,
+    pub modifier: i16,
+    pub training: i16,
+    pub target: i16,
+    pub success: bool,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Exploration {
+    pub dungeon: String,
+    pub objective: String,
+    pub carried: u32,
+    pub keys: Vec<String>,
+    pub objects: Vec<Visible>,
+    pub links: Vec<([i16; 2], [i16; 2], Link)>,
+    pub markers: Vec<([i16; 2], char)>,
+    pub outcome: Option<ResultView>,
+}
+impl Exploration {
+    fn valid(&self) -> bool {
+        let safe = |s: &String| !s.is_empty() && s.len() <= 160 && !s.chars().any(char::is_control);
+        let point = |p: &[i16; 2]| p.iter().all(|v| v.unsigned_abs() <= 22);
+        safe(&self.dungeon)
+            && safe(&self.objective)
+            && self.keys.iter().all(safe)
+            && self.objects.len() <= 8
+            && self.objects.iter().all(|o| {
+                safe(&o.name)
+                    && safe(&o.state)
+                    && o.detail.as_ref().is_none_or(safe)
+                    && o.aliases.iter().all(safe)
+            })
+            && self.links.len() <= 44
+            && self.links.iter().all(|(a, b, _)| {
+                point(a) && point(b) && a[0].abs_diff(b[0]) + a[1].abs_diff(b[1]) == 1
+            })
+            && self
+                .markers
+                .iter()
+                .all(|(p, c)| point(p) && matches!(c, 'E' | '!' | 'B' | '$'))
+            && self
+                .outcome
+                .as_ref()
+                .and_then(|o| o.check.as_ref())
+                .is_none_or(|c| {
+                    safe(&c.skill)
+                        && (1..=20).contains(&c.die)
+                        && (-10..=30).contains(&c.modifier)
+                        && (0..=18).contains(&c.training)
+                        && (5..=30).contains(&c.target)
+                })
     }
 }

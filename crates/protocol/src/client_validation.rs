@@ -98,8 +98,7 @@ fn unsafe_and_ambiguous_scenes() {
     let scene: Value =
         serde_json::from_str(include_str!("../../../tests/support/tavern.json")).unwrap();
     let action = json!({"label":"Attack","action":"attack"});
-    let trip =
-        json!({"kind":"expedition","map":[[0,0]],"battle":null,"details":[],"choices":[action]});
+    let trip = json!({"kind":"expedition","exploration":{"dungeon":"Test","objective":"Win","keys":[],"objects":[],"carried":0,"links":[],"markers":[],"outcome":null},"map":[[0,0]],"battle":null,"details":[],"choices":[action]});
     let mut view = scene.clone();
     view["state"] = trip;
     assert!(
@@ -113,6 +112,11 @@ fn unsafe_and_ambiguous_scenes() {
         &[
             ("/state/choices", json!([action, action])),
             ("/state/map", json!([])),
+            (
+                "/state/exploration/links",
+                json!([[[0, 0], [1, 1], "Open"]]),
+            ),
+            ("/state/exploration/dungeon", json!("\u{1b}")),
             ("/state/map", json!([[32767, 0]])),
             ("/state/choices/0/action", json!("reroll")),
             ("/revision", json!("01")),

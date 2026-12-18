@@ -8,6 +8,7 @@ use protocol::play::{
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
+        Interact(i, v) => Command::Interact(i, domain(v)),
         Depart(id) => Command::Depart(id),
         North => Command::Walk(Direction::North),
         South => Command::Walk(Direction::South),
@@ -40,6 +41,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Interaction(out) => log.push(out.text.clone()),
             Event::Arrived { opening, save } => {
                 if let Some(roll) = save {
                     log.push(format!(
@@ -100,7 +102,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
                     None => "Failure",
                 }
             )),
-            Event::Departed => log.push("Find and defeat the keeper of the crypt.".into()),
+            Event::Departed => log.push("Find and defeat the keeper.".into()),
         }
     }
     log
@@ -145,6 +147,20 @@ pub(super) fn project(
                 .ok_or(Error::Unavailable)?
                 .iter()
                 .map(|e| Contract {
+                    destination: e
+                        .spec
+                        .definition(book)
+                        .map(|f| protocol::play::Destination {
+                            name: e.spec.name.clone(),
+                            family: f.title.clone(),
+                            boss: book
+                                .enemies
+                                .iter()
+                                .find(|v| v.id == f.boss)
+                                .map(|v| v.name.clone())
+                                .unwrap_or_default(),
+                            warning: f.hazards.join(" / "),
+                        }),
                     id: e.id,
                     rooms: e.spec.size,
                     threat: e.spec.threat,
@@ -190,25 +206,29 @@ pub(super) fn project(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let name = book
-                .rooms
-                .iter()
-                .find(|f| f.id == room.archetype)
-                .ok_or(Error::Unavailable)?;
-            let feature = book
-                .features
-                .iter()
-                .find(|f| f.id == room.feature)
-                .ok_or(Error::Unavailable)?;
+            let exploration = known(book, run, events)?;
+            let (name, description) = if let Some(f) = run.spec.definition(book) {
+                let r = f
+                    .rooms
+                    .iter()
+                    .find(|r| r.id == room.archetype)
+                    .ok_or(Error::Unavailable)?;
+                (r.name.clone(), r.description.clone())
+            } else {
+                let text = |pool: &[Fragment], id: &str| {
+                    pool.iter()
+                        .find(|r| r.id == id)
+                        .map(|r| r.text.clone())
+                        .ok_or(Error::Unavailable)
+                };
+                (
+                    text(&book.rooms, &room.archetype)?,
+                    text(&book.features, &room.feature)?,
+                )
+            };
             details.push(format!(
-                "{} · Floor 1 · {} gold carried · {}",
-                book.release.theme,
-                run.gold,
-                if run.boss_defeated {
-                    "Boss slain"
-                } else {
-                    "Hunt the boss"
-                }
+                "{} · {} gold carried · {}",
+                exploration.dungeon, run.gold, exploration.objective
             ));
             let mut battle = None;
             if hero.hp == 0 {
@@ -284,7 +304,10 @@ pub(super) fn project(
                     (East, Direction::East),
                     (West, Direction::West),
                 ] {
-                    if let Some(next) = run.rooms.iter().find(|r| r.at == room.at.step(direction)) {
+                    if run.can_walk(direction)
+                        && let Some(next) =
+                            run.rooms.iter().find(|r| r.at == room.at.step(direction))
+                    {
                         offer(
                             action,
                             format!(
@@ -318,9 +341,10 @@ pub(super) fn project(
                 }
             }
             (
-                name.text.clone(),
-                feature.text.clone(),
+                name,
+                description,
                 PlayState::Expedition {
+                    exploration: Box::new(exploration),
                     details,
                     choices,
                     battle,
@@ -349,5 +373,153 @@ pub(super) fn project(
         state,
         tonics: game.pack.len().try_into().map_err(|_| Error::Unavailable)?,
         log: history(events, hard),
+    })
+}
+
+use protocol::play::{self as wire, Exploration, Link, Visible};
+macro_rules! verbs {
+ ($($v:ident),*)=>{
+ fn domain(v:wire::Verb)->Verb{match v{$(wire::Verb::$v=>Verb::$v),*}}
+ fn public(v:Verb)->wire::Verb{match v{$(Verb::$v=>wire::Verb::$v),*}}
+ }
+}
+verbs!(
+    Examine, Read, Search, Open, Close, Pick, Unlock, Force, Disarm, Move, Pull, Pray, Take, Loot
+);
+
+fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration, Error> {
+    let here = &run.rooms[run.position];
+    let relative = |p: Place| [p.0 - here.at.0, p.1 - here.at.1];
+    let mut links = vec![];
+    let mut markers = vec![];
+    for (i, r) in run.rooms.iter().enumerate().filter(|(_, r)| r.visited) {
+        let a = relative(r.at);
+        let marker = if i == 0 {
+            Some('E')
+        } else if i + 1 == run.rooms.len() {
+            Some('B')
+        } else if r.objects.iter().any(|o| o.detected && o.hazard.is_some()) {
+            Some('!')
+        } else if r.gold > 0
+            || r.tonic.is_some()
+            || r.objects.iter().any(|o| o.open && !o.collected)
+        {
+            Some('$')
+        } else {
+            None
+        };
+        if let Some(c) = marker {
+            markers.push((a, c))
+        }
+        for p in run.passages(i) {
+            let link = match p.barrier {
+                Barrier::Hidden => continue,
+                Barrier::Locked => Link::Locked,
+                Barrier::Open => Link::Open,
+                Barrier::Secret => Link::Secret,
+            };
+            let b = relative(r.at.step(p.dir));
+            if !links.contains(&(b, a, link)) {
+                links.push((a, b, link))
+            }
+        }
+    }
+    let mut objects = vec![];
+    for o in &here.objects {
+        let d = run
+            .spec
+            .definition(book)
+            .and_then(|f| f.objects.iter().find(|d| d.id == o.id))
+            .ok_or(Error::Unavailable)?;
+        let mut aliases = d.aliases.clone();
+        let mut state = if o.locked {
+            aliases.push("lock".into());
+            "locked"
+        } else if o.collected {
+            "empty"
+        } else if o.open {
+            match d.kind {
+                Kind::BookPage => {
+                    aliases.push("key".into());
+                    aliases.push("brass key".into());
+                    "brass key"
+                }
+                Kind::Clue | Kind::Rubble => {
+                    aliases.push("compartment".into());
+                    "compartment"
+                }
+                Kind::Chest => "open",
+                _ => "spent",
+            }
+        } else if matches!(d.kind, Kind::Gate) {
+            "unlocked"
+        } else if d.kind == Kind::Chest {
+            "closed"
+        } else if o.examined {
+            "examined"
+        } else {
+            "visible"
+        }
+        .to_owned();
+        if o.detected
+            && let Some(h) = &o.hazard
+        {
+            aliases.push("trap".into());
+            state.push_str(&format!(" · {h}"))
+        }
+        objects.push(Visible {
+            name: d.name.clone(),
+            aliases,
+            state,
+            detail: o.examined.then(|| d.detail.clone()),
+            actions: o
+                .actions(d.kind, &run.keys)
+                .into_iter()
+                .map(public)
+                .collect(),
+        });
+    }
+    let boss = book
+        .enemies
+        .iter()
+        .find(|e| e.id == run.spec.boss(book))
+        .ok_or(Error::Unavailable)?;
+    let outcome = events.iter().find_map(|e| {
+        if let Event::Interaction(o) = e {
+            Some(wire::ResultView {
+                verb: public(o.verb),
+                discovery: o.discovery,
+                gold: o.gold,
+                damage: o.damage,
+                check: o.check.as_ref().map(|(skill, training, r)| wire::Check {
+                    skill: skill.replace('_', " "),
+                    die: r.kept,
+                    modifier: r.bonus - training,
+                    training: *training,
+                    target: r.target,
+                    success: r.kept + r.bonus >= r.target,
+                }),
+            })
+        } else {
+            None
+        }
+    });
+    Ok(Exploration {
+        dungeon: if run.spec.name.is_empty() {
+            book.release.theme.clone()
+        } else {
+            run.spec.name.clone()
+        },
+        objective: if run.boss_defeated {
+            "Boss slain · return for bounty".into()
+        } else {
+            format!("Defeat {}", boss.name)
+        },
+        carried: run.gold,
+        keys: run.keys.iter().map(|k| format!("{k:?} key")).collect(),
+        objects,
+        links,
+        markers,
+        outcome,
     })
 }
