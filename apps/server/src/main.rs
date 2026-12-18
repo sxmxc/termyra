@@ -1,5 +1,6 @@
 mod entry;
 mod management;
+mod social;
 mod transport;
 use anyhow::{Result, ensure};
 use axum::{

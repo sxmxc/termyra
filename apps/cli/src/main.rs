@@ -139,8 +139,15 @@ async fn run(term: &mut DefaultTerminal, url: &str) -> Result<()> {
 async fn main() -> Result<()> {
     if let Some(api) = preferences::connection()? {
         let mut term = ratatui::init();
-        let result = accounts::menu(&mut term, api).await;
+        use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};
+        let result = async {
+            crossterm::execute!(std::io::stdout(), EnableBracketedPaste)?;
+            accounts::menu(&mut term, api).await
+        }
+        .await;
+        let disable = crossterm::execute!(std::io::stdout(), DisableBracketedPaste);
         ratatui::restore();
+        disable?;
         return result;
     }
     let address = std::env::var("SERVER_ADDR")?;

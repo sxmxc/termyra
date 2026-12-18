@@ -8,6 +8,14 @@ import time
 from playwright.sync_api import expect
 
 
+def wait_for_canvas(page):
+    # Poll from the harness. Page-side string compilation is blocked by the CSP.
+    deadline = time.monotonic() + 10
+    while not page.evaluate("document.querySelector('canvas').getBoundingClientRect().width<=innerWidth+1"):
+        assert time.monotonic() < deadline, "Canvas did not fit after zoom"
+        page.wait_for_timeout(50)
+
+
 def exercise(page, term, capture, output):
     character = "Ar" + "".join(chr(97 + int(c, 16)) for c in os.urandom(5).hex())
     browser_quick(page, character, output)
@@ -159,13 +167,12 @@ def browser_quick(page, character, output):
     page.get_by_label("Pronouns").fill("they/them")
     screenshot(page, path=output / "identity.png")
     page.locator("html").evaluate("el=>el.style.zoom='150%'")
-    page.wait_for_function(
-        "document.querySelector('canvas').getBoundingClientRect().width<=innerWidth+1"
-    )
+    wait_for_canvas(page)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     screenshot(page, path=output / "zoom.png")
     page.locator("html").evaluate("el=>el.style.zoom=''")
     page.set_viewport_size({"width": 320, "height": 640})
+    wait_for_canvas(page)
     assert page.get_by_label("Name", exact=True).input_value() == character
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     screenshot(page, path=output / "draft.png")
@@ -215,7 +222,7 @@ def native_management(term, character, capture):
     os.write(term.master, b"r")
     capture(term, "rest", "Restore full HP")
     os.write(term.master, b"\x1b")
-    term.expect("The Tin Bell", "Safe location")
+    term.expect("The Tin Bell", "Safe location", absent=("REST UPSTAIRS",))
     os.write(term.master, b"b")
     capture(term, "board", "DUNGEON BOARD")
     os.write(term.master, b"\r")
@@ -227,7 +234,7 @@ def native_management(term, character, capture):
     os.write(term.master, b"c")
     capture(term, "selected", "Character sheet", character, "they/them")
     os.write(term.master, b"\x1b")
-    term.expect("The Tin Bell")
+    term.expect("The Tin Bell", absent=("they/them",))
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
@@ -406,6 +413,7 @@ def expedition(page, term, character, capture, output):
     visible(page, "Round 1 ·")
     screenshot(page, path=output / "battle.png")
     page.set_viewport_size({"width": 360, "height": 640})
+    wait_for_canvas(page)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     screenshot(page, path=output / "battle-narrow.png")
     page.set_viewport_size({"width": 1200, "height": 760})

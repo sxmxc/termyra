@@ -86,11 +86,11 @@ class Terminal:
         self.output.extend(data)
         self.stream.feed(data)
 
-    def expect(self, *labels):
+    def expect(self, *labels, absent=()):
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             view = "\n".join(line.rstrip() for line in self.screen.display)
-            if all(label in view for label in labels):
+            if all(label in view for label in labels) and not any(label in view for label in absent):
                 return view.strip()
             if select.select([self.master], [], [], .1)[0]:
                 self.read()

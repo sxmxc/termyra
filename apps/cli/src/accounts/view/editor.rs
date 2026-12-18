@@ -52,7 +52,7 @@ impl Editor {
         let mut left = vec![];
         let mut cursor = None;
         let wide = w >= 66;
-        let col = if wide { (w * 2 / 5).max(31) } else { w };
+        let col = if wide { (w * 55 / 100).min(w - 31) } else { w };
         let mut details = Pane::new(t, if wide { w - col - 3 } else { w });
         let path = if self.custom { "Custom" } else { "Quick" };
         let mut stages = vec!["Race", "Class"];

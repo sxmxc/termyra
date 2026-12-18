@@ -3,6 +3,7 @@ mod navigation;
 mod play;
 #[cfg(not(target_arch = "wasm32"))]
 mod realms;
+mod social;
 use directory::Failure;
 mod roster;
 mod selection;
@@ -179,6 +180,7 @@ impl Form {
 }
 
 enum Action {
+    Chat(protocol::social::SendChat),
     Stay,
     Submit,
     Refresh,
@@ -194,6 +196,15 @@ impl Form {
             } else {
                 Action::Stay
             };
+        }
+        if let Some(p) = self.play_mut() {
+            let home = matches!(p.scene.state, protocol::play::PlayState::Tavern(_));
+            if let Some(action) =
+                p.social
+                    .input(key, home, home && p.mode == play::ScreenMode::Main)
+            {
+                return action;
+            }
         }
         if let Some(r) = &mut self.roster {
             if let Some(command) = r.input(key) {

@@ -32,7 +32,10 @@ impl Theme {
         } else if env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty()) {
             Depth::Mono
         } else {
-            match env::var("SUD_COLOR").as_deref() {
+            match env::var("TERMYRA_COLOR")
+                .or_else(|_| env::var("SUD_COLOR"))
+                .as_deref()
+            {
                 Ok("mono") => Depth::Mono,
                 Ok("ansi") => Depth::Basic,
                 Ok("256") => Depth::Indexed,
@@ -52,7 +55,10 @@ impl Theme {
             Depth::Rgb => Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         };
         let dark = (cfg!(target_arch = "wasm32")
-            || env::var("SUD_BACKGROUND").as_deref() != Ok("light"))
+            || env::var("TERMYRA_BACKGROUND")
+                .or_else(|_| env::var("SUD_BACKGROUND"))
+                .as_deref()
+                != Ok("light"))
             && !matches!(depth, Depth::Mono);
         let base = if dark {
             Style::new()
@@ -69,9 +75,15 @@ impl Theme {
                 .fg(color(0xe3edf7, 255, Color::White))
                 .bg(color(0x155571, 24, Color::Blue))
         };
-        let ascii = env::var_os("SUD_ASCII").is_some() || term == "dumb";
+        let ascii = env::var_os("TERMYRA_ASCII")
+            .or_else(|| env::var_os("SUD_ASCII"))
+            .is_some()
+            || term == "dumb";
         // Keep the player's foreground on a light default background.
-        let light = env::var("SUD_BACKGROUND").as_deref() == Ok("light");
+        let light = env::var("TERMYRA_BACKGROUND")
+            .or_else(|_| env::var("SUD_BACKGROUND"))
+            .as_deref()
+            == Ok("light");
         let accent = if light {
             color(0x005877, 24, Color::Blue)
         } else {

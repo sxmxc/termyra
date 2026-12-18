@@ -6,6 +6,7 @@ use protocol::{Admission, Entry, Lease};
 use tokio::time::{Instant as Deadline, sleep_until};
 
 pub struct Authority {
+    pub(super) hub: crate::social::Hub,
     address: String,
     instance: String,
     content: u32,
@@ -29,6 +30,7 @@ impl Authority {
         let instance = format!("{:032x}", u128::from_be_bytes(bytes));
         let capacity = env::var("PLAYER_CAPACITY")?.parse::<std::num::NonZeroU16>()?;
         Ok(Self {
+            hub: Default::default(),
             http: tls.client()?,
             address,
             instance,
@@ -169,6 +171,7 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
     let mut connection = crate::management::Connection::default();
     let mut window = Deadline::now();
     let mut requests = 0;
+    let mut chats = 0;
     loop {
         let raw = tokio::select! {
             biased;
@@ -186,23 +189,63 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                     _ => return Ok(()),
                 }
             }
+            events=async{connection.member.as_mut()?.next().await},if connection.member.is_some()=>{
+                let Some(events)=events else{return Ok(())};
+                tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(5)),async{
+                connection.current(app).await?;
+                for event in events{socket.send(Message::Text(serde_json::to_string(&event)?.into())).await?;}
+                Ok::<_,anyhow::Error>(())
+                }).await??;
+                continue
+            }
             msg = socket.recv() => match msg.transpose()? {
                 Some(Message::Ping(_) | Message::Pong(_)) => continue,
                 Some(Message::Text(raw)) if raw.len()<=LIMIT=>raw,
                 _=>return Ok(())
             },
         };
-        let Ok(input) = serde_json::from_str::<protocol::roster::CharacterRequest>(&raw) else {
-            return Ok(());
-        };
         if window.elapsed() >= Duration::from_secs(1) {
             window = Deadline::now();
+            chats = 0;
             requests = 0
+        }
+
+        if let Ok(chat) = serde_json::from_str::<protocol::social::SendChat>(&raw) {
+            let Some(member) = connection.member.as_ref() else {
+                return Ok(());
+            };
+            chats += 1;
+            if chats > 10 {
+                return Ok(());
+            }
+            let request = chat.request;
+            tokio::time::timeout_at(
+                deadline.min(Deadline::now() + Duration::from_secs(3)),
+                async {
+                    connection.current(app).await?;
+                    if chats > 3 || !member.route(chat) {
+                        socket
+                            .send(Message::Text(
+                                serde_json::to_string(&protocol::social::Event::Failed {
+                                    request,
+                                })?
+                                .into(),
+                            ))
+                            .await?;
+                    }
+                    Ok::<_, anyhow::Error>(())
+                },
+            )
+            .await??;
+            continue;
         }
         requests += 1;
         if requests > 17 {
             return Ok(());
         }
+        let Ok(input) = serde_json::from_str::<protocol::roster::CharacterRequest>(&raw) else {
+            return Ok(());
+        };
         let exchange = async {
             let response =
                 crate::management::handle(app, &mut connection, owner, input, requests > 16)

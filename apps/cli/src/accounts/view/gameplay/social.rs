@@ -1,0 +1,427 @@
+use super::super::super::{play::service_info, social::Focus};
+use super::*;
+use ratatui::{
+    Frame,
+    layout::{
+        Constraint::{Fill, Length},
+        Layout,
+    },
+    widgets::{Clear, LineGauge, List, ListState, Tabs},
+};
+fn regions(area: Rect) -> [Rect; 4] {
+    let side = 29 + area.width.saturating_sub(76).saturating_mul(9) / 32;
+    let [left, right] = Layout::horizontal([Fill(1), Length(side)])
+        .spacing(1)
+        .areas(area);
+    let split = Layout::vertical([Fill(1), Fill(1)]);
+    let [a, c] = split.areas(left);
+    let [b, d] = split.areas(right);
+    [a, b, c, d]
+}
+pub(super) fn meters(f: &mut Frame<'_>, area: Rect, t: &Theme, s: &Scene) {
+    for (i, (name, value, max, color)) in [
+        ("HP", s.hp, s.max_hp, t.success),
+        (
+            s.resource.as_str(),
+            s.points.into(),
+            s.capacity.into(),
+            t.magic,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i >= area.height as usize {
+            break;
+        }
+        let r = Rect::new(area.x, area.y + i as u16, area.width, 1);
+        if t.rule == "-" || r.width < 23 {
+            f.render_widget(Line::styled(gauge(name, value, max), color), r);
+            continue;
+        }
+        let [label, bar, total] = Layout::horizontal([Length(7), Fill(1), Length(8)]).areas(r);
+        f.render_widget(Line::styled(name, t.muted), label);
+        f.render_widget(
+            LineGauge::default()
+                .ratio(f64::from(value) / f64::from(max))
+                .label("")
+                .filled_style(color)
+                .unfilled_style(t.edge),
+            bar,
+        );
+        f.render_widget(
+            Line::styled(format!("{value}/{max}"), color).right_aligned(),
+            total,
+        )
+    }
+}
+impl Play {
+    pub(in crate::accounts::view) fn lobby(
+        &self,
+        f: &mut Frame<'_>,
+        area: Rect,
+        t: &Theme,
+        row: &CharacterRow,
+        home: &Tavern,
+        scroll: &Cell<usize>,
+    ) {
+        let s = &self.scene;
+        let chat = &self.social;
+        let [services, hero, history, people] = regions(area);
+        let main = panel(
+            f,
+            services,
+            t,
+            &s.location.to_uppercase(),
+            chat.focus == Focus::Game,
+        );
+        let [title, intro, label, choices] =
+            Layout::vertical([Length(1), Fill(1), Length(1), Length(4)]).areas(main);
+        f.render_widget(
+            Line::styled(format!("TAVERN  /  {}", s.location), t.ink),
+            title,
+        );
+        f.render_widget(
+            Line::styled("* Safe location", t.success).right_aligned(),
+            title,
+        );
+        let mut log = Vec::new();
+        if home.rested {
+            log.push(Line::styled("Rest complete. HP restored.", t.success))
+        }
+        log.extend(s.log.iter().map(|v| Line::styled(v.clone(), t.warning)));
+        if intro.height > 2 {
+            log.push(Line::styled(s.description.clone(), t.muted))
+        }
+        tavern::reading(f, intro, log, scroll, t);
+        f.render_widget(Line::styled("SERVICES", t.muted), label);
+        let list = List::new(home.services.iter().map(|s| {
+            let (key, name, _) = service_info(*s);
+            let note = match s {
+                protocol::play::Service::Board => {
+                    format!("{} contracts", home.board.contracts.len())
+                }
+                protocol::play::Service::Rest => {
+                    format!("{} gold / {}h", home.rest_gold, home.rest_seconds / 3600)
+                }
+                _ => String::new(),
+            };
+            Line::from(vec![
+                Span::raw(format!("[{}] {name}", key.to_ascii_uppercase())),
+                Span::styled(
+                    format!(
+                        "{note:>width$}",
+                        width = (choices.width as usize).saturating_sub(6 + name.len())
+                    ),
+                    t.muted,
+                ),
+            ])
+        }))
+        .highlight_symbol("> ")
+        .highlight_style(t.selected);
+        let mut state =
+            ListState::default().with_selected((chat.focus == Focus::Game).then_some(self.service));
+        f.render_stateful_widget(list, choices, &mut state);
+        #[cfg(target_arch = "wasm32")]
+        self.targets
+            .set(crate::Targets::new(choices, state.offset(), 1));
+        let info = panel(f, hero, t, "CHARACTER", false);
+        let [name, _, bars, _, stats] =
+            Layout::vertical([Length(1), Length(1), Length(2), Length(1), Fill(1)]).areas(info);
+        let class = format!(
+            "Lv {} {}",
+            row.level.unwrap_or_default(),
+            row.class.as_deref().unwrap_or("")
+        );
+        let [who, role] = Layout::horizontal([Fill(1), Length(class.len() as u16)]).areas(name);
+        f.render_widget(Line::styled(&*row.name, t.ink), who);
+        f.render_widget(Line::styled(class, t.magic), role);
+        meters(f, bars, t, s);
+        f.render_widget(
+            Paragraph::new(vec![
+                Line::styled(format!("AC {}     {} gold", s.armor, s.gold), t.warning),
+                Line::styled(format!("Solo     {} tonics", s.tonics), t.muted),
+            ]),
+            stats,
+        );
+        self.chat_panel(f, history, t, true);
+        self.people(f, people, t);
+    }
+    fn people(&self, f: &mut Frame<'_>, area: Rect, t: &Theme) {
+        let c = &self.social;
+        let r = panel(
+            f,
+            area,
+            t,
+            &format!("ADVENTURERS  {}", c.players.len()),
+            c.focus == Focus::Players,
+        );
+        let players: Vec<_> = c
+            .players
+            .iter()
+            .chain(
+                c.muted
+                    .values()
+                    .filter(|p| !c.players.iter().any(|q| q.id == p.id)),
+            )
+            .collect();
+        let mut state = ListState::default().with_selected(if c.focus == Focus::Players {
+            players.iter().position(|p| p.id == c.selected)
+        } else {
+            None
+        });
+        let list = List::new(players.iter().map(|p| {
+            let me = p.id == self.sheet.id;
+            let role = if me {
+                "You".into()
+            } else if c.muted.contains_key(&p.id) {
+                "Muted".into()
+            } else if r.width >= 30 {
+                format!("{} {}", p.level, p.class)
+            } else {
+                p.class.clone()
+            };
+            let w = (r.width as usize).saturating_sub(role.len() + 4);
+            Line::from(vec![
+                Span::styled(if me { "@ " } else { "* " }, t.success),
+                Span::raw(format!("{:<w$.w$}", p.name)),
+                Span::styled(role, t.muted),
+            ])
+        }))
+        .highlight_symbol("> ")
+        .highlight_style(t.selected);
+        f.render_stateful_widget(list, r, &mut state);
+        for (i, p) in players
+            .iter()
+            .skip(state.offset())
+            .take(r.height as usize)
+            .enumerate()
+        {
+            c.targets.borrow_mut().push((
+                Rect::new(r.x, r.y + i as u16, r.width, 1),
+                p.name.clone(),
+                format!("player:{}", p.id),
+            ));
+        }
+    }
+    fn chat_panel(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, home: bool) {
+        let c = &self.social;
+        let focused = matches!(c.focus, Focus::Edit | Focus::Tabs);
+        let r = panel(f, area, t, "CHAT", focused);
+        let [tabs, messages, input] = Layout::vertical([Length(1), Fill(1), Length(1)]).areas(r);
+        let start = usize::from(!home);
+        let mut x = tabs.x;
+        let titles = ["Tavern", "Realm", "Whisper", "System"]
+            .iter()
+            .enumerate()
+            .skip(start)
+            .map(|(i, name)| {
+                let unread = if i == 2 {
+                    c.histories
+                        .iter()
+                        .any(|(k, h)| k.starts_with('@') && h.unread)
+                } else {
+                    c.histories.get(&c.key(i)).is_some_and(|h| h.unread)
+                };
+                let text = if tabs.width < 34 { &name[..2] } else { name };
+                let mut label = if i == c.tab {
+                    format!("[{text}]")
+                } else {
+                    text.to_string()
+                };
+                if unread {
+                    label.push('*')
+                }
+                let width = label.len() as u16;
+                c.targets.borrow_mut().push((
+                    Rect::new(x, tabs.y, width, 1),
+                    name.to_string(),
+                    format!("channel:{i}"),
+                ));
+                x += width + 1;
+                Line::styled(label, if unread { t.warning } else { t.muted })
+            })
+            .collect::<Vec<_>>();
+        f.render_widget(
+            Tabs::new(titles)
+                .select(c.tab.saturating_sub(start))
+                .divider(" ")
+                .padding("", "")
+                .highlight_style(t.title),
+            tabs,
+        );
+        if let Some(h) = c.history() {
+            let lines = h
+                .lines
+                .iter()
+                .map(|line| {
+                    let text = if f.area().width < 100 && c.tab != 3 {
+                        line.get(6..).unwrap_or(line)
+                    } else {
+                        line
+                    };
+                    if let Some((who, msg)) = text.split_once("  ") {
+                        Line::from(vec![
+                            Span::styled(format!("{who}  "), t.magic),
+                            Span::styled(msg, t.ink),
+                        ])
+                    } else {
+                        Line::styled(text, t.muted)
+                    }
+                })
+                .collect::<Vec<_>>();
+            let body = Paragraph::new(lines).wrap(Wrap { trim: false });
+            h.width.set(messages.width);
+            h.compact.set(f.area().width < 100 && c.tab != 3);
+            let skip = body
+                .line_count(messages.width)
+                .saturating_sub(messages.height.into());
+            let offset = h.offset.get().min(skip);
+            h.offset.set(offset);
+            f.render_widget(body.scroll(((skip - offset) as u16, 0)), messages);
+            if offset > 0 {
+                f.render_widget(
+                    Line::styled(format!(" +{offset} "), t.warning).right_aligned(),
+                    Rect::new(r.x, area.y, r.width, 1),
+                );
+            }
+        }
+        let prompt = match c.tab {
+            3 => "System · read only".to_string(),
+            2 => c
+                .contacts
+                .get(&c.peer)
+                .map(|p| format!("@{} ", p.name))
+                .unwrap_or_else(|| "Select a player to whisper".into()),
+            _ if c.focus == Focus::Edit => "> ".into(),
+            0 => "[/] Message tavern".into(),
+            _ => "[/] Message realm".into(),
+        };
+        f.render_widget(
+            Paragraph::new(prompt.clone()).style(if focused { t.selected } else { t.strip }),
+            input,
+        );
+        if c.focus == Focus::Edit && c.tab != 3 && (c.tab != 2 || !c.peer.is_empty()) {
+            let [_, field] =
+                Layout::horizontal([Length(prompt.len() as u16), Fill(1)]).areas(input);
+            let mut draft = c.history().map(|h| h.draft.clone()).unwrap_or_default();
+            draft.set_cursor_line_style(t.selected);
+            draft.set_style(t.selected);
+            f.render_widget(&draft, field);
+            c.targets
+                .borrow_mut()
+                .push((field, "Message".into(), "input".into()));
+        } else {
+            c.targets
+                .borrow_mut()
+                .push((input, "Compose".into(), "/".into()));
+        }
+    }
+    pub(in crate::accounts::view) fn overlay(
+        &self,
+        f: &mut Frame<'_>,
+        area: Rect,
+        t: &Theme,
+        full: bool,
+    ) {
+        let c = &self.social;
+        let home = matches!(self.scene.state, PlayState::Tavern(_));
+        let actions = matches!(c.focus, Focus::Actions | Focus::Inspect);
+        let rest = self.mode == ScreenMode::Rest && c.focus == Focus::Game && full;
+        if !actions && !rest && (full || c.focus == Focus::Game) {
+            return;
+        }
+        let width = if actions {
+            38
+        } else if rest {
+            46
+        } else {
+            54
+        };
+        let r = area.centered(Length(width.min(area.width)), Length(11.min(area.height)));
+        f.buffer_mut().set_style(
+            area,
+            Style::new()
+                .fg(t.edge)
+                .bg(t.base.bg.unwrap_or(Color::Reset)),
+        );
+        f.render_widget(Clear, r);
+        c.targets.borrow_mut().clear();
+        if rest && let PlayState::Tavern(h) = &self.scene.state {
+            let s = &self.scene;
+            let inner = panel(f, r, t, "REST UPSTAIRS", true);
+            f.render_widget(Paragraph::new(format!("{}   /   {} hours   /   {} gold\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Contracts stay.\n\n[R] Rest     [Esc] Cancel",s.location,h.rest_seconds/3600,h.rest_gold,s.hp,s.max_hp,s.resource,s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
+        } else if actions {
+            let Some(p) = c.chosen() else {
+                f.render_widget("Player left. Esc to close", r);
+                return;
+            };
+            let inner = panel(f, r, t, &p.name.to_uppercase(), true);
+            let [info, list] = Layout::vertical([Length(3), Fill(1)]).areas(inner);
+            f.render_widget(
+                Paragraph::new(format!(
+                    "Level {}   /   {}\n{}",
+                    p.level,
+                    p.class,
+                    if c.players.iter().any(|x| x.id == p.id) {
+                        &self.scene.location
+                    } else {
+                        "Away"
+                    }
+                )),
+                info,
+            );
+            if c.focus == Focus::Actions {
+                let labels = [
+                    "Whisper",
+                    "Inspect character",
+                    if c.muted.contains_key(&p.id) {
+                        "Unmute"
+                    } else {
+                        "Mute"
+                    },
+                ];
+                let mut state = ListState::default().with_selected(Some(c.action));
+                f.render_stateful_widget(
+                    List::new(labels)
+                        .highlight_symbol("> ")
+                        .highlight_style(t.selected),
+                    list,
+                    &mut state,
+                );
+                for (i, name) in labels.iter().enumerate() {
+                    c.targets.borrow_mut().push((
+                        Rect::new(list.x, list.y + i as u16, list.width, 1),
+                        name.to_string(),
+                        format!("action:{i}"),
+                    ))
+                }
+            }
+        } else if c.focus == Focus::Players {
+            self.people(f, r, t)
+        } else {
+            self.chat_panel(f, r, t, home)
+        }
+    }
+}
+#[test]
+fn reference_panels() {
+    assert_eq!(
+        regions(Rect::new(2, 1, 76, 20)),
+        [
+            Rect::new(2, 1, 46, 10),
+            Rect::new(49, 1, 29, 10),
+            Rect::new(2, 11, 46, 10),
+            Rect::new(49, 11, 29, 10)
+        ]
+    );
+    assert_eq!(
+        regions(Rect::new(2, 1, 108, 26)),
+        [
+            Rect::new(2, 1, 69, 13),
+            Rect::new(72, 1, 38, 13),
+            Rect::new(2, 14, 69, 13),
+            Rect::new(72, 14, 38, 13)
+        ]
+    );
+}

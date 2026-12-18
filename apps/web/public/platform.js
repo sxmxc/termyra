@@ -75,6 +75,7 @@ async function http(path, method, body, remember, after) {
   }
 }
 function disconnect() {
+  socialQueue.length = 0;
   const old = ws;
   ws = null;
   if (old) {
@@ -116,10 +117,24 @@ function connect(endpoint) {
         encoder.encode(e.data).length > limit
       )
         return closed();
+      if (e.data.startsWith('{"social":')) {
+        if (busy) {
+          if (socialQueue.length >= 128) return closed();
+          socialQueue.push(e.data);
+        } else if (client.social(e.data)) paint();
+        else closed();
+        return;
+      }
       deliver(e.data);
     };
     ws.onerror = ws.onclose = () => closed();
   });
+}
+const socialQueue = [];
+function chat(text) {
+  if (ws?.readyState !== WebSocket.OPEN || ws.bufferedAmount > 8192) return false;
+  ws.send(text);
+  return true;
 }
 function message(text) {
   return new Promise((resolve, reject) => {
@@ -133,7 +148,7 @@ function message(text) {
     ws.send(text);
   });
 }
-globalThis.platform = { http, connect, message, disconnect };
+globalThis.platform = { chat, http, connect, message, disconnect };
 
 function layout() {
   if (busy) {
@@ -287,6 +302,7 @@ async function run(start = false) {
     clearTimeout(timer);
     controller.signal.removeEventListener("abort", cancel);
     busy = false;
+    if (!disposed) for (const event of socialQueue.splice(0)) client.social(event);
     if (disposed) client.free();
     else if (resizePending) {
       resizePending = false;
@@ -315,14 +331,15 @@ function keydown(e) {
   }
   const editable =
     e.target instanceof HTMLInputElement && e.target.type !== "checkbox";
-  if (editable && !["Tab", "Enter", "Escape"].includes(e.key)) return;
+  if (editable && !["Tab", "Enter", "Escape"].includes(e.key) &&
+      !(client.playing() && ["ArrowUp","ArrowDown","PageUp","PageDown"].includes(e.key))) return;
   if (
     !editable &&
     ["Enter", " "].includes(e.key) &&
     e.target.matches("button,input")
   )
     return;
-  if (e.key === "Tab" && !editable) return;
+  if (e.key === "Tab" && !editable && !client.playing()) return;
   if (
     e.key.length > 1 &&
     !/^(Arrow(Up|Down|Left|Right)|Backspace|Delete|Enter|Escape|Page(Up|Down)|Home|End|Tab)$/.test(

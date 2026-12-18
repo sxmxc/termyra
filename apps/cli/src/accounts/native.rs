@@ -137,6 +137,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             message=async{socket.as_mut()?.next().await},if socket.is_some()=>{
                 match message{
                     Some(Ok(Message::Ping(_)|Message::Pong(_)))=>continue,
+                    Some(Ok(Message::Text(raw))) if form.social_event(&raw)=>continue,
                     Some(Ok(Message::Text(raw))) if matches!(serde_json::from_str::<protocol::Admission>(&raw),Ok(protocol::Admission::Rejected))=>{
                         form.open(Screen::Menu);form.status="Session ended. Log in again.";
                     }
@@ -145,6 +146,39 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                 socket=None;continue
             }
         };
+        if let Event::Paste(text) = &event {
+            if text.len() <= 1024
+                && !text.chars().any(char::is_control)
+                && form.screen.range().contains(&form.field)
+            {
+                for c in text.chars() {
+                    form.edit(KeyCode::Char(c));
+                }
+            } else if let Some(roster::Roster {
+                mode: roster::Mode::Create(e),
+                ..
+            }) = &mut form.roster
+                && matches!(e.step, creation::Step::Identity)
+                && e.focus < 2
+                && text.len() <= 48
+                && !text.chars().any(char::is_control)
+            {
+                for c in text.chars() {
+                    e.input(KeyCode::Char(c));
+                }
+            } else if let Some(p) = form.play_mut()
+                && p.social.focus == social::Focus::Edit
+                && p.social.tab != 3
+                && text.len() <= 320
+                && !text.chars().any(char::is_control)
+            {
+                let draft = p.social.draft();
+                if draft.lines()[0].len() + text.len() <= 320 {
+                    draft.insert_str(text);
+                }
+            }
+            continue;
+        }
         let Event::Key(key) = event else { continue };
         if key.kind == KeyEventKind::Release {
             continue;
@@ -184,6 +218,21 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         match action {
             Action::Stay | Action::Refresh => continue,
             Action::Submit => {}
+            Action::Chat(chat) => {
+                let Some(ws) = socket.as_mut() else {
+                    form.lost();
+                    continue;
+                };
+                let text = serde_json::to_string(&chat)?;
+                if !matches!(
+                    timeout(Duration::from_secs(3), ws.send(Message::Text(text.into()))).await,
+                    Ok(Ok(()))
+                ) {
+                    form.lost();
+                    socket = None
+                }
+                continue;
+            }
             Action::Send(command) => {
                 let Some(ws) = socket.as_mut() else {
                     form.lost();

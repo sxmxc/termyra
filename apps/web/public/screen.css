@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  background: #10151c;
-  color: #d5dfe9;
+  background: #0c1521;
+  color: #e3edf7;
   font:
     16px/19px "DejaVu Sans Mono",
     Menlo,
@@ -49,13 +49,13 @@ input[type="checkbox"] {
 }
 input:not([type="checkbox"]) {
   cursor: text;
-  background: #202a36;
-  color: #d5dfe9;
-  caret-color: #91d7ff;
+  background: #192d41;
+  color: #e3edf7;
+  caret-color: #6be9e6;
 }
 button:focus-visible,
 input:focus {
-  outline: 1px solid #7bd6ff;
+  outline: 1px solid #6be9e6;
   outline-offset: 1px;
 }
 .reader,
@@ -74,7 +74,7 @@ output:not(.problem) {
   padding: 2ch;
   position: absolute;
   top: 0;
-  background: #10151c;
+  background: #0c1521;
   color: #ffb8a8;
 }
 @media (forced-colors: active) {

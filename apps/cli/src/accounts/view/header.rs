@@ -20,6 +20,16 @@ impl Form {
             (_, Some(false)) => ("Account offline", t.danger),
             (_, None) => ("", t.muted),
         };
+        let population;
+        let state = if let Some(super::super::roster::Mode::Play(p)) =
+            self.roster.as_ref().map(|r| &r.mode)
+            && let Some(n) = p.social.online
+        {
+            population = format!("* {n} online");
+            &population
+        } else {
+            state
+        };
         let mut identity = self
             .username
             .as_ref()
@@ -60,7 +70,7 @@ impl Form {
             Span::styled(label, t.title),
             Span::styled(suffix, t.muted),
             Span::styled(format!("{:gap$}{identity}", ""), t.muted),
-            Span::styled(state, color),
+            Span::styled(state.to_owned(), color),
         ])
     }
 }

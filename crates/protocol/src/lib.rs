@@ -2,6 +2,7 @@ pub mod account;
 pub mod creation;
 pub mod play;
 pub mod roster;
+pub mod social;
 use serde::{Deserialize, Serialize};
 
 pub const VERSION: u16 = 1;

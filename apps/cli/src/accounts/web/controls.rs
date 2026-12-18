@@ -77,6 +77,19 @@ pub(super) fn key(k: &str) -> Option<KeyCode> {
 }
 impl Form {
     pub(super) fn replace(&mut self, i: usize, value: String, focus: bool) -> bool {
+        if i == 100
+            && let Some(p) = self.play_mut()
+        {
+            if value.len() > 320 || value.chars().any(char::is_control) {
+                return false;
+            }
+            let draft = p.social.draft();
+            if draft.lines()[0] != value {
+                *draft = ratatui_textarea::TextArea::from([value]);
+                draft.move_cursor(ratatui_textarea::CursorMove::End);
+            }
+            return true;
+        }
         if value.chars().any(char::is_control) {
             return false;
         }
@@ -218,14 +231,18 @@ impl Form {
         }
         let body: Vec<_> = lines[y..y + h]
             .iter()
-            .map(|s| s.get(x..).unwrap_or(""))
+            .map(|s| s.chars().skip(x).take(w).collect::<String>())
             .collect();
         let row = |i: usize| body[i].trim_start_matches('>').trim();
         if let Some(r) = &self.roster {
             let (focus, col, identity) = match &r.mode {
                 Mode::Create(e) if !matches!(e.step, Step::Review(_)) => (
                     e.focus,
-                    if w >= 66 { (w * 2 / 5).max(31) } else { w },
+                    if w >= 66 {
+                        (w * 55 / 100).min(w - 31)
+                    } else {
+                        w
+                    },
                     Some(e),
                 ),
                 Mode::List if r.page.rows.is_empty() => {
@@ -413,6 +430,30 @@ impl Form {
 }
 impl play::Play {
     fn controls(&self, lines: &[String], out: &mut Vec<Control>) {
+        for (r, label, key) in self.social.targets.borrow().iter() {
+            let mut button = Control::button(
+                label,
+                r.x.into(),
+                r.y.into(),
+                r.width.into(),
+                Target::Key(key.clone()),
+                false,
+            );
+            if key == "input" {
+                button.kind = "text";
+                button.target = Target::Input(100);
+                button.selected = true;
+                button.value = self
+                    .social
+                    .history()
+                    .map(|h| h.draft.lines()[0].clone())
+                    .unwrap_or_default();
+            }
+            out.push(button);
+        }
+        if self.social.focus != social::Focus::Game {
+            return;
+        }
         let t = self.targets.get();
         if let PlayState::Tavern(home) = &self.scene.state
             && t.step > 0

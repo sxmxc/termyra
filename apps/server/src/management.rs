@@ -12,6 +12,8 @@ use std::num::NonZeroU128;
 
 #[derive(Default)]
 pub(super) struct Connection<'a> {
+    pub(super) member: Option<crate::social::Membership>,
+    player: Option<protocol::social::Player>,
     active: Option<Session<'a>>,
     pending: Option<(NonZeroU128, Pending<'a>)>,
     build: Option<Build>,
@@ -87,10 +89,30 @@ pub(super) async fn handle<'a>(
             .play(world, engine::CharacterId(key), decision)
             .await
         {
-            Ok(scene) => Ok(serde_json::to_string(&CharacterReply::Playing {
-                request,
-                scene: Box::new(scene),
-            })?),
+            Ok(scene) => {
+                if matches!(scene.state, protocol::play::PlayState::Memorial) {
+                    connection.member = None;
+                } else if let (Some(player), Some(authority)) = (&connection.player, &app.authority)
+                {
+                    let home = matches!(scene.state, protocol::play::PlayState::Tavern(_))
+                        .then(|| scene.location.clone());
+                    if let Some(m) = &connection.member {
+                        m.move_to(home)
+                    } else {
+                        let mut tx = app.pool.begin().await?;
+                        session
+                            .lock(&mut tx)
+                            .await
+                            .map_err(|_| anyhow::anyhow!("character session ended"))?;
+                        connection.member = Some(authority.hub.join(player.clone(), home));
+                        tx.commit().await?;
+                    }
+                }
+                Ok(serde_json::to_string(&CharacterReply::Playing {
+                    request,
+                    scene: Box::new(scene),
+                })?)
+            }
             Err(e) => fail(rejection(e)),
         };
     }
@@ -115,6 +137,8 @@ pub(super) async fn handle<'a>(
             connection.active = Some(session);
             return fail(CharacterError::Invalid);
         }
+        connection.player = None;
+        connection.member = None;
         if let Err(e) = session.leave().await {
             return fail(rejection(e));
         }
@@ -277,10 +301,29 @@ pub(super) async fn handle<'a>(
                 return fail(CharacterError::Unavailable);
             }
             if select {
+                let class = pinned
+                    .and_then(|d| d.classes.iter().find(|c| c.id == data.draft.build.class))
+                    .map(|c| c.display_name.clone())
+                    .unwrap_or_else(|| data.draft.build.class.clone());
+                connection.player = Some(protocol::social::Player {
+                    id: sheet.id.clone(),
+                    name: data.draft.name,
+                    class,
+                    level: data.level,
+                });
                 connection.active = Some(match roster.enter(key).await {
                     Ok(session) => session,
                     Err(e) => return fail(rejection(e)),
                 });
+                if let (Some(a), Some(session)) = (&app.authority, &connection.active) {
+                    let mut tx = app.pool.begin().await?;
+                    session
+                        .lock(&mut tx)
+                        .await
+                        .map_err(|_| anyhow::anyhow!("character session ended"))?;
+                    a.hub.revoke(&sheet.id);
+                    tx.commit().await?;
+                }
             }
             CharacterReply::Inspected {
                 request,

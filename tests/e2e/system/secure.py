@@ -48,7 +48,7 @@ def capabilities():
             term.resize(rows,cols)
             while select.select([term.master],[],[],.1)[0]:
                 term.read()
-            assert "[Enter] Select" in term.screen.display[-1]
+            assert "[Enter] Select" in term.screen.display[-2]
             os.write(term.master,b"\x1b[B")
             capture(term,name,"> [C] Create account")
             cell=next(c for row in term.screen.buffer.values() for c in row.values() if c.data==">")
@@ -69,7 +69,7 @@ def capabilities():
             os.write(term.master,b"\x1b[D\x7f")
             term.expect("Drat")
             os.write(term.master,b"\x1b")
-            term.expect("Main menu")
+            term.expect("[L] Log in")
             term.quit()
 
 
@@ -80,7 +80,7 @@ def exercise(hardcore):
     with tempfile.TemporaryDirectory() as profile, ExitStack() as stack:
         for args in [("--server",ORIGIN,"--ca",CA,"--save-server"),()]:
             term=Terminal(stack,None,args=args,XDG_CONFIG_HOME=profile)
-            term.expect("Main menu")
+            term.expect("[L] Log in")
             term.expect("Account online")
             term.quit()
         assert set(json.loads(Path(profile,"sud/connection.json").read_text()))=={"server","ca"}
@@ -113,22 +113,22 @@ def exercise(hardcore):
                     os.write(ordinary.master,b"C")
                     ordinary.expect("> Username","Account online")
                     os.write(ordinary.master,b"\x1b")
-                    ordinary.expect("Main menu")
+                    ordinary.expect("[L] Log in")
                     os.write(ordinary.master,b"L")
-                    capture(ordinary,"keyring","[ ] Remember me","secure storage unavailable","Account online")
+                    capture(ordinary,"keyring","[ ] Remember me","no keyring","Account online")
                     os.write(ordinary.master,b"\t\t")
                     ordinary.expect("> [ Log in ]")
                     os.write(ordinary.master,b"\x1b")
-                    ordinary.expect("Main menu")
+                    ordinary.expect("[L] Log in")
                     ordinary.quit()
-                capture(term,"menu","Main menu","Account online")
+                capture(term,"menu","[L] Log in","Account online")
                 os.write(term.master,b"\r")
                 capture(term,"login","Username or email","Forgot password")
                 os.write(term.master,b"MissingUser\rincorrect-password\r")
                 capture(term,"invalid","Check your username","****")
                 assert b"incorrect-password" not in term.output
                 os.write(term.master,b"\x1b")
-                term.expect("Main menu")
+                term.expect("[L] Log in")
                 os.write(term.master,b"l\x1b[Z\r")
                 capture(term,"verification","> Email","Resend code")
                 os.write(term.master,b"\x1b[Z\r")
@@ -141,7 +141,7 @@ def exercise(hardcore):
                 capture(term,"recovery","Forgot password","Reset password")
                 os.write(term.master,b"\x1b[Z\r")
                 capture(term,"reset","Reset password","New password")
-                for label in ("Forgot password","Username or email","Main menu"):
+                for label in ("Forgot password","Username or email","[L] Log in"):
                     os.write(term.master,b"\x1b")
                     term.expect(label)
                 os.write(term.master,b"\x1b[B")
@@ -376,7 +376,7 @@ def exercise(hardcore):
                 active = login(email,password)
                 with ExitStack() as native:
                     term=Terminal(native,"127.0.0.1:8080")
-                    term.expect("Main menu")
+                    term.expect("[L] Log in")
                     os.write(term.master,f"l{email}\r{password}\r".encode())
                     for digit,label in [(b"1","Ashenfall"),(b"2","Blackmarsh")]:
                         term.expect("Blackmarsh","Available")
@@ -460,7 +460,7 @@ def inspect_directory(name,password,last):
     """Navigate a real nine-entry directory, including the longest legal label."""
     with ExitStack() as stack:
         term=Terminal(stack,None,args=("--server",ORIGIN,"--ca",CA),SUD_BACKGROUND="dark")
-        term.expect("Main menu")
+        term.expect("[L] Log in")
         os.write(term.master,f"l{name}\r{password}\r".encode())
         term.expect("Ashenfall","East")
         term.resize(18,38)

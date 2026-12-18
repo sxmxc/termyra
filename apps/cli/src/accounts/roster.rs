@@ -128,14 +128,27 @@ impl Roster {
     }
 }
 #[cfg(not(target_arch = "wasm32"))]
-async fn exchange(socket: &mut Socket, text: String) -> Result<String, Failure> {
+async fn exchange(
+    socket: &mut Socket,
+    text: String,
+    events: &mut Vec<protocol::social::Event>,
+) -> Result<String, Failure> {
     socket
         .send(Message::Text(text.into()))
         .await
         .map_err(|_| Failure::Offline)?;
     let raw = loop {
         match socket.next().await {
-            Some(Ok(Message::Text(raw))) => break raw,
+            Some(Ok(Message::Text(raw))) => {
+                if let Ok(event) = serde_json::from_str::<protocol::social::Event>(&raw) {
+                    if events.len() >= 128 {
+                        return Err(Failure::Rejected);
+                    }
+                    events.push(event);
+                    continue;
+                }
+                break raw;
+            }
             Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
             _ => return Err(Failure::Offline),
         }
@@ -164,6 +177,11 @@ pub(super) async fn load(
             command,
         };
         let text = serde_json::to_string(&input).map_err(|_| Failure::Rejected)?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut events = Vec::new();
+        #[cfg(not(target_arch = "wasm32"))]
+        let raw = exchange(socket, text, &mut events).await?;
+        #[cfg(target_arch = "wasm32")]
         let raw = exchange(socket, text).await?;
         if matches!(
             serde_json::from_str::<protocol::Admission>(&raw),
@@ -228,7 +246,22 @@ pub(super) async fn load(
                 if sheet.id != id {
                     return Err(Failure::Rejected);
                 }
-                Mode::Play(Box::new(play::Play::new(scene, sheet)))
+                {
+                    let mut play = play::Play::new(scene, sheet);
+                    if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
+                        play.social = old.social.clone();
+                    }
+                    if !matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
+                        && play.social.tab == 0
+                    {
+                        play.social.tab = 1
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    for event in events {
+                        play.social.receive(event, &play.sheet.id)
+                    }
+                    Mode::Play(Box::new(play))
+                }
             }
             (
                 CharacterCommand::Prepare { change, .. },

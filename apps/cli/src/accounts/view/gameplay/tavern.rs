@@ -11,7 +11,13 @@ use ratatui::{
     widgets::{Cell as TableCell, List, ListItem, ListState, Row, Table, TableState},
 };
 
-fn reading(frame: &mut Frame<'_>, area: Rect, lines: Lines, scroll: &Cell<usize>, t: &Theme) {
+pub(super) fn reading(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    lines: Lines,
+    scroll: &Cell<usize>,
+    t: &Theme,
+) {
     let body = Paragraph::new(lines).wrap(Wrap { trim: true });
     let total = body.line_count(area.width);
     let overflow = total > usize::from(area.height) && area.height > 1;
@@ -181,6 +187,17 @@ impl Play {
             Fill(1),
         ])
         .areas(area);
+        let table = if spacious {
+            let r = Rect::new(
+                table.x,
+                table.y.saturating_sub(1),
+                table.width,
+                table.height + 1,
+            );
+            panel(frame, r, t, "EXPEDITIONS", true)
+        } else {
+            table
+        };
         let [title, position] = Layout::horizontal([Fill(1), Length(16)]).areas(heading);
         frame.render_widget(
             Line::styled(
@@ -206,7 +223,7 @@ impl Play {
             widths.insert(0, Percentage(43));
             labels.insert(0, "Dungeon")
         }
-        let header = Row::new(labels).style(t.muted).bottom_margin(gap);
+        let header = Row::new(labels).style(t.muted);
         let rows = board.contracts.iter().map(|c| {
             let color = match c.threat {
                 0 => t.success,
@@ -234,7 +251,7 @@ impl Play {
         #[cfg(target_arch = "wasm32")]
         self.targets.set(crate::Targets::new(
             Rect {
-                y: table.y + 1 + gap,
+                y: table.y + 1,
                 height: visible,
                 ..table
             },
@@ -305,7 +322,8 @@ mod tests {
                 .collect::<Vec<_>>();
             assert!(
                 rows.iter()
-                    .any(|r| r.trim_start().starts_with("> ") && r.contains("123 g")),
+                    .any(|r| r.trim_start_matches(['│', '|', ' ']).starts_with("> ")
+                        && r.contains("123 g")),
                 "{rows:?}"
             );
             assert!(rows.iter().any(|r| r.contains("Objective")));

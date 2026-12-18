@@ -1,6 +1,6 @@
-//! V5 uses company-scoped opportunity identities, never presentation indices.
+//! V6 multiplexes social events and uses company-scoped opportunity identities, never presentation indices.
 use super::*;
-pub const PLAY_VERSION: u16 = 5;
+pub const PLAY_VERSION: u16 = 6;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -60,10 +60,27 @@ pub struct ChoiceView {
     pub label: String,
 }
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Battle {
+    pub enemy: String,
+    pub hp: u16,
+    pub maximum: u16,
+    pub defense: u16,
+    pub round: u32,
+    pub charged: bool,
+    pub enemy_first: bool,
+    pub initiative: [i16; 2],
+    pub ability: String,
+    pub cost: u8,
+    pub effect: String,
+}
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PlayState {
     Tavern(Tavern),
     Expedition {
+        map: Vec<[i16; 2]>,
+        battle: Option<Box<Battle>>,
         details: Vec<String>,
         choices: Vec<ChoiceView>,
     },
@@ -123,8 +140,26 @@ impl Scene {
                                 && !board.contracts[..i].iter().any(|d| d.id == c.id)
                         })
                 }
-                PlayState::Expedition { details, choices } => {
-                    details.iter().all(|s| label(s))
+                PlayState::Expedition {
+                    details,
+                    choices,
+                    map,
+                    battle,
+                } => {
+                    !map.is_empty()
+                        && map.len() <= 128
+                        && map
+                            .iter()
+                            .all(|xy| xy.iter().all(|v| v.unsigned_abs() <= 128))
+                        && battle.as_ref().is_none_or(|b| {
+                            label(&b.enemy)
+                                && label(&b.ability)
+                                && label(&b.effect)
+                                && b.hp > 0
+                                && b.hp <= b.maximum
+                                && b.round > 0
+                        })
+                        && details.iter().all(|s| label(s))
                         && choices.iter().enumerate().all(|(i, c)| {
                             !matches!(c.action, Move::Depart(_) | Move::Rest)
                                 && label(&c.label)
@@ -140,11 +175,11 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v5_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v6_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 5);
+        assert_eq!(PLAY_VERSION, 6);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#

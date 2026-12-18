@@ -342,7 +342,7 @@ Build the replacement image with `just build`, then use `just realm-upgrade fros
 
 ### just build-web
 
-Run `node scripts/web.mjs build` from the repository root with Node 24+, stable Rust and rustup. The locked browser profile emits gate.wasm. Matching wasm-bindgen emits web bindings. The packager hashes the module, scripts and stylesheet and replaces apps/web/dist. A running native preview serves the new files immediately. Compose users run `just rebuild web` to rebuild and replace only that service.
+Run `node scripts/web.mjs build` from the repository root with Node 24+, stable Rust and rustup. The locked browser profile emits termyra_web.wasm. Matching wasm-bindgen emits web bindings. The packager hashes the module, scripts and stylesheet and replaces apps/web/dist. A running native preview serves the new files immediately. Compose users run `just rebuild web` to rebuild and replace only that service.
 
 `node scripts/web.mjs setup` installs the target for the active toolchain and installs wasm-bindgen-cli 0.2.130 in target/wasm-tools if missing. Cold installs need network access and a linker. WASM_BINDGEN may point to an existing matching executable. `node scripts/web.mjs check` validates prerequisites without installation. No default command. Retry setup after correcting the toolchain, network or executable override. Build errors leave the last packaged site available until packaging succeeds.
 
@@ -355,3 +355,7 @@ Run build-cli and build-web in sequence. No arguments. Neither launches services
 `node scripts/lib/static.mjs 8091` serves the packaged files on IPv4 loopback until interrupted. Supply exactly one TCP port and provision the TLS identity under .runtime/services/web first. Use `just dev-web` to build and select the port automatically. Fix a busy port or missing identity before retrying.
 
 The configuration, environment, native, provision, realm, renew, route, runtime, PKI and process helpers under scripts/lib are imported by the launchers. Use their documented commands for changes to persistent state. Tests use tests/support/isolation.mjs for supervised disposable resources and tests/e2e/system/remote.mjs for private network probes with fixture input on standard input. Run them through the corresponding verification recipes.
+
+## Termyra comparisons
+
+Run `node scripts/check.mjs --social` with the same prerequisites as `just review`. This runs a disposable three-account journey and writes `target/termyra-review/index.html`. Keep `just review` for the broader integrated lifecycle and solo journey. The default Compose project is termyra.

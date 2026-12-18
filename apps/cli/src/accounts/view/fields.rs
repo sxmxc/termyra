@@ -40,7 +40,10 @@ impl Form {
             let focused = self.field == i;
             let value = &self.values[i];
             let prefix = if compact {
-                lines.push(Line::from(label));
+                lines.push(Line::styled(
+                    format!("{} {label}", if focused { ">" } else { " " }),
+                    theme.muted,
+                ));
                 3
             } else {
                 21
@@ -65,7 +68,7 @@ impl Form {
             let color = if focused { theme.title } else { theme.muted };
             lines.push(Line::from(vec![
                 Span::styled(format!("{mark} {lead}["), color),
-                Span::styled(text, theme.field),
+                Span::styled(text, if focused { theme.selected } else { theme.field }),
                 Span::styled("]", color),
             ]));
         }

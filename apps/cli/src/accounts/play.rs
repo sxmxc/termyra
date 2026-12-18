@@ -8,6 +8,8 @@ use protocol::{
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum ScreenMode {
     Main,
+    Ability,
+    Item,
     Board,
     Prepare,
     Rest,
@@ -17,6 +19,7 @@ pub(super) enum ScreenMode {
 }
 #[derive(Clone)]
 pub(super) struct Play {
+    pub social: social::Social,
     pub scene: Box<Scene>,
     pub sheet: Sheet,
     pub mode: ScreenMode,
@@ -28,6 +31,7 @@ pub(super) struct Play {
 impl Play {
     pub fn new(scene: Box<Scene>, sheet: Sheet) -> Self {
         Self {
+            social: Default::default(),
             scene,
             sheet,
             mode: ScreenMode::Main,
@@ -39,22 +43,87 @@ impl Play {
     }
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
         use ScreenMode::*;
+        use social::Focus;
+        match self.social.focus {
+            Focus::Game => {}
+            Focus::Players => {
+                return out.extend([
+                    ("Up/Down", "Player", false),
+                    ("Enter", "Actions", false),
+                    ("Tab", "Services", false),
+                    ("Esc", "Back", false),
+                ]);
+            }
+            Focus::Actions | Focus::Inspect => {
+                return out.extend([
+                    ("Up/Down", "Move", false),
+                    ("Enter", "Select", false),
+                    ("Esc", "Back", false),
+                ]);
+            }
+            Focus::Tabs | Focus::Edit => {
+                out.extend([
+                    (
+                        if self.social.focus == Focus::Edit {
+                            "Tab"
+                        } else {
+                            "Left/Right"
+                        },
+                        "Channel",
+                        false,
+                    ),
+                    ("PgUp/Dn", "History", false),
+                    (
+                        "Enter",
+                        if self.social.focus == Focus::Edit {
+                            "Send"
+                        } else {
+                            "Edit"
+                        },
+                        false,
+                    ),
+                    ("Esc", "Back", false),
+                ]);
+                return;
+            }
+        }
         match self.mode {
             Main if matches!(self.scene.state, PlayState::Tavern(_)) => out.extend([
-                ("Up/Down", "Move", false),
+                ("Tab", "Focus", false),
                 ("Enter", "Open", false),
-                ("C", "Sheet", false),
-                ("I", "Inventory", false),
+                ("/", "Chat", false),
+                ("P", "Players", false),
                 ("Esc", "Menu", false),
             ]),
-            Main => out.extend([("C", "Sheet", false), ("Esc", "Menu", false)]),
+            Main if matches!(
+                self.scene.state,
+                PlayState::Expedition {
+                    battle: Some(_),
+                    ..
+                }
+            ) =>
+            {
+                out.extend([
+                    ("A", "Ability", false),
+                    ("T", "Item", false),
+                    ("C", "Sheet", false),
+                    ("/", "Chat", false),
+                    ("Esc", "Menu", false),
+                ])
+            }
+            Ability | Item => out.extend([("Enter", "Use", false), ("Esc", "Cancel", false)]),
+            Main => out.extend([
+                ("/", "Chat", false),
+                ("C", "Sheet", false),
+                ("Esc", "Menu", false),
+            ]),
             Board => {
                 if let PlayState::Tavern(t) = &self.scene.state
                     && !t.board.contracts.is_empty()
                 {
                     out.extend([("Up/Down", "Browse", false), ("Enter", "Prepare", false)])
                 }
-                out.push(("Esc", "Tavern", false))
+                out.extend([("Esc", "Tavern", false), ("/", "Chat", false)])
             }
             Prepare => out.extend([("D", "Depart", false), ("Esc", "Board", false)]),
             Rest => out.extend([("R", "Rest", false), ("Esc", "Cancel", false)]),
@@ -111,6 +180,27 @@ impl Play {
             (_, Main) if matches!(key, KeyCode::Char('c' | 'i')) => {
                 self.mode = Sheet;
                 return None;
+            }
+            (
+                PlayState::Expedition {
+                    battle: Some(_), ..
+                },
+                Main,
+            ) if matches!(key, KeyCode::Char('a' | 't')) => {
+                self.mode = if key == KeyCode::Char('a') {
+                    Ability
+                } else {
+                    Item
+                };
+                return None;
+            }
+            (PlayState::Expedition { choices, .. }, Ability | Item) if key == KeyCode::Enter => {
+                let selected = if self.mode == Ability {
+                    Move::Ability
+                } else {
+                    Move::Drink
+                };
+                choices.iter().find(|c| c.action == selected)?.action
             }
             (PlayState::Expedition { choices, .. }, Main) => {
                 let KeyCode::Char(c) = key else { return None };

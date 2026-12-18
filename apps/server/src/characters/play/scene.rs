@@ -210,6 +210,7 @@ pub(super) fn project(
                     "Hunt the boss"
                 }
             ));
+            let mut battle = None;
             if hero.hp == 0 {
                 details.push(format!(
                     "{} saves · {} failures",
@@ -222,23 +223,22 @@ pub(super) fn project(
                     .iter()
                     .find(|e| e.id == b.enemy)
                     .ok_or(Error::Unavailable)?;
-                details.push(format!("{} · {}/{} HP · AC {}", e.name, b.hp, e.hp, e.ac));
-                details.push(format!(
-                    "Round {} · Your turn · Initiative {} (you {}, foe {})",
-                    b.round,
-                    if b.enemy_first {
-                        "foe first"
-                    } else {
-                        "you first"
-                    },
-                    b.initiative[0],
-                    b.initiative[1]
-                ));
-                details.push(if b.charging(e) {
-                    "Charged blow · double damage. Defend to block.".into()
-                } else {
-                    "Intent · Attack".into()
-                });
+                battle = Some(Box::new(protocol::play::Battle {
+                    enemy: e.name.clone(),
+                    hp: b.hp as u16,
+                    maximum: e.hp as u16,
+                    defense: e.ac as u16,
+                    round: b.round,
+                    charged: b.charging(e),
+                    enemy_first: b.enemy_first,
+                    initiative: b.initiative,
+                    ability: class.ability.clone(),
+                    cost: class.cost,
+                    effect: format!(
+                        "{} {:+} damage · heal {}",
+                        class.damage, hero.ability_modifier, class.healing
+                    ),
+                }));
                 offer(
                     Attack,
                     format!(
@@ -320,7 +320,17 @@ pub(super) fn project(
             (
                 name.text.clone(),
                 feature.text.clone(),
-                PlayState::Expedition { details, choices },
+                PlayState::Expedition {
+                    details,
+                    choices,
+                    battle,
+                    map: run
+                        .rooms
+                        .iter()
+                        .filter(|r| r.visited || r.at == room.at)
+                        .map(|r| [r.at.0 - room.at.0, r.at.1 - room.at.1])
+                        .collect(),
+                },
             )
         }
     };

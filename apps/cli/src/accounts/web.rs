@@ -22,6 +22,8 @@ extern "C" {
     async fn message(text: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_namespace=platform)]
     fn disconnect();
+    #[wasm_bindgen(js_namespace=platform)]
+    fn chat(text: &str) -> bool;
 }
 #[derive(serde::Deserialize)]
 struct Response {
@@ -221,6 +223,15 @@ impl Client {
             _ => self.form.complete(0, None),
         }
     }
+    pub fn social(&mut self, raw: &str) -> bool {
+        self.form.social_event(raw)
+    }
+    pub fn playing(&self) -> bool {
+        matches!(
+            self.form.roster.as_ref().map(|r| &r.mode),
+            Some(roster::Mode::Play(_))
+        )
+    }
     pub fn lost(&mut self, raw: &str) {
         if self.form.inside.is_none() {
             return;
@@ -240,6 +251,13 @@ impl Client {
         };
         let form = &mut self.form;
         let result = match action {
+            Action::Chat(input) => {
+                if serde_json::to_string(&input).is_ok_and(|s| chat(&s)) {
+                    Ok(())
+                } else {
+                    Err(Failure::Offline)
+                }
+            }
             Action::Stay => Ok(()),
             Action::Join(index) => join(form, index).await,
             Action::Send(cmd) => roster::load(&mut Socket, form.roster.as_ref(), cmd)
@@ -284,7 +302,7 @@ impl Client {
             CanvasBackendOptions::new().grid_id("screen").size((w, h)),
         )
         .map_err(error)?;
-        backend.set_background_color(ratatui::style::Color::Rgb(16, 21, 28));
+        backend.set_background_color(ratatui::style::Color::Rgb(12, 21, 33));
         self.terminal = Some(DefaultTerminal::new(backend).map_err(error)?);
         Ok(())
     }
@@ -340,6 +358,35 @@ impl Client {
         Ok(serde_json::json!({"text":text,"title":self.title,"controls":self.controls,"status":self.form.status}).to_string())
     }
     pub fn key(&mut self, key: &str) -> bool {
+        if let Some(p) = self.form.play_mut() {
+            use social::Focus;
+            if let Some(i) = key
+                .strip_prefix("channel:")
+                .and_then(|s| s.parse::<usize>().ok())
+                .filter(|i| *i < 4)
+            {
+                p.social.focus = Focus::Tabs;
+                p.social.tab = i;
+                return false;
+            }
+            if let Some(id) = key.strip_prefix("player:") {
+                if id != p.sheet.id {
+                    p.social.selected = id.into();
+                    p.social.focus = Focus::Actions;
+                    p.social.action = 0
+                }
+                return false;
+            }
+            if let Some(i) = key
+                .strip_prefix("action:")
+                .and_then(|s| s.parse::<usize>().ok())
+                .filter(|i| *i < 3)
+                && p.social.focus == Focus::Actions
+            {
+                p.social.action = i;
+                return self.key("Enter");
+            }
+        }
         let Some(code) = controls::key(key) else {
             return false;
         };

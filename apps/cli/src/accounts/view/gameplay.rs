@@ -1,3 +1,5 @@
+mod dungeon;
+mod social;
 use super::super::play::{Play, ScreenMode};
 use super::{
     sheet::{Lines, Pane},
@@ -37,7 +39,7 @@ fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
         t.magic,
     );
     p.text(format!("AC {}    {} gold", s.armor, s.gold), t.warning);
-    p.title("Party");
+
     p.text(format!("Solo    {} tonics", s.tonics), t.ink);
     p.title("Recovery");
     p.text(
@@ -69,6 +71,15 @@ impl Play {
         if area.width > 118 {
             area.x += (area.width - 118) / 2;
             area.width = 118;
+        }
+        if matches!(
+            self.mode,
+            ScreenMode::Main | ScreenMode::Ability | ScreenMode::Item
+        ) && matches!(self.scene.state, PlayState::Expedition { .. })
+            && area.width >= 64
+            && area.height >= 17
+        {
+            return self.dungeon(frame, area, t, row, scroll);
         }
         if area.height >= 18 {
             area.y += 1;
@@ -215,7 +226,38 @@ impl Play {
                 );
                 a.text(format!("{} gold   {} XP", s.gold, s.xp), t.muted);
                 a.text(&s.description, t.ink);
-                if let PlayState::Expedition { details, choices } = state {
+                if let PlayState::Expedition {
+                    details,
+                    choices,
+                    battle,
+                    ..
+                } = state
+                {
+                    if let Some(enemy) = battle {
+                        a.title(format!("Round {} · Your turn", enemy.round));
+                        a.text(
+                            format!(
+                                "{} {}/{} HP · AC {}",
+                                enemy.enemy, enemy.hp, enemy.maximum, enemy.defense
+                            ),
+                            t.ink,
+                        );
+                        a.text(
+                            if enemy.charged {
+                                "Charged blow · Defend to block"
+                            } else {
+                                "Intent · Attack"
+                            },
+                            t.warning,
+                        );
+                        if self.mode == Ability {
+                            a.title(format!("{} · {} {}", enemy.ability, enemy.cost, s.resource));
+                            a.text(&enemy.effect, t.magic)
+                        }
+                        if self.mode == Item {
+                            a.title(format!("{} tonics", s.tonics));
+                        }
+                    }
                     for v in details {
                         a.text(v, t.title)
                     }
