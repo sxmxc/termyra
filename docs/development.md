@@ -64,3 +64,7 @@ The [private PKI commands](pki.md) require OpenSSL 3. Keep deployment state outs
 Run `node scripts/web.mjs setup` once when upgrading a checkout or changing Rust toolchains. It installs the wasm32-unknown-unknown target and a matching wasm-bindgen CLI. Use `node scripts/web.mjs check` to diagnose a missing target or tool. See the [command reference](../scripts/README.md#just-build-web).
 
 Edit the shared views and controllers under apps/cli/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](playing.md).
+
+## Termyra visual checks
+
+Use `just check` for formatting and documentation, `just test-web` for the optimized browser artifact and `node scripts/check.mjs --social` for the [paired capture procedure](testing/checks.md). Run `just review` for the full account and solo journey. Use `just up` for the fresh development installation after setup. The explicit project default survives a directory rename.

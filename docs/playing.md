@@ -30,3 +30,11 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 At zero HP, roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.
 
 Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or D to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use Y to confirm, Esc to edit or X to cancel.
+
+## Social tavern
+
+Tab and Shift+Tab move between services, channels and adventurers. Press P to select a player, then Enter for Whisper, Inspect or Mute. A muted player remains available for Unmute after leaving. Public inspection shares character name, class and level.
+
+Press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
+
+The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. In combat press A to review your class ability or T for tonic use. Enter uses an available choice. Escape cancels. Numbered actions still work directly outside overlays. All expeditions are solo.

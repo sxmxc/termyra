@@ -11,9 +11,9 @@
 
 ## Presentation
 
-[Browser CSS](../../apps/web/public/screen.css) and [terminal theme](../../apps/cli/src/accounts/view/theme.rs) own semantic colors. Use #10151C for the dark ground, #202A36 for fields, #204353 for selection, #D5DFE9 for ordinary text, #9EB0C4 for secondary text and #354658 for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](../design/gameplay/README.md#shared-language-and-input).
+[Browser CSS](../../apps/web/public/screen.css) and [terminal theme](../../apps/cli/src/accounts/view/theme.rs) own semantic colors. Use #0C1521 for the dark ground, #192D41 for fields, #155571 for selection, #E3EDF7 for ordinary text, #94ACBF for secondary text and #38546A for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](../design/gameplay/README.md#shared-language-and-input).
 
-Use ordinary monospace fonts in the browser, semantic controls, visible focus and polite status updates. Respect terminal defaults. SUD_BACKGROUND=dark opts into a painted surface and SUD_BACKGROUND=light adjusts accents without painting the background. SUD_COLOR accepts truecolor, 256, ansi and mono. A nonempty NO_COLOR wins. Otherwise detect COLORTERM and TERM. SUD_ASCII=1 uses simple separators. Measure terminal cells at grapheme boundaries. Restore terminal state on exit. No essential action may depend on color, font weight, glyph set or theme.
+Use ordinary monospace fonts in the browser, semantic controls, visible focus and polite status updates. Respect terminal defaults. The corresponding legacy SUD_ variables remain fallbacks. TERMYRA_BACKGROUND=dark selects the default painted surface and TERMYRA_BACKGROUND=light adjusts accents without painting the background. TERMYRA_COLOR accepts truecolor, 256, ansi and mono. A nonempty NO_COLOR wins. Otherwise detect COLORTERM and TERM. TERMYRA_ASCII=1 uses simple separators. Measure terminal cells at grapheme boundaries. Restore terminal state on exit. No essential action may depend on color, font weight, glyph set or theme.
 
 ## Character and gameplay direction
 
@@ -32,7 +32,7 @@ Keep lifecycle actions inside Manage (M). Offer D for a seven-day recoverable de
 - Keep the selected row visible and its highlight inside its column. Reserve space for a range or directional hint only when content overflows. Reset the detail offset on selection change. Give reading panes independent scrolling with Page Up and Page Down, visible focus and native browser scrolling. Wrap at cell boundaries in the terminal. Stack on narrow screens and keep the complete selected value accessible in details.
 - Use green for success, neutral or cyan for information, amber for warnings, red for failures or irreversible harm and subdued text for unavailable effects. State the outcome in words. Preserve a cursor or focus cue in monochrome.
 
-Keep combat targets, party resources, dice results, inventory and action choices aligned for quick comparison. Use the appropriate scene hierarchy for narrative, history, resources, objectives and actions. Preserve command drafts and scroll position. Provide history, contextual completion, targets, aliases, help, discoverable actions, structured feedback and separate journal and chat access. Only game commands belong here. Never execute operating system commands or advance the adventure through chat.
+Keep combat targets, hero resources, dice results, inventory and action choices aligned for quick comparison. Use the appropriate scene hierarchy for narrative, history, resources, objectives and actions. Preserve command drafts and scroll position. Provide history, contextual completion, targets, aliases, help, discoverable actions, structured feedback and separate journal and chat access. Only game commands belong here. Never execute operating system commands or advance the adventure through chat.
 
 ## Visual review
 
@@ -41,3 +41,7 @@ Check real keyboard and pointer flows on both targets. Use `just review` for a f
 ### Expedition scenes
 
 Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](../playing.md) describe the earlier solo loop. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
+
+## Termyra widgets
+
+The [approved study](../design/gameplay/README.md) governs cell roles. Use Ratatui Layout, Block, ListState, TableState, Tabs, LineGauge, Paragraph and Clear. Keep ASCII meters for terminals without line glyphs. [ratatui-textarea](https://docs.rs/ratatui-textarea/0.9.5/ratatui_textarea/) supplies the chat editor without its default Crossterm feature. Browser fields retain IME, selection and paste. Built-in tabs need no additional tab manager. Wrapped histories use Paragraph line counts and offsets to avoid allocating a scrollview buffer. Centered rectangles keep popup and pointer geometry together. The map uses cardinal coordinates and fog, so automatic node layout would distort known exits. Connection feedback stays event-driven without timer-based spinner frames.

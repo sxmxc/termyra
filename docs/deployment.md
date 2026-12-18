@@ -66,3 +66,9 @@ Keep the original project name for cutover. Stop the old stack using its origina
 
 
 See [operator configuration and adding realms](configuration.md) and [daily work](development.md). When switching from the old edge use the migration paragraph under Independent updates once. Routine replacements preserve the project and persistent volumes.
+
+## Termyra installation identity
+
+Compose defaults to `termyra` regardless of checkout name. Explicit COMPOSE_PROJECT_NAME overrides still apply. Default volumes are `termyra_data` and `termyra_ca`. Generated projects use `termyra-r-<slug>`. Fresh PostgreSQL roles and databases use `termyra_accounts` and `termyra_<slug>` with dashes normalized to underscores. Preserve .env, .runtime, both trust domains and backups together.
+
+These names target fresh installations. Do not apply setup to an older populated SUD installation. A project override alone cannot migrate role names, verified database bindings or trust. Restore historical backups with matching software and identifiers in isolation before planning a migration. The native connection path `sud/connection.json` and keyring service `sud.account` retain the historical identity to preserve saved endpoints and credentials.

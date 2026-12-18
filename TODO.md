@@ -1,5 +1,7 @@
 # Backlog
 
+- [~] TERM-01 Termyra paired design review, fresh deployment identity, shared play v6 and social delivery. Keep P4-A mechanics separate. Three-account comparison passed. Verify native post-settlement management after the dialog wait correction and review visual differences.
+
 States are [ ] pending, [~] active, [x] verified and [!] blocked. Work top to bottom within each milestone. Keep IDs stable and record blockers with a resume condition. See [roadmap](docs/roadmap.md).
 
 - [x] P0-01 Initialize the workspace. A locked Rust build and a browser build after setup succeed, the operating guides and handoff exist, and a CI workflow invokes the local checks.

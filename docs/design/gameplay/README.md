@@ -1,12 +1,14 @@
 # P4-A gameplay interface
 
-**Approved direction and corrective implementation.** This is the canonical design for controlled play in both clients. The [audit](../../../P4-A-IMPLEMENTATION-AUDIT.md) describes the starting point. The [player guide](../../playing.md) describes the installed controls. The owner authorized the sequence below. Resolve substantive gameplay decisions before changing rules. Preserve authentication, realm choice, creation and roster management except for necessary entry and return integration.
+**Approved direction and corrective implementation.** This is the canonical design for controlled play in both clients. The audit at revision 7e30445 describes the starting point. The [player guide](../../playing.md) describes the installed controls. The owner authorized the sequence below. Resolve substantive gameplay decisions before changing rules. Preserve authentication, realm choice, creation and roster management except for necessary entry and return integration.
 
 ## Reference set
 
 Use the [Termyra implementation brief](references/termyra/Termyra-Implementation.md), [interactive study](references/termyra/Termyra.html) and [contact sheet](references/termyra/Termyra.pdf). The paired PNGs and cell grids govern both sizes. Use one shared Rust implementation. Keep the study and its sample data outside release artifacts.
 
-Both overviews show the same four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
+## Earlier P4-A design notes
+
+The Termyra brief takes precedence over these historical studies for all screens. Expeditions remain solo. The former overviews showed four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
 
 ## Shared language and input
 
@@ -16,6 +18,12 @@ Both overviews show the same four scenes. In the rendered study, changing the bo
 - Up and Down browse lists. Enter activates the focused operation. A click on a selectable row has the same inspection effect as moving the cursor. Separate consequential actions from browsing. Keep selection by stable identity, scroll the active row into view and reset only details that changed. Preserve other offsets, drafts and focus on refresh and resize.
 - Esc backs out one local layer and restores the invoking control. At the root Esc opens a menu and L explicitly releases control to the roster. Distinguish releasing control, leaving an expedition and abandoning rewards. Never bind a mutation to a redraw, timeout, focus change or disconnection. Cancel stale selections on authority loss, explain why and restore from committed state after reauthorization.
 - The mnemonics below describe the target interaction. Offer only working operations with authoritative availability. Explain real unmet requirements. Omit unsupported services and categories. Never add inert controls to fill space. Keep editable fields, chat and browser shortcuts independent of gameplay input.
+
+## Termyra acceptance
+
+The [reference brief](references/termyra/Termyra-Implementation.md) supersedes earlier visual proposals and their approval gates for this assignment. The PNGs are visual targets, never runtime assets. The [cell grids](references/termyra/cells/) define the palette and coordinates. The [live gallery procedure](../../testing/checks.md) uses the same Rust controllers as normal play.
+
+At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. Services and the character occupy the upper row. Chat and presence share the lower row. The current hero travels alone. There are no party controls.
 
 ## Four approved scenes
 
@@ -107,7 +115,7 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 
 ## Audit traceability
 
-The baseline is the [implementation audit](../../../P4-A-IMPLEMENTATION-AUDIT.md). Evidence below covers a72586a and native layout revisions 962153b and 786dd45. The owner approved checkpoint 2 at c77aa1b. No additional deferrals have been approved.
+The baseline is the implementation audit at revision 7e30445. Evidence below covers a72586a and native layout revisions 962153b and 786dd45. The owner approved checkpoint 2 at c77aa1b. No additional deferrals have been approved.
 
 | Finding | Correction and evidence | Remaining work |
 | --- | --- | --- |

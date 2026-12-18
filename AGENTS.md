@@ -430,3 +430,7 @@ Evaluate documentation impact before completion. In the same increment update [c
 Follow [ADR 007](docs/decisions/007-realm-provisioning.md) for P4-INFRA. Preserve permanent IDs separately from slugs and instance leases. Keep signing material out of services and build contexts. Rehearse populated migrations in isolation and notify the owner before interrupting a working installation.
 
 Update documentation in the same assignment for architecture, dependency, tooling, configuration, deployment, workflow and gameplay changes. Check current examples, local links and recipe coverage with `just check`.
+
+## Termyra reference standard
+
+Use [the approved brief](docs/design/gameplay/references/termyra/Termyra-Implementation.md) and its unmodified grids and PNGs for both clients. The owner authorized the visual overhaul and ephemeral social functionality together. Later gameplay mechanics still require approval. Keep reference assets outside releases. Verify the actual native and Ratzilla paths with `node scripts/check.mjs --social`.

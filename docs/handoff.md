@@ -1,20 +1,17 @@
-# Unified Rust client
+# Termyra review
 
-Checkpoint 2 remains approved at c77aa1b and 05f08d7. P4-INFRA at 088c6da remains in place. The owner selected Option C after the [evaluation](ratzilla.md) at 6790cce. The next gameplay checkpoint is P4-A checkpoint 3, Dungeon Master generation and exploration. Wait for explicit approval. Keep the existing solo rules and [acceptance sequence](design/gameplay/README.md).
+TERM-01 builds on the shared Rust client and P4-INFRA. The [approved brief](design/gameplay/references/termyra/Termyra-Implementation.md) governs both clients. Checkpoint 2 approval predates this redesign. Keep P4-A6–14 open and adventures solo.
 
-## Running the game
+## Current installation
 
-Use `just up` and open PUBLIC_ORIGIN, or run `just cli` with the same services. See [playing](playing.md), [development](development.md), [commands](../scripts/README.md) and [ADR 008](decisions/008-unified-client.md). The shared client is in apps/cli. The browser image serves only the static release. Use `just rebuild web` to replace it independently. Return to the roster with Esc then L before changing clients.
-
-Preserve .env, .runtime, the development database and both trust domains. Notify the owner before disruptive changes. See [PKI](pki.md) and [backup and rollback](deployment.md#database-migrations). The earlier infrastructure migration verified populated restore and rollback independently of this client change.
+The owner decommissioned the previous installation. The previous environment was moved to private storage outside the checkout. Historical backups were left in place. Fresh `just setup` and `just up` created the termyra stack with separate Normal and Hardcore realm projects. Preserve its environment, volumes and both trust domains. See [development](development.md) and [playing](playing.md).
 
 ## Evidence
 
-- The shared application landed at aacf361 and the old frontend and evaluation launchers were removed at 347b8aa. The shared decoder gained rejection tests at de8367f. Review tooling and prerequisite checks landed at 276a557.
-- Linux native and wasm32 builds, optimized binaries, Clippy, shared and protocol tests, the documentation and tooling checks, host TLS static asset checks and the HTTPS review passed. The review used scratch databases and browser profiles. It covered registration, remembered browser sessions, reset, revocation, both WSS routes, creation, management, a cross-client saved expedition, combat and settlement. See `target/review/index.html` locally. The historical comparison archive at `target/history/6790cce-comparison.zip` contains only screenshots and HTML.
-- The deployment suite passed after correcting a stale second-tab selector. It covered fresh setup, replacing web during active WSS, restart with persistent characters, dynamic Frosthold provisioning, certificate renewal, remote asset MIME and digest checks, independent outages and recovery. The temporary projects were removed.
-- Two normal launches retained the same containers, volume creation times, .env and root certificates. Both clients opened the normal menu without operator credentials. Chromium checks included keyboard editing, clipboard, composition events, 320 px layouts, 150% and 200% zoom, and simulated 2× density. The evaluation project, certificates, data, images and build outputs were retired.
+- This increment passed native and WASM lint, client and protocol tests, targeted server social checks and `just check`. The earlier P4-INFRA populated migration evidence is inherited. No old installation was migrated.
+- The disposable three-account social journey covered PTY and Chromium chat, private delivery, mute, control release and return, and typing in combat. Inspect target/termyra-review/index.html for 32 pairs at 80×24 and 112×30. Captures precede final compatibility and scrolling refinements.
+- The broader review reached browser settlement and native reward display. A native wait matched the tavern behind the rest dialog. f0bec28 requires dismissal before advancing. That correction and the remainder of the journey await verification.
 
-## Limits
+## Remaining work
 
-Native capture colors follow the terminal environment. The browser exposes a frame transcript and focusable controls. Screen-reader usability, physical device input methods, third-party password managers, other browser engines and Windows credential storage need real platform review. Native remembered login requires a working credential store. Public ACME and external SMTP remain operator checks. The [gameplay audit](../P4-A-IMPLEMENTATION-AUDIT.md) describes historical limitations. The migration retains current exploration and combat mechanics.
+Review the gallery with the owner. Compare real roster information, creation prompts, contract selection, combat choices and log wrapping against the examples. The live rules support a solo crypt and limited abilities. Keep proposed mechanics separate. Physical terminal variations, transport reconnect under load and crowded channel behavior remain unverified. Next isolate the native post-settlement management sequence.

@@ -12,6 +12,7 @@
 | P4-A corrective review | [Dedicated gameplay scenes and owner visual acceptance](design/gameplay/README.md) through checkpoint 2 approved at c77aa1b | P4-A0, P4-A4–5 |
 | P4-INFRA | Independent realm deployments, registered instances, separate internal PKI and populated migration before cutover | INFRA-01–06 |
 | Unified client | Use one shared Ratatui implementation on the native and Ratzilla targets. | EVAL-01, CLIENT-01 |
+| Termyra | Shared visual overhaul and ephemeral realm social play with solo expeditions | TERM-01 |
 | Remaining P4-A | Resume checkpoint 3 only with explicit direction | P4-A6–14 |
 | P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
 | P4-C | Equipment, merchants, storage, rest, supplies and journal | FUNDS-01, P8-02, TRADE-01 |

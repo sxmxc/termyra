@@ -98,3 +98,7 @@ Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite crea
 ### Dynamic realm migration
 
 The deployment journey exercises actual core and per-realm Compose projects. It requires the browser, terminal and trust-store prerequisites of the HTTPS journey. A synthetic character enters battle before the provisioner adds Frosthold. The test checks both directories, WSS admission, character recovery, the renewed certificate, unchanged root, uninterrupted battle and unchanged unrelated containers. Separate probes exercise unavailable services from a second network. For a populated upgrade also follow the offline [backup and rollback rehearsal](../deployment.md#database-migrations). Never use player characters as automation fixtures.
+
+## Termyra reference comparison
+
+Run `node scripts/check.mjs --social` from the workspace root. Use the same local Docker context, PTY, Python, Chromium, certutil and Caddy prerequisites as the full review. This creates three verified accounts in a disposable project. A 1130 × 589 CSS pixel viewport yields 112 × 30 cells after Ratzilla subtracts its margin. The terminal uses 80 × 24 ASCII cells with RGB color. The runner checks the effective grid, delivery, whisper visibility, departure and combat round, and writes a portable gallery at `target/termyra-review/index.html`. Review every pair against the [brief](../design/gameplay/references/termyra/Termyra-Implementation.md). Verify resize and recovery separately with `just review`.

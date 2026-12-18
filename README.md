@@ -1,12 +1,14 @@
-# Terminal RPG
+# Termyra
 
 Play a keyboard-first online RPG in a native terminal or a browser. One account works across independent realms, each with its own characters and rules.
 
-**Playable today** — Register, verify your email, sign in, choose a realm and create a persistent character with Quick or Custom creation. Both clients support character inspection, selection, retirement and recovery. Select a character to enter a tavern or resume a [solo crypt expedition](docs/playing.md#first-expedition). Party play, merchants, leveling and chat are [planned](docs/roadmap.md).
+**Playable today** — Register, verify your email, sign in, choose a realm and create a persistent character with Quick or Custom creation. Both clients support character inspection, selection, retirement and recovery. Select a character to enter a tavern or resume a [solo crypt expedition](docs/playing.md#first-expedition). Use the [social tavern](docs/playing.md#social-tavern) to meet other adventurers. Trips remain solo. Merchants and leveling remain [planned](docs/roadmap.md).
 
 [Launch the CLI](#launch-the-native-cli) · [All just commands](scripts/README.md) · [What to run after an edit](docs/development.md#change-impact) · [Player guide](docs/playing.md) · [Documentation index](docs/README.md)
 
 ## First checkout
+
+For a fresh installation run `just setup`, then `just up`. Open PUBLIC_ORIGIN (default `https://localhost:8443`) or run `just cli` against the same installation. The native executable is `termyra`. See [deployment](docs/deployment.md) before changing project names or restoring older backups.
 
 For development, install **just**, Git, OpenSSL 3, Node.js 24 or later, rustup, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
 

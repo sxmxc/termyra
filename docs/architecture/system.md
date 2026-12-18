@@ -46,9 +46,9 @@ Review validates the complete identity and build. The server retains the exact r
 
 ## Private solo play
 
-After v2 admission and v3 selection the corrected clients use play v5. The installed v4 stack stays separate. Deploy matching realm and clients together after migration review. Unsupported play versions receive an incompatible response when decodable. An unknown command shape can close the socket. A null action and revision read the current state. First controlled entry under lock creates the private board from saved grants, the pinned release and a server seed. Roster inspection has no such effect.
+After v2 admission and v3 selection the corrected clients use play v6. Deploy matching realm and clients together after migration review. Unsupported play versions receive an incompatible response when decodable. An unknown command shape can close the socket. A null action and revision read the current state. First controlled entry under lock creates the private board from saved grants, the pinned release and a server seed. Roster inspection has no such effect.
 
-The [home and board](../design/gameplay/README.md) use typed services, rest terms and visible contract facts. Navigation stays local. A departure carries the persistent company-scoped opportunity ID and revision. The release specifies tier order and count within the projection budget. Returning from a resolved run replaces opportunities. Expedition details and last events still use the original formatted projection inside v5 pending the next checkpoints.
+The [home and board](../design/gameplay/README.md) use typed services, rest terms and visible contract facts. Navigation stays local. A departure carries the persistent company-scoped opportunity ID and revision. The release specifies tier order and count within the projection budget. Returning from a resolved run replaces opportunities. Play v6 adds visited coordinates relative to the hero and a structured single-enemy battle projection. Unknown exits come from legal moves. Narrative, choice descriptions and log lines are display text.
 
 Save v2 separates the board from location and expedition context. A v1 reader preserves saved offers in order, active dungeon state, combat, release digest and RNG. Conversion remains in memory until a successful mutation. History retains its original v1 snapshots and commands. Do not use a v1-only writer after v2 writes begin. Rehearse restore of the complete pre-upgrade database before rollout. No automatic release upgrade occurs at home.
 
@@ -81,3 +81,11 @@ A realm has a stable ID, unique routing slug, display name, service DNS identity
 ## Shared player application
 
 [ADR 008](../decisions/008-unified-client.md) describes the shared Ratatui application. Both builds use crates/protocol directly. The [native adapter](../../apps/cli/src/accounts/native.rs) manages terminal I/O and native sessions. The [browser adapter](../../apps/cli/src/accounts/web.rs) binds the same form, directory and roster to Ratzilla. [Browser integration](../../apps/web/public/platform.js) handles native input, fetch, WebSockets, resize and teardown. The web service serves a static shell and content-addressed modules at the normal public origin.
+
+## Realm social events
+
+[Social v1](../../crates/protocol/src/social.rs) shares the admitted socket with play v6. Each realm owns a process-local directory keyed by controlled character. The server reads public name, class and level from the owner-scoped inspection. A successful play response enrolls the character, changes its location or removes a memorial. The directory counts distinct controlled characters. Account directory capacity still counts admitted connections. Socket release, epoch replacement and lease loss remove membership.
+
+Clients send `social_version`, nonzero `request`, `channel` and `body`. Tavern delivery requires the same current home. Realm broadcasts reach controlled characters. Whisper addresses one character in the same directory. The server stamps the sender and UTC minute. Presence snapshots use chunks of at most 12 players, beginning with `first`. Each inbox holds 32 events. Slow broadcast consumers can miss messages. A full or unavailable whisper inbox produces a correlated failure. An echo confirms enqueue only. Nonblank text is limited to 320 UTF-8 bytes without controls. The per-socket window allows three messages per second. No replay, durable chat or body logging. Mute filters locally.
+
+Both adapters separate events from pending replies. The browser queues at most 128 events during an asynchronous operation. Native reads interleaved events during command exchange. A fresh selection clears conversations. Social operations never call the game engine.
