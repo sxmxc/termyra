@@ -120,7 +120,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     }
     log
 }
-pub(super) fn project(
+pub fn project(
     book: &Book,
     game: &Game,
     revision: i64,
@@ -382,10 +382,10 @@ pub(super) fn project(
                         .objects
                         .iter()
                         .any(|o| o.actions.contains(&wire::Verb::Take))
+                    && room.gold == 0
+                    && (room.tonic.is_none() || game.pack.len() >= 8)
                 {
-                    if room.gold == 0 && (room.tonic.is_none() || game.pack.len() >= 8) {
-                        offer(Take, "Take key".into())
-                    }
+                    offer(Take, "Take key".into())
                 }
                 if let Some(t) = game.available_tonic(book) {
                     offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))

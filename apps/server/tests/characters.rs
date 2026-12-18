@@ -937,4 +937,36 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         .unwrap(),
         3
     );
+    // An incompatible class resource must leave a working release behind.
+    let mut next = game_content::load_play("../../content", s.catalog()).unwrap();
+    next.classes
+        .iter_mut()
+        .find(|d| d.id == "warrior")
+        .unwrap()
+        .resource = engine::combat::Resource::Mana;
+    next.release.theme = "Incompatible".into();
+    let incompatible = World::load(&pool, "west", None, next).await.unwrap();
+    let mut state = load_expedition(&pool).await;
+    let engine::adventure::Context::Dungeon(run) = &mut state.context else {
+        panic!()
+    };
+    run.rooms[1].visited = true;
+    save_expedition(&pool, &state).await;
+    let returned = new_session
+        .play(&incompatible, id, Some((2, Move::Extract)))
+        .await
+        .unwrap();
+    let PlayState::Tavern(t) = returned.state else {
+        panic!()
+    };
+    assert_ne!(t.board.theme, "Incompatible");
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM play_history WHERE next_release IS NOT NULL"
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap(),
+        0
+    );
 }

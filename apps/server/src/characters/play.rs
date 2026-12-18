@@ -4,6 +4,8 @@ mod scene;
 use super::*;
 use engine::{adventure::*, combat::Hero};
 use protocol::play::{Move, Scene};
+#[cfg(feature = "preview")]
+pub use scene::project;
 
 pub struct World {
     book: Book,
@@ -74,6 +76,11 @@ fn compatible(
             .iter()
             .all(|id| next.tonics.iter().any(|t| t.id == *id))
     {
+        return None;
+    }
+    if record.grants.iter().any(|g| {
+        pinned.gear.iter().any(|v| v.id == g.item) && !next.gear.iter().any(|v| v.id == g.item)
+    }) {
         return None;
     }
     let old = pinned.classes.iter().find(|d| d.id == game.hero.class)?;

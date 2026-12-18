@@ -148,7 +148,15 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             c.rooms = [6, 11, 18, 6][i];
         }
     }
-    if name.starts_with("explore-")
+    let generated: std::collections::BTreeMap<String, Scene> =
+        serde_json::from_str(include_str!("../../../../tests/support/exploration.json"))
+            .expect("exported realm scenes");
+    if let Some(scene) = generated
+        .into_iter()
+        .find_map(|(key, scene)| (key == name).then_some(scene))
+    {
+        s = scene;
+    } else if name.starts_with("explore-")
         || matches!(
             name,
             "exploration" | "combat" | "abilities" | "items" | "chat"
@@ -158,9 +166,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         s.location = "Gallery of masks".into();
         s.description = "A silent bell hangs above the stone arch.".into();
         s.log = vec!["Entered the gallery.".into()];
-        let moves = if name == "explore-entry" {
-            vec![(Move::North, "North")]
-        } else if fighting {
+        let moves = if fighting {
             vec![
                 (Move::Attack, "Attack"),
                 (Move::Ability, "Class ability"),
@@ -174,12 +180,18 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             ]
         };
         let mut exploration = Exploration {
+            rooms: vec![
+                ("Gallery".into(), None),
+                (s.location.clone(), None),
+                ("Bell porch".into(), None),
+            ],
             dungeon: "The Bell Crypt".into(),
             objective: "Defeat The Bell Widow".into(),
             carried: 14,
             keys: vec!["Brass key".into()],
             objects: vec![
                 Visible {
+                    key: Some("Brass key".into()),
                     name: "Rusted chest".into(),
                     aliases: vec!["chest".into()],
                     state: "locked".into(),
@@ -187,6 +199,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     actions: vec![Verb::Examine, Verb::Pick, Verb::Force],
                 },
                 Visible {
+                    key: Some("Brass key".into()),
                     name: "Choir gate".into(),
                     aliases: vec!["gate".into()],
                     state: "locked".into(),
@@ -204,55 +217,6 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             outcome: None,
         };
         match name {
-            "explore-entry" => {
-                s.location = "Bell porch".into();
-                s.description = "Wind rings the smallest bell. The others have no tongues.".into();
-                s.log = vec!["Find and defeat the keeper.".into()];
-                exploration.objects[0].name = "Ivory inscription".into();
-                exploration.objects[0].actions = vec![Verb::Examine, Verb::Read];
-                exploration.objects[1].name = "Bronze lever".into();
-                exploration.objects[1].actions = vec![Verb::Pull, Verb::Search];
-                for o in &mut exploration.objects {
-                    o.state = "visible".into();
-                    o.aliases.clear()
-                }
-                exploration.links.truncate(1);
-                exploration.markers.clear();
-                exploration.keys.clear();
-                exploration.carried = 0;
-            }
-            "explore-secret" | "explore-map" => {
-                exploration.links.push(([-1, 1], [0, 1], Link::Secret));
-                s.log = vec!["The wall slides away. A secret passage opens.".into()]
-            }
-            "explore-success" | "explore-failure" | "explore-hazard" => {
-                let success = name == "explore-success";
-                let hazard = name == "explore-hazard";
-                exploration.outcome = Some(ResultView {
-                    verb: Verb::Disarm,
-                    discovery: false,
-                    gold: 0,
-                    damage: u8::from(hazard),
-                    check: Some(Check {
-                        skill: "Sleight of hand".into(),
-                        die: if success { 14 } else { 3 },
-                        modifier: 1,
-                        training: 2,
-                        target: 10,
-                        success,
-                    }),
-                });
-                s.log = vec![
-                    if success {
-                        "The trigger comes free."
-                    } else if hazard {
-                        "Bone needles · 1 damage."
-                    } else {
-                        "That approach fails. You cannot try it again."
-                    }
-                    .into(),
-                ]
-            }
             "explore-treasure" => {
                 exploration.objects[0].state = "open".into();
                 exploration.objects[0].actions = vec![Verb::Loot, Verb::Close];
@@ -267,11 +231,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         }
         s.state = PlayState::Expedition {
             exploration: Box::new(exploration),
-            map: if name == "explore-entry" {
-                vec![[0, 0]]
-            } else {
-                vec![[-1, 0], [0, 0], [-1, 1]]
-            },
+            map: vec![[-1, 0], [0, 0], [-1, 1]],
             details: vec!["Defeat The Bell Widow".into(), "Carried: 0 gold".into()],
             choices: moves
                 .into_iter()
@@ -312,7 +272,9 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         _ => ScreenMode::Main,
     };
     p.contract = 1;
-    p.prompt.expanded = name == "explore-map";
+    if name == "explore-map" {
+        p.input(KeyCode::Char('~'));
+    }
     if name == "explore-complete" {
         p.prompt.replace("examine ".into())
     }
@@ -726,6 +688,38 @@ mod exploration_tests {
         }
         assert!(enter(p, "i").is_none());
         assert!(p.mode == ScreenMode::Inventory);
+    }
+    #[test]
+    fn map_restores_drafts_and_keys_are_specific() {
+        use protocol::roster::CharacterCommand;
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        for line in [
+            "use iron key on gate",
+            "unlock gate with unknown",
+            "use brass key on",
+            "exmaine chest",
+        ] {
+            assert!(enter(p, line).is_none());
+        }
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("examine"));
+        for line in ["unlock gate with key", "use brass key on gate"] {
+            assert!(matches!(
+                enter(p, line),
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Interact(1, Verb::Unlock)),
+                    ..
+                })
+            ));
+        }
+        p.prompt.replace("search ch".into());
+        p.input(KeyCode::Char('~'));
+        let start = p.prompt.cursor;
+        p.input(KeyCode::Tab);
+        assert_ne!(start, p.prompt.cursor);
+        p.input(KeyCode::Esc);
+        assert!(!p.prompt.expanded);
+        assert_eq!(p.prompt.line(), "search ch");
     }
     #[test]
     fn prompt_and_chat_are_separate() {

@@ -10,7 +10,10 @@ pub struct Prompt {
     pub draft: TextArea<'static>,
     pub past: VecDeque<String>,
     pub log: VecDeque<String>,
+    pending: Option<String>,
     pub expanded: bool,
+    pub cursor: usize,
+    pub room_scroll: std::cell::Cell<usize>,
     pub confirm: bool,
     pub feedback: Option<String>,
     recall: Option<usize>,
@@ -110,6 +113,13 @@ const INFO: &[&str] = &[
 fn verb_name(v: Verb) -> &'static str {
     match v {
         Verb::Examine => "examine",
+        Verb::Investigate => "investigate",
+        Verb::Consecrate => "consecrate",
+        Verb::Silence => "silence",
+        Verb::Vent => "vent",
+        Verb::Interpret => "interpret",
+        Verb::Sneak => "sneak",
+        Verb::Brace => "brace",
         Verb::Read => "read",
         Verb::Search => "search",
         Verb::Open => "open",
@@ -164,6 +174,13 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         for v in o.actions.iter().chain([&Verb::Examine]) {
             let verb = verb_name(*v);
             words.push(verb.into());
+            if *v == Verb::Unlock
+                && let Some(key) = &o.key
+            {
+                words.push("use".into());
+                words.push(format!("use {key} on {}", o.name).to_ascii_lowercase());
+                words.push(format!("unlock {} with {key}", o.name).to_ascii_lowercase());
+            }
             words.push(format!(
                 "{verb} {}",
                 if *v == Verb::Take {
@@ -208,8 +225,22 @@ impl Play {
             self.prompt = Default::default();
             return;
         }
+        if old.revision == self.scene.revision {
+            return;
+        }
+        if old.location != self.scene.location {
+            self.prompt.room_scroll.set(0)
+        }
         for text in old.log.iter().rev() {
             self.prompt.log.push_front(text.clone())
+        }
+        if let PlayState::Expedition { exploration, .. } = &old.state
+            && let Some(c) = exploration.outcome.as_ref().and_then(|o| o.check.as_ref())
+        {
+            self.prompt.log.push_front(check_text(c))
+        }
+        if let Some(line) = self.prompt.pending.take() {
+            self.prompt.log.push_front(format!("> {line}"))
         }
         self.prompt.log.truncate(48);
     }
@@ -230,14 +261,36 @@ impl Play {
     pub(super) fn command(&mut self, key: KeyCode) -> Option<Move> {
         use KeyCode::*;
         if self.prompt.expanded {
-            if matches!(key, Enter | Esc | Char('m')) {
-                self.prompt.expanded = false
+            if let PlayState::Expedition { map, .. } = &self.scene.state {
+                let n = map.len().max(1);
+                let i = self.prompt.cursor;
+                match key {
+                    Enter | Esc | Char('m' | 'M' | '~') => self.prompt.expanded = false,
+                    Up | Left | BackTab => self.prompt.cursor = (i + n - 1) % n,
+                    Down | Right | Tab => self.prompt.cursor = (i + 1) % n,
+                    Home => self.prompt.cursor = 0,
+                    End => self.prompt.cursor = n - 1,
+                    _ => {}
+                }
             }
             return None;
         }
         if self.prompt.confirm {
             self.prompt.clear();
             return matches!(key, Char('y' | 'Y')).then_some(Move::Extract);
+        }
+        if key == Char('~') {
+            self.open_map();
+            return None;
+        }
+        if matches!(key, Char('[' | ']')) {
+            let i = self.prompt.room_scroll.get();
+            self.prompt.room_scroll.set(if key == Char('[') {
+                i.saturating_sub(2)
+            } else {
+                i.saturating_add(2)
+            });
+            return None;
         }
         if matches!(key, Tab | BackTab) {
             let words = self.candidates();
@@ -276,11 +329,18 @@ impl Play {
             }
             Enter => {
                 let line = normalize(p.line());
+                if let Some(text) = p.feedback.take() {
+                    p.log.push_front(text)
+                }
+                p.log.truncate(48);
                 p.clear();
                 if line.is_empty() {
                     return None;
                 }
                 let result = self.parse(&line);
+                if matches!(result, Ok(Some(_))) {
+                    self.prompt.pending = Some(line.clone())
+                }
                 if result.is_ok() && self.prompt.past.back() != Some(&line) {
                     self.prompt.past.push_back(line);
                     if self.prompt.past.len() > 40 {
@@ -299,6 +359,12 @@ impl Play {
         }
         None
     }
+    fn open_map(&mut self) {
+        if let PlayState::Expedition { map, .. } = &self.scene.state {
+            self.prompt.cursor = map.iter().position(|p| *p == [0, 0]).unwrap_or_default();
+            self.prompt.expanded = true;
+        }
+    }
     fn parse(&mut self, line: &str) -> Result<Option<Move>, String> {
         let PlayState::Expedition {
             exploration: e,
@@ -309,10 +375,14 @@ impl Play {
             return Err("Outside dungeon".into());
         };
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
-        let mut arg = arg.strip_prefix("at ").unwrap_or(arg);
+        let mut arg = if matches!(verb, "look" | "l" | "pray") {
+            arg.strip_prefix("at ").unwrap_or(arg)
+        } else {
+            arg
+        };
         let info = match line {
             "map" => {
-                self.prompt.expanded = true;
+                self.open_map();
                 return Ok(None);
             }
             "character" | "score" | "status" => {
@@ -338,6 +408,19 @@ impl Play {
                     .collect::<Vec<_>>()
                     .join(" / "),
             ),
+            "help" | "?" => {
+                let mut actions = e
+                    .objects
+                    .iter()
+                    .flat_map(|o| o.actions.iter().map(|v| verb_name(*v)))
+                    .collect::<Vec<_>>();
+                actions.sort_unstable();
+                actions.dedup();
+                Some(format!(
+                    "N S E W · look · map · i · score · objective · / chat · help <verb>  {}",
+                    actions.join(" · ")
+                ))
+            }
             _ if verb == "help" || verb == "?" => Some(help(arg).into()),
             _ => None,
         };
@@ -356,7 +439,7 @@ impl Play {
             "s" | "south" => Some(Move::South),
             "drink" | "drink tonic" => Some(Move::Drink),
             "take gold" | "get gold" => Some(Move::TakeGold),
-            "take all" | "get all" => {
+            "take all" | "get all" if !choices.iter().any(|c| c.action == Move::Take) => {
                 if let Some(i) = e
                     .objects
                     .iter()
@@ -366,6 +449,7 @@ impl Play {
                 }
                 Some(Move::Take)
             }
+            "take all" | "get all" => Some(Move::Take),
             "return" | "extract" | "abandon" => Some(Move::Extract),
             _ => None,
         };
@@ -394,9 +478,17 @@ impl Play {
             }
             return Ok(Some(m));
         }
+        let mut key = None;
         let v = match verb {
             "look" | "l" | "examine" | "x" | "inspect" => Verb::Examine,
-            "investigate" | "search" => Verb::Search,
+            "investigate" => Verb::Investigate,
+            "consecrate" => Verb::Consecrate,
+            "silence" => Verb::Silence,
+            "vent" => Verb::Vent,
+            "interpret" => Verb::Interpret,
+            "sneak" => Verb::Sneak,
+            "brace" => Verb::Brace,
+            "search" => Verb::Search,
             "read" => Verb::Read,
             "open" => Verb::Open,
             "close" => Verb::Close,
@@ -409,17 +501,54 @@ impl Play {
             "take" | "get" => Verb::Take,
             "loot" => Verb::Loot,
             "unlock" => {
-                arg = arg.strip_suffix(" with key").unwrap_or(arg);
+                if let Some((name, k)) = arg.split_once(" with ") {
+                    arg = name;
+                    key = Some(k)
+                }
                 Verb::Unlock
             }
-            "use" if arg == "key" || arg.starts_with("key on ") => {
-                arg = arg.strip_prefix("key on ").unwrap_or("");
+            "use" => {
+                let (k, name) = arg.split_once(" on ").ok_or("Use <key> on <target>.")?;
+                key = Some(k);
+                arg = name;
                 Verb::Unlock
             }
-            _ => return Err("Unknown command. Type help or use Tab.".into()),
+            _ => {
+                let guess = suggestions(e, choices, "")
+                    .into_iter()
+                    .find(|s| similar(verb, s));
+                return Err(guess.map_or_else(
+                    || "Unknown command. Type help or use Tab.".into(),
+                    |word| format!("Did you mean {word}? Tab lists actions."),
+                ));
+            }
         };
+        if arg.is_empty()
+            && (key.is_some()
+                || !matches!(
+                    verb,
+                    "search" | "investigate" | "disarm" | "pray" | "take" | "get"
+                ))
+        {
+            return Err(format!("{} what? Use Tab for targets.", verb_name(v)));
+        }
         let i = target(&e.objects, arg, v)?;
         let o = &e.objects[i];
+        if let Some(k) = key
+            && k != "key"
+            && !o
+                .key
+                .as_ref()
+                .is_some_and(|name| name.eq_ignore_ascii_case(k) && e.keys.contains(name))
+        {
+            return Err("No matching key for that target.".into());
+        }
+        if v == Verb::Unlock && !o.actions.contains(&v) {
+            return Err(o.key.as_ref().map_or_else(
+                || "That isn't locked.".into(),
+                |name| format!("Requires a {name}."),
+            ));
+        }
         if v == Verb::Pray && self.scene.hp == self.scene.max_hp {
             return Err("Already at full health.".into());
         }
@@ -444,6 +573,23 @@ impl Play {
     }
 }
 
+// One edit or adjacent transposition. A hint never executes a command.
+fn similar(input: &str, word: &str) -> bool {
+    if input.len() < 2 || !input.is_ascii() || input.len().abs_diff(word.len()) > 1 {
+        return false;
+    }
+    let (a, b) = if input.len() >= word.len() {
+        (input.as_bytes(), word.as_bytes())
+    } else {
+        (word.as_bytes(), input.as_bytes())
+    };
+    let n = a.iter().zip(b).take_while(|(x, y)| x == y).count();
+    if a.len() != b.len() {
+        return a[n + 1..] == b[n..];
+    }
+    n < a.len()
+        && (a[n + 1..] == b[n + 1..] || n + 1 < a.len() && a[n] == b[n + 1] && a[n + 1] == b[n])
+}
 fn help(arg: &str) -> &'static str {
     match arg {
         "return" | "abandon" | "extract" => {
@@ -452,8 +598,13 @@ fn help(arg: &str) -> &'static str {
         "unlock" | "pick" | "force" | "use" => {
             "Use key on gate, pick lock or force chest. Force can set off a trap."
         }
-        "search" | "investigate" => {
-            "Search an object once. A failed check needs a different approach."
+        "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
+        "investigate" => "Interpret a mechanism with Investigation. Examine it first for clues.",
+        "consecrate" | "silence" | "vent" => {
+            "Use this site's mechanism to neutralize related hazards."
+        }
+        "interpret" | "sneak" | "brace" => {
+            "Try a safer way into the cache. On failure you can still move debris."
         }
         "open" | "close" | "loot" => {
             "Open chest, loot chest or close chest. Use open chest 2 if needed."
@@ -479,4 +630,17 @@ fn help(arg: &str) -> &'static str {
             "N S E W · look · examine <object> · search · map · take all · drink · i · score · objective · return · / for chat. Tab lists actions."
         }
     }
+}
+
+pub fn check_text(c: &protocol::play::Check) -> String {
+    format!(
+        "{} · d20 {} {:+} stat {:+} trained = {} vs DC {} · {}",
+        c.skill,
+        c.die,
+        c.modifier,
+        c.training,
+        c.die + c.modifier + c.training,
+        c.target,
+        if c.success { "Success" } else { "Failure" }
+    )
 }

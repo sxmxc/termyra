@@ -1,6 +1,7 @@
 //! Map coordinates are relative to the hero. Only visited rooms and legal exits arrive.
+use super::chart::Chart;
 use super::{social::meters, *};
-use protocol::play::{Exploration, Link, Move};
+use protocol::play::{Link, Move};
 use ratatui::{
     Frame,
     layout::{
@@ -9,78 +10,6 @@ use ratatui::{
     },
     widgets::{List, ListState},
 };
-fn map(
-    f: &mut Frame<'_>,
-    area: Rect,
-    t: &Theme,
-    seen: &[[i16; 2]],
-    e: &Exploration,
-    expanded: bool,
-) {
-    let mut points = seen.to_vec();
-    for &(a, b, _) in &e.links {
-        for p in [a, b] {
-            if !points.contains(&p) {
-                points.push(p)
-            }
-        }
-    }
-    let center = |axis: usize| {
-        if !expanded {
-            return 0;
-        }
-        let iter = points.iter().map(|p| p[axis]);
-        iter.clone().min().unwrap_or(0) + iter.max().unwrap_or(0)
-    };
-    let (cx, cy) = (center(0), center(1));
-    let cell = |x: i16, y: i16| {
-        let (x, y) = (
-            area.width as i16 / 2 + 2 * x - cx,
-            area.height as i16 / 2 + 2 * y - cy,
-        );
-        (x >= 0 && y >= 0 && x < area.width as i16 && y < area.height as i16)
-            .then(|| Rect::new(area.x + x as u16, area.y + y as u16, 1, 1))
-    };
-    for &(a, b, link) in &e.links {
-        let x = area.width as i16 / 2 + a[0] + b[0] - cx;
-        let y = area.height as i16 / 2 + a[1] + b[1] - cy;
-        if x >= 0 && y >= 0 && x < area.width as i16 && y < area.height as i16 {
-            let (glyph, color) = match link {
-                Link::Secret => (":", t.magic),
-                Link::Locked => ("+", t.warning),
-                Link::Open => (if a[0] == b[0] { "|" } else { "-" }, t.muted),
-            };
-            f.render_widget(
-                Line::styled(glyph, color),
-                Rect::new(area.x + x as u16, area.y + y as u16, 1, 1),
-            )
-        }
-    }
-    for p in points {
-        let Some(r) = cell(p[0], p[1]) else { continue };
-        let c = if p == [0, 0] {
-            '@'
-        } else if !seen.contains(&p) {
-            '?'
-        } else {
-            e.markers.iter().find(|m| m.0 == p).map_or('o', |m| m.1)
-        };
-        f.render_widget(
-            Line::styled(
-                c.to_string(),
-                match c {
-                    '@' => t.title,
-                    '!' => t.danger,
-                    '$' | 'B' => t.warning,
-                    'E' => t.success,
-                    '?' => t.muted,
-                    _ => t.ink,
-                },
-            ),
-            r,
-        )
-    }
-}
 impl Play {
     pub(super) fn dungeon(
         &self,
@@ -102,16 +31,27 @@ impl Play {
             return;
         };
         if self.prompt.expanded {
-            let inner = panel(f, area, t, "DUNGEON MAP    [Esc] Back", true);
+            let inner = panel(
+                f,
+                area,
+                t,
+                "DUNGEON MAP   Arrows / Tab inspect   [Esc] Back",
+                true,
+            );
             let [grid, legend] =
-                Layout::vertical([Fill(1), Length(if area.width >= 66 { 2 } else { 4 })])
+                Layout::vertical([Fill(1), Length(if area.width >= 76 { 3 } else { 5 })])
                     .areas(inner);
-            map(f, grid, t, seen, e, true);
-            let key = "@ You   E Entry   o Visited   ? Unknown   + Locked   : Secret\n$ Treasure   ! Trap   B Boss";
+            let chart = Chart {
+                seen,
+                facts: e,
+                selected: Some(self.prompt.cursor),
+                theme: t,
+            };
             f.render_widget(
-                Paragraph::new(key).style(t.title).wrap(Wrap { trim: true }),
+                Paragraph::new(chart.caption()).wrap(Wrap { trim: true }),
                 legend,
             );
+            f.render_widget(chart, grid);
             return;
         }
         let [heading, body] = Layout::vertical([Length(2), Fill(1)]).areas(area);
@@ -284,10 +224,26 @@ impl Play {
                 Layout::horizontal([Fill(1), Percentage(if area.width < 58 { 0 } else { 37 })])
                     .spacing(1)
                     .areas(main);
-            let [room, history] =
-                Layout::vertical([Length(if main.height >= 17 { 10 } else { 7 }), Fill(1)])
-                    .areas(left);
-            let inner = panel(f, room, t, &s.location, true);
+            let narrow = right.width == 0;
+            let supplies = if narrow { 2 } else { 0 };
+            let [summary, left] = Layout::vertical([Length(supplies), Fill(1)]).areas(left);
+            if narrow {
+                f.render_widget(
+                    Paragraph::new(format!(
+                        "HP {}/{}  {} {}/{}\n{} gold  {} tonics  {}",
+                        s.hp,
+                        s.max_hp,
+                        s.resource,
+                        s.points,
+                        s.capacity,
+                        e.carried,
+                        s.tonics,
+                        e.keys.join(" / ")
+                    ))
+                    .style(t.warning),
+                    summary,
+                );
+            }
             let mut lines = vec![
                 Line::styled(e.dungeon.clone(), t.title),
                 Line::styled(s.description.clone(), t.ink),
@@ -302,45 +258,74 @@ impl Play {
                     },
                 ))
             }
-            let mut exits = vec![];
+            let mut exits = vec![Span::styled("Exits   ", t.muted)];
             for &(a, b, kind) in &e.links {
-                let delta = if a == [0, 0] {
+                let d = if a == [0, 0] {
                     b
                 } else if b == [0, 0] {
                     a
                 } else {
                     continue;
                 };
-                let dir = match delta {
+                let dir = match d {
                     [0, -1] => "North",
                     [0, 1] => "South",
                     [1, 0] => "East",
                     _ => "West",
                 };
-                exits.push(format!(
-                    "{dir}{}",
-                    match kind {
-                        Link::Locked => "+",
-                        Link::Secret => ":",
-                        _ if seen.contains(&delta) => "",
-                        _ => "?",
-                    }
-                ))
+                let (suffix, color) = match kind {
+                    Link::Locked => ("+", t.warning),
+                    Link::Secret => (":", t.magic),
+                    _ if seen.contains(&d) => ("", t.ink),
+                    _ => ("?", t.title),
+                };
+                exits.push(Span::styled(format!("{dir}{suffix}  "), color))
             }
-            lines.push(Line::styled(
-                format!("Exits   {}", exits.join("  ")),
-                t.title,
-            ));
-            lines.push(Line::styled(e.objective.clone(), t.warning));
+            let mut pinned = vec![
+                Line::from(exits),
+                Line::styled(e.objective.clone(), t.warning),
+            ];
             if let Some(c) = choices.iter().find(|c| c.action == Move::Take) {
-                lines.push(Line::styled(c.label.clone(), t.success))
+                pinned.push(Line::styled(c.label.clone(), t.success))
             }
-            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
+            let body = Paragraph::new(lines).wrap(Wrap { trim: true });
+            let footer = Paragraph::new(pinned).wrap(Wrap { trim: true });
+            let width = left.width.saturating_sub(4);
+            let needed = body.line_count(width) as u16;
+            let fixed = footer.line_count(width) as u16;
+            let height = (needed + fixed + 2)
+                .min(left.height.saturating_sub(6))
+                .max((fixed + 3).min(left.height.saturating_sub(3)));
+            let [room, history] = Layout::vertical([Length(height), Fill(1)]).areas(left);
+            let overflow = needed + fixed + 2 > height;
+            let title = if overflow {
+                format!("{}   [ ] scroll", s.location)
+            } else {
+                s.location.clone()
+            };
+            let inner = panel(f, room, t, &title, true);
+            let [narrative, base] = Layout::vertical([Fill(1), Length(fixed)]).areas(inner);
+            let offset = self
+                .prompt
+                .room_scroll
+                .get()
+                .min(usize::from(needed.saturating_sub(narrative.height)));
+            self.prompt.room_scroll.set(offset);
+            f.render_widget(body.scroll((offset as u16, 0)), narrative);
+            f.render_widget(footer, base);
             if right.width > 0 {
                 let [chart, stats] = Layout::vertical([Fill(1), Length(6)]).areas(right);
                 let inner = panel(f, chart, t, "DISCOVERED MAP", false);
                 let [grid, key] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
-                map(f, grid, t, seen, e, false);
+                f.render_widget(
+                    Chart {
+                        seen,
+                        facts: e,
+                        selected: None,
+                        theme: t,
+                    },
+                    grid,
+                );
                 f.render_widget(Line::styled("@ You  E Entry  ? Fog", t.muted), key);
                 let inner = panel(f, stats, t, &row.name, false);
                 let [bars, pack] = Layout::vertical([Length(2), Fill(1)]).areas(inner);
@@ -363,16 +348,7 @@ impl Play {
             }
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(Line::styled(
-                    format!(
-                        "{} {}{:+}{:+}={} DC {} {}",
-                        c.skill,
-                        c.die,
-                        c.modifier,
-                        c.training,
-                        c.die + c.modifier + c.training,
-                        c.target,
-                        if c.success { "Success" } else { "Failure" }
-                    ),
+                    crate::accounts::play::check_text(c),
                     if c.success { t.success } else { t.danger },
                 ))
             }
@@ -386,12 +362,16 @@ impl Play {
                     },
                 )
             }));
-            lines.extend(
-                self.prompt
-                    .log
-                    .iter()
-                    .map(|v| Line::styled(v.clone(), t.muted)),
-            );
+            lines.extend(self.prompt.log.iter().map(|v| {
+                Line::styled(
+                    v.clone(),
+                    if v.starts_with("> ") {
+                        t.action
+                    } else {
+                        t.muted
+                    },
+                )
+            }));
             tavern::reading(f, log, lines, scroll, t);
             if s.hp == 0 {
                 f.render_widget(Line::styled("[Enter] Roll death save", t.danger), command);
@@ -406,9 +386,9 @@ impl Play {
             let candidates = self.candidates();
             let help = if self.prompt.line().is_empty() {
                 if choices.iter().any(|c| c.action == Move::Extract) {
-                    "return · help · map · / for chat"
+                    "return · help · ~ map · / chat"
                 } else {
-                    "help · examine <object> · map · / for chat"
+                    "help · examine <object> · ~ map · / chat"
                 }
                 .into()
             } else {

@@ -12,7 +12,9 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
+STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
+SIZES = {"explore-map-wide": ("explore-map", (132, 40), (125, 36)),
+         "explore-success-compact": ("explore-success", (100, 30), (80, 24))}
 OUT = Path("artifacts/review")
 REF = Path("docs/design/gameplay/references/termyra")
 BIN = "target/debug/termyra" + (".exe" if os.name == "nt" else "")
@@ -133,10 +135,11 @@ def capture(states, size):
     with browser_site() as url, sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page()
-        for scene in states:
-            for platform, default in [("native", (80, 24)), ("ratzilla", (112, 30))]:
+        for label in [*states, *(SIZES if states == STATES else [])]:
+            scene, native, web = SIZES.get(label, (label, (80, 24), (112, 30)))
+            for platform, default in [("native", native), ("ratzilla", web)]:
                 w, h = size or default
-                file = OUT / f"{platform}-{scene}.png"
+                file = OUT / f"{platform}-{label}.png"
                 if file.is_symlink():
                     raise ValueError(file)
                 if platform == "native":
@@ -201,7 +204,7 @@ def review_index():
     html = [
         '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.'
     ]
-    for scene in STATES:
+    for scene in [*STATES, *SIZES]:
         for platform in ["native", "ratzilla"]:
             file = OUT / f"{platform}-{scene}.png"
             if not file.exists():
@@ -229,6 +232,8 @@ def review_index():
 
 
 def reference(scene, platform):
+    if scene in SIZES:
+        return None
     n = STATES.index(scene) + 1
     if n <= 16:
         (ref,) = (REF / "ref").glob(f"{platform}-{n:02}-*.png")

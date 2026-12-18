@@ -38,7 +38,7 @@
         "aliases": [
           "door"
         ],
-        "detail": "A keyhole is stamped into the wheel. It takes a iron key."
+        "detail": "A keyhole is stamped into the wheel. It takes an iron key."
       },
       {
         "id": "ore_chest",

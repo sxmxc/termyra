@@ -104,10 +104,12 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             let valid = match &o.technique {
                 None => o.kind != Clue,
                 Some(t) => {
-                    matches!(
-                        t.skill.as_str(),
-                        "stealth" | "history" | "engineering" | "religion" | "arcana"
-                    ) && (5..=30).contains(&t.dc)
+                    creation.skills.iter().any(|skill| skill.id == t.skill)
+                        && matches!(
+                            t.skill.as_str(),
+                            "stealth" | "history" | "engineering" | "religion" | "arcana"
+                        )
+                        && (5..=30).contains(&t.dc)
                         && label(&t.success)
                         && label(&t.failure)
                         && match o.kind {

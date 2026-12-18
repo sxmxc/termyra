@@ -29,7 +29,11 @@ impl Roster {
             archive: self.page.archive,
             after: self.after.clone(),
         };
-        if !matches!(self.mode, Mode::Create(_)) && selection::scroll(key, &self.scroll) {
+        if !matches!(self.mode, Mode::Create(_))
+            && (!matches!(&self.mode, Mode::Play(p) if p.exploring())
+                || matches!(key, KeyCode::PageUp | KeyCode::PageDown | KeyCode::Enter))
+            && selection::scroll(key, &self.scroll)
+        {
             return None;
         }
         match &mut self.mode {
@@ -420,41 +424,5 @@ mod gameplay_tests {
                 ..
             })
         ));
-    }
-
-    #[test]
-    #[ignore = "requires an isolated PTY for visual review"]
-    fn tavern_pty() {
-        use ratatui::backend::CrosstermBackend;
-        let mut r = tavern();
-        for c in std::env::var("REVIEW_KEYS").unwrap_or_default().chars() {
-            let key = match c {
-                'j' => KeyCode::Down,
-                '!' => KeyCode::Enter,
-                '~' => KeyCode::Esc,
-                _ => KeyCode::Char(c),
-            };
-            assert!(r.input(key).is_none());
-        }
-        let form = Form {
-            screen: Screen::SignedIn,
-            username: Some("test".into()),
-            inside: Some(0),
-            list: Some(vec![protocol::RealmInfo {
-                id: "ashenfall".into(),
-                name: "Ashenfall".into(),
-                endpoint: String::new(),
-                ruleset: protocol::Ruleset::NormalV1,
-                available: true,
-                details: None,
-            }]),
-            abbreviation: "TM".into(),
-            roster: Some(r),
-            ..Default::default()
-        };
-        let mut term = ratatui::Terminal::new(CrosstermBackend::new(std::io::stdout())).unwrap();
-        term.clear().unwrap();
-        form.draw(&mut term, "Termyra", false).unwrap();
-        std::thread::sleep(Duration::from_millis(350));
     }
 }

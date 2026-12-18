@@ -1,6 +1,7 @@
 //! Local navigation never issues an adventure command.
 use super::*;
 mod commands;
+pub(super) use commands::check_text;
 use protocol::{
     play::{Move, PlayState, Scene, Service},
     roster::{CharacterCommand, Sheet},

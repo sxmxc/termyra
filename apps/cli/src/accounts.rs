@@ -208,6 +208,8 @@ impl Form {
         if let Some(p) = self.play_mut() {
             let home = matches!(p.scene.state, protocol::play::PlayState::Tavern(_));
             if p.exploring()
+                && !p.prompt.expanded
+                && !p.prompt.confirm
                 && p.social.focus == social::Focus::Game
                 && key == KeyCode::Enter
                 && p.prompt.line().trim_start().starts_with('/')

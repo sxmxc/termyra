@@ -489,6 +489,17 @@ fn discover_backtrack_and_unlock_once() {
                     rejected(&mut sample, &book, act(Loot));
                 }
                 Kind::BookPage => {
+                    let mut all = sample.clone();
+                    if let Context::Dungeon(r) = &mut all.context {
+                        r.rooms[i].gold = 7
+                    }
+                    let taken = all.apply(&book, Command::Take).unwrap();
+                    assert!(matches!(
+                        taken.as_slice(),
+                        [Event::Pocketed(_), Event::Taken(7, _)]
+                    ));
+                    rejected(&mut all, &book, Command::Take);
+                    rejected(&mut all, &book, act(Take));
                     sample.apply(&book, act(Take)).unwrap();
                     rejected(&mut sample, &book, act(Take));
                 }

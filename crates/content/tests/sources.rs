@@ -196,6 +196,21 @@ fn new_definition_needs_no_manifest_entry() {
 #[test]
 fn invalid_family_references_and_sizes() {
     for (file, path, value) in [
+        (
+            "play/families/mine.json",
+            "/0/exploration/traps/0/damage",
+            json!(0),
+        ),
+        (
+            "play/families/crypt.json",
+            "/0/objects/7/technique/neutralizes",
+            json!("unknown"),
+        ),
+        (
+            "play/families/warren.json",
+            "/0/exploration/cache_gold",
+            json!([6, 2]),
+        ),
         ("play/families/mine.json", "/0/lair", json!("missing")),
         ("play/families/warren.json", "/0/boss", json!("scout")),
         (

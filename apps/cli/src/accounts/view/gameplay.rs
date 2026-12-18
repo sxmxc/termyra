@@ -1,5 +1,6 @@
 pub(super) use social::{draw_meters, resource};
 pub(super) use tavern::reading;
+mod chart;
 mod dungeon;
 mod social;
 use super::super::play::{Play, ScreenMode};
