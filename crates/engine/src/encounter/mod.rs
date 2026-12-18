@@ -78,6 +78,9 @@ fn enemy<'a>(book: &'a Book, id: &str) -> Result<&'a Enemy, Error> {
         .ok_or(Error::InvalidDefinition)
 }
 impl Encounter {
+    pub fn reclaimed(&self) -> bool {
+        self.reclaimed
+    }
     #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
     pub fn begin(
         room: u8,

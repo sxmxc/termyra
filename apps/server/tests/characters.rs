@@ -485,6 +485,22 @@ async fn expedition_resume(pool: PgPool) {
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     assert!(s.for_account(2).unwrap().enter(id).await.is_err());
+    let before = roster.character(&world, id, None, None).await.unwrap();
+    assert!(before.valid() && before.revision.is_none());
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM play_states")
+            .fetch_one(&pool)
+            .await
+            .unwrap(),
+        0
+    );
+    assert!(
+        s.for_account(2)
+            .unwrap()
+            .character(&world, id, None, None)
+            .await
+            .is_err()
+    );
     let first = roster.enter(id).await.unwrap();
     let home = first.play(&world, id, None).await.unwrap();
     assert_eq!(home.location, "Ferryman’s Rest");
@@ -563,6 +579,33 @@ async fn expedition_resume(pool: PgPool) {
     save_expedition(&pool, &game).await;
     let battle = replacement.play(&world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
+    let saved = serde_json::to_value(load_expedition(&pool).await).unwrap();
+    assert!(
+        roster
+            .character(&world, id, Some(&first), Some("2"))
+            .await
+            .is_err()
+    );
+    assert!(
+        roster
+            .character(&world, id, Some(&replacement), Some("1"))
+            .await
+            .is_err()
+    );
+    let inspected = roster
+        .character(&world, id, Some(&replacement), Some("2"))
+        .await
+        .unwrap();
+    assert!(inspected.valid());
+    let stats = inspected.combat.unwrap();
+    assert!(stats.fighting);
+    assert_eq!(stats.tonics, 1);
+    assert_eq!(stats.hp, battle.hp as i16);
+    assert_eq!(stats.points, battle.points);
+    assert_eq!(
+        serde_json::to_value(load_expedition(&pool).await).unwrap(),
+        saved
+    );
     let protocol::play::PlayState::Combat(b) = &battle.state else {
         panic!()
     };

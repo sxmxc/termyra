@@ -1,5 +1,6 @@
 pub mod account;
 pub mod creation;
+pub mod inspection;
 pub mod play;
 pub mod roster;
 pub mod social;

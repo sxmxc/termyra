@@ -7,7 +7,6 @@ mod generation;
 mod layout;
 use crate::{
     combat::*,
-    modifier,
     resolution::{Degree, Edge, Roll, Stream},
 };
 pub use discovery::*;
@@ -446,12 +445,11 @@ impl Game {
                 }
                 room.visited = true;
                 let save = if std::mem::take(&mut room.hazard) {
-                    let bonus = modifier(self.hero.dexterity)
-                        + if class.saves.contains(&crate::Attribute::Dexterity) {
-                            self.hero.proficiency
-                        } else {
-                            0
-                        };
+                    let bonus = self.hero.save_bonus(
+                        class,
+                        crate::Attribute::Dexterity,
+                        self.hero.dexterity,
+                    );
                     let roll = Edge::default().check(&mut run.checks, bonus, 10);
                     if matches!(roll.degree(false), Degree::Failure | Degree::Severe) {
                         self.hero.hp = (self.hero.hp - 1).max(0)

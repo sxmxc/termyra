@@ -206,6 +206,14 @@ impl Roster<'_> {
 
     /// Inspect the immutable creation snapshot without replaying today’s grants.
     pub async fn inspect(&self, id: CharacterId) -> Result<Inspection, Error> {
+        let mut connection = self.store.pool.acquire().await?;
+        self.snapshot(id, &mut connection).await
+    }
+    pub(super) async fn snapshot(
+        &self,
+        id: CharacterId,
+        connection: &mut sqlx::PgConnection,
+    ) -> Result<Inspection, Error> {
         type Snapshot = (String, bool, String, bool, Option<String>, Vec<String>);
         let (state,expired,json,current_release,release,inventory):Snapshot=sqlx::query_as(
             "SELECT c.status,coalesce(c.reserved_until<=statement_timestamp(),false),c.creation::text,
@@ -214,7 +222,7 @@ impl Roster<'_> {
              FROM characters c JOIN creation_releases r ON c.realm=r.realm AND c.release=r.digest WHERE c.realm=$1 AND c.owner=$2 AND c.id=$3")
             .bind(&self.store.realm).bind(self.owner)
             .bind(i64::try_from(id.0.get()).map_err(|_|Error::Unavailable)?)
-            .bind(&self.store.release).fetch_optional(&self.store.pool).await?.ok_or(Error::Unavailable)?;
+            .bind(&self.store.release).fetch_optional(connection).await?.ok_or(Error::Unavailable)?;
         let record: CreationRecord =
             serde_json::from_str(&json).map_err(|e| Error::Content(e.to_string()))?;
         if record.version != 1 {

@@ -25,6 +25,10 @@ impl CharacterCommand {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
+    Character {
+        id: String,
+        revision: Option<String>,
+    },
     Play {
         id: String,
         revision: Option<String>,
@@ -163,6 +167,10 @@ pub struct RosterPage {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterReply {
+    Character {
+        request: u32,
+        data: Box<crate::inspection::Report>,
+    },
     Playing {
         request: u32,
         scene: Box<crate::play::Scene>,

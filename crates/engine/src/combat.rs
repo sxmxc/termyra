@@ -44,6 +44,16 @@ pub enum Weapon {
     Finesse,
     Ranged,
 }
+impl Weapon {
+    pub fn attribute(self, scores: [u8; 6]) -> Attribute {
+        match self {
+            Self::Melee => Attribute::Strength,
+            Self::Ranged => Attribute::Dexterity,
+            Self::Finesse if modifier(scores[1]) > modifier(scores[0]) => Attribute::Dexterity,
+            Self::Finesse => Attribute::Strength,
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gear {
@@ -113,7 +123,28 @@ pub enum Error {
     Exhausted,
     Limit,
 }
+impl Equipment {
+    pub fn armor_dex(&self, dex: i16) -> i16 {
+        match self {
+            Self::Light(_) => dex,
+            Self::Medium(_) => dex.min(2),
+            Self::Heavy(_) | Self::Shield(_) | Self::Weapon { .. } => 0,
+        }
+    }
+}
 impl Hero {
+    pub fn save_bonus(&self, class: &Discipline, stat: Attribute, score: u8) -> i16 {
+        modifier(score)
+            + if class.saves.contains(&stat) {
+                self.proficiency
+            } else {
+                0
+            }
+    }
+    pub fn check_bonus(&self, key: &str, score: u8) -> i16 {
+        modifier(score) + self.skills.get(key).copied().unwrap_or(0)
+    }
+
     pub fn initialize(
         actor: &Actor,
         grants: &[Grant],
@@ -135,16 +166,13 @@ impl Hero {
                 continue;
             };
             let duplicate = match item.effect {
-                Equipment::Light(base) => armor.replace(base + dex).is_some(),
-                Equipment::Medium(base) => armor.replace(base + dex.min(2)).is_some(),
-                Equipment::Heavy(base) => armor.replace(base).is_some(),
+                Equipment::Light(base) | Equipment::Medium(base) | Equipment::Heavy(base) => {
+                    armor.replace(base + item.effect.armor_dex(dex)).is_some()
+                }
                 Equipment::Shield(value) => shield.replace(value).is_some(),
                 Equipment::Weapon { style, die } => {
-                    let bonus = match style {
-                        Weapon::Melee => modifier(strength),
-                        Weapon::Ranged => dex,
-                        Weapon::Finesse => dex.max(modifier(strength)),
-                    };
+                    let bonus =
+                        modifier(actor.attributes[style.attribute(actor.attributes) as usize]);
                     weapon.replace((die, bonus, item.element)).is_some()
                 }
             };

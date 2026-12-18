@@ -38,3 +38,7 @@ required-features = ["preview"]
 [[example]]
 name = "combat"
 required-features = ["preview"]
+
+[[example]]
+name = "sheet"
+required-features = ["preview"]

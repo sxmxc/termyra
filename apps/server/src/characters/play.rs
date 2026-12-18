@@ -1,8 +1,11 @@
 //! Lock order is character then context. The prior revision identifies a single
 //! decision, including retries across socket replacement or lost replies.
+mod inspection;
 mod scene;
 use super::*;
 use engine::{adventure::*, combat::Hero};
+#[cfg(feature = "preview")]
+pub use inspection::report;
 use protocol::play::{Move, Scene};
 #[cfg(feature = "preview")]
 pub use scene::project;

@@ -239,8 +239,7 @@ impl Object {
 }
 impl Room {
     pub(super) fn observe(&mut self, hero: &Hero, family: Option<&Family>) {
-        let score =
-            10 + modifier(hero.attributes[4]) + hero.skills.get("perception").copied().unwrap_or(0);
+        let score = 10 + hero.check_bonus("perception", hero.attributes[4]);
         for obj in &mut self.objects {
             obj.detected = obj.hazard.is_some()
                 && score >= family.and_then(|f| f.hazard(obj)).map_or(12, |h| h.notice);
@@ -308,7 +307,7 @@ impl Expedition {
             let training = hero.skills.get(skill).copied().unwrap_or(0);
             let roll = Edge::default().check(
                 &mut self.checks,
-                modifier(hero.attributes[index]) + training,
+                hero.check_bonus(skill, hero.attributes[index]),
                 dc,
             );
             (skill.to_owned(), training, roll)

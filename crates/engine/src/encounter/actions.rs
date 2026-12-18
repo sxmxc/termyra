@@ -18,6 +18,16 @@ fn dice(s: &str) -> Result<Dice, Error> {
     s.parse().map_err(|_| Error::InvalidDefinition)
 }
 impl Choice {
+    pub fn ordinary_damage(&self, legacy: bool) -> Option<[i16; 2]> {
+        Some(self.dice.as_ref()?.range().map(|n| {
+            if legacy {
+                (n + self.modifier).max(0)
+            } else {
+                adjust(n + self.modifier, None)
+            }
+        }))
+    }
+
     pub fn list(
         h: &Hero,
         c: &Discipline,
@@ -86,19 +96,22 @@ impl Choice {
         Ok(list)
     }
     pub fn reason(&self, b: &Encounter, h: &Hero) -> Option<Reason> {
-        if self.quick && b.quick_spent {
+        self.availability(Some(b), h)
+    }
+    pub fn availability(&self, b: Option<&Encounter>, h: &Hero) -> Option<Reason> {
+        if self.quick && b.is_some_and(|b| b.quick_spent) {
             Some(Reason::Spent)
         } else if h.points < self.cost {
             Some(Reason::Depleted)
-        } else if self.aim == Aim::Pair && b.living().count() < 2 {
+        } else if self.aim == Aim::Pair && b.is_some_and(|b| b.living().count() < 2) {
             Some(Reason::NeedPair)
         } else if self.aim == Aim::SelfOnly
             && self.healing > 0
             && h.hp == h.max_hp
-            && (self.effect != Effect::Cleanse || b.effects.get(Burn) == 0)
+            && (self.effect != Effect::Cleanse || b.is_none_or(|b| b.effects.get(Burn) == 0))
         {
             Some(Reason::Full)
-        } else if self.skill == Skill::Flee && b.exit == usize::from(b.room) {
+        } else if self.skill == Skill::Flee && b.is_some_and(|b| b.exit == usize::from(b.room)) {
             Some(Reason::Trapped)
         } else {
             None

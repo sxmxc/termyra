@@ -116,6 +116,43 @@ pub(super) async fn handle<'a>(
             Err(e) => fail(rejection(e)),
         };
     }
+    if let CharacterCommand::Character { id, revision } = &input.command {
+        if input.version != protocol::inspection::VERSION {
+            return fail(CharacterError::Incompatible);
+        }
+        let (Some(store), Some(world), Some(key)) = (&app.characters, &app.play, character_key(id))
+        else {
+            return fail(CharacterError::Unavailable);
+        };
+        if request == 0 || connection.active.is_some() != revision.is_some() {
+            return fail(CharacterError::Invalid);
+        }
+        let Ok(roster) = store.for_account(owner) else {
+            return fail(CharacterError::Unavailable);
+        };
+        let data = match roster
+            .character(
+                world,
+                engine::CharacterId(key),
+                connection.active.as_ref(),
+                revision.as_deref(),
+            )
+            .await
+        {
+            Ok(r) if r.valid() => r,
+            Ok(_) => return fail(CharacterError::Unavailable),
+            Err(e) => return fail(rejection(e)),
+        };
+        let text = serde_json::to_string(&CharacterReply::Character {
+            request,
+            data: Box::new(data),
+        })?;
+        return if text.len() <= LIMIT {
+            Ok(text)
+        } else {
+            fail(CharacterError::Unavailable)
+        };
+    }
     let readiness =
         input.version == protocol::roster::ROSTER_VERSION && input.command.supports_profile();
     let rich = readiness || input.version == protocol::creation::CHARACTER_VERSION;
@@ -147,7 +184,9 @@ pub(super) async fn handle<'a>(
     }
     let catalog = store.catalog();
     let output = match input.command {
-        CharacterCommand::Play { .. } => return fail(CharacterError::Invalid),
+        CharacterCommand::Character { .. } | CharacterCommand::Play { .. } => {
+            return fail(CharacterError::Invalid);
+        }
         CharacterCommand::Explore {
             category,
             offset,

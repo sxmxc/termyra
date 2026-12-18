@@ -1,0 +1,200 @@
+//! Private read at a selected play revision, or a roster snapshot without control.
+use crate::play::{Condition, OptionView};
+use serde::{Deserialize, Serialize};
+
+pub const VERSION: u16 = 12;
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Report {
+    pub id: String,
+    pub revision: Option<String>,
+    pub name: String,
+    pub level: u8,
+    pub pronouns: Option<String>,
+    pub race: String,
+    pub class: String,
+    pub background: String,
+    pub package: String,
+    pub attributes: [Score; 6],
+    pub skills: Vec<Training>,
+    pub items: Vec<Item>,
+    pub knowledge: Option<String>,
+    pub pending: Vec<(String, String)>,
+    pub traits: Vec<(String, String, String)>,
+    pub combat: Option<Statistics>,
+}
+/// Base, effective score, modifier and trained or untrained save total, chosen bonus and save proficiency.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Score(pub u8, pub u8, pub i16, pub i16, pub u8, pub bool);
+/// Skill key, name, attribute index, training, total, grant source and choice.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Training(
+    pub String,
+    pub String,
+    pub u8,
+    pub i16,
+    pub i16,
+    pub Option<String>,
+    pub bool,
+);
+/// Name, provenance, proficiency requirements, owned and applied effect.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Item(
+    pub String,
+    pub String,
+    pub Vec<String>,
+    pub bool,
+    pub Option<Gear>,
+);
+#[derive(Clone, Serialize, Deserialize)]
+pub enum Gear {
+    Weapon(String),
+    Armor(String, i16, i16),
+    Shield(i16),
+    Tonic(u8, u8),
+    Key,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Statistics {
+    pub release: u32,
+    pub location: String,
+    pub dungeon: Option<String>,
+    pub carried: Option<u64>,
+    pub gold: u64,
+    pub xp: u64,
+    pub hp: i16,
+    pub max_hp: i16,
+    pub resource: String,
+    pub points: u8,
+    pub capacity: u8,
+    pub tonics: u8,
+    pub ac: i16,
+    pub proficiency: i16,
+    pub attack: i16,
+    pub weapon_stat: u8,
+    pub ability_attack: i16,
+    pub ability_stat: u8,
+    pub menu: String,
+    pub actions: Vec<Technique>,
+    pub effects: Vec<(Condition, u8)>,
+    pub fighting: bool,
+    pub reclaimed: bool,
+}
+/// Base damage before target-specific effects, affinities or critical hits.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Technique(pub OptionView, pub Option<(String, i16, [i16; 2])>);
+impl Report {
+    pub fn valid(&self) -> bool {
+        let safe =
+            |s: &str| !s.trim().is_empty() && s.len() <= 512 && !s.chars().any(char::is_control);
+        crate::roster::character_key(&self.id).is_some()
+            && self.level > 0
+            && self
+                .revision
+                .as_ref()
+                .is_none_or(|v| v.parse::<u64>().is_ok_and(|n| n.to_string() == *v))
+            && [
+                &self.name,
+                &self.race,
+                &self.class,
+                &self.background,
+                &self.package,
+            ]
+            .into_iter()
+            .all(|s| safe(s))
+            && self.pronouns.iter().chain(&self.knowledge).all(|s| safe(s))
+            && self
+                .attributes
+                .iter()
+                .all(|s| (8..=15).contains(&s.0) && (8..=17).contains(&s.1) && s.4 <= 2)
+            && self.skills.len() <= 64
+            && self
+                .skills
+                .iter()
+                .all(|s| safe(&s.0) && safe(&s.1) && s.2 < 6 && s.5.as_deref().is_none_or(safe))
+            && self.traits.len() <= 2
+            && self.pending.len() <= 32
+            && self.pending.iter().all(|(a, b)| safe(a) && safe(b))
+            && self
+                .traits
+                .iter()
+                .all(|(a, b, c)| safe(a) && safe(b) && safe(c))
+            && self.items.len() <= 64
+            && self.items.iter().all(|i| {
+                safe(&i.0)
+                    && safe(&i.1)
+                    && i.2.iter().all(|s| safe(s))
+                    && match &i.4 {
+                        Some(Gear::Weapon(s) | Gear::Armor(s, ..)) => safe(s),
+                        _ => true,
+                    }
+            })
+            && self.combat.as_ref().is_none_or(|c| {
+                c.ability_stat < 6
+                    && c.weapon_stat < 6
+                    && safe(&c.menu)
+                    && safe(&c.location)
+                    && c.dungeon.as_deref().is_none_or(safe)
+                    && safe(&c.resource)
+                    && c.max_hp > 0
+                    && (0..=c.max_hp).contains(&c.hp)
+                    && c.points <= c.capacity
+                    && c.capacity > 0
+                    && c.tonics <= 8
+                    && c.effects.len() <= 16
+                    && c.actions.len() <= 16
+                    && c.actions.iter().all(|a| {
+                        safe(&a.0.name)
+                            && a.0.previews.is_empty()
+                            && a.1.as_ref().is_none_or(|(d, _, [l, h])| safe(d) && l <= h)
+                    })
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::roster::{CharacterCommand, CharacterReply, CharacterRequest};
+    use serde_json::json;
+
+    #[test]
+    fn private_character_contract() {
+        let req = CharacterRequest {
+            version: VERSION,
+            request: 17,
+            command: CharacterCommand::Character {
+                id: "4".into(),
+                revision: Some("0".into()),
+            },
+        };
+        let mut wire = serde_json::to_value(req).unwrap();
+        assert_eq!(
+            wire,
+            json!({"version":12,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+        );
+        wire["command"]["action"] = json!("rest");
+        assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());
+        let examples: std::collections::BTreeMap<String, Report> =
+            serde_json::from_str(include_str!("../../../tests/support/sheet.json")).unwrap();
+        for data in examples.values() {
+            assert!(data.valid());
+            let reply = CharacterReply::Character {
+                request: u32::MAX,
+                data: Box::new(data.clone()),
+            };
+            let bytes = serde_json::to_vec(&reply).unwrap();
+            assert!(bytes.len() <= crate::LIMIT);
+            assert!(
+                matches!(serde_json::from_slice(&bytes),Ok(CharacterReply::Character{data,..})if data.valid())
+            );
+        }
+        let mut data = examples["sheet"].clone();
+        data.skills[0].2 = 6;
+        assert!(!data.valid());
+        let mut data = examples["sheet"].clone();
+        data.combat.as_mut().unwrap().actions[0].0.name.push('\x1b');
+        assert!(!data.valid());
+    }
+}
