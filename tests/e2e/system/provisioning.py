@@ -1,5 +1,5 @@
-from .browser import screen as visible, ready, button, press
 """Maintain an admitted battle across independent realm changes."""
+from .browser import screen as visible, press
 
 import os, tempfile, time
 from pathlib import Path
@@ -117,7 +117,7 @@ def exercise(tool, snapshot, root):
             realm(page2, "Frosthold")
             quick(page2, snow)
             page2.keyboard.press("Escape")
-            page2.get_by_text("Choose a realm", exact=True).wait_for()
+            visible(page2, "Choose a realm")
             page.keyboard.press("1")
             visible(page,"You ·")
             print("Battle advanced after Frosthold joined")

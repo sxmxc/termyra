@@ -154,9 +154,14 @@ test("documentation paths, anchors, script references and operator template", ()
       assert.ok(existsSync(script), script);
   }
   const reference = source("scripts/README.md");
-  for(const dir of ["scripts","scripts/lib"]){
-    for(const script of readdirSync(dir).filter(file=>file.endsWith(".mjs"))){
-      assert.ok(reference.includes(dir+"/"+script), "Undocumented script "+script);
+  for (const dir of ["scripts", "scripts/lib"]) {
+    for (const script of readdirSync(dir).filter((file) =>
+      file.endsWith(".mjs"),
+    )) {
+      assert.ok(
+        reference.includes(dir + "/" + script),
+        "Undocumented script " + script,
+      );
     }
   }
   const template = plan(source(".env.example"));
@@ -180,9 +185,13 @@ test("documentation covers every public just recipe exactly once", () => {
     (match) => match[1],
   );
   assert.deepEqual(documented.sort(), recipes.sort());
-  for(const file of ["README.md","docs/development.md","scripts/README.md"]){
-    for(const [,cmd] of source(file).matchAll(/`just ([a-z][a-z0-9-]*)\b/g)){
-      assert.ok(recipes.includes(cmd),file + " unknown recipe " + cmd);
+  for (const file of [
+    "README.md",
+    "docs/development.md",
+    "scripts/README.md",
+  ]) {
+    for (const [, cmd] of source(file).matchAll(/`just ([a-z][a-z0-9-]*)\b/g)) {
+      assert.ok(recipes.includes(cmd), file + " unknown recipe " + cmd);
     }
   }
 });
@@ -224,4 +233,15 @@ test("fast selection never invokes Docker, migrations, Python or deployment", ()
       /deployment|docker|setup|migrate|python/,
     );
   }
+});
+
+test("binding tool and browser ABI match the Cargo lock", () => {
+  const version = source("Cargo.lock").match(
+    /name = "wasm-bindgen"\nversion = "([^"]+)"/,
+  )?.[1];
+  assert.ok(version);
+  assert.ok(
+    source("apps/web/Dockerfile").includes("--version " + version + " "),
+  );
+  assert.ok(source("scripts/web.mjs").includes('version = "' + version + '"'));
 });

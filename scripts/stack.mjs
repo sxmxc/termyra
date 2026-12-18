@@ -138,6 +138,13 @@ async function doctor() {
       optional,
     );
   }
+  report(
+    "WASM tools (install with node scripts/web.mjs setup)",
+    spawnSync(process.execPath, ["scripts/web.mjs", "check"], {
+      stdio: "ignore",
+    }).status === 0,
+    true,
+  );
   for (const file of [
     "compose.yaml",
     "compose.dev.yaml",

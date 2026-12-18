@@ -1,5 +1,5 @@
-from .browser import screen as visible, ready, button, press
 """Run against isolated services and Caddy, with a disposable NSS trust store."""
+from .browser import screen as visible, ready, button, press
 import json
 import os
 from support.gallery import screenshot

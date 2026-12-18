@@ -4,7 +4,7 @@ set windows-shell := ["cmd.exe", "/D", "/C"]
 default:
     @just --list
 
-# Provision development databases, migrate and install web dependencies
+# Provision development databases, migrate and install WASM tools
 [group('environment')]
 setup:
     node scripts/setup.mjs
@@ -44,7 +44,7 @@ logs service='':
 dev:
     node scripts/dev.mjs proxy
 
-# Run private static browser server with hot reload
+# Build and serve the browser assets privately over TLS
 [group('development')]
 dev-web:
     node scripts/dev.mjs web
