@@ -238,11 +238,58 @@ impl Form {
         foot.push(t.divider(full));
         foot.extend(self.commands(&t, full, busy));
         let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
-        let bottom = area.height.saturating_sub(foot.line_count(width) as u16);
+        let bottom =
+            area.height
+                .saturating_sub((foot.line_count(width) as u16).max(if area.height >= 24 {
+                    3
+                } else {
+                    2
+                }));
         let room = usize::from(bottom.saturating_sub(top + 1));
+        frame.render_widget(
+            Block::default().style(t.strip),
+            Rect::new(0, 0, area.width, top),
+        );
         frame.render_widget(head, Rect::new(inset, 0, width, top));
-        frame.render_widget(t.divider(full), Rect::new(inset, top, width, 1));
+
         frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
+        if self.screen == Screen::Menu && title == "Termyra" && area.width >= 46 && bottom >= 19 {
+            let y = 2 + area.height.saturating_sub(24) / 2;
+            let art = [
+                (r" _____", 0xb0ffefu32),
+                (r"|_   _|", 0x97ffebu32),
+                (r"  | | ___ _ __ _ __ ___  _   _ _ __ __ _", 0x7cf5e8u32),
+                (r"  | |/ _ \ '__| '_ ` _ \| | | | '__/ _` |", 0x6be9e6u32),
+                (r"  | |  __/ |  | | | | | | |_| | | | (_| |", 0x56d7e5u32),
+                (r"  \_/\___|_|  |_| |_| |_|\__, |_|  \__,_|", 0x48badau32),
+                (r"                          __/ |", 0x459cceu32),
+                (r"                         |___/", 0x428abeu32),
+            ];
+            for (n, (line, rgb)) in art.into_iter().enumerate() {
+                let color = if matches!(t.title, Color::Rgb(107, 233, 230)) {
+                    Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
+                } else {
+                    t.title
+                };
+                frame.render_widget(
+                    Line::styled(line, color),
+                    Rect::new(area.width / 2 - 21, y + n as u16, 42, 1),
+                );
+            }
+            let x = area.width / 2 - 17;
+            frame.render_widget(t.divider(34), Rect::new(x, y + 9, 34, 1));
+            let menu = Rect::new(x, y + 10, 34, 6);
+            let mut rows = Vec::new();
+            self.menu(&t, 34, 12, &mut rows);
+            frame.render_widget(Paragraph::new(rows), menu);
+            frame.render_widget(
+                Line::styled("Enter", t.selected.fg(t.title)),
+                Rect::new(x + 28, y + 11 + self.field as u16 * 2, 5, 1),
+            );
+            #[cfg(target_arch = "wasm32")]
+            self.body.set(menu);
+            return;
+        }
         if let Some(roster) = &self.roster
             && let super::roster::Mode::Play(play) = &roster.mode
             && let Some(row) = roster.page.rows.get(roster.selected)

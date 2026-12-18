@@ -1,4 +1,4 @@
-import init, { Client } from "./gate.js";
+import init, { Client } from "./termyra_web.js";
 
 const root = document.querySelector("main"),
   screen = document.querySelector("#screen"),

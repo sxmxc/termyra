@@ -132,7 +132,7 @@ if (["cli", "ca"].includes(name)) {
     if (local) {
       env.ACCOUNT_ORIGIN = config().PUBLIC_ORIGIN || "https://localhost:8443";
       if (config().GAME_ABBR) env.GAME_ABBR ??= config().GAME_ABBR;
-      env.GAME_TITLE ??= config().GAME_TITLE || "Adventurer's Gate";
+      env.GAME_TITLE ??= config().GAME_TITLE || "Termyra";
     }
     run("cargo", "run", "--locked", "-p", "cli", "--", ...args);
   }

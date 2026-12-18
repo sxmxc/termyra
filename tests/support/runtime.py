@@ -31,7 +31,7 @@ def free_port():
 def process(args, *, database=False, terminal=None, **settings):
     env = {k:v for k,v in os.environ.items() if not k.endswith(("_TEST_URL","_SERVICE_KEY","_DB_PASSWORD"))}
     env.update(settings)
-    if args[0]=="target/debug/sud" and "SERVER_ADDR" not in settings:
+    if args[0]=="target/debug/termyra" and "SERVER_ADDR" not in settings:
         for key in ("ACCOUNT_ORIGIN","ACCOUNT_CA","SERVER_ADDR"):
             env.pop(key,None)
     if not database:
@@ -73,7 +73,7 @@ class Terminal:
         self.output = bytearray()
         termios.tcsetwinsize(self.slave, (24, 100))
         self.child = stack.enter_context(process(
-            ["target/debug/sud", *args], terminal=self.slave, TERM="xterm-256color",
+            ["target/debug/termyra", *args], terminal=self.slave, TERM="xterm-256color",
             **({"SERVER_ADDR":address} if address else {}), **settings))
 
     def resize(self, rows, cols):

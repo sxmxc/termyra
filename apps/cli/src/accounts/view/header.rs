@@ -12,7 +12,7 @@ impl Form {
         } else if self.screen == Screen::Menu {
             ""
         } else {
-            "Authentication"
+            "Account"
         };
         let (state, color) = match (realm, self.online) {
             (Some(_), _) => ("* Realm online", t.success),
@@ -25,7 +25,10 @@ impl Form {
             .as_ref()
             .map(|name| format!("@{name}  "))
             .unwrap_or_default();
-        let mut prefix = if self.abbreviation.is_empty() {
+        let branded =
+            title == "Termyra" && (self.abbreviation == "T" || self.abbreviation.is_empty());
+        let title = if branded { "TERMYRA" } else { title };
+        let mut prefix = if branded || self.abbreviation.is_empty() {
             String::new()
         } else {
             format!("{} / ", self.abbreviation)
@@ -54,7 +57,7 @@ impl Form {
         let gap = width - prefix.len() - label.len() - suffix.len() - identity.len() - state.len();
         Line::from(vec![
             Span::styled(prefix, t.title),
-            Span::styled(label, t.ink),
+            Span::styled(label, t.title),
             Span::styled(suffix, t.muted),
             Span::styled(format!("{:gap$}{identity}", ""), t.muted),
             Span::styled(state, color),

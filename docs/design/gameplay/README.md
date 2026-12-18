@@ -4,7 +4,7 @@
 
 ## Reference set
 
-Use the [interactive study](references/Realm-Scenes.html), [native overview](references/Realm-cli.png) and [browser overview](references/Realm-web.png) together. Match scene identity, relative prominence, grouping, selection behavior and command placement. Build each client independently with its own primitives. Keep the study code, comparison toolbar, scene cycling and sample data out of production.
+Use the [Termyra implementation brief](references/termyra/Termyra-Implementation.md), [interactive study](references/termyra/Termyra.html) and [contact sheet](references/termyra/Termyra.pdf). The paired PNGs and cell grids govern both sizes. Use one shared Rust implementation. Keep the study and its sample data outside release artifacts.
 
 Both overviews show the same four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
 

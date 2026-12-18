@@ -399,13 +399,13 @@ mod gameplay_tests {
                 available: true,
                 details: None,
             }]),
-            abbreviation: "AG".into(),
+            abbreviation: "TM".into(),
             roster: Some(r),
             ..Default::default()
         };
         let mut term = ratatui::Terminal::new(CrosstermBackend::new(std::io::stdout())).unwrap();
         term.clear().unwrap();
-        form.draw(&mut term, "Adventurer's Gate", false).unwrap();
+        form.draw(&mut term, "Termyra", false).unwrap();
         std::thread::sleep(Duration::from_millis(350));
     }
 }

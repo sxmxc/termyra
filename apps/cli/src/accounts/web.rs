@@ -162,7 +162,7 @@ impl Client {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
         Self {
-            title: "Adventurer's Gate".into(),
+            title: "Termyra".into(),
             form: Form {
                 available: true,
                 ..Form::default()

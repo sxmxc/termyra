@@ -92,7 +92,7 @@ run(
   "--remove-producers-section",
   "--out-dir",
   "target/bindings",
-  "target/" + target + "/browser/gate.wasm",
+  "target/" + target + "/browser/termyra_web.wasm",
 );
 function asset(name, ext, data) {
   const hash = createHash("sha256").update(data).digest("hex").slice(0, 16);
@@ -102,19 +102,19 @@ function asset(name, ext, data) {
 }
 const read = (s) => readFileSync(s, "utf8");
 const wasm = asset(
-  "gate",
+  "termyra_web",
   "wasm",
-  readFileSync("target/bindings/gate_bg.wasm"),
+  readFileSync("target/bindings/termyra_web_bg.wasm"),
 );
 const js = asset(
-  "gate",
+  "termyra_web",
   "js",
-  read("target/bindings/gate.js").replaceAll("gate_bg.wasm", wasm),
+  read("target/bindings/termyra_web.js").replaceAll("termyra_web_bg.wasm", wasm),
 );
 const app = asset(
   "platform",
   "js",
-  read("apps/web/public/platform.js").replace("./gate.js", "./" + js),
+  read("apps/web/public/platform.js").replace("./termyra_web.js", "./" + js),
 );
 const css = asset("screen", "css", read("apps/web/public/screen.css"));
 writeFileSync(

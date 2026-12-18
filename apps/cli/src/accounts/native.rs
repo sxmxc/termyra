@@ -59,8 +59,9 @@ impl Api {
     }
 }
 pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
-    let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Adventurer's Gate".into());
+    let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Termyra".into());
     ensure!(protocol::valid_label(&title), "Invalid title");
+    crossterm::execute!(std::io::stdout(), crossterm::terminal::SetTitle(&title))?;
     let mut input = EventStream::new();
     let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;

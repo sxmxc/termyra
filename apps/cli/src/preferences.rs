@@ -37,7 +37,7 @@ pub fn connection() -> Result<Option<Api>> {
         } else if arg == "--save-server" {
             save = true;
         } else {
-            bail!("Usage: sud --server https://host[:port] [--ca root.crt] [--save-server]")
+            bail!("Usage: termyra --server https://host[:port] [--ca root.crt] [--save-server]")
         }
     }
     let settings = if let Some(server) = server {

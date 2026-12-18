@@ -15,6 +15,8 @@ pub(super) struct Theme {
     pub(super) muted: Color,
     pub(super) warning: Color,
     pub(super) selected: Style,
+    pub(super) panel: Style,
+    pub(super) strip: Style,
     pub(super) base: Style,
     pub(super) field: Style,
     pub(super) success: Color,
@@ -50,12 +52,12 @@ impl Theme {
             Depth::Rgb => Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         };
         let dark = (cfg!(target_arch = "wasm32")
-            || env::var("SUD_BACKGROUND").as_deref() == Ok("dark"))
+            || env::var("SUD_BACKGROUND").as_deref() != Ok("light"))
             && !matches!(depth, Depth::Mono);
         let base = if dark {
             Style::new()
-                .fg(color(0xd5dfe9, 253, Color::White))
-                .bg(color(0x10151c, 233, Color::Black))
+                .fg(color(0xe3edf7, 253, Color::White))
+                .bg(color(0x0c1521, 233, Color::Black))
         } else {
             Style::new()
         };
@@ -64,8 +66,8 @@ impl Theme {
             Style::new().reversed()
         } else {
             Style::new()
-                .fg(color(0xdff5fc, 255, Color::White))
-                .bg(color(0x204353, 24, Color::Blue))
+                .fg(color(0xe3edf7, 255, Color::White))
+                .bg(color(0x155571, 24, Color::Blue))
         };
         let ascii = env::var_os("SUD_ASCII").is_some() || term == "dumb";
         // Keep the player's foreground on a light default background.
@@ -73,50 +75,60 @@ impl Theme {
         let accent = if light {
             color(0x005877, 24, Color::Blue)
         } else {
-            color(0x70c5e8, 81, Color::Cyan)
+            color(0x6be9e6, 81, Color::Cyan)
         };
         Self {
+            panel: if dark {
+                base.bg(color(0x111f2e, 234, Color::Black))
+            } else {
+                base
+            },
+            strip: if dark {
+                base.bg(color(0x192d41, 236, Color::Black))
+            } else {
+                base
+            },
             base,
             selected,
             ink: if dark {
-                color(0xd5dfe9, 253, Color::White)
+                color(0xe3edf7, 253, Color::White)
             } else {
                 Color::Reset
             },
-            magic: color(0xbca2ff, 141, Color::Magenta),
+            magic: color(0xbcacff, 141, Color::Magenta),
             danger: if light {
                 color(0x9d2222, 124, Color::Red)
             } else {
-                color(0xfa9191, 210, Color::Red)
+                color(0xff8985, 210, Color::Red)
             },
             title: accent,
             action: if dark {
-                color(0x91a7ff, 111, Color::Cyan)
+                color(0x6be9e6, 111, Color::Cyan)
             } else {
                 Color::Reset
             },
             muted: if dark {
-                color(0x9eb0c4, 146, Color::White)
+                color(0x94acbf, 146, Color::White)
             } else {
                 Color::Reset
             },
             warning: if light {
                 color(0x92330d, 124, Color::Red)
             } else {
-                color(0xe5b86b, 215, Color::Yellow)
+                color(0xfbc378, 215, Color::Yellow)
             },
             success: if light {
                 color(0x116738, 22, Color::Green)
             } else {
-                color(0x82c99b, 114, Color::Green)
+                color(0x84e3ae, 114, Color::Green)
             },
             edge: if light {
                 color(0xb0bcc5, 249, Color::DarkGray)
             } else {
-                color(0x354658, 238, Color::DarkGray)
+                color(0x38546a, 238, Color::DarkGray)
             },
             field: if dark {
-                base.bg(color(0x202a36, 236, Color::Black))
+                base.bg(color(0x192d41, 236, Color::Black))
             } else {
                 base
             },

@@ -30,11 +30,11 @@ Install stable Rust and a native linker. Run `node scripts/dev.mjs cli` for the 
 
 ```sh
 cargo install --locked --path apps/cli
-sud --server https://game.example.org --save-server
+termyra --server https://game.example.org --save-server
 sud
 ```
 
-For a private CA use `sud --server https://game.lan:9443 --ca development-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores only the HTTPS origin and optional absolute CA path under sud in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p cli -- --server https://game.example.org`.
+For a private CA use `termyra --server https://game.lan:9443 --ca development-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores only the HTTPS origin and optional absolute CA path under sud in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p cli -- --server https://game.example.org`.
 
 ### Remote deployment
 

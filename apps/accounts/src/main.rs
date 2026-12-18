@@ -188,7 +188,7 @@ async fn main() -> Result<()> {
     let worker = recovery::worker(inbox, pool.clone(), mailer.clone());
     let public = env::var("PUBLIC_ORIGIN")?;
     origin(&public)?;
-    let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Adventurer's Gate".into());
+    let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Termyra".into());
     ensure!(protocol::valid_label(&title), "Invalid GAME_TITLE");
     let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;

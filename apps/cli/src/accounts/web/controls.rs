@@ -350,7 +350,9 @@ impl Form {
                 if row(i).is_empty() {
                     continue;
                 }
-                let s = row(i).split_once(']').map_or(row(i), |(_, v)| v.trim());
+                let s = row(i).split_once(']').map_or(row(i), |(_, v)| {
+                    v.trim().trim_end_matches("Enter").trim_end()
+                });
                 out.push(Control::button(
                     s,
                     x,

@@ -20,7 +20,7 @@ for(const [,path,ext] of assets) {
   const hash=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
   assert.ok(path.endsWith("-"+hash.slice(0,16)+"."+ext));
   if(ext==="js"){
-    const imported=new TextDecoder().decode(bytes).match(/gate-[a-f0-9]{16}\.(js|wasm)/);
+    const imported=new TextDecoder().decode(bytes).match(/termyra_web-[a-f0-9]{16}\.(js|wasm)/);
     assert.ok(imported && assets.length<4);
     assets.push([null,"/assets/"+imported[0],imported[1]]);
   }else if(ext==="wasm"){
