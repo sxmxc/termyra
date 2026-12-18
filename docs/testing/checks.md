@@ -94,3 +94,7 @@ For focused [gameplay visual review](../design/gameplay/README.md#corrective-seq
 Use `cargo test --locked -p game-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just test-e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
 
 Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite creates temporary authorities and ephemeral listeners and never consumes operator credentials.
+
+### Dynamic realm migration
+
+The deployment journey exercises actual core and per-realm Compose projects. It requires the browser, terminal and trust-store prerequisites of the HTTPS journey. A synthetic character enters battle before the provisioner adds Frosthold. The test checks both directories, WSS admission, character recovery, the renewed certificate, unchanged root, uninterrupted battle and unchanged unrelated containers. Separate probes exercise unavailable services from a second network. For a populated upgrade also follow the offline [backup and rollback rehearsal](../deployment.md#database-migrations). Never use player characters as automation fixtures.

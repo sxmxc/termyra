@@ -109,9 +109,41 @@ def exercise(stack):
     check("Server unavailable")
     test_peer(port, check)
 
+    # The v1 clients use a local diagnostic socket. Only the test harness
+    # exposes it, forwarding to the same authenticated TLS server as gameplay.
+    from e2e.system.private import ROOT,identity,wait_ready
+    import tempfile
+    secure={address:free_port(),f"{HOST}:{other}":free_port()}
+    directory=stack.enter_context(tempfile.TemporaryDirectory())
+    edge=os.path.join(directory,"Caddyfile")
+    with open(edge,"w") as file:
+        file.write("{\n admin off\n}\n")
+        for addr,realm in zip(secure,("normal","hardcore")):
+            file.write(f"""http://{addr} {{
+ bind {HOST}
+ reverse_proxy {HOST}:{secure[addr]} {{
+  transport http {{
+   tls
+   tls_server_name realm-{realm}
+   tls_trust_pool file {{
+    pem_file {os.environ['INTERNAL_CA']}
+   }}
+  }}
+ }}
+}}
+""")
+    gateway=stack.enter_context(process(["caddy","run","--config",edge],XDG_DATA_HOME=directory))
+
     def start(addr, realm):
+        inner=f"{HOST}:{secure[addr]}"
         server = stack.enter_context(process(["target/debug/server"], database=True,
-            REALM_CONFIG=f"config/realms/{realm}.json", LISTEN_ADDR=addr, ALLOWED_ORIGINS=origin))
+            REALM_CONFIG=str(ROOT/"realms"/realm/"realm.json"),LISTEN_ADDR=inner,ALLOWED_ORIGINS=origin,
+            DATABASE_URL=os.environ[realm.upper()+"_TEST_URL"],PLAYER_CAPACITY="64",
+            ACCOUNT_INTERNAL_URL="https://accounts:1",ACCOUNT_CONNECT="127.0.0.1:1",
+            **identity("realm-"+realm)))
+        server.service="realm-"+realm
+        wait_ready(server,inner)
+        assert gateway.poll() is None
         wait_http(server, f"http://{addr}/ready")
         return server
 

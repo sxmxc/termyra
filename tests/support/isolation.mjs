@@ -63,21 +63,43 @@ export function validate(model, project, dir) {
       s.network_mode ||
       s.volumes_from ||
       s.external_links ||
-      (s.build && s.image && s.image !== project + "-realm:local") ||
+      (s.build &&
+        s.image &&
+        (!["web", "accounts"].includes(name) ||
+          s.image !== project + "-" + name + ":infra")) ||
       s.ports?.some((p) => p.host_ip !== "127.0.0.1")
     )
       throw Error("Unsafe service " + name);
     for (const v of s.volumes ?? []) {
       if (v.type === "volume" && Object.hasOwn(model.volumes, v.source))
         continue;
-      if (
-        name === "caddy" &&
-        v.type === "bind" &&
-        v.read_only &&
-        [join(dir, "Caddyfile"), join(dir, "config/docker/edge.sh")].includes(
-          v.source,
+      const mounts = {
+        caddy: {
+          "./Caddyfile": "/etc/caddy/Caddyfile",
+          "config/docker/edge.sh": "/etc/caddy/edge.sh",
+        },
+        db: {
+          "config/docker/postgres.sh": "/etc/postgresql/secure.sh",
+          "config/docker/realm-hba.conf": "/etc/postgresql/realm-hba.conf",
+        },
+        accounts: {},
+        web: {},
+      };
+      if (Object.hasOwn(mounts, name)) {
+        if (name !== "caddy")
+          mounts[name][".runtime/services/" + name] = "/identity";
+        mounts[name][".runtime/pki/trust"] = "/trust";
+        if (
+          v.type === "bind" &&
+          v.read_only &&
+          Object.entries(mounts[name]).some(
+            ([path, target]) =>
+              v.source === join(dir, path) && v.target === target,
+          )
         )
-      )
+          continue;
+      }
+      if (name === "db" && v.type === "tmpfs" && v.target === "/run/db-tls")
         continue;
       throw Error("Unsafe mount");
     }
@@ -136,6 +158,7 @@ export async function isolated(env, work) {
       "config",
       "compose.yaml",
       "compose.dev.yaml",
+      "compose.caddy.yaml",
       ".env.example",
       "Caddyfile",
     ])
@@ -157,17 +180,6 @@ export async function isolated(env, work) {
         .join(""),
       { mode: 0o600 },
     );
-    writeFileSync(
-      join(dir, "images.json"),
-      JSON.stringify({
-        services: Object.fromEntries(
-          services
-            .slice(1)
-            .map((name) => [name, { image: project + "-realm:local" }]),
-        ),
-      }),
-    );
-    compose.push("-f", "images.json");
     validate(
       JSON.parse(read(...compose, "config", "--format", "json")),
       project,
@@ -195,6 +207,7 @@ export async function isolated(env, work) {
     if (!/^[a-f0-9]{64}$/.test(id)) throw Error("Missing disposable database");
     Object.assign(env, {
       SUD_TEST_DB: id,
+      INTERNAL_CA: join(dir, ".runtime/pki/trust/ca.crt"),
       MAIL_SMTP_PORT: values.MAIL_SMTP_PORT,
       MAIL_UI_PORT: values.MAIL_UI_PORT,
       DB_PORT: values.DB_PORT,
@@ -203,12 +216,17 @@ export async function isolated(env, work) {
         values.POSTGRES_PASSWORD +
         "@127.0.0.1:" +
         values.DB_PORT +
-        "/game",
+        "/game?sslmode=verify-full&sslrootcert=" +
+        encodeURIComponent(join(dir, ".runtime/pki/trust/ca.crt")),
       XDG_CONFIG_HOME: dir,
       XDG_DATA_HOME: dir,
     });
     for (const name of services)
-      env[name.toUpperCase() + "_TEST_URL"] = databaseUrl(name, values);
+      env[name.toUpperCase() + "_TEST_URL"] = databaseUrl(
+        name,
+        values,
+        env.INTERNAL_CA,
+      );
     await work(run, env);
   } finally {
     try {

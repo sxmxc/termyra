@@ -16,7 +16,7 @@ function requireSetting(ok, message) {
 function port(value) {
   return /^[1-9][0-9]{0,4}$/.test(value) && Number(value) <= 65535;
 }
-function endpoint(text, scheme, name) {
+export function endpoint(text, scheme, name) {
   let url;
   try {
     url = new URL(text);
@@ -31,9 +31,15 @@ function endpoint(text, scheme, name) {
       !url.search &&
       port(url.port || "443") &&
       /^[a-z0-9.-]+$/.test(url.hostname) &&
-      !["0.0.0.0", "db", "edge", "web", "caddy", "mailpit", ...services].includes(
-        url.hostname,
-      ) &&
+      ![
+        "0.0.0.0",
+        "db",
+        "edge",
+        "web",
+        "caddy",
+        "mailpit",
+        ...services,
+      ].includes(url.hostname) &&
       (scheme === "https" ? url.origin : url.href) === text,
     "Expected canonical public " + scheme + " address in " + name,
   );
@@ -113,7 +119,10 @@ export function plan(text, base = false) {
     "TLS_ISSUER requires internal or a contact email and public domain",
   );
   if ("GAME_ABBR" in values)
-    requireSetting(/^[A-Za-z0-9]{1,6}$/.test(values.GAME_ABBR), "Invalid GAME_ABBR");
+    requireSetting(
+      /^[A-Za-z0-9]{1,6}$/.test(values.GAME_ABBR),
+      "Invalid GAME_ABBR",
+    );
   if ("GAME_TITLE" in values)
     requireSetting(
       /^[ -~]{1,48}$/.test(values.GAME_TITLE) &&
@@ -164,7 +173,13 @@ export function plan(text, base = false) {
     );
     removed.add("REALM_CONNECT_SOURCES");
   }
+  if ("INTERNAL_CA_SHA256" in values)
+    requireSetting(
+      /^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/.test(values.INTERNAL_CA_SHA256),
+      "Invalid private CA fingerprint",
+    );
   const allowed = new Set([
+    "INTERNAL_CA_SHA256",
     ...credentials,
     ...Object.keys(updates),
     ...removed,
@@ -188,10 +203,12 @@ export function plan(text, base = false) {
   ]);
   for (const k of Object.keys(values))
     requireSetting(allowed.has(k), "Unknown or deprecated .env setting " + k);
-  const missing = credentials.filter((k) => !(k in values));
+  const missing = ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"].filter(
+    (k) => !(k in values),
+  );
   const unique = new Set();
   for (const k of credentials) {
-    if (missing.includes(k)) continue;
+    if (!(k in values)) continue;
     requireSetting(
       values[k].trim() &&
         (!k.endsWith("_KEY") || /^[a-f0-9]{64}$/i.test(values[k])),

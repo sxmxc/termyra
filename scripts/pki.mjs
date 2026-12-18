@@ -1,8 +1,12 @@
+import { renew, verifyListener } from "./lib/renew.mjs";
 import { pki } from "./lib/pki.mjs";
-import { realms } from "./lib/config.mjs";
-const [action, service, flag, ...rest] = process.argv.slice(2);
+import { checkAuthority, initializeAuthority } from "./lib/runtime.mjs";
+const args = process.argv.slice(2);
+const live = args[0] === "verify" && args.at(-1) === "--live";
+if (live) args.pop();
+const [action, service, flag, ...rest] = args;
 const usage =
-  "Usage: node scripts/pki.mjs init | export-ca | status [service] | verify [service] | renew [service [--force]]";
+  "Usage: node scripts/pki.mjs init | export-ca | status [service] | verify [service] [--live] | renew [service [--force]]";
 if (action === "--help" && !service) console.log(usage);
 else if (
   !["init", "export-ca", "status", "verify", "renew"].includes(action) ||
@@ -12,16 +16,14 @@ else if (
 )
   throw Error(usage);
 else {
-  const result = pki(action, {
-    service,
-    force: flag === "--force",
-    initial: [
-      "accounts",
-      "web",
-      "db",
-      ...realms.map((r) => "realm-" + r.service),
-    ],
-  });
+  if (action !== "init") checkAuthority();
+  const result =
+    action === "init"
+      ? initializeAuthority()
+      : action === "renew"
+        ? await renew(service, flag === "--force")
+        : pki(action, { service });
+  if (live) for (const row of result) row.live = verifyListener(row.service);
   if (typeof result === "string") process.stdout.write(result);
   else console.table(result);
 }

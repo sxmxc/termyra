@@ -1,14 +1,16 @@
 # Daily development
 
-From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install Node 24 with npm, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
+From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24 with npm, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
 
 ## Container workflow
 
 1. On first checkout use `just doctor` to inventory prerequisites. Missing .env is expected. Run `just setup` once, and again for reconciliation or lockfile installs. It starts db and Mailpit, verifies service credentials and applies migrations. Preserve existing .env and volumes. Run `node scripts/setup.mjs --check` for read-only validation.
 2. After a reboot run `just doctor`, `just up`, `just status`. Up waits for container health, builds absent application images and reconciles configuration. Use `just ca` to obtain the public trust root and `just cli` for native play. Use [player instructions](playing.md) for browser and mail.
-3. Use `just logs accounts` or `just logs normal`. Omit the service for everything. Ctrl+C stops following. Check db health with `just db-status`. Fix the first failing service. Restore a protected configuration backup on validation failure and resolve port conflicts before retrying. Never rotate passwords by editing .env alone.
+3. Use `just logs accounts` or `just realm-logs normal`. Omit the service for core services. Ctrl+C stops following. Check db health with `just db-status`. Fix the first failing service. Restore a protected configuration backup on validation failure and resolve port conflicts before retrying. Never rotate passwords by editing .env alone.
 4. `just restart` reuses existing containers. Check status until healthy. `just build` updates tags only. `just rebuild` builds and replaces web, accounts and all directory realms, waits and checks running image IDs. Limit interruption with `just rebuild accounts`, `just rebuild web` or `just rebuild realms`. The latter builds once and replaces every realm using that tag. Active connections to replaced services can drop.
 5. `just down` explicitly removes the development containers and network. Database and CA volumes remain. Store backups separately. See [operations](deployment.md) for recovery and base deployment.
+
+Use `just start web` or `just stop web` for individual core services. `just realm-create frosthold normal_v1` creates an independent deployment. Refresh the realm list in either client. Inspect `just realm-status frosthold` and `just realm-logs frosthold`. For planned maintenance drain, wait for players, then stop, upgrade or restart that deployment. See the [lifecycle commands](../scripts/README.md#core-services-and-independent-realms). Keep .runtime and the internal CA pin with your backups. Enable [scheduled renewal](pki.md#maintenance).
 
 ## Iterative workflow
 
@@ -24,7 +26,7 @@ just dev-web
 just dev
 ```
 
-The last command runs Caddy with the repository routes. Vite listens on 127.0.0.1:8091 by default. Open PUBLIC_ORIGIN over HTTPS for accounts, HMR and WSS. Direct HTTP selects only [diagnostics](testing/diagnostics.md). Native Caddy has its own storage. Locate the data directory with `caddy environ` privately, verify pki/authorities/local/root.crt and trust it in the browser. For the CLI use [just cli with a custom origin and CA](../scripts/README.md#just-cli) or `node scripts/dev.mjs cli --server https://localhost:8443 --ca path/to/root.crt` with actual origin and public root. The Compose CA command applies only to container ingress.
+The last command expands the current bindings into native loopback routes for Caddy. Restart that native proxy after adding a binding. The container proxy discovers new routes automatically. Vite listens on 127.0.0.1:8091 by default. Open PUBLIC_ORIGIN over HTTPS for accounts, HMR and WSS. Vite also uses verified upstream TLS. Native Caddy has its own storage. Locate the data directory with `caddy environ` privately, verify pki/authorities/local/root.crt and trust it in the browser. For the CLI use [just cli with a custom origin and CA](../scripts/README.md#just-cli) or `node scripts/dev.mjs cli --server https://localhost:8443 --ca path/to/root.crt` with actual origin and public root. The Compose CA command applies only to container ingress.
 
 Ctrl+C stops a foreground process. Restart only the changed component. For optional automatic restart run `watchexec -r -w apps/server -w crates -w migrations -w content -- node scripts/dev.mjs normal`. For accounts watch apps/accounts and crates. A watcher is optional because Cargo already builds incrementally. Reconnect clients after a realm restart. For compiled web assets substitute `npm --prefix apps/web run build` and `caddy file-server --listen 127.0.0.1:8091 --root apps/web/dist` for Vite.
 
@@ -44,10 +46,10 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 | Shared model or protocol | generate-protocol for wire edits, restart consumers | rebuild affected apps, realms before clients | check, test-protocol FILTER, affected decoders and compatibility |
 | Engine Rust | test-engine then restart realms | rebuild realms | deterministic and rejected commands |
 | Character JSON | test-content then restart realms | rebuild realms | validate tree and pinned releases per [authoring](../content/README.md) |
-| Realm JSON | restart realm and accounts | rebuild realms and accounts | closed_configuration and binding checks |
-| Directory JSON | setup for new roles, restart accounts and affected routes | rebuild accounts and affected realms, recreate edge | directory, CSP and outage tests |
+| New realm | provision a binding, then restart the native proxy | realm-create SLUG RULESET | check registry, verified upgrade and both clients |
+| Existing identity | restore the original binding or plan an explicit migration | drain and back up before changes | verify account registry, database ownership and saved ruleset |
 | Ordered migrations | db-backup then db-migrate, restart owner | rebuild owner after upgrade rehearsal | test-integration on disposable prior and clean schemas |
-| Caddyfile or edge.sh | restart native proxy for Caddyfile | docker compose -f compose.yaml -f compose.dev.yaml up -d --force-recreate --no-deps --wait caddy | TLS, redirects and socket routing |
+| Caddyfile or edge.sh | restart native proxy for Caddyfile | docker compose -f compose.yaml -f compose.dev.yaml -f compose.caddy.yaml up -d --force-recreate --no-deps --wait caddy | TLS, redirects and socket routing |
 | .env | setup --check via Node, relaunch consumers | up recreates changed environment | doctor and relevant origin or credential checks |
 | Dockerfile | no native update | rebuild affected scope | status, image check and relevant deployment probes |
 | Compose | review resolved names privately | up, rebuild for build inputs | status, affected isolation or outage probes |

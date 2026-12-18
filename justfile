@@ -67,7 +67,7 @@ ca:
 # Run a configured realm natively
 [group('development')]
 dev-realm service:
-    node scripts/dev.mjs --realm {{if service =~ '^[a-z][a-z0-9_]*$' { service } else { error('Invalid service') }}}
+    node scripts/dev.mjs --realm {{if service =~ '^[a-z][a-z0-9-]*$' { service } else { error('Invalid service') }}}
 
 # Build application images without replacing services
 [group('images')]
@@ -102,7 +102,7 @@ check:
 # Run routine tooling, Rust and web tests
 [group('verification')]
 test:
-    node --test tests/config.test.mjs tests/tooling.test.mjs
+    node --test tests/config.test.mjs tests/tooling.test.mjs tests/pki.test.mjs
     just test-rust
     just test-web
 
@@ -222,15 +222,71 @@ pki-status service='':
 
 # Check chain, service identity and key
 [group('pki')]
-pki-verify service='':
-    node scripts/pki.mjs verify {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}}
+pki-verify service='' live='':
+    node scripts/pki.mjs verify {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}} {{if live =~ '^(--live)?$' { live } else { error('Invalid flag') }}}
 
 # Renew service certificates due within 30 days
 [group('pki')]
-pki-renew service='':
-    node scripts/pki.mjs renew {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}}
+pki-renew service='' force='':
+    node scripts/pki.mjs renew {{if service =~ '^[a-z0-9-]*$' { service } else { error('Invalid service') }}} {{if force =~ '^(--force)?$' { force } else { error('Invalid flag') }}}
 
 # Print only the public internal CA certificate
 [group('pki')]
 pki-export-ca:
     @node scripts/pki.mjs export-ca
+
+[group('environment')]
+start name:
+    node scripts/stack.mjs start {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('environment')]
+stop name:
+    node scripts/stack.mjs stop {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-list:
+    node scripts/realm.mjs list
+
+[group('realm')]
+realm-create name ruleset:
+    node scripts/realm.mjs create {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}} {{if ruleset =~ '^[a-z][a-z0-9_-]*$' { ruleset } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-start name:
+    node scripts/realm.mjs start {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-stop name:
+    node scripts/realm.mjs stop {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-restart name:
+    node scripts/realm.mjs restart {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-status name:
+    node scripts/realm.mjs status {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-logs name:
+    node scripts/realm.mjs logs {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-drain name:
+    node scripts/realm.mjs drain {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-enable name:
+    node scripts/realm.mjs enable {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-disable name:
+    node scripts/realm.mjs disable {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-backup name:
+    node scripts/realm.mjs backup {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}
+
+[group('realm')]
+realm-upgrade name:
+    node scripts/realm.mjs upgrade {{if name =~ '^[a-z][a-z0-9_-]*$' { name } else { error('Invalid argument') }}}

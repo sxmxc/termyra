@@ -8,7 +8,7 @@ Play a keyboard-first online RPG in a native terminal or a browser. One account 
 
 ## First checkout
 
-For development, install **just**, Git, Node.js 24 with npm, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
+For development, install **just**, Git, OpenSSL 3, Node.js 24 with npm, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
 
 Run these commands from the repository root in PowerShell or a Linux shell.
 
@@ -48,11 +48,13 @@ Run **`just`** to list commands by purpose. Use `just --show rebuild` to inspect
 
 ### Manage the container stack
 
+Use `just realm-list` to inspect the registry. With the stack online, `just realm-create frosthold normal_v1` provisions an independent realm. Refresh the client directory to join it. Keep .runtime, .env and the persistent volumes together. Read the [upgrade and rollback procedure](docs/deployment.md#database-migrations) before upgrading an older installation.
+
 | Task | Command |
 | --- | --- |
 | Check prerequisites, configuration, ports and service availability | `just doctor` |
 | Show container health and published ports | `just status` |
-| Follow the last 100 log lines and new output | `just logs`, `just logs accounts` or `just logs normal` |
+| Follow the last 100 log lines and new output | `just logs`, `just logs accounts` or `just realm-logs normal` |
 | Apply browser changes | `just rebuild web` |
 | Update the account service | `just rebuild accounts` |
 | Build the shared realm image once and replace all realm instances | `just rebuild realms` |

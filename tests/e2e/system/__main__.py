@@ -1,66 +1,122 @@
 """Run the HTTPS suite without interrupting a developer's servers."""
+
 import os
-import secrets
+import ssl
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import subprocess
 import tempfile
 import time
 from pathlib import Path
 from contextlib import ExitStack
-from support.runtime import process, free_port, wait_http
+from support.runtime import process, free_port
+from .private import ROOT, fingerprint, identity, sql, wait_ready
 
 with ExitStack() as stack:
     ports = set()
-    while len(ports)<8:
+    while len(ports) < 8:
         ports.add(free_port())
-    os.environ["EDGE_HTTP_PORT"]=str(ports.pop())
-    os.environ["EDGE_HEALTH_PORT"]=str(ports.pop())
-    os.environ["ACCOUNT_ORIGIN"] = "https://localhost:"+str(ports.pop())
-    for service in ("NORMAL","HARDCORE","ACCOUNT"):
-        os.environ[service+"_LISTEN"] = "127.0.0.1:"+str(ports.pop())
-        os.environ[service+"_UPSTREAM"]=os.environ[service+"_LISTEN"]
-        os.environ[service+"_INTERNAL_URL"]="http://"+os.environ[service+"_LISTEN"]
-    os.environ["PUBLIC_ORIGIN"]=os.environ["ACCOUNT_ORIGIN"]
+    os.environ["EDGE_HTTP_PORT"] = str(ports.pop())
+    os.environ["EDGE_HEALTH_PORT"] = str(ports.pop())
+    os.environ["ACCOUNT_ORIGIN"] = "https://localhost:" + str(ports.pop())
+    for service in ("NORMAL", "HARDCORE", "ACCOUNT"):
+        os.environ[service + "_LISTEN"] = "127.0.0.1:" + str(ports.pop())
+        os.environ[service + "_UPSTREAM"] = os.environ[service + "_LISTEN"]
+    os.environ["PUBLIC_ORIGIN"] = os.environ["ACCOUNT_ORIGIN"]
     directory = stack.enter_context(tempfile.TemporaryDirectory())
-    # Exercise a second public origin and path while keeping Hardcore same-origin.
     alternate = "127.0.0.1:" + str(ports.pop())
     os.environ["NORMAL_PUBLIC_URL"] = f"wss://{alternate}/entry"
     os.environ["REALM_CONNECT_SOURCES"] = f"wss://{alternate}"
     web = os.environ["WEB_UPSTREAM"] = "127.0.0.1:" + str(ports.pop())
-    static = stack.enter_context(process(
-        ["caddy","file-server","--listen",web,"--root","apps/web/dist"]))
-    wait_http(static, "http://" + web + "/")
+    static = stack.enter_context(
+        ThreadingHTTPServer(
+            ("127.0.0.1", int(web.split(":")[1])),
+            partial(SimpleHTTPRequestHandler, directory="apps/web/dist"),
+        )
+    )
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(ROOT / "services/web/tls.crt", ROOT / "services/web/tls.key")
+    static.socket = tls.wrap_socket(static.socket, server_side=True)
+    threading.Thread(target=static.serve_forever, daemon=True).start()
+    stack.callback(static.shutdown)
+    # Use the production Caddy route policy, expanded for native DNS.
+    subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            'import {nativeEdge} from "./scripts/lib/native.mjs";nativeEdge()',
+        ],
+        cwd=ROOT.parent,
+        check=True,
+    )
     edge = Path(directory, "Caddyfile")
-    edge.write_text(Path("Caddyfile").read_text() + """
+    edge.write_text(
+        (ROOT.parent / "target/development.Caddyfile").read_text()
+        + """
 https://{$ALTERNATE_HOST} {
     bind 127.0.0.1
     tls internal
     handle /entry {
         rewrite * /ws
-        import realm {$NORMAL_UPSTREAM}
+        reverse_proxy {$NORMAL_UPSTREAM} {
+            import private realm-normal
+            header_up -Cookie
+            header_up -Authorization
+        }
     }
 }
-""")
-    caddy = stack.enter_context(process(
-        ["caddy","run","--config",str(edge)], XDG_DATA_HOME=directory,
-        EDGE_SNI="127.0.0.1", ALTERNATE_HOST=alternate))
-    ca = Path(directory,"caddy/pki/authorities/local/root.crt")
+"""
+    )
+    caddy = stack.enter_context(
+        process(
+            ["caddy", "run", "--config", str(edge)],
+            XDG_DATA_HOME=directory,
+            EDGE_SNI="127.0.0.1",
+            ALTERNATE_HOST=alternate,
+        )
+    )
+    ca = Path(directory, "caddy/pki/authorities/local/root.crt")
     for _ in range(150):
         if ca.exists():
             break
         assert caddy.poll() is None
-        time.sleep(.1)
-    os.environ["ACCOUNT_CA"]=str(ca)
-    for name in ("NORMAL","HARDCORE"):
-        os.environ[name+"_SERVICE_KEY"]=secrets.token_hex(32)
+        time.sleep(0.1)
+    os.environ["ACCOUNT_CA"] = str(ca)
     from . import registration, sessions, secure
+
+    subprocess.run(
+        ["target/debug/account-service", "migrate"],
+        check=True,
+        env=dict(os.environ, ACCOUNT_DATABASE_URL=os.environ["ACCOUNTS_TEST_URL"]),
+    )
     servers = {}
-    for realm in ("normal","hardcore"):
-        addr=os.environ[realm.upper()+"_LISTEN"]
-        child=stack.enter_context(process(["target/debug/server"],database=True,
-            REALM_SERVICE_KEY=os.environ[realm.upper()+"_SERVICE_KEY"],
-            DATABASE_URL=os.environ[realm.upper()+"_TEST_URL"], LISTEN_ADDR=addr,
-            ALLOWED_ORIGINS=os.environ["ACCOUNT_ORIGIN"],REALM_CONFIG=f"config/realms/{realm}.json"))
+    for realm in ("normal", "hardcore"):
+        addr = os.environ[realm.upper() + "_LISTEN"]
+        dns = "realm-" + realm
+        url = "NULL" if realm == "hardcore" else f"'wss://{alternate}/entry'"
+        label = "Ashenfall" if realm == "normal" else "Blackmarsh"
+        sql(f"""INSERT INTO realm_registry(id,slug,display_name,ruleset,slots,capacity,status,service_dns,fingerprint,public_url)
+         VALUES('local-{realm}','{realm}','{label}','{realm}_v1',5,64,'enabled','{dns}',decode('{fingerprint(dns)}','hex'),{url});""")
+        child = stack.enter_context(
+            process(
+                ["target/debug/server"],
+                database=True,
+                **identity(dns),
+                ACCOUNT_INTERNAL_URL="https://accounts:"
+                + os.environ["ACCOUNT_LISTEN"].split(":")[1],
+                ACCOUNT_CONNECT=os.environ["ACCOUNT_LISTEN"],
+                PLAYER_CAPACITY="64",
+                DATABASE_URL=os.environ[realm.upper() + "_TEST_URL"],
+                LISTEN_ADDR=addr,
+                ALLOWED_ORIGINS=os.environ["ACCOUNT_ORIGIN"],
+                REALM_CONFIG=str(ROOT / "realms" / realm / "realm.json"),
+            )
+        )
+        child.service = dns
         servers[realm] = child
-        wait_http(child,"http://"+addr+"/ready")
+        wait_ready(child, addr)
     sessions.exercise()
     with ExitStack() as service:
         sessions.start(service)

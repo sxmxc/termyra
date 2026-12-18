@@ -1,6 +1,6 @@
 # Command and utility reference
 
-Run from the repository root. [justfile](../justfile) is the developer command list. Use `just --list`, `just --show test-server` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
+Run from the repository root. [justfile](../justfile) is the developer command list. Use `just --list`, `just --show test-server` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume OpenSSL 3, Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
 
 ## Recipe index
 
@@ -30,7 +30,7 @@ Remove the development containers and network. Named database and CA volumes and
 
 ### just restart
 
-Restart existing containers and show their status. This interrupts connections and reuses the existing images and container configuration. Use `just status` to check readiness afterwards.
+Restart the core and registered local deployments and wait for readiness. This interrupts connections and reuses the existing images and container configuration. Use `just status` to check readiness afterwards.
 
 ### just status
 
@@ -38,7 +38,7 @@ List running and stopped containers, published ports and health. This is a read-
 
 ### just logs
 
-`just logs [service]` prints the last 100 lines and follows new output. Omit the service for the whole stack or use a Compose service name, for example `just logs accounts` or `just logs normal`. Ctrl+C stops following and leaves services running.
+`just logs [service]` prints the last 100 lines and follows new output. Omit the service for core logs or use a Compose service name, for example `just logs accounts` or `just realm-logs normal`. Ctrl+C stops following and leaves services running.
 
 ## Development
 
@@ -166,7 +166,7 @@ Run Linux terminal and browser journeys with disposable services. Requires Node,
 
 ### just test-deployment
 
-Build isolated Compose images and exercise remote entry and independent outages in a temporary Linux project. Requires Node, Docker and the Python test environment. The runner removes its project after the probes. Docker build caches can remain.
+Build isolated Compose images and exercise remote entry and independent outages in a temporary Linux project. Requires Node, OpenSSL 3, Docker, Chromium, certutil and the Python test environment. The runner removes its project after the probes. Docker build caches can remain.
 
 ### just review
 
@@ -223,7 +223,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 
 See [daily operations](../docs/development.md) for stack examples.
 
-`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies target/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. diagnostic uses a bootstrap or exported database. web launches private Vite and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
+`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies target/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches private Vite and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
 `node scripts/check.mjs` defaults to check-full. Choose one of --fast, --unit (static, web and service-free Rust), --integration [server|accounts [filter]], --e2e, --review, --deployment or --ci. Example `node scripts/check.mjs --integration server closed_configuration`. CI combines full checks, repeated migration, both journeys and deployment, sharing builds where possible. Set RUST_TEST_THREADS to bound Rust concurrency. Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 
@@ -262,12 +262,72 @@ List verified identities and remaining lifetimes. Optionally supply one identity
 
 ### just pki-verify
 
-Validate chain, names, lifetime, purposes and matching keys. Optionally supply one identity.
+Validate chain, names, lifetime, purposes and matching keys. Use `just pki-verify --live` or `just pki-verify realm-normal --live` for listener fingerprint checks from the private Compose network.
 
 ### just pki-renew
 
-Publish replacements within 30 days of expiry. Optionally supply one identity. See the activation and scheduling procedure before use.
+Publish replacements within 30 days of expiry and recreate affected services. Use `just pki-renew realm-normal --force` to replace a specific identity immediately. See the activation and scheduling procedure before use.
 
 ### just pki-export-ca
 
 Write the internal public trust certificate to stdout. Reserve this for private proxy and application hosts. Players use `just ca`.
+
+## Core services and independent realms
+
+Use `node scripts/stack.mjs --help` and `node scripts/realm.mjs --help` for direct commands. The default core uses development services and bundled Caddy. Use `node scripts/stack.mjs --base up` after base setup to omit Mailpit and database publication. Add `--external` to omit Caddy. Keep the same flags for subsequent core operations.
+
+### just start
+
+Start a single core service, for example `just start web`. Its dependencies must be running.
+
+### just stop
+
+Stop one core service, for example `just stop web`. Stopping accounts or PostgreSQL affects every realm.
+
+### just realm-list
+
+List the registry, availability, last reported population, capacity and version.
+
+### just realm-create
+
+Run `just realm-create frosthold normal_v1` or use `hardcore_v1` with a different slug. A lowercase DNS label up to 48 characters becomes the permanent identity. Repeat the identical command to resume interrupted provisioning. Keep the private .runtime directory with the cluster.
+
+### just realm-status
+
+Inspect one registration with `just realm-status frosthold`.
+
+### just realm-logs
+
+Follow the last 100 lines with `just realm-logs frosthold`.
+
+### just realm-drain
+
+Use `just realm-drain frosthold` to close new admissions while current players finish.
+
+### just realm-disable
+
+Use `just realm-disable frosthold` to deny admissions and lease renewal.
+
+### just realm-enable
+
+Restore admission with `just realm-enable frosthold`. Wait for registration if previously disabled.
+
+### just realm-stop
+
+Use `just realm-stop frosthold` after draining. The database and permanent binding remain.
+
+### just realm-start
+
+Use `just realm-start frosthold` to start the deployment. Administrative state persists.
+
+### just realm-restart
+
+Use `just realm-restart frosthold` to stop and start the selected realm.
+
+### just realm-backup
+
+Write a private PostgreSQL custom dump with `just realm-backup frosthold`. Back up the registry, settings and private service state separately.
+
+### just realm-upgrade
+
+Build the replacement image with `just build`, then use `just realm-upgrade frosthold` after backup and drain. Re-enable the realm once healthy.

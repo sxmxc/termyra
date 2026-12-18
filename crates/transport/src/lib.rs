@@ -80,7 +80,15 @@ impl Identity {
     pub fn client(&self) -> Result<reqwest::Client> {
         let mut pem = self.cert.clone();
         pem.extend_from_slice(&self.key);
-        Ok(reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder();
+        if let Some(address) = env::var_os("ACCOUNT_CONNECT") {
+            let target: SocketAddr = address
+                .to_str()
+                .context("Invalid account address")?
+                .parse()?;
+            builder = builder.resolve("accounts", target);
+        }
+        Ok(builder
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(3))

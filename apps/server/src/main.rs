@@ -141,6 +141,12 @@ async fn ready(State(app): State<Arc<App>>) -> StatusCode {
     let Ok(_permit) = app.probes.try_acquire() else {
         return StatusCode::SERVICE_UNAVAILABLE;
     };
+    database_ready(&app).await
+}
+
+// One registration task per process checks the same binding independently
+// of the bounded pool of HTTP probes.
+async fn database_ready(app: &App) -> StatusCode {
     if matches!(
         timeout(
             Duration::from_secs(2),

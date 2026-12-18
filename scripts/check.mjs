@@ -13,7 +13,7 @@ Default: static checks, web build/tests and Rust workspace with disposable Postg
 --integration  Rust workspace or selected package and optional test name (local Docker Compose)
 --e2e  Linux browser and PTY journeys (Docker, Python test dependencies, Chromium, certutil, Caddy)
 --review  same with target/review captures (optional REVIEW_BASELINE)
---deployment  Linux Compose builds and outage probes (Docker, Python test dependencies)
+--deployment  Linux Compose builds and outage probes (Docker, Python test dependencies, Chromium, certutil)
 --ci  default plus e2e and deployment, reuse builds
 Unset Docker/Compose and database overrides. Builds write target and apps/web/dist.
 Example: node scripts/check.mjs --integration accounts mailpit`;

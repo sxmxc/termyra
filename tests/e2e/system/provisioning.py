@@ -1,0 +1,139 @@
+"""Maintain an admitted battle across independent realm changes."""
+
+import os, tempfile, time
+from pathlib import Path
+from contextlib import ExitStack
+from e2e.system.secure import trust_local_ca, Terminal, sync_playwright, CA, ORIGIN
+from e2e.system.registration import identity, mail_code, post
+
+
+def realm(page, name):
+    page.get_by_role("button", name=name + " · Available").press("Enter")
+
+
+def quick(page, hero):
+    page.get_by_role("button", name="Quick create").click()
+    for k in ("Race", "Class"):
+        page.get_by_text("Choose " + k, exact=True).wait_for()
+        page.keyboard.press("Enter")
+    page.get_by_label("Name", exact=True).fill(hero)
+    page.get_by_role("button", name="Review", exact=True).click()
+    page.get_by_text("Create " + hero + "?", exact=True).wait_for()
+    page.keyboard.press("y")
+    page.get_by_role("button", name=hero, exact=True).wait_for()
+    time.sleep(1.1)
+
+
+def login(page, name, password):
+    page.goto(ORIGIN)
+    page.get_by_text("* Account online").wait_for()
+    page.keyboard.press("l")
+    page.keyboard.type(name)
+    page.keyboard.press("Tab")
+    page.keyboard.type(password)
+    page.keyboard.press("Enter")
+    page.get_by_text("Choose a realm", exact=True).wait_for()
+
+
+def launch(pw, home):
+    trust_local_ca(home)
+    return pw.chromium.launch_persistent_context(
+        str(Path(home, "profile")),
+        env=dict(os.environ, HOME=home, XDG_CONFIG_HOME=home),
+        viewport={"width": 1200, "height": 760},
+    )
+
+
+def native(stack, home, name, password):
+    term = Terminal(
+        stack, None, args=("--server", ORIGIN, "--ca", CA), XDG_CONFIG_HOME=home
+    )
+    term.expect("Account online")
+    time.sleep(0.35)
+    os.write(term.master, b"l")
+    term.expect("Username or email")
+    os.write(term.master, f"{name}\r{password}\r".encode())
+    term.expect("Choose a realm", "Ashenfall", "Available")
+    return term
+
+
+def exercise(tool, snapshot, root):
+    before = snapshot()
+    trust = root / ".runtime/pki/trust/ca.crt"
+    original = trust.read_bytes()
+    name, email, password = identity()
+    amber = "Ar" + "".join(chr(97 + int(c, 16)) for c in os.urandom(4).hex())
+    snow = "Sn" + amber
+    assert post("register", username=name, email=email, password=password) == 204
+    assert (
+        post("verify-email", code=mail_code(email), email=email, password=password)
+        == 204
+    )
+    with ExitStack() as stack:
+        home = stack.enter_context(tempfile.TemporaryDirectory())
+        browser = launch(stack.enter_context(sync_playwright()), home)
+        page = browser.pages[0]
+        page.set_default_timeout(7000)
+        try:
+            login(page, name, password)
+            disconnected = []
+            page.on(
+                "websocket",
+                lambda ws: ws.on("close", lambda *_: disconnected.append(True)),
+            )
+            realm(page, "Ashenfall")
+            quick(page, amber)
+            term = native(stack, home, name, password)
+            os.write(term.master, b"\r")
+            term.expect(amber, "1/5 active")
+            os.write(term.master, b"\r")
+            term.expect("The Tin Bell", "Safe location")
+            os.write(term.master, b"b")
+            term.expect("DUNGEON BOARD", "Prepare")
+            print("Native tavern and board")
+            os.write(term.master, b"\x1b")
+            term.expect("The Tin Bell", "Safe location")
+            os.write(term.master, b"\x1b")
+            term.expect("Game menu")
+            os.write(term.master, b"l")
+            term.expect("1/5 active")
+            os.write(term.master, b"\x1b")
+            term.expect("Choose a realm")
+            page.get_by_role("button", name=amber, exact=True).press("Enter")
+            page.get_by_text("The Tin Bell", exact=True).wait_for()
+            page.keyboard.press("b")
+            page.locator(".contracts button").first.press("Enter")
+            page.keyboard.press("d")
+            page.get_by_text("Find and defeat", exact=False).wait_for()
+            page.keyboard.press("1")
+            page.get_by_text("Round 1 ·", exact=False).wait_for()
+            print("Browser tavern, board and active battle")
+            tool("realm", "create", "frosthold", "normal_v1")
+            os.write(term.master, b"r")
+            term.expect("Frosthold", "Available")
+            page2 = browser.new_page()
+            page2.goto(ORIGIN)
+            realm(page2, "Frosthold")
+            quick(page2, snow)
+            page2.keyboard.press("Escape")
+            page2.get_by_text("Choose a realm", exact=True).wait_for()
+            page.keyboard.press("1")
+            page.get_by_text("You ·", exact=False).wait_for()
+            print("Battle advanced after Frosthold joined")
+            time.sleep(11)
+            tool("realm", "stop", "frosthold")
+            tool("realm", "start", "frosthold")
+            realm(page2, "Frosthold")
+            page2.get_by_role("button", name=snow, exact=True).wait_for()
+            page2.keyboard.press("Escape")
+            time.sleep(11)
+            cert = root / ".runtime/services/realm-frosthold/tls.crt"
+            old = cert.read_bytes()
+            tool("pki", "renew", "realm-frosthold", "--force")
+            assert cert.read_bytes() != old and trust.read_bytes() == original
+            assert snapshot() == before
+            assert page.get_by_text("You ·", exact=False).is_visible()
+            assert not disconnected
+            print("Frosthold persisted and rotated")
+        finally:
+            browser.close()

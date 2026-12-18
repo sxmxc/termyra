@@ -1,25 +1,27 @@
+import { bindings, realmPath } from "./runtime.mjs";
 // Local Compose only. Keep the original registry as a rollback source.
 import { execFileSync } from "node:child_process";
 import { randomBytes, createHash, createHmac, pbkdf2Sync } from "node:crypto";
 import { readFileSync, unlinkSync } from "node:fs";
-import {
-  config,
-  key,
-  realms,
-  services,
-  databaseUrl,
-  cleanEnvironment,
-} from "./config.mjs";
+import { config, realms, databaseUrl, cleanEnvironment } from "./config.mjs";
 import { run } from "./run.mjs";
 
+let databaseContainer;
+function container() {
+  databaseContainer ??= execFileSync("docker", ["compose", "ps", "-q", "db"], {
+    encoding: "utf8",
+  }).trim();
+  if (!/^[a-f0-9]{64}$/.test(databaseContainer))
+    throw Error("Start the core database first");
+  return databaseContainer;
+}
 export function sql(database, input) {
   return execFileSync(
     "docker",
     [
-      "compose",
       "exec",
-      "-T",
-      "db",
+      "-i",
+      container(),
       "psql",
       "-XqAt",
       "-v",
@@ -57,10 +59,13 @@ export function provision(legacy) {
   }
   const saved = config();
   cleanEnvironment();
-  for (const name of services) {
-    const db = "sud_" + name;
-    const password = saved[key(name)] ?? readFileSync(".runtime/realms/"+name+"/password","utf8");
-    provisionDatabase(db,password);
+  const records = [{ slug: "accounts", db: "sud_accounts" }, ...bindings()];
+  for (const { slug: name, db, id, ruleset } of records) {
+    const password =
+      name === "accounts"
+        ? saved.ACCOUNTS_DB_PASSWORD
+        : readFileSync(".runtime/realms/" + name + "/password", "utf8");
+    provisionDatabase(db, password);
     if (
       process.argv.includes("--base") ||
       process.argv.includes("--database-only")
@@ -69,7 +74,7 @@ export function provision(legacy) {
     const variable =
       name === "accounts" ? "ACCOUNT_DATABASE_URL" : "DATABASE_URL";
     process.env[variable] = databaseUrl(name, saved);
-    process.env.REALM_CONFIG = "config/realms/" + name + ".json";
+    if (id) process.env.REALM_CONFIG = realmPath(name) + "/realm.json";
     run(
       "cargo",
       "run",
@@ -81,7 +86,6 @@ export function provision(legacy) {
     );
     delete process.env[variable];
     if (name !== "accounts") {
-      const { realm: id, ruleset } = realms.find((r) => r.service === name);
       if (
         sql("game", "SELECT to_regclass('public.realms')") &&
         sql("game", `SELECT 1 FROM realms WHERE id='${id}'`)
@@ -99,7 +103,7 @@ export function provision(legacy) {
         throw new Error("Unexpected realm binding in " + db);
     }
   }
-  const names = services.map((n) => `'sud_${n}'`).join(",");
+  const names = records.map(({ db }) => `'${db}'`).join(",");
   if (
     sql(
       "game",
@@ -117,35 +121,41 @@ export function provision(legacy) {
   }
 }
 
-export function provisionDatabase(db,password){
- if(!/^sud_[a-z0-9_]{1,48}$/.test(db)||!password||/[\r\n]/.test(password))throw Error("Invalid database binding")
-    if (!sql("game", `SELECT 1 FROM pg_roles WHERE rolname='${db}'`))
-      sql("game", `CREATE ROLE ${db} LOGIN PASSWORD '${verifier(password)}'`);
-    if (!sql("game", `SELECT 1 FROM pg_database WHERE datname='${db}'`))
-      sql("game", `CREATE DATABASE ${db} OWNER ${db}`);
-    if (
-      sql(
-        "game",
-        `SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='${db}'`,
-      ) !== db
+export function provisionDatabase(db, password) {
+  if (!/^sud_[a-z0-9_]{1,48}$/.test(db) || !password || /[\r\n]/.test(password))
+    throw Error("Invalid database binding");
+  if (!sql("game", `SELECT 1 FROM pg_roles WHERE rolname='${db}'`))
+    sql("game", `CREATE ROLE ${db} LOGIN PASSWORD '${verifier(password)}'`);
+  if (!sql("game", `SELECT 1 FROM pg_database WHERE datname='${db}'`))
+    sql("game", `CREATE DATABASE ${db} OWNER ${db}`);
+  if (
+    sql(
+      "game",
+      `SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='${db}'`,
+    ) !== db
+  )
+    throw new Error("Unexpected database owner");
+  sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
+  // Force TCP (not socket trust) and pass the password only through stdin.
+  execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      container(),
+      "sh",
+      "-ec",
+      'IFS= read -r PGPASSWORD; export PGPASSWORD; PGSSLMODE=verify-full PGSSLROOTCERT=/trust/ca.crt psql -X -h db -U "$1" -d "$1" -c "SELECT 1"',
+      "verify",
+      db,
+    ],
+    { input: password + "\n", stdio: ["pipe", "ignore", "inherit"] },
+  );
+  if (
+    sql(
+      "game",
+      `SELECT 1 FROM pg_roles WHERE rolname='${db}' AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)`,
     )
-      throw new Error("Unexpected database owner");
-    sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
-    // Force TCP (not socket trust) and pass the password only through stdin.
-    execFileSync(
-      "docker",
-      [
-        "compose",
-        "exec",
-        "-T",
-        "db",
-        "sh",
-        "-ec",
-        'IFS= read -r PGPASSWORD; export PGPASSWORD; PGSSLMODE=verify-full PGSSLROOTCERT=/trust/ca.crt psql -X -h db -U "$1" -d "$1" -c "SELECT 1"',
-        "verify",
-        db,
-      ],
-      { input: password + "\n", stdio: ["pipe", "ignore", "inherit"] },
-    );
-if(sql("game",`SELECT 1 FROM pg_roles WHERE rolname='${db}' AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)`))throw Error("Unsafe database role")
+  )
+    throw Error("Unsafe database role");
 }

@@ -21,6 +21,8 @@ services:
       retries: 20
 
   accounts:
+    image: ${COMPOSE_PROJECT_NAME}-accounts:infra
+    pull_policy: never
     user: "${SERVICE_UID:-65534}"
     volumes:
       - ./.runtime/services/accounts:/identity:ro
@@ -56,6 +58,8 @@ services:
       retries: 12
 
   web:
+    image: ${COMPOSE_PROJECT_NAME}-web:infra
+    pull_policy: never
     user: "${SERVICE_UID:-65534}"
     volumes:
       - ./.runtime/services/web:/identity:ro

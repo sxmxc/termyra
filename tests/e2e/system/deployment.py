@@ -13,7 +13,7 @@ NODE = "node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8
 
 
 def validate(services, dev):
-    expected = {"caddy", "web", "accounts", "normal", "hardcore", "db"}
+    expected = {"caddy", "web", "accounts", "db"}
     assert set(services) == (expected | {"mailpit"} if dev else expected)
     for name, service in services.items():
         assert "network_mode" not in service and "default" in service["networks"]
@@ -24,19 +24,17 @@ def validate(services, dev):
         env = service.get("environment", {})
         if name != "db":
             assert "POSTGRES_PASSWORD" not in env
-        if name in {"normal","hardcore"}:
-            assert env["ACCOUNT_INTERNAL_URL"] == "http://accounts:8090"
-            assert "ACCOUNT_DATABASE_URL" not in env and "SMTP_PASSWORD" not in env
+        assert not any(k.endswith("_SERVICE_KEY") for k in env)
+        if name=="accounts":
+            assert env["SERVICE_DNS"]=="accounts" and env["INTERNAL_CA"]=="/trust/ca.crt"
     assert "build" not in services["caddy"]
     assert not services["web"].get("environment")
     assert services["caddy"]["environment"]["WEB_UPSTREAM"] == "web:8080"
-    assert services["normal"]["image"] == services["hardcore"]["image"]
-    assert services["normal"]["build"] == services["hardcore"]["build"]
     assert services["accounts"]["environment"]["SMTP_MODE"] == ("mailpit" if dev else "starttls")
 
 
 def exercise(tmp):
-    project = "sudtest" + secrets.token_hex(6)
+    project = "sudtest" + secrets.token_hex(12)
     env = {k:v for k,v in os.environ.items() if k.startswith(("DOCKER_", "XDG_")) or k in ("PATH","HOME","LD_LIBRARY_PATH")}
     env["COMPOSE_PROJECT_NAME"] = project
     ports = set()
@@ -44,7 +42,7 @@ def exercise(tmp):
         ports.add(free_port())
     https, http, db, smtp, ui = ports
     origin = f"https://127.0.0.1:{https}"
-    for name in ("compose.yaml","compose.dev.yaml",".env.example"):
+    for name in ("compose.yaml","compose.dev.yaml","compose.caddy.yaml",".env.example","Caddyfile","justfile"):
         shutil.copy(name,tmp)
     for name in ("scripts","config"):
         shutil.copytree(name,tmp/name)
@@ -65,17 +63,13 @@ MAIL_UI_PORT={ui}
     def run(*args, **kwargs):
         return subprocess.run(args,env=env,check=True,text=True,**kwargs).stdout
 
-    # Give both test realms one private tag so builds cannot replace the
-    # development image or interfere with another deployment check.
-    override = tmp / "test-images.json"
-    realm_image = f"{project}-realm:local"
-    override.write_text(json.dumps({"services": {
-        name: {"image": realm_image} for name in ("normal", "hardcore")
-    }}))
+    realm_image = f"{project}-realm:infra"
+    def tool(script,*args):
+        run("node","scripts/"+script+".mjs",*args,cwd=tmp)
 
     def compose(*args, base=False, **kwargs):
         files = [] if base else ["-f","compose.dev.yaml"]
-        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f",override,*args,**kwargs)
+        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.caddy.yaml",*args,cwd=tmp,**kwargs)
 
     def up(*names):
         compose("up","-d","--wait","--wait-timeout","90","--no-build",*names)
@@ -99,17 +93,23 @@ MAIL_UI_PORT={ui}
             for key,item in model["services"].items():
                 assert not item.get("container_name") and not item.get("volumes_from")
                 if "build" in item:
-                    assert item.get("image",realm_image)==realm_image
+                    assert item["image"]==f"{project}-{key}:infra"
                 for mount in item.get("volumes",[]):
+                    allowed = {"caddy":["Caddyfile","config/docker/edge.sh",".runtime/pki/trust"],
+                               "web":[".runtime/services/web",".runtime/pki/trust"],"db":[".runtime/services/db",".runtime/pki/trust",
+                               "config/docker/postgres.sh","config/docker/realm-hba.conf"],
+                               "accounts":[".runtime/services/accounts",".runtime/pki/trust"]}
                     assert (mount["type"]=="volume" and mount["source"] in model["volumes"]) or (
-                        key=="caddy" and mount["type"]=="bind" and mount["read_only"] and
-                        mount["source"] in (str(ROOT/"Caddyfile"),str(ROOT/"config/docker/edge.sh")))
+                        mount["type"]=="bind" and mount["read_only"] and
+                        mount["source"] in [str(tmp/file) for file in allowed.get(key,[])])
     preflight()
     run("docker","network","create",network)
     try:
         run("node","scripts/setup.mjs","--database-only",cwd=tmp)
-        compose("build")
-        up()
+        for name in ("accounts","realm","web"):
+            build=["-f","apps/web/Dockerfile"] if name=="web" else ["-f","config/docker/Dockerfile","--target",name]
+            run("docker","build",*build,"-t",f"{project}-{name}:infra",".")
+        tool("stack","up")
         compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
         original=ca.read_bytes()
         os.environ.update(ACCOUNT_CA=str(ca),ACCOUNT_ORIGIN=origin)
@@ -166,16 +166,18 @@ MAIL_UI_PORT={ui}
             term.expect("Create Morn Vale?","[Y] Create","Hardcore")
             os.write(term.master,b"y")
             term.expect("Morn Vale","1/5 active","Character saved.")
-            ws.send(json.dumps(dict(version=2,request=1,command=dict(type="list",archive=False,after=""))))
+            ws.send(json.dumps(dict(version=3,request=1,command=dict(type="list",archive=False,after=""))))
             assert json.loads(ws.recv(timeout=5))["page"]["rows"]==[]
-            compose("up","-d","--wait","--build","--no-deps","web")
+            tool("stack","start","web")
             assert container("caddy")==proxy and address()!=previous
             with urlopen(origin,context=registration.TLS,timeout=5) as page:
                 assert page.status==200
             assert ws.ping().wait(5)
-            compose("stop","hardcore")
-            term.expect("Connection lost.")
-            up("hardcore")
+            # Inject an outage with a player connected. Ordinary operator
+            # shutdown deliberately refuses to interrupt an occupied realm.
+            run("docker","stop",project+"-r-hardcore-realm-hardcore-1")
+            term.expect("Connection lost")
+            tool("realm","start","hardcore")
             os.write(term.master,b"2")
             term.expect("Blackmarsh","Realm online","Morn Vale","1/5 active")
             os.write(term.master,b"\r")
@@ -186,10 +188,17 @@ MAIL_UI_PORT={ui}
             os.write(term.master,b"\x03")
             assert term.child.wait(5)==0
         print("Native admission and WSS continuity across web IP replacement passed",flush=True)
+        os.environ["SUD_CAPTURE"]="0"
+        from . import provisioning
+        def snapshot():
+            names=[project+"-"+service+"-1" for service in ("accounts","db","web","caddy","mailpit")]
+            names.extend(project+"-r-"+label+"-realm-"+label+"-1" for label in ("normal","hardcore"))
+            return run("docker","inspect","-f","{{.Id}} {{.State.StartedAt}}",*names,stdout=subprocess.PIPE)
+        provisioning.exercise(tool,snapshot,tmp)
         remote=f"https://game.test:{https}"
         settings.write_text(settings.read_text().replace(origin,remote))
-        compose("down")
-        up()
+        tool("stack","down")
+        tool("stack","up")
         compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
         assert ca.read_bytes()==original
         def attach():
@@ -209,18 +218,21 @@ MAIL_UI_PORT={ui}
         compose("stop","mailpit")
         probe("mailpit")
         for service in ("normal","hardcore","accounts"):
-            compose("stop",service)
+            if service=="accounts":compose("stop",service)
+            else:run("docker","stop",project+"-r-"+service+"-realm-"+service+"-1")
             if service=="normal":
                 up("--force-recreate","caddy")
                 attach()
             probe(service)
-            up(service)
+            if service=="accounts":tool("stack","start",service)
+            else:tool("realm","start",service)
         probe()
     finally:
         # Remove only tags owned by this run, including after partial builds.
         try:
+            if (tmp/".runtime/initialized").exists():tool("stack","down")
             compose("down","--volumes")
-            tags = {realm_image, f"{project}-accounts:latest", f"{project}-web:latest"}
+            tags = {realm_image, f"{project}-accounts:infra", f"{project}-web:infra"}
             images = run("docker","image","ls","--format","{{.Repository}}:{{.Tag}}",
                          stdout=subprocess.PIPE)
             owned = tags.intersection(images.splitlines())

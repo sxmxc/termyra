@@ -3,6 +3,7 @@ import json
 import os
 from support.gallery import screenshot
 import ssl
+import signal
 import select
 import subprocess
 import tempfile
@@ -288,14 +289,17 @@ def exercise(hardcore):
                 assert verification.value.status==204,verification.value.status
                 page.get_by_text("Email verified.").wait_for()
                 page.get_by_role("button", name="Log in").press("Enter")
-                page.keyboard.type(name.lower())
+                page.get_by_label("Username or email").fill(name.lower())
                 page.keyboard.press("Tab")
                 page.keyboard.type(password,delay=12)
                 assert not page.get_by_role("checkbox").is_checked()
                 page.keyboard.press("Tab")
                 page.keyboard.press("Space")
+                assert page.get_by_role("checkbox").is_checked()
                 page.keyboard.press("Tab")
-                page.keyboard.press("Enter")
+                with page.expect_response(ORIGIN+"/api/v1/auth/login") as login_response:
+                    page.keyboard.press("Enter")
+                assert login_response.value.status==204,login_response.value.status
                 page.get_by_text("Choose a realm",exact=True).wait_for()
                 browser.close()
                 browser,page=launch()
@@ -386,7 +390,7 @@ def exercise(hardcore):
                     term.expect("Character identity")
                     os.write(term.master,b"Storm Haven\r\r\r")
                     capture(term,"permanence","Create Storm Haven?","Hardcore","[Y] Create")
-                    hardcore.terminate()
+                    hardcore.send_signal(signal.SIGINT)
                     hardcore.wait(5)
                     term.expect("Connection lost","Ashenfall","Available")
                     os.write(term.master,b"r")
@@ -451,9 +455,9 @@ def inspect_directory(name,password,last):
         term=Terminal(stack,None,args=("--server",ORIGIN,"--ca",CA),SUD_BACKGROUND="dark")
         term.expect("Main menu")
         os.write(term.master,f"l{name}\r{password}\r".encode())
-        term.expect("Ashenfall","West")
+        term.expect("Ashenfall","East")
         term.resize(18,38)
-        capture(term,"dense","Ashenfall","West")
+        capture(term,"dense","Ashenfall","East")
         os.write(term.master,b"9")
         capture(term,"scroll","> The western","Realm offline","Normal rules")
         os.write(term.master,b"\x03")
@@ -469,11 +473,11 @@ def inspect_directory(name,password,last):
         page.get_by_text("* Account online").wait_for()
         page.keyboard.press("l")
         assert page.evaluate("document.activeElement.autocomplete==='username' && !document.activeElement.value")
-        page.keyboard.type(name)
-        page.keyboard.press("Tab")
-        page.keyboard.type(password)
-        with page.expect_response("**/api/v1/auth/login") as login:
-            page.keyboard.press("Enter")
+        page.get_by_label("Username or email").fill(name)
+        field=page.locator('input[type="password"]')
+        field.fill(password)
+        with page.expect_response(ORIGIN+"/api/v1/auth/login") as login:
+            field.press("Enter")
         assert login.value.status==204,login.value.status
         page.get_by_text("Choose a realm",exact=True).wait_for()
         screenshot(page, path=OUT/"dense.png")

@@ -388,6 +388,8 @@ def expedition(page,term,character,capture,output):
     else:
         raise AssertionError("expedition did not settle")
     page.keyboard.press("Escape")
+    page.get_by_role("button",name="[L] Return to character roster",exact=True).wait_for()
+    page.keyboard.press("l")
     page.get_by_role("button",name=character,exact=True).wait_for()
     page.keyboard.press("Escape")
     page.get_by_text("Choose a realm",exact=True).wait_for()

@@ -73,11 +73,21 @@ export function config() {
   return parse(readFileSync(".env", "utf8"));
 }
 
-export function databaseUrl(name, values = config()) {
-  const password = values[key(name)] ?? (name!=="accounts" && /^[a-z][a-z0-9-]*$/.test(name) && existsSync(".runtime/realms/"+name+"/password") ? readFileSync(".runtime/realms/"+name+"/password","utf8"):null);
+export function databaseUrl(
+  name,
+  values = config(),
+  ca = process.env.INTERNAL_CA,
+) {
+  const password =
+    values[key(name)] ??
+    (name !== "accounts" &&
+    /^[a-z][a-z0-9-]*$/.test(name) &&
+    existsSync(".runtime/realms/" + name + "/password")
+      ? readFileSync(".runtime/realms/" + name + "/password", "utf8")
+      : null);
   if (!password || /[\r\n]/.test(password))
     throw new Error("Run setup for " + name);
-  return `postgres://sud_${name}:${encodeURIComponent(password)}@127.0.0.1:${values.DB_PORT || 55432}/sud_${name}?sslmode=verify-full&sslrootcert=${encodeURIComponent(process.env.INTERNAL_CA || ".runtime/pki/trust/ca.crt")}`;
+  return `postgres://sud_${name.replaceAll("-", "_")}:${encodeURIComponent(password)}@127.0.0.1:${values.DB_PORT || 55432}/sud_${name.replaceAll("-", "_")}?sslmode=verify-full&sslrootcert=${encodeURIComponent(ca || ".runtime/pki/trust/ca.crt")}`;
 }
 
 export function cleanEnvironment() {

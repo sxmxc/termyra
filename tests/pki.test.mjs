@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -90,4 +91,35 @@ test("TLS authenticates the server and binds a trusted peer to the expected real
     code: "ERR_TLS_CERT_ALTNAME_INVALID",
   });
   await assert.rejects(probe("realm-one", "accounts", { ca: [] }));
+});
+
+test("expired and foreign realm certificates cannot establish private trust", (t) => {
+  const { home, file } = deployment(t);
+  const other = deployment(t);
+  const verify = (cert, ...args) =>
+    spawnSync(
+      "openssl",
+      [
+        "verify",
+        "-trusted",
+        join(home, "pki/trust/ca.crt"),
+        "-purpose",
+        "sslclient",
+        "-verify_hostname",
+        "realm-one",
+        ...args,
+        cert,
+      ],
+      { encoding: "utf8" },
+    );
+  const cert = file("realm-one", "tls.crt");
+  assert.equal(verify(cert).status, 0);
+  const expired = verify(
+    cert,
+    "-attime",
+    String(Math.ceil(Date.now() / 1000) + 91 * 86400),
+  );
+  assert.notEqual(expired.status, 0);
+  assert.match(expired.stderr, /expired/);
+  assert.notEqual(verify(other.file("realm-one", "tls.crt")).status, 0);
 });

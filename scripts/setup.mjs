@@ -1,4 +1,5 @@
-import {prepare} from "./lib/runtime.mjs";
+import { bindings, prepare } from "./lib/runtime.mjs";
+import { register } from "./lib/realm.mjs";
 import { reconcile } from "./lib/environment.mjs";
 import { provision } from "./lib/provision.mjs";
 import { run } from "./lib/run.mjs";
@@ -55,6 +56,8 @@ if (!check) {
     ...(base ? [] : ["mailpit"]),
   );
   provision(legacy);
-  if (!base && !flags.includes("--database-only"))
+  if (!base && !flags.includes("--database-only")) {
+    for (const r of bindings()) register(r);
     run("npm", "--prefix", "apps/web", "ci");
+  }
 }

@@ -17,11 +17,12 @@ from .registration import ORIGIN, TLS, identity, mail_code, post
 
 
 def start(stack, port=None, **settings):
+    from . import private
     db = os.environ["ACCOUNTS_TEST_URL"]
-    assert db.endswith("@127.0.0.1:"+os.environ["DB_PORT"]+"/sud_accounts")
+    assert db.split("?")[0].endswith("@127.0.0.1:"+os.environ["DB_PORT"]+"/sud_accounts")
     child = stack.enter_context(process(
         ["target/debug/account-service"], ACCOUNT_DATABASE_URL=db,
-        NORMAL_SERVICE_KEY=os.environ["NORMAL_SERVICE_KEY"],HARDCORE_SERVICE_KEY=os.environ["HARDCORE_SERVICE_KEY"],
+        **private.identity("accounts"),
         ACCOUNT_ORIGIN=ORIGIN, SMTP_MODE="local", SMTP_HOST="127.0.0.1",
         SMTP_FROM="game@example.test", SMTP_PORT=port or os.environ["MAIL_SMTP_PORT"], **settings))
     for _ in range(100):
@@ -168,7 +169,7 @@ def remembered(name,password):
 def realm_checks(cookie):
     from websockets.sync.client import connect
     with urlopen(Request(ORIGIN+"/api/v1/realms",headers={"Cookie":cookie}),context=TLS,timeout=8) as response:
-        directory=json.load(response)
+        directory=sorted(json.load(response),key=lambda item:item["name"])
         assert [entry["id"] for entry in directory]==["local-normal","local-hardcore"]
         assert all(entry["available"] for entry in directory)
         assert directory[0]["endpoint"]==os.environ["NORMAL_PUBLIC_URL"]
@@ -251,36 +252,38 @@ def realm_checks(cookie):
     print("Directory, realm scope, expiry, race, replay and active revocation passed")
 
 def additional_realms(cookie,name,password):
-    """Seven further bindings with independent keys. Both are deliberately offline."""
-    from pathlib import Path
-    from tempfile import TemporaryDirectory
-    from shutil import copytree
-    with TemporaryDirectory() as root, ExitStack() as stack:
-        copytree("config/realms",Path(root,"realms"))
-        entries=json.loads(Path("config/directory.json").read_text())
-        directory=Path(root,"directory.json")
-        settings={"REALM_DIRECTORY":str(directory),"GAME_TITLE":"The Broken Crown"}
-        bindings=[("west","normal_v1"),("east","hardcore_v1")]
-        bindings.extend((f"island{i}","normal_v1") for i in range(5))
+    from . import private
+    """Offline permanent bindings span two authenticated directory pages."""
+    last="The western islands of "+"A"*25
+    bindings=[("west","normal_v1"),("east","hardcore_v1")]
+    bindings.extend((f"island{i}","normal_v1") for i in range(5))
+    try:
         for service,rule in bindings:
-            binding=dict(realm="isles-"+service,ruleset=rule,slots=5,title="Isles")
-            Path(root,"realms",service+".json").write_text(json.dumps(binding))
-            entries.append(dict(name=service.title(),service=service,path="/realms/"+service+"/ws"))
-            settings[service.upper()+"_INTERNAL_URL"]="http://127.0.0.1:1"
-            settings[service.upper()+"_PUBLIC_URL"]="wss://"+service+".example.test/play"
-            settings[service.upper()+"_SERVICE_KEY"]=secrets.token_hex(32)
-        entries[-1]["name"]="The western islands of "+"A"*25
-        directory.write_text(json.dumps(entries))
-        start(stack,**settings)
-        with urlopen(ORIGIN+"/api/v1/title",context=TLS,timeout=5) as reply:
-            assert reply.read()==b"The Broken Crown"
-        with urlopen(Request(ORIGIN+"/api/v1/realms",headers={"Cookie":cookie}),context=TLS,timeout=8) as reply:
-            listing=json.load(reply)
-            assert len(listing)==9 and all(not r["available"] for r in listing[2:])
-            for original,other in zip(listing[:2],listing[2:4],strict=True):
-                assert original["available"] and not other["available"]
-                assert original["ruleset"]==other["ruleset"]
-                assert other["id"]=="isles-"+other["name"].lower()
-                assert other["endpoint"]=="wss://"+other["name"].lower()+".example.test/play"
-        from .secure import inspect_directory
-        inspect_directory(name,password,entries[-1]["name"])
+            label=last if service=="island4" else ("Northwest" if service=="west" else service.title())
+            private.sql(f"""INSERT INTO realm_registry(id,slug,display_name,ruleset,slots,capacity,status,service_dns,fingerprint,public_url)
+                VALUES('isles-{service}','{service}','{label}','{rule}',5,64,'enabled','realm-{service}',decode('{secrets.token_hex(32)}','hex'),'wss://{service}.example.test/play');""")
+        with ExitStack() as stack:
+            start(stack,GAME_TITLE="The Broken Crown")
+            for _ in range(45):
+                if private.sql("SELECT count(*) FROM realm_directory WHERE availability='online'")=="2":break
+                time.sleep(1)
+            else:raise AssertionError("Expected two registered realms")
+            with urlopen(ORIGIN+"/api/v1/title",context=TLS,timeout=5) as reply:
+                assert reply.read()==b"The Broken Crown"
+            listing=[]
+            for more in ("1",None):
+                headers={"Cookie":cookie}
+                if listing:headers["X-After-Realm"]=listing[-1]["id"]
+                with urlopen(Request(ORIGIN+"/api/v1/realms",headers=headers),context=TLS,timeout=8) as reply:
+                    assert reply.headers.get("X-More-Realms")==more
+                    listing.extend(json.load(reply))
+            assert len(listing)==9 and all(not r["available"] for r in listing[:7])
+            for entry in listing[:7]:
+                slug=entry["id"].removeprefix("isles-")
+                assert entry["ruleset"]==dict(bindings)[slug]
+                assert entry["endpoint"]=="wss://"+slug+".example.test/play"
+            assert all(r["available"] for r in listing[7:])
+            from .secure import inspect_directory
+            inspect_directory(name,password,last)
+    finally:
+        private.sql("DELETE FROM realm_registry WHERE id LIKE 'isles-%'")

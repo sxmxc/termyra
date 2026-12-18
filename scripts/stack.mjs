@@ -1,3 +1,11 @@
+import { bindings, prepare, runtimeEnv } from "./lib/runtime.mjs";
+import {
+  composeRealm,
+  start,
+  provisionRealm,
+  requireVacant,
+} from "./lib/realm.mjs";
+import { provisionDatabase } from "./lib/provision.mjs";
 // Explicit operator actions only. Verification owns a separate Compose project.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -10,25 +18,34 @@ import {
   rmSync,
 } from "node:fs";
 import { createServer } from "node:net";
-import { config, services, realms } from "./lib/config.mjs";
+import { config } from "./lib/config.mjs";
 import { reconcile } from "./lib/environment.mjs";
 import { run } from "./lib/run.mjs";
 
-const usage = `Usage: node scripts/stack.mjs doctor|up|down|restart|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean
+const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean
 Manage development Compose on the selected Docker context and COMPOSE_PROJECT_NAME.
 Node 24+, Compose with reset support, .env from setup (except doctor and clean).
-up waits, down preserves volumes, restart reuses containers, logs follows last 100.
+up waits, down preserves volumes, --base omits development overrides, --external omits bundled Caddy, logs follows last 100.
 build tags all application images. rebuild replaces selected apps (default all) and checks image IDs.
 db-backup writes private backups/ SQL. clean removes only Cargo incremental caches.
 Example: node scripts/stack.mjs rebuild realms`;
-const [action, selected, ...rest] = process.argv.slice(2);
-const names = ["db", "mailpit", "web", "caddy", ...services];
-const groups = {
-  web: ["web"],
-  accounts: ["accounts"],
-  realms: realms.map((r) => r.service),
-};
+const args = process.argv.slice(2);
+const base = args.includes("--base"),
+  external = args.includes("--external");
+const [action, selected, ...rest] = args.filter(
+  (x) => !["--base", "--external"].includes(x),
+);
+const names = [
+  "db",
+  "web",
+  "accounts",
+  ...(base ? [] : ["mailpit"]),
+  ...(external ? [] : ["caddy"]),
+];
+const groups = ["web", "accounts", "realms"];
 const valid = [
+  "start",
+  "stop",
   "doctor",
   "up",
   "down",
@@ -50,15 +67,23 @@ if (
 }
 if (
   !valid.includes(action) ||
+  (["start", "stop"].includes(action) && !selected) ||
   rest.length ||
   (selected !== undefined &&
     !(
-      (action === "logs" && names.includes(selected)) ||
-      (action === "rebuild" && Object.hasOwn(groups, selected))
+      (["logs", "start", "stop", "restart"].includes(action) &&
+        names.includes(selected)) ||
+      (action === "rebuild" && groups.includes(selected))
     ))
 )
   throw Error(usage);
-const files = ["compose", "-f", "compose.yaml", "-f", "compose.dev.yaml"];
+const files = [
+  "compose",
+  "-f",
+  "compose.yaml",
+  ...(base ? [] : ["-f", "compose.dev.yaml"]),
+  ...(external ? [] : ["-f", "compose.caddy.yaml"]),
+];
 const compose = (...args) => run("docker", ...files, ...args);
 const read = (...args) =>
   execFileSync("docker", args, { encoding: "utf8" }).trim();
@@ -92,6 +117,7 @@ async function doctor() {
   for (const [cmd, args, optional] of [
     ["docker", ["info"], false],
     ["docker", ["compose", "version"], false],
+    ["openssl", ["version"], false],
     ["cargo", ["--version"], true],
     ["rustc", ["--version"], true],
     ["npm", ["--version"], true],
@@ -117,6 +143,7 @@ async function doctor() {
   for (const file of [
     "compose.yaml",
     "compose.dev.yaml",
+    "compose.caddy.yaml",
     "Caddyfile",
     "config/docker/edge.sh",
     ".env.example",
@@ -131,7 +158,7 @@ async function doctor() {
     )
       console.log("Exported override", key);
   try {
-    reconcile({ check: true });
+    reconcile({ check: true, base });
     report("development settings", true);
     const settings = config();
     report(
@@ -144,6 +171,7 @@ async function doctor() {
       ["caddy", ["HTTPS_PORT", "HTTP_PORT"]],
     ]) {
       for (const key of ports) {
+        if (!names.includes(service)) continue;
         const bind = service === "caddy" ? settings.EDGE_BIND : "127.0.0.1";
         const port = Number(settings[key]);
         const available = await new Promise((resolve) => {
@@ -168,7 +196,7 @@ async function doctor() {
       spawnSync("docker", [...files, ...sql, "-c", "SELECT 1"]).status === 0,
       true,
     );
-    if (settings.TLS_ISSUER === "internal")
+    if (!external && settings.TLS_ISSUER === "internal")
       report(
         "running Caddy public root",
         spawnSync("docker", [
@@ -203,33 +231,40 @@ function backup() {
   renameSync(path + ".partial", path);
   console.log("Private cluster dump", path);
 }
-function update() {
-  const targets = selected ? groups[selected] : Object.values(groups).flat();
-  // Build the common realm image once, then update every configured instance.
-  compose(
-    "build",
-    ...targets.filter((name) => !groups.realms.slice(1).includes(name)),
+function build(core, targets) {
+  const apps = targets.filter((t) => t !== "realms");
+  if (apps.length) compose("build", ...apps);
+  if (targets.includes("realms"))
+    run(
+      "docker",
+      "build",
+      "-f",
+      "config/docker/Dockerfile",
+      "--target",
+      "realm",
+      "-t",
+      core + "-realm:infra",
+      ".",
+    );
+}
+function imageId(tag) {
+  return read("image", "inspect", "-f", "{{.Id}}", tag);
+}
+async function launch(core, records) {
+  const missing = groups.filter(
+    (name) =>
+      spawnSync("docker", [
+        "image",
+        "inspect",
+        core + "-" + (name === "realms" ? "realm" : name) + ":infra",
+      ]).status !== 0,
   );
-  if (action === "build") return;
-  compose(
-    "up",
-    "-d",
-    "--no-deps",
-    "--force-recreate",
-    "--no-build",
-    "--wait",
-    ...targets,
-  );
-  const model = JSON.parse(read(...files, "config", "--format", "json"));
-  for (const name of targets) {
-    const tag = model.services[name].image ?? model.name + "-" + name;
-    if (
-      read("image", "inspect", "-f", "{{.Id}}", tag) !==
-      read("inspect", "-f", "{{.Image}}", id(name))
-    )
-      throw Error("Image mismatch for " + name);
-    console.log("Running updated image", name);
-  }
+  build(core, missing);
+  compose("up", "-d", "--wait", "db", ...(base ? [] : ["mailpit"]));
+  provisionDatabase("sud_accounts", config().ACCOUNTS_DB_PASSWORD);
+  for (const r of records) provisionRealm(r);
+  compose("up", "-d", "--no-build", "--wait");
+  for (const r of records) await start(r);
 }
 if (action === "doctor") await doctor();
 else if (action === "clean") {
@@ -243,31 +278,41 @@ else if (action === "clean") {
     });
   }
 } else {
-  reconcile({ check: true });
+  reconcile({ check: true, base });
+  runtimeEnv();
+  const core = JSON.parse(read(...files, "config", "--format", "json")).name;
+  if (action === "up") prepare();
+  const records = existsSync(".runtime/realms") ? bindings() : [];
+  process.env.REALM_CONNECT_SOURCES = [
+    ...new Set(
+      records.filter((r) => r.endpoint).map((r) => new URL(r.endpoint).origin),
+    ),
+  ].join(" ");
   switch (action) {
-    case "up": {
-      const model = JSON.parse(read(...files, "config", "--format", "json"));
-      const missing = ["web", "accounts", groups.realms[0]].filter(
-        (name) =>
-          spawnSync("docker", [
-            "image",
-            "inspect",
-            model.services[name].image ?? model.name + "-" + name,
-          ]).status !== 0,
-      );
-      if (missing.length) compose("build", ...missing);
-      compose("up", "-d", "--no-build", "--wait");
+    case "up":
+      await launch(core, records);
       break;
-    }
     case "down":
+      for (const r of records) composeRealm(r, "down");
       compose("down");
       break;
+    case "start":
+      compose("up", "-d", "--wait", "--no-deps", selected);
+      break;
+    case "stop":
+      compose("stop", selected);
+      break;
     case "restart":
-      compose("restart");
-      compose("ps", "--all");
+      if (selected) compose("restart", "--no-deps", selected);
+      else {
+        for (const r of records) composeRealm(r, "stop");
+        compose("restart");
+        await launch(core, records);
+      }
       break;
     case "status":
       compose("ps", "--all");
+      for (const r of records) composeRealm(r, "ps", "--all");
       break;
     case "logs":
       compose(
@@ -289,6 +334,30 @@ else if (action === "clean") {
       backup();
       break;
     default:
-      update();
+      const targets = selected ? [selected] : groups;
+      if (action === "rebuild" && targets.includes("realms"))
+        for (const r of records) requireVacant(r);
+      build(core, targets);
+      if (action === "build") break;
+      for (const target of targets) {
+        if (target === "realms") {
+          for (const r of records) await start(r);
+          continue;
+        }
+        compose(
+          "up",
+          "-d",
+          "--no-deps",
+          "--force-recreate",
+          "--no-build",
+          "--wait",
+          target,
+        );
+        if (
+          imageId(core + "-" + target + ":infra") !==
+          read("inspect", "-f", "{{.Image}}", id(target))
+        )
+          throw Error("Image mismatch for " + target);
+      }
   }
 }

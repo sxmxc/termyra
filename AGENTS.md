@@ -413,7 +413,7 @@ Respect the user's branch and commit workflow. Review ignore rules, lockfiles an
 
 ## Application deployment
 
-Follow [ADR 005](docs/decisions/005-deployment.md). Independently deployed applications own independent images and release schedules. Keep artifacts separate from ingress, databases and development utilities. Share libraries and build caches, reuse the same image for all instances of an application and verify independent availability, credential isolation, security and portability.
+Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/007-realm-provisioning.md). Keep permanent enrollment separate from instance and player leases. Require verified private TLS, authenticated realm calls and verified database names. Protect operator signing state separately from public ingress. Include generated realm projects in disposable cleanup and preserve both trust domains in rollback rehearsals. Independently deployed applications own independent images and release schedules. Keep artifacts separate from ingress, databases and development utilities. Share libraries and build caches, reuse the same image for all instances of an application and verify independent availability, credential isolation, security and portability.
 
 ## RPG presentation
 

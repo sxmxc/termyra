@@ -10,7 +10,7 @@
 | P3 | Headless creation rules, content, persistent character, founder, starting equipment and both management clients | P3-01–13 including lettered increments |
 | P4-A | Select, resume, tavern, private board, small procedural dungeon, combat, boss, loot and settlement on both clients | P4-01, LOC-01, BOARD-01, solo parts of P5-01/02, P8-01, P6-01, P9-01, P7-01, P11-01a |
 | P4-A corrective review | [Dedicated gameplay scenes and owner visual acceptance](design/gameplay/README.md) through checkpoint 2 approved at c77aa1b | P4-A0, P4-A4–5 |
-| P4-INFRA | Provision independent realms, register instances, separate internal PKI from player TLS and verify populated migration before cutover | INFRA-01–06 |
+| P4-INFRA | Independent realm deployments, registered instances, separate internal PKI and populated migration before cutover | INFRA-01–06 |
 | Browser evaluation | Compare the approved clients with shared Rust gameplay on an isolated Ratzilla branch. Pause for owner decision. | EVAL-01 |
 | Remaining P4-A | Resume checkpoint 3 only with explicit direction | P4-A6–14 |
 | P4-B | Recruit and manually control companions, rows, tactical actions, conditions and rescue | PARTY-01, P7-01 |
@@ -32,7 +32,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 ## P4 · Playable increments
 
-The original solo checkpoint establishes functional evidence only. Checkpoint 2 is approved. Complete infrastructure before evaluating Ratzilla. Follow the [corrective sequence and approval gates](design/gameplay/README.md#corrective-sequence-and-acceptance). Keep both clients playable across A–F. Verify A through authenticated selection, real manual combat, disconnect, resume, boss settlement, reward replay and a second run. Preserve independent RNG streams, unchanged rejection and pinned releases. Later increments extend that loop. The historical sections below describe expanded coverage within B–F. Their original milestone dependencies are superseded by the table above.
+The original solo checkpoint establishes functional evidence only. Checkpoint 2 is approved. Infrastructure migration is complete. Evaluate Ratzilla on a local branch before further gameplay work. Follow the [corrective sequence and approval gates](design/gameplay/README.md#corrective-sequence-and-acceptance). Keep both clients playable across A–F. Verify A through authenticated selection, real manual combat, disconnect, resume, boss settlement, reward replay and a second run. Preserve independent RNG streams, unchanged rejection and pinned releases. Later increments extend that loop. The historical sections below describe expanded coverage within B–F. Their original milestone dependencies are superseded by the table above.
 
 ## P5 · Persistent locations
 

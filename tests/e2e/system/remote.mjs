@@ -27,9 +27,9 @@ const login=await request(api+"/auth/login",{method:"POST",headers:{"Content-Typ
 assert.equal(login.status,204);
 const cookie=login.headers.get("set-cookie").split(";")[0];
 const directory=await (await request(api+"/realms",{headers:{cookie}})).json();
-assert.equal(directory.length,2);
+assert.equal(directory.length,3);
 for(const entry of directory){
-  const name=entry.id.slice(6);
+  const name=entry.id.replace(/^local-/,"");
   assert.equal(entry.endpoint,"wss://"+origin.slice(8)+"/realms/"+name+"/ws");
   assert.equal(entry.available,name!==down);
   const ticket=await request(api+"/realms/"+entry.id+"/ticket",{method:"POST",headers:{cookie,"X-Account-Request":"1"}});

@@ -38,11 +38,26 @@ impl Authority {
         })
     }
     pub async fn report(&self, app: &Arc<App>, operation: &str) -> Result<reqwest::StatusCode> {
-        let ready = operation != "stop" && super::ready(State(app.clone())).await == StatusCode::OK;
+        let ready = operation != "stop" && super::database_ready(app).await == StatusCode::OK;
         let r = &app.realm;
-        let response=self.http.post(format!("{}/internal/instances/{}/{}",self.address,r.realm,operation)).json(&serde_json::json!({
- "instance":self.instance,"population":self.capacity-self.players.available_permits(),"version":env!("CARGO_PKG_VERSION"),"protocol":protocol::ENTRY_VERSION,"content":self.content,"ruleset":r.ruleset.key(),"slots":r.slots,"ready":ready
- })).send().await?;
+        let response = self
+            .http
+            .post(format!(
+                "{}/internal/instances/{}/{}",
+                self.address, r.realm, operation
+            ))
+            .json(&serde_json::json!({
+                "instance": self.instance,
+                "population": self.capacity - self.players.available_permits(),
+                "version": env!("CARGO_PKG_VERSION"),
+                "protocol": protocol::ENTRY_VERSION,
+                "content": self.content,
+                "ruleset": r.ruleset.key(),
+                "slots": r.slots,
+                "ready": ready
+            }))
+            .send()
+            .await?;
         Ok(response.status())
     }
     pub async fn maintain(&self, app: &Arc<App>) {

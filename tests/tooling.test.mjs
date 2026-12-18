@@ -82,6 +82,8 @@ test("public help and invalid arguments work before setup and cannot run externa
       "setup",
       "dev",
       "stack",
+      "realm",
+      "pki",
       "check",
       "lib/account-types",
     ]) {
@@ -101,6 +103,8 @@ test("public help and invalid arguments work before setup and cannot run externa
         setup: ["--base", "--database-only"],
         dev: ["normal", "migarte"],
         stack: ["down", "--volumes"],
+        realm: ["create", "../db", "normal_v1"],
+        pki: ["renew", "../db"],
         check: ["--fast", "--deployment"],
       }[tool];
       if (invalid) assert.equal(invoke(...invalid).status, 1);

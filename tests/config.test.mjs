@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import {
   mkdtempSync,
+  cpSync,
+  existsSync,
+  renameSync,
   readFileSync,
   readdirSync,
   statSync,
@@ -82,6 +85,48 @@ test("explicit SMTP mode matches the selected delivery credentials", () => {
   assert.throws(() => plan("SMTP_MODE=mailpit", true), /SMTP_MODE/);
   assert.throws(() => plan("SMTP_MODE=starttls"), /SMTP_MODE/);
   assert.throws(() => plan("SMTP_MODE=starttls", true), /SMTP_HOST/);
-  const relay = "SMTP_MODE=starttls\nSMTP_HOST=smtp.example.org\nSMTP_FROM=user@example.org\nSMTP_USERNAME=test\nSMTP_PASSWORD=test";
+  const relay =
+    "SMTP_MODE=starttls\nSMTP_HOST=smtp.example.org\nSMTP_FROM=user@example.org\nSMTP_USERNAME=test\nSMTP_PASSWORD=test";
   assert.equal(plan(relay, true).values.SMTP_MODE, "starttls");
+});
+
+test("dynamic provisioning preserves the pin, original credentials and conflicting bindings", async (t) => {
+  const { prepare, provisionFiles, checkSlug } =
+    await import("../scripts/lib/runtime.mjs");
+  const cwd = process.cwd();
+  const dir = mkdtempSync(join(tmpdir(), "sud-bindings-"));
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  });
+  cpSync("config", join(dir, "config"), { recursive: true });
+  process.chdir(dir);
+  writeFileSync(
+    ".env",
+    "PUBLIC_ORIGIN=https://game.example\nNORMAL_DB_PASSWORD=original\n",
+  );
+  prepare();
+  assert.equal(
+    readFileSync(".runtime/realms/normal/password", "utf8"),
+    "original",
+  );
+  const original = readFileSync(".env", "utf8");
+  const binding = provisionFiles("north-pass", "normal_v1");
+  assert.equal(binding.db, "sud_north_pass");
+  const secret = readFileSync(".runtime/realms/north-pass/password", "utf8");
+  assert.deepEqual(provisionFiles("north-pass", "normal_v1"), binding);
+  assert.throws(
+    () => provisionFiles("north-pass", "hardcore_v1"),
+    /Conflicting/,
+  );
+  for (const name of ["accounts", "normal/../db", "north_pass", "a-", "A", "-"])
+    assert.throws(() => checkSlug(name));
+  assert.equal(
+    readFileSync(".runtime/realms/north-pass/password", "utf8"),
+    secret,
+  );
+  assert.equal(readFileSync(".env", "utf8"), original);
+  renameSync(".runtime", "recovery");
+  assert.throws(prepare, /Restore the pinned/);
+  assert.equal(existsSync(".runtime"), false);
 });
