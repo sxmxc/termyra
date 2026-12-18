@@ -8,6 +8,8 @@ Use `just check` for cheap static checks and `just test` for service-free Rust b
 
 `just verify gameplay` uses a disposable account and one seeded mine contract. It checks inspection, map focus, browser zoom, handoff, battle and settlement. Use `just verify characters` for roster and creation, `just verify auth` for account and session services, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. CI adds the independent social and deployment runs. Use `just review` for the canonical service-free gallery.
 
+For tactical changes run `cargo test --locked -p game-content --test expedition`, `just test server combat_wire_budget` and `just test-integration server expedition_resume` as applicable. The last checks rollback, concurrent tonic use and handoff within a turn. The gameplay journey arranges an injury and inventory on its disposable character, cancels targeting and spends a quick action before switching clients. See [preview commands](../../scripts/README.md#combat-previews).
+
 
 | Tier | Change and smallest evidence | Warm aim |
 | --- | --- | --- |

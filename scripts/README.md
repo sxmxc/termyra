@@ -352,3 +352,9 @@ Run `just preview SCENE [browser]`. Native requires Python 3 and stable Rust. Ct
 ### just capture
 
 Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies, Chromium and WASM tools. Replaces the scene pair and updates artifacts/review/index.html. Defaults to 80×24 and 112×30. See tests/preview.py --help for scene names. Use just review to refresh all scenes.
+
+### Combat previews
+
+Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. It also includes fight-four, fight-split, fight-chief and fight-borer. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
+
+Refresh the starting scenes after content or projection changes with `cargo run --locked -q -p server --features preview --example combat > tests/support/combat.json`. Inspect the diff. The exporter arranges legal encounters and sample history. Preview code selects panels and sets up edge cases such as exhausted resources and loss of control.

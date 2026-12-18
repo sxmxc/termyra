@@ -16,6 +16,14 @@ Guard count starts at one plus tier plus one per eight rooms beyond five, capped
 
 Examination describes physical evidence. Passive Perception compares 10 plus Wisdom modifier and training with each trap's notice target. Search rolls Perception against 10 even on a safe mechanism. Investigation uses Intelligence against 15, reduced to 10 after examination. Disarming uses Sleight of Hand against the trap target. Picking and prayer use DC 10, physical force and moving obstacles use DC 15. The appropriate skill rank and attribute apply once. Failed approaches persist. An altar can heal 2 HP. Family techniques can expose a cache safely or neutralize one hazard type throughout the expedition. Tuning awaits owner review.
 
+## P4-A7 tactical combat
+
+Release 4 offers [four actions per class](../playing.md#tactical-combat) alongside weapons, items, Defend and escape. Ordinary encounters allow up to three foes and bosses up to four. Each actor rolls d20 plus Dexterity modifier. A summon joins next round. Dead actors lose pending turns. A disclosed heal fizzles if its target falls. Committed actions spend their costs even on a miss. Flat healing riders resolve independently. A successful damaging attack starts at 1 or more. Weakness adds half rounded down, resistance halves with a floor of 1, immunity cancels damage and wards absorb last.
+
+Effects refresh. Weaken imposes disadvantage on the next attack, including each independent target roll. Expose lowers AC by 2 for one attack. Mark adds 2 on the next hit, Curse adds 1 and Root cancels a heavy strike. Slow moves the target last next round. Interrupt stops a channel. Guard imposes disadvantage and blocks heavy attacks until the next hero turn. Wards expire then too. Iron Stance counters the first surviving hit for 2. Smoke Veil hinders the next incoming attack. Burn costs 1 HP at two turn ends. Regrowth restores 2 at three turn starts.
+
+Moths distract, sentinels brace before crushing and acolytes heal. An Echo sings to inflict Burn. Scouts can call reinforcements and cooks rally allies. Rats apply pressure while beetles brace. The [boss counters](../playing.md#tactical-combat) reward interrupting, choosing targets and guarding. Flee checks d20 plus Dexterity modifier against 10 plus the highest living foe Dexterity modifier. Success suspends this encounter and spends the main action. Extraction remains a separate exploration decision.
+
 ## Historical discussion
 
 ## Starting point

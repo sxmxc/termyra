@@ -75,7 +75,7 @@ The owner approved checkpoint 2 at c77aa1b. P4-INFRA is complete. Checkpoint 3 i
 - [x] EVAL-01 [Browser evaluation](docs/ratzilla.md) at 6790cce. The owner selected Option C.
 - [x] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
 - [ ] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Await owner gameplay and visual approval of release 3 generation, discovery, settlement upgrades, map inspection and cross-client resume.
-- [ ] P4-A7 Review manual tactical combat.
+- [ ] P4-A7 — Release 4 tactical combat implemented. Await owner gameplay and visual approval of encounters, class balance, targeting, escape and handoff.
 - [ ] P4-A8 Implement and review the live sheet.
 - [ ] P4-A9 Implement and review inventory.
 - [ ] P4-A10 Implement and review encounter resolution.

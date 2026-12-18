@@ -22,10 +22,36 @@ Choose a Normal realm for a recoverable first trip.
 Select an active character with **Enter**. At the tavern **B** opens the dungeon board. Use Up and Down to inspect the rooms, threat and reward for each opportunity. In the browser you can also click a row. **R** reviews recovery and a second **R** confirms it. **C** opens your sheet and **I** opens inventory. **Esc** backs out of a review or opens the game menu at the tavern. Use **L** from that menu before switching clients.
 
 1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
-2. Type `look`, `exits` or a visible direction and press Enter. A guard starts manual combat. Use arrows and Enter, a numbered battle action or a browser click.
-3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks the Bell Widow’s charged blow.
-4. Take gold and tonics in cleared rooms. When wounded, drink the most recently packed tonic between fights or as a quick action before your main combat action. A quick action leaves the turn with you. Attacking, using a class ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
+2. Type `look`, `exits` or a visible direction and press Enter. A guard starts manual combat. Press Enter at contact, then choose an action.
+3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks telegraphed heavy strikes.
+4. Take gold and tonics in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
+
+### Tactical combat
+
+On release 4 boards a hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need.
+
+Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** for Defend and **5** for More. Left and Right change category. Up and Down or a click change the highlighted row. **Enter** opens the choice or commits a final target or confirmation. **Esc** backs out. For Split Shot, use Space to add or remove two different targets, then Enter. Finale targets every living foe. A quick action can precede your main action once. Rowan cordial heals up to 5 HP and Pearl brine up to 3. Full health prevents drinking.
+
+**I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Use arrows or Page Up and Page Down there. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition. If a foe is immune to your magic, try your weapon.
+
+| Class and menu | After rest | Actions and point costs |
+| --- | --- | --- |
+| Warrior · Techniques | Rage 0/3 | Sundering Chop (1), Pommel Strike (free), Break Guard (1), Iron Stance (2) |
+| Paladin · Oaths | Conviction 0/3 | Dawn Smite (1), Vow Strike (free), Sanctuary (1), Judgment (2) |
+| Ranger · Hunts | Focus 4/4 | Heartseeker (3), Pinning Shot (free), Quarry (1 quick), Split Shot (3) |
+| Cleric · Prayers | Mana 6/6 | Mercy Flame (2), Sacred Word (free), Benediction (2), Rebuke (1) |
+| Druid · Wildcraft | Mana 6/6 | Briar Bloom (2), Thorn Lash (free), Entangle (1), Regrowth (2) |
+| Bard · Performances | Inspiration 3/3 | Rallying Verse (1), Cutting Note (free), Discord (1), Finale (2) |
+| Rogue · Tricks | Energy 5/5 | Kidney Strike (4), Feint (free), Smoke Veil (3), Cheap Shot (2) |
+| Warlock · Invocations | Pact charges 2/2 | Hollow Star (1), Eldritch Spark (free), Brand (free quick), Soul Leech (1) |
+| Mage · Spellbook | Mana 8/8 | Glass Comet (2), Arcane Bolt (free), Frostbind (2), Arcane Ward (2) |
+
+Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. A Warlock regains one Pact charge on the first cursed kill in each battle. Mana lasts until rest.
+
+Interrupt the Bell Widow’s Toll or deal with the Silk Echo it calls. Defeat the Chief’s subordinates to make the next Banner expose him. Guard the Deep Borer’s resurfacing attack and strike during the exposed turn. More → Flee shows the safe room and odds. Failure costs the turn. Success keeps your loot and injuries. Re-entering resumes the pending order. Victory leaves loot in the room. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. Hardcore death is permanent.
+
+Older boards keep their original duel controls until a compatible replacement board is drawn. Resting alone keeps the same board.
 
 ### Exploration commands
 
@@ -63,10 +89,10 @@ Tab and Shift+Tab move between services, channels and adventurers. Press P to se
 
 In exploration type `/` and press Enter to open chat. Elsewhere press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
 
-The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. In combat press A to review your class ability or T for tonic use. Enter uses an available choice. Escape cancels. Numbered combat actions work outside overlays. All expeditions are solo.
+The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. Press / to chat in battle and Esc twice to resume your selection. All expeditions are solo.
 
 ## Display and navigation
 
 The native default follows your terminal background. Set `TERMYRA_THEME=termyra` for the full browser palette or `TERMYRA_THEME=monochrome` for color-free focus. NO_COLOR still takes precedence. Use `TERMYRA_BACKGROUND=light` for a light terminal, `TERMYRA_ASCII=1` for simple borders and `TERMYRA_COLOR=ansi`, `256` or `truecolor` to override detection.
 
-Use Left and Right to change class, review and character sheet tabs. Up and Down select choices. Page Up and Page Down scroll longer details. Each sheet tab remembers its own position. On narrow screens, find level, experience and supplies on Overview. In combat, Up and Down preview actions and Enter uses the selection. Number keys still act directly. Preparing a contract opens a dialog over the board. Esc returns to the highlighted row. Only D departs.
+Use Left and Right to change class, review and character sheet tabs. Up and Down select choices. Page Up and Page Down scroll longer details. Each sheet tab remembers its own position. On narrow screens, find level, experience and supplies on Overview. In combat, numbers select categories and Enter confirms. Preparing a contract opens a dialog over the board. Esc returns to the highlighted row. Only D departs.
