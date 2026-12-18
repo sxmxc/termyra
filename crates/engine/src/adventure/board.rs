@@ -119,7 +119,7 @@ impl Release {
 enum SavedContext {
     Tavern(Vec<Offer>),
     Home,
-    Dungeon(Expedition),
+    Dungeon(Box<Expedition>),
     Fallen,
 }
 #[derive(Deserialize)]

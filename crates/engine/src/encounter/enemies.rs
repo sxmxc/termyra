@@ -7,6 +7,12 @@ impl Encounter {
     fn plan(&mut self, i: usize, book: &Book) -> Result<(), Error> {
         let f = &self.foes[i];
         let e = enemy(book, &f.kind)?;
+        if f.rally {
+            self.foes[i].rally = false;
+            self.foes[i].intent = Intent::Crush;
+            self.foes[i].target = 0;
+            return Ok(());
+        }
         let mut intent = *e.pattern.get(f.step).ok_or(Error::InvalidDefinition)?;
         let other = self
             .living()
@@ -21,7 +27,8 @@ impl Encounter {
             intent = Intent::Attack
         }
         if intent == Intent::Alarm
-            && (self.cap == 3 && self.foes.len() == 1 || self.living().count() >= self.cap)
+            && (self.cap == 3 && (self.foes.len() == 1 || self.serial >= 3)
+                || self.living().count() >= self.cap)
         {
             intent = Intent::Attack
         }
@@ -91,9 +98,14 @@ impl Encounter {
                                 self.foes[j].hp += n;
                                 self.record(id, target, Fact::Heal(n));
                             } else {
-                                self.foes[j].intent = Crush;
-                                self.foes[j].target = 0;
-                                self.record(target, 0, Fact::Intent(Crush));
+                                // Respect any intent already shown to the hero.
+                                if self.pending.contains(&target) {
+                                    self.foes[j].rally = true
+                                } else {
+                                    self.foes[j].intent = Crush;
+                                    self.foes[j].target = 0;
+                                    self.record(target, 0, Fact::Intent(Crush));
+                                }
                             }
                         } else {
                             self.record(id, target, Fact::Fizzle)

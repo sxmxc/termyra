@@ -717,90 +717,6 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use engine::creation::Draft;
-
-    #[test]
-    fn exploration_disclosure_and_wire_budget() {
-        let creation = game_content::load("../../content").unwrap();
-        let data = creation.data();
-        let mut book = game_content::load_play("../../content", data).unwrap();
-        book.release.board_tiers = Some(vec![3; Release::MAX_OFFERS as usize]);
-        let class = &book.classes[0];
-        let player = data
-            .review(Draft {
-                name: "Sable".into(),
-                pronouns: None,
-                build: data.recommend(&data.races[0].id, &class.id, None).unwrap(),
-            })
-            .unwrap();
-        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
-        let mut largest = 0;
-        for seed in 0..32 {
-            let mut game = Game::new(
-                book.release.starting_location.clone(),
-                hero.clone(),
-                seed,
-                &book,
-            );
-            let home = project(&book, &game, 0, &[], false).unwrap();
-            assert!(home.valid());
-            let size = serde_json::to_vec(&home).unwrap().len();
-            assert!(size <= protocol::LIMIT - 100, "board {size}");
-            let id = game
-                .board()
-                .unwrap()
-                .iter()
-                .max_by_key(|e| e.spec.size)
-                .unwrap()
-                .id;
-            game.apply(&book, Command::Depart(id)).unwrap();
-            let entry = project(&book, &game, 1, &[Event::Departed], false).unwrap();
-            let PlayState::Expedition {
-                exploration, map, ..
-            } = entry.state
-            else {
-                panic!()
-            };
-            assert_eq!(map, vec![[0, 0]]);
-            assert!(!exploration.links.is_empty());
-            assert_eq!(exploration.rooms.len(), 1);
-            assert_eq!(exploration.markers, vec![([0, 0], 'E')]);
-            let Context::Dungeon(run) = &mut game.context else {
-                panic!()
-            };
-            assert_eq!(
-                exploration.links.len(),
-                run.passages(0)
-                    .iter()
-                    .filter(|p| p.barrier != Barrier::Hidden)
-                    .count()
-            );
-            for r in &mut run.rooms {
-                r.visited = true;
-                for o in &mut r.objects {
-                    o.examined = true;
-                    o.detected = true
-                }
-            }
-            let n = run.rooms.len();
-            for i in 0..n {
-                let Context::Dungeon(run) = &mut game.context else {
-                    panic!()
-                };
-                run.position = i;
-                let view = project(&book, &game, i64::MAX, &[], false).unwrap();
-                assert!(view.valid());
-                largest = largest.max(serde_json::to_vec(&view).unwrap().len());
-            }
-        }
-        println!("Largest discovered scene {largest} bytes");
-        assert!(largest <= protocol::LIMIT - 100);
-    }
-}
-
 fn combat(
     book: &Book,
     game: &Game,
@@ -891,4 +807,152 @@ fn combat(
         escape: (exit.name.clone(), bonus, dc, chance),
         saves: (h.hp == 0).then_some(run.saves),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::creation::Draft;
+    #[test]
+    fn combat_wire_budget() {
+        use engine::{combat::*, encounter::Encounter, resolution::Stream};
+        use protocol::roster::CharacterReply;
+        let data = game_content::load("../../content").unwrap();
+        let book = game_content::load_play("../../content", data.data()).unwrap();
+        let mut largest = 0;
+        for class in &book.classes {
+            let player = data
+                .data()
+                .review(Draft {
+                    name: "Sable".into(),
+                    pronouns: None,
+                    build: data.data().recommend("human", &class.id, None).unwrap(),
+                })
+                .unwrap();
+            let hero =
+                Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+            let mut game = Game::new(book.release.starting_location.clone(), hero, 13, &book);
+            game.pack = vec!["brine".into(), "rowan".into()];
+            game.apply(&book, Command::Depart(3)).unwrap();
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
+            let e = book.enemies.iter().find(|e| e.id == "widow").unwrap();
+            let mut b =
+                Encounter::begin(1, 0, e, 3, true, &mut game.hero, &book, &mut Stream::new(2))
+                    .unwrap();
+            // Stress the fourth slot and bounded history independently of how
+            // many rounds a particular starting kit can survive.
+            let mut echo = b.foes[1].clone();
+            echo.id = 4;
+            echo.kind = "echo".into();
+            echo.hp = 3;
+            echo.intent = Intent::Sing;
+            b.foes.push(echo);
+            b.effects.0 = vec![(Condition::Burn, 2), (Condition::Weaken, 1)];
+            for f in &b.foes {
+                run.knowledge
+                    .push((f.kind.clone(), Element::Radiant, Affinity::Weak));
+            }
+            b.log =
+                std::iter::repeat_n(Record(10, 4, 0, Fact::Hit(20, 2, 12, true, 6)), 48).collect();
+            run.position = 1;
+            run.rooms[1].visited = true;
+            run.encounter = Some(Box::new(b));
+            let scene = project(&book, &game, i64::MAX, &[], false).unwrap();
+            assert!(scene.valid());
+            let PlayState::Combat(view) = &scene.state else {
+                panic!()
+            };
+            assert_eq!(view.foes.len(), 4);
+            assert!(view.records.len() >= 8);
+            let bytes = serde_json::to_vec(&CharacterReply::Playing {
+                request: u32::MAX,
+                scene: Box::new(scene),
+            })
+            .unwrap();
+            assert!(bytes.len() <= protocol::LIMIT);
+            assert!(serde_json::from_slice::<CharacterReply>(&bytes).is_ok());
+            largest = largest.max(bytes.len());
+        }
+        println!("Largest four-foe playing envelope {largest} bytes");
+    }
+
+    #[test]
+    fn exploration_disclosure_and_wire_budget() {
+        let creation = game_content::load("../../content").unwrap();
+        let data = creation.data();
+        let mut book = game_content::load_play("../../content", data).unwrap();
+        book.release.board_tiers = Some(vec![3; Release::MAX_OFFERS as usize]);
+        let class = &book.classes[0];
+        let player = data
+            .review(Draft {
+                name: "Sable".into(),
+                pronouns: None,
+                build: data.recommend(&data.races[0].id, &class.id, None).unwrap(),
+            })
+            .unwrap();
+        let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let mut largest = 0;
+        for seed in 0..32 {
+            let mut game = Game::new(
+                book.release.starting_location.clone(),
+                hero.clone(),
+                seed,
+                &book,
+            );
+            let home = project(&book, &game, 0, &[], false).unwrap();
+            assert!(home.valid());
+            let size = serde_json::to_vec(&home).unwrap().len();
+            assert!(size <= protocol::LIMIT - 100, "board {size}");
+            let id = game
+                .board()
+                .unwrap()
+                .iter()
+                .max_by_key(|e| e.spec.size)
+                .unwrap()
+                .id;
+            game.apply(&book, Command::Depart(id)).unwrap();
+            let entry = project(&book, &game, 1, &[Event::Departed], false).unwrap();
+            let PlayState::Expedition {
+                exploration, map, ..
+            } = entry.state
+            else {
+                panic!()
+            };
+            assert_eq!(map, vec![[0, 0]]);
+            assert!(!exploration.links.is_empty());
+            assert_eq!(exploration.rooms.len(), 1);
+            assert_eq!(exploration.markers, vec![([0, 0], 'E')]);
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
+            assert_eq!(
+                exploration.links.len(),
+                run.passages(0)
+                    .iter()
+                    .filter(|p| p.barrier != Barrier::Hidden)
+                    .count()
+            );
+            for r in &mut run.rooms {
+                r.visited = true;
+                for o in &mut r.objects {
+                    o.examined = true;
+                    o.detected = true
+                }
+            }
+            let n = run.rooms.len();
+            for i in 0..n {
+                let Context::Dungeon(run) = &mut game.context else {
+                    panic!()
+                };
+                run.position = i;
+                let view = project(&book, &game, i64::MAX, &[], false).unwrap();
+                assert!(view.valid());
+                largest = largest.max(serde_json::to_vec(&view).unwrap().len());
+            }
+        }
+        println!("Largest discovered scene {largest} bytes");
+        assert!(largest <= protocol::LIMIT - 100);
+    }
 }

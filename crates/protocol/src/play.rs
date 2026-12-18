@@ -1,4 +1,4 @@
-//! V8 adds discovered passages and object actions, multiplexes social events and uses company-scoped opportunity identities, never presentation indices.
+//! V10 separates combat from exploration and addresses each action by encounter and actor.
 use super::*;
 pub const PLAY_VERSION: u16 = 10;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -199,7 +199,7 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v8_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v10_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());

@@ -95,10 +95,8 @@ impl Choice {
         } else if self.aim == Aim::SelfOnly
             && self.healing > 0
             && h.hp == h.max_hp
-            && b.effects.get(Burn) == 0
+            && (self.effect != Effect::Cleanse || b.effects.get(Burn) == 0)
         {
-            Some(Reason::Full)
-        } else if matches!(self.skill, Skill::Drink(_)) && h.hp == h.max_hp {
             Some(Reason::Full)
         } else if self.skill == Skill::Flee && b.exit == usize::from(b.room) {
             Some(Reason::Trapped)
@@ -225,8 +223,13 @@ impl Encounter {
                 if a.aim == Aim::SelfOnly {
                     self.support(a.effect)?
                 }
+                // One attack can roll against several foes. Keep the same
+                // disadvantage for each roll, as in the per-foe previews.
                 for i in targets {
                     self.attack(i, &a, &mut ctx)?
+                }
+                if a.dice.is_some() && self.effects.take(Weaken) > 0 {
+                    self.record(0, 0, Fact::Expired(Weaken))
                 }
             }
         }
@@ -301,8 +304,9 @@ impl Encounter {
         let ac = self.foes[i].ac(e);
         let bonus = ctx.hero.proficiency + a.modifier;
         let roll = self.edge().check(ctx.rng, bonus, ac);
-        self.effects.take(Weaken);
-        self.foes[i].effects.take(Expose);
+        if self.foes[i].effects.take(Expose) > 0 {
+            self.record(0, id, Fact::Expired(Expose))
+        }
         if !roll.hits() {
             self.record(0, id, Fact::Miss(roll.kept, bonus, ac));
             return Ok(());
@@ -381,7 +385,7 @@ impl Encounter {
                 }
             }
         }
-        for c in [Burn, Veil] {
+        for c in [Burn, Veil, Weaken] {
             let n = self.effects.take(c);
             if n > 0 {
                 if c == Burn {
@@ -395,5 +399,18 @@ impl Encounter {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn raw_floor_precedes_affinity() {
+        assert_eq!(adjust(-3, None), 1);
+        assert_eq!(adjust(-3, Some(Affinity::Resist)), 1);
+        assert_eq!(adjust(3, Some(Affinity::Weak)), 4);
+        assert_eq!(adjust(5, Some(Affinity::Resist)), 2);
+        assert_eq!(adjust(7, Some(Affinity::Immune)), 0);
     }
 }

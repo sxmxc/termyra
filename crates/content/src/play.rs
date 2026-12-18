@@ -187,6 +187,9 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             ));
         }
     }
+    if book.tonics.len() > 8 {
+        return Err("at most eight combat tonics".into());
+    }
     for t in &book.tonics {
         if !label(&t.name) || t.healing == 0 {
             return Err(format!("invalid tonic {}", t.id));

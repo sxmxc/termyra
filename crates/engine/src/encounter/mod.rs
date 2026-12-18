@@ -36,6 +36,8 @@ pub struct Foe {
     pub target: u16,
     pub effects: Effects,
     step: usize,
+    #[serde(default)]
+    rally: bool,
     pub delayed: Option<u32>,
     pub ready: u32,
 }
@@ -172,6 +174,7 @@ impl Encounter {
             target: 0,
             effects: Effects::default(),
             step: 0,
+            rally: false,
             delayed: None,
             ready,
         };

@@ -555,6 +555,9 @@ async fn expedition_resume(pool: PgPool) {
     };
     let dest = run.rooms[0].at.step(dir);
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    run.spec.threat = 2;
+    game.hero.hp = game.hero.max_hp - 1;
+    game.pack = vec!["rowan".into()];
     run.rooms.iter_mut().find(|r| r.at == dest).unwrap().enemy =
         Some(run.spec.definition(&book).unwrap().inhabitants[0].clone());
     save_expedition(&pool, &game).await;
@@ -586,6 +589,48 @@ async fn expedition_resume(pool: PgPool) {
         serde_json::to_value(&retry).unwrap(),
         serde_json::to_value(&battle).unwrap()
     );
+    sqlx::query("ALTER TABLE play_history DROP CONSTRAINT reject_turn")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(b.foes.len(), 2);
+    let tonic = b
+        .actions
+        .iter()
+        .find(|a| matches!(a.skill, Skill::Drink(_)))
+        .unwrap();
+    let drink = Some((
+        2,
+        Move::Decide(Decision {
+            skill: tonic.skill,
+            encounter: b.encounter,
+            targets: [0, 0],
+        }),
+    ));
+    let (a, b) = tokio::join!(
+        replacement.play(&world, id, drink),
+        replacement.play(&world, id, drink)
+    );
+    let after = a.unwrap();
+    assert_eq!(after.revision, "3");
+    assert_eq!(after.tonics, 0);
+    let protocol::play::PlayState::Combat(turn) = &after.state else {
+        panic!()
+    };
+    assert!(!turn.quick);
+    assert!(
+        turn.actions
+            .iter()
+            .any(|a| a.skill == Skill::Weapon && a.reason.is_none())
+    );
+    assert!(replacement.play(&world, id, attack).await.is_err());
+    let resumed = again.for_account(1).unwrap().enter(id).await.unwrap();
+    for snapshot in [b.unwrap(), resumed.play(&world, id, None).await.unwrap()] {
+        assert_eq!(
+            serde_json::to_value(snapshot).unwrap(),
+            serde_json::to_value(&after).unwrap()
+        );
+    }
 }
 
 #[sqlx::test(migrations = "../../migrations")]

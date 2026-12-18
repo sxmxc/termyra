@@ -653,3 +653,109 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
         }
     }
 }
+
+#[test]
+fn escape_keeps_the_pending_round_and_never_grants_a_second_opening() {
+    let (book, hero) = setup();
+    let mut outcomes = [false; 2];
+    for seed in 1..=64 {
+        let mut g = Game::new("inn".into(), hero.clone(), seed, &book);
+        g.apply(&book, Command::Depart(0)).unwrap();
+        enter_guard(&mut g, &book);
+        let r = dungeon(&g);
+        let mut before = r.encounter.as_deref().unwrap().clone();
+        let at = r.rooms[r.position].at;
+        let dir = r
+            .passages(before.exit)
+            .into_iter()
+            .find(|p| r.rooms[before.exit].at.step(p.dir) == at)
+            .unwrap()
+            .dir;
+        let act = |room| {
+            Command::Decide(Decision {
+                encounter: room,
+                skill: Skill::Flee,
+                targets: [0, 0],
+            })
+        };
+        rejected(&mut g, &book, act(0));
+        let result = g.apply(&book, act(before.room)).unwrap();
+        if matches!(result[0], Event::Combat(Some(BattleResult::Escaped), _)) {
+            outcomes[0] = true;
+            let r = dungeon(&g);
+            assert_eq!(r.position, before.exit);
+            assert!(r.encounter.is_none());
+            assert_eq!(r.escaped[0].foes, before.foes);
+            before.pending.pop_front();
+            assert_eq!(r.escaped[0].pending, before.pending);
+            assert_eq!((g.gold, g.xp), (0, 0));
+            g.apply(&book, Command::Walk(dir)).unwrap();
+            let b = dungeon(&g).encounter.as_ref().unwrap();
+            assert_eq!(before.initiative, b.initiative);
+            assert_eq!(b.foes[0].initiative, before.foes[0].initiative);
+        } else {
+            outcomes[1] = true
+        }
+        if g.hero.hp > 0 {
+            assert_eq!(dungeon(&g).encounter.as_ref().unwrap().round, 2)
+        }
+        if outcomes == [true, true] {
+            return;
+        }
+    }
+    panic!("missing escape outcome")
+}
+
+#[test]
+fn bell_echoes_wait_for_next_round_and_obey_cap() {
+    use engine::{encounter::Encounter, resolution::Stream};
+    let (book, hero) = setup();
+    let mut g = Game::new("inn".into(), hero, 13, &book);
+    g.apply(&book, Command::Depart(0)).unwrap();
+    g.hero.hp = 200;
+    g.hero.max_hp = 200;
+    let Context::Dungeon(r) = &mut g.context else {
+        panic!()
+    };
+    let e = book.enemies.iter().find(|e| e.id == "widow").unwrap();
+    r.position = 1;
+    r.rooms[1].enemy = Some(e.id.clone());
+    r.encounter = Some(Box::new(
+        Encounter::begin(1, 0, e, 3, true, &mut g.hero, &book, &mut Stream::new(7)).unwrap(),
+    ));
+    let mut summoned = None;
+    let mut full = false;
+    for _ in 0..8 {
+        let events = g
+            .apply(
+                &book,
+                Command::Decide(Decision {
+                    skill: Skill::Defend,
+                    encounter: 1,
+                    targets: [0, 0],
+                }),
+            )
+            .unwrap();
+        let Event::Combat(None, records) = &events[0] else {
+            panic!()
+        };
+        for &Record(round, source, target, fact) in records {
+            if let Some((first, id)) = summoned
+                && source == id
+                && matches!(fact, Fact::Intent(_))
+            {
+                assert!(round > first)
+            }
+            if fact == Fact::Summon {
+                assert!(summoned.replace((round, target)).is_none())
+            }
+            if fact == Fact::Fizzle && source == 1 {
+                full = true
+            }
+        }
+        let b = dungeon(&g).encounter.as_ref().unwrap();
+        assert!(b.living().count() <= 4);
+        assert_eq!(b.pending.front(), Some(&0));
+    }
+    assert!(summoned.is_some() && full)
+}

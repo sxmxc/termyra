@@ -1,28 +1,146 @@
 //! Shared combat vocabulary. Actor zero denotes the hero. Foes receive
 //! monotonically allocated IDs within the room, never recycled on defeat.
 use serde::{Deserialize, Serialize};
-macro_rules! values {
- ($($name:ident {$($body:tt)*})*)=>{$(
- #[derive(Debug,Clone,Copy,PartialEq,Eq,Serialize,Deserialize)]
- #[serde(deny_unknown_fields)]
- pub enum $name {$($body)*}
- )*};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Element {
+    Slashing,
+    Piercing,
+    Bludgeoning,
+    Radiant,
+    Nature,
+    Sonic,
+    Void,
+    Arcane,
+    Cold,
 }
-values! {
- Element {Slashing,Piercing,Bludgeoning,Radiant,Nature,Sonic,Void,Arcane,Cold}
- Affinity {Weak,Resist,Immune}
- Aim {One,Pair,All,SelfOnly}
- Effect {None,Interrupt,Expose,Iron,Sanctuary,Weaken,Root,Mark,Cleanse,Entangle,Regrowth,Veil,Curse,Leech,Slow,Ward}
- Intent {Attack,Distract,Brace,Crush,Mend,Alarm,Rally,Toll,Sing,Banner,Burrow,Surface,Interrupted,Prepare}
- Skill {Weapon,Ability(u8),Drink(u8),Defend,Flee}
- Reason {Depleted,Full,Spent,NeedPair,Trapped}
- Condition {Guard,Ward,Counter,Weaken,Expose,Root,Mark,Burn,Slow,Curse,Regrowth,Veil,Armor}
- BattleResult {Victory,Escaped,Downed}
- Fact {
- Initiative(i16),Used(Skill),Hit(i16,i16,i16,bool,i16),Miss(i16,i16,i16),Block,Absorb(i16),
- Trait(Element,Affinity),Heal(i16),Points(i16),Applied(Condition,u8),Expired(Condition),
- Intent(Intent),Interrupted,Fizzle,Summon,Defeated,Escape(i16,i16,i16,bool),Damage(i16),Ready
- }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Affinity {
+    Weak,
+    Resist,
+    Immune,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Aim {
+    One,
+    Pair,
+    All,
+    SelfOnly,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Effect {
+    None,
+    Interrupt,
+    Expose,
+    Iron,
+    Sanctuary,
+    Weaken,
+    Root,
+    Mark,
+    Cleanse,
+    Entangle,
+    Regrowth,
+    Veil,
+    Curse,
+    Leech,
+    Slow,
+    Ward,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Intent {
+    Attack,
+    Distract,
+    Brace,
+    Crush,
+    Mend,
+    Alarm,
+    Rally,
+    Toll,
+    Sing,
+    Banner,
+    Burrow,
+    Surface,
+    Interrupted,
+    Prepare,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Skill {
+    Weapon,
+    Ability(u8),
+    Drink(u8),
+    Defend,
+    Flee,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Reason {
+    Depleted,
+    Full,
+    Spent,
+    NeedPair,
+    Trapped,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Condition {
+    Guard,
+    Ward,
+    Counter,
+    Weaken,
+    Expose,
+    Root,
+    Mark,
+    Burn,
+    Slow,
+    Curse,
+    Regrowth,
+    Veil,
+    Armor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum BattleResult {
+    Victory,
+    Escaped,
+    Downed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Fact {
+    Initiative(i16),
+    Used(Skill),
+    Hit(i16, i16, i16, bool, i16),
+    Miss(i16, i16, i16),
+    Block,
+    Absorb(i16),
+    Trait(Element, Affinity),
+    Heal(i16),
+    Points(i16),
+    Applied(Condition, u8),
+    Expired(Condition),
+    Intent(Intent),
+    Interrupted,
+    Fizzle,
+    Summon,
+    Defeated,
+    Escape(i16, i16, i16, bool),
+    Damage(i16),
+    Ready,
 }
 impl Intent {
     pub fn channel(self) -> bool {

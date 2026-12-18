@@ -98,7 +98,7 @@ pub struct Expedition {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Context {
     Home,
-    Dungeon(Expedition),
+    Dungeon(Box<Expedition>),
     Fallen,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -320,7 +320,7 @@ impl Game {
                 self.board.entries.clear();
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
-                self.context = Context::Dungeon(Expedition {
+                self.context = Context::Dungeon(Box::new(Expedition {
                     spec,
                     keys: vec![],
                     rooms,
@@ -335,7 +335,7 @@ impl Game {
                     packed_at_home: self.pack.len(),
                     combat: root.fork(),
                     checks: root.fork(),
-                });
+                }));
                 Ok((Event::Departed, 0))
             }
             (Context::Dungeon(run), Command::Decide(d)) if book.release.version >= 4 => {
