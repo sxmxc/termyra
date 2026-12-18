@@ -1,6 +1,6 @@
 # Backlog
 
-- [~] TERM-01 Termyra paired design review, fresh deployment identity, shared play v6 and social delivery. Keep P4-A mechanics separate. Three-account comparison passed. Verify native post-settlement management after the dialog wait correction and review visual differences.
+- [~] TERM-01 Review the paired Termyra gallery with the owner. Shared presentation, saved roster readiness, class profiles, native post-settlement management and three-account social checks passed. Keep P4-A6–14 separate.
 
 States are [ ] pending, [~] active, [x] verified and [!] blocked. Work top to bottom within each milestone. Keep IDs stable and record blockers with a resume condition. See [roadmap](docs/roadmap.md).
 

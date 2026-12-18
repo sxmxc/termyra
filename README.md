@@ -98,6 +98,7 @@ Choose the smallest check that exercises the change. **`just check` and `just te
 | Run a server case or account library test with disposable services | `just test-server closed_configuration`, `just test-integration accounts mailpit` |
 | Lint, check formatting or apply fixes | `just lint`, `just fmt-check`, `just fmt` |
 | Run static checks, builds and workspace tests with disposable services | `just check-full` |
+| [Preview and capture scenes](docs/development.md#scene-previews) | `just preview tavern`, `just preview combat browser`, `just capture class` |
 | Run Linux client journeys, capture a gallery or test deployment | `just test-e2e`, `just review`, `just test-deployment` |
 
 The last three Linux workflows are separate from `just check-full`. See [verification prerequisites](docs/testing/checks.md) for Docker, Python and browser tooling.

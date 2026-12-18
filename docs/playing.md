@@ -38,3 +38,9 @@ Tab and Shift+Tab move between services, channels and adventurers. Press P to se
 Press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
 
 The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. In combat press A to review your class ability or T for tonic use. Enter uses an available choice. Escape cancels. Numbered actions still work directly outside overlays. All expeditions are solo.
+
+## Display and navigation
+
+The native default follows your terminal background. Set `TERMYRA_THEME=termyra` for the full browser palette or `TERMYRA_THEME=monochrome` for color-free focus. NO_COLOR still takes precedence. Use `TERMYRA_BACKGROUND=light` for a light terminal, `TERMYRA_ASCII=1` for simple borders and `TERMYRA_COLOR=ansi`, `256` or `truecolor` to override detection.
+
+Use Left and Right to change class, review and character sheet tabs. Up and Down select choices. Page Up and Page Down scroll longer details. In combat, Up and Down preview actions and Enter uses the selection. Number keys still act directly. Preparing a contract opens a dialog over the board. Esc returns to the highlighted row. Only D departs.

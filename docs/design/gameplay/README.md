@@ -4,11 +4,11 @@
 
 ## Reference set
 
-Use the [Termyra implementation brief](references/termyra/Termyra-Implementation.md), [interactive study](references/termyra/Termyra.html) and [contact sheet](references/termyra/Termyra.pdf). The paired PNGs and cell grids govern both sizes. Use one shared Rust implementation. Keep the study and its sample data outside release artifacts.
+Use the [interactive study](references/termyra/Termyra.html) and [contact sheet](references/termyra/Termyra.pdf). The paired PNGs and cell grids govern both sizes. Use one shared Rust implementation. Keep the study and its sample data outside release artifacts.
 
 ## Earlier P4-A design notes
 
-The Termyra brief takes precedence over these historical studies for all screens. Expeditions remain solo. The former overviews showed four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
+The Termyra reference set takes precedence over these historical studies for all screens. Expeditions remain solo. The former overviews showed four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
 
 ## Shared language and input
 
@@ -21,7 +21,7 @@ The Termyra brief takes precedence over these historical studies for all screens
 
 ## Termyra acceptance
 
-The [reference brief](references/termyra/Termyra-Implementation.md) supersedes earlier visual proposals and their approval gates for this assignment. The PNGs are visual targets, never runtime assets. The [cell grids](references/termyra/cells/) define the palette and coordinates. The [live gallery procedure](../../testing/checks.md) uses the same Rust controllers as normal play.
+The paired grids and interactive reference supersede earlier proposals. Use [shared interface conventions](../../engineering/interface.md) for theme inheritance, tabs and dialogs. The PNGs are visual targets, never runtime assets. The [cell grids](references/termyra/cells/) define the palette and coordinates. The [live gallery procedure](../../testing/checks.md) uses the same Rust controllers as normal play.
 
 At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. Services and the character occupy the upper row. Chat and presence share the lower row. The current hero travels alone. There are no party controls.
 

@@ -67,4 +67,27 @@ Edit the shared views and controllers under apps/cli/src/accounts. `just cli` re
 
 ## Termyra visual checks
 
-Use `just check` for formatting and documentation, `just test-web` for the optimized browser artifact and `node scripts/check.mjs --social` for the [paired capture procedure](testing/checks.md). Run `just review` for the full account and solo journey. Use `just up` for the fresh development installation after setup. The explicit project default survives a directory rename.
+Use `just check` for formatting and documentation, `just test-web` for the optimized browser artifact and `node scripts/check.mjs --social` for the [three-account journey](testing/checks.md). Run `just test-e2e` for the full account and solo journey. Use `just up` for the fresh development installation after setup. The explicit project default survives a directory rename.
+
+## Scene previews
+
+Native previews require stable Rust, Python 3 and just. Run `just preview tavern` and use the player keys. Resize normally and press Ctrl+C to exit. Fixtures support local navigation. Requests requiring a server have no effect. Never ship the preview feature.
+
+For browser previews install the pinned tool once with `node scripts/web.mjs setup`. The executable lives under Cargo home in termyra/0.2.130/bin. Run `just preview combat browser` and open the printed private URL. Ctrl+C releases the port and temporary site. This leaves apps/web/dist untouched.
+
+For captures follow the [Linux Python setup](testing/checks.md#linux-client-lifecycle). Use the system Python venv package, system Chromium libraries and DejaVu Sans Mono. Playwright keeps Chromium in its user cache. Integrated HTTPS journeys additionally need certutil from libnss3-tools and Caddy 2.11 on PATH. A standalone Caddy binary may live in ~/.local/bin. Add that directory to PATH in the developer shell if needed. Run `just doctor` before diagnosing service failures.
+
+```sh
+. .venv/bin/activate
+just capture class
+just capture board 100 30
+just review
+```
+
+Open artifacts/review/index.html. Run `python3 tests/preview.py --help` for scene names. Default pairs use native 80×24 and Ratzilla 112×30. Review replaces named captures. Reference images remain linked in docs/design.
+
+## Generated output
+
+Use `just disk-usage` to locate growth and `just hygiene` to inspect unexpected build files. Keep target exclusive to Cargo. `just clean` drops incremental caches, `just clean-build` removes all root Cargo output and `just clean-review` removes generated review evidence. None removes .runtime, .env, backups, .venv, user tools, volumes or the packaged browser site. The public CA copy and foreground Caddyfile live under .runtime. Web packaging uses a private apps/web/dist.next-* staging directory for same-filesystem renames. Hygiene flags any that survive interruption. Avoid cleanup during active builds or captures.
+
+Use private system temporary directories for transient work. For interrupted isolated tests, inspect the reported project ID, working directory, Compose labels, mounts and volume identities against tests/support/isolation.mjs. Inspect generated realm projects too. Only after confirming ownership use Docker Compose down with the exact project and matching files in its private directory, including volumes only for confirmed disposable projects. Remove the owned directory last. Never select resources by prefix alone.
