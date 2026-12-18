@@ -62,6 +62,8 @@ $env:ACCOUNT_CA = "C:\certs\root.crt"
 just cli
 ```
 
+The shell variable `TERMYRA_CREDENTIAL_STORE` accepts `auto` (default), `system`, `file` (Linux only) or `disabled`. See [Remember me](../docs/playing.md#account-and-realm-access) before opting into local storage. Set `TERMYRA_REDUCED_MOTION=1` to skip combat highlights.
+
 The recipe takes no arguments. For explicit flags use `node scripts/dev.mjs cli --server https://game.example.org --ca /path/to/root.crt`. Add `--save-server` to save the endpoint for direct client launches.
 
 ### just ca
@@ -353,8 +355,10 @@ Run `just preview SCENE [browser]`. Native requires Python 3 and stable Rust. Ct
 
 Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies, Chromium and WASM tools. Replaces the scene pair and updates artifacts/review/index.html. Defaults to 80×24 and 112×30. See tests/preview.py --help for scene names. Use just review to refresh all scenes.
 
+Use `just preview login-file` and `just preview login-consent` for the native file option and its confirmation. Both also support `just capture` and appear in the gallery.
+
 ### Combat previews
 
-Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. It also includes fight-four, fight-split, fight-chief and fight-borer. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
+Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. If the archive has been moved, previously extracted references in the gallery are labeled accordingly. It also includes fight-four, fight-split, fight-chief and fight-borer. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
 
 Refresh the starting scenes after content or projection changes with `cargo run --locked -q -p server --features preview --example combat > tests/support/combat.json`. Inspect the diff. The exporter arranges legal encounters and sample history. Preview code selects panels and sets up edge cases such as exhausted resources and loss of control.

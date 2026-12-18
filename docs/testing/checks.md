@@ -53,6 +53,8 @@ python3 -m playwright install --with-deps chromium
 node scripts/check.mjs --e2e
 ```
 
+The secure journey sets up headless Remember me in an isolated XDG state directory. It checks confirmation, permissions, certificate failure, restart, rotation, sign-out and rejection of a revoked login. Use TEST_KEYRING=1 only with a disposable isolated keyring. Other terminal fixtures disable persistence.
+
 An installed Chromium can be selected with CHROMIUM_PATH. The check uses ephemeral loopback ports, launches the static WASM build and native debug binaries, registers both example IDs in the disposable development database and terminates its children. Expect a narrow terminal capture, probe timings and a lifecycle success message. Local Linux debug baseline on 2026-12-17 with both clients connected, 100 alternating health/readiness requests and four workers measured p50 4.09 ms and p95 10.23 ms. This measures local request overhead including connection setup. No release target has been set.
 
 ## Choose meaningful evidence

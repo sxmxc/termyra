@@ -2,7 +2,7 @@
 
 Play a keyboard-first online RPG in a native terminal or a browser. One account works across independent realms, each with its own characters and rules.
 
-**Playable today** — Register, verify your email, sign in, choose a realm and create a persistent character with Quick or Custom creation. Both clients support character inspection, selection, retirement and recovery. Select a character to enter a tavern or resume a [solo crypt expedition](docs/playing.md#first-expedition). Use the [social tavern](docs/playing.md#social-tavern) to meet other adventurers. Trips remain solo. Merchants and leveling remain [planned](docs/roadmap.md).
+**Playable today** — Register, verify your email, sign in, choose a realm and create a persistent character with Quick or Custom creation. Both clients support character inspection, selection, retirement and recovery. Select a character to enter a tavern or resume a [solo crypt expedition](docs/playing.md#first-expedition). Use the [social tavern](docs/playing.md#social-tavern) to meet other adventurers. Trips remain solo. [Tactical combat](docs/playing.md#tactical-combat) pauses for your decisions and keeps a scrollable record of the fight. Merchants and leveling remain [planned](docs/roadmap.md).
 
 [Launch the CLI](#launch-the-native-cli) · [All just commands](scripts/README.md) · [What to run after an edit](docs/development.md#change-impact) · [Player guide](docs/playing.md) · [Documentation index](docs/README.md)
 
@@ -35,6 +35,8 @@ just cli
 ```
 
 This builds and launches the Rust client. For local Compose with internal TLS, it copies the public CA automatically. Press Ctrl+C to quit. For native Caddy or a remote server, see [CLI connection settings and examples](scripts/README.md#just-cli).
+
+Remember me is optional. Windows Credential Manager and Linux Secret Service keep refresh tokens in the system store. On trusted headless Linux accounts, `TERMYRA_CREDENTIAL_STORE=file just cli` offers an **unencrypted** private file with confirmation. See [storage choices and sign-out](docs/playing.md#account-and-realm-access).
 
 ## Resume development
 

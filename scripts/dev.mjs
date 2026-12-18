@@ -28,6 +28,7 @@ const env = process.env;
 const args = process.argv.slice(realmOnly ? 4 : 3);
 const usage = `Usage: node scripts/dev.mjs [cli [--server HTTPS] [--ca PEM] [--save-server] | ca | accounts | ${services.slice(1).join(" | ")} | proxy | web | migrate | --realm SERVICE]
 Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to .runtime/development-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
+Set TERMYRA_CREDENTIAL_STORE to auto, system, file (Linux with consent) or disabled for native login. TERMYRA_REDUCED_MOTION=1 skips combat highlights.
 ca copies only that public certificate. Rust services require setup and migrate on startup. Append migrate to a service for migration only.
 proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private static HTTPS on WEB_UPSTREAM (127.0.0.1:8091).
 Requires Node 24+, Cargo for native programs, Docker for ca, node scripts/web.mjs setup for web.

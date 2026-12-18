@@ -10,7 +10,7 @@ Remembering is off by default and lasts at most 30 days. Tab to Remember me and 
 
 Set `TERMYRA_CREDENTIAL_STORE` in your shell before launching. `auto` prefers a system login, then a previously approved Linux file. It offers file storage if system storage is unavailable. `system` uses only the platform store, `file` uses only Linux files with confirmation, and `disabled` skips saved logins. If locked, unlock the system store and restart to restore that login. Changing stores does not transfer tokens. Sign out everywhere to revoke other logins.
 
-Files live in `$XDG_STATE_HOME/termyra/credentials/` (default `~/.local/state/termyra/credentials/`). Termyra directories use 0700 and files use 0600. Each HTTPS origin has its own token. Older system entries migrate automatically within the system store.
+Files live in `$XDG_STATE_HOME/termyra/credentials/` (default `~/.local/state/termyra/credentials/`). Termyra directories use 0700 and files use 0600. Each HTTPS origin has its own token. Older system entries migrate automatically within the system store. A connection or certificate failure leaves a saved login intact. A rejected refresh clears it. If saving fails, check the warning before exiting and sign in again if necessary.
 
 Use arrows to inspect realms, then Enter or **Join**. Escape returns from a realm. Refresh with **Refresh** or R. Use **Account** to sign out here or everywhere. Ctrl+C exits the terminal. See the [interface guide](../docs/engineering/interface.md) for terminal color, background and ASCII overrides.
 
@@ -33,11 +33,13 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 
 ### Tactical combat
 
-On release 4 boards a hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need.
+On release 4 boards a hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need. Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
+
+Brief highlights summarize the latest exchange. Press Space or Enter during the highlight to dismiss it safely. The browser follows reduced-motion preferences. Set `TERMYRA_REDUCED_MOTION=1` before launching the native client to disable highlights.
 
 Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** for Defend and **5** for More. Left and Right change category. Up and Down or a click change the highlighted row. **Enter** opens the choice or commits a final target or confirmation. **Esc** backs out. For Split Shot, use Space to add or remove two different targets, then Enter. Finale targets every living foe. A quick action can precede your main action once. Rowan cordial heals up to 5 HP and Pearl brine up to 3. Full health prevents drinking.
 
-**I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Use arrows or Page Up and Page Down there. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition. If a foe is immune to your magic, try your weapon.
+**I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Press L even over an outcome to review the finishing action. Use arrows, Page Up and Page Down, Home and End or the browser wheel. Esc restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition. If a foe is immune to your magic, try your weapon.
 
 | Class and menu | After rest | Actions and point costs |
 | --- | --- | --- |
@@ -53,7 +55,7 @@ Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** fo
 
 Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. A Warlock regains one Pact charge on the first cursed kill in each battle. Mana lasts until rest.
 
-Interrupt the Bell Widow’s Toll or deal with the Silk Echo it calls. Defeat the Chief’s subordinates to make the next Banner expose him. Guard the Deep Borer’s resurfacing attack and strike during the exposed turn. More → Flee shows the safe room and odds. Failure costs the turn. Success keeps your loot and injuries. Re-entering resumes the pending order. Victory leaves loot in the room. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. Hardcore death is permanent.
+Interrupt the Bell Widow’s Toll or deal with the Silk Echo it calls. Silk Echoes are immune to Void. Use a weapon against them. A Warlock can use Brand before striking to recover a charge on the first cursed kill. Defeat the Chief’s subordinates to make the next Banner expose him. Guard the Deep Borer’s resurfacing attack and strike during the exposed turn. More → Flee shows the safe room and odds. Failure costs the turn. Success keeps your loot and injuries. Re-entering resumes the pending order. Victory leaves loot in the room. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. Hardcore death is permanent.
 
 Older boards keep their original duel controls until a compatible replacement board is drawn. Resting alone keeps the same board.
 

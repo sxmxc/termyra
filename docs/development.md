@@ -61,6 +61,10 @@ The [private PKI commands](pki.md) require OpenSSL 3. Keep deployment state outs
 
 ## Shared client iteration
 
+Use `TERMYRA_CREDENTIAL_STORE=disabled just cli` to skip saved credentials. See [native storage](playing.md#account-and-realm-access) for backend selection. The Linux client journey isolates file storage in a private temporary state directory and disconnects Secret Service. Only enable real system integration on a disposable test account with an isolated keyring. Keep credential tests out of the checkout.
+
+Use `just preview login`, `just preview login-file` and `just preview login-consent` for the native options without connecting. Use `just preview fight-08` for a fixed combat feedback frame.
+
 Run `node scripts/web.mjs setup` once when upgrading a checkout or changing Rust toolchains. It installs the wasm32-unknown-unknown target and a matching wasm-bindgen CLI. Use `node scripts/web.mjs check` to diagnose a missing target or tool. See the [command reference](../scripts/README.md#just-build-web).
 
 Edit the shared views and controllers under apps/cli/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](playing.md).
