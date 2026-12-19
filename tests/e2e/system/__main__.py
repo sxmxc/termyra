@@ -129,16 +129,20 @@ https://{$ALTERNATE_HOST} {
         prior.send_signal(signal.SIGINT)
         assert prior.wait(timeout=15) == 0
         start_realm("normal")
+        wait_normal()
+
+    def wait_normal():
         for _ in range(150):
             if sql("SELECT availability FROM realm_directory WHERE slug='normal'") == "online":
                 return
             time.sleep(0.1)
-        raise AssertionError("Restarted realm did not register")
+        raise AssertionError("Normal realm did not register")
 
     journey = os.getenv("TERMYRA_JOURNEY")
     if journey in ("gameplay","characters"):
         from . import characters
         sessions.start(stack)
+        wait_normal()
         characters.focused(stack, journey, restart_normal)
         raise SystemExit(0)
     if journey == "social":

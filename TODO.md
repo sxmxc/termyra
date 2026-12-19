@@ -101,7 +101,7 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 - [~] Advancement (P4-E). Encounter and discovery XP, full active and half reserve, resumable level choices and all 27 paths implemented through 20. Verify live promotions, balance and peaceful objective parity.
 - [ ] Adventure variety and itemization (P4-D, P5-02, P8-01, BOARD-01, P5-01, P9-01). Expand 13 discoveries, implements, consumables, rares and tradeoffs. Validate pinned authored and seeded multi-floor families, optional and peaceful objectives, failed-check alternatives, readiness bands, replay and competing starts.
 - [~] Outcomes (A10–A13, P11-01a, P11-01). Extraction, withdrawal and abandonment now have separate outcomes. Finish battle aftermath, persistent remains, injuries, exhaustion, disease, recovery, reputation, permanent Hardcore losses and memorials. Verify private itemized history, slot release, terminal races, rollback and lost replies.
-- [ ] Integration (A14, P4-F, P4-F1). Measure depleted-resource pacing including the round-13 Bard case, healing, loot and survivability across classes, seeds and party sizes. Exercise solo and company through second departure, client switch and real restart. Compare 40 pairs in the gallery and obtain owner review.
+- [~] Integration (A14, P4-F, P4-F1). Measure depleted-resource pacing including the round-13 Bard case, healing, loot and survivability across classes, seeds and party sizes. Exercise solo and company through second departure, client switch and real restart. Compare 40 pairs in the gallery and obtain owner review.
 
 ## Later community, challenges and public release
 
