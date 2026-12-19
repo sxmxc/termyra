@@ -104,9 +104,9 @@ impl Form {
             Paragraph::new(if ui.swap.is_some() {
                 "Select a swap partner and press Enter."
             } else if ui.recruits {
-                "[Enter] Hire   [Right] Roster\nNew faces after contract completion."
+                "[Enter] Hire   [Right] Roster\n[S] Sheet   [F] Founder rank"
             } else {
-                "[Enter] Deploy / reserve   [X] Swap\n[R] Rank   [D] Dismiss"
+                "[Enter] Deploy / reserve   [X] Swap\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
             })
             .style(t.title),
             help,

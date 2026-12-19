@@ -20,6 +20,30 @@ impl Session<'_> {
             market,
         )
     }
+    pub async fn member_bag(
+        &self,
+        w: &World,
+        id: CharacterId,
+        revision: &str,
+        offset: u16,
+        key: u64,
+    ) -> Result<Bag, Error> {
+        let (g, prior) = self.private_state(w, id, revision).await?;
+        let member = g
+            .company
+            .as_ref()
+            .filter(|team| team.company.founder() == id && matches!(g.context, Context::Home))
+            .and_then(|team| team.members.iter().find(|m| m.key() == key))
+            .ok_or(Error::Unavailable)?;
+        project_bag(
+            &g,
+            prior.as_ref().unwrap_or(&w.book),
+            revision,
+            usize::from(offset),
+            false,
+            Some(member),
+        )
+    }
     async fn private_state(
         &self,
         w: &World,
@@ -65,7 +89,18 @@ fn stats(h: &Hero, off: String, b: &Book) -> Stats {
     }
 }
 pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> Result<Bag, Error> {
-    let i = g.inventory.as_ref().ok_or(Error::Unavailable)?;
+    project_bag(g, b, revision, offset, market, None)
+}
+fn project_bag(
+    g: &Game,
+    b: &Book,
+    revision: &str,
+    offset: usize,
+    market: bool,
+    member: Option<&Member>,
+) -> Result<Bag, Error> {
+    let founder = g.inventory.as_ref().ok_or(Error::Unavailable)?;
+    let i = member.map_or(founder, |m| &m.kit);
     let merchant = if market {
         if !matches!(g.context, Context::Home) {
             return Err(Error::Unavailable);
@@ -93,7 +128,10 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> R
         let tonic = b.tonics.iter().position(|t| t.id == s.item);
         let removing = s.worn.is_some();
         let fit = |op, second| {
-            if source.is_some() {
+            if let Some(m) = member {
+                g.outfit_preview(b, m.key(), s.key, (!removing).then_some(second))
+                    .map(|v| v.0)
+            } else if source.is_some() {
                 g.fitting(b, &s.item, second)
             } else {
                 g.comparison(b, op)
@@ -130,6 +168,11 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> R
             0
         };
         rows.push(Row {
+            recipient_load: member.and_then(|m| {
+                g.outfit_preview(b, m.key(), s.key, (!removing).then_some(false))
+                    .ok()
+                    .map(|v| v.1)
+            }),
             quote: merchant.map(|m| {
                 let (kind, unit) =
                     source.unwrap_or_else(|| (Trade::Sell, m.sale(&s.item).unwrap_or(0)));
@@ -202,21 +245,33 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> R
             add(s, false, None)?
         }
     }
-    for (n, t) in b.tonics.iter().enumerate() {
-        let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
-        if count > 0 {
-            add(
-                &Stack {
-                    key: TONIC_KEY + n as u32,
-                    item: t.id.clone(),
-                    room: None,
-                    count,
-                    worn: None,
-                    found: false,
-                },
-                false,
-                None,
-            )?
+    if member.is_some() {
+        for item in &founder.stacks {
+            if item.worn.is_none()
+                && !item.found
+                && item.room.is_none()
+                && b.good(&item.item).is_ok_and(|d| d.slot.is_some())
+            {
+                add(item, false, None)?
+            }
+        }
+    } else {
+        for (n, t) in b.tonics.iter().enumerate() {
+            let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
+            if count > 0 {
+                add(
+                    &Stack {
+                        key: TONIC_KEY + n as u32,
+                        item: t.id.clone(),
+                        room: None,
+                        count,
+                        worn: None,
+                        found: false,
+                    },
+                    false,
+                    None,
+                )?
+            }
         }
     }
     if let Some(m) = merchant {
@@ -262,6 +317,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> R
                 continue;
             }
             rows.push(Row {
+                recipient_load: None,
                 quote: None,
                 key: 0,
                 name: format!("{k:?} key"),
@@ -287,6 +343,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> R
     }
     let more = index > offset + PAGE;
     let page = Bag {
+        member: member.map(|m| (m.key(), m.name.clone())),
         shop: merchant.map(|m| Shop {
             name: m.name.clone(),
             used: i.account.storage.len() as u16,
@@ -296,9 +353,11 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> R
         revision: revision.into(),
         rows,
         more,
-        load: g.load(b).map_err(|_| Error::Unavailable)?,
-        capacity: g.capacity(),
-        current: stats(&g.hero, off, b),
+        load: member
+            .map_or_else(|| g.load(b), |m| m.load(b))
+            .map_err(|_| Error::Unavailable)?,
+        capacity: member.map_or_else(|| g.capacity(), Member::capacity),
+        current: stats(member.map_or(&g.hero, |m| &m.hero), off, b),
         gold: g.gold,
         carried: run.map(|r| r.gold),
         bounty: run.filter(|r| r.boss_defeated).map_or(0, |r| r.spec.bounty),

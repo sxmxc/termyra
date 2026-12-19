@@ -379,6 +379,7 @@ impl Game {
             return Err(Error::Unavailable);
         }
         match op {
+            Outfit(id, key, slot) => self.outfit(b, id, key, slot)?,
             Trade(kind, key, count, price) => self.trade(b, kind, key, count, price)?,
             Equip(..) | Remove(_) => Self::change(i, b, &mut self.hero, op)?,
             Drink(n) => {
@@ -608,5 +609,71 @@ impl Game {
                 found: true,
             },
         )
+    }
+}
+
+impl Game {
+    /// Equipped loans keep their founder key. Displacing a loan puts it
+    /// straight back in the founder's pack in the same transaction.
+    fn outfit(&mut self, b: &Book, member: u64, key: u32, slot: Option<bool>) -> Result<(), Error> {
+        if self.context != Context::Home {
+            return Err(Error::Unavailable);
+        }
+        let m = self
+            .company
+            .as_mut()
+            .and_then(|t| t.members.iter_mut().find(|v| v.key() == member))
+            .ok_or(Error::Unavailable)?;
+        let pack = self.inventory.as_mut().ok_or(Error::Unavailable)?;
+        if slot.is_some() && key < TONIC_KEY {
+            let idx = pack
+                .stacks
+                .iter()
+                .position(|s| {
+                    s.key == key && s.worn.is_none() && !s.found && s.room.is_none() && s.count == 1
+                })
+                .ok_or(Error::Unavailable)?;
+            m.kit.stacks.push(pack.stacks.remove(idx));
+        }
+        let change = slot.map_or(InventoryAction::Remove(key), |second| {
+            InventoryAction::Equip(key, second)
+        });
+        Self::change(&mut m.kit, b, &mut m.hero, change)?;
+        pack.stacks.extend(
+            m.kit
+                .stacks
+                .extract_if(.., |s| s.key < TONIC_KEY && s.worn.is_none()),
+        );
+        if m.load(b)? > m.capacity() || self.load(b)? > self.capacity() {
+            return Err(Error::Limit);
+        }
+        Ok(())
+    }
+    pub fn outfit_preview(
+        &self,
+        b: &Book,
+        id: u64,
+        key: u32,
+        slot: Option<bool>,
+    ) -> Result<(Hero, u16), Error> {
+        let mut proposal = self.clone();
+        proposal.outfit(b, id, key, slot)?;
+        let m = proposal
+            .company
+            .as_ref()
+            .and_then(|t| t.members.iter().find(|v| v.key() == id))
+            .ok_or(Error::Unavailable)?;
+        Ok((m.hero.clone(), m.load(b)?))
+    }
+}
+impl Member {
+    pub fn capacity(&self) -> u16 {
+        20 + 2 * u16::from(self.hero.attributes[0])
+    }
+    pub fn load(&self, b: &Book) -> Result<u16, Error> {
+        self.kit.stacks.iter().try_fold(0u16, |n, s| {
+            n.checked_add(u16::from(b.good(&s.item)?.weight) * u16::from(s.count))
+                .ok_or(Error::Limit)
+        })
     }
 }

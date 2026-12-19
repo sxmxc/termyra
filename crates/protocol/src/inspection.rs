@@ -165,6 +165,7 @@ mod tests {
             version: VERSION,
             request: 17,
             command: CharacterCommand::Character {
+                member: None,
                 id: "4".into(),
                 revision: Some("0".into()),
             },

@@ -31,6 +31,8 @@ pub enum CharacterCommand {
         offset: u8,
     },
     Bag {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        member: Option<u64>,
         #[serde(default)]
         market: bool,
         id: String,
@@ -38,6 +40,8 @@ pub enum CharacterCommand {
         offset: u16,
     },
     Character {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        member: Option<u64>,
         id: String,
         revision: Option<String>,
     },

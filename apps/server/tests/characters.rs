@@ -1237,12 +1237,32 @@ async fn expedition_company(pool: PgPool) {
         let data = a.company(&world, id, &rev.to_string(), 0).await.unwrap();
         assert!(data.valid());
         let prospect = data.rows.iter().find(|r| r.candidate).unwrap();
+        let sheet = roster
+            .member_report(
+                Some(prospect.key),
+                &world,
+                id,
+                Some(&a),
+                Some(&rev.to_string()),
+            )
+            .await
+            .unwrap();
+        assert!(sheet.valid());
+        assert_eq!(sheet.name, prospect.name);
         let hire = Some((rev, Move::Company(Hire(prospect.key, data.fee))));
         let (x, y) = tokio::join!(a.play(&world, id, hire), a.play(&world, id, hire));
         assert_eq!(x.unwrap().revision, y.unwrap().revision);
     }
     let g = load_expedition(&pool).await;
     assert_eq!(g.gold, 0);
+    for member in g.company.as_ref().unwrap().active() {
+        let bag = a
+            .member_bag(&world, id, "3", 0, member.key())
+            .await
+            .unwrap();
+        assert!(bag.valid());
+        assert_eq!(bag.member, Some((member.key(), member.name.clone())));
+    }
     assert_eq!(g.company.unwrap().active().count(), 3);
     let room = a
         .play(&world, id, Some((3, Move::Depart(3))))

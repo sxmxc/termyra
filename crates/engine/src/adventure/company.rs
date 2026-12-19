@@ -16,6 +16,8 @@ pub struct RecruitmentPolicy {
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct Template {
+    #[serde(default)]
+    build: Option<crate::creation::Build>,
     race: String,
     class: String,
     background: String,
@@ -58,7 +60,8 @@ impl Recruitment {
                 builds.push(Template {
                     race: race.display_name.clone(),
                     class: class.id.clone(),
-                    background: build.background,
+                    background: build.background.clone(),
+                    build: Some(build),
                     names: names.clone(),
                     actor,
                     grants,
@@ -70,6 +73,8 @@ impl Recruitment {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Member {
+    #[serde(default)]
+    pub build: Option<crate::creation::Build>,
     pub id: CompanionId,
     pub name: String,
     pub race: String,
@@ -142,19 +147,25 @@ impl Household {
                 .find(|c| &c.id == class)
                 .ok_or(Error::InvalidDefinition)?;
             let hero = Hero::initialize(&t.actor, &t.grants, 1, discipline, &b.gear)?;
-            let kit = Inventory::starting(
+            let mut kit = Inventory::starting(
                 b,
                 &t.grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
                 &t.actor,
                 false,
                 hero.proficiency,
             )?;
+            // Personal keys cannot alias founder allocations. Personal gear
+            // never leaves the recruit, including after dismissal.
+            for s in &mut kit.stacks {
+                s.key |= TONIC_KEY
+            }
             let mut hero = hero;
             kit.apply(b, &mut hero)?;
             let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
             self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
             let traits = &defs.policy.temperaments;
             self.candidates.push(Member {
+                build: t.build.clone(),
                 id,
                 name: name.clone(),
                 race: t.race.clone(),
@@ -248,6 +259,14 @@ impl Game {
             }
             Dismiss(key) => {
                 let m = team.members.remove(index(key)?);
+                for mut item in m.kit.stacks.into_iter().filter(|s| s.key < TONIC_KEY) {
+                    item.worn = None;
+                    self.inventory
+                        .as_mut()
+                        .ok_or(Error::Unavailable)?
+                        .stacks
+                        .push(item)
+                }
                 team.company.dismiss(m.id).map_err(|_| Error::Unavailable)?;
                 active.retain(|id| *id != m.id);
             }
@@ -279,6 +298,12 @@ impl Game {
                 }
             }
         }
-        team.company.deploy(&active).map_err(|_| Error::Unavailable)
+        team.company
+            .deploy(&active)
+            .map_err(|_| Error::Unavailable)?;
+        if matches!(action, Dismiss(_)) && self.load(b)? > self.capacity() {
+            return Err(Error::Limit);
+        }
+        Ok(())
     }
 }

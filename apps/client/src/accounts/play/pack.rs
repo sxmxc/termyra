@@ -377,7 +377,9 @@ impl Pack {
             let r = self.selected()?;
             let op = match d {
                 Compare if !self.data.combat && r.proposed.is_some() && !r.loose => {
-                    if r.worn.is_some() {
+                    if let Some((id, _)) = &self.data.member {
+                        Op::Outfit(*id, r.key, r.worn.is_none().then_some(self.second))
+                    } else if r.worn.is_some() {
                         Op::Remove(r.key)
                     } else {
                         Op::Equip(r.key, self.second)
@@ -473,7 +475,11 @@ impl Play {
         self.inventory_request(false)
     }
     pub fn inventory_request(&self, market: bool) -> CharacterCommand {
+        self.recipient_request(market, None)
+    }
+    pub fn recipient_request(&self, market: bool, member: Option<u64>) -> CharacterCommand {
         CharacterCommand::Bag {
+            member,
             market,
             id: self.sheet.id.clone(),
             revision: self.scene.revision.clone(),

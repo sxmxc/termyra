@@ -152,6 +152,7 @@ pub(super) async fn handle<'a>(
         };
     }
     if let CharacterCommand::Bag {
+        member,
         market,
         id,
         revision,
@@ -169,10 +170,20 @@ pub(super) async fn handle<'a>(
         if request == 0 {
             return fail(CharacterError::Invalid);
         }
-        let data = match session
-            .bag(world, engine::CharacterId(key), revision, *offset, *market)
-            .await
-        {
+        let result = match member {
+            Some(_) if *market => return fail(CharacterError::Invalid),
+            Some(m) => {
+                session
+                    .member_bag(world, engine::CharacterId(key), revision, *offset, *m)
+                    .await
+            }
+            None => {
+                session
+                    .bag(world, engine::CharacterId(key), revision, *offset, *market)
+                    .await
+            }
+        };
+        let data = match result {
             Ok(d) if d.valid() => d,
             Ok(_) => return fail(CharacterError::Unavailable),
             Err(e) => return fail(rejection(e)),
@@ -187,7 +198,12 @@ pub(super) async fn handle<'a>(
             fail(CharacterError::Unavailable)
         };
     }
-    if let CharacterCommand::Character { id, revision } = &input.command {
+    if let CharacterCommand::Character {
+        id,
+        revision,
+        member,
+    } = &input.command
+    {
         if input.version != protocol::inspection::VERSION {
             return fail(CharacterError::Incompatible);
         }
@@ -202,7 +218,8 @@ pub(super) async fn handle<'a>(
             return fail(CharacterError::Unavailable);
         };
         let data = match roster
-            .character(
+            .member_report(
+                *member,
                 world,
                 engine::CharacterId(key),
                 connection.active.as_ref(),

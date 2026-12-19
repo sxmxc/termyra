@@ -312,6 +312,15 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 action = "Close"
             }
             Compare => {
+                if let Some((_, name)) = &b.member {
+                    let next = r
+                        .recipient_load
+                        .map_or_else(|| "unavailable".into(), |v| v.to_string());
+                    lines.push(Line::styled(
+                        format!("{name} / Load {} > {next} of {}", b.load, b.capacity),
+                        t.title,
+                    ))
+                }
                 let current = &b.current;
                 let next = if u.second {
                     r.second.as_ref()

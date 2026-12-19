@@ -124,6 +124,7 @@ impl Roster {
                 Some(Character {
                     id: row?.id.clone(),
                     revision: None,
+                    member: None,
                 })
             }
             KeyCode::Char('m' | 'M')
@@ -274,7 +275,13 @@ pub(super) async fn load(
                     return Err(Failure::Rejected);
                 }
                 p.mode = play::ScreenMode::Inventory;
-                p.company = Some(play::company::CompanyUi::new(data, old.as_ref()));
+                let mut ui = play::company::CompanyUi::new(data, old.as_ref());
+                if let Some((id, _)) = p.pack.take().and_then(|v| v.data.member) {
+                    ui.recruits = false;
+                    let n = ui.rows().position(|m| m.key == id).unwrap_or(0);
+                    ui.selected = n;
+                }
+                p.company = Some(ui);
                 #[cfg(not(target_arch = "wasm32"))]
                 for event in events {
                     p.social.receive(event, &id)
@@ -283,6 +290,7 @@ pub(super) async fn load(
             }
             (
                 CharacterCommand::Bag {
+                    member,
                     market,
                     id,
                     revision,
@@ -296,6 +304,7 @@ pub(super) async fn load(
                 && data.revision == revision
                 && data.valid()
                 && data.shop.is_some() == market
+                && data.member.as_ref().map(|v| v.0) == member
                 && usize::from(offset) == pages.len()
                 && pages.len() + data.rows.len() <= 512 =>
             {
@@ -311,6 +320,7 @@ pub(super) async fn load(
                         super::web::pause(1000).await;
                     }
                     command = CharacterCommand::Bag {
+                        member,
                         market,
                         id,
                         revision,
@@ -348,6 +358,7 @@ pub(super) async fn load(
                     ui.resolve(&std::mem::take(&mut p.query))
                 }
                 p.mode = play::ScreenMode::Inventory;
+                p.company = None;
                 p.pack = Some(ui);
                 #[cfg(not(target_arch = "wasm32"))]
                 for event in events {
@@ -410,7 +421,7 @@ pub(super) async fn load(
                 return Err(Failure::Rejected);
             }
             (
-                CharacterCommand::Character { id, revision },
+                CharacterCommand::Character { id, revision, .. },
                 CharacterReply::Character { request: n, data },
             ) if n == request
                 && old.is_some_and(|o| o.id == id)
@@ -457,8 +468,11 @@ pub(super) async fn load(
                             continue;
                         }
                         if old.pack.is_some() && play.combat().is_none() {
-                            command = play.inventory_request(
+                            command = play.recipient_request(
                                 old.pack.as_ref().is_some_and(|p| p.data.shop.is_some()),
+                                old.pack
+                                    .as_ref()
+                                    .and_then(|p| p.data.member.as_ref().map(|v| v.0)),
                             );
                             refreshed = Some(Box::new(play));
                             continue;

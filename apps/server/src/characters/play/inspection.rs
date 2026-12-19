@@ -16,6 +16,16 @@ impl Roster<'_> {
         session: Option<&Session<'_>>,
         revision: Option<&str>,
     ) -> Result<Report, Error> {
+        self.member_report(None, world, id, session, revision).await
+    }
+    pub async fn member_report(
+        &self,
+        member: Option<u64>,
+        world: &World,
+        id: CharacterId,
+        session: Option<&Session<'_>>,
+        revision: Option<&str>,
+    ) -> Result<Report, Error> {
         let key = i64::try_from(id.0.get()).map_err(|_| Error::Unavailable)?;
         if self.store.realm != world.realm || session.is_some() != revision.is_some() {
             return Err(Error::Unavailable);
@@ -33,7 +43,7 @@ impl Roster<'_> {
             }
             s.lock(&mut tx).await?;
         }
-        let snapshot = self.snapshot(id, &mut tx).await?;
+        let mut snapshot = self.snapshot(id, &mut tx).await?;
         let row: Option<(i64, String, Option<String>)> = sqlx::query_as(
             "SELECT revision,state::text,CASE WHEN release<>$4 THEN definitions::text END
  FROM play_states s JOIN play_releases r ON r.realm=s.realm AND r.digest=s.release
@@ -70,6 +80,44 @@ impl Roster<'_> {
                 &snapshot.actor,
             )
             .map_err(|_| Error::Unavailable)?;
+        }
+        if let Some(key) = member {
+            let g = game
+                .as_mut()
+                .filter(|g| matches!(g.context, Context::Home) && session.is_some())
+                .ok_or(Error::Unavailable)?;
+            let m = g
+                .company
+                .as_ref()
+                .filter(|t| t.company.founder() == id)
+                .and_then(|t| {
+                    t.members
+                        .iter()
+                        .chain(&t.candidates)
+                        .find(|m| m.key() == key)
+                })
+                .ok_or(Error::Unavailable)?;
+            snapshot.draft.build = if let Some(build) = &m.build {
+                build.clone()
+            } else {
+                let catalog = defs.ok_or(Error::Unavailable)?;
+                let race = catalog
+                    .races
+                    .iter()
+                    .find(|r| r.display_name == m.race)
+                    .ok_or(Error::Unavailable)?;
+                catalog
+                    .recommend(&race.id, &m.hero.class, Some(&m.background))
+                    .map_err(|_| Error::Unavailable)?
+            };
+            snapshot.draft.name.clone_from(&m.name);
+            snapshot.draft.pronouns = None;
+            snapshot.actor = m.actor.clone();
+            snapshot.level = 1;
+            g.inventory = Some(m.kit.clone());
+            g.hero = m.hero.clone();
+            g.xp = m.xp;
+            g.pack.clear();
         }
         let mut data = report(
             &snapshot,

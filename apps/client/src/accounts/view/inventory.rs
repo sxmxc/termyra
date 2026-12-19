@@ -137,7 +137,9 @@ impl Form {
             status(f, side, t, p, ui, row)
         }
         let list = ui.list();
-        let title = if let Some(shop) = &ui.data.shop {
+        let title = if let Some((_, name)) = &ui.data.member {
+            name.as_str()
+        } else if let Some(shop) = &ui.data.shop {
             shop.name.as_str()
         } else if gear {
             "EQUIPPED"
@@ -295,6 +297,8 @@ impl Form {
         }
         let msg = if !ui.message.is_empty() {
             ui.message.clone()
+        } else if let Some((_, name)) = &ui.data.member {
+            format!("{name} / {} of {} wt", ui.data.load, ui.data.capacity)
         } else if ui.typing {
             format!("> {}", p.prompt.line())
         } else if let Some(shop) = &ui.data.shop {
@@ -364,33 +368,43 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
         Length(3),
     ])
     .areas(a);
-    f.render_widget(
-        Paragraph::new(vec![
-            pair(
-                &row.name,
-                format!("Lv {}", row.level.unwrap_or(1)),
-                a.width,
-                t,
-                t.warning,
-            ),
-            Line::styled(
-                format!(
-                    "{} / {}",
-                    row.race.as_deref().unwrap_or(""),
-                    row.class.as_deref().unwrap_or("")
+    if let Some((_, name)) = &b.member {
+        f.render_widget(Line::styled(name, t.title), identity);
+        f.render_widget(
+            Paragraph::new("Personal kit stays with this member. Loans return on removal.")
+                .wrap(Wrap { trim: true })
+                .style(t.muted),
+            meters,
+        );
+    } else {
+        f.render_widget(
+            Paragraph::new(vec![
+                pair(
+                    &row.name,
+                    format!("Lv {}", row.level.unwrap_or(1)),
+                    a.width,
+                    t,
+                    t.warning,
                 ),
-                t.magic,
-            ),
-        ]),
-        identity,
-    );
-    gameplay::draw_meters(
-        f,
-        meters,
-        t,
-        (p.scene.hp, p.scene.max_hp),
-        (&p.scene.resource, p.scene.points, p.scene.capacity),
-    );
+                Line::styled(
+                    format!(
+                        "{} / {}",
+                        row.race.as_deref().unwrap_or(""),
+                        row.class.as_deref().unwrap_or("")
+                    ),
+                    t.magic,
+                ),
+            ]),
+            identity,
+        );
+        gameplay::draw_meters(
+            f,
+            meters,
+            t,
+            (p.scene.hp, p.scene.max_hp),
+            (&p.scene.resource, p.scene.points, p.scene.capacity),
+        );
+    }
     let mut lines = vec![t.divider(a.width.into())];
     for n in [0, 1, 3, 7, 8]
         .into_iter()

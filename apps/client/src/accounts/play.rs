@@ -78,6 +78,8 @@ impl Play {
             return out.extend([
                 ("Left/Right", "Tabs", false),
                 ("Enter", "Choose", false),
+                ("S", "Sheet", false),
+                ("G", "Gear", false),
                 ("F", "Founder", false),
                 (":", "Command", false),
                 ("Esc", "Back", false),
@@ -233,6 +235,11 @@ impl Play {
     }
     pub fn inspect(&self) -> CharacterCommand {
         CharacterCommand::Character {
+            member: self
+                .company
+                .as_ref()
+                .and_then(|u| u.selected_member().map(|m| m.key))
+                .or_else(|| self.pack.as_ref()?.data.member.as_ref().map(|v| v.0)),
             id: self.sheet.id.clone(),
             revision: Some(self.scene.revision.clone()),
         }
@@ -293,6 +300,9 @@ impl Play {
                         return None;
                     }
                     KeyCode::Esc | KeyCode::Char(':') => {
+                        if pack.data.member.is_some() {
+                            return Some(self.company_request());
+                        }
                         self.pack = None;
                         self.mode = Main;
                         return None;

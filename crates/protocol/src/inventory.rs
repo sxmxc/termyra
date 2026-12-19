@@ -7,6 +7,8 @@ pub const PAGE: usize = 64;
 #[serde(deny_unknown_fields)]
 pub struct Bag {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member: Option<(u64, String)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shop: Option<Shop>,
     pub revision: String,
     pub more: bool,
@@ -47,6 +49,8 @@ pub struct Stats {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient_load: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote: Option<Quote>,
     pub key: u32,
@@ -97,7 +101,9 @@ impl Bag {
                 && (4..=20).contains(&s.die)
                 && (-100..=100).contains(&s.bonus)
         };
-        self.shop.as_ref().is_none_or(|s| {
+        self.member.as_ref().is_none_or(|(id, name)| {
+            *id > 0 && safe(name) && self.shop.is_none() && self.carried.is_none()
+        }) && self.shop.as_ref().is_none_or(|s| {
             safe(&s.name)
                 && s.used <= s.slots
                 && s.slots <= 90

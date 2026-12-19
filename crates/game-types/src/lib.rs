@@ -169,6 +169,8 @@ pub struct Record(pub u32, pub u16, pub u16, pub Fact);
 /// explicit choice. Other equipment has one authored destination.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum InventoryAction {
+    /// Member, stack key and ring preference. None removes worn gear.
+    Outfit(u64, u32, Option<bool>),
     Trade(Trade, u32, u8, u16),
     Equip(u32, bool),
     Remove(u32),

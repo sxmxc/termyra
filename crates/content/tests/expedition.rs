@@ -1507,3 +1507,40 @@ fn company_manual_turns_rescue_and_reconnect() {
     .unwrap();
     assert_eq!(g.hero.hp, 1);
 }
+
+#[test]
+fn loan_is_unique_and_returns_on_dismissal() {
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 75, &b);
+    g.inventory = Some(Inventory::default());
+    g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
+        .unwrap();
+    let id = g.company.as_ref().unwrap().candidates[0].key();
+    g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
+        .unwrap();
+    g.gold = 16;
+    let helm = b
+        .market
+        .as_ref()
+        .unwrap()
+        .listings
+        .iter()
+        .position(|l| l.item == "helm")
+        .unwrap() as u32;
+    g.apply(
+        &b,
+        Command::Inventory(InventoryAction::Trade(Trade::Buy, helm, 1, 16)),
+    )
+    .unwrap();
+    let original = g.inventory.as_ref().unwrap().stacks[0].clone();
+    let preview = g.outfit_preview(&b, id, original.key, Some(false)).unwrap();
+    let action = Command::Inventory(InventoryAction::Outfit(id, original.key, Some(false)));
+    g.apply(&b, action).unwrap();
+    rejected(&mut g, &b, action);
+    let m = &g.company.as_ref().unwrap().members[0];
+    assert_eq!((&m.hero, m.load(&b).unwrap()), (&preview.0, preview.1));
+    assert!(g.inventory.as_ref().unwrap().stacks.is_empty());
+    g.apply(&b, Command::Company(CompanyAction::Dismiss(id)))
+        .unwrap();
+    assert_eq!(g.inventory.unwrap().stacks, [original]);
+}

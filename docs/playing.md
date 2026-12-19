@@ -39,6 +39,8 @@ Press **G** at the tavern to meet five private candidates. Use Up and Down to co
 
 Left and Right switch between recruitment and the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes the founder’s rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `hire Kelda` or `reserve Brunn`.
 
+Use **S** to inspect a candidate or companion. From the roster, **G** compares loose founder gear with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to the founder. Make room before dismissal. Personal kit stays with its owner.
+
 Type `lead` during exploration to see your party and `lead <name>` to change who faces checks and hazards. Other trained adventurers can grant advantage. Changing lead never restores a spent approach. In combat the highlighted member acts. Front ranks screen the back. Melee attacks from behind an ally take a two-point penalty. Use **H** to rescue a downed ally. Choose a recipient for support with Up and Down, then press Enter. A surviving party can finish the battle even when its founder falls.
 
 ### Merchant and storage

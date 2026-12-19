@@ -229,6 +229,13 @@ impl Play {
                 action: Some(Move::Company(op)),
             });
         }
+        if matches!(key, Char('s' | 'S')) && ui.selected_member().is_some() {
+            return Some(self.inspect());
+        }
+        if matches!(key, Char('g' | 'G')) && !ui.recruits {
+            let id = ui.selected_member()?.key;
+            return Some(self.recipient_request(false, Some(id)));
+        }
         if key == Char(':') && ui.swap.is_none() {
             ui.typing = true;
             return None;

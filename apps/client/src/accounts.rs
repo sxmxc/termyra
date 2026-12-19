@@ -292,6 +292,12 @@ impl Form {
                 && let roster::Mode::Play(p) = &r.mode
             {
                 r.live = None;
+                if let Some(ui) = &p.company {
+                    if let Some(m) = ui.selected_member().filter(|m| !m.candidate) {
+                        return Action::Send(p.recipient_request(false, Some(m.key)));
+                    }
+                    return Action::Stay;
+                }
                 if p.pack.is_some() {
                     return Action::Stay;
                 }
