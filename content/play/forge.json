@@ -829,7 +829,7 @@
       "effects": [
         "Edge",
         {
-          "Hunt": "notary"
+          "Hunt": "sentry"
         },
         {
           "Skill": "intimidation"

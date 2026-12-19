@@ -2657,6 +2657,20 @@ fn field_routes_replay_and_custody() {
             .cloned();
         if let Some(s) = &item {
             action(&mut g, InventoryAction::Collect(s.key, 1));
+            let mut abandoned = g.clone();
+            abandoned.apply(&book, Command::Abandon).unwrap();
+            let lost: Game =
+                serde_json::from_slice(&serde_json::to_vec(&abandoned).unwrap()).unwrap();
+            let inv = lost.inventory.unwrap();
+            assert!(!inv.stacks.iter().any(|x| x.key == s.key));
+            let history = inv.receipt.unwrap();
+            assert!(
+                history.lost
+                    && history
+                        .finds
+                        .iter()
+                        .any(|x| x.key == s.key && x.roll == s.roll)
+            );
             action(&mut g, InventoryAction::Drop(s.key, 1));
             action(&mut g, InventoryAction::Collect(s.key, 1));
         }
@@ -2729,4 +2743,67 @@ fn field_routes_replay_and_custody() {
     }
     assert_eq!(cases.len(), book.guide.as_ref().unwrap().cases.len());
     assert!(failed && traded && referred)
+}
+
+#[test]
+fn injured_sentry_honors_forecast_then_changes_one_attack() {
+    use engine::{encounter::Encounter, resolution::Stream};
+    let (book, hero) = setup();
+    let mut game = Game::new("inn".into(), hero, 13, &book);
+    game.apply(&book, Command::Depart(0)).unwrap();
+    let e = book.enemies.iter().find(|e| e.id == "sentry").unwrap();
+    let Context::Dungeon(run) = &mut game.context else {
+        unreachable!()
+    };
+    run.position = 1;
+    run.rooms[1].enemy = Some(e.id.clone());
+    let mut battle = Encounter::begin(
+        1,
+        0,
+        e,
+        0,
+        false,
+        &mut game.hero,
+        &book,
+        &mut Stream::new(7),
+    )
+    .unwrap();
+    let promised = battle.foes[0].intent;
+    battle.foes[0].hp = 1;
+    run.encounter = Some(Box::new(battle));
+    let mut actions = vec![];
+    for _ in 0..6 {
+        let forecast = dungeon(&game).encounter.as_ref().unwrap().foes[0].intent;
+        let events = game
+            .apply(
+                &book,
+                Command::Decide(Decision {
+                    skill: Skill::Defend,
+                    encounter: 1,
+                    targets: [0, 0],
+                }),
+            )
+            .unwrap();
+        let Event::Combat(None, records) = &events[0] else {
+            panic!()
+        };
+        for record in records {
+            let Record(_, 1, _, Fact::Intent(executed)) = *record else {
+                continue;
+            };
+            assert_eq!(forecast, executed);
+            actions.push(executed);
+        }
+    }
+    assert_eq!(actions[0], promised);
+    assert!(
+        actions
+            .windows(2)
+            .any(|pair| pair == [Intent::Crush, Intent::Brace])
+    );
+    assert!(
+        actions
+            .windows(2)
+            .any(|pair| pair == [Intent::Crush, Intent::Attack])
+    );
 }

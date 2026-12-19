@@ -576,7 +576,7 @@ impl Game {
             };
             let xp = if lost { old.earned } else { old.return_xp(b)? };
             let mut summary = format!(
-                "{} / {result} / +{xp} XP / {}{} g / {} rooms, {} fights, {} discoveries, {} doses / {} stacks {}",
+                "{} / {result} / +{xp} XP / {}{} g / rooms {}, fights {}, discoveries {}, doses {} / stacks {} {}",
                 old.spec.name,
                 if lost { "lost " } else { "+" },
                 old.gold
@@ -603,14 +603,14 @@ impl Game {
                     Alternative::Survey => " / survey delivered",
                 });
             }
+            if old.accord {
+                summary.push_str(" / keeper spared");
+            } else if old.boss_defeated {
+                summary.push_str(" / keeper killed");
+            }
             if let Some(f) = old.spec.definition(b)
                 && let Some(relief) = &f.relief
             {
-                if old.accord {
-                    summary.push_str(" / keeper spared");
-                } else if old.boss_defeated {
-                    summary.push_str(" / keeper killed");
-                }
                 if old.relief_failed(f) {
                     summary.push_str(" / aid failed");
                 } else if old.helped(f) && old.complete() && !lost {
@@ -642,6 +642,9 @@ impl Game {
                     inv.account.referred = true;
                     self.board.refer(b, &old.spec.family, &case.id)?;
                     summary.push_str(" / referral");
+                    if let Some(story) = &mut story {
+                        story.push_str(" / local lead, specials −1 g");
+                    }
                 }
             }
             inv.receipt = Some(Receipt {

@@ -1,4 +1,4 @@
-//! Gameplay v17 includes private company management.
+//! Gameplay v20 includes field actions and witness referrals.
 fn initial_level() -> u8 {
     1
 }
@@ -280,7 +280,7 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v17_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v20_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());

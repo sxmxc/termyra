@@ -181,9 +181,27 @@ impl Forge {
                 return Err(format!("invalid modifier {}", a.name));
             }
         }
+        let mut pairs = BTreeSet::new();
         for u in &self.relics {
+            let base = b
+                .good(&u.base)
+                .map_err(|_| format!("invalid relic base {}", u.base))?;
+            let reachable = b.treasures.iter().any(|t| {
+                t.id == u.family
+                    && t.common
+                        .iter()
+                        .chain(&t.uncommon)
+                        .chain(&t.rare)
+                        .chain(&t.advanced)
+                        .any(|id| id == &u.base)
+            });
             if !valid(&u.name)
                 || !family(&u.family)
+                || !reachable
+                || !pairs.insert((&u.family, &u.base))
+                || u.effects
+                    .iter()
+                    .any(|e| matches!(e,Effect::Hunt(k) if base.bane.contains(k)))
                 || !(2..=4).contains(&u.effects.len())
                 || !u.effects.iter().all(effect)
                 || u.effects
