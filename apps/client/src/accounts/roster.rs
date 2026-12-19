@@ -230,6 +230,7 @@ pub(super) async fn load(
         let mode = match (input.command, reply) {
             (
                 CharacterCommand::Bag {
+                    market,
                     id,
                     revision,
                     offset,
@@ -241,6 +242,7 @@ pub(super) async fn load(
             ) if request == n
                 && data.revision == revision
                 && data.valid()
+                && data.shop.is_some() == market
                 && usize::from(offset) == pages.len()
                 && pages.len() + data.rows.len() <= 512 =>
             {
@@ -256,6 +258,7 @@ pub(super) async fn load(
                         super::web::pause(1000).await;
                     }
                     command = CharacterCommand::Bag {
+                        market,
                         id,
                         revision,
                         offset: pages.len() as u16,
@@ -396,7 +399,9 @@ pub(super) async fn load(
                         play.archive(&old.scene);
                         play.resume_battle(old);
                         if old.pack.is_some() && play.combat().is_none() {
-                            command = play.bag_request();
+                            command = play.inventory_request(
+                                old.pack.as_ref().is_some_and(|p| p.data.shop.is_some()),
+                            );
                             refreshed = Some(Box::new(play));
                             continue;
                         }

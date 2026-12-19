@@ -1,6 +1,8 @@
 //! Owned stacks retain their provenance even when left in a visited room.
+mod market;
 use super::*;
 use crate::{modifier, resolution::Die};
+pub use market::*;
 use std::collections::BTreeMap;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Slot {
@@ -61,6 +63,8 @@ pub struct Stack {
 }
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inventory {
+    #[serde(default)]
+    pub account: Store,
     pub stacks: Vec<Stack>,
     next: u32,
     training: Vec<String>,
@@ -110,14 +114,17 @@ impl Inventory {
             }
         }
         if s.key == 0 {
-            self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
-            if self.next >= TONIC_KEY {
-                return Err(Error::Limit);
-            }
-            s.key = self.next;
+            s.key = self.allocate()?;
         }
         self.stacks.push(s);
         Ok(())
+    }
+    fn allocate(&mut self) -> Result<u32, Error> {
+        self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
+        if self.next >= TONIC_KEY {
+            return Err(Error::Limit);
+        }
+        Ok(self.next)
     }
     fn equip(&mut self, b: &Book, key: u32, second: bool) -> Result<(), Error> {
         let s = self
@@ -269,6 +276,21 @@ impl Game {
                 .unwrap_or(self.hero.attributes)[0],
         )
     }
+    /// Preview an external item without aliasing any carried instance key.
+    pub fn fitting(&self, b: &Book, item: &str, second: bool) -> Result<Hero, Error> {
+        let mut inv = self.inventory.clone().ok_or(Error::Unavailable)?;
+        let mut h = self.hero.clone();
+        inv.stacks.push(Stack {
+            key: 0,
+            item: item.into(),
+            count: 1,
+            worn: None,
+            found: false,
+            room: None,
+        });
+        Self::change(&mut inv, b, &mut h, InventoryAction::Equip(0, second))?;
+        Ok(h)
+    }
     pub fn comparison(&self, b: &Book, op: InventoryAction) -> Result<Hero, Error> {
         let mut inv = self.inventory.clone().ok_or(Error::Unavailable)?;
         if let InventoryAction::Equip(key, _) = op
@@ -343,6 +365,7 @@ impl Game {
             return Err(Error::Unavailable);
         }
         match op {
+            Trade(kind, key, count, price) => self.trade(b, kind, key, count, price)?,
             Equip(..) | Remove(_) => Self::change(i, b, &mut self.hero, op)?,
             Drink(n) => {
                 let t = b.tonics.get(n as usize).ok_or(Error::Unavailable)?;
@@ -370,6 +393,9 @@ impl Game {
                     return Err(Error::Unavailable);
                 }
                 let take = matches!(op, Collect(..));
+                if !take && i.account.favorites.contains(&k) {
+                    return Err(Error::Unavailable);
+                }
                 if !take && k >= TONIC_KEY {
                     let t = b
                         .tonics
@@ -471,6 +497,9 @@ impl Game {
                     worn: None,
                     room: None,
                 })
+            }
+            if !lost && old.boss_defeated {
+                inv.account.sold_out.clear();
             }
             inv.receipt = Some(Receipt {
                 lost,

@@ -52,6 +52,8 @@ pub struct Tonic {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Book {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub market: Option<Market>,
     #[serde(default)]
     pub goods: Vec<Good>,
     #[serde(default)]

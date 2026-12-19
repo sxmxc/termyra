@@ -1316,3 +1316,57 @@ fn inventory_rare_guarantee_belongs_to_the_defeated_enemy() {
     }
     assert!(common);
 }
+
+#[test]
+fn merchant_custody_quotes_and_replay() {
+    use Trade::*;
+    let (book, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 42, &book);
+    g.inventory = Some(Inventory::default());
+    let market = book.market.as_ref().unwrap();
+    let listing = |id: &str| market.listings.iter().position(|l| l.item == id).unwrap() as u32;
+    let op = |k, key, n, p| Command::Inventory(InventoryAction::Trade(k, key, n, p));
+    let cordial = listing("rowan");
+    let buy = op(Buy, cordial, 4, 6);
+    rejected(&mut g, &book, buy);
+    g.gold = 500;
+    rejected(&mut g, &book, op(Buy, cordial, 4, 1));
+    rejected(&mut g, &book, op(Buy, cordial, 0, 6));
+    g.apply(&book, buy).unwrap();
+    assert_eq!(g.gold, 476);
+    let key = TONIC_KEY + book.tonics.iter().position(|t| t.id == "rowan").unwrap() as u32;
+    g.apply(&book, op(Deposit, key, 2, 0)).unwrap();
+    assert_eq!(g.load(&book), Ok(2));
+    let store = g.inventory.as_ref().unwrap().account.storage[0].key;
+    g.apply(&book, op(Withdraw, store, 1, 0)).unwrap();
+    assert_eq!(g.pack.len(), 3);
+    rejected(&mut g, &book, op(Withdraw, store, 2, 0));
+    g.apply(&book, op(Expand, 0, 1, 20)).unwrap();
+    assert_eq!(g.inventory.as_ref().unwrap().account.slots(), 40);
+    let rare = op(Buy, listing("graveblade"), 1, 32);
+    g.apply(&book, rare).unwrap();
+    rejected(&mut g, &book, rare);
+    let blade = g.inventory.as_ref().unwrap().stacks[0].clone();
+    let protect = op(Favorite, blade.key, 1, 0);
+    let sell = op(Sell, blade.key, 1, 16);
+    g.apply(&book, protect).unwrap();
+    rejected(&mut g, &book, sell);
+    g.apply(&book, protect).unwrap();
+    g.apply(&book, sell).unwrap();
+    let mut restored: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+    assert_eq!(restored, g);
+    let reclaim = op(Buyback, blade.key, 1, 16);
+    rejected(&mut restored, &book, op(Buyback, blade.key, 1, 1));
+    restored.apply(&book, reclaim).unwrap();
+    rejected(&mut restored, &book, reclaim);
+    assert_eq!(restored.inventory.as_ref().unwrap().stacks, [blade]);
+    assert_eq!(restored.gold, 424);
+    for _ in 0..11 {
+        restored.apply(&book, op(Buy, cordial, 1, 6)).unwrap();
+        restored.apply(&book, op(Sell, key, 1, 3)).unwrap();
+    }
+    assert_eq!(restored.inventory.as_ref().unwrap().account.sales.len(), 10);
+    restored.apply(&book, Command::Depart(0)).unwrap();
+    rejected(&mut restored, &book, buy);
+    rejected(&mut restored, &book, op(Withdraw, store, 1, 0));
+}

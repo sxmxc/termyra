@@ -505,9 +505,9 @@ async fn expedition_resume(pool: PgPool) {
     let home = first.play(&world, id, None).await.unwrap();
     assert_eq!(home.location, "Ferryman’s Rest");
     assert_eq!(home.revision, "0");
-    let pack = first.bag(&world, id, "0", 0).await.unwrap();
+    let pack = first.bag(&world, id, "0", 0, false).await.unwrap();
     assert!(pack.valid() && pack.rows.iter().any(|r| r.worn == Some(0)));
-    assert!(first.bag(&world, id, "1", 0).await.is_err());
+    assert!(first.bag(&world, id, "1", 0, false).await.is_err());
     assert!(
         first
             .play(
@@ -1105,7 +1105,7 @@ async fn expedition_inventory(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
-    let bag = a.bag(&world, id, "0", 0).await.unwrap();
+    let bag = a.bag(&world, id, "0", 0, false).await.unwrap();
     let mut release = game_content::load_play("../../content", s.catalog()).unwrap();
     release.goods.clear();
     release.treasures.clear();
@@ -1120,7 +1120,7 @@ async fn expedition_inventory(pool: PgPool) {
     }
     newer.treasures.clear();
     let world = World::load(&pool, "west", None, newer).await.unwrap();
-    let again = a.bag(&world, id, "0", 0).await.unwrap();
+    let again = a.bag(&world, id, "0", 0, false).await.unwrap();
     assert_eq!(
         serde_json::to_value(&bag).unwrap(),
         serde_json::to_value(again).unwrap()
@@ -1137,9 +1137,9 @@ async fn expedition_inventory(pool: PgPool) {
     assert_eq!(x.unwrap().revision, "1");
     assert_eq!(y.unwrap().revision, "1");
     let b = roster.enter(id).await.unwrap();
-    assert!(a.bag(&world, id, "1", 0).await.is_err());
-    assert!(b.bag(&world, id, "0", 0).await.is_err());
-    let new = b.bag(&world, id, "1", 0).await.unwrap();
+    assert!(a.bag(&world, id, "1", 0, false).await.is_err());
+    assert!(b.bag(&world, id, "0", 0, false).await.is_err());
+    let new = b.bag(&world, id, "1", 0, false).await.unwrap();
     assert_eq!(bag.load, new.load);
     assert_eq!(bag.rows.len(), new.rows.len());
     assert!(new.rows.iter().all(|r| r.worn != Some(0)));
@@ -1151,7 +1151,62 @@ async fn expedition_inventory(pool: PgPool) {
     b.play(&world, id, Some((1, Move::Inventory(Equip(k, false)))))
         .await
         .unwrap();
-    let restored = b.bag(&world, id, "2", 0).await.unwrap();
+    let restored = b.bag(&world, id, "2", 0, false).await.unwrap();
     assert_eq!(restored.current.attack, bag.current.attack);
     assert_eq!(restored.current.die, bag.current.die);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_merchant(pool: PgPool) {
+    use protocol::{
+        inventory::{InventoryAction, Trade},
+        play::Move,
+    };
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let world = World::load(
+        &pool,
+        "west",
+        None,
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let a = roster.enter(id).await.unwrap();
+    a.play(&world, id, None).await.unwrap();
+    let mut g = load_expedition(&pool).await;
+    g.gold = 12;
+    save_expedition(&pool, &g).await;
+    let mut offset = 0;
+    let mut buy = None;
+    loop {
+        let page = a.bag(&world, id, "0", offset, true).await.unwrap();
+        assert!(page.valid());
+        offset += page.rows.len() as u16;
+        for row in page.rows {
+            let q = row.quote.unwrap();
+            if q.kind == Trade::Buy && row.name == "Rowan cordial" {
+                buy = Some((
+                    0,
+                    Move::Inventory(InventoryAction::Trade(q.kind, row.key, 2, q.unit)),
+                ));
+            }
+        }
+        if !page.more {
+            break;
+        }
+    }
+    assert!(buy.is_some());
+    let (left, right) = tokio::join!(a.play(&world, id, buy), a.play(&world, id, buy));
+    assert_eq!(left.unwrap().revision, "1");
+    assert_eq!(right.unwrap().revision, "1");
+    let b = roster.enter(id).await.unwrap();
+    assert!(a.bag(&world, id, "1", 0, true).await.is_err());
+    assert!(b.bag(&world, id, "0", 0, true).await.is_err());
+    assert_eq!(b.play(&world, id, buy).await.unwrap().revision, "1");
+    let saved = load_expedition(&pool).await;
+    assert_eq!(saved.gold, 0);
+    assert_eq!(saved.pack.len(), g.pack.len() + 2);
 }

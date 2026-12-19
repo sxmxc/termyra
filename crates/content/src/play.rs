@@ -50,6 +50,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         })
     }
     let book = Book {
+        market: Some(read(&root.join("market.json"))?),
         goods,
         treasures: list!("treasures", Treasure),
         families: list!("families", Family),
@@ -69,6 +70,22 @@ fn label(s: &str) -> bool {
     (1..=120).contains(&s.len()) && s.trim() == s && !s.chars().any(char::is_control)
 }
 fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
+    let market = book.market.as_ref().ok_or("missing market")?;
+    if !label(&market.name)
+        || market.name.len() > 32
+        || market.upgrade == 0
+        || !(1..=64).contains(&market.listings.len())
+    {
+        return Err("invalid market.json".into());
+    }
+    for (n, l) in market.listings.iter().enumerate() {
+        if book.good(&l.item).is_err()
+            || !(2..=1000).contains(&l.price)
+            || market.listings[..n].iter().any(|v| v.item == l.item)
+        {
+            return Err(format!("market.json invalid listing {}", l.item));
+        }
+    }
     let r = &book.release;
     if !book.locations.iter().any(|l| l.id == r.starting_location)
         || book

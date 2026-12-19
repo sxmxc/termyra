@@ -9,6 +9,7 @@ impl Session<'_> {
         id: CharacterId,
         revision: &str,
         offset: u16,
+        market: bool,
     ) -> Result<Bag, Error> {
         if self.roster.store.realm != w.realm || character_id(self.id)? != id {
             return Err(Error::Unavailable);
@@ -29,7 +30,7 @@ impl Session<'_> {
                 .map_err(|_| Error::Unavailable)?
         }
         tx.commit().await?;
-        bag(&g, b, revision, usize::from(offset))
+        bag(&g, b, revision, usize::from(offset), market)
     }
 }
 fn stats(h: &Hero, off: String, b: &Book) -> Stats {
@@ -48,8 +49,16 @@ fn stats(h: &Hero, off: String, b: &Book) -> Stats {
             .map_or_else(|| "Bludgeoning".into(), |e| format!("{e:?}")),
     }
 }
-pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Error> {
+pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> Result<Bag, Error> {
     let i = g.inventory.as_ref().ok_or(Error::Unavailable)?;
+    let merchant = if market {
+        if !matches!(g.context, Context::Home) {
+            return Err(Error::Unavailable);
+        }
+        Some(b.market.as_ref().ok_or(Error::Unavailable)?)
+    } else {
+        None
+    };
     let run = match &g.context {
         Context::Dungeon(r) => Some(r),
         _ => None,
@@ -60,7 +69,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
         .map_or_else(|| "Empty".into(), |d| d.name.clone());
     let mut rows = vec![];
     let mut index = 0;
-    let mut add = |s: &Stack, receipt: bool| -> Result<(), Error> {
+    let mut add = |s: &Stack, receipt: bool, source: Option<(Trade, u16)>| -> Result<(), Error> {
         index += 1;
         if index <= offset || index > offset + PAGE {
             return Ok(());
@@ -68,6 +77,13 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
         let d = b.good(&s.item).map_err(|_| Error::Unavailable)?;
         let tonic = b.tonics.iter().position(|t| t.id == s.item);
         let removing = s.worn.is_some();
+        let fit = |op, second| {
+            if source.is_some() {
+                g.fitting(b, &s.item, second)
+            } else {
+                g.comparison(b, op)
+            }
+        };
         let proposed = d.slot.and_then(|slot| {
             let op = if removing {
                 Remove(s.key)
@@ -85,7 +101,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             } else {
                 off.clone()
             };
-            g.comparison(b, op).ok().map(|h| stats(&h, hand, b))
+            fit(op, false).ok().map(|h| stats(&h, hand, b))
         });
         let risk = if s.found {
             s.count
@@ -99,6 +115,27 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             0
         };
         rows.push(Row {
+            quote: merchant.map(|m| {
+                let (kind, unit) =
+                    source.unwrap_or_else(|| (Trade::Sell, m.sale(&s.item).unwrap_or(0)));
+                Quote {
+                    kind,
+                    unit,
+                    deposit_limit: if i.account.storage.len() < i.account.slots() {
+                        s.count
+                    } else {
+                        i.account
+                            .storage
+                            .iter()
+                            .filter(|v| v.item == s.item)
+                            .fold(0u8, |n, v| {
+                                n.saturating_add(d.stack.max(1).saturating_sub(v.count))
+                            })
+                            .min(s.count)
+                    },
+                    favorite: source.is_none() && i.account.favorites.contains(&s.key),
+                }
+            }),
             key: s.key,
             name: d.name.clone(),
             description: if d.description.starts_with("Channel your class") {
@@ -129,7 +166,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             requirement: d.requires.join(", "),
             proposed,
             second: if d.slot == Some(Slot::Ring) && !removing && !receipt {
-                g.comparison(b, Equip(s.key, true))
+                fit(Equip(s.key, true), true)
                     .ok()
                     .map(|h| stats(&h, off.clone(), b))
             } else {
@@ -147,7 +184,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
                 s.room == Some(r.position) && r.encounter.is_none() && r.battle.is_none()
             })
         {
-            add(s, false)?
+            add(s, false, None)?
         }
     }
     for (n, t) in b.tonics.iter().enumerate() {
@@ -163,12 +200,44 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
                     found: false,
                 },
                 false,
+                None,
             )?
         }
     }
-    if let Some(r) = &i.receipt {
+    if let Some(m) = merchant {
+        for (n, l) in m
+            .listings
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| i.account.stock(l))
+        {
+            let d = b.good(&l.item).map_err(|_| Error::Unavailable)?;
+            add(
+                &Stack {
+                    item: l.item.clone(),
+                    key: n as u32,
+                    count: if l.stock == Stock::Special {
+                        1
+                    } else {
+                        d.stack.max(1)
+                    },
+                    room: None,
+                    worn: None,
+                    found: false,
+                },
+                false,
+                Some((Trade::Buy, l.price)),
+            )?;
+        }
+        for (s, unit) in &i.account.sales {
+            add(s, false, Some((Trade::Buyback, *unit)))?
+        }
+        for s in &i.account.storage {
+            add(s, false, Some((Trade::Withdraw, 0)))?
+        }
+    } else if let Some(r) = &i.receipt {
         for s in &r.finds {
-            add(s, true)?
+            add(s, true, None)?
         }
     }
     if let Some(r) = run {
@@ -178,6 +247,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
                 continue;
             }
             rows.push(Row {
+                quote: None,
                 key: 0,
                 name: format!("{k:?} key"),
                 properties: String::new(),
@@ -202,6 +272,12 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
     }
     let more = index > offset + PAGE;
     let page = Bag {
+        shop: merchant.map(|m| Shop {
+            name: m.name.clone(),
+            used: i.account.storage.len() as u16,
+            slots: i.account.slots() as u16,
+            upgrade: i.account.upgrade(m),
+        }),
         revision: revision.into(),
         rows,
         more,

@@ -14,6 +14,19 @@ use ratatui::{
     widgets::{LineGauge, Row, Table, TableState, Tabs},
 };
 fn state(r: &Item) -> &'static str {
+    if let Some(q) = &r.quote {
+        use protocol::inventory::Trade;
+        if q.favorite {
+            return "Favorite";
+        }
+        match q.kind {
+            Trade::Buy => return "For sale",
+            Trade::Withdraw => return "Stored",
+            Trade::Buyback => return "Sold",
+            Trade::Sell if q.unit == 0 => return "Personal",
+            _ => {}
+        }
+    }
     match (r.worn, r.risk, r.category) {
         (_, _, 4) => "Run only",
         (Some(_), 0, _) => "Equipped",
@@ -70,10 +83,12 @@ impl Form {
                 tabs,
             )
         } else {
-            let names = if tabs.width < 55 {
-                ["All", "Gear", "Use", "Goods", "Quest"]
+            let names: &[&str] = if ui.data.shop.is_some() {
+                &["Buy", "Sell / Store", "Buyback", "Storage"]
+            } else if tabs.width < 55 {
+                &["All", "Gear", "Use", "Goods", "Quest"]
             } else {
-                ["All", "Equipment", "Consumables", "Materials", "Quest"]
+                &["All", "Equipment", "Consumables", "Materials", "Quest"]
             };
             let gap = if tabs.width >= 66 { "   " } else { " " };
             #[cfg(target_arch = "wasm32")]
@@ -122,7 +137,9 @@ impl Form {
             status(f, side, t, p, ui, row)
         }
         let list = ui.list();
-        let title = if gear {
+        let title = if let Some(shop) = &ui.data.shop {
+            shop.name.as_str()
+        } else if gear {
             "EQUIPPED"
         } else if loose {
             "ROOM CACHE"
@@ -164,7 +181,11 @@ impl Form {
                     r.map_or(String::new(), |x| {
                         (u16::from(x.weight) * u16::from(x.quantity)).to_string()
                     }),
-                    status.into(),
+                    r.and_then(|x| x.quote.as_ref())
+                        .filter(|q| {
+                            q.unit > 0 && !q.favorite && r.is_some_and(|x| x.worn.is_none())
+                        })
+                        .map_or_else(|| status.into(), |q| format!("{} g", q.unit)),
                 ]
             };
             Row::new(fields).style(if r.is_some_and(|r| r.risk > 0) {
@@ -183,8 +204,19 @@ impl Form {
             .row_highlight_style(t.selected);
         if !gear {
             widget = widget.header(
-                Row::new(["ITEM", "QTY", "WT", if loose { "QUALITY" } else { "STATE" }])
-                    .style(t.muted),
+                Row::new([
+                    "ITEM",
+                    "QTY",
+                    "WT",
+                    if ui.data.shop.is_some() {
+                        "UNIT / INFO"
+                    } else if loose {
+                        "QUALITY"
+                    } else {
+                        "STATE"
+                    },
+                ])
+                .style(t.muted),
             )
         }
         let mut selection = TableState::default()
@@ -250,12 +282,26 @@ impl Form {
             ];
             if details.height >= 6 {
                 lines.push(Line::default());
-                lines.push(Line::styled(risk(r), t.warning))
+                lines.push(Line::styled(
+                    if ui.data.shop.is_some() {
+                        r.properties.clone()
+                    } else {
+                        risk(r)
+                    },
+                    t.warning,
+                ))
             }
             f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), details)
         }
         let msg = if !ui.message.is_empty() {
             ui.message.clone()
+        } else if ui.typing {
+            format!("> {}", p.prompt.line())
+        } else if let Some(shop) = &ui.data.shop {
+            format!(
+                "{} g  /  Storage {} of {}  /  [U] Expand",
+                ui.data.gold, shop.used, shop.slots
+            )
         } else if !wide {
             format!("Load {} / {}", ui.data.load, ui.data.capacity)
         } else if loose {
@@ -264,7 +310,10 @@ impl Form {
             String::new()
         };
         f.render_widget(Line::styled(msg, t.warning), notice);
-        if loose && ui.dialog.is_none() && ui.data.carried.is_some() && !ui.data.combat {
+        if (loose && ui.data.carried.is_some() || ui.data.shop.is_some())
+            && ui.dialog.is_none()
+            && !ui.data.combat
+        {
             let [mark, field] = Layout::horizontal([Length(2), Fill(1)]).areas(notice);
             if ui.typing {
                 f.render_widget(Line::styled("> ", t.title), mark);

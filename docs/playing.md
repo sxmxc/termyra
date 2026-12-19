@@ -33,6 +33,12 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 
 Use `/version` in the tavern, exploration or combat to see the client build and available realm, accounts, gameplay and content versions. **V** works at the title and in the tavern or combat outside text entry. **Esc** closes the popup without spending an action. Unknown means the information is unavailable. If asked to update, refresh the browser or install the newer native client.
 
+### Merchant and storage
+
+Press **M** in the tavern. Use Left and Right to switch between Buy, Sell / Store, Buyback and Storage. Enter opens actions. Choose Compare to review equipment, or select a transaction and adjust quantity with Left and Right. Check gold and weight before pressing Enter to confirm. Esc cancels. Press **:** for commands such as `buy 2 rowan`, `sell silver`, `deposit sword`, `withdraw sword` or `buyback silver`.
+
+Unequip items before selling or depositing them. Favorite protects a stack from sale, deposit and dropping. Select Favorite again to remove protection. Buyback keeps the ten most recent sales at the price paid. Storage starts at 30 stacks. Press **U** to review buying ten more. Stored items have no carried weight or equipment effects.
+
 ### Inventory and loot
 
 Open **I** at the inn or from a controlled sheet. In exploration type `inventory` or `i`. **Left/Right** changes category, **Up/Down** selects a row and **Enter** opens actions. **E** shows worn slots, **I** returns to the pack, **S** opens the sheet and **L** lists loose items here. **Esc** cancels. In a dialog, use **Page Up/Down** to read overflow. On the browser, select tabs and rows with the pointer. Scroll with the wheel.

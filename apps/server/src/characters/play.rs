@@ -103,7 +103,17 @@ fn compatible(
     )
     .ok()?;
     if let Some(i) = &game.inventory {
-        if i.stacks.iter().any(|s| next.good(&s.item).is_err()) {
+        if i.stacks
+            .iter()
+            .chain(&i.account.storage)
+            .chain(i.account.sales.iter().map(|(s, _)| s))
+            .any(|s| {
+                next.good(&s.item).is_err()
+                    || pinned.tonics.iter().any(|t| t.id == s.item)
+                        != next.tonics.iter().any(|t| t.id == s.item)
+            })
+            || pinned.market.is_some() && next.market.is_none()
+        {
             return None;
         }
         i.apply(next, &mut expected).ok()?;

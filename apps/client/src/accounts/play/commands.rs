@@ -254,6 +254,12 @@ impl Play {
         self.prompt.log.truncate(48);
     }
     pub fn candidates(&self) -> Vec<String> {
+        if let Some(ui) = self.pack.as_ref().filter(|u| u.data.shop.is_some()) {
+            if let Some((items, _)) = &self.prompt.cycle {
+                return items.clone();
+            }
+            return ui.trade_words(self.prompt.line());
+        }
         if let PlayState::Expedition {
             exploration,
             choices,
@@ -408,6 +414,10 @@ impl Play {
         }
     }
     fn parse(&mut self, line: &str) -> Result<Option<Move>, String> {
+        if self.pack.as_ref().is_some_and(|u| u.data.shop.is_some()) {
+            self.query = line.into();
+            return Ok(None);
+        }
         let PlayState::Expedition {
             exploration: e,
             choices,

@@ -74,7 +74,13 @@ impl Play {
                 ]);
             }
             out.push(("Enter", "Actions", false));
-            if p.tab == 6 {
+            if p.data.shop.is_some() {
+                out.extend([
+                    ("Left/Right", "Tabs / Qty", false),
+                    ("U", "Upgrade", false),
+                    (":", "Command", false),
+                ]);
+            } else if p.tab == 6 {
                 out.extend([
                     ("T", "Take", false),
                     ("I", "Pack", false),
@@ -143,6 +149,7 @@ impl Play {
         match self.mode {
             Main if matches!(self.scene.state, PlayState::Tavern(_)) => out.extend([
                 ("Tab", "Focus", false),
+                ("M", "Merchant", false),
                 ("Enter", "Open", false),
                 ("/", "Chat", false),
                 ("P", "Players", false),
@@ -254,7 +261,10 @@ impl Play {
             if pack.dialog.is_none() {
                 match key {
                     KeyCode::Char(':')
-                        if pack.tab == 6 && pack.data.carried.is_some() && !pack.data.combat =>
+                        if pack.data.shop.is_some()
+                            || pack.tab == 6
+                                && pack.data.carried.is_some()
+                                && !pack.data.combat =>
                     {
                         pack.typing = true;
                         pack.message.clear();
@@ -331,6 +341,9 @@ impl Play {
         }
         let action = match (&self.scene.state, self.mode) {
             (PlayState::Tavern(t), Main) => {
+                if key == KeyCode::Char('m') {
+                    return Some(self.inventory_request(true));
+                }
                 if navigation::navigate(key, &mut self.service, t.services.len()) {
                     return None;
                 }

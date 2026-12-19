@@ -123,6 +123,7 @@ pub(super) async fn handle<'a>(
         };
     }
     if let CharacterCommand::Bag {
+        market,
         id,
         revision,
         offset,
@@ -140,7 +141,7 @@ pub(super) async fn handle<'a>(
             return fail(CharacterError::Invalid);
         }
         let data = match session
-            .bag(world, engine::CharacterId(key), revision, *offset)
+            .bag(world, engine::CharacterId(key), revision, *offset, *market)
             .await
         {
             Ok(d) if d.valid() => d,

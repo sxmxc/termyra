@@ -1,6 +1,6 @@
 //! Navigation and pending confirmations. Only the realm applies a change.
 use super::*;
-use protocol::inventory::{Bag, InventoryAction as Op, Row};
+use protocol::inventory::{Bag, InventoryAction as Op, Row, Trade};
 pub const SLOTS: [&str; 10] = [
     "Main hand",
     "Off hand",
@@ -15,6 +15,7 @@ pub const SLOTS: [&str; 10] = [
 ];
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Dialog {
+    Exchange(Trade),
     Actions,
     Inspect,
     Compare,
@@ -67,6 +68,19 @@ impl Pack {
             .find(|r| !r.receipt && r.worn == Some(n as u8))
     }
     pub fn list(&self) -> Vec<Option<&Row>> {
+        if self.data.shop.is_some() {
+            return self
+                .data
+                .rows
+                .iter()
+                .filter(|r| {
+                    r.quote
+                        .as_ref()
+                        .is_some_and(|q| Self::trade_tab(q.kind) == self.tab)
+                })
+                .map(Some)
+                .collect();
+        }
         if self.tab == 5 {
             return (0..10).map(|n| self.worn(n)).collect();
         }
@@ -87,6 +101,19 @@ impl Pack {
     pub fn actions(&self) -> Vec<(&'static str, Dialog)> {
         use Dialog::*;
         let mut actions = vec![("Inspect", Inspect)];
+        if self.data.shop.is_some() {
+            if let Some(r) = self.selected() {
+                for (kind, label) in Self::TRADES {
+                    if Self::allows(r, kind) {
+                        actions.push((label, Exchange(kind)))
+                    }
+                }
+                if r.slot.is_some() {
+                    actions.push(("Compare", Compare))
+                }
+            }
+            return actions;
+        }
         if self.tab == 5 {
             actions.push(("Replace", Choose))
         }
@@ -112,6 +139,23 @@ impl Pack {
     }
     fn select_match(&mut self, n: usize) {
         let r = &self.data.rows[n];
+        if let Some(q) = &r.quote {
+            self.tab = Self::trade_tab(q.kind);
+            self.rows[self.tab] = self.data.rows[..n]
+                .iter()
+                .filter(|v| v.quote.as_ref().is_some_and(|a| a.kind == q.kind))
+                .count();
+            if self.quantity > r.quantity {
+                self.message = "Not enough in this stack.".into();
+                self.dialog = None;
+                return;
+            }
+            self.dialog = Self::TRADES
+                .iter()
+                .find(|(_, label)| label.eq_ignore_ascii_case(&self.pending))
+                .map(|(k, _)| Dialog::Exchange(*k));
+            return;
+        }
         self.tab = if r.loose { 6 } else { 0 };
         self.rows[self.tab] = self.data.rows[..n]
             .iter()
@@ -134,30 +178,40 @@ impl Pack {
         self.choice = 0;
         self.quantity = 1;
         self.second = false;
-        match line {
-            "equipment" | "eq" => {
-                self.tab = 5;
+        if self.data.shop.is_some() {
+            if line.is_empty() {
                 return;
             }
-            "loot" | "cache" => {
-                self.tab = 6;
+            if line == "upgrade" {
+                self.dialog = Some(Dialog::Exchange(Trade::Expand));
                 return;
             }
-            "extract" | "return" => {
-                self.dialog = Some(Dialog::Extract);
-                return;
-            }
-            "receipt" => {
-                if self.data.receipt.is_some() {
-                    self.dialog = Some(Dialog::Receipt)
+        } else {
+            match line {
+                "equipment" | "eq" => {
+                    self.tab = 5;
+                    return;
                 }
-                return;
+                "loot" | "cache" => {
+                    self.tab = 6;
+                    return;
+                }
+                "extract" | "return" => {
+                    self.dialog = Some(Dialog::Extract);
+                    return;
+                }
+                "receipt" => {
+                    if self.data.receipt.is_some() {
+                        self.dialog = Some(Dialog::Receipt)
+                    }
+                    return;
+                }
+                "" | "inventory" | "i" => {
+                    self.tab = 0;
+                    return;
+                }
+                _ => {}
             }
-            "" | "inventory" | "i" => {
-                self.tab = 0;
-                return;
-            }
-            _ => {}
         }
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
         self.pending = verb.into();
@@ -183,14 +237,22 @@ impl Pack {
             .iter()
             .enumerate()
             .filter(|(_, r)| {
-                let ok = match verb {
-                    "take" | "get" => r.loose,
-                    "use" | "drink" => !r.loose && r.tonic.is_some(),
-                    "drop" => !r.loose && r.worn.is_none() && r.category != 4,
-                    "remove" | "unequip" => r.worn.is_some(),
-                    "equip" | "wear" | "wield" => !r.loose && r.worn.is_none() && r.slot.is_some(),
-                    "compare" => r.slot.is_some(),
-                    _ => true,
+                let ok = if self.data.shop.is_some() {
+                    Self::TRADES
+                        .iter()
+                        .any(|(k, l)| l.eq_ignore_ascii_case(verb) && Self::allows(r, *k))
+                } else {
+                    match verb {
+                        "take" | "get" => r.loose,
+                        "use" | "drink" => !r.loose && r.tonic.is_some(),
+                        "drop" => !r.loose && r.worn.is_none() && r.category != 4,
+                        "remove" | "unequip" => r.worn.is_some(),
+                        "equip" | "wear" | "wield" => {
+                            !r.loose && r.worn.is_none() && r.slot.is_some()
+                        }
+                        "compare" => r.slot.is_some(),
+                        _ => true,
+                    }
                 };
                 ok && !r.receipt
                     && !arg.is_empty()
@@ -241,7 +303,17 @@ impl Pack {
                 return None;
             }
             if matches!(key, Left | Right) {
-                if matches!(d, Drop | Take) {
+                if matches!(
+                    d,
+                    Drop | Take
+                        | Exchange(
+                            Trade::Buy
+                                | Trade::Sell
+                                | Trade::Buyback
+                                | Trade::Withdraw
+                                | Trade::Deposit
+                        )
+                ) {
                     let max = self.selected()?.quantity;
                     self.quantity = if key == Left {
                         self.quantity.saturating_sub(1).max(1)
@@ -258,6 +330,18 @@ impl Pack {
                 return None;
             }
             match d {
+                Exchange(kind) => match self.exchange(kind) {
+                    Ok((op, _, _)) => return Some(Move::Inventory(op)),
+                    Err(reason) => {
+                        self.message = reason.into();
+                        self.dialog = None;
+                        return None;
+                    }
+                },
+                Compare if self.data.shop.is_some() => {
+                    self.dialog = None;
+                    return None;
+                }
                 Actions => {
                     if self.actions().get(self.choice)?.1 == Choose {
                         self.replacements();
@@ -325,6 +409,15 @@ impl Pack {
         self.quantity = 1;
         self.choice = 0;
         self.second = false;
+        if self.data.shop.is_some() {
+            match key {
+                Left | Right => self.tab = (self.tab + if key == Left { 3 } else { 1 }) % 4,
+                Enter if self.selected().is_some() => self.dialog = Some(Actions),
+                Char('u') => self.dialog = Some(Exchange(Trade::Expand)),
+                _ => {}
+            }
+            return None;
+        }
         match key {
             Left | Right => self.tab = (self.tab % 5 + if key == Left { 4 } else { 1 }) % 5,
             Char('e') => self.tab = 5,
@@ -377,10 +470,97 @@ impl Pack {
 }
 impl Play {
     pub fn bag_request(&self) -> CharacterCommand {
+        self.inventory_request(false)
+    }
+    pub fn inventory_request(&self, market: bool) -> CharacterCommand {
         CharacterCommand::Bag {
+            market,
             id: self.sheet.id.clone(),
             revision: self.scene.revision.clone(),
             offset: 0,
         }
+    }
+}
+impl Pack {
+    const TRADES: [(Trade, &'static str); 6] = [
+        (Trade::Buy, "Buy"),
+        (Trade::Sell, "Sell"),
+        (Trade::Buyback, "Buyback"),
+        (Trade::Deposit, "Deposit"),
+        (Trade::Withdraw, "Withdraw"),
+        (Trade::Favorite, "Favorite"),
+    ];
+    fn trade_tab(kind: Trade) -> usize {
+        match kind {
+            Trade::Buy => 0,
+            Trade::Sell | Trade::Deposit | Trade::Favorite => 1,
+            Trade::Buyback => 2,
+            Trade::Withdraw | Trade::Expand => 3,
+        }
+    }
+    fn allows(r: &Row, kind: Trade) -> bool {
+        let Some(q) = &r.quote else { return false };
+        if q.kind != Trade::Sell {
+            return kind == q.kind;
+        }
+        if kind == Trade::Favorite {
+            return r.tonic.is_none();
+        }
+        !q.favorite
+            && r.worn.is_none()
+            && (kind == Trade::Deposit || kind == Trade::Sell && q.unit > 0)
+    }
+    pub fn trade_words(&self, line: &str) -> Vec<String> {
+        let prefix = line.trim_start().to_ascii_lowercase();
+        let mut words = vec!["upgrade".into()];
+        for (kind, label) in Self::TRADES {
+            for r in self.data.rows.iter().filter(|r| Self::allows(r, kind)) {
+                words.push(format!("{label} {}", r.name).to_ascii_lowercase())
+            }
+        }
+        words.retain(|s| s.starts_with(&prefix));
+        words.sort();
+        words.dedup();
+        words
+    }
+    pub fn exchange(&self, kind: Trade) -> Result<(Op, u64, u16), &'static str> {
+        use Trade::*;
+        let b = &self.data;
+        let shop = b.shop.as_ref().ok_or("Outside the tavern.")?;
+        let (key, qty, unit, weight) = if kind == Expand {
+            (0, 1, shop.upgrade.ok_or("Storage already at maximum.")?, 0)
+        } else {
+            let r = self
+                .selected()
+                .filter(|r| Self::allows(r, kind))
+                .ok_or("Protected item.")?;
+            let quote = r.quote.as_ref().ok_or("No quote.")?;
+            if kind == Deposit && self.quantity > quote.deposit_limit {
+                return Err("Storage full. Withdraw items or expand first.");
+            }
+            let qty = if kind == Favorite { 1 } else { self.quantity };
+            let unit = if matches!(kind, Deposit | Favorite) {
+                0
+            } else {
+                quote.unit
+            };
+            (r.key, qty, unit, u16::from(qty) * u16::from(r.weight))
+        };
+        let total = u64::from(qty) * u64::from(unit);
+        let gold = if kind == Sell {
+            b.gold.checked_add(total).ok_or("Gold limit.")?
+        } else {
+            b.gold.checked_sub(total).ok_or("Not enough gold.")?
+        };
+        let load = match kind {
+            Buy | Buyback | Withdraw => b
+                .load
+                .checked_add(weight)
+                .filter(|n| *n <= b.capacity)
+                .ok_or("Over capacity. Store something first.")?,
+            Sell | Deposit => b.load.saturating_sub(weight),
+            Favorite | Expand => b.load,
+        };
+        Ok((Op::Trade(kind, key, qty, unit), gold, load))
     }
 }

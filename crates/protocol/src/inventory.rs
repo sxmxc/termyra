@@ -1,11 +1,13 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
-pub use tactics::InventoryAction;
-pub const VERSION: u16 = 14;
+pub use tactics::{InventoryAction, Trade};
+pub const VERSION: u16 = 15;
 pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shop: Option<Shop>,
     pub revision: String,
     pub more: bool,
     #[serde(with = "page")]
@@ -45,6 +47,8 @@ pub struct Stats {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote: Option<Quote>,
     pub key: u32,
     pub name: String,
     pub description: String,
@@ -66,6 +70,22 @@ pub struct Row {
     pub healed: Option<i16>,
     pub receipt: bool,
 }
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Shop {
+    pub name: String,
+    pub used: u16,
+    pub slots: u16,
+    pub upgrade: Option<u16>,
+}
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Quote {
+    pub kind: Trade,
+    pub unit: u16,
+    pub favorite: bool,
+    pub deposit_limit: u8,
+}
 impl Bag {
     pub fn valid(&self) -> bool {
         let safe = |s: &str| s.len() <= 160 && !s.chars().any(char::is_control);
@@ -77,11 +97,29 @@ impl Bag {
                 && (4..=20).contains(&s.die)
                 && (-100..=100).contains(&s.bonus)
         };
-        self.rows.len() <= PAGE
+        self.shop.as_ref().is_none_or(|s| {
+            safe(&s.name)
+                && s.used <= s.slots
+                && s.slots <= 90
+                && self.carried.is_none()
+                && !self.combat
+        }) && self.rows.len() <= PAGE
             && (!self.more || !self.rows.is_empty())
             && stats(&self.current)
             && self.rows.iter().all(|r| {
                 r.quantity > 0
+                    && match (&self.shop, &r.quote) {
+                        (None, None) => true,
+                        (Some(_), Some(q)) => {
+                            !r.receipt
+                                && !r.loose
+                                && matches!(
+                                    q.kind,
+                                    Trade::Buy | Trade::Sell | Trade::Withdraw | Trade::Buyback
+                                )
+                        }
+                        _ => false,
+                    }
                     && r.risk <= r.quantity
                     && r.category <= 4
                     && r.worn.into_iter().chain(r.slot).all(|i| i < 10)

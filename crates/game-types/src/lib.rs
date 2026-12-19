@@ -168,9 +168,23 @@ pub struct Record(pub u32, pub u16, pub u16, pub Fact);
 /// explicit choice. Other equipment has one authored destination.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum InventoryAction {
+    Trade(Trade, u32, u8, u16),
     Equip(u32, bool),
     Remove(u32),
     Collect(u32, u8),
     Drop(u32, u8),
     Drink(u8),
+}
+
+/// The key identifies a listing within the locked revision. The realm
+/// independently verifies both quantity and quoted unit price.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Trade {
+    Buy,
+    Sell,
+    Buyback,
+    Deposit,
+    Withdraw,
+    Expand,
+    Favorite,
 }

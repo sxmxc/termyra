@@ -54,7 +54,7 @@ fn main() {
     }
     let mut maximum = 0;
     let mut export = |game: &Game| {
-        let mut data = bag(game, &b, "1", 0).unwrap();
+        let mut data = bag(game, &b, "1", 0, false).unwrap();
         let mut page = data.clone();
         loop {
             assert!(page.valid());
@@ -63,7 +63,7 @@ fn main() {
             if !data.more {
                 break;
             }
-            page = bag(game, &b, "1", data.rows.len()).unwrap();
+            page = bag(game, &b, "1", data.rows.len(), false).unwrap();
             data.more = page.more;
             data.rows.extend_from_slice(&page.rows);
         }
@@ -165,7 +165,7 @@ fn main() {
     assert_eq!(full.rows.len(), usize::from(limit) + receipts);
     eprintln!("{limit} rings and {receipts} receipts");
 
-    let mut long = bag(&crowded, &b, "9223372036854775807", 0).unwrap();
+    let mut long = bag(&crowded, &b, "9223372036854775807", 0, false).unwrap();
     long.rows.truncate(5);
     for row in &mut long.rows {
         row.name = "R".repeat(48);

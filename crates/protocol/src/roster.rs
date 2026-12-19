@@ -26,6 +26,8 @@ impl CharacterCommand {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
     Bag {
+        #[serde(default)]
+        market: bool,
         id: String,
         revision: String,
         offset: u16,

@@ -1,6 +1,7 @@
 use super::*;
 pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Play, d: Dialog) {
     use Dialog::*;
+    use protocol::inventory::Trade;
     let b = &u.data;
     let item = u.selected();
     let name = item.map_or("", |x| x.name.as_str());
@@ -8,6 +9,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         .and_then(|x| x.worn.or(x.slot))
         .map_or(0, |s| if s == 7 && u.second { 8 } else { s as usize });
     let (title, width, height) = match d {
+        Exchange(kind) => (format!("{kind:?}?").to_uppercase(), 62, 16),
         Actions => (name.to_uppercase(), 52, 14),
         Inspect => (format!("INSPECT / {}", name.to_uppercase()), 64, 18),
         Compare => (format!("COMPARE / {}", SLOTS[slot].to_uppercase()), 84, 19),
@@ -42,7 +44,78 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
     let mut lines = vec![];
     let mut action = "Back";
     let mut options = Vec::new();
-    if matches!(d, Extract | Receipt) {
+    if let Exchange(kind) = d
+        && let Some(shop) = &b.shop
+    {
+        let unit = match kind {
+            Trade::Expand => shop.upgrade.unwrap_or(0),
+            Trade::Deposit | Trade::Favorite => 0,
+            _ => item.and_then(|r| r.quote.as_ref()).map_or(0, |q| q.unit),
+        };
+        lines.push(Line::styled(&shop.name, t.title));
+        lines.push(t.divider(w.into()));
+        if kind == Trade::Expand {
+            lines.push(Line::styled(
+                format!("Add ten slots to {} for {} g", shop.slots, unit),
+                t.ink,
+            ));
+        } else {
+            lines.push(Line::styled(name, t.title));
+            if kind == Trade::Favorite {
+                lines.push(Line::styled(
+                    if item
+                        .and_then(|r| r.quote.as_ref())
+                        .is_some_and(|q| q.favorite)
+                    {
+                        "Remove protection?"
+                    } else {
+                        "Protect from sale, deposit and drop?"
+                    },
+                    t.warning,
+                ));
+            } else {
+                lines.push(pair("Quantity  [Left / Right]", u.quantity, w, t, t.ink));
+                lines.push(pair("Unit price", format!("{unit} g"), w, t, t.ink));
+                lines.push(pair(
+                    "Total",
+                    format!("{} g", u32::from(unit) * u32::from(u.quantity)),
+                    w,
+                    t,
+                    t.warning,
+                ));
+                if kind == Trade::Sell {
+                    lines.push(Line::styled(
+                        if item.is_some_and(|r| r.quality == "Rare") {
+                            "Rare item! Only the last ten sales are kept."
+                        } else {
+                            "Only the last ten sales are kept."
+                        },
+                        t.warning,
+                    ))
+                }
+            }
+        }
+        match u.exchange(kind) {
+            Ok((_, gold, load)) => {
+                lines.push(pair(
+                    "Gold",
+                    format!("{} > {gold}", b.gold),
+                    w,
+                    t,
+                    t.warning,
+                ));
+                lines.push(pair(
+                    "Load",
+                    format!("{} > {load} / {}", b.load, b.capacity),
+                    w,
+                    t,
+                    t.ink,
+                ));
+                action = "Confirm"
+            }
+            Err(reason) => lines.push(Line::styled(reason, t.danger)),
+        }
+    } else if matches!(d, Extract | Receipt) {
         let receipt = b.receipt.as_ref();
         let lost = receipt.is_some_and(|r| r.lost);
         let gold = receipt.map_or(b.carried.unwrap_or(0), |r| r.gold);
@@ -353,7 +426,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     },
                     t.warning,
                 ));
-                if next.is_some() && !b.combat && !r.loose {
+                if next.is_some() && !b.combat && !r.loose && b.shop.is_none() {
                     action = if r.worn.is_some() { "Unequip" } else { "Equip" }
                 }
             }

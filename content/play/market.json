@@ -1,0 +1,176 @@
+{
+  "name": "Orla Reed",
+  "upgrade": 20,
+  "listings": [
+    {
+      "item": "rowan",
+      "price": 6,
+      "stock": "Basic"
+    },
+    {
+      "item": "brine",
+      "price": 4,
+      "stock": "Basic"
+    },
+    {
+      "item": "sword",
+      "price": 11,
+      "stock": "Basic"
+    },
+    {
+      "item": "warhammer",
+      "price": 15,
+      "stock": "Basic"
+    },
+    {
+      "item": "dirk",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "shortbow",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "longbow",
+      "price": 11,
+      "stock": "Basic"
+    },
+    {
+      "item": "spear",
+      "price": 12,
+      "stock": "Basic"
+    },
+    {
+      "item": "ash_staff",
+      "price": 11,
+      "stock": "Basic"
+    },
+    {
+      "item": "round_shield",
+      "price": 13,
+      "stock": "Basic"
+    },
+    {
+      "item": "mail_coat",
+      "price": 20,
+      "stock": "Basic"
+    },
+    {
+      "item": "buckler",
+      "price": 10,
+      "stock": "Basic"
+    },
+    {
+      "item": "leather_coat",
+      "price": 14,
+      "stock": "Basic"
+    },
+    {
+      "item": "spellbook",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "glass_focus",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "sun_icon",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "thorn_focus",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "bone_focus",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "pact_scroll",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "travel_lute",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "bone_flute",
+      "price": 9,
+      "stock": "Basic"
+    },
+    {
+      "item": "graveblade",
+      "price": 32,
+      "stock": "Special"
+    },
+    {
+      "item": "reedbow",
+      "price": 32,
+      "stock": "Special"
+    },
+    {
+      "item": "cinderstaff",
+      "price": 32,
+      "stock": "Special"
+    },
+    {
+      "item": "helm",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "gloves",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "boots",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "pendant",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "ring",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "veil",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "iron",
+      "price": 4,
+      "stock": "Valuable"
+    },
+    {
+      "item": "wax",
+      "price": 4,
+      "stock": "Valuable"
+    },
+    {
+      "item": "silver",
+      "price": 4,
+      "stock": "Valuable"
+    },
+    {
+      "item": "ore",
+      "price": 4,
+      "stock": "Valuable"
+    }
+  ]
+}

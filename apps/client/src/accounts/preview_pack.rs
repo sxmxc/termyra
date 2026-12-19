@@ -173,4 +173,52 @@ mod tests {
         assert_eq!(bag.selected().unwrap().name, "Gravebound Blade");
         assert!(bag.dialog.is_none());
     }
+
+    #[test]
+    fn merchant_confirmation_and_typed_quantity() {
+        use KeyCode::*;
+        use protocol::inventory::{Quote, Shop, Trade};
+        let mut form = fixture(20);
+        let p = form.play_mut().unwrap();
+        let u = p.pack.as_mut().unwrap();
+        u.dialog = None;
+        u.data.shop = Some(Shop {
+            name: "Orla".into(),
+            slots: 30,
+            used: 0,
+            upgrade: Some(20),
+        });
+        u.data.gold = 30;
+        u.data.load = 2;
+        u.data.rows.truncate(1);
+        let r = &mut u.data.rows[0];
+        r.name = "Rowan cordial".into();
+        r.weight = 1;
+        r.key = 0;
+        r.quantity = 8;
+        r.quote = Some(Quote {
+            kind: Trade::Buy,
+            unit: 6,
+            favorite: false,
+            deposit_limit: 0,
+        });
+        for c in ":buy 2 rowan".chars() {
+            assert!(p.input(Char(c)).is_none());
+        }
+        assert!(p.input(Enter).is_none());
+        assert!(matches!(
+            p.pack.as_ref().unwrap().dialog,
+            Some(Exchange(Trade::Buy))
+        ));
+        for key in [Esc, Enter, Down, Enter, Right] {
+            assert!(p.input(key).is_none())
+        }
+        assert!(matches!(
+            p.input(Enter),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Inventory(Op::Trade(Trade::Buy, 0, 2, 6))),
+                ..
+            })
+        ));
+    }
 }
