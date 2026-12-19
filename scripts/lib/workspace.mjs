@@ -9,8 +9,10 @@ const scratch =
   /\.(py|sh|mjs|deb|log\d*|out|env)$|^(?:sud|termyra)test|^(?:usr|etc|apps|crates|venv|Cargo.toml|sg\d+)$/;
 function reviewIssues() {
   const root = "artifacts/review";
-  if (stat("artifacts")?.isSymbolicLink() || stat(root)?.isSymbolicLink())
-    return [root];
+  const parent = stat("artifacts");
+  if (parent && !parent.isDirectory()) return ["artifacts"];
+  const directory = stat(root);
+  if (directory && !directory.isDirectory()) return [root];
   const found = [];
   for (const name of entries(root)) {
     const file = join(root, name);
@@ -22,16 +24,18 @@ function reviewIssues() {
       }
     } else if (
       !stat(file)?.isFile() ||
-      !/^(index\.html|(?:native|ratzilla)-[a-z0-9-]+\.png)$/.test(name)
+      !/^(index\.html|(?:native|ratzilla)-(?:[a-z0-9-]+|[0-9]{2}-[A-Za-z0-9-]+)\.png)$/.test(name)
     )
       found.push(file);
   }
   return found;
 }
-function issues() {
+function buildIssues() {
   const found = [];
   function visit(path, depth) {
-    if (stat(path)?.isSymbolicLink()) return found.push(path);
+    const directory = stat(path);
+    if (directory?.isSymbolicLink() || (!depth && directory && !directory.isDirectory()))
+      return found.push(path);
     for (const name of entries(path)) {
       const file = join(path, name);
       if (
@@ -48,10 +52,22 @@ function issues() {
     }
   }
   visit("target", 0);
+  return found;
+}
+function issues() {
+  const found = buildIssues();
   for (const dir of [".runtime", ".venv", "artifacts"]) {
     if (stat(dir)?.isSymbolicLink()) found.push(dir);
     for (const name of entries(dir)) {
-      if (scratch.test(name) || (dir === "artifacts" && name !== "review"))
+      if (dir === "artifacts" && name === "playtest") {
+        const root = join(dir, name);
+        if (!stat(root)?.isDirectory()) found.push(root);
+        for (const child of entries(root)) {
+          const path = join(root, child);
+          if (!stat(path)?.isFile() || !/^(report\.md|(?:altar|brace|wheel)\.png)$/.test(child))
+            found.push(path);
+        }
+      } else if (scratch.test(name) || (dir === "artifacts" && name !== "review"))
         found.push(join(dir, name));
     }
   }
@@ -105,7 +121,7 @@ export function workspace(action) {
     rmSync("artifacts/review", { recursive: true, force: true });
     return;
   }
-  const unexpected = issues();
+  const unexpected = action === "clean-build" ? buildIssues() : issues();
   if (unexpected.length)
     throw Error(
       "Inspect unexpected output before cleaning:\n" + unexpected.join("\n"),

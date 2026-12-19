@@ -344,11 +344,11 @@ Use `just verify gameplay` for live exploration and settlement. The deterministi
 
 ### just clean-build
 
-Deletes the root target directory after hygiene checks. Ignores external Cargo path overrides. Removes binaries and caches for all profiles. Rebuild before launching binaries directly.
+Deletes the root target directory after checking only that build tree. Ignores external Cargo path overrides. Removes binaries and caches for all profiles. Rebuild before launching binaries directly.
 
 ### just clean-review
 
-Deletes the generated artifacts/review tree, including individual captures. Keep personal files elsewhere. Refuses symlinked roots.
+Deletes the generated artifacts/review tree, including individual captures. Preserves artifacts/playtest. Keep personal files elsewhere. Refuses symlinked roots.
 
 ### just disk-usage
 
@@ -356,7 +356,7 @@ Reports generated directory sizes and the largest build categories in MiB withou
 
 ### just hygiene
 
-Inspects Cargo output for unexpected files and copied projects, checks review ownership and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
+Inspects Cargo output for unexpected files and copied projects, checks generated review files including numbered mixed-case reference images, recognizes the independent playtest report and altar, brace and wheel screenshots and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
 
 ### just preview
 

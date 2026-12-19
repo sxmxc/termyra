@@ -167,6 +167,12 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     for (const path of ["target/debug/build", ".runtime", "artifacts/review"])
       mkdirSync(join(dir, path), { recursive: true });
     writeFileSync(join(dir, ".runtime/ca"), "preserve");
+    const playtest = join(dir, "artifacts/playtest");
+    mkdirSync(playtest);
+    for (const name of ["report.md", "altar.png", "brace.png", "wheel.png"])
+      writeFileSync(join(playtest, name), "evidence");
+    for (const name of ["native-01-Title.png", "ratzilla-03-Realms.png", "native-company-45.png"])
+      writeFileSync(join(dir, "artifacts/review", name), "generated");
     assert.equal(invoke("hygiene").status, 0);
     writeFileSync(join(dir, "target/debug/test3.log"), "inspect");
     assert.equal(invoke("hygiene").status, 1);
@@ -178,7 +184,16 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     const { existsSync } = process.getBuiltinModule("node:fs");
     assert.ok(!existsSync(join(dir, "target/debug/incremental")));
     assert.ok(existsSync(join(dir, "target/debug/build")));
+    const scratch = join(playtest, "scratch.png");
+    writeFileSync(scratch, "inspect");
+    assert.equal(invoke("hygiene").status, 1);
     assert.equal(invoke("clean-build").status, 0);
+    assert.equal(source(scratch), "inspect");
+    rmSync(scratch);
+    const link = join(playtest, "wheel.png");
+    rmSync(link);
+    symlinkSync(join(dir, ".runtime"), link, "junction");
+    assert.equal(invoke("hygiene").status, 1);
     assert.ok(!existsSync(join(dir, "target")));
     const unknown = join(dir, "artifacts/review/notes");
     writeFileSync(unknown, "preserve");
@@ -186,6 +201,8 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     assert.equal(source(unknown), "preserve");
     rmSync(unknown);
     assert.equal(invoke("clean-review").status, 0);
+    assert.equal(source(join(playtest, "report.md")), "evidence");
+    assert.equal(source(join(playtest, "altar.png")), "evidence");
     symlinkSync(
       join(dir, ".runtime"),
       join(dir, "artifacts/review"),
