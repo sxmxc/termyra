@@ -91,6 +91,12 @@ pub struct Offer {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
     #[serde(default)]
+    pub battles: u16,
+    #[serde(default)]
+    pub used: u32,
+    #[serde(default)]
+    pub trail: Vec<usize>,
+    #[serde(default)]
     pub earned: u32,
     #[serde(default)]
     credited: Vec<(usize, u8)>,
@@ -154,6 +160,7 @@ pub enum Command {
     TakeGold,
     Drink,
     Extract,
+    Abandon,
     Rest,
     DeathSave,
 }
@@ -163,6 +170,7 @@ pub enum Event {
     Company(CompanyAction),
     Inventory(InventoryAction),
     Departed,
+    Abandoned(u32),
     Interaction(Outcome),
     Arrived {
         #[serde(default)]
@@ -284,6 +292,19 @@ impl Game {
         }
         let command = candidate.combat_drink(command)?;
         let (event, elapsed) = candidate.resolve(book, command, next, !events.is_empty())?;
+        if let Context::Dungeon(r) = &mut candidate.context
+            && candidate.pack.len() < self.pack.len()
+            && matches!(
+                command,
+                Command::Decide(Decision {
+                    skill: Skill::Drink(_),
+                    ..
+                }) | Command::Drink
+                    | Command::Inventory(InventoryAction::Drink(_))
+            )
+        {
+            r.used = r.used.checked_add(1).ok_or(Error::Limit)?;
+        }
         candidate.after_inventory(self, book, command)?;
         candidate.seconds = candidate.seconds.checked_add(elapsed).ok_or(Error::Limit)?;
         if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
@@ -414,6 +435,9 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    battles: 0,
+                    used: 0,
+                    trail: vec![0],
                     earned: 0,
                     credited: vec![],
                     lead: 0,
@@ -499,6 +523,7 @@ impl Game {
                         .enemy
                         .take()
                         .ok_or(Error::Unavailable)?;
+                    run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
                     run.boss_defeated |= lead == run.spec.boss(book);
                     if let Some(p) = &book.progression {
                         run.earned = run
@@ -594,6 +619,9 @@ impl Game {
                     .ok_or(Error::Unavailable)?;
                 let exit = run.position;
                 run.position = position;
+                if !run.trail.contains(&position) {
+                    run.trail.push(position)
+                }
                 let revisit = room.visited;
                 if !room.visited {
                     let scout = std::iter::once(&self.hero)
@@ -768,6 +796,20 @@ impl Game {
                     ));
                 }
                 Ok((Event::Taken(gold, tonic), 0))
+            }
+            (Context::Dungeon(run), Command::Abandon)
+                if run.battle.is_none()
+                    && run.encounter.is_none()
+                    && run.rooms.iter().skip(1).any(|r| r.visited) =>
+            {
+                let xp = run.earned;
+                self.pack.truncate(run.packed_at_home);
+                self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
+                if let Some(t) = &mut self.company {
+                    t.award(xp)?
+                }
+                self.return_home(next)?;
+                Ok((Event::Abandoned(xp), 0))
             }
             (Context::Dungeon(run), Command::Extract)
                 if run.battle.is_none()

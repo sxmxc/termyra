@@ -15,6 +15,8 @@ pub struct Prompt {
     pub cursor: usize,
     pub room_scroll: std::cell::Cell<usize>,
     pub confirm: bool,
+    pub abandon: bool,
+    pub scout: Option<usize>,
     pub feedback: Option<String>,
     recall: Option<usize>,
     saved: String,
@@ -33,6 +35,7 @@ impl Prompt {
         self.replace(String::new());
         self.recall = None;
         self.confirm = false;
+        self.abandon = false;
         self.feedback = None;
     }
     fn recall(&mut self, older: bool) {
@@ -153,6 +156,7 @@ fn choice_name(m: Move) -> Option<&'static str> {
         Move::TakeGold => "take gold",
         Move::Drink => "drink",
         Move::Extract => "return",
+        Move::Abandon => "abandon",
         _ => return None,
     })
 }
@@ -311,6 +315,23 @@ impl Play {
     }
     pub(super) fn command(&mut self, key: KeyCode) -> Option<Move> {
         use KeyCode::*;
+        if let Some(mut n) = self.prompt.scout
+            && let PlayState::Expedition { exploration: e, .. } = &self.scene.state
+        {
+            if key == Esc {
+                self.prompt.scout = None
+            } else if key == Enter {
+                let m = e.party.get(n)?;
+                self.prompt.scout = None;
+                if e.lead != m.0 && m.4 > 0 {
+                    return Some(Move::Lead(m.0));
+                }
+            } else {
+                navigation::navigate(key, &mut n, e.party.len());
+                self.prompt.scout = Some(n)
+            }
+            return None;
+        }
         if self.prompt.expanded {
             if let PlayState::Expedition { map, .. } = &self.scene.state {
                 let n = map.len().max(1);
@@ -327,8 +348,13 @@ impl Play {
             return None;
         }
         if self.prompt.confirm {
+            let action = if self.prompt.abandon {
+                Move::Abandon
+            } else {
+                Move::Extract
+            };
             self.prompt.clear();
-            return matches!(key, Char('y' | 'Y')).then_some(Move::Extract);
+            return matches!(key, Char('y' | 'Y')).then_some(action);
         }
         if !self.typing() && key == Char('~') {
             self.open_map();
@@ -434,6 +460,10 @@ impl Play {
             return Err("Outside dungeon".into());
         };
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
+        if verb == "lead" && arg.is_empty() && !e.party.is_empty() {
+            self.prompt.scout = e.party.iter().position(|m| m.0 == e.lead);
+            return Ok(None);
+        }
         if verb == "lead" && !e.party.is_empty() {
             let eligible = e
                 .party
@@ -541,7 +571,8 @@ impl Play {
                 Some(Move::Take)
             }
             "take all" | "get all" => Some(Move::Take),
-            "return" | "extract" | "abandon" => Some(Move::Extract),
+            "return" | "extract" => Some(Move::Extract),
+            "abandon" => Some(Move::Abandon),
             _ => None,
         };
         if let Some(m) = movement {
@@ -562,7 +593,8 @@ impl Play {
                 .iter()
                 .find(|c| c.action == m)
                 .ok_or("Unavailable here. Check exits and supplies.")?;
-            if m == Move::Extract {
+            if matches!(m, Move::Extract | Move::Abandon) {
+                self.prompt.abandon = m == Move::Abandon;
                 self.prompt.confirm = true;
                 self.prompt.feedback = Some(format!("{}? [Y] Yes  [Esc] Cancel", c.label));
                 return Ok(None);
@@ -683,7 +715,8 @@ fn similar(input: &str, word: &str) -> bool {
 }
 fn help(arg: &str) -> &'static str {
     match arg {
-        "return" | "abandon" | "extract" => {
+        "abandon" => "Leave now. Lose field loot and bounty. Keep earned XP.",
+        "return" | "extract" => {
             "Return at entry after travelling to forfeit the bounty. After victory, collect it anywhere."
         }
         "unlock" | "pick" | "force" | "use" => {

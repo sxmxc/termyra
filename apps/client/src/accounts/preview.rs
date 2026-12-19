@@ -169,6 +169,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             (Move::Take, "Take supplies"),
         ];
         let mut exploration = Exploration {
+            scouts: vec![],
             lead: 0,
             party: vec![],
             rooms: vec![

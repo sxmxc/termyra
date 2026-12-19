@@ -1674,3 +1674,32 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     let receipt = g.inventory.unwrap().receipt.unwrap();
     assert_eq!((receipt.xp, receipt.bounty), (12, 0));
 }
+
+#[test]
+fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 42, &b);
+    g.inventory = Some(Inventory::default());
+    g.pack.push("rowan".into());
+    g.apply(&b, Command::Depart(0)).unwrap();
+    rejected(&mut g, &b, Command::Abandon);
+    if let Context::Dungeon(r) = &mut g.context {
+        r.rooms[1].visited = true;
+        r.trail.push(1);
+        r.earned = 18;
+        r.gold = 25;
+        r.boss_defeated = true;
+    }
+    g.pack.push("brine".into());
+    g.apply(&b, Command::Abandon).unwrap();
+    rejected(&mut g, &b, Command::Abandon);
+    assert_eq!(g.pack, ["rowan"]);
+    assert_eq!((g.gold, g.xp), (0, 18));
+    let r = g.inventory.as_ref().unwrap().receipt.as_ref().unwrap();
+    assert!(r.abandoned && r.lost);
+    assert_eq!(r.finds[0].item, "brine");
+    assert_eq!(r.bounty, 0);
+    g.apply(&b, Command::Depart(4)).unwrap();
+    let saved: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+    assert!(saved.inventory.unwrap().journal[0].contains("Abandoned"));
+}

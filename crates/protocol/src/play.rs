@@ -24,6 +24,7 @@ pub enum Move {
     TakeGold,
     Drink,
     Extract,
+    Abandon,
     Rest,
     DeathSave,
 }
@@ -230,6 +231,7 @@ impl Scene {
                     battle,
                 } => {
                     party_valid(&exploration.party)
+                        && exploration.scouts.len() == exploration.party.len()
                         && (exploration.lead == 0
                             || exploration.party.iter().any(|m| m.0 == exploration.lead))
                         && exploration.valid()
@@ -362,6 +364,8 @@ pub struct Check {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exploration {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scouts: Vec<[i16; 4]>,
     #[serde(default)]
     pub lead: u16,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

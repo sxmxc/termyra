@@ -254,8 +254,10 @@ impl Session<'_> {
                 rev = rev.checked_add(1).ok_or(Error::Unavailable)?;
                 let command = scene::command(action);
                 let upgrade = if old.is_some()
-                    && matches!(command, Command::Extract | Command::DeathSave)
-                {
+                    && matches!(
+                        command,
+                        Command::Extract | Command::Abandon | Command::DeathSave
+                    ) {
                     let snapshot:String=sqlx::query_scalar("SELECT creation::text FROM characters WHERE realm=$1 AND owner=$2 AND id=$3")
                         .bind(realm).bind(owner).bind(self.id).fetch_one(&mut *tx).await?;
                     decode(&snapshot)
@@ -298,7 +300,7 @@ impl Session<'_> {
                         CASE WHEN $8::bytea IS NOT NULL THEN release END,$8
                     FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).bind(&log)
-                    .bind((digest.is_some() || matches!(command,Command::Depart(_))).then_some(&state)).bind(digest).execute(&mut *tx).await?;
+                    .bind((digest.is_some() || matches!(command,Command::Depart(_)) || active.is_some() && !matches!(game.context,Context::Dungeon(_))).then_some(&state)).bind(digest).execute(&mut *tx).await?;
                 sqlx::query("UPDATE play_states SET revision=$4,release=COALESCE($7,release),state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).bind(digest).execute(&mut *tx).await?;
             } else {

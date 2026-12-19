@@ -72,9 +72,19 @@ pub struct Inventory {
     pub(super) skills: BTreeMap<String, i16>,
     pub opened: Vec<(usize, u8)>,
     pub receipt: Option<Receipt>,
+    #[serde(default)]
+    pub journal: Vec<String>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Receipt {
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub trail: Vec<usize>,
+    #[serde(default)]
+    pub spent: u32,
+    #[serde(default)]
+    pub abandoned: bool,
     #[serde(default)]
     pub xp: u32,
     pub lost: bool,
@@ -494,7 +504,12 @@ impl Game {
             return Ok(());
         };
         if matches!(c, Command::Depart(_)) {
-            inv.receipt = None;
+            if let Some(last) = inv.receipt.take()
+                && !last.summary.is_empty()
+            {
+                inv.journal.insert(0, last.summary);
+                inv.journal.truncate(8);
+            }
             inv.opened.clear()
         }
         let Context::Dungeon(old) = &prior.context else {
@@ -521,8 +536,38 @@ impl Game {
             if !lost && old.boss_defeated {
                 inv.account.sold_out.clear();
             }
+            let abandoned = matches!(c, Command::Abandon);
+            let result = if abandoned {
+                "Abandoned"
+            } else if lost {
+                "Defeat"
+            } else if old.boss_defeated {
+                "Complete"
+            } else {
+                "Withdrew"
+            };
+            let xp = if lost { old.earned } else { old.return_xp(b)? };
+            let summary = format!(
+                "{} / {result} / +{xp} XP / {}{} g / {} rooms, {} fights, {} finds, {} doses",
+                old.spec.name,
+                if lost { "lost " } else { "+" },
+                old.gold
+                    + if old.boss_defeated && !lost {
+                        u32::from(old.spec.bounty)
+                    } else {
+                        0
+                    },
+                old.trail.len(),
+                old.battles,
+                old.credited.len(),
+                old.used
+            );
             inv.receipt = Some(Receipt {
-                xp: if lost { old.earned } else { old.return_xp(b)? },
+                summary,
+                abandoned,
+                trail: old.trail.clone(),
+                spent: old.used,
+                xp,
                 lost,
                 gold: old.gold,
                 bounty: if !lost && old.boss_defeated {

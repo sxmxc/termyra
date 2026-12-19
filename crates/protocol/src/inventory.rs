@@ -7,6 +7,8 @@ pub const PAGE: usize = 64;
 #[serde(deny_unknown_fields)]
 pub struct Bag {
     #[serde(default)]
+    pub journal: Vec<String>,
+    #[serde(default)]
     pub xp: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub member: Option<(u64, String)>,
@@ -29,6 +31,8 @@ pub struct Bag {
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Settlement {
+    #[serde(default)]
+    pub abandoned: bool,
     pub lost: bool,
     pub gold: u32,
     pub bounty: u16,
@@ -103,15 +107,22 @@ impl Bag {
                 && (4..=20).contains(&s.die)
                 && (-100..=100).contains(&s.bonus)
         };
-        self.member.as_ref().is_none_or(|(id, name)| {
-            *id > 0 && safe(name) && self.shop.is_none() && self.carried.is_none()
-        }) && self.shop.as_ref().is_none_or(|s| {
-            safe(&s.name)
-                && s.used <= s.slots
-                && s.slots <= 90
-                && self.carried.is_none()
-                && !self.combat
-        }) && self.rows.len() <= PAGE
+        self.journal.len() <= 12
+            && self
+                .journal
+                .iter()
+                .all(|s| s.len() <= 260 && !s.chars().any(char::is_control))
+            && self.member.as_ref().is_none_or(|(id, name)| {
+                *id > 0 && safe(name) && self.shop.is_none() && self.carried.is_none()
+            })
+            && self.shop.as_ref().is_none_or(|s| {
+                safe(&s.name)
+                    && s.used <= s.slots
+                    && s.slots <= 90
+                    && self.carried.is_none()
+                    && !self.combat
+            })
+            && self.rows.len() <= PAGE
             && (!self.more || !self.rows.is_empty())
             && stats(&self.current)
             && self.rows.iter().all(|r| {

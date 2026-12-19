@@ -146,3 +146,7 @@ Use Left and Right to change class, review and character sheet tabs. Up and Down
 ### Level up
 
 At the tavern open Company with **G**. Press **L** for the founder or switch to the roster and press **A** for the selected companion. Use Up and Down to compare options, Enter to review and Enter again to commit. Esc saves the choice for later. Each confirmation advances one level. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
+
+### Journal and withdrawal
+
+Press **J** inside your pack to read recent expedition summaries. **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.

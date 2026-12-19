@@ -391,6 +391,40 @@ impl Play {
                 }
                 return;
             }
+            if let Some(selected) = self.prompt.scout {
+                let r = modal(f, area, t, 69, 14);
+                let inner = panel(f, r, t, "CHOOSE A LEAD", true);
+                let mut lines = vec![Line::styled(
+                    "Member             Search  Study  Force  Pick",
+                    t.muted,
+                )];
+                for (n, (m, stats)) in e.party.iter().zip(&e.scouts).enumerate() {
+                    let [notice, study, force, pick] = stats;
+                    lines.push(Line::styled(
+                        format!(
+                            "{} {:16.16} {notice:+5} {study:+6} {force:+6} {pick:+5} {}",
+                            if selected == n { ">" } else { " " },
+                            m.1,
+                            if e.lead == m.0 { "Lead" } else { "" }
+                        ),
+                        if n == selected {
+                            t.selected
+                        } else {
+                            t.ink.into()
+                        },
+                    ));
+                }
+                lines.push(Line::styled(
+                    "Other trained members can grant advantage.",
+                    t.muted,
+                ));
+                lines.push(Line::styled(
+                    "[Up/Dn] Select   [Enter] Lead   [Esc] Cancel",
+                    t.title,
+                ));
+                f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
+                return;
+            }
             let candidates = self.candidates();
             let help = if self.prompt.line().is_empty() {
                 if choices.iter().any(|c| c.action == Move::Extract) {
@@ -405,18 +439,34 @@ impl Play {
             f.render_widget(Line::styled(help, t.muted), hint);
             let [prefix, field] = Layout::horizontal([Length(2), Fill(1)]).areas(command);
             f.render_widget(Line::styled("> ", t.title), prefix);
-            if self.prompt.confirm || self.social.focus != crate::accounts::social::Focus::Game {
-                f.render_widget(
-                    Line::styled(
-                        if self.prompt.confirm {
-                            "[Y] Confirm return    [Esc] Cancel"
-                        } else {
-                            self.prompt.line()
-                        },
-                        t.muted,
-                    ),
-                    field,
+            if self.prompt.confirm {
+                let r = modal(f, area, t, 65, 13);
+                let inner = panel(f, r, t, "LEAVE EXPEDITION", true);
+                let text = format!(
+                    "{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {} keys expire\n{}\n\n{}",
+                    e.dungeon,
+                    e.rooms.len(),
+                    e.objective,
+                    s.earned,
+                    e.carried,
+                    e.keys.len(),
+                    if self.prompt.abandon {
+                        "Lose field loot and bounty. Keep earned XP."
+                    } else {
+                        "Secure collected loot. Leave anything still on the floor."
+                    },
+                    self.prompt.feedback.as_deref().unwrap_or("")
                 );
+                f.render_widget(
+                    Paragraph::new(text)
+                        .wrap(Wrap { trim: true })
+                        .style(t.warning),
+                    inner,
+                );
+                return;
+            }
+            if self.social.focus != crate::accounts::social::Focus::Game {
+                f.render_widget(Line::styled(self.prompt.line(), t.muted), field);
                 return;
             }
             let mut draft = self.prompt.draft.clone();

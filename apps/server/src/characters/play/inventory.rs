@@ -342,7 +342,34 @@ fn project_bag(
         }
     }
     let more = index > offset + PAGE;
+    let mut journal = vec![];
+    if !market && member.is_none() {
+        if let Some(r) = run {
+            journal.push(format!(
+                "{} / {} / {} XP earned / {} doses used",
+                r.spec.name,
+                if r.boss_defeated { "Complete" } else { "Open" },
+                r.earned,
+                r.used
+            ));
+            journal.push(format!(
+                "First visits by room / {}",
+                r.trail
+                    .iter()
+                    .map(|n| (n + 1).to_string())
+                    .collect::<Vec<_>>()
+                    .join(" > ")
+            ));
+        }
+        if let Some(r) = &i.receipt
+            && !r.summary.is_empty()
+        {
+            journal.push(r.summary.clone())
+        }
+        journal.extend(i.journal.iter().cloned());
+    }
     let page = Bag {
+        journal,
         xp: if let Some(r) = run {
             r.return_xp(b).map_err(|_| Error::Unavailable)?
         } else {
@@ -376,6 +403,7 @@ fn project_bag(
                 && (r.boss_defeated || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
         }),
         receipt: i.receipt.as_ref().map(|r| Settlement {
+            abandoned: r.abandoned,
             lost: r.lost,
             gold: r.gold,
             bounty: r.bounty,

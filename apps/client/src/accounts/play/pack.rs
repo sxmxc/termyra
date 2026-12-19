@@ -26,6 +26,7 @@ pub enum Dialog {
     Choose,
     Extract,
     Receipt,
+    Journal,
 }
 #[derive(Clone)]
 pub struct Pack {
@@ -356,7 +357,7 @@ impl Pack {
                     self.choice = 0;
                     return None;
                 }
-                Inspect | Receipt => {
+                Inspect | Receipt | Journal => {
                     self.dialog = None;
                     return None;
                 }
@@ -422,6 +423,7 @@ impl Pack {
         }
         match key {
             Left | Right => self.tab = (self.tab % 5 + if key == Left { 4 } else { 1 }) % 5,
+            Char('j') if self.data.member.is_none() => self.dialog = Some(Journal),
             Char('e') => self.tab = 5,
             Char('i') => self.tab = 0,
             Char('l') => self.tab = 6,

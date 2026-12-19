@@ -19,8 +19,11 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         Full => ("PACK FULL".into(), 56, 13),
         Choose => ("WHICH ITEM?".into(), 52, 13),
         Extract => ("RETURN TO THE INN?".into(), 70, 18),
+        Journal => ("FIELD JOURNAL".into(), 74, 20),
         Receipt => (
-            if b.receipt.as_ref().is_some_and(|r| r.lost) {
+            if b.receipt.as_ref().is_some_and(|r| r.abandoned) {
+                "ABANDONED"
+            } else if b.receipt.as_ref().is_some_and(|r| r.lost) {
                 "RECOVERED"
             } else {
                 "EXTRACTED"
@@ -115,6 +118,17 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             }
             Err(reason) => lines.push(Line::styled(reason, t.danger)),
         }
+    } else if d == Journal {
+        lines.push(Line::styled("Recent expeditions / newest first", t.title));
+        for entry in &b.journal {
+            lines.push(Line::styled(entry, t.ink));
+            lines.push(Line::default())
+        }
+        if b.journal.is_empty() {
+            lines.push(Line::styled("No expeditions yet.", t.muted))
+        }
+        lines.push(Line::styled("Innkeeper’s advice", t.title));
+        lines.push(Line::styled("Rest before leaving. Keep tonics handy. Return from the entrance to keep collected loot or finish the objective for a bounty.",t.ink));
     } else if matches!(d, Extract | Receipt) {
         let receipt = b.receipt.as_ref();
         let lost = receipt.is_some_and(|r| r.lost);
@@ -179,7 +193,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 format!(
                     "{} / {} STACKS",
                     if lost {
-                        "LOST ON RESCUE"
+                        "LOST"
                     } else if d == Receipt {
                         "SECURED"
                     } else {

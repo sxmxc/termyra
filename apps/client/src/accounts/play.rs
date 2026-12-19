@@ -117,6 +117,9 @@ impl Play {
                     },
                     ("S", "Sheet", false),
                 ]);
+                if p.data.member.is_none() {
+                    out.push(("J", "Journal", false))
+                }
                 if p.data.receipt.is_some() && p.data.carried.is_none() {
                     out.push(("R", "Receipt", false))
                 }

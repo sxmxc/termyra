@@ -25,6 +25,7 @@ pub(super) fn command(action: Move) -> Command {
         TakeGold => Command::TakeGold,
         Drink => Command::Drink,
         Extract => Command::Extract,
+        Abandon => Command::Abandon,
         Rest => Command::Rest,
         DeathSave => Command::DeathSave,
     }
@@ -46,6 +47,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Abandoned(xp) => log.push(format!("Abandoned / +{xp} XP. Field loot lost.")),
             Event::Leading(name) => log.push(format!("{name} takes the lead.")),
             Event::Company(_) => log.push("Company updated.".into()),
             Event::Inventory(_) => log.push("Inventory updated.".into()),
@@ -315,6 +317,22 @@ pub fn project(
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
             let mut exploration = known(book, run, events)?;
             exploration.party = party(game);
+            if let Some(t) = &game.company
+                && !exploration.party.is_empty()
+            {
+                exploration.scouts = std::iter::once(&game.hero)
+                    .chain(t.active().map(|m| &m.hero))
+                    .map(|h| {
+                        [
+                            ("perception", 4),
+                            ("investigation", 3),
+                            ("athletics", 0),
+                            ("sleight_of_hand", 1),
+                        ]
+                        .map(|(k, i)| h.check_bonus(k, h.attributes[i]))
+                    })
+                    .collect()
+            }
             if hero.hp == 0 || run.battle.is_some() {
                 exploration.objects.clear()
             }
@@ -489,6 +507,9 @@ pub fn project(
                     }
                     if let Some(t) = game.available_tonic(book) {
                         offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
+                    }
+                    if game.inventory.is_some() && run.rooms.iter().skip(1).any(|r| r.visited) {
+                        offer(Abandon, "Abandon and lose field loot".into())
                     }
                     if run.boss_defeated {
                         offer(Extract, "Complete and return".into())
@@ -831,6 +852,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         }
     });
     Ok(Exploration {
+        scouts: vec![],
         lead: run.lead,
         party: vec![],
         rooms,
