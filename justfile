@@ -3,11 +3,12 @@ set windows-shell := ["cmd.exe", "/D", "/C"]
 [private]
 default:
     @echo "Start    setup   doctor   up   status   logs   down"
-    @echo "Develop  dev   cli   rebuild   check   test   clean"
+    @echo "Manage   build   rebuild [web|accounts|realms]   restart   cli   db-backup"
+    @echo "Develop  dev   check   test   clean"
     @echo "Review   preview SCENE   capture SCENE   review"
     @echo "More     just --list   just realm   just pki   just test --help"
 
-# Provision development databases, migrate and install WASM tools
+# Reconcile .env and provision the configured installation
 [group('environment')]
 setup:
     node scripts/setup.mjs
@@ -17,12 +18,12 @@ setup:
 doctor:
     node scripts/stack.mjs doctor
 
-# Start the development stack and wait for readiness
+# Apply settings, build missing images and wait for readiness
 [group('environment')]
 up:
     node scripts/stack.mjs up
 
-# Stop development containers and preserve volumes
+# Stop all configured containers and preserve volumes
 [group('environment')]
 down:
     node scripts/stack.mjs down
@@ -32,7 +33,7 @@ down:
 restart:
     node scripts/stack.mjs restart
 
-# Show development containers, ports and health
+# Compare configured and published ports, health and application versions
 [group('environment')]
 status:
     node scripts/stack.mjs status
@@ -58,12 +59,12 @@ dev-accounts:
     node scripts/dev.mjs accounts
 
 # Connect the terminal client
-[group('development')]
+[group('environment')]
 cli:
     node scripts/dev.mjs cli
 
-# Copy the Compose public CA to target
-[group('development')]
+# Export the bundled Caddy public root to .runtime/caddy-root.crt
+[group('environment')]
 ca:
     node scripts/dev.mjs ca
 
@@ -92,7 +93,7 @@ db-status:
 db-backup:
     node scripts/stack.mjs db-backup
 
-# Apply embedded migrations to all development databases
+# Apply embedded migrations with native Cargo tools and loopback database access
 [group('database')]
 db-migrate:
     node scripts/dev.mjs migrate

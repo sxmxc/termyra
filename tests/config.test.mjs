@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { credentials, parse } from "../scripts/lib/config.mjs";
-import { plan, reconcile } from "../scripts/lib/environment.mjs";
+import { composeFiles, plan, reconcile } from "../scripts/lib/environment.mjs";
 
 test("preserve credentials and comments, migrate aliases once, validate without writes", (t) => {
   t.mock.method(console, "log", () => {});
@@ -28,6 +28,8 @@ test("preserve credentials and comments, migrate aliases once, validate without 
       .join("\n");
     const old =
       secrets +
+      "\nEDGE_INGRESS_KEY=" +
+      randomBytes(32).toString("hex") +
       "\n# Keep me\nPUBLIC_HOST=game.lan:9443\nPUBLIC_BIND=192.0.2.1\nCOMPOSE_PATH_SEPARATOR=:\nCOMPOSE_FILE=compose.yaml:compose.dev.yaml\n";
     writeFileSync(".env", old);
     assert.throws(() => reconcile({ check: true }), /Reconcile/);
@@ -38,6 +40,7 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     assert.ok(
       migrated.includes("# Keep me") && !migrated.includes("COMPOSE_FILE"),
     );
+    assert.ok(!("EDGE_INGRESS_KEY" in values));
     assert.equal(values.PUBLIC_ORIGIN, "https://game.lan:9443");
     assert.equal(values.HTTPS_PORT, "9443");
     for (const k of credentials) assert.ok(values[k] === parse(old)[k]);
@@ -49,14 +52,17 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     reconcile({});
     assert.equal(readdirSync(".").length, 2);
     assert.ok(migrated === readFileSync(".env", "utf8"));
-    writeFileSync(".env", migrated + "\nEDGE_HTTPS_PORT=8443\nEDGE_TRUSTED_PROXIES=192.0.2.10/32\n");
+    writeFileSync(
+      ".env",
+      migrated + "\nEDGE_HTTPS_PORT=8443\nEDGE_TRUSTED_PROXIES=192.0.2.10/32\n",
+    );
     const original = readFileSync(".env", "utf8");
-    assert.throws(() => reconcile({ check: true }), /EDGE_INGRESS_KEY/);
+    reconcile({ check: true });
     assert.equal(readFileSync(".env", "utf8"), original);
     reconcile({});
     const secured = readFileSync(".env", "utf8");
     assert.equal(parse(secured).EDGE_HTTPS_PORT, "8443");
-    assert.match(parse(secured).EDGE_INGRESS_KEY, /^[0-9a-f]{64}$/);
+    assert.equal(secured, original);
     reconcile({ check: true });
     reconcile({});
     assert.equal(readFileSync(".env", "utf8"), secured);
@@ -73,7 +79,7 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     ]) {
       assert.throws(() => plan(migrated + invalid));
     }
-    assert.throws(() => plan(migrated, true), /SMTP/);
+
     assert.throws(
       () => plan("PUBLIC_ORIGIN=https://game.example\nHTTPS_PORT=9443"),
       /HTTPS_PORT/,
@@ -87,12 +93,22 @@ test("preserve credentials and comments, migrate aliases once, validate without 
 
 test("explicit SMTP mode matches the selected delivery credentials", () => {
   assert.equal(plan("SMTP_MODE=mailpit").values.SMTP_MODE, "mailpit");
-  assert.throws(() => plan("SMTP_MODE=mailpit", true), /SMTP_MODE/);
-  assert.throws(() => plan("SMTP_MODE=starttls"), /SMTP_MODE/);
-  assert.throws(() => plan("SMTP_MODE=starttls", true), /SMTP_HOST/);
+  assert.throws(() => plan("SMTP_MODE=starttls"), /SMTP_HOST/);
   const relay =
     "SMTP_MODE=starttls\nSMTP_HOST=smtp.example.org\nSMTP_FROM=user@example.org\nSMTP_USERNAME=test\nSMTP_PASSWORD=test";
-  assert.equal(plan(relay, true).values.SMTP_MODE, "starttls");
+  assert.equal(plan(relay).values.SMTP_MODE, "starttls");
+  for (const smtp of ["", relay])
+    for (const db of ["off", "55432"])
+      for (const http of ["8088", "off"]) {
+        const { values } = plan(
+          [smtp, "DB_PORT=" + db, "HTTP_PORT=" + http].join("\n"),
+        );
+        const files = composeFiles(values);
+        assert.equal(files.includes("compose.mailpit.yaml"), !smtp);
+        assert.equal(files.includes("compose.db.yaml"), db !== "off");
+        assert.equal(files.includes("compose.http.yaml"), http !== "off");
+        assert.ok(files.includes("compose.yaml"));
+      }
 });
 
 test("dynamic provisioning preserves the pin, original credentials and conflicting bindings", async (t) => {
@@ -137,13 +153,26 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
 });
 
 test("gateway publication and trust are independent of the advertised port", () => {
-  const base = "PUBLIC_ORIGIN=https://termyra.voidmoose.net\nEDGE_BIND=192.0.2.50\nEDGE_HTTPS_PORT=8443\nHTTP_PORT=off\n";
-  const { values, missing } = plan(base + "EDGE_TRUSTED_PROXIES='192.0.2.10/32 2001:db8::/64'");
+  const base =
+    "PUBLIC_ORIGIN=https://termyra.voidmoose.net\nEDGE_BIND=192.0.2.50\nEDGE_HTTPS_PORT=8443\nHTTP_PORT=off\n";
+  const { values, missing } = plan(
+    base + "EDGE_TRUSTED_PROXIES='192.0.2.10/32 2001:db8::/64'",
+  );
   assert.equal(values.HTTPS_PORT, "443");
   assert.equal(values.EDGE_HTTPS_PORT, "8443");
   assert.equal(values.HTTP_PORT, "off");
-  assert.ok(missing.includes("EDGE_INGRESS_KEY"));
-  for (const invalid of ["private_ranges", "0.0.0.0/0", "192.0.2.9/33", "::/129", "localhost", "192.0.2.1/1/2"])
-    assert.throws(() => plan(base + "EDGE_TRUSTED_PROXIES=" + invalid), /EDGE_TRUSTED_PROXIES/);
+  assert.deepEqual(missing, ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"]);
+  for (const invalid of [
+    "private_ranges",
+    "0.0.0.0/0",
+    "192.0.2.9/33",
+    "::/129",
+    "localhost",
+    "192.0.2.1/1/2",
+  ])
+    assert.throws(
+      () => plan(base + "EDGE_TRUSTED_PROXIES=" + invalid),
+      /EDGE_TRUSTED_PROXIES/,
+    );
   assert.throws(() => plan(base.replace("8443", "65536")), /ports/);
 });

@@ -25,7 +25,7 @@ use tokio_rustls::{
 };
 
 #[derive(Clone, Copy, Debug)]
-pub struct Peer(pub Option<[u8; 32]>);
+pub struct Peer(pub Option<[u8; 32]>, pub std::net::IpAddr);
 
 type Connection = (TlsStream<TcpStream>, Peer);
 struct Secure {
@@ -44,18 +44,18 @@ impl Listener for Secure {
     type Io = TlsStream<TcpStream>;
     type Addr = Peer;
     fn local_addr(&self) -> io::Result<Peer> {
-        Ok(Peer(None))
+        Ok(Peer(None, self.tcp.local_addr()?.ip()))
     }
     async fn accept(&mut self) -> Connection {
         loop {
             tokio::select! {
             Some(done)=self.pending.next(), if !self.pending.is_empty()=>if let Some(connection)=done{return connection},
-            (socket,_)=Listener::accept(&mut self.tcp),if self.pending.len()<64=>{
+            (socket,address)=Listener::accept(&mut self.tcp),if self.pending.len()<64=>{
             let acceptor=self.acceptor.clone();
             self.pending.push(async move{
             let stream=timeout(Duration::from_secs(5),acceptor.accept(socket)).await.ok()?.ok()?;
             let peer=stream.get_ref().1.peer_certificates().and_then(|c|c.first()).map(|c|Sha256::digest(c.as_ref()).into());
-            Some((stream,Peer(peer)))
+            Some((stream,Peer(peer,address.ip().to_canonical())))
             }.boxed());
             }
             }

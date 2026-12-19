@@ -1,51 +1,46 @@
-import { buildArgs, source, version } from "./lib/versions.mjs";
+import { source, version } from "./lib/versions.mjs";
 import { workspace } from "./lib/workspace.mjs";
-import { bindings, prepare, runtimeEnv } from "./lib/runtime.mjs";
+import { bindings, checkSlug, prepare, runtimeEnv } from "./lib/runtime.mjs";
 import {
+  checkRunningRealms,
+  verifyImage,
   composeRealm,
   start,
   provisionRealm,
   requireVacant,
 } from "./lib/realm.mjs";
-import { provisionDatabase } from "./lib/provision.mjs";
+import {
+  backup,
+  container,
+  project,
+  provisionDatabase,
+} from "./lib/provision.mjs";
 // Explicit operator actions only. Verification owns a separate Compose project.
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  lstatSync,
-  existsSync,
-  openSync,
-  closeSync,
-  renameSync,
-  rmSync,
-} from "node:fs";
-import { createServer } from "node:net";
+import { readdirSync, lstatSync, existsSync, rmSync } from "node:fs";
+import { devNull } from "node:os";
+import { createServer, isIPv4 } from "node:net";
 import { config } from "./lib/config.mjs";
-import { gateway, reconcile } from "./lib/environment.mjs";
-import { run } from "./lib/run.mjs";
+import {
+  composeFiles,
+  endpoint,
+  externalMail,
+  gateway,
+  reconcile,
+} from "./lib/environment.mjs";
+import { buildImages, run } from "./lib/run.mjs";
 
-const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
-Manage development Compose on the selected Docker context and COMPOSE_PROJECT_NAME.
-Node 24+, Compose with reset support, .env from setup (except doctor and clean).
-up waits, down preserves volumes, --base omits development overrides, --external omits bundled Caddy, logs follows last 100.
+const usage = `Usage: node scripts/stack.mjs doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
+Manage Termyra on the selected Docker context and COMPOSE_PROJECT_NAME.
+Node 24+, Compose with reset support, use just setup before startup.
+up waits, down preserves volumes, logs follows last 100.
 status lists container health, source versions and running image versions by service.
 PUBLIC_ORIGIN sets the advertised origin. EDGE_HTTPS_PORT overrides host publication. HTTP_PORT=off omits HTTP. EDGE_TRUSTED_PROXIES lists trusted IPs or CIDRs.
 build tags all application images. rebuild forces replacement of selected apps (default all) and verifies running images.
 db-backup writes private backups/ SQL. clean removes only Cargo incremental caches.
 Example: node scripts/stack.mjs rebuild realms`;
-const args = process.argv.slice(2);
-const base = args.includes("--base"),
-  external = args.includes("--external");
-const [action, selected, ...rest] = args.filter(
-  (x) => !["--base", "--external"].includes(x),
-);
-const names = [
-  "db",
-  "web",
-  "accounts",
-  ...(base ? [] : ["mailpit"]),
-  ...(external ? [] : ["caddy"]),
-];
+const [action, selected, ...rest] = process.argv.slice(2);
+const names = ["db", "web", "accounts", "mailpit", "caddy"];
 const groups = ["web", "accounts", "realms"];
 const valid = [
   "start",
@@ -85,32 +80,79 @@ if (
     ))
 )
   throw Error(usage);
-const files = [
-  "compose",
-  "-f",
-  "compose.yaml",
-  ...(base ? [] : ["-f", "compose.dev.yaml"]),
-  ...(external ? [] : ["-f", "compose.caddy.yaml"]),
-];
-function configureGateway(settings) {
-  if (external) return;
-  const { published, proxies } = gateway(settings);
-  if (settings.HTTP_PORT !== "off") files.push("-f", "compose.http.yaml");
-  if (["doctor", "status"].includes(action)) {
-    console.log("Public origin      ", settings.PUBLIC_ORIGIN);
-    console.log("Gateway listener   ", settings.EDGE_BIND + ":" + published);
-    console.log("Gateway TLS        ", settings.TLS_ISSUER === "internal" ? "Internal" : "ACME");
-    console.log("Trusted proxies    ", proxies || "none");
+let files;
+function existing(...args) {
+  // No creation here. Compose still interpolates required fields even for logs.
+  execFileSync(
+    "docker",
+    [
+      "compose",
+      "-p",
+      project(),
+      "--env-file",
+      devNull,
+      "-f",
+      "compose.yaml",
+      "-f",
+      "compose.mailpit.yaml",
+      ...args,
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        POSTGRES_PASSWORD: "unused",
+        ACCOUNTS_DB_PASSWORD: "unused",
+      },
+    },
+  );
+}
+function gatewayStatus(core) {
+  const actual = read(
+    "ps",
+    "--filter",
+    "label=com.docker.compose.project=" + core,
+    "--filter",
+    "label=com.docker.compose.service=caddy",
+    "--format",
+    "{{.Ports}}",
+  )
+    .split(", ")
+    .filter((p) => p.includes("->"))
+    .join(", ");
+  console.log("Published gateway  ", actual || "none");
+  try {
+    const settings = config();
+    const origin = endpoint(settings.PUBLIC_ORIGIN, "https", "PUBLIC_ORIGIN");
+    console.log("Configured origin  ", origin.origin);
+    const { published } = gateway(settings);
+    if (
+      !isIPv4(settings.EDGE_BIND) ||
+      !/^\d+$/.test(published) ||
+      !/^(off|\d+)$/.test(settings.HTTP_PORT)
+    )
+      throw Error();
+    const https = settings.EDGE_BIND + ":" + published;
+    const http =
+      settings.HTTP_PORT === "off"
+        ? "off"
+        : settings.EDGE_BIND + ":" + settings.HTTP_PORT;
+    console.log("Configured gateway ", https, "HTTPS, HTTP", http);
+    if (
+      !actual.includes(https + "->" + (origin.port || "443") + "/tcp") ||
+      (http === "off"
+        ? actual.includes("->80/tcp")
+        : !actual.includes(http + "->80/tcp"))
+    )
+      console.log("Gateway publication pending");
+  } catch {
+    console.log("Incomplete gateway settings. See just doctor.");
   }
 }
 const compose = (...args) => run("docker", ...files, ...args);
 const read = (...args) =>
   execFileSync("docker", args, { encoding: "utf8" }).trim();
-const id = (name) => read(...files, "ps", "-q", name);
-const sql = [
-  "exec",
-  "-T",
-  "db",
+const psql = [
   "psql",
   "-X",
   "-U",
@@ -183,8 +225,9 @@ async function doctor() {
   );
   for (const file of [
     "compose.yaml",
-    "compose.dev.yaml",
-    "compose.caddy.yaml",
+    "compose.db.yaml",
+    "compose.mailpit.yaml",
+    "compose.http.yaml",
     "Caddyfile",
     "config/docker/edge.sh",
     ".env.example",
@@ -199,10 +242,9 @@ async function doctor() {
     )
       console.log("Exported override", key);
   try {
-    reconcile({ check: true, base });
-    report("development settings", true);
-    const settings = config();
-    configureGateway(settings);
+    const { values: settings } = reconcile({ check: true });
+    report("installation settings", true);
+    files = composeFiles(settings);
     report(
       "Compose reset support",
       spawnSync("docker", [...files, "config", "--quiet"]).status === 0,
@@ -213,10 +255,14 @@ async function doctor() {
       ["caddy", ["EDGE_HTTPS_PORT", "HTTP_PORT"]],
     ]) {
       for (const key of ports) {
-        if (!names.includes(service)) continue;
+        if (service === "mailpit" && externalMail(settings)) continue;
         const bind = service === "caddy" ? settings.EDGE_BIND : "127.0.0.1";
         if (settings[key] === "off") continue;
-        const port = Number(key === "EDGE_HTTPS_PORT" ? gateway(settings).published : settings[key]);
+        const port = Number(
+          key === "EDGE_HTTPS_PORT"
+            ? gateway(settings).published
+            : settings[key],
+        );
         const available = await new Promise((resolve) => {
           const socket = createServer();
           socket
@@ -234,19 +280,34 @@ async function doctor() {
         );
       }
     }
+  } catch (error) {
+    report("configuration: " + (error.code || error.message), false);
+  }
+  try {
     report(
       "running database",
-      spawnSync("docker", [...files, ...sql, "-c", "SELECT 1"]).status === 0,
+      spawnSync("docker", ["exec", container(), ...psql, "-c", "SELECT 1"])
+        .status === 0,
       true,
     );
-    if (!external && settings.TLS_ISSUER === "internal")
+  } catch {
+    report("running database", false, true);
+  }
+  try {
+    gatewayStatus(project());
+    if (config().TLS_ISSUER === "internal")
       report(
         "running Caddy public root",
         spawnSync("docker", [
-          ...files,
           "exec",
-          "-T",
-          "caddy",
+          read(
+            "ps",
+            "-q",
+            "--filter",
+            "label=com.docker.compose.project=" + project(),
+            "--filter",
+            "label=com.docker.compose.service=caddy",
+          ),
           "test",
           "-s",
           "/data/caddy/pki/authorities/local/root.crt",
@@ -254,44 +315,9 @@ async function doctor() {
         true,
       );
   } catch {
-    report("configuration (run setup --check)", false);
+    report("running gateway", false, true);
   }
   if (failed) process.exitCode = 1;
-}
-function backup() {
-  mkdirSync("backups", { mode: 0o700, recursive: true });
-  const path = "backups/" + Date.now() + ".sql";
-  const fd = openSync(path + ".partial", "wx", 0o600);
-  try {
-    execFileSync(
-      "docker",
-      [...files, "exec", "-T", "db", "pg_dumpall", "-U", "game"],
-      { stdio: ["ignore", fd, "inherit"] },
-    );
-  } finally {
-    closeSync(fd);
-  }
-  renameSync(path + ".partial", path);
-  console.log("Private cluster dump", path);
-}
-function build(core, targets) {
-  if (!targets.length) return;
-  const metadata = buildArgs();
-  const apps = targets.filter((t) => t !== "realms");
-  if (apps.length) compose("build", ...metadata, ...apps);
-  if (targets.includes("realms"))
-    run(
-      "docker",
-      "build",
-      "-f",
-      "config/docker/Dockerfile",
-      "--target",
-      "realm",
-      ...metadata,
-      "-t",
-      core + "-realm:infra",
-      ".",
-    );
 }
 function showVersions(core, records) {
   console.log(
@@ -323,7 +349,7 @@ function showVersions(core, records) {
       "--filter",
       "label=com.docker.compose.service=" + service,
     );
-    // Container image IDs are immutable even if the development tag moved.
+    // Container image IDs are immutable even if the application tag moved.
     const labels = /^[a-f0-9]{64}$/.test(ids)
       ? JSON.parse(
           read(
@@ -346,26 +372,36 @@ function showVersions(core, records) {
     );
   }
 }
-function imageId(tag) {
-  return read("image", "inspect", "-f", "{{.Id}}", tag);
-}
-async function launch(core, records) {
-  const missing = groups.filter(
-    (name) =>
-      spawnSync("docker", [
-        "image",
-        "inspect",
-        core + "-" + (name === "realms" ? "realm" : name) + ":infra",
-      ]).status !== 0,
+async function launch(core, records, settings) {
+  buildImages(core, groups, true);
+  checkRunningRealms(core, records);
+  if (externalMail(settings)) existing("rm", "--stop", "--force", "mailpit");
+  compose(
+    "up",
+    "-d",
+    "--wait",
+    "db",
+    ...(externalMail(settings) ? [] : ["mailpit"]),
   );
-  build(core, missing);
-  compose("up", "-d", "--wait", "db", ...(base ? [] : ["mailpit"]));
-  provisionDatabase("termyra_accounts", config().ACCOUNTS_DB_PASSWORD);
+  container({ refresh: true });
+  provisionDatabase("termyra_accounts", settings.ACCOUNTS_DB_PASSWORD);
   for (const r of records) provisionRealm(r);
   compose("up", "-d", "--no-build", "--wait");
+  for (const name of ["web", "accounts"])
+    verifyImage(core, name, core + "-" + name + ":infra");
   for (const r of records) await start(r);
 }
-if (action === "doctor") await doctor();
+if (action === "db-backup") backup();
+else if (action === "db-status")
+  run(
+    "docker",
+    "exec",
+    container(),
+    ...psql,
+    "-c",
+    "SELECT datname, numbackends FROM pg_stat_database WHERE datname IS NOT NULL",
+  );
+else if (action === "doctor") await doctor();
 else if (
   ["clean-build", "clean-review", "disk-usage", "hygiene"].includes(action)
 )
@@ -381,12 +417,26 @@ else if (action === "clean") {
     });
   }
 } else {
-  reconcile({ check: true, base });
-  configureGateway(config());
-  runtimeEnv();
-  const core = JSON.parse(read(...files, "config", "--format", "json")).name;
-  if (action === "up") prepare();
-  const records = existsSync(".runtime/realms") ? bindings() : [];
+  const core = project();
+  if (action === "build") {
+    buildImages(core, groups);
+    process.exit(0);
+  }
+  const creating = ["up", "start", "rebuild"].includes(action);
+  let settings;
+  if (creating) {
+    settings = reconcile({ check: true }).values;
+    files = composeFiles(settings);
+    runtimeEnv();
+    if (action === "up") prepare();
+  }
+  const records = !existsSync(".runtime/realms")
+    ? []
+    : creating
+      ? bindings()
+      : readdirSync(".runtime/realms").map((slug) => ({
+          slug: checkSlug(slug),
+        }));
   process.env.REALM_CONNECT_SOURCES = [
     ...new Set(
       records.filter((r) => r.endpoint).map((r) => new URL(r.endpoint).origin),
@@ -394,28 +444,48 @@ else if (action === "clean") {
   ].join(" ");
   switch (action) {
     case "up":
-      await launch(core, records);
+      await launch(core, records, settings);
       break;
     case "down":
       for (const r of records) composeRealm(r, "down");
-      compose("down");
+      existing("down");
       break;
     case "start":
       compose("up", "-d", "--wait", "--no-deps", selected);
       break;
     case "stop":
-      compose("stop", selected);
+      existing("stop", selected);
       break;
     case "restart":
-      if (selected) compose("restart", "--no-deps", selected);
+      if (selected) existing("restart", "--no-deps", selected);
       else {
+        checkRunningRealms(core, records);
         for (const r of records) composeRealm(r, "stop");
-        compose("restart");
-        await launch(core, records);
+        // Accounts connects on boot. Give PostgreSQL time to accept TLS
+        // connections before restarting applications, then resume realms.
+        existing("stop", "accounts");
+        existing("restart", "--no-deps", "db");
+        existing("start", "--wait", "db");
+        const apps = ["accounts", "web", "caddy"];
+        if (
+          read(
+            "ps",
+            "-aq",
+            "--filter",
+            "label=com.docker.compose.project=" + core,
+            "--filter",
+            "label=com.docker.compose.service=mailpit",
+          )
+        )
+          apps.push("mailpit");
+        existing("restart", "--no-deps", ...apps);
+        existing("start", "--wait", ...apps);
+        for (const r of records) composeRealm(r, "start", "--wait");
       }
       break;
     case "status":
-      compose(
+      gatewayStatus(core);
+      existing(
         "ps",
         "--all",
         "--format",
@@ -436,7 +506,7 @@ else if (action === "clean") {
       showVersions(core, records);
       break;
     case "logs":
-      compose(
+      existing(
         "logs",
         "--tail",
         "100",
@@ -444,22 +514,13 @@ else if (action === "clean") {
         ...(selected ? [selected] : []),
       );
       break;
-    case "db-status":
-      compose(
-        ...sql,
-        "-c",
-        "SELECT datname, numbackends FROM pg_stat_database WHERE datname IS NOT NULL",
-      );
-      break;
-    case "db-backup":
-      backup();
-      break;
     default:
       const targets = selected ? [selected] : groups;
       if (action === "rebuild" && targets.includes("realms"))
         for (const r of records) requireVacant(r);
-      build(core, targets);
-      if (action === "build") break;
+      buildImages(core, targets);
+      if (targets.includes("realms")) checkRunningRealms(core, records);
+
       for (const target of targets) {
         if (target === "realms") {
           for (const r of records) await start(r, { recreate: true });
@@ -474,11 +535,7 @@ else if (action === "clean") {
           "--wait",
           target,
         );
-        if (
-          imageId(core + "-" + target + ":infra") !==
-          read("inspect", "-f", "{{.Image}}", id(target))
-        )
-          throw Error("Image mismatch for " + target);
+        verifyImage(core, target, core + "-" + target + ":infra");
       }
   }
 }

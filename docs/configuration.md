@@ -8,10 +8,10 @@
 | --- | --- |
 | Secrets | POSTGRES_PASSWORD and ACCOUNTS_DB_PASSWORD are generated once. Setup pins INTERNAL_CA_SHA256. Preserve the private .runtime directory and .env together. |
 | Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is an optional runtime label served through /api/v1/title and used by the local CLI launcher. |
-| Gateway | EDGE_HTTPS_PORT defaults to HTTPS_PORT. Set HTTP_PORT=off to omit HTTP publication. EDGE_TRUSTED_PROXIES defaults to empty and accepts up to 32 space-separated IPs or CIDRs with nonzero prefixes. Setup generates a private 64-hex EDGE_INGRESS_KEY when trust is enabled. See [one upstream](deployment.md#one-upstream-behind-a-public-proxy). |
+| Gateway | EDGE_HTTPS_PORT defaults to HTTPS_PORT. Set HTTP_PORT=off to omit HTTP publication. EDGE_TRUSTED_PROXIES defaults to empty and accepts up to 32 space-separated IPs or CIDRs with nonzero prefixes. Caddy alone resolves forwarded addresses from configured peers. See [one upstream](deployment.md#one-upstream-behind-a-public-proxy). |
 | Directory | The account database owns the permanent registry and process leases. The original [directory](../config/directory.json) supplies the initial import. Legacy realm passwords, keys and endpoint overrides are retained for rollback. |
-| Base mail | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The development overlay uses mailpit:1025 instead. |
-| Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Automated checks select disposable ports. |
+| SMTP_MODE=starttls | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The default SMTP_MODE=mailpit uses mailpit:1025. |
+| Loopback | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. DB_PORT=off keeps the database private to Docker. Mail ports apply only to Mailpit. |
 | Internal | SERVICE_TLS_DIR, SERVICE_DNS and INTERNAL_CA select private service credentials. PRIVATE_BRIDGE enables private container listeners. ACCOUNT_INTERNAL_URL is HTTPS. ACCOUNT_CONNECT optionally resolves accounts to a native socket address while verifying its DNS name. |
 
 Setup reconciles missing settings, renames PUBLIC_HOST, PUBLIC_BIND and VITE_GAME_TITLE, and removes recognized Compose selectors and redundant CSP lists. A protected .env.backup-* is created before replacement. Restrict the project directory and backups to the operator, including Windows ACLs. Check mode reads only and rejects duplicates, unknown variables, invalid origins, conflicting ports and incomplete credentials. Setup checks for the project's data volume before generating credentials. Restore missing secrets from backup on an existing installation. Use one literal per line without interpolation. Credentials and their backups are ignored.
@@ -62,7 +62,7 @@ Unknown fields fail validation. Native launchers select the corresponding file.
 
 Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages during manual development. Use disposable addresses only. The inbox is local and unauthenticated. Automated tests use a separate inbox.
 
-The accounts service reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment via Mailer::from_env. Local mode (local) requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and web environments. The local account launcher sets these for Mailpit.
+The accounts service reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment via Mailer::from_env. Local mode (local) requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and web environments. The native launcher uses loopback for Mailpit or the configured authenticated relay.
 
 
 

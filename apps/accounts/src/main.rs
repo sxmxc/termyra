@@ -23,7 +23,7 @@ use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
-    ingress: Option<HeaderValue>,
+    bridge: bool,
     public: String,
     title: String,
     abbreviation: String,
@@ -36,24 +36,33 @@ struct App {
     permits: Semaphore,
 }
 
-// Public writes arrive on the private listener. Bundled Caddy replaces both
-// headers. Never interpret an upstream chain or pick one of multiple values.
-fn source(
-    headers: &axum::http::HeaderMap,
-    ingress: Option<&HeaderValue>,
-) -> Option<std::net::IpAddr> {
-    let single = |name: &str| {
-        let mut values = headers.get_all(name).iter();
-        let first = values.next()?;
-        values.next().is_none().then_some(first)
+// Trust a single address from the immediate gateway only. Resolve for each
+// public write so a replaced Caddy container cannot leave a trusted IP behind.
+async fn gateway_peer(
+    peer: Option<axum::extract::ConnectInfo<service_transport::Peer>>,
+    bridge: bool,
+) -> bool {
+    let Some(axum::extract::ConnectInfo(service_transport::Peer(None, ip))) = peer else {
+        return false;
     };
-    if let Some(key) = ingress
-        && single("x-termyra-ingress") != Some(key)
-    {
-        return None;
+    if !bridge {
+        return ip.is_loopback();
     }
-    let ip: std::net::IpAddr = single("x-forwarded-for")?.to_str().ok()?.parse().ok()?;
-    Some(ip.to_canonical())
+    let Ok(Ok(mut addresses)) = tokio::time::timeout(
+        Duration::from_secs(2),
+        tokio::net::lookup_host(("caddy", 443)),
+    )
+    .await
+    else {
+        return false;
+    };
+    addresses.any(|a| a.ip().to_canonical() == ip)
+}
+
+fn source(headers: &axum::http::HeaderMap) -> Option<std::net::IpAddr> {
+    let mut values = headers.get_all("x-forwarded-for").iter();
+    let ip: std::net::IpAddr = values.next()?.to_str().ok()?.parse().ok()?;
+    values.next().is_none().then_some(ip.to_canonical())
 }
 
 async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Response {
@@ -64,17 +73,20 @@ async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Respo
     {
         return StatusCode::FORBIDDEN.into_response();
     }
+    let Ok(_permit) = app.permits.try_acquire() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
     if req.method() == axum::http::Method::POST && !req.uri().path().starts_with("/internal/") {
-        let Some(source) = source(req.headers(), app.ingress.as_ref()) else {
+        if !gateway_peer(req.extensions().get().copied(), app.bridge).await {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        let Some(source) = source(req.headers()) else {
             return StatusCode::FORBIDDEN.into_response();
         };
         if let Err(status) = app.limits.admit("source", &source.to_string(), 30) {
             return status.into_response();
         }
     }
-    let Ok(_permit) = app.permits.try_acquire() else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    };
     let mut response = tokio::time::timeout(Duration::from_secs(15), next.run(req))
         .await
         .unwrap_or_else(|_| StatusCode::SERVICE_UNAVAILABLE.into_response());
@@ -228,20 +240,8 @@ async fn main() -> Result<()> {
     ensure!(protocol::valid_label(&title), "Invalid GAME_TITLE");
     let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
-    let key = env::var("EDGE_INGRESS_KEY").unwrap_or_default();
-    let ingress = if key.is_empty() {
-        None
-    } else {
-        ensure!(
-            key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit()),
-            "Invalid private gateway credential"
-        );
-        let mut header = HeaderValue::from_str(&key)?;
-        header.set_sensitive(true);
-        Some(header)
-    };
     let app = Arc::new(App {
-        ingress,
+        bridge: !address.ip().is_loopback(),
         title,
         abbreviation,
         public: public.clone(),
@@ -269,13 +269,31 @@ async fn main() -> Result<()> {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn native_gateway_only_accepts_local_non_service_peers() {
+        use axum::extract::ConnectInfo;
+        use service_transport::Peer;
+        let local = std::net::Ipv4Addr::LOCALHOST.into();
+        assert!(gateway_peer(Some(ConnectInfo(Peer(None, local))), false).await);
+        assert!(!gateway_peer(Some(ConnectInfo(Peer(Some([0; 32]), local))), false).await);
+        assert!(
+            !gateway_peer(
+                Some(ConnectInfo(Peer(
+                    None,
+                    std::net::Ipv4Addr::new(192, 0, 2, 1).into()
+                ))),
+                false
+            )
+            .await
+        );
+        assert!(!gateway_peer(None, true).await);
+    }
+
     #[test]
     fn gateway_sources_are_single_and_independently_limited() {
         let mut h = axum::http::HeaderMap::new();
-        let key = HeaderValue::from_static("test-key");
+        assert!(source(&h).is_none());
         h.insert("x-forwarded-for", HeaderValue::from_static("192.0.2.9"));
-        assert!(source(&h, Some(&key)).is_none());
-        h.insert("x-termyra-ingress", key.clone());
         let limits = limits::Limits::new();
         for (value, allowed) in [
             ("192.0.2.9", true),
@@ -285,18 +303,18 @@ mod tests {
             h.insert("x-forwarded-for", HeaderValue::from_static(value));
             assert_eq!(
                 limits
-                    .admit("source", &source(&h, Some(&key)).unwrap().to_string(), 1)
+                    .admit("source", &source(&h).unwrap().to_string(), 1)
                     .is_ok(),
                 allowed
             );
         }
         h.append("x-forwarded-for", HeaderValue::from_static("192.0.2.9"));
-        assert!(source(&h, Some(&key)).is_none());
+        assert!(source(&h).is_none());
         h.insert(
             "x-forwarded-for",
             HeaderValue::from_static("192.0.2.9, 192.0.2.8"),
         );
-        assert!(source(&h, Some(&key)).is_none());
+        assert!(source(&h).is_none());
     }
 
     #[test]

@@ -63,10 +63,9 @@ export function validate(model, project, dir) {
       s.network_mode ||
       s.volumes_from ||
       s.external_links ||
-      (s.build &&
-        s.image &&
-        (!["web", "accounts"].includes(name) ||
-          s.image !== project + "-" + name + ":infra")) ||
+      s.build ||
+      (["web", "accounts"].includes(name) &&
+        s.image !== project + "-" + name + ":infra") ||
       s.ports?.some((p) => p.host_ip !== "127.0.0.1")
     )
       throw Error("Unsafe service " + name);
@@ -130,7 +129,9 @@ export async function isolated(env, work) {
     "-f",
     "compose.yaml",
     "-f",
-    "compose.dev.yaml",
+    "compose.mailpit.yaml",
+    "-f",
+    "compose.db.yaml",
   ];
   const read = (...args) =>
     execFileSync("docker", args, { ...opts, encoding: "utf8" }).trim();
@@ -158,8 +159,8 @@ export async function isolated(env, work) {
       "scripts",
       "config",
       "compose.yaml",
-      "compose.dev.yaml",
-      "compose.caddy.yaml",
+      "compose.mailpit.yaml",
+      "compose.db.yaml",
       "compose.http.yaml",
       ".env.example",
       "Caddyfile",

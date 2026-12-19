@@ -51,18 +51,41 @@ export function gateway(values) {
   const published = values.EDGE_HTTPS_PORT ?? port;
   const proxies = values.EDGE_TRUSTED_PROXIES || "";
   const ranges = proxies ? proxies.split(" ") : [];
-  requireSetting(ranges.length <= 32 && ranges.every((range) => {
-    const [ip, prefix, ...rest] = range.split("/");
-    const family = isIP(ip);
-    return family && !ip.includes("%") && !rest.length &&
-      (prefix === undefined || (/^[1-9][0-9]{0,2}$/.test(prefix) &&
-       Number(prefix) <= (family === 4 ? 32 : 128)));
-  }), "EDGE_TRUSTED_PROXIES expects up to 32 space-separated IPs or CIDRs with nonzero prefixes");
+  requireSetting(
+    ranges.length <= 32 &&
+      ranges.every((range) => {
+        const [ip, prefix, ...rest] = range.split("/");
+        const family = isIP(ip);
+        return (
+          family &&
+          !ip.includes("%") &&
+          !rest.length &&
+          (prefix === undefined ||
+            (/^[1-9][0-9]{0,2}$/.test(prefix) &&
+              Number(prefix) <= (family === 4 ? 32 : 128)))
+        );
+      }),
+    "EDGE_TRUSTED_PROXIES expects up to 32 space-separated IPs or CIDRs with nonzero prefixes",
+  );
   return { published, proxies, indirect: !!proxies || published !== port };
 }
 
-export function plan(text, base = false) {
+// Mailpit stays the default, including installations with dormant relay fields.
+export function externalMail(values) {
+  return values.SMTP_MODE === "starttls";
+}
+
+export function composeFiles(values) {
+  const files = ["compose", "-f", "compose.yaml"];
+  if (values.DB_PORT !== "off") files.push("-f", "compose.db.yaml");
+  if (!externalMail(values)) files.push("-f", "compose.mailpit.yaml");
+  if (values.HTTP_PORT !== "off") files.push("-f", "compose.http.yaml");
+  return files;
+}
+
+export function plan(text) {
   const values = parse(text);
+
   const updates = {},
     removed = new Set();
   function set(name, value) {
@@ -114,10 +137,11 @@ export function plan(text, base = false) {
     isIPv4(values.EDGE_BIND),
     "EDGE_BIND must be a host IPv4 address",
   );
-  const { published, proxies } = gateway(values);
+  const { published } = gateway(values);
   const ports = [
     ...(values.HTTP_PORT === "off" ? [] : ["HTTP_PORT"]),
-    ...(base ? [] : ["DB_PORT", "MAIL_UI_PORT", "MAIL_SMTP_PORT"]),
+    ...(values.DB_PORT === "off" ? [] : ["DB_PORT"]),
+    ...(externalMail(values) ? [] : ["MAIL_UI_PORT", "MAIL_SMTP_PORT"]),
   ].map((k) => values[k]);
   ports.push(published);
   requireSetting(
@@ -145,19 +169,18 @@ export function plan(text, base = false) {
         values.GAME_TITLE.trim() === values.GAME_TITLE,
       "Invalid GAME_TITLE",
     );
-  const mode = base ? "starttls" : "mailpit";
   requireSetting(
-    !("SMTP_MODE" in values) || values.SMTP_MODE === mode,
-    "SMTP_MODE must match the selected Compose configuration (" + mode + ")",
+    ["mailpit", "starttls"].includes(values.SMTP_MODE ?? "mailpit"),
+    "Invalid SMTP_MODE",
   );
-  if (base) {
+  if (externalMail(values)) {
     for (const k of [
       "SMTP_HOST",
       "SMTP_FROM",
       "SMTP_USERNAME",
       "SMTP_PASSWORD",
     ])
-      requireSetting(values[k]?.trim(), "Base deployment requires " + k);
+      requireSetting(values[k]?.trim(), "SMTP_MODE=starttls requires " + k);
     requireSetting(
       mail.test(values.SMTP_FROM) &&
         port(values.SMTP_PORT ?? "587") &&
@@ -225,13 +248,9 @@ export function plan(text, base = false) {
   const missing = ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"].filter(
     (k) => !(k in values),
   );
-  if (proxies && !("EDGE_INGRESS_KEY" in values)) missing.push("EDGE_INGRESS_KEY");
-  if ("EDGE_INGRESS_KEY" in values)
-    requireSetting(
-      /^[a-f0-9]{64}$/.test(values.EDGE_INGRESS_KEY),
-      "Invalid EDGE_INGRESS_KEY",
-    );
-  const unique = new Set([values.EDGE_INGRESS_KEY]);
+  // Retire the short-lived proxy setting through the protected backup path.
+  if ("EDGE_INGRESS_KEY" in values) removed.add("EDGE_INGRESS_KEY");
+  const unique = new Set();
   for (const k of credentials) {
     if (!(k in values)) continue;
     requireSetting(
@@ -345,14 +364,15 @@ function sectioned(original, updates, removed) {
   return rendered.join("\n\n") + "\n";
 }
 
-export function reconcile({ check, base }) {
+export function reconcile({ check }) {
   requireSetting(
     !process.env.COMPOSE_FILE && !process.env.COMPOSE_PATH_SEPARATOR,
     "Unset exported Compose file selectors",
   );
   const exists = existsSync(".env");
   const original = exists ? readFileSync(".env", "utf8") : "";
-  const { updates, removed, missing, values } = plan(original, base);
+  const planned = plan(original);
+  const { updates, removed, missing, values } = planned;
   const legacy = new Map();
   for (const name of services) {
     const file = ".env." + name;
@@ -383,28 +403,28 @@ export function reconcile({ check, base }) {
   if (check) {
     requireSetting(
       !changes.length,
-      "Reconcile settings with setup: " + changes.join(", "),
+      "Reconcile settings with just setup: " + changes.join(", "),
     );
-    return;
+    return { values };
   }
   if (missing.length) {
     const fresh = {};
     for (const k of missing)
       fresh[k] = updates[k] ?? randomBytes(32).toString("hex");
-    if (missing.some((k) => k !== "EDGE_INGRESS_KEY") && initialized(fresh))
-      for (const k of missing.filter((k) => k !== "EDGE_INGRESS_KEY"))
+    if (initialized(fresh))
+      for (const k of missing)
         requireSetting(
           updates[k],
           "Existing volume detected. Restore " + k + " from backup.",
         );
     Object.assign(updates, fresh);
   }
-  const needsLayout = !original.includes(
-    divider + "\n# Development services\n" + divider,
+  const needsLayout = !["Loopback ports", "Development services"].some(
+    (title) => original.includes(divider + "\n# " + title + "\n" + divider),
   );
   if (changes.length || needsLayout) {
     const next = sectioned(original, updates, removed);
-    const result = plan(next, base);
+    const result = plan(next);
     requireSetting(!result.missing.length, "Incomplete configuration");
     const id = randomUUID();
     const write = (file, data) =>
@@ -427,5 +447,5 @@ export function reconcile({ check, base }) {
     );
   }
   if (process.platform !== "win32") chmodSync(".env", 0o600);
-  return legacy;
+  return { values, legacy };
 }

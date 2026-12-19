@@ -42,7 +42,7 @@ def exercise(tmp):
         ports.add(free_port())
     https, http, db, smtp, ui = ports
     origin = f"https://127.0.0.1:{https}"
-    for name in ("compose.yaml","compose.dev.yaml","compose.caddy.yaml","compose.http.yaml",".env.example","Caddyfile","justfile"):
+    for name in ("compose.yaml","compose.mailpit.yaml","compose.db.yaml","compose.http.yaml",".env.example","Caddyfile","justfile"):
         shutil.copy(name,tmp)
     for name in ("scripts","config"):
         shutil.copytree(name,tmp/name)
@@ -68,13 +68,13 @@ MAIL_UI_PORT={ui}
         return run("node","scripts/"+script+".mjs",*args,cwd=tmp,stdout=subprocess.PIPE if args==("list",) else None)
 
     def compose(*args, base=False, **kwargs):
-        files = [] if base else ["-f","compose.dev.yaml"]
-        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.caddy.yaml","-f","compose.http.yaml",*args,cwd=tmp,**kwargs)
+        files = [] if base else ["-f","compose.mailpit.yaml","-f","compose.db.yaml"]
+        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.http.yaml",*args,cwd=tmp,**kwargs)
 
     def up(*names):
         compose("up","-d","--wait","--wait-timeout","90","--no-build",*names)
 
-    ca = tmp/"ca.crt"
+    ca = tmp/".runtime/caddy-root.crt"
     network = project+"-client"
     os.environ["XDG_CONFIG_HOME"]=str(tmp)
     os.environ["MAIL_UI_PORT"]=str(ui)
@@ -92,7 +92,8 @@ MAIL_UI_PORT={ui}
                     assert item["name"]==project+"_"+key and not item.get("external") and not item.get("driver_opts")
             for key,item in model["services"].items():
                 assert not item.get("container_name") and not item.get("volumes_from")
-                if "build" in item:
+                assert "build" not in item
+                if key in ("accounts","web"):
                     assert item["image"]==f"{project}-{key}:infra"
                 for mount in item.get("volumes",[]):
                     allowed = {"caddy":["Caddyfile","config/docker/edge.sh",".runtime/pki/trust"],
@@ -106,6 +107,17 @@ MAIL_UI_PORT={ui}
     run("docker","network","create",network)
     try:
         run("node","scripts/setup.mjs","--database-only",cwd=tmp)
+        # Recovery must work with a pending configuration and no app images.
+        configured=settings.read_bytes()
+        try:
+            settings.write_bytes(configured+b"\nSMTP_MODE=starttls\nEDGE_BIND=invalid\n")
+            tool("stack","db-status")
+            tool("stack","db-backup")
+            dump,=(tmp/"backups").iterdir()
+            assert dump.suffix==".sql" and dump.stat().st_size>0 and not dump.stat().st_mode & 0o077
+            assert b"PostgreSQL database cluster dump complete" in dump.read_bytes()
+        finally:
+            settings.write_bytes(configured)
         metadata = json.loads(run("node","--input-type=module","-e",
             'import {buildArgs} from "./scripts/lib/versions.mjs"; console.log(JSON.stringify(buildArgs()))',
             stdout=subprocess.PIPE))
@@ -120,9 +132,17 @@ MAIL_UI_PORT={ui}
                 info=run("docker","run","--rm","--network","none",image,"--version",stdout=subprocess.PIPE)
                 assert info.splitlines()[0].endswith(" "+version)
                 assert labels["org.opencontainers.image.revision"] in info
+        tool("setup")
+        configured=settings.read_bytes()
+        tool("setup")
+        assert settings.read_bytes()==configured
         tool("stack","up")
-        compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
+        tool("dev","ca")
         original=ca.read_bytes()
+        previous=ca.with_name("development-root.crt")
+        ca.rename(previous)
+        tool("dev","ca")
+        assert previous.read_bytes()==ca.read_bytes()==original
         os.environ.update(ACCOUNT_CA=str(ca),ACCOUNT_ORIGIN=origin)
         from . import registration
         name,email,password=registration.identity()
@@ -141,6 +161,14 @@ MAIL_UI_PORT={ui}
             return run("docker","inspect","-f","{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
                        container("web"),stdout=subprocess.PIPE).strip()
 
+        # A private backend that is not Caddy cannot manufacture a client IP.
+        raw = ("POST /api/v1/auth/refresh HTTP/1.1\r\nHost: accounts\r\n"
+               "Connection: close\r\nContent-Length: 0\r\nX-Account-Request: 1\r\n"
+               "X-Forwarded-For: 192.0.2.1\r\n\r\n")
+        reply=compose("exec","-T","db","openssl","s_client","-quiet","-connect","accounts:8090",
+                      "-verify_return_error","-verify_hostname","accounts","-CAfile","/trust/ca.crt",
+                      input=raw,stdout=subprocess.PIPE,timeout=10)
+        assert reply.startswith("HTTP/1.1 403")
         proxy, previous = container("caddy"), address()
         request = Request(origin+"/api/v1/realms/local-normal/ticket",data=b"",
                           headers={"Cookie":login(name,password),"X-Account-Request":"1"})
@@ -212,7 +240,7 @@ MAIL_UI_PORT={ui}
         settings.write_text(settings.read_text().replace(origin,remote))
         tool("stack","down")
         tool("stack","up")
-        compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
+        tool("dev","ca")
         assert ca.read_bytes()==original
         def attach():
             caddy=compose("ps","-q","caddy",stdout=subprocess.PIPE).strip()

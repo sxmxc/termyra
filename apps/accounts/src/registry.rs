@@ -26,7 +26,7 @@ pub struct Report {
 }
 pub async fn report(
     State(app): State<Arc<App>>,
-    ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
+    ConnectInfo(Peer(peer, _)): ConnectInfo<Peer>,
     Path((id, operation)): Path<(String, String)>,
     headers: axum::http::HeaderMap,
     Json(report): Json<Report>,

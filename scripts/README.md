@@ -1,6 +1,6 @@
 # Command and utility reference
 
-Run from the repository root. [justfile](../justfile) is the developer command list. Use `just --list`, `just --show test-integration` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume OpenSSL 3, Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
+Run from the repository root. [justfile](../justfile) is the operator and developer command list. Use `just --list`, `just --show test-integration` or `just --dry-run rebuild realms`. Node entry points accept --help before setup. Examples assume OpenSSL 3, Node 24+, stable Rust and a linker where Cargo appears, and Docker Compose with Linux containers for stack operations. No deployed process runs just.
 
 ## Recipe index
 
@@ -10,11 +10,11 @@ Each heading is a runnable example unless an argument is required. Brackets in u
 
 ## Environment
 
-Check your Docker context and `COMPOSE_PROJECT_NAME` before changing services. Stack commands after setup use the development Compose files and root `.env`.
+Check the Docker context and project name before changing services. Configure the installation through the root `.env`.
 
 ### just setup
 
-On first checkout, install the [development prerequisites](../README.md#first-checkout) and run `just setup`. It reconciles settings with backups, provisions persistent PostgreSQL roles and databases, starts Mailpit, runs migrations and installs the WASM target and binding tool. Repeat after settings or dependency changes.
+Run `just setup` before first startup and after editing settings. It preserves credentials and certificate identities, provisions PostgreSQL and starts Mailpit when selected. See [installation](../README.md#first-checkout).
 
 ### just doctor
 
@@ -28,7 +28,7 @@ After setup, build missing application images, apply Compose changes and wait fo
 
 ### just down
 
-Remove the development containers and network. Named database and CA volumes and the root settings survive. Treat the development inbox as disposable.
+Remove the configured containers and network. Named database and CA volumes and the root settings survive. Treat the development inbox as disposable.
 
 ### just restart
 
@@ -56,7 +56,7 @@ List running and stopped containers, published ports and health. Compare the che
 
 With Node, Rust, a terminal and reachable HTTPS ingress, run `just cli` to build and launch the native client. Direct local development uses `PUBLIC_ORIGIN` and automatically copies the Compose public root for internal TLS when no CA override is set. Quit from the main menu or press Ctrl+C.
 
-For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin or indirect gateway skips the Compose copy. See [public proxy settings](../docs/deployment.md#one-upstream-behind-a-public-proxy). The stack includes compose.http.yaml only for a bundled gateway with HTTP enabled. Doctor and status report public origin, host publication, TLS mode and trusted peers. For example, in a POSIX shell run
+For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin or indirect gateway skips the Compose copy. See [public proxy settings](../docs/deployment.md#one-upstream-behind-a-public-proxy). The stack includes compose.http.yaml only for a bundled gateway with HTTP enabled. Status compares configured and published gateway ports without printing trusted addresses. For example, in a POSIX shell run
 
 ```sh
 ACCOUNT_ORIGIN=https://game.example.org ACCOUNT_CA=/path/to/root.crt just cli
@@ -76,7 +76,7 @@ The recipe takes no arguments. For explicit flags use `node scripts/dev.mjs cli 
 
 ### just ca
 
-With Compose Caddy running, copy its public development root to `.runtime/development-root.crt`. This can replace a previous copy. Verify its fingerprint separately before trusting it. The command leaves system trust settings alone.
+With bundled Caddy running, export its public root to `.runtime/caddy-root.crt`. Previous exports remain valid for saved paths. Verify the fingerprint before trusting it. This leaves system trust settings alone.
 
 ### just dev
 
@@ -106,19 +106,19 @@ Build and tag all application images in the configured Docker context. Realms sh
 
 ## Database
 
-These commands target persistent development data. Start the configured database first.
+These commands target persistent installation data. Start the configured database first.
 
 ### just db-status
 
-Use Compose to query PostgreSQL connection counts by database without changing records.
+Query PostgreSQL connection counts by database without changing records.
 
 ### just db-backup
 
-Use Compose and `pg_dumpall` to write a private cluster dump under `backups/<timestamp>.sql`. Protect this file as sensitive data. A partial file from a failed export is unsuitable for restoration.
+Use the verified running database to write a private cluster dump under `backups/<timestamp>.sql`. Only successful nonempty dumps receive the final name. Run before setup even if application settings are incomplete.
 
 ### just db-migrate
 
-With Rust and the development database reachable from the host, run embedded account and realm migrations and exit. Back up valuable data first. This can change schemas and records.
+With Rust and the configured database reachable from the host, run embedded account and realm migrations and exit. Back up valuable data first. This can change schemas and records.
 
 ## Verification
 
@@ -182,18 +182,19 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 
 | Path and audience | Preferred just recipes | Direct use, prerequisites and effects |
 | --- | --- | --- |
-| scripts/setup.mjs · developer or operator | setup | Yes. Node and Docker. Reconciles .env with backups, provisions persistent roles, databases and development mail. Default also runs Cargo migrations and WASM tooling setup. |
+| scripts/setup.mjs · operator | setup | Node and Docker. Reconcile .env with protected backups and provision database roles, schemas and selected mail service. |
 | scripts/version.mjs · developer | version, bump | Read source or stage release increments with Cargo and pinned cargo-edit. |
 | scripts/lib/versions.mjs | internal | Read manifests, source metadata and validated component build arguments. |
-| scripts/stack.mjs · developer | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
+| scripts/realm.mjs · operator | realm | Manage configured realm identities and their independent containers. |
+| scripts/stack.mjs · operator | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
 | scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, private HTTPS static preview, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
 | scripts/check.mjs · developer and CI | check, test, verify, check-full, test-integration, test-deployment | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |
 | scripts/lib/account-types.mjs · API maintainer | generate | Yes. Node compares or writes Rust requests used on both targets from OpenAPI. |
 | scripts/web.mjs · developer and CI | build-web | Install or validate WASM tooling and package the static site. |
 | scripts/lib/config.mjs · launchers | internal | Import only. Loads directory and bindings, parses .env, constructs scoped URLs and strips credentials. |
 | scripts/lib/environment.mjs · setup and doctor | internal | Import only. Validates settings, checks volume ownership and reconciles legacy files. |
-| scripts/lib/provision.mjs · setup | internal | Import only. Uses Docker psql for SCRAM roles, ownership, connectivity and isolation. Runs native migrations in full setup. |
-| scripts/lib/run.mjs · Node entry points | internal | Import only. Foreground command exit handling and diagnostic bootstrap URL. |
+| scripts/lib/provision.mjs · setup | internal | Import only. Uses Docker psql for SCRAM roles, ownership, connectivity and isolation. Runs embedded migrations through service containers during setup. |
+| scripts/lib/run.mjs · Node entry points | internal | Import only. Foreground command exit handling and optimized application image builds. |
 | scripts/lib/native.mjs | internal | Derive private listeners and routes for native development. |
 | scripts/lib/pki.mjs | internal | Validate identities and manage private TLS material for the PKI commands. |
 | scripts/lib/realm.mjs | internal | Manage realm manifests, resources and authenticated registration. |
@@ -203,11 +204,11 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | config/docker/edge.sh · ingress | container entry point | Private sh inside Caddy. Derives SNI and CSP from deployment settings. |
 | apps/server/build.rs, apps/accounts/build.rs, apps/client/build.rs and apps/build_info.rs · Cargo | automatic | Embed build identity and track service migrations. No manual invocation. |
 
-`node scripts/setup.mjs [--base | --database-only] [--check]` defaults to full development. Use --database-only for db and mail without host builds. Use --base alone for private db with relay validation. --check alone or with --base reads only. See [settings](../docs/configuration.md).
+`scripts/setup.mjs` supports read-only validation with `--check`. The same .env determines mail delivery and port publication for setup, startup and rebuilds.
 
 See [daily operations](../docs/development.md) for stack examples.
 
-`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/development-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all development databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
+`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/caddy-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all configured databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
 `node scripts/check.mjs` defaults to check-full. See `just verify --help` and [verification](#verification). Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 
@@ -259,7 +260,7 @@ Write the internal public trust certificate to stdout. Reserve this for private 
 
 ## Core services and independent realms
 
-Use `node scripts/stack.mjs --help` and `node scripts/realm.mjs --help` for direct commands. The default core uses development services and bundled Caddy. Use `node scripts/stack.mjs --base up` after base setup to omit Mailpit and database publication. Add `--external` to omit Caddy. Keep the same flags for subsequent core operations.
+Core operations use bundled Caddy. Mailpit, database publication and HTTP publication follow independent .env settings. Use `just --list` for command discovery.
 
 ### just start
 

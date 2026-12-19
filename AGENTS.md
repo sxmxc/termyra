@@ -45,7 +45,7 @@ Correct stale descriptions against verified behavior. If code violates a clear r
 | [CLI](apps/client/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/client/src/main.rs. |
 | [Web](apps/web/AGENTS.md) | Ratzilla platform integration and independent static image. Shared player code lives in apps/client. |
 | [Protocol](crates/protocol/AGENTS.md) | Rust wire models and tests used directly on both targets. |
-| [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. [Compose](compose.yaml) defines application services. [Development overrides](compose.dev.yaml) add Mailpit and loopback database access. |
+| [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. [Compose](compose.yaml) defines application services. Small overrides independently select Mailpit, loopback database access and HTTP publication. |
 | [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. scripts/web.mjs packages the browser build. |
 
 - **Authority.** Clients capture input, manage preferences and connections, and render events. Never calculate authoritative combat, rewards or permissions in a client. Keep presentation out of domain logic.
@@ -58,7 +58,7 @@ Start with cohesive modules. Split when responsibilities change independently or
 
 ## Configuration ownership
 
-Treat configuration as an operator interface. Keep .env.example accurate and migrate existing development configuration when its schema evolves. Preserve secrets, backups, user choices and deployment data. Verify read-only validation and repeated setup. Separate private implementation details from public settings and base deployment from optional development services. Keep realm identities independent of gameplay rulesets. Adding realms must require configuration only, without application source changes.
+Treat configuration as an operator interface. Keep .env.example accurate and migrate existing configuration when its schema evolves. Preserve secrets, backups, user choices and deployment data. Verify read-only validation and repeated setup. Keep private implementation details out of operator settings. Keep realm identities independent of gameplay rulesets. Adding realms must require configuration only, without application source changes.
 
 ## Workspace hygiene
 
@@ -66,7 +66,7 @@ These rules apply to tracked and ignored paths. A clean Git status is insufficie
 
 - Reserve target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for requested evidence and backups for operator recovery. See [development](docs/development.md).
 - Use private OS temporary directories for scripts, transient logs, test copies, credentials and certificates. Prefer direct output. Never accumulate numbered outputs or install unrelated tools in the checkout. Use scoped cleanup on success, failure and interruption. Inspect ownership before removing leftovers. Never follow symlinks out of managed paths or infer ownership from names.
-- Keep reusable commands in scripts, helpers under scripts/lib and test implementations in tests or their component. Reuse tests/support and tests/e2e/system. Keep just optional for deployment.
+- Keep reusable commands in scripts, helpers under scripts/lib and test implementations in tests or their component. Reuse tests/support and tests/e2e/system. Keep just out of runtime images.
 
 ## Implementation standards
 
@@ -136,6 +136,8 @@ Treat violations of established invariants as correctness defects.
 - Measure before optimizing. Benchmark material changes under representative load. Redis, brokers, Kubernetes and microservice decomposition require demonstrated need and an explicit architecture decision.
 
 ## Deployment
+
+Just recipes are the supported operator interface. Resolve one installation from .env and preserve setup, startup, upgrades and targeted rebuilds. Validate only prerequisites for the requested action. Backups and diagnostics must work during unrelated configuration failures. Keep internal steps automatic. Require explicit justification and owner approval for new deployment architecture or operator credentials. Verify changed paths proportionately.
 
 Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/007-realm-provisioning.md). Keep services independently replaceable, private TLS verified, database names checked and credentials scoped. Separate enrollment from instance and player leases, permanent IDs from slugs and operator signing state from services. Preserve both trust domains, populated databases, backups and .env choices. Rehearse migrations and rollback in isolation. Notify the owner before interrupting a working installation.
 

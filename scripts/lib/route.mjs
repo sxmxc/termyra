@@ -22,13 +22,7 @@ export async function verifyRoute(r) {
     !r.endpoint &&
     !process.env.NODE_EXTRA_CA_CERTS
   ) {
-    const compose = [
-      "compose",
-      "-f",
-      "compose.yaml",
-      "-f",
-      "compose.caddy.yaml",
-    ];
+    const compose = ["compose", "-f", "compose.yaml"];
     if (
       execFileSync("docker", [...compose, "ps", "-q", "caddy"], {
         encoding: "utf8",
@@ -52,11 +46,16 @@ export async function verifyRoute(r) {
     const req = request(url, {
       ca,
       agent: false,
-      ...(ca && gateway(settings).indirect ? {
-        hostname: settings.EDGE_BIND === "0.0.0.0" ? "127.0.0.1" : settings.EDGE_BIND,
-        port: gateway(settings).published,
-        servername: url.hostname,
-      } : {}),
+      ...(ca && gateway(settings).indirect
+        ? {
+            hostname:
+              settings.EDGE_BIND === "0.0.0.0"
+                ? "127.0.0.1"
+                : settings.EDGE_BIND,
+            port: gateway(settings).published,
+            servername: url.hostname,
+          }
+        : {}),
       signal: AbortSignal.timeout(10000),
       headers: {
         Host: url.host,

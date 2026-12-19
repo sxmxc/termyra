@@ -1,12 +1,20 @@
-# Termyra · P4 owner review
+# Termyra · Deployment maintenance and P4 owner review
 
-Main, implementation through 83fc61f, 2026-12-19 UTC. The private [company loop](playing.md#company) is playable. [TODO](../TODO.md) owns acceptance. The owner approved A6, A7 and remembered login at 927463b and A8 at 85fb450. A9 direction is accepted. A9 corrections and integrated P4 gameplay, visuals and tuning await owner review.
+Main, P4 baseline 102603e, 2026-12-19 UTC. The private [company loop](playing.md#company) is playable. [TODO](../TODO.md) owns acceptance. The owner approved A6, A7 and remembered login at 927463b and A8 at 85fb450. A9 direction is accepted. A9 corrections and integrated P4 gameplay, visuals and tuning await owner review.
 
 The 8a83388 baseline includes A9 corrections (2abad94, 4572b28), package consolidation (d2d0fd0), versioning (b3a865f) and runtime metadata (05003ff). Inherited checks covered pinned catalogues, instance identity, cache input, boss drops, variable pages, authenticated restart and deployment. The local Company ZIP remains outside these commits.
 
-## Review and deployment
+## Deployment maintenance
 
-Starting checkout 13e643b included the owner's prior bump. The new coordinated minor versions are client and browser 0.4.0, realm 0.4.0 and Accounts 0.2.0. The client and realm add gameplay and change contracts. Accounts adds authenticated ingress and tightens the public write contract. Base 1, entry 2, character 3, social 1, creation 1 and save 2 stay fixed. Roster 7 → 8, play 18 → 19, inspection 12 → 13, inventory 16 → 17 and play release 4 → 5 advance separately. Preserve historical definitions. A legacy courier letter now has an inert item definition. Existing active adventures retain their books.
+Use the [operator workflow](../README.md#operating-the-installation). The existing installation has a verified private pre-upgrade cluster dump and updated settings. It still runs older images and loopback publication. Confirm vacant realms, then use `just setup`, `just build`, `just up` and `just status` during the owner’s maintenance window. No external proxy changes, deployment or publication were performed.
+
+Accounts 0.2.1 checks the private connection peer before using Caddy’s resolved client address. No forwarding secret is required. The realm server and client remain 0.4.0. Keep earlier certificate exports for saved connections. `just ca` exports the same bundled root to `.runtime/caddy-root.crt`.
+
+On 2026-12-19 UTC the pre-bump maintenance tree passed focused configuration, tooling, gateway, formatting, Clippy and documentation checks. Disposable Docker projects exercised setup, repeated startup, individual rebuilds, restart, invalid pending settings, Caddy export transition and an upgrade from local 0.1.0 Accounts and 0.3.0 web and realm images. Synthetic Normal, Hardcore and Testlandia kept their bindings, credentials and trust roots. Checks included Mailpit and STARTTLS startup, HTTP and database publication disabled, direct TLS, WSS provisioning and rejection of a forged private forwarding header. Isolated Caddy resolved trusted IPv4 and IPv6 addresses and discarded untrusted forwarding. External delivery, public proxy routing, Windows, restoration and gameplay were outside this maintenance run.
+
+## P4 review
+
+Starting checkout 13e643b included the owner's prior bump. The P4 coordinated minor versions were client and browser 0.4.0, realm 0.4.0 and Accounts 0.2.0. The client and realm add gameplay and change contracts. Accounts tightened the public write contract. Base 1, entry 2, character 3, social 1, creation 1 and save 2 stay fixed. Roster 7 → 8, play 18 → 19, inspection 12 → 13, inventory 16 → 17 and play release 4 → 5 advance separately. Preserve historical definitions. A legacy courier letter now has an inert item definition. Existing active adventures retain their books.
 
 Use the [coordinated update and rollback](development.md#coordinated-update-and-rollback) and [gateway instructions](deployment.md#one-upstream-behind-a-public-proxy). No installation changes, deployment, publication or tags. Keep pre-update images, database backups, Caddy data, .env, .runtime and matching historical content together. Never roll older writers over newer saves.
 
@@ -32,7 +40,7 @@ Keeper samples used six seeds per class with full HP, strongest available single
 
 The late wave added one median round for full companies. Solo Mythic reached 18 rounds. Review solo caster attrition, company dominance and longer-term gold use before accepting tuning.
 
-## Focused verification
+## Inherited P4 verification
 
 - On 2026-12-19 UTC the integrated pre-bump working tree passed the disposable gameplay journey. Chromium and a native PTY shared equipment and solo play. Completion, storage, purchase, advancement, hiring, gear loans, a realm restart, authenticated resume, healing, manual party turns, rescue, victory, withdrawal, resale, recovery and higher threat departure passed. The scenario arranges a mine offer and injuries. Later caster support, delay and skill DC display edits received focused Rust coverage.
 - Eight isolated expedition SQLx cases passed, including level-20 founder and companion sheets, repeated requests and roster comparison. The historical pin case passed separately after the letter fix. The engine and protocol suites, 32 expedition tests, content validations and server library passed. Scores 18–20 are accepted and 21 rejected. All paths fit the tested sheet and four-foe envelopes within 4,096 bytes. Full-company projection is sampled separately. Affected Clippy and WASM passed. Native tests passed across runs. The vault rotation case returned PermissionDenied once and passed alone without code changes. Cause unresolved.

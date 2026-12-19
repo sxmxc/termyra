@@ -11,6 +11,7 @@ import { X509Certificate } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { generation, pki } from "./pki.mjs";
+import { composeFiles } from "./environment.mjs";
 import { config } from "./config.mjs";
 import { readRealm, runtimeEnv, selectIdentity } from "./runtime.mjs";
 import { composeRealm, requireVacant, start } from "./realm.mjs";
@@ -48,12 +49,7 @@ export async function renew(service, force) {
       await start(record, { previous });
     } else {
       selectIdentity(name);
-      const files = ["compose", "-f", "compose.yaml"];
-      if (
-        (config().SMTP_MODE ??
-          (config().SMTP_HOST ? "starttls" : "mailpit")) !== "starttls"
-      )
-        files.push("-f", "compose.dev.yaml");
+      const files = composeFiles(config());
       execFileSync(
         "docker",
         [

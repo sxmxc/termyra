@@ -1,27 +1,16 @@
 import { execFileSync } from "node:child_process";
-import {
-  readFileSync,
-  writeFileSync,
-  mkdirSync,
-  openSync,
-  closeSync,
-  renameSync,
-} from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { devNull } from "node:os";
 import { resolve, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-import { sql, provisionDatabase } from "./provision.mjs";
+import { sql, provisionDatabase, project } from "./provision.mjs";
 import { config } from "./config.mjs";
-import { selectIdentity, realmPath, runtimeEnv } from "./runtime.mjs";
+import { selectIdentity, realmPath } from "./runtime.mjs";
 const quote = (s) => "'" + s.replaceAll("'", "''") + "'";
 const query = (input) => sql("termyra_accounts", input);
 const docker = (args, options = {}) =>
   execFileSync("docker", args, { encoding: "utf8", ...options });
-export function project() {
-  runtimeEnv();
-  return JSON.parse(
-    docker(["compose", "-f", "compose.yaml", "config", "--format", "json"]),
-  ).name;
-}
+export { project, backup } from "./provision.mjs";
 export function inventory(slug) {
   return query(
     "SELECT slug,ruleset,availability,coalesce(CASE WHEN deadline>now() THEN population::text END,'-')||'/'||capacity,coalesce(version,'-') FROM realm_directory " +
@@ -107,18 +96,52 @@ export function manifest(r, core) {
 }
 export function composeRealm(r, ...args) {
   const core = project();
-  const file = manifest(r, core);
+  // Existing containers retain the settings and secrets they started with.
+  // Read the last manifest without rewriting it or interpreting a pending .env.
+  const existing = ["down", "stop", "logs", "restart", "start"].includes(
+    args[0],
+  );
+  const file = existing
+    ? join(realmPath(r.slug), "compose.json")
+    : manifest(r, core);
+  if (existing && !existsSync(file) && args[0] !== "logs") return;
   const env = {
     ...process.env,
-    REALM_DATABASE_PASSWORD: readFileSync(
-      join(realmPath(r.slug), "password"),
-      "utf8",
-    ),
+    REALM_DATABASE_PASSWORD: existing
+      ? "unused"
+      : readFileSync(join(realmPath(r.slug), "password"), "utf8"),
   };
-  docker(["compose", "-p", core + "-r-" + r.slug, "-f", file, ...args], {
-    env,
-    stdio: "inherit",
-  });
+  docker(
+    [
+      "compose",
+      "--env-file",
+      devNull,
+      "-p",
+      core + "-r-" + r.slug,
+      "-f",
+      file,
+      ...args,
+    ],
+    {
+      env,
+      stdio: "inherit",
+    },
+  );
+}
+export function checkRunningRealms(core, records) {
+  for (const r of records) {
+    if (
+      docker([
+        "ps",
+        "-q",
+        "--filter",
+        "label=com.docker.compose.project=" + core + "-r-" + r.slug,
+        "--filter",
+        "label=com.docker.compose.service=realm-" + r.slug,
+      ]).trim()
+    )
+      requireVacant(r);
+  }
 }
 export function requireVacant(r) {
   const row = inventory(r.slug).split("|");
@@ -128,18 +151,25 @@ export function requireVacant(r) {
     );
 }
 export function verifyRealmImage(core, slug, inspect = docker) {
-  const tag = core + "-realm:infra";
+  return verifyImage(
+    core + "-r-" + slug,
+    "realm-" + slug,
+    core + "-realm:infra",
+    inspect,
+  );
+}
+export function verifyImage(project, service, tag, inspect = docker) {
   const id = inspect([
     "ps",
     "-q",
     "--no-trunc",
     "--filter",
-    "label=com.docker.compose.project=" + core + "-r-" + slug,
+    "label=com.docker.compose.project=" + project,
     "--filter",
-    "label=com.docker.compose.service=realm-" + slug,
+    "label=com.docker.compose.service=" + service,
   ]).trim();
   if (!/^[0-9a-f]{64}$/.test(id))
-    throw Error("Expected exactly one running container for realm " + slug);
+    throw Error("Expected exactly one running container for " + service);
 
   const expected = inspect(["image", "inspect", "-f", "{{.Id}}", tag]).trim();
   const actual = inspect([
@@ -151,7 +181,7 @@ export function verifyRealmImage(core, slug, inspect = docker) {
   ]).trim();
   const digest = /^sha256:[0-9a-f]{64}$/;
   if (!digest.test(expected) || !digest.test(actual))
-    throw Error("Invalid Docker image ID for realm " + slug);
+    throw Error("Invalid Docker image ID for " + service);
   if (actual === expected) return;
 
   // Compose can retain a container when only the build attestation changed.
@@ -180,7 +210,7 @@ export function verifyRealmImage(core, slug, inspect = docker) {
     if (selected === descriptor.digest) return;
   }
   throw Error(
-    `Image mismatch for ${slug}: expected ${tag} (${expected}), running ${actual}`,
+    `Image mismatch for ${service}: expected ${tag} (${expected}), running ${actual}`,
   );
 }
 
@@ -229,19 +259,4 @@ export function provisionRealm(r) {
     )
   )
     throw Error("Existing database belongs to a different realm or ruleset");
-}
-export function backup(r) {
-  mkdirSync("backups", { recursive: true, mode: 0o700 });
-  const name = "backups/" + r.slug + "-" + Date.now() + ".dump";
-  const fd = openSync(name + ".partial", "wx", 0o600);
-  try {
-    docker(
-      ["compose", "exec", "-T", "db", "pg_dump", "-Fc", "-U", "game", r.db],
-      { stdio: ["ignore", fd, "inherit"] },
-    );
-  } finally {
-    closeSync(fd);
-  }
-  renameSync(name + ".partial", name);
-  console.log("Protected backup", name);
 }

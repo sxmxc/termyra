@@ -44,7 +44,6 @@
 		reverse_proxy {$ACCOUNT_UPSTREAM:accounts:8090} {
 			import private accounts
 			header_up X-Forwarded-For {client_ip}
-			header_up X-Termyra-Ingress "{env.EDGE_INGRESS_KEY}"
 		}
 	}
 	@realm {

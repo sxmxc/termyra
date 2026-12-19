@@ -4,17 +4,17 @@ From the root run `just` for discovery and `just --show rebuild` to inspect a re
 
 ## Container workflow
 
-1. On first checkout use `just doctor` to inventory prerequisites. Missing .env is expected. Run `just setup` once, and again for reconciliation or lockfile installs. It starts db and Mailpit, verifies service credentials and applies migrations. Preserve existing .env and volumes. Run `node scripts/setup.mjs --check` for read-only validation.
+1. Configure `.env` using [.env.example](../.env.example) or accept defaults. Use `just setup` initially and after settings changes. It preserves identities, provisions databases and starts the selected local dependencies. Use `just doctor` to diagnose configuration and prerequisites.
 2. After a reboot run `just doctor`, `just up`, `just status`. Up waits for container health, builds absent application images and reconciles configuration. Use `just ca` to obtain the public trust root and `just cli` for native play. Use [player instructions](playing.md) for browser and mail.
 3. Use `just logs accounts` or `just realm logs normal`. Omit the service for core services. Ctrl+C stops following. Check db health with `just db-status`. Fix the first failing service. Restore a protected configuration backup on validation failure and resolve port conflicts before retrying. Never rotate passwords by editing .env alone.
 4. `just restart` reuses existing containers. Check status until healthy. `just build` updates tags only. `just rebuild` builds and replaces web, accounts and all directory realms, waits and verifies running images. Limit interruption with `just rebuild accounts`, `just rebuild web` or `just rebuild realms`. The latter builds once and forces replacement of every vacant configured realm even after a cached build. It stops before building if a realm has connected players. Active connections to replaced services can drop.
-5. `just down` explicitly removes the development containers and network. Database and CA volumes remain. Store backups separately. See [operations](deployment.md) for recovery and base deployment.
+5. `just down` explicitly removes the configured containers and network. Database and CA volumes remain. Store backups separately. See [operations](deployment.md) for recovery.
 
 Use `just start web` or `just stop web` for individual core services. `just realm create frosthold normal_v1` creates an independent deployment. Refresh the realm list in either client. Inspect `just realm status frosthold` and `just realm logs frosthold`. For planned maintenance drain, wait for players, then stop, upgrade or restart that deployment. See the [lifecycle commands](../scripts/README.md#core-services-and-independent-realms). Keep .runtime and the internal CA pin with your backups. Enable [scheduled renewal](pki.md#maintenance).
 
 ## Iterative workflow
 
-Use a trusted private development host. The browser upstream serves compiled static assets. Keep access limited to developers and use internal TLS. Choose this workflow instead of running competing service processes on the same ports. To switch deliberately from containers run `just down`, then `just setup`. Leave db and Mailpit running. Install Caddy 2.11 on the host.
+Use a trusted private development host. The browser upstream serves compiled static assets. Keep access limited to developers and use internal TLS. Choose this workflow instead of running competing service processes on the same ports. To switch deliberately from containers run `just down`, then `just setup`. Leave db running with a loopback DB_PORT. Keep Mailpit running if selected. For browser development install host tools once with `node scripts/web.mjs setup`. Install Caddy 2.11 on the host.
 
 Run each in its own terminal with the same listener overrides, if any.
 
@@ -49,7 +49,7 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 | New realm | provision a binding, then restart the native proxy | realm create SLUG RULESET | check registry, verified upgrade and both clients |
 | Existing identity | restore the original binding or plan an explicit migration | drain and back up before changes | verify account registry, database ownership and saved ruleset |
 | Ordered migrations | db-backup then db-migrate, restart owner | rebuild owner after upgrade rehearsal | test-integration on disposable prior and clean schemas |
-| Caddyfile or edge.sh | restart native proxy for Caddyfile | docker compose -f compose.yaml -f compose.dev.yaml -f compose.caddy.yaml up -d --force-recreate --no-deps --wait caddy | TLS, redirects and socket routing |
+| Caddyfile or edge.sh | restart native proxy for Caddyfile | just up | status, TLS and WSS |
 | .env | setup --check via Node, relaunch consumers | up recreates changed environment | doctor and relevant origin or credential checks |
 | Dockerfile | no native update | rebuild affected scope | status, image check and relevant deployment probes |
 | Compose | review resolved names privately | up, rebuild for build inputs | status, affected isolation or outage probes |
@@ -106,23 +106,18 @@ Use `just preview inventory`, `just preview equipment browser`, `just preview co
 
 ## Coordinated update and rollback
 
-For an existing development installation, schedule downtime and run `just realm list`. Wait for vacant realms. Keep archived definitions and the previous images. Run each command only after the previous one succeeds.
+Schedule maintenance and confirm every realm is vacant. Preserve .env, .runtime, Caddy data, previous images and historical content alongside the database backup. Keep traffic closed during a protocol change.
 
 ```sh
+just realm list
 just db-backup
-# Preserve .env, .runtime and the Caddy data volume before any edits.
-# Apply the chosen gateway settings here.
-node scripts/setup.mjs --database-only
-node scripts/setup.mjs --check
-just rebuild accounts
-just start caddy
-just rebuild realms
-just rebuild web
+just setup
+just build
+just up
 just status
-just cli
 ```
 
-Reload PUBLIC_ORIGIN. Accounts migration 0008 belongs to the A9 baseline. No additional database migration is needed for company play. Older registrations can omit contract data. Upgrade Accounts and Caddy together during the maintenance window. Recreate Caddy with start even if the image itself is unchanged. Upgrade realms before clients for inventory 17. Restore the previous gateway configuration and credential together on rollback. See [gateway migration](deployment.md#one-upstream-behind-a-public-proxy) for the base SMTP variant. Older pinned releases acquire the market and recruitment only after compatible settlement. Gameplay 19, inspection 13, roster 8, character 3, entry 2, base 1 and content release 5 remain independent. Avoid older save writers. For an incompatible rollback restore the coordinated pre-upgrade backup with matching code and archived releases.
+Check the running versions and every realm before reopening access. Preserve the project name. For incompatible changes restore the matching pre-upgrade state and application images together. See [recovery](deployment.md#database-migrations).
 
 ## Application versions
 

@@ -1,20 +1,133 @@
-import { bindings, realmPath } from "./runtime.mjs";
+import { bindings } from "./runtime.mjs";
 // Local Compose only. Keep the original registry as a rollback source.
 import { execFileSync } from "node:child_process";
 import { randomBytes, createHash, createHmac, pbkdf2Sync } from "node:crypto";
-import { readFileSync, unlinkSync } from "node:fs";
-import { config, realms, databaseUrl, cleanEnvironment } from "./config.mjs";
-import { run } from "./run.mjs";
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  fsyncSync,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+} from "node:fs";
+import { config, realms } from "./config.mjs";
+
+// Resolve the same project as compose.yaml without interpreting pending
+// service settings. Project overrides belong in the shell, never in .env.
+export function project() {
+  if (
+    process.env.COMPOSE_FILE ||
+    process.env.COMPOSE_PATH_SEPARATOR ||
+    process.env.COMPOSE_ENV_FILES ||
+    (existsSync(".env") &&
+      /^\s*(?:export\s+)?COMPOSE_PROJECT_NAME\s*=/m.test(
+        readFileSync(".env", "utf8"),
+      ))
+  )
+    throw Error(
+      "Unset Compose file selectors and use only a shell COMPOSE_PROJECT_NAME",
+    );
+  const name =
+    process.env.COMPOSE_PROJECT_NAME ??
+    readFileSync("compose.yaml", "utf8").match(
+      /^name: ([a-z0-9_-]+)\s*$/m,
+    )?.[1];
+  if (!name || !/^[a-z0-9][a-z0-9_-]*$/.test(name))
+    throw Error("Check the Compose project name");
+  return name;
+}
+
+const docker = (...args) =>
+  execFileSync("docker", args, { encoding: "utf8" }).trim();
 
 let databaseContainer;
-function container() {
-  databaseContainer ??= execFileSync("docker", ["compose", "ps", "-q", "db"], {
-    encoding: "utf8",
-  }).trim();
-  if (!/^[a-f0-9]{64}$/.test(databaseContainer))
-    throw Error("Start the core database first");
-  return databaseContainer;
+export function container({ refresh = false } = {}) {
+  // A publication change can replace PostgreSQL after the vacancy check.
+  if (databaseContainer && !refresh) return databaseContainer;
+  const core = project();
+  const id = docker(
+    "ps",
+    "--no-trunc",
+    "-q",
+    "--filter",
+    "label=com.docker.compose.project=" + core,
+    "--filter",
+    "label=com.docker.compose.service=db",
+  );
+  if (!/^[a-f0-9]{64}$/.test(id))
+    throw Error(
+      "Expected one running database for " +
+        core +
+        ". Check Docker context and project.",
+    );
+  const [dir, volume] = docker(
+    "inspect",
+    "--format",
+    '{{index .Config.Labels "com.docker.compose.project.working_dir"}}\n{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Name}}{{end}}{{end}}',
+    id,
+  ).split(/\r?\n/);
+  if (
+    !dir ||
+    realpathSync(dir) !== realpathSync(".") ||
+    volume !== core + "_data" ||
+    docker(
+      "volume",
+      "inspect",
+      "--format",
+      '{{index .Labels "com.docker.compose.project"}}/{{index .Labels "com.docker.compose.volume"}}',
+      volume,
+    ) !==
+      core + "/data"
+  )
+    throw Error(
+      "Database ownership mismatch. Check the checkout, Docker project and data volume.",
+    );
+  databaseContainer = id;
+  return id;
 }
+
+export function backup(realm) {
+  const id = container();
+  mkdirSync("backups", { recursive: true, mode: 0o700 });
+  const dir = lstatSync("backups");
+  if (
+    !dir.isDirectory() ||
+    (process.getuid && (dir.uid !== process.getuid() || dir.mode & 0o077))
+  )
+    throw Error("Use an operator-owned private backups directory (0700)");
+  const path =
+    "backups/" +
+    (realm ? realm.slug + "-" : "") +
+    Date.now() +
+    (realm ? ".dump" : ".sql");
+  const temp = path + ".partial";
+  const fd = openSync(temp, "wx", 0o600);
+  try {
+    try {
+      const dump = realm
+        ? ["pg_dump", "-Fc", "-U", "game", realm.db]
+        : ["pg_dumpall", "-U", "game"];
+      execFileSync("docker", ["exec", id, ...dump], {
+        stdio: ["ignore", fd, "inherit"],
+      });
+      fsyncSync(fd);
+      if (!fstatSync(fd).size) throw Error("PostgreSQL returned an empty dump");
+    } finally {
+      closeSync(fd);
+    }
+    // Publish only a complete file. Never overwrite an earlier backup.
+    linkSync(temp, path);
+  } finally {
+    unlinkSync(temp);
+  }
+  console.log(realm ? "Protected backup" : "Private cluster dump", path);
+}
+
 export function sql(database, input) {
   return execFileSync(
     "docker",
@@ -46,7 +159,7 @@ export function verifier(password) {
   return `SCRAM-SHA-256$4096:${salt.toString("base64")}$${stored}:${derive("Server Key").toString("base64")}`;
 }
 
-export function provision(legacy) {
+export function provision(legacy, migrate) {
   for (const { realm, ruleset } of realms) {
     if (sql("game", "SELECT to_regclass('public.realms')")) {
       const original = sql(
@@ -58,33 +171,16 @@ export function provision(legacy) {
     }
   }
   const saved = config();
-  cleanEnvironment();
   const records = [{ slug: "accounts", db: "termyra_accounts" }, ...bindings()];
-  for (const { slug: name, db, id, ruleset } of records) {
+  for (const record of records) {
+    const { slug: name, db, id, ruleset } = record;
     const password =
       name === "accounts"
         ? saved.ACCOUNTS_DB_PASSWORD
         : readFileSync(".runtime/realms/" + name + "/password", "utf8");
     provisionDatabase(db, password);
-    if (
-      process.argv.includes("--base") ||
-      process.argv.includes("--database-only")
-    )
-      continue;
-    const variable =
-      name === "accounts" ? "ACCOUNT_DATABASE_URL" : "DATABASE_URL";
-    process.env[variable] = databaseUrl(name, saved);
-    if (id) process.env.REALM_CONFIG = realmPath(name) + "/realm.json";
-    run(
-      "cargo",
-      "run",
-      "--locked",
-      "-p",
-      name === "accounts" ? "termyra-accounts" : "termyra-server",
-      "--",
-      "migrate",
-    );
-    delete process.env[variable];
+    if (!migrate) continue;
+    migrate(record);
     if (name !== "accounts") {
       if (
         sql("game", "SELECT to_regclass('public.realms')") &&
@@ -122,7 +218,11 @@ export function provision(legacy) {
 }
 
 export function provisionDatabase(db, password) {
-  if (!/^termyra_[a-z0-9_]{1,48}$/.test(db) || !password || /[\r\n]/.test(password))
+  if (
+    !/^termyra_[a-z0-9_]{1,48}$/.test(db) ||
+    !password ||
+    /[\r\n]/.test(password)
+  )
     throw Error("Invalid database binding");
   if (!sql("game", `SELECT 1 FROM pg_roles WHERE rolname='${db}'`))
     sql("game", `CREATE ROLE ${db} LOGIN PASSWORD '${verifier(password)}'`);
@@ -135,7 +235,14 @@ export function provisionDatabase(db, password) {
     ) !== db
   )
     throw new Error("Unexpected database owner");
-  sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
+  if (
+    sql(
+      "game",
+      `SELECT 1 FROM pg_database, aclexplode(coalesce(datacl,acldefault('d',datdba)))
+    WHERE datname='${db}' AND grantee=0 AND privilege_type='CONNECT'`,
+    )
+  )
+    sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
   // Force TCP (not socket trust) and pass the password only through stdin.
   execFileSync(
     "docker",

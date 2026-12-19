@@ -14,7 +14,9 @@ const services = records.length
   : initial;
 runtimeEnv();
 // Launch one native service or the terminal with only the selected credentials.
-import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { X509Certificate } from "node:crypto";
+import { mkdirSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import {
   cleanEnvironment,
   databaseUrl,
@@ -28,7 +30,7 @@ const name = realmOnly ? process.argv[3] : (process.argv[2] ?? "cli");
 const env = process.env;
 const args = process.argv.slice(realmOnly ? 4 : 3);
 const usage = `Usage: node scripts/dev.mjs [cli [--server HTTPS] [--ca PEM] [--save-server] | ca | accounts | ${services.slice(1).join(" | ")} | proxy | web | migrate | --realm SERVICE]
-Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to .runtime/development-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
+Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to .runtime/caddy-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
 Set TERMYRA_CREDENTIAL_STORE to auto, system, file (Linux with consent) or disabled for native login. TERMYRA_REDUCED_MOTION=1 skips combat highlights.
 ca copies only that public certificate. Rust services require setup and migrate on startup. Append migrate to a service for migration only.
 proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private static HTTPS on WEB_UPSTREAM (127.0.0.1:8091).
@@ -86,10 +88,11 @@ if (name === "web" || name === "proxy") {
     run("node", "scripts/lib/static.mjs", address.split(":")[1]);
   } else {
     Object.assign(env, {
-      PUBLIC_ORIGIN: "https://" + origin.hostname + ":" + gateway(settings).published,
+      PUBLIC_ORIGIN:
+        "https://" + origin.hostname + ":" + gateway(settings).published,
       EDGE_TRUSTED_PROXIES: gateway(settings).proxies,
-      EDGE_INGRESS_KEY: settings.EDGE_INGRESS_KEY || "",
-      EDGE_REDIRECT_POLICY: settings.HTTP_PORT === "off" ? "auto_https disable_redirects" : "",
+      EDGE_REDIRECT_POLICY:
+        settings.HTTP_PORT === "off" ? "auto_https disable_redirects" : "",
       EDGE_SNI: origin.hostname,
       EDGE_LISTEN: settings.EDGE_BIND,
       EDGE_HTTP_PORT: settings.HTTP_PORT === "off" ? "80" : settings.HTTP_PORT,
@@ -108,7 +111,7 @@ if (name === "web" || name === "proxy") {
 }
 if (["cli", "ca"].includes(name)) {
   cleanEnvironment();
-  const file = ".runtime/development-root.crt";
+  const file = ".runtime/caddy-root.crt";
   const local = !args.length && !env.ACCOUNT_ORIGIN;
   if (
     name === "ca" ||
@@ -117,21 +120,35 @@ if (["cli", "ca"].includes(name)) {
       !gateway(config()).indirect &&
       (config().TLS_ISSUER || "internal") === "internal")
   ) {
-    mkdirSync(".runtime", { recursive: true });
-    run(
-      "docker",
+    mkdirSync(".runtime", { recursive: true, mode: 0o700 });
+    if (!lstatSync(".runtime").isDirectory())
+      throw Error("Expected a private .runtime directory");
+    const pem = execFileSync("docker", [
       "compose",
       "-f",
       "compose.yaml",
-      "-f",
-      "compose.dev.yaml",
-      "-f",
-      "compose.caddy.yaml",
-      "cp",
-      "caddy:/data/caddy/pki/authorities/local/root.crt",
-      file,
-    );
-    console.log("Development CA copied to " + file);
+      "exec",
+      "-T",
+      "caddy",
+      "cat",
+      "/data/caddy/pki/authorities/local/root.crt",
+    ]);
+    const root = new X509Certificate(pem);
+    if (!root.ca || !root.verify(root.publicKey))
+      throw Error("Invalid Caddy root");
+    // Leave older exports intact for explicit overrides and saved connections.
+    const current = lstatSync(file, { throwIfNoEntry: false });
+    if (!current)
+      writeFileSync(file, root.toString(), { flag: "wx", mode: 0o600 });
+    else if (
+      !current.isFile() ||
+      new X509Certificate(readFileSync(file)).fingerprint256 !==
+        root.fingerprint256
+    )
+      throw Error(
+        "Existing Caddy export differs. Check the project and verify the CA before replacing it.",
+      );
+    console.log("Caddy public root verified at " + file);
     if (local) env.ACCOUNT_CA = file;
   }
   if (name === "cli") {
@@ -155,13 +172,21 @@ if (["cli", "ca"].includes(name)) {
     if (values.GAME_ABBR) env.GAME_ABBR = values.GAME_ABBR;
     if (values.GAME_TITLE) env.GAME_TITLE = values.GAME_TITLE;
     Object.assign(env, {
-      EDGE_INGRESS_KEY: values.EDGE_INGRESS_KEY || "",
       ACCOUNT_DATABASE_URL: url,
       PUBLIC_ORIGIN: origin,
-      SMTP_MODE: "local",
-      SMTP_HOST: "127.0.0.1",
-      SMTP_PORT: values.MAIL_SMTP_PORT,
-      SMTP_FROM: "game@example.test",
+      ...(values.SMTP_MODE === "starttls"
+        ? {
+            SMTP_PORT: "587",
+            ...Object.fromEntries(
+              Object.entries(values).filter(([k]) => k.startsWith("SMTP_")),
+            ),
+          }
+        : {
+            SMTP_MODE: "local",
+            SMTP_HOST: "127.0.0.1",
+            SMTP_PORT: values.MAIL_SMTP_PORT,
+            SMTP_FROM: "game@example.test",
+          }),
     });
     run("cargo", "run", "--locked", "-p", "termyra-accounts", "--", ...args);
   } else {

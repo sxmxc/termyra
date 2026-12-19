@@ -67,7 +67,7 @@ export function parse(text) {
     if (process.env[name] !== undefined && process.env[name] !== values[name])
       throw new Error("Conflicting exported setting for " + name);
   }
-  for (const name of ["EDGE_TRUSTED_PROXIES", "EDGE_INGRESS_KEY", "EDGE_HTTPS_PORT"])
+  for (const name of ["EDGE_TRUSTED_PROXIES", "EDGE_HTTPS_PORT", "SMTP_MODE"])
     if (!(name in values) && process.env[name] !== undefined)
       throw new Error("Unset exported setting for " + name);
   return values;
@@ -81,6 +81,8 @@ export function databaseUrl(
   values = config(),
   ca = process.env.INTERNAL_CA,
 ) {
+  if (values.DB_PORT === "off")
+    throw Error("Native database access requires a loopback DB_PORT");
   const password =
     values[key(name)] ??
     (name !== "accounts" &&

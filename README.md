@@ -8,21 +8,15 @@ Play a keyboard-first online RPG in a native terminal or a browser. One account 
 
 ## First checkout
 
-For a fresh installation run `just setup`, then `just up`. Open PUBLIC_ORIGIN (default `https://localhost:8443`) or run `just cli` against the same installation. The native executable is `termyra`. See [deployment](docs/deployment.md) before changing project names or restoring older backups.
-
-For development, install **just**, Git, OpenSSL 3, Node.js 24 or later, rustup, stable Rust with Cargo, rustfmt, Clippy and a native linker, and Docker with Linux containers and Compose support for `!reset`. Install just from your package manager or with `cargo install just --locked`. For browser play without host Rust, follow the [browser-only setup](docs/deployment.md#secure-local-stack).
-
-Run these commands from the repository root in PowerShell or a Linux shell.
+Install **just**, Node.js 24+, OpenSSL 3 and Docker Compose with Linux containers and `!reset` support. Configure `.env` using [.env.example](.env.example) or let setup create local defaults.
 
 ```sh
 just setup
 just up
-just ca
+just status
 ```
 
-- `just setup` creates or reconciles the private `.env`, starts PostgreSQL and Mailpit, provisions databases, applies migrations and installs the WASM target and pinned binding tool.
-- `just up` builds missing images, starts the development stack and waits for readiness.
-- `just ca` copies the public development CA certificate to `.runtime/development-root.crt`. Verify its fingerprint before trusting it in a dedicated browser profile.
+Setup preserves credentials and private identities. Startup builds missing images and waits for all configured services and realms. Open `PUBLIC_ORIGIN` in a browser. For direct internal TLS use `just ca` to export `.runtime/caddy-root.crt` and verify its fingerprint before trusting it. See [deployment](docs/deployment.md#one-upstream-behind-a-public-proxy) for the upstream proxy example.
 
 Open [the game in a browser](https://localhost:8443/) or [launch the CLI](#launch-the-native-cli). Register with a test email address and retrieve the verification code from [Mailpit](http://127.0.0.1:8025/). These links use the local defaults. For another workstation, see [remote access](docs/deployment.md#remote-deployment).
 
@@ -34,16 +28,23 @@ With the stack running, open a terminal at the repository root and run
 just cli
 ```
 
-This builds and launches the Rust client. For local Compose with internal TLS, it copies the public CA automatically. Press Ctrl+C to quit. For native Caddy or a remote server, see [CLI connection settings and examples](scripts/README.md#just-cli).
+This requires stable Rust, Cargo and a linker. It builds and launches the Rust client using the configured public origin. Public HTTPS uses system trust. For local Compose with internal TLS, it copies the public CA automatically. Press Ctrl+C to quit. For native Caddy or a remote server, see [CLI connection settings and examples](scripts/README.md#just-cli).
 
 Remember me is optional. Windows Credential Manager and Linux Secret Service keep refresh tokens in the system store. On trusted headless Linux accounts, `TERMYRA_CREDENTIAL_STORE=file just cli` offers an **unencrypted** private file with confirmation. See [storage choices and sign-out](docs/playing.md#account-and-realm-access).
 
-## Resume development
+## Operating the installation
 
-After a reboot or a previous shutdown, keep your existing `.env` and named volumes. Run setup again only when you need to reconcile configuration, migrate or reinstall dependencies.
+Use `just up` to start, `just status` to inspect, `just logs` to follow output, `just restart` to restart existing containers and `just down` to stop while preserving volumes. After changing `.env`, run `just setup` then `just up`.
+
+### Updating your installation
+
+Keep previous images, .env, .runtime and Caddy data. Check for vacant realms and prevent new connections during the update. Follow the [rollback guidance](docs/deployment.md#database-migrations).
 
 ```sh
-just doctor
+just realm list
+just db-backup
+just setup
+just build
 just up
 just status
 ```
@@ -135,7 +136,7 @@ flowchart LR
 | [CLI](apps/client/) and [web](apps/web/) | One Rust interface using Ratatui with Crossterm or Ratzilla |
 | [Protocol](crates/protocol/) | Rust wire types for both targets |
 | [Engine](crates/engine/), [loader](crates/content/) and [content](content/README.md) | Headless character rules and versioned JSON definitions |
-| [Realm settings](config/realms/), [Compose](compose.yaml) and [development overlay](compose.dev.yaml) | Realm identities, application services and local dependencies |
+| [Realm settings](config/realms/), [Compose](compose.yaml) and [Mailpit](compose.mailpit.yaml) | Realm identities, application services and local dependencies |
 | [Tooling](scripts/README.md), [tests](tests/) and [CI](.github/workflows/check.yml) | Developer commands and automated verification |
 
 ## Application versions
@@ -146,6 +147,6 @@ flowchart LR
 
 The [deployment guide](docs/deployment.md) covers independent releases, TLS, external SMTP, upgrades and recovery. Deployed services run without just. See [configuration](docs/configuration.md) for settings and adding realms, [architecture](docs/architecture/system.md) for runtime boundaries and the [documentation index](docs/README.md) for design and project status.
 
-See [internal certificate operations](docs/pki.md) for operator PKI prerequisites and renewal. The development ingress CA remains independent.
+See [internal certificate operations](docs/pki.md) for operator PKI prerequisites and renewal. The Caddy CA remains independent.
 
 The [shared client decision](docs/decisions/008-unified-client.md) describes the two build targets. Visit PUBLIC_ORIGIN for the browser and use `just cli` for the terminal. Both use the same accounts and realms.

@@ -167,7 +167,7 @@ pub async fn issue(
 }
 
 pub async fn redeem(
-    ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
+    ConnectInfo(Peer(peer, _)): ConnectInfo<Peer>,
     State(app): State<Arc<App>>,
     Path((id, action)): Path<(String, String)>,
     headers: HeaderMap,

@@ -8,6 +8,8 @@ import {
   runtimeEnv,
 } from "./lib/runtime.mjs";
 import {
+  checkRunningRealms,
+  project,
   register,
   requireVacant,
   backup,
@@ -45,16 +47,25 @@ if (
 )
   throw Error(usage);
 runtimeEnv();
-checkAuthority();
+if (action === "status") {
+  console.log(inventory(checkSlug(slug)));
+  process.exit(0);
+}
 if (action === "list") {
   console.log("REALM|RULESET|STATE|PLAYERS|VERSION\n" + inventory());
   process.exit(0);
 }
 checkSlug(slug);
+if (action === "logs") {
+  composeRealm({ slug }, "logs", "--tail", "100", "--follow");
+  process.exit(0);
+}
+checkAuthority();
 if (action === "create") {
   if (realms.some((r) => r.service === slug || r.realm === slug))
     throw Error("Reserved migration identity");
   const r = provisionFiles(slug, ruleset);
+  checkRunningRealms(project(), [r]);
   register(r);
   provisionRealm(r);
   await start(r);
@@ -62,12 +73,6 @@ if (action === "create") {
 } else {
   const r = readRealm(slug);
   switch (action) {
-    case "status":
-      console.log(inventory(slug));
-      break;
-    case "logs":
-      composeRealm(r, "logs", "--tail", "100", "--follow");
-      break;
     case "drain":
     case "enable":
     case "disable":
@@ -80,6 +85,7 @@ if (action === "create") {
       backup(r);
       break;
     case "start":
+      checkRunningRealms(project(), [r]);
       await start(r);
       break;
     case "restart":
