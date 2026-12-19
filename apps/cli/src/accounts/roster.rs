@@ -33,8 +33,9 @@ impl Roster {
         let offset = self.scroll.get();
         if !matches!(self.mode, Mode::Create(_))
             && !matches!(&self.mode,Mode::Play(p) if p.combat().is_some())
-            && (!matches!(&self.mode, Mode::Play(p) if p.exploring())
+            && (!matches!(&self.mode, Mode::Play(p) if p.exploring() || p.pack.is_some())
                 || matches!(key, KeyCode::PageUp | KeyCode::PageDown | KeyCode::Enter))
+            && !matches!(&self.mode,Mode::Play(p) if p.pack.is_some())
             && selection::scroll(key, &self.scroll)
         {
             return None;
@@ -186,6 +187,7 @@ pub(super) async fn load(
     let mut selected_sheet = None;
     let mut refreshed = None;
     let mut pages = vec![];
+    let mut requests = 0usize;
     #[cfg(not(target_arch = "wasm32"))]
     let mut events = Vec::new();
     loop {
@@ -240,13 +242,14 @@ pub(super) async fn load(
                 && data.revision == revision
                 && data.valid()
                 && usize::from(offset) == pages.len()
-                && pages.len() < 512 =>
+                && pages.len() + data.rows.len() <= 512 =>
             {
                 pages.append(&mut data.rows);
                 if data.more {
                     // Leave room for the initiating mutation and other requests
                     // under the realm's 16 requests per second ceiling.
-                    if pages.len().is_multiple_of(8 * protocol::inventory::PAGE) {
+                    requests += 1;
+                    if requests.is_multiple_of(12) {
                         #[cfg(not(target_arch = "wasm32"))]
                         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
                         #[cfg(target_arch = "wasm32")]

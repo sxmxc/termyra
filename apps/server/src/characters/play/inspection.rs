@@ -251,7 +251,13 @@ pub fn report(
             });
         let mut entry = item(d, &id, source, present, gear);
         if let Ok(g) = book.good(&id) {
-            entry.0 = g.name.clone()
+            entry.0 = g.name.clone();
+            if worn {
+                let properties = inventory::properties(book, g);
+                if !properties.is_empty() {
+                    entry.1 = entry.1.replace(" worn", &format!(" / {properties} worn"));
+                }
+            }
         }
         r.items.push(entry);
     }

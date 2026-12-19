@@ -58,6 +58,7 @@ fn main() {
         let mut page = data.clone();
         loop {
             assert!(page.valid());
+            eprintln!("{} rows", page.rows.len());
             maximum = maximum.max(measure(page));
             if !data.more {
                 break;
@@ -130,7 +131,7 @@ fn main() {
     crowded.pack.clear();
     let limit = crowded.capacity();
     let inv = crowded.inventory.as_mut().unwrap();
-    inv.receipt = None;
+    let receipts = inv.receipt.as_ref().unwrap().finds.len();
     inv.stacks = (1..=limit)
         .map(|n| Stack {
             key: u32::from(n),
@@ -144,8 +145,11 @@ fn main() {
     inv.apply(&b, &mut crowded.hero).unwrap();
     let full = export(&crowded);
     assert_eq!(full.load, full.capacity);
-    assert_eq!(full.rows.len(), usize::from(limit));
+    assert_eq!(full.rows.len(), usize::from(limit) + receipts);
+    eprintln!("{limit} rings and {receipts} receipts");
+
     let mut long = bag(&crowded, &b, "9223372036854775807", 0).unwrap();
+    long.rows.truncate(5);
     for row in &mut long.rows {
         row.name = "R".repeat(48);
         row.description = "D".repeat(120);

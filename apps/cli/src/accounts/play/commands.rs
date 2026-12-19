@@ -263,7 +263,34 @@ impl Play {
             if let Some((items, _)) = &self.prompt.cycle {
                 return items.clone();
             }
-            return suggestions(exploration, choices, self.prompt.line());
+            let mut words = suggestions(exploration, choices, self.prompt.line());
+            let prefix = self.prompt.line().trim_start().to_ascii_lowercase();
+            if let Some(ui) = &self.pack
+                && let Some((verb, arg)) = prefix.split_once(' ')
+            {
+                let q = arg
+                    .split_once(' ')
+                    .filter(|(q, _)| q.parse::<u8>().is_ok())
+                    .map_or(String::new(), |(n, _)| format!("{n} "));
+                for r in ui.data.rows.iter().filter(|r| {
+                    !r.receipt
+                        && match verb {
+                            "take" | "get" => r.loose,
+                            "inspect" | "examine" | "compare" => true,
+                            "equip" | "wear" | "wield" | "drop" | "drink" | "use" => !r.loose,
+                            "remove" | "unequip" => r.worn.is_some(),
+                            _ => false,
+                        }
+                }) {
+                    let candidate = format!("{verb} {q}{}", r.name.to_ascii_lowercase());
+                    if candidate.starts_with(&prefix) {
+                        words.push(candidate)
+                    }
+                }
+                words.sort();
+                words.dedup();
+            }
+            return words;
         }
         vec![]
     }
@@ -294,11 +321,11 @@ impl Play {
             self.prompt.clear();
             return matches!(key, Char('y' | 'Y')).then_some(Move::Extract);
         }
-        if key == Char('~') {
+        if !self.typing() && key == Char('~') {
             self.open_map();
             return None;
         }
-        if matches!(key, Char('[' | ']')) {
+        if !self.typing() && matches!(key, Char('[' | ']')) {
             let i = self.prompt.room_scroll.get();
             self.prompt.room_scroll.set(if key == Char('[') {
                 i.saturating_sub(2)

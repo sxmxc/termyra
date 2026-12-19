@@ -41,9 +41,6 @@ pub(super) fn fixture(n: usize) -> Form {
     match n {
         1 | 24 => {
             u.tab = 6;
-            if n == 24 {
-                p.prompt.replace("take gravebound blade".into())
-            }
         }
         3 | 18 => {
             u.dialog = Some(Actions);
@@ -109,6 +106,11 @@ pub(super) fn fixture(n: usize) -> Form {
     }
     p.pack = Some(u);
     p.mode = ScreenMode::Inventory;
+    if n == 24 {
+        for c in ":take gravebound blade".chars() {
+            p.input(KeyCode::Char(c));
+        }
+    }
     f
 }
 
@@ -139,6 +141,29 @@ mod tests {
             };
             assert_eq!(action, expected, "scene {n}");
         }
+        let mut cache = fixture(24);
+        let p = cache.play_mut().unwrap();
+        assert!(p.typing());
+        assert_eq!(p.prompt.line(), "take gravebound blade");
+        p.input(Enter);
+        assert!(matches!(p.pack.as_ref().unwrap().dialog, Some(Take)));
+        assert!(matches!(
+            p.input(Enter),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Inventory(Op::Collect(109, 1))),
+                ..
+            })
+        ));
+        for key in [Esc, Char(':'), Up] {
+            p.input(key);
+        }
+        assert_eq!(p.prompt.line(), "take gravebound blade");
+        p.input(Esc);
+        for c in ":take gra".chars() {
+            p.input(Char(c));
+        }
+        p.input(Tab);
+        assert_eq!(p.prompt.line(), "take gravebound blade");
         let mut form = fixture(2);
         let p = form.play_mut().unwrap();
         for k in [Char('c'), Esc, Right, Right, Left, Left] {

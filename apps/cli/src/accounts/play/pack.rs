@@ -28,6 +28,7 @@ pub enum Dialog {
 }
 #[derive(Clone)]
 pub struct Pack {
+    pub typing: bool,
     pub data: Bag,
     pub tab: usize,
     pub rows: [usize; 7],
@@ -44,6 +45,7 @@ pub struct Pack {
 impl Pack {
     pub fn new(data: Bag) -> Self {
         Self {
+            typing: false,
             data,
             tab: 0,
             rows: [0; 7],
@@ -128,6 +130,10 @@ impl Pack {
         }
     }
     pub fn resolve(&mut self, line: &str) {
+        self.message.clear();
+        self.choice = 0;
+        self.quantity = 1;
+        self.second = false;
         match line {
             "equipment" | "eq" => {
                 self.tab = 5;
@@ -147,7 +153,10 @@ impl Pack {
                 }
                 return;
             }
-            "" | "inventory" | "i" => return,
+            "" | "inventory" | "i" => {
+                self.tab = 0;
+                return;
+            }
             _ => {}
         }
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));

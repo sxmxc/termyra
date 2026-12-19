@@ -9,7 +9,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         .map_or(0, |s| if s == 7 && u.second { 8 } else { s as usize });
     let (title, width, height) = match d {
         Actions => (name.to_uppercase(), 52, 14),
-        Inspect => (format!("INSPECT / {}", name.to_uppercase()), 64, 16),
+        Inspect => (format!("INSPECT / {}", name.to_uppercase()), 64, 18),
         Compare => (format!("COMPARE / {}", SLOTS[slot].to_uppercase()), 84, 19),
         Take => ("TAKE ITEMS?".into(), 56, 13),
         Drop => ("DROP ITEMS?".into(), 56, 14),
@@ -188,9 +188,19 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             }
             Inspect => {
                 lines.extend([
-                    Line::styled(format!("{} / {} wt each", r.quality, r.weight), t.title),
+                    Line::styled(
+                        format!(
+                            "{} / {} / {} wt each",
+                            r.quality,
+                            ["Item", "Equipment", "Consumable", "Material", "Quest"]
+                                [r.category as usize],
+                            r.weight
+                        ),
+                        t.title,
+                    ),
                     t.divider(w.into()),
                     Line::styled(&*r.description, t.ink),
+                    Line::styled(&*r.properties, t.title),
                     Line::default(),
                     pair("Quantity", r.quantity, w, t, t.ink),
                     pair(
@@ -206,7 +216,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     ),
                     pair(
                         "Slot",
-                        r.slot.map_or("--", |s| SLOTS[s as usize]),
+                        r.worn.or(r.slot).map_or("--", |s| SLOTS[s as usize]),
                         w,
                         t,
                         t.ink,
@@ -219,7 +229,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     && r.worn.is_none()
                 {
                     lines.push(pair(
-                        "Damage",
+                        "Your damage",
                         format!("{} / {}", formula(s), s.element),
                         w,
                         t,
@@ -326,7 +336,14 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 } else if r.slot == Some(7) && r.worn.is_none() {
                     Line::styled("Left / Right selects Ring I or II.", t.title)
                 } else {
-                    Line::styled(&*r.description, t.title)
+                    Line::styled(
+                        if r.properties.is_empty() {
+                            &*r.description
+                        } else {
+                            &*r.properties
+                        },
+                        t.title,
+                    )
                 });
                 lines.push(Line::styled(
                     if b.combat {

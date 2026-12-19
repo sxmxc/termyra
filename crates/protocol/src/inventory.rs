@@ -1,13 +1,14 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::InventoryAction;
-pub const VERSION: u16 = 13;
-pub const PAGE: usize = 5;
+pub const VERSION: u16 = 14;
+pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
     pub revision: String,
     pub more: bool,
+    #[serde(with = "page")]
     pub rows: Vec<Row>,
     pub load: u16,
     pub capacity: u16,
@@ -27,7 +28,8 @@ pub struct Settlement {
     pub bounty: u16,
     pub keys: u8,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Stats {
     pub attack: i16,
     pub ac: i16,
@@ -40,12 +42,13 @@ pub struct Stats {
     pub ability: i16,
     pub off: String,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
     pub key: u32,
     pub name: String,
     pub description: String,
+    pub properties: String,
     pub quality: String,
     pub category: u8,
     pub weight: u8,
@@ -75,18 +78,73 @@ impl Bag {
                 && (-100..=100).contains(&s.bonus)
         };
         self.rows.len() <= PAGE
-            && (!self.more || self.rows.len() == PAGE)
+            && (!self.more || !self.rows.is_empty())
             && stats(&self.current)
             && self.rows.iter().all(|r| {
                 r.quantity > 0
                     && r.risk <= r.quantity
                     && r.category <= 4
                     && r.worn.into_iter().chain(r.slot).all(|i| i < 10)
-                    && [&r.name, &r.description, &r.quality, &r.requirement]
-                        .into_iter()
-                        .all(|x| safe(x))
+                    && [
+                        &r.name,
+                        &r.description,
+                        &r.properties,
+                        &r.quality,
+                        &r.requirement,
+                    ]
+                    .into_iter()
+                    .all(|x| safe(x))
                     && r.proposed.as_ref().is_none_or(stats)
                     && r.second.as_ref().is_none_or(stats)
             })
+    }
+}
+
+// Consecutive identical projections differ only by their instance key.
+// A reference always denotes one row, never a repeat count.
+mod page {
+    use super::*;
+    use serde::{Deserializer, Serializer, de::Error, ser::SerializeSeq};
+    pub fn serialize<S: Serializer>(rows: &[Row], s: S) -> Result<S::Ok, S::Error> {
+        let mut out = s.serialize_seq(Some(rows.len()))?;
+        let mut previous: Option<Row> = None;
+        for row in rows {
+            if let Some(p) = &mut previous {
+                p.key = row.key;
+            }
+            if previous.as_ref() == Some(row) {
+                out.serialize_element(&row.key)?;
+            } else {
+                out.serialize_element(row)?;
+                previous = Some(row.clone());
+            }
+        }
+        out.end()
+    }
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Entry {
+        Key(u32),
+        Full(Box<Row>),
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Row>, D::Error> {
+        let entries = Vec::<Entry>::deserialize(d)?;
+        if entries.len() > PAGE {
+            return Err(D::Error::custom("inventory page too large"));
+        }
+        let mut rows: Vec<Row> = Vec::new();
+        for entry in entries {
+            rows.push(match entry {
+                Entry::Full(row) => *row,
+                Entry::Key(key) => Row {
+                    key,
+                    ..rows
+                        .last()
+                        .ok_or_else(|| D::Error::custom("missing inventory row"))?
+                        .clone()
+                },
+            });
+        }
+        Ok(rows)
     }
 }

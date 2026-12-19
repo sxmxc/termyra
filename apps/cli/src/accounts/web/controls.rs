@@ -87,7 +87,7 @@ impl Form {
                 return false;
             }
             if i == 101 {
-                if !p.exploring() || p.social.focus != social::Focus::Game {
+                if !(p.exploring() || p.typing()) || p.social.focus != social::Focus::Game {
                     return false;
                 }
                 if p.prompt.line() != value {
@@ -171,8 +171,11 @@ impl Form {
             && live.is_none()
             && let Mode::Play(p) = &r.mode
         {
-            if p.pack.is_none() {
+            if p.pack.is_none() || !p.social.targets.borrow().is_empty() {
                 p.controls(lines, out);
+                if p.typing() {
+                    return;
+                }
             }
             if p.combat().is_some()
                 && p.mode == ScreenMode::Main
@@ -446,7 +449,10 @@ impl play::Play {
             }
             out.push(button);
         }
-        if self.combat().is_some() || self.social.focus != social::Focus::Game {
+        if self.pack.is_some()
+            || self.combat().is_some()
+            || self.social.focus != social::Focus::Game
+        {
             return;
         }
         let t = self.targets.get();

@@ -101,7 +101,12 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
         rows.push(Row {
             key: s.key,
             name: d.name.clone(),
-            description: d.description.clone(),
+            description: if d.description.starts_with("Channel your class") {
+                "Class keepsake.".into()
+            } else {
+                d.description.clone()
+            },
+            properties: properties(b, d),
             quality: if d.quality.is_empty() {
                 "Common".into()
             } else {
@@ -175,6 +180,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             rows.push(Row {
                 key: 0,
                 name: format!("{k:?} key"),
+                properties: String::new(),
                 description: "Opens a matching lock. Expires on return.".into(),
                 quality: "Expedition".into(),
                 category: 4,
@@ -195,7 +201,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
         }
     }
     let more = index > offset + PAGE;
-    Ok(Bag {
+    let page = Bag {
         revision: revision.into(),
         rows,
         more,
@@ -220,5 +226,83 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             bounty: r.bounty,
             keys: r.keys.len() as u8,
         }),
-    })
+    };
+    // Size the complete reply with the longest possible request ID.
+    let mut reply = protocol::roster::CharacterReply::Bag {
+        request: u32::MAX,
+        data: Box::new(page),
+    };
+    while serde_json::to_vec(&reply)
+        .map_err(|_| Error::Unavailable)?
+        .len()
+        > protocol::LIMIT
+    {
+        let protocol::roster::CharacterReply::Bag { data, .. } = &mut reply else {
+            return Err(Error::Unavailable);
+        };
+        let keep = data.rows.len().saturating_sub(1);
+        if keep == 0 {
+            return Err(Error::Unavailable);
+        }
+        data.rows.truncate(keep);
+        data.more = true;
+    }
+    let protocol::roster::CharacterReply::Bag { data, .. } = reply else {
+        return Err(Error::Unavailable);
+    };
+    Ok(*data)
+}
+
+pub(super) fn properties(b: &Book, d: &Good) -> String {
+    use engine::combat::Equipment::*;
+    let mut details = vec![];
+    if let Some(g) = b.gear.iter().find(|x| x.id == d.id) {
+        details.push(match g.effect {
+            Weapon { style, die } => format!(
+                "{style:?} 1d{} {} / {} hand{}",
+                die as u8,
+                g.element
+                    .map_or_else(|| "Bludgeoning".into(), |e| format!("{e:?}")),
+                if d.two { "two" } else { "one" },
+                if d.two { "s" } else { "" }
+            ),
+            Light(n) => format!("Light armor / AC {n} + Dex"),
+            Medium(n) => format!("Medium armor / AC {n} + Dex (max +2)"),
+            Heavy(n) => format!("Heavy armor / AC {n}"),
+            Shield(n) => format!("Shield / {n:+} AC"),
+        });
+    }
+    if d.power != 0 {
+        details.push(format!("{:+} attack and damage", d.power));
+    }
+    if d.magic != 0 {
+        details.push(format!("{:+} ability attack and damage", d.magic));
+    }
+    if d.defense != 0 {
+        details.push(format!("{:+} AC", d.defense));
+    }
+    if let Some(skill) = &d.skill {
+        details.push(format!("+1 {skill}"));
+    }
+    if !d.bane.is_empty() {
+        let targets = d
+            .bane
+            .iter()
+            .map(|id| {
+                b.enemies
+                    .iter()
+                    .find(|e| e.id == *id)
+                    .map_or(id.as_str(), |e| e.name.as_str())
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        details.push(format!(
+            "+{} damage vs {targets}",
+            engine::combat::BANE_DAMAGE
+        ));
+    }
+    if details.is_empty() && d.slot == Some(Slot::Back) {
+        details.push("Implement / No bonus. Abilities work without it.".into());
+    }
+    details.join(". ")
 }

@@ -4,7 +4,7 @@
     "name": "Gravebound Blade",
     "slot": "Main",
     "weight": 4,
-    "description": "+1 attack and damage. +2 damage vs crypt sentries and acolytes.",
+    "description": "The blade hums near the dead.",
     "quality": "Rare",
     "power": 1,
     "requires": [
@@ -20,7 +20,7 @@
     "name": "Reed Bow",
     "slot": "Main",
     "weight": 2,
-    "description": "A short recurved bow. +1 to attacks and damage.",
+    "description": "Braided reeds bend without a creak.",
     "quality": "Rare",
     "power": 1,
     "two": true,
@@ -33,7 +33,7 @@
     "name": "Cinder Staff",
     "slot": "Main",
     "weight": 5,
-    "description": "A smouldering core. +1 to ability attacks and damage.",
+    "description": "A coal glows beneath the ash.",
     "quality": "Rare",
     "magic": 1
   },
@@ -42,7 +42,7 @@
     "name": "Pit Helmet",
     "slot": "Head",
     "weight": 4,
-    "description": "Riveted crown. +1 armor class.",
+    "description": "A miner’s tally scores the brim.",
     "quality": "Uncommon",
     "defense": 1
   },
@@ -51,7 +51,7 @@
     "name": "Salvager Gloves",
     "slot": "Hands",
     "weight": 2,
-    "description": "Hooked fingers. +1 Athletics.",
+    "description": "Hooked fingers grip wet stone.",
     "quality": "Uncommon",
     "skill": "athletics"
   },
@@ -60,7 +60,7 @@
     "name": "Tunnel Boots",
     "slot": "Feet",
     "weight": 3,
-    "description": "Soft soles. +1 Stealth.",
+    "description": "Felt soles swallow footfalls.",
     "quality": "Uncommon",
     "skill": "stealth"
   },
@@ -69,7 +69,7 @@
     "name": "Bell Pendant",
     "slot": "Neck",
     "weight": 1,
-    "description": "Chimes near danger. +1 Perception.",
+    "description": "A silver tongue stirs in still air.",
     "quality": "Uncommon",
     "skill": "perception"
   },
@@ -78,7 +78,7 @@
     "name": "Ring of the Ford",
     "slot": "Ring",
     "weight": 1,
-    "description": "River glass. +1 Perception.",
+    "description": "River glass holds the last light of dusk.",
     "quality": "Uncommon",
     "skill": "perception"
   },
@@ -87,7 +87,7 @@
     "name": "Burial Veil",
     "slot": "Back",
     "weight": 2,
-    "description": "Falls like mist. +1 Stealth.",
+    "description": "A shroud of mist trails behind you.",
     "quality": "Uncommon",
     "skill": "stealth"
   },

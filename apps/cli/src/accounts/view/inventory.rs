@@ -264,6 +264,21 @@ impl Form {
             String::new()
         };
         f.render_widget(Line::styled(msg, t.warning), notice);
+        if loose && ui.dialog.is_none() && ui.data.carried.is_some() && !ui.data.combat {
+            let [mark, field] = Layout::horizontal([Length(2), Fill(1)]).areas(notice);
+            if ui.typing {
+                f.render_widget(Line::styled("> ", t.title), mark);
+                let mut draft = p.prompt.draft.clone();
+                draft.set_style(t.selected);
+                draft.set_cursor_line_style(t.selected);
+                f.render_widget(&draft, field);
+            }
+            p.social.targets.borrow_mut().push((
+                field,
+                "Command".into(),
+                if ui.typing { "command" } else { ":" }.into(),
+            ));
+        }
         if let Some(d) = ui.dialog {
             popup::dialog(self, f, t, ui, p, d)
         }
@@ -273,7 +288,7 @@ fn risk(r: &Item) -> String {
     if r.loose {
         "Loose / Take to carry".into()
     } else if r.risk > 0 {
-        format!("{} at risk until extraction", r.risk)
+        format!("{} / {} lost on rescue", state(r), r.risk)
     } else {
         state(r).into()
     }

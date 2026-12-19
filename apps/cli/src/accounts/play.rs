@@ -58,29 +58,41 @@ impl Play {
             targets: Default::default(),
         }
     }
+    pub fn typing(&self) -> bool {
+        self.pack.as_ref().is_some_and(|u| u.typing)
+    }
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
         use ScreenMode::*;
         use social::Focus;
         if let Some(p) = &self.pack {
-            out.extend([
-                ("Enter", "Actions", false),
-                if p.tab == 6 {
-                    ("T", "Take", false)
-                } else {
-                    ("C", "Compare", false)
-                },
-                if p.tab == 5 {
-                    ("I", "Pack", false)
-                } else {
-                    ("E", "Gear", false)
-                },
-                ("S", "Sheet", false),
-            ]);
-            if p.data.carried.is_some() && !p.data.combat {
-                out.push(("L", "Loot", false))
+            if p.typing {
+                return out.extend([
+                    ("Enter", "Submit", false),
+                    ("Tab", "Complete", false),
+                    ("Up/Down", "History", false),
+                    ("Esc", "Cancel", false),
+                ]);
             }
-            if p.data.exit || p.data.receipt.is_some() {
-                out.push(("R", if p.data.exit { "Extract" } else { "Receipt" }, false))
+            out.push(("Enter", "Actions", false));
+            if p.tab == 6 {
+                out.extend([
+                    ("T", "Take", false),
+                    ("I", "Pack", false),
+                    (":", "Command", false),
+                ]);
+            } else {
+                out.extend([
+                    ("C", "Compare", false),
+                    if p.tab == 5 {
+                        ("I", "Pack", false)
+                    } else {
+                        ("E", "Gear", false)
+                    },
+                    ("S", "Sheet", false),
+                ]);
+                if p.data.receipt.is_some() && p.data.carried.is_none() {
+                    out.push(("R", "Receipt", false))
+                }
             }
             out.push(("Esc", "Back", false));
             return;
@@ -200,6 +212,40 @@ impl Play {
         }
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        if self.typing() {
+            if key == KeyCode::Esc {
+                self.prompt.clear();
+                self.pack.as_mut()?.typing = false;
+                return None;
+            }
+            let sheet = self.sheet_command(key);
+            let action = self.command(key);
+            let pack = self.pack.as_mut()?;
+            if key == KeyCode::Enter {
+                pack.typing = false;
+                if !self.query.is_empty() {
+                    pack.resolve(&std::mem::take(&mut self.query));
+                }
+                if let Some(message) = self.prompt.feedback.take() {
+                    pack.message = message;
+                }
+                if sheet {
+                    return Some(self.inspect());
+                }
+                if self.prompt.expanded
+                    || self.prompt.confirm
+                    || action.is_some_and(|m| !matches!(m, Move::Take | Move::TakeGold))
+                {
+                    self.pack = None;
+                    self.mode = ScreenMode::Main;
+                }
+            }
+            return Some(CharacterCommand::Play {
+                id: self.sheet.id.clone(),
+                revision: Some(self.scene.revision.clone()),
+                action: Some(action?),
+            });
+        }
         if let Some(pack) = &mut self.pack {
             let key = match key {
                 KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
@@ -207,6 +253,13 @@ impl Play {
             };
             if pack.dialog.is_none() {
                 match key {
+                    KeyCode::Char(':')
+                        if pack.tab == 6 && pack.data.carried.is_some() && !pack.data.combat =>
+                    {
+                        pack.typing = true;
+                        pack.message.clear();
+                        return None;
+                    }
                     KeyCode::Esc | KeyCode::Char(':') => {
                         self.pack = None;
                         self.mode = Main;

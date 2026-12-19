@@ -245,7 +245,7 @@ impl Client {
         if self.form.roster.as_ref().is_some_and(|r| r.live.is_some()) {
             return true;
         }
-        matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if (p.pack.is_some()||p.combat().is_some()) && p.social.focus==social::Focus::Game)
+        matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if (p.pack.is_some() && !p.typing()||p.combat().is_some()) && p.social.focus==social::Focus::Game)
     }
     pub fn inventory_open(&self) -> bool {
         matches!(self.form.roster.as_ref(),Some(roster::Roster{live:None,mode:roster::Mode::Play(p),..}) if p.pack.is_some())

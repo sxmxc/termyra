@@ -128,7 +128,7 @@ impl Choice {
     }
     fn flat(&self, f: &Foe, h: &Hero) -> i16 {
         let bane = if self.skill == Skill::Weapon && h.bane.contains(&f.kind) {
-            2
+            crate::combat::BANE_DAMAGE
         } else {
             0
         };

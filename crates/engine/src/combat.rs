@@ -417,3 +417,5 @@ impl CombatSkill {
         }
     }
 }
+
+pub const BANE_DAMAGE: i16 = 2;
