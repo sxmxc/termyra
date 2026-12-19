@@ -1,5 +1,6 @@
 mod editor;
 mod gameplay;
+mod inventory;
 mod live;
 mod profiles;
 mod roster;
@@ -68,6 +69,9 @@ impl Form {
                     commands.extend([("Left/Right", "Tab", false), ("Up/Down", "Row", false)]);
                 } else {
                     commands.extend([("Left/Right", "Tab", false), ("Up/Down", "Browse", false)])
+                }
+                if l.tab == 4 && matches!(r.mode, Mode::Play(_)) {
+                    commands.push(("I", "Inventory", false))
                 }
                 if l.tab == 2 {
                     commands.push(("F", if l.all { "Trained" } else { "All" }, false))
@@ -361,6 +365,9 @@ impl Form {
         {
             let area = Rect::new(inset, top, width, bottom.saturating_sub(top));
             play.social.targets.borrow_mut().clear();
+            if let Some(ui) = &play.pack {
+                return self.inventory(frame, area, &t, play, ui, row);
+            }
             if let Some(b) = play.combat()
                 && play.mode == super::play::ScreenMode::Main
             {

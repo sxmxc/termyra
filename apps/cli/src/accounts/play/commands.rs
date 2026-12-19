@@ -106,6 +106,14 @@ const INFO: &[&str] = &[
     "help",
     "inventory",
     "equipment",
+    "compare",
+    "equip",
+    "unequip",
+    "drop",
+    "loot",
+    "wear",
+    "wield",
+    "remove",
     "character",
     "status",
     "objective",
@@ -387,16 +395,28 @@ impl Play {
         } else {
             arg
         };
+        if matches!(
+            line,
+            "inventory" | "i" | "equipment" | "eq" | "loot" | "cache"
+        ) || matches!(
+            verb,
+            "compare" | "wear" | "wield" | "equip" | "remove" | "unequip" | "drop"
+        ) || verb == "use" && !arg.contains("key") && !arg.contains(" on ")
+            || matches!(verb, "get" | "take" | "inspect" | "examine" | "drink")
+                && !arg.is_empty()
+                && !matches!(arg, "gold" | "all" | "key")
+                && !arg.ends_with(" key")
+                && !e.objects.iter().any(|o| matches_target(o, arg))
+        {
+            self.query = line.into();
+            return Ok(None);
+        }
         let info = match line {
             "map" => {
                 self.open_map();
                 return Ok(None);
             }
             s if is_sheet(s) => {
-                return Ok(None);
-            }
-            "inventory" | "i" | "equipment" | "eq" => {
-                self.mode = ScreenMode::Inventory;
                 return Ok(None);
             }
             "look" | "l" => Some(self.scene.description.clone()),

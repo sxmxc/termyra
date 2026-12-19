@@ -184,10 +184,23 @@ pub(super) async fn load(
     let mut saved = None;
     let mut roster_version = ROSTER_VERSION;
     let mut selected_sheet = None;
+    let mut refreshed = None;
+    let mut pages = vec![];
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut events = Vec::new();
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
-            version: if matches!(command, CharacterCommand::Character { .. }) {
+            version: if matches!(
+                command,
+                CharacterCommand::Bag { .. }
+                    | CharacterCommand::Play {
+                        action: Some(protocol::play::Move::Inventory(_)),
+                        ..
+                    }
+            ) {
+                protocol::inventory::VERSION
+            } else if matches!(command, CharacterCommand::Character { .. }) {
                 protocol::inspection::VERSION
             } else if command.supports_profile() {
                 roster_version
@@ -201,8 +214,6 @@ pub(super) async fn load(
         };
         let text = serde_json::to_string(&input).map_err(|_| Failure::Rejected)?;
         #[cfg(not(target_arch = "wasm32"))]
-        let mut events = Vec::new();
-        #[cfg(not(target_arch = "wasm32"))]
         let raw = exchange(socket, text, &mut events).await?;
         #[cfg(target_arch = "wasm32")]
         let raw = exchange(socket, text).await?;
@@ -215,6 +226,76 @@ pub(super) async fn load(
         let reply = serde_json::from_str::<CharacterReply>(&raw).map_err(|_| Failure::Rejected)?;
         let old = current.and_then(|r| r.page.rows.get(r.selected));
         let mode = match (input.command, reply) {
+            (
+                CharacterCommand::Bag {
+                    id,
+                    revision,
+                    offset,
+                },
+                CharacterReply::Bag {
+                    request: n,
+                    mut data,
+                },
+            ) if request == n
+                && data.revision == revision
+                && data.valid()
+                && usize::from(offset) == pages.len()
+                && pages.len() < 512 =>
+            {
+                pages.append(&mut data.rows);
+                if data.more {
+                    // Leave room for the initiating mutation and other requests
+                    // under the realm's 16 requests per second ceiling.
+                    if pages.len().is_multiple_of(8 * protocol::inventory::PAGE) {
+                        #[cfg(not(target_arch = "wasm32"))]
+                        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                        #[cfg(target_arch = "wasm32")]
+                        super::web::pause(1000).await;
+                    }
+                    command = CharacterCommand::Bag {
+                        id,
+                        revision,
+                        offset: pages.len() as u16,
+                    };
+                    continue;
+                }
+                data.rows = pages;
+                let mut next = current.ok_or(Failure::Rejected)?.clone();
+                next.serial = request;
+                let Mode::Play(p) = &mut next.mode else {
+                    return Err(Failure::Rejected);
+                };
+                let previous = p.pack.take();
+                if let Some(updated) = refreshed {
+                    *p = updated
+                }
+                if p.sheet.id != id || p.scene.revision != revision {
+                    return Err(Failure::Rejected);
+                }
+                let mut ui = play::pack::Pack::new(*data);
+                if let Some(old) = previous {
+                    ui.rows = old.rows;
+                    ui.offsets = old.offsets;
+                    for tab in 0..7 {
+                        ui.tab = tab;
+                        ui.rows[tab] = ui.rows[tab].min(ui.list().len().saturating_sub(1))
+                    }
+                    ui.tab = old.tab;
+                    ui.message = "Inventory updated.".into();
+                    if ui.data.receipt.is_some() && old.data.exit {
+                        ui.resolve("receipt")
+                    }
+                } else {
+                    ui.resolve(&std::mem::take(&mut p.query))
+                }
+                p.mode = play::ScreenMode::Inventory;
+                p.pack = Some(ui);
+                #[cfg(not(target_arch = "wasm32"))]
+                for event in events {
+                    p.social.receive(event, &id)
+                }
+                return Ok(next);
+            }
             (
                 query,
                 CharacterReply::Failed {
@@ -295,6 +376,7 @@ pub(super) async fn load(
                 if n == request && scene.valid() =>
             {
                 let sheet = selected_sheet
+                    .take()
                     .or_else(|| match &current?.mode {
                         Mode::Play(controller) => Some(controller.sheet.clone()),
                         _ => None,
@@ -310,6 +392,11 @@ pub(super) async fn load(
                         play.prompt = old.prompt.clone();
                         play.archive(&old.scene);
                         play.resume_battle(old);
+                        if old.pack.is_some() && play.combat().is_none() {
+                            command = play.bag_request();
+                            refreshed = Some(Box::new(play));
+                            continue;
+                        }
                     }
                     if !matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
                         && play.social.tab == 0
@@ -353,11 +440,19 @@ pub(super) async fn load(
                 return Ok(next);
             }
             (
-                CharacterCommand::Play { .. } | CharacterCommand::Character { .. },
+                CharacterCommand::Bag { .. }
+                | CharacterCommand::Play { .. }
+                | CharacterCommand::Character { .. },
                 CharacterReply::Failed { request: n, code },
             ) if n == request => {
                 let mut next = current.ok_or(Failure::Rejected)?.clone();
                 next.serial = request;
+                if let Mode::Play(p) = &mut next.mode {
+                    p.query.clear();
+                    if let Some(new) = refreshed {
+                        *p = new
+                    }
+                }
                 if selected_sheet.is_some() {
                     next.mode = Mode::Unavailable
                 }
@@ -459,7 +554,10 @@ mod gameplay_tests {
                 ..
             })
         ));
-        for key in [Char('i'), Esc, Char('r'), Esc, Esc, Esc, Char('r')] {
+        assert!(
+            matches!(r.input(Char('i')),Some(CharacterCommand::Bag{offset:0,revision,..}) if revision=="12")
+        );
+        for key in [Char('r'), Esc, Esc, Esc, Char('r')] {
             assert!(r.input(key).is_none())
         }
         assert!(matches!(

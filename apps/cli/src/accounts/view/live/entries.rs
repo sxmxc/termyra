@@ -444,6 +444,7 @@ fn equipment(d: &Report) -> Vec<Entry> {
                 Some(Gear::Shield(_)) => ("Shield", "Equipped"),
                 Some(Gear::Key) => ("Key", "Carried"),
                 Some(Gear::Tonic(..)) => ("Tonic", "Packed"),
+                None if item.1.ends_with(" worn") => ("Accessory", "Equipped"),
                 None if !item.3 => ("Grant", "Former"),
                 None => ("Possession", "Carried"),
             };
@@ -469,7 +470,7 @@ fn equipment(d: &Report) -> Vec<Entry> {
                     kind,
                     state,
                     if item.3 {
-                        "Owned. No combat modifier."
+                        "Owned. Inspect in inventory for properties."
                     } else {
                         "Historical grant. No longer owned."
                     },

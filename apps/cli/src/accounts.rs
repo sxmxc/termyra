@@ -4,6 +4,8 @@ mod navigation;
 mod play;
 #[cfg(feature = "preview")]
 pub(crate) mod preview;
+#[cfg(feature = "preview")]
+mod preview_pack;
 #[cfg(not(target_arch = "wasm32"))]
 mod realms;
 mod social;
@@ -212,6 +214,16 @@ impl Form {
         if let Some(r) = &mut self.roster
             && let Some(sheet) = &mut r.live
         {
+            if !sheet.popup
+                && matches!(key, KeyCode::Char('i' | 'I'))
+                && let roster::Mode::Play(p) = &r.mode
+            {
+                r.live = None;
+                if p.pack.is_some() {
+                    return Action::Stay;
+                }
+                return Action::Send(p.bag_request());
+            }
             if sheet.input(key) {
                 r.live = None
             }

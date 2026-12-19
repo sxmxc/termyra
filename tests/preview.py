@@ -18,7 +18,10 @@ FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","f
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
-SIZES = {"sheet-legacy":("sheet-legacy",(80,24),(112,30)), "sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
+PACKS = [f"inventory-{n:02}" for n in range(1,25)]
+STATES.extend(PACKS)
+PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the inn","Rescue and loss","Empty category","Compare armor","Typed exploration"]
+SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-legacy":("sheet-legacy",(80,24),(112,30)), "sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
          "fight-wide": ("fight-04",(132,40),(125,36)),
@@ -85,6 +88,10 @@ def check(scene, rows, width, height, reference):
     }
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
+    if scene in PACKS:
+        marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","DRINK TONIC","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
+        assert marker in text, (scene, marker, rows)
+        return
     if scene.startswith("sheet"):
         if scene in SHEETS:
             i=SHEETS.index(scene)
@@ -201,7 +208,7 @@ def capture(states, size):
                     )
                     if label in ("fight-default","sheet-default"):
                         env.pop("TERMYRA_THEME")
-                    if label in ("fight-mono","sheet-mono"):
+                    if label in ("fight-mono","sheet-mono","inventory-mono"):
                         env["NO_COLOR"]="1"
                     pyte.ByteStream(screen).feed(
                         subprocess.check_output(
@@ -239,13 +246,13 @@ def capture(states, size):
                     )
                     page.goto(url + scene)
                     page.wait_for_function("window.grid !== undefined", timeout=6000)
-                    if label in ("fight-zoom","sheet-zoom"):
+                    if label in ("fight-zoom","sheet-zoom","inventory-zoom"):
                         page.locator("html").evaluate("el=>el.style.zoom='150%'")
                         page.wait_for_function("window.grid[0].length<100")
                     rows = page.evaluate("window.grid")
-                page.screenshot(path=file, full_page=label in ("fight-zoom","sheet-zoom"))
-                if label in ("fight-zoom","sheet-zoom"):
-                    assert ("CHOOSE TARGET" if label=="fight-zoom" else "Depleted") in "".join(rows)
+                page.screenshot(path=file, full_page=label in ("fight-zoom","sheet-zoom","inventory-zoom"))
+                if label in ("fight-zoom","sheet-zoom","inventory-zoom"):
+                    assert ("CHOOSE TARGET" if label=="fight-zoom" else "PROPOSED" if label=="inventory-zoom" else "Depleted") in "".join(rows)
                 elif label in SIZES and label.startswith("sheet-"):
                     marker = {"sheet-legacy":"Unarmed", "sheet-wide":"Warrior", "sheet-compact":"Investigation", "sheet-default":"Armor class", "sheet-mono":"CHARISMA"}[label]
                     assert marker in "".join(rows), (label,rows)
@@ -261,9 +268,11 @@ def review_index():
     if index.is_symlink():
         raise ValueError(index)
     html = [
-        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a></p>'
+        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a> · <a href="#inventory">P4-A9 inventory</a></p>'
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
+        if scene=="inventory-01":
+            html.append('<h2 id="inventory">P4-A9 · Inventory and loot</h2><p>Production inventory projections with arranged loot, injury, combat and settlement states. The existing six-tab sheet and class meters remain visible where applicable.</p>')
         if scene=="sheet-01":
             html.append('<h2 id="sheet">P4-A8 · Live character sheet</h2><p>Azra Oathscar · Release 4 Warlock. Actual room, package, chosen training, pronouns and packed tonic replace sample details. Outside combat the sheet reports affordability. Native images reconstruct PTY cells. Inspect the additional Warrior, depleted Mage, unarmed legacy, compact and theme captures below.</p>')
         if scene == "fight-01":
@@ -272,7 +281,7 @@ def review_index():
             file = OUT / f"{platform}-{scene}.png"
             if not file.exists():
                 continue
-            title = scene.title()
+            title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
             if scene in SHEETS:
                 title=["Overview","Attributes","Skills","Abilities","Equipment","Traits","Inspect defense","Inspect Charisma","Inspect Investigation","Inspect Brand","Inspect Dirk","Inspect fire resistance","Depleted","Inspect Burn","All skills","Rested"][SHEETS.index(scene)]
             if scene in FIGHTS[:22]:
@@ -283,7 +292,7 @@ def review_index():
                 if path:
                     if scene in SHEETS and label == "Approved":
                         label = "Owner reference"
-                    if scene not in SHEETS and label == "Approved" and path.parent == OUT and not (REF.parent / "Termyra-Combat-Pack.zip").exists():
+                    if scene not in SHEETS and scene not in PACKS and label == "Approved" and path.parent == OUT and not (REF.parent / "Termyra-Combat-Pack.zip").exists():
                         label = "Reference (previously extracted)"
                     src = Path(os.path.relpath(path, OUT)).as_posix()
                     html.append(
@@ -307,18 +316,18 @@ def reference(scene, platform):
     if scene in SIZES:
         return None
     key={"combat":"fight-02","abilities":"fight-03","items":"fight-05","chat":"fight-15"}.get(scene,scene)
-    if key in FIGHTS or key in SHEETS:
+    if key in FIGHTS or key in SHEETS or key in PACKS:
         if not key[-2:].isdigit():
             return None
         dest = OUT / f"{platform}-approved-{key}.png"
-        archive = REF.parent / ("Termyra-Sheet-Pack.zip" if key in SHEETS else "Termyra-Combat-Pack.zip")
+        archive = REF.parent / ("Termyra-Inventory-Pack.zip" if key in PACKS else "Termyra-Sheet-Pack.zip" if key in SHEETS else "Termyra-Combat-Pack.zip")
         if dest.is_symlink():
             raise ValueError(dest)
         if not archive.exists():
             # The owner may move the optional archive after initial extraction.
             return dest if dest.is_file() else None
         with zipfile.ZipFile(archive) as z:
-            member, = [n for n in z.namelist() if n.startswith(f"ref/{platform}-{key[-2:]}-")]
+            member, = [n for n in z.namelist() if n.startswith(f"ref/{platform}-{key[-2:]}-") or n==f"ref/{platform}-{key[-2:]}.png"]
             dest.write_bytes(z.read(member))
         return dest
     n = STATES.index(scene) + 1
@@ -330,11 +339,12 @@ def reference(scene, platform):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["preview", "capture", "review"])
-    parser.add_argument("scene", nargs="?", choices=STATES + ["login-file", "login-consent"])
+    parser.add_argument("scene", nargs="?", choices=STATES + ["inventory","equipment","compare","login-file", "login-consent"])
     parser.add_argument("options", nargs="?", default="")
     args = parser.parse_args()
     if (args.command == "review") != (args.scene is None):
         parser.error("Select one scene for preview or capture")
+    args.scene = {"inventory":"inventory-02","equipment":"inventory-07","compare":"inventory-05"}.get(args.scene, args.scene)
     options = args.options.split()
     if args.command == "preview" and options == ["browser"]:
         if args.scene in ("login-file", "login-consent"):

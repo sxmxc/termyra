@@ -125,29 +125,6 @@ impl Play {
                 a.title("[Esc] Resume");
                 status(&mut b, t, row, s);
             }
-            (Inventory, _) => {
-                a.text("Inventory", t.title);
-                a.pair("Tonics", s.tonics);
-                a.pair("Gold", &s.gold);
-                if let PlayState::Expedition { exploration: e, .. } = &s.state {
-                    a.pair("Carried gold", e.carried);
-                    for k in &e.keys {
-                        a.text(k, t.title)
-                    }
-                }
-                if let Some(d) = self.sheet.profile.as_ref().and_then(|p| p.details.as_ref()) {
-                    a.title("Current inventory");
-                    if d.inventory.is_empty() {
-                        a.text("Empty", t.muted)
-                    }
-                    for item in &d.inventory {
-                        a.text(item, t.ink)
-                    }
-                } else {
-                    a.pair("Items", self.sheet.items)
-                }
-                status(&mut b, t, row, s)
-            }
             (_, state) => {
                 a.text(format!("{} / {}", row.name, s.location), t.title);
                 a.text(

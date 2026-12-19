@@ -2,6 +2,7 @@
 use super::*;
 pub(super) mod battle;
 mod commands;
+pub(super) mod pack;
 pub(super) use commands::check_text;
 use protocol::{
     play::{Move, PlayState, Scene, Service},
@@ -21,6 +22,8 @@ pub(super) enum ScreenMode {
 }
 #[derive(Clone)]
 pub(super) struct Play {
+    pub pack: Option<pack::Pack>,
+    pub query: String,
     pub battle: battle::BattleUi,
     pub prompt: commands::Prompt,
     pub social: social::Social,
@@ -40,6 +43,8 @@ impl Play {
             battle.foe = b.foes.iter().position(|f| f.hp > 0).unwrap_or(0);
         }
         Self {
+            pack: None,
+            query: String::new(),
             prompt: Default::default(),
             battle,
             social: Default::default(),
@@ -56,6 +61,30 @@ impl Play {
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
         use ScreenMode::*;
         use social::Focus;
+        if let Some(p) = &self.pack {
+            out.extend([
+                ("Enter", "Actions", false),
+                if p.tab == 6 {
+                    ("T", "Take", false)
+                } else {
+                    ("C", "Compare", false)
+                },
+                if p.tab == 5 {
+                    ("I", "Pack", false)
+                } else {
+                    ("E", "Gear", false)
+                },
+                ("S", "Sheet", false),
+            ]);
+            if p.data.carried.is_some() && !p.data.combat {
+                out.push(("L", "Loot", false))
+            }
+            if p.data.exit || p.data.receipt.is_some() {
+                out.push(("R", if p.data.exit { "Extract" } else { "Receipt" }, false))
+            }
+            out.push(("Esc", "Back", false));
+            return;
+        }
         match self.social.focus {
             Focus::Game => {}
             Focus::Players => {
@@ -171,6 +200,44 @@ impl Play {
         }
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        if let Some(pack) = &mut self.pack {
+            let key = match key {
+                KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
+                k => k,
+            };
+            if pack.dialog.is_none() {
+                match key {
+                    KeyCode::Esc | KeyCode::Char(':') => {
+                        self.pack = None;
+                        self.mode = Main;
+                        return None;
+                    }
+                    KeyCode::Char('s') => return Some(self.inspect()),
+                    _ => {}
+                }
+            }
+            if pack.dialog == Some(pack::Dialog::Drink)
+                && self.scene.hp == self.scene.max_hp
+                && key == KeyCode::Enter
+            {
+                pack.dialog = None;
+                pack.message = "Already at full health.".into();
+                return None;
+            }
+            let action = pack.input(key)?;
+            return Some(CharacterCommand::Play {
+                id: self.sheet.id.clone(),
+                revision: Some(self.scene.revision.clone()),
+                action: Some(action),
+            });
+        }
+        if self.mode == Main
+            && self.battle.popup.is_none()
+            && matches!(key, KeyCode::Char('b' | 'B'))
+            && self.combat().is_some()
+        {
+            return Some(self.bag_request());
+        }
         if self.mode == Main && self.combat().is_some() {
             return self.battle_input(match key {
                 KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
@@ -181,6 +248,9 @@ impl Play {
         if self.exploring() {
             let inspect = self.sheet_command(key);
             let action = self.command(key);
+            if !self.query.is_empty() {
+                return Some(self.bag_request());
+            }
             if inspect {
                 return Some(self.inspect());
             }
@@ -221,7 +291,7 @@ impl Play {
                     Service::Board => Board,
                     Service::Rest => Rest,
                     Service::Sheet => return Some(self.inspect()),
-                    Service::Inventory => Inventory,
+                    Service::Inventory => return Some(self.bag_request()),
                 };
                 return None;
             }

@@ -287,6 +287,14 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     p
 }
 pub(super) fn fixture(name: &str) -> Form {
+    if let Some(n) = match name {
+        "inventory" => Some(2),
+        "equipment" => Some(7),
+        "compare" => Some(5),
+        _ => name.strip_prefix("inventory-").and_then(|n| n.parse().ok()),
+    } {
+        return preview_pack::fixture(n);
+    }
     let mut f = Form {
         online: Some(true),
         available: true,
@@ -1076,8 +1084,9 @@ mod exploration_tests {
                 })
             ));
         }
-        assert!(enter(p, "i").is_none());
-        assert!(p.mode == ScreenMode::Inventory);
+        assert!(
+            matches!(enter(p, "i"),Some(CharacterCommand::Bag{offset:0,revision,..}) if revision==p.scene.revision)
+        );
     }
     #[test]
     fn map_restores_drafts_and_keys_are_specific() {

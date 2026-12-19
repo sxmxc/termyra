@@ -1,0 +1,151 @@
+use super::*;
+use play::{
+    ScreenMode,
+    pack::{Dialog::*, Pack},
+};
+use protocol::inventory::Bag;
+pub(super) fn fixture(n: usize) -> Form {
+    let (base, equipped, secured, rescue, sheet): (
+        Bag,
+        Bag,
+        Bag,
+        Bag,
+        protocol::inspection::Report,
+    ) = serde_json::from_str(include_str!("../../../../tests/support/inventory.json")).unwrap();
+    let mut f = preview::fixture(if n == 18 {
+        "fight-02"
+    } else if matches!(n, 20 | 21) {
+        "tavern"
+    } else {
+        "exploration"
+    });
+    let roster = f.roster.as_mut().unwrap();
+    let row = &mut roster.page.rows[0];
+    row.name = "Mira Vale".into();
+    row.class = Some("Warrior".into());
+    let roster::Mode::Play(p) = &mut roster.mode else {
+        unreachable!()
+    };
+    let mut u = Pack::new(match n {
+        6 | 17 => equipped,
+        20 => secured,
+        21 => rescue,
+        _ => base,
+    });
+    p.scene.hp = if n == 21 { 1 } else { 8 };
+    p.scene.max_hp = sheet.combat.as_ref().unwrap().max_hp as u16;
+    p.scene.capacity = 3;
+    p.scene.points = 0;
+    p.scene.resource = "Rage".into();
+    u.rows[0] = 2;
+    match n {
+        1 | 24 => {
+            u.tab = 6;
+            if n == 24 {
+                p.prompt.replace("take gravebound blade".into())
+            }
+        }
+        3 | 18 => {
+            u.dialog = Some(Actions);
+            if n == 18 {
+                u.data.combat = true;
+                u.data.exit = false;
+                p.battle.popup = None
+            }
+        }
+        4 => u.dialog = Some(Inspect),
+        5 => u.dialog = Some(Compare),
+        6 => u.message = "Gravebound Blade equipped. Still at risk.".into(),
+        7 => u.tab = 5,
+        8 | 9 | 23 => {
+            u.tab = 1;
+            u.rows[1] = match n {
+                8 => 3,
+                9 => 5,
+                _ => 6,
+            };
+            u.dialog = Some(Compare)
+        }
+        10 | 11 => {
+            u.tab = 2;
+            u.rows[2] = 1;
+            if n == 11 {
+                u.dialog = Some(Drink)
+            }
+        }
+        12 | 13 => {
+            u.tab = 3;
+            if n == 13 {
+                u.dialog = Some(Drop);
+                u.quantity = 2
+            }
+        }
+        14 => {
+            u.tab = 4;
+            u.dialog = Some(Inspect)
+        }
+        15 => {
+            u.tab = 6;
+            u.rows[6] = 1;
+            u.dialog = Some(Full)
+        }
+        16 => u.resolve("inspect blade"),
+        17 => {
+            let mut l = inspection::Live::new(sheet);
+            l.rows[0] = 2;
+            roster.live = Some(Box::new(l))
+        }
+        19 => u.dialog = Some(Extract),
+        20 | 21 => {
+            u.rows[0] = 0;
+            u.dialog = Some(Receipt)
+        }
+        22 => {
+            u.tab = 3;
+            u.data.rows.retain(|r| r.category != 3);
+            u.data.load -= 8
+        }
+        _ => {}
+    }
+    p.pack = Some(u);
+    p.mode = ScreenMode::Inventory;
+    f
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use protocol::{inventory::InventoryAction as Op, play::Move, roster::CharacterCommand};
+    #[test]
+    fn inspection_and_confirmations() {
+        use KeyCode::*;
+        for (n, expected) in [
+            (5, Some(Op::Equip(100, false))),
+            (8, Some(Op::Equip(101, false))),
+            (9, None),
+            (13, Some(Op::Drop(106, 2))),
+            (15, None),
+            (23, Some(Op::Equip(104, false))),
+        ] {
+            let mut form = fixture(n);
+            let play = form.play_mut().unwrap();
+            let action = match play.input(Enter) {
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Inventory(op)),
+                    ..
+                }) => Some(op),
+                None => None,
+                _ => panic!("unexpected inventory operation"),
+            };
+            assert_eq!(action, expected, "scene {n}");
+        }
+        let mut form = fixture(2);
+        let p = form.play_mut().unwrap();
+        for k in [Char('c'), Esc, Right, Right, Left, Left] {
+            assert!(p.input(k).is_none())
+        }
+        let bag = p.pack.as_ref().unwrap();
+        assert_eq!(bag.selected().unwrap().name, "Gravebound Blade");
+        assert!(bag.dialog.is_none());
+    }
+}

@@ -23,6 +23,8 @@ extern "C" {
     #[wasm_bindgen(js_namespace=platform)]
     fn disconnect();
     #[wasm_bindgen(js_namespace=platform)]
+    pub(super) async fn pause(ms: u32);
+    #[wasm_bindgen(js_namespace=platform)]
     fn chat(text: &str) -> bool;
 }
 #[derive(serde::Deserialize)]
@@ -243,7 +245,10 @@ impl Client {
         if self.form.roster.as_ref().is_some_and(|r| r.live.is_some()) {
             return true;
         }
-        matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if p.combat().is_some() && p.social.focus==social::Focus::Game)
+        matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if (p.pack.is_some()||p.combat().is_some()) && p.social.focus==social::Focus::Game)
+    }
+    pub fn inventory_open(&self) -> bool {
+        matches!(self.form.roster.as_ref(),Some(roster::Roster{live:None,mode:roster::Mode::Play(p),..}) if p.pack.is_some())
     }
     pub fn playing(&self) -> bool {
         matches!(
@@ -411,6 +416,17 @@ impl Client {
             return false;
         }
         if let Some(p) = self.form.play_mut() {
+            if let Some(ui) = &mut p.pack
+                && let Some(i) = key
+                    .strip_prefix("profile:")
+                    .and_then(|v| v.parse::<usize>().ok())
+                    .filter(|i| *i < 5)
+            {
+                if ui.dialog.is_none() {
+                    ui.tab = i
+                }
+                return false;
+            }
             if let Some(i) = key
                 .strip_prefix("foe:")
                 .and_then(|v| v.parse::<usize>().ok())
@@ -505,7 +521,10 @@ impl Client {
         if let Target::Key(key) = &control.target {
             return self.key(&key.clone());
         }
-        let preview = matches!(control.target, Target::Contract(_)) && !control.selected;
+        let preview = !control.selected
+            && (matches!(control.target, Target::Contract(_))
+                || matches!(control.target, Target::Row(_))
+                    && self.form.play_mut().is_some_and(|p| p.pack.is_some()));
         self.focus(index) && !preview && self.key("Enter")
     }
     pub fn edit(&mut self, index: usize, value: String, focus: bool) -> bool {

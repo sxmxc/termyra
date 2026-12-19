@@ -148,7 +148,8 @@ function message(text) {
     ws.send(text);
   });
 }
-globalThis.platform = { chat, http, connect, message, disconnect };
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+globalThis.platform = { chat, http, connect, message, disconnect, pause };
 
 function layout() {
   if (busy) {
@@ -452,7 +453,7 @@ async function boot() {
       !e.ctrlKey &&
       e.deltaY &&
       (transcript.textContent.includes("PgUp/Dn") ||
-        transcript.textContent.includes("[PgUp]"))
+        transcript.textContent.includes("[PgUp]") || client.inventory_open())
     ) {
       e.preventDefault();
       dispatch(() => client.key(e.deltaY > 0 ? "PageDown" : "PageUp"));

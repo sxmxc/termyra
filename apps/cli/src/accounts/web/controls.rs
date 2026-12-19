@@ -144,6 +144,17 @@ impl Form {
             Some(r) => match &mut r.mode {
                 Mode::Create(e) => e.focus = i,
                 Mode::List => r.selected = i,
+                Mode::Play(p) if p.pack.is_some() => {
+                    use play::pack::Dialog;
+                    if let Some(ui) = &mut p.pack {
+                        match ui.dialog {
+                            Some(Dialog::Actions) if i < ui.actions().len() => ui.choice = i,
+                            Some(Dialog::Choose) if i < ui.matches.len() => ui.choice = i,
+                            None if i < ui.list().len() => ui.rows[ui.tab] = i,
+                            _ => {}
+                        }
+                    }
+                }
                 _ => {}
             },
             None => {
@@ -160,7 +171,9 @@ impl Form {
             && live.is_none()
             && let Mode::Play(p) = &r.mode
         {
-            p.controls(lines, out);
+            if p.pack.is_none() {
+                p.controls(lines, out);
+            }
             if p.combat().is_some()
                 && p.mode == ScreenMode::Main
                 && p.social.focus == social::Focus::Game
@@ -200,7 +213,18 @@ impl Form {
                     }
                     e.focus
                 } else {
-                    live.map_or(r.selected, |l| l.selected())
+                    if let Mode::Play(p) = &r.mode
+                        && live.is_none()
+                        && let Some(pack) = &p.pack
+                    {
+                        if pack.dialog.is_some() {
+                            pack.choice
+                        } else {
+                            pack.rows[pack.tab]
+                        }
+                    } else {
+                        live.map_or(r.selected, |l| l.selected())
+                    }
                 };
                 out.push(Control::button(
                     label,

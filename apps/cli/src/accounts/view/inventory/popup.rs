@@ -1,0 +1,493 @@
+use super::*;
+pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Play, d: Dialog) {
+    use Dialog::*;
+    let b = &u.data;
+    let item = u.selected();
+    let name = item.map_or("", |x| x.name.as_str());
+    let slot = item
+        .and_then(|x| x.worn.or(x.slot))
+        .map_or(0, |s| if s == 7 && u.second { 8 } else { s as usize });
+    let (title, width, height) = match d {
+        Actions => (name.to_uppercase(), 52, 14),
+        Inspect => (format!("INSPECT / {}", name.to_uppercase()), 64, 16),
+        Compare => (format!("COMPARE / {}", SLOTS[slot].to_uppercase()), 84, 19),
+        Take => ("TAKE ITEMS?".into(), 56, 13),
+        Drop => ("DROP ITEMS?".into(), 56, 14),
+        Drink => ("DRINK TONIC?".into(), 56, 14),
+        Full => ("PACK FULL".into(), 56, 13),
+        Choose => ("WHICH ITEM?".into(), 52, 13),
+        Extract => ("RETURN TO THE INN?".into(), 70, 18),
+        Receipt => (
+            if b.receipt.as_ref().is_some_and(|r| r.lost) {
+                "RECOVERED"
+            } else {
+                "EXTRACTED"
+            }
+            .into(),
+            70,
+            18,
+        ),
+    };
+    let area = modal(
+        f,
+        f.area(),
+        t,
+        width.min(f.area().width.saturating_sub(4)),
+        height,
+    );
+    let a = panel(f, area, t, &title, true);
+    let [_, content, rule, footer] =
+        Layout::vertical([Length(1), Fill(1), Length(1), Length(1)]).areas(a);
+    let w = a.width;
+    let mut lines = vec![];
+    let mut action = "Back";
+    let mut options = Vec::new();
+    if matches!(d, Extract | Receipt) {
+        let receipt = b.receipt.as_ref();
+        let lost = receipt.is_some_and(|r| r.lost);
+        let gold = receipt.map_or(b.carried.unwrap_or(0), |r| r.gold);
+        let bounty = receipt.map_or(b.bounty, |r| r.bounty);
+        let finds = b
+            .rows
+            .iter()
+            .filter(|r| {
+                if d == Receipt {
+                    r.receipt
+                } else {
+                    r.risk > 0 && !r.loose
+                }
+            })
+            .map(|r| format!("{} x{}", r.name, r.risk))
+            .collect::<Vec<_>>();
+        lines.extend([
+            Line::styled(&p.scene.location, t.title),
+            Line::default(),
+            pair(
+                "Expedition gold",
+                format!(
+                    "{gold} g {}",
+                    if lost {
+                        "lost"
+                    } else if d == Extract {
+                        "to secure"
+                    } else {
+                        "secured"
+                    }
+                ),
+                w,
+                t,
+                t.warning,
+            ),
+            pair("Saved gold", b.gold, w, t, t.ink),
+            pair(
+                "Contract bounty",
+                if bounty == 0 {
+                    "0 g / No bounty".into()
+                } else {
+                    format!("{bounty} g")
+                },
+                w,
+                t,
+                t.ink,
+            ),
+            t.divider(w.into()),
+            Line::styled(
+                format!(
+                    "{} / {} STACKS",
+                    if lost {
+                        "LOST ON RESCUE"
+                    } else if d == Receipt {
+                        "SECURED"
+                    } else {
+                        "RETURN WITH"
+                    },
+                    finds.len()
+                ),
+                if lost { t.danger } else { t.success },
+            ),
+            Line::styled(finds.join(", "), t.ink),
+            Line::default(),
+            Line::styled(
+                if lost {
+                    "Lost gear leaves its slots empty."
+                } else {
+                    "Equipped items keep their slots."
+                },
+                t.muted,
+            ),
+            Line::styled("Expedition keys expire on return.", t.muted),
+        ]);
+        action = if d == Extract && b.exit {
+            "Extract"
+        } else {
+            "Open pack"
+        };
+    } else if d == Choose {
+        lines.push(Line::styled(format!("> {}", u.pending), t.title));
+        for (n, i) in u
+            .matches
+            .iter()
+            .enumerate()
+            .skip(u.choice.saturating_sub(4))
+            .take(6)
+        {
+            let r = &b.rows[*i];
+            options.push((lines.len(), n, r.name.as_str()));
+            lines.push(Line::styled(
+                format!(
+                    "{} {}. {} / {}",
+                    if u.choice == n { ">" } else { " " },
+                    n + 1,
+                    r.name,
+                    if r.loose { "Loose" } else { state(r) }
+                ),
+                if u.choice == n {
+                    t.selected
+                } else {
+                    t.panel.fg(t.ink)
+                },
+            ))
+        }
+        action = "Select"
+    } else if let Some(r) = item {
+        match d {
+            Actions => {
+                lines.extend([
+                    Line::styled(format!("{} / {}", r.quality, state(r)), t.title),
+                    Line::default(),
+                ]);
+                for (n, (label, kind)) in u.actions().iter().enumerate() {
+                    options.push((lines.len(), n, *label));
+                    let locked = b.combat && matches!(kind, Drop | Compare) && *label != "Compare"
+                        || *kind == Drink && b.spent;
+                    lines.push(Line::styled(
+                        format!(
+                            "{} {label:<16}{}",
+                            if n == u.choice { ">" } else { " " },
+                            if locked { "Locked" } else { "" }
+                        ),
+                        if n == u.choice {
+                            t.selected
+                        } else {
+                            t.panel.fg(t.ink)
+                        },
+                    ))
+                }
+                lines.extend([
+                    Line::default(),
+                    Line::styled(
+                        if b.combat {
+                            "Gear locked. Tonics use a quick action.".into()
+                        } else {
+                            risk(r)
+                        },
+                        t.warning,
+                    ),
+                ]);
+                action = "Select"
+            }
+            Inspect => {
+                lines.extend([
+                    Line::styled(format!("{} / {} wt each", r.quality, r.weight), t.title),
+                    t.divider(w.into()),
+                    Line::styled(&*r.description, t.ink),
+                    Line::default(),
+                    pair("Quantity", r.quantity, w, t, t.ink),
+                    pair(
+                        "Training",
+                        if r.requirement.is_empty() {
+                            "None"
+                        } else {
+                            &r.requirement
+                        },
+                        w,
+                        t,
+                        t.ink,
+                    ),
+                    pair(
+                        "Slot",
+                        r.slot.map_or("--", |s| SLOTS[s as usize]),
+                        w,
+                        t,
+                        t.ink,
+                    ),
+                    Line::default(),
+                    Line::styled(risk(r), t.warning),
+                ]);
+                if let Some(s) = &r.proposed
+                    && r.slot == Some(0)
+                    && r.worn.is_none()
+                {
+                    lines.push(pair(
+                        "Damage",
+                        format!("{} / {}", formula(s), s.element),
+                        w,
+                        t,
+                        t.ink,
+                    ))
+                }
+                action = "Close"
+            }
+            Compare => {
+                let current = &b.current;
+                let next = if u.second {
+                    r.second.as_ref()
+                } else {
+                    r.proposed.as_ref()
+                };
+                let col = |s: &Stats| {
+                    [
+                        format!("{:+}", s.attack),
+                        formula(s),
+                        range(s),
+                        s.element.clone(),
+                        s.ac.to_string(),
+                        s.off.clone(),
+                        format!("{:+}", s.ability),
+                    ]
+                };
+                let before = col(current);
+                let after = next
+                    .map(col)
+                    .unwrap_or_else(|| std::array::from_fn(|_| "--".into()));
+                let label = if w < 52 { 10 } else { 16 };
+                let cw = usize::from(w).saturating_sub(label + 4) / 2;
+                let line = |key: &str, a: &str, b: &str, delta: i32| {
+                    Line::from(vec![
+                        Span::styled(format!("{key:<label$.label$}"), t.muted),
+                        Span::styled(format!("{a:<cw$.cw$}"), t.ink),
+                        Span::styled(format!("{b:<cw$.cw$}"), t.title),
+                        Span::styled(
+                            if delta == 0 {
+                                String::new()
+                            } else {
+                                format!("{delta:+}")
+                            },
+                            if delta > 0 { t.success } else { t.danger },
+                        ),
+                    ])
+                };
+                lines.push(line("", "CURRENT", "PROPOSED", 0));
+                lines.push(line(
+                    "Item",
+                    u.worn(slot).map_or("Empty", |x| &x.name),
+                    if r.worn.is_some() { "Empty" } else { name },
+                    0,
+                ));
+                lines.push(t.divider(w.into()));
+                for (j, key) in [
+                    "Attack",
+                    "Damage",
+                    "Normal hit",
+                    "Damage type",
+                    "Armor class",
+                    "Off hand",
+                    "Ability",
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let delta = next.map_or(0, |v| match j {
+                        0 => i32::from(v.attack) - i32::from(current.attack),
+                        4 => i32::from(v.ac) - i32::from(current.ac),
+                        6 => i32::from(v.ability) - i32::from(current.ability),
+                        _ => 0,
+                    });
+                    lines.push(line(key, &before[j], &after[j], delta))
+                }
+                if let Some(v) = next {
+                    for (j, skill) in ["Athletics", "Stealth", "Perception"].iter().enumerate() {
+                        let delta = i32::from(v.skills[j]) - i32::from(current.skills[j]);
+                        if delta != 0 {
+                            lines.push(line(
+                                skill,
+                                &format!("{:+}", current.skills[j]),
+                                &format!("{:+}", v.skills[j]),
+                                delta,
+                            ));
+                        }
+                    }
+                }
+                lines.push(t.divider(w.into()));
+                lines.push(if next.is_none() {
+                    Line::styled(
+                        if r.requirement.is_empty() || slot == 1 {
+                            "Incompatible with the current loadout.".into()
+                        } else {
+                            format!("Requires {} training.", r.requirement)
+                        },
+                        t.danger,
+                    )
+                } else if r.two && r.worn.is_none() && current.off != "Empty" {
+                    Line::styled(
+                        format!("Two hands. {} moves to your pack.", current.off),
+                        t.title,
+                    )
+                } else if r.slot == Some(7) && r.worn.is_none() {
+                    Line::styled("Left / Right selects Ring I or II.", t.title)
+                } else {
+                    Line::styled(&*r.description, t.title)
+                });
+                lines.push(Line::styled(
+                    if b.combat {
+                        "Equipment locked during combat.".into()
+                    } else {
+                        risk(r)
+                    },
+                    t.warning,
+                ));
+                if next.is_some() && !b.combat && !r.loose {
+                    action = if r.worn.is_some() { "Unequip" } else { "Equip" }
+                }
+            }
+            Take | Drop | Full | Drink => {
+                let weight = u16::from(r.weight) * u16::from(u.quantity);
+                lines.extend([
+                    Line::styled(name, t.title),
+                    t.divider(w.into()),
+                    Line::default(),
+                ]);
+                if d == Full {
+                    lines.extend([
+                        pair(
+                            "Current load",
+                            format!("{} / {}", b.load, b.capacity),
+                            w,
+                            t,
+                            t.ink,
+                        ),
+                        pair("Added weight", format!("+{weight}"), w, t, t.warning),
+                        pair("Over capacity", u.over(), w, t, t.danger),
+                        Line::default(),
+                        Line::styled("Item left in the room.", t.muted),
+                    ]);
+                    action = "Open pack"
+                } else if d == Drink {
+                    let hp = r.healed.unwrap_or_default();
+                    lines.extend([
+                        pair(
+                            "Health",
+                            format!(
+                                "{}/{} > {hp}/{}",
+                                p.scene.hp, p.scene.max_hp, p.scene.max_hp
+                            ),
+                            w,
+                            t,
+                            t.success,
+                        ),
+                        pair(
+                            "Remaining",
+                            format!("{} > {}", r.quantity, r.quantity - 1),
+                            w,
+                            t,
+                            t.ink,
+                        ),
+                        pair(
+                            "Load",
+                            format!("{} > {}", b.load, b.load.saturating_sub(1)),
+                            w,
+                            t,
+                            t.ink,
+                        ),
+                        Line::default(),
+                        Line::styled(
+                            if b.spent {
+                                "Quick action spent."
+                            } else if hp as u16 == p.scene.hp {
+                                "Already at full health."
+                            } else if b.combat {
+                                "Self / One quick action."
+                            } else {
+                                "Use one from the stack. Finds first."
+                            },
+                            t.title,
+                        ),
+                    ]);
+                    if !b.spent && hp as u16 != p.scene.hp {
+                        action = "Drink"
+                    }
+                } else {
+                    lines.extend([
+                        pair(
+                            "Quantity",
+                            format!("[-]  {} / {}  [+]", u.quantity, r.quantity),
+                            w,
+                            t,
+                            t.title,
+                        ),
+                        pair(
+                            "New load",
+                            format!(
+                                "{} / {}",
+                                if d == Take {
+                                    b.load + weight
+                                } else {
+                                    b.load.saturating_sub(weight)
+                                },
+                                b.capacity
+                            ),
+                            w,
+                            t,
+                            t.ink,
+                        ),
+                        Line::default(),
+                        Line::styled("Left / Right changes quantity.", t.muted),
+                        Line::styled(
+                            if b.combat {
+                                "Locked during combat."
+                            } else if d == Take {
+                                "Loose items stay here until taken."
+                            } else {
+                                "Left behind on extraction."
+                            },
+                            t.warning,
+                        ),
+                    ]);
+                    if !b.combat {
+                        action = if d == Take { "Take" } else { "Drop" }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let options = options
+        .into_iter()
+        .map(|(row, i, label)| {
+            let y = Paragraph::new(lines[..row].to_vec())
+                .wrap(Wrap { trim: false })
+                .line_count(content.width);
+            (y, i, label)
+        })
+        .collect::<Vec<_>>();
+    let body = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let height = body.line_count(content.width);
+    let offset = u
+        .scroll
+        .get()
+        .min(height.saturating_sub(content.height as usize));
+    u.scroll.set(offset);
+    for (row, i, label) in options {
+        if let Some(y) = row
+            .checked_sub(offset)
+            .filter(|y| *y < usize::from(content.height))
+        {
+            form.region(
+                Rect::new(content.x, content.y + y as u16, content.width, 1),
+                i,
+                label,
+            )
+        }
+    }
+    f.render_widget(body.scroll((offset as u16, 0)), content);
+    if height > content.height as usize {
+        f.render_widget(Line::styled("[PgUp/Dn]", t.title).right_aligned(), rule)
+    }
+    if height <= content.height as usize {
+        f.render_widget(t.divider(w.into()), rule);
+    }
+    f.render_widget(
+        pair(&format!("[Enter] {action}"), "[Esc] Back", w, t, t.title),
+        footer,
+    )
+}
