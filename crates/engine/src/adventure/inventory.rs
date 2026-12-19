@@ -560,7 +560,7 @@ impl Game {
             };
             let xp = if lost { old.earned } else { old.return_xp(b)? };
             let mut summary = format!(
-                "{} / {result} / +{xp} XP / {}{} g / {} rooms, {} fights, {} finds, {} doses",
+                "{} / {result} / +{xp} XP / {}{} g / {} rooms, {} fights, {} discoveries, {} doses / {} stacks {}",
                 old.spec.name,
                 if lost { "lost " } else { "+" },
                 old.gold
@@ -572,7 +572,9 @@ impl Game {
                 old.trail.len(),
                 old.battles,
                 old.credited.len(),
-                old.used
+                old.used,
+                finds.len(),
+                if lost { "lost" } else { "secured" }
             );
             if !lost
                 && old.complete()
@@ -592,7 +594,9 @@ impl Game {
                 } else if old.boss_defeated {
                     summary.push_str(" / keeper killed");
                 }
-                if old.helped(f) && old.complete() && !lost {
+                if old.relief_failed(f) {
+                    summary.push_str(" / aid failed");
+                } else if old.helped(f) && old.complete() && !lost {
                     let standing = inv.favors.entry(f.id.clone()).or_default();
                     *standing = standing.checked_add(1).ok_or(Error::Limit)?;
                     summary.push_str(&format!(" / {} favor {}", relief.group, standing));

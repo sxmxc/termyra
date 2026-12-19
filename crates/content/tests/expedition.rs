@@ -1414,6 +1414,90 @@ fn private_company_recruitment_and_formation() {
 }
 
 #[test]
+fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
+    let (mut book, hero) = setup();
+    let mut escorts = BTreeSet::new();
+    let mut blocked = false;
+    for seed in 1..=12 {
+        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
+            .unwrap();
+        game.gold = 30;
+        for _ in 0..3 {
+            let team = game.company.as_ref().unwrap();
+            game.apply(
+                &book,
+                Command::Company(CompanyAction::Hire(
+                    team.candidates[0].key(),
+                    team.fee(&book).unwrap(),
+                )),
+            )
+            .unwrap();
+        }
+        game.apply(&book, Command::Depart(0)).unwrap();
+        if let Context::Dungeon(run) = &mut game.context {
+            run.spec.threat = 2;
+            for room in &mut run.rooms {
+                if room.enemy.is_some() && room.enemy.as_deref() != Some(run.spec.boss(&book)) {
+                    room.enemy = Some("moth".into());
+                }
+            }
+        }
+        if seed > 10 {
+            book.enemies
+                .iter_mut()
+                .find(|e| e.id == "moth")
+                .unwrap()
+                .allies
+                .truncate(12 - seed as usize);
+        }
+        let mut saved = serde_json::to_value(&game).unwrap();
+        let mut replay: Game = serde_json::from_value(saved.clone()).unwrap();
+        enter_guard(&mut game, &book);
+        enter_guard(&mut replay, &book);
+        assert_eq!(game, replay);
+        let battle = dungeon(&game).encounter.as_ref().unwrap();
+        if seed > 10 {
+            assert_eq!(battle.foes.len(), 13 - seed as usize);
+            continue;
+        }
+        // With the same draw, remembering this patrol should change the escort.
+        saved["context"]["Dungeon"]["previous_patrol"] =
+            serde_json::to_value(dungeon(&game)).unwrap()["previous_patrol"].take();
+        let mut following: Game = serde_json::from_value(saved).unwrap();
+        enter_guard(&mut following, &book);
+        assert_ne!(
+            dungeon(&following).encounter.as_ref().unwrap().foes[1].kind,
+            battle.foes[1].kind
+        );
+        escorts.insert(battle.foes[1].kind.clone());
+        let room = battle.room;
+        for _ in 0..8 {
+            let battle = dungeon(&game).encounter.as_ref().unwrap();
+            let warned = battle.foes[0].intent == Intent::Crush;
+            let events = game
+                .apply(
+                    &book,
+                    Command::Decide(Decision {
+                        encounter: room,
+                        skill: Skill::Defend,
+                        targets: [0; 2],
+                    }),
+                )
+                .unwrap();
+            if warned
+                && matches!(&events[0], Event::Combat(_, records) if records.iter().any(|r| r.1 == 1 && r.3 == Fact::Block))
+            {
+                blocked = true;
+                break;
+            }
+        }
+    }
+    assert_eq!(escorts, BTreeSet::from(["sentry".into(), "acolyte".into()]));
+    assert!(blocked);
+}
+
+#[test]
 fn company_manual_turns_rescue_and_reconnect() {
     use CompanyAction::*;
     let (b, h) = setup();
@@ -1864,7 +1948,9 @@ fn untreated_wounds_follow_rules_and_loans_survive() {
 
 #[test]
 fn peaceful_contracts_require_a_reachable_writ_and_pay_once() {
-    let (book, hero) = setup();
+    let (mut book, hero) = setup();
+    // Issued release-five boards keep their one-stair, writ-only solution.
+    book.release.version = 5;
     let mut solved = BTreeSet::new();
     for seed in 0..256 {
         let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
@@ -1956,6 +2042,103 @@ fn peaceful_contracts_require_a_reachable_writ_and_pay_once() {
         solved.insert(f.id.clone());
     }
     assert_eq!(solved.len(), 2);
+}
+
+#[test]
+fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
+    let (book, hero) = setup();
+    let mut layouts = BTreeSet::new();
+    let mut outcomes = BTreeSet::new();
+    let mut remote = 0;
+    let mut separated = 0;
+    for seed in 0..96 {
+        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        game.apply(&book, Command::Depart(0)).unwrap();
+        let Context::Dungeon(r) = &mut game.context else {
+            panic!()
+        };
+        let f = r.spec.definition(&book).unwrap();
+        if f.accord.is_none() {
+            continue;
+        }
+        let site = |kind| {
+            r.rooms
+                .iter()
+                .enumerate()
+                .find_map(|(i, room)| {
+                    room.objects
+                        .iter()
+                        .position(|o| f.objects.iter().any(|d| d.id == o.id && d.kind == kind))
+                        .map(|n| (i, n as u8))
+                })
+                .unwrap()
+        };
+        let (writ, slot) = site(Kind::BookPage);
+        let (altar, _) = site(Kind::Shrine);
+        let (aid, index) = site(Kind::Clue);
+        assert!(!r.rooms[writ].lower && r.rooms[altar].lower && !r.rooms[aid].lower);
+        remote += usize::from(aid != 0);
+        separated += usize::from(route(&r.rooms, r.rooms[writ].at, r.rooms[altar].at).len() > 1);
+        layouts.insert((seed, writ, altar, aid));
+        let verb = f
+            .objects
+            .iter()
+            .find(|d| d.kind == Kind::Clue)
+            .unwrap()
+            .technique
+            .as_ref()
+            .unwrap()
+            .verb;
+        // Isolate navigation and negotiation from combat. Keep the keeper live.
+        for room in &mut r.rooms {
+            if room.enemy.as_ref() != Some(&f.boss) {
+                room.enemy = None;
+            }
+        }
+        let walk = |g: &mut Game, kind, dest| {
+            for _ in 0..22 {
+                let run = dungeon(g);
+                if run.position == dest {
+                    return;
+                }
+                let d = run.signpost(f, kind).unwrap();
+                g.apply(&book, Command::Walk(d)).unwrap();
+                assert!(dungeon(g).encounter.is_none());
+            }
+            panic!("cyclic directions");
+        };
+        walk(&mut game, Kind::Clue, aid);
+        let assist = Command::Interact(index, verb);
+        game.apply(&book, assist).unwrap();
+        rejected(&mut game, &book, assist);
+        let helped = dungeon(&game).helped(f);
+        assert_ne!(helped, dungeon(&game).relief_failed(f));
+        if !helped {
+            walk(&mut game, Kind::Shrine, altar);
+            rejected(&mut game, &book, Command::Parley);
+            walk(&mut game, Kind::BookPage, writ);
+            game.apply(&book, Command::Interact(slot, Verb::Read))
+                .unwrap();
+            assert!(dungeon(&game).keys.is_empty());
+            game.apply(&book, Command::Interact(slot, Verb::Take))
+                .unwrap();
+            assert_eq!(dungeon(&game).keys.len(), 1);
+        }
+        walk(&mut game, Kind::Shrine, altar);
+        let mut restored: Game =
+            serde_json::from_slice(&serde_json::to_vec(&game).unwrap()).unwrap();
+        game.apply(&book, Command::Parley).unwrap();
+        restored.apply(&book, Command::Parley).unwrap();
+        assert_eq!(game, restored);
+        rejected(&mut game, &book, Command::Parley);
+        outcomes.insert((f.id.clone(), helped));
+    }
+    println!(
+        "{} accords, {remote} away from entrance, {separated} separated writs and altars",
+        layouts.len()
+    );
+    assert!(remote > 0 && separated > 0);
+    assert_eq!(outcomes.len(), 4);
 }
 
 #[test]

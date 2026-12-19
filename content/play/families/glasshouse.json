@@ -20,7 +20,7 @@
         "aliases": [
           "writ"
         ],
-        "detail": "A pardon for the gardeners. At the lower altar, parley to free them."
+        "detail": "A pardon for the gardeners. Parley at the lower altar to end the hunt."
       },
       {
         "id": "roller_lever",
@@ -65,7 +65,7 @@
         "aliases": [
           "altar"
         ],
-        "detail": "The Grafter awaits a writ of pardon. Parley here to spare the keeper."
+        "detail": "The Grafter hears a writ or witness testimony. Parley here."
       },
       {
         "id": "broken_racks",
@@ -89,9 +89,11 @@
         "name": "Exhaust wheel",
         "aliases": [
           "wheel",
-          "vent"
+          "vent",
+          "beds",
+          "growing beds"
         ],
-        "detail": "Vent the beds to free the gardeners from the fumes.",
+        "detail": "The exhaust wheel draws fumes away from the growing beds.",
         "technique": {
           "verb": "Vent",
           "skill": "medicine",
@@ -162,7 +164,7 @@
         }
       ]
     },
-    "accord": "The Grafter reads the pardon. The thorn hedge parts and the gardeners walk free.",
+    "accord": "The Grafter accepts the appeal and lifts the ban on leaving the garden.",
     "relief": {
       "group": "Gardeners",
       "bonus": 10

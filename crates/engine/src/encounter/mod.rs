@@ -112,7 +112,7 @@ impl Encounter {
         book: &Book,
         rng: &mut Stream,
     ) -> Result<Self, Error> {
-        Self::begin_party(room, exit, lead, threat, boss, hero, book, rng, None)
+        Self::begin_party(room, exit, lead, threat, boss, hero, book, rng, None, &[])
     }
     #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
     pub(crate) fn begin_party(
@@ -125,11 +125,15 @@ impl Encounter {
         book: &Book,
         rng: &mut Stream,
         team: Option<&mut crate::adventure::Household>,
+        previous: &[String],
     ) -> Result<Self, Error> {
+        let reinforced = book.release.version >= 6
+            && threat >= 2
+            && team.as_ref().is_some_and(|t| t.company.active().len() >= 2);
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity);
         let mut b = Self {
             reserves: boss
-                && threat >= 4
+                && (threat >= 4 || reinforced && threat >= 3)
                 && team.as_ref().is_some_and(|t| t.company.active().len() >= 2),
             keeper_bonus: 0,
             attack_bonus: 0,
@@ -192,16 +196,39 @@ impl Encounter {
             0
         };
         let count = (count + escorts + usize::from(threat >= 4)).min(b.cap - 1);
-        let pool = lead.allies.iter();
+        let mut pool = lead.allies.iter().collect::<Vec<_>>();
+        if book.release.version >= 6 && count > 0 && pool.len() > 1 {
+            let offset = rng.index(pool.len());
+            pool.rotate_left(offset);
+            if !boss && previous.len() == count + 1 {
+                for _ in 0..pool.len() {
+                    let mut ids = vec![&lead.id];
+                    ids.extend(pool.iter().take(count).copied());
+                    ids.sort();
+                    if !ids.into_iter().eq(previous) {
+                        break;
+                    }
+                    pool.rotate_left(1);
+                }
+            }
+        }
         for id in pool
-            .clone()
-            .chain(pool.take(if threat >= 4 { 1 } else { 0 }))
-            .take(count)
+            .iter()
+            .copied()
+            .cycle()
+            .take(count.min(pool.len() + usize::from(threat >= 4)))
         {
             b.spawn(enemy(book, id)?, rng, 1)?;
         }
         b.register(team.as_deref(), rng);
         b.pending = b.order(1);
+        // Harden a single vanguard. Use the rally queue so the heavy strike
+        // can only replace an uncommitted plan before a player decision.
+        if reinforced && b.foes.len() > 1 {
+            let i = usize::from(boss);
+            b.foes[i].rally = true;
+            b.apply(b.foes[i].id, b.foes[i].id, Condition::Armor, 4)?;
+        }
         b.advance(hero, book, rng, team)?;
         Ok(b)
     }

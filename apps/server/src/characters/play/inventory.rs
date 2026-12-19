@@ -402,7 +402,7 @@ fn project_page(
     let more = index > offset + PAGE;
     let mut journal = vec![];
     if let Some(r) = history {
-        journal.push(r.summary.clone());
+        journal.push(r.summary.replace(" finds,", " discoveries,"));
         journal.push(format!(
             "First visits / {}",
             r.trail
@@ -422,6 +422,9 @@ fn project_page(
             ));
             if let Some(f) = r.spec.definition(b) {
                 journal.push(match r.alternative {
+                    _ if r.complete() => {
+                        "Objective complete. Return to secure carried loot.".into()
+                    }
                     Some(Alternative::Survey) => format!(
                         "Map {} of {} rooms and return to the entrance, or defeat the keeper.",
                         r.rooms.len() - 1,
@@ -431,8 +434,13 @@ fn project_page(
                         "Clear every patrol or defeat the keeper. Escaped enemies still count."
                             .into()
                     }
-                    None if f.accord.is_some() && r.writ_read(f) => {
-                        "Writ read. Parley at the lower altar to forgo the keeper drop.".into()
+                    None if f.accord.is_some()
+                        && (r.writ_read(f) || b.release.version >= 6 && r.helped(f)) =>
+                    {
+                        "Evidence ready. Parley at the lower altar to forgo the keeper drop.".into()
+                    }
+                    None if f.accord.is_some() && b.release.version >= 6 && !r.relief_failed(f) => {
+                        "Read the upper writ, help witnesses or defeat the keeper.".into()
                     }
                     None if f.accord.is_some() => {
                         "Read the upper writ or defeat the keeper.".into()
@@ -452,9 +460,13 @@ fn project_page(
         if let Some(r) = &i.receipt
             && !r.summary.is_empty()
         {
-            journal.push(r.summary.clone())
+            journal.push(r.summary.replace(" finds,", " discoveries,"))
         }
-        journal.extend(i.journal.iter().cloned());
+        journal.extend(
+            i.journal
+                .iter()
+                .map(|s| s.replace(" finds,", " discoveries,")),
+        );
     }
     let fitting = member
         .map(|m| m.load(b).map(|v| [v, m.capacity()]))

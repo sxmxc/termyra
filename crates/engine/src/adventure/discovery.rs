@@ -270,7 +270,7 @@ pub enum Alternative {
 impl Expedition {
     pub fn helped(&self, f: &Family) -> bool {
         f.relief.is_some()
-            && self.rooms.first().is_some_and(|room| {
+            && self.rooms.iter().any(|room| {
                 room.objects.iter().any(|o| {
                     o.open
                         && f.objects
@@ -278,6 +278,54 @@ impl Expedition {
                             .any(|d| d.id == o.id && d.kind == Kind::Clue)
                 })
             })
+    }
+    pub fn relief_failed(&self, f: &Family) -> bool {
+        f.relief.is_some()
+            && self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
+                !o.open
+                    && f.objects.iter().any(|d| {
+                        d.id == o.id
+                            && d.kind == Kind::Clue
+                            && d.technique
+                                .as_ref()
+                                .is_some_and(|t| o.tried.contains(&t.verb))
+                    })
+            })
+    }
+
+    /// Follow only public passages. Reveal one local sign, never the destination
+    /// coordinates, hidden links, guards or intervening room identities.
+    pub fn signpost(&self, f: &Family, kind: Kind) -> Option<Direction> {
+        let mut queue = std::collections::VecDeque::from([(self.position, None)]);
+        let mut seen = vec![false; self.rooms.len()];
+        seen[self.position] = true;
+        while let Some((i, first)) = queue.pop_front() {
+            let room = &self.rooms[i];
+            if room
+                .objects
+                .iter()
+                .any(|o| f.objects.iter().any(|d| d.id == o.id && d.kind == kind))
+            {
+                return first;
+            }
+            for link in self.passages(i) {
+                if link.barrier != Barrier::Open {
+                    continue;
+                }
+                let Some(j) = self
+                    .rooms
+                    .iter()
+                    .position(|r| r.at == room.at.step(link.dir))
+                else {
+                    continue;
+                };
+                if !seen[j] && self.rooms[j].archetype != f.lair {
+                    seen[j] = true;
+                    queue.push_back((j, first.or(Some(link.dir))));
+                }
+            }
+        }
+        None
     }
     pub fn complete(&self) -> bool {
         self.boss_defeated
@@ -308,7 +356,7 @@ impl Expedition {
             && self.battle.is_none()
             && self.spec.definition(book).is_some_and(|f| {
                 f.accord.is_some()
-                    && self.writ_read(f)
+                    && (self.writ_read(f) || book.release.version >= 6 && self.helped(f))
                     && self.rooms.get(self.position).is_some_and(|r| {
                         r.lower
                             && r.objects.iter().any(|o| {
@@ -441,12 +489,12 @@ impl Expedition {
                     if verb == Investigate {
                         obj.examined = true
                     }
-                    format!("{} You find a {key:?} key.", def.detail)
+                    format!("{} {key:?} key revealed. Type take key.", def.detail)
                 }
                 Read => {
                     obj.open = true;
                     out.discovery = true;
-                    format!("{} You find a brass key.", def.detail)
+                    format!("{} Brass key revealed. Type take key.", def.detail)
                 }
                 Take => {
                     obj.collected = true;

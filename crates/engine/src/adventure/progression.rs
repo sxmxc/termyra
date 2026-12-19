@@ -49,9 +49,9 @@ enum Feature {
 impl Feature {
     fn label(self) -> &'static str {
         match self {
-            Self::Strike => "+1 weapon",
+            Self::Strike => "+1 weapon attack/damage",
             Self::Guard => "+1 AC",
-            Self::Spell => "+1 ability",
+            Self::Spell => "+1 ability attack/damage",
             Self::Vitality => "+4 HP",
         }
     }

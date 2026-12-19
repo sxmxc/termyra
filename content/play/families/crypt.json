@@ -65,7 +65,7 @@
         "aliases": [
           "altar"
         ],
-        "detail": "A bowl stands ready to receive a whispered name."
+        "detail": "A prayer bowl holds a little ash."
       },
       {
         "id": "weeping_statue",
@@ -74,7 +74,7 @@
         "aliases": [
           "statue"
         ],
-        "detail": "Coins glint beneath the plinth.",
+        "detail": "Interpret the tear marks or move the plinth to reach the coins.",
         "technique": {
           "verb": "Interpret",
           "skill": "history",
@@ -141,7 +141,7 @@
       {
         "id": "choir_stalls",
         "name": "Choir stalls",
-        "description": "Somewhere under the benches a child hums."
+        "description": "Wind through a child's reed pipe hums beneath the benches."
       },
       {
         "id": "embalming_well",

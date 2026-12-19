@@ -98,6 +98,9 @@ pub struct Expedition {
     pub alternative: Option<Alternative>,
     #[serde(default)]
     pub battles: u16,
+    /// Sorted initial patrol identities, independent of summons and display order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    previous_patrol: Vec<String>,
     #[serde(default)]
     pub used: u32,
     #[serde(default)]
@@ -509,6 +512,7 @@ impl Game {
                 self.context = Context::Dungeon(Box::new(Expedition {
                     alternative: spec.definition(book).and_then(|f| f.alternative),
                     battles: 0,
+                    previous_patrol: vec![],
                     used: 0,
                     trail: vec![0],
                     earned: 0,
@@ -646,11 +650,17 @@ impl Game {
                 Ok((Event::Fought(turn), 6))
             }
             (Context::Dungeon(run), Command::Parley) if run.can_parley(book) => {
-                let text = run
-                    .spec
-                    .definition(book)
-                    .and_then(|f| f.accord.clone())
-                    .ok_or(Error::InvalidDefinition)?;
+                let family = run.spec.definition(book).ok_or(Error::InvalidDefinition)?;
+                let mut text = family.accord.clone().ok_or(Error::InvalidDefinition)?;
+                if book.release.version >= 6
+                    && let Some(side) = &family.relief
+                {
+                    if run.helped(family) {
+                        text.push_str(&format!(" The {} testify for you.", side.group));
+                    } else if run.relief_failed(family) {
+                        text.push_str(" The writ prevailed despite the failed rescue.");
+                    }
+                }
                 let boss = run.spec.boss(book);
                 let index = run
                     .rooms
@@ -781,7 +791,7 @@ impl Game {
                             )?;
                             b
                         } else {
-                            Encounter::begin_party(
+                            let b = Encounter::begin_party(
                                 position as u8,
                                 exit,
                                 foe,
@@ -791,7 +801,14 @@ impl Game {
                                 book,
                                 &mut run.combat,
                                 self.company.as_mut(),
-                            )?
+                                &run.previous_patrol,
+                            )?;
+                            if book.release.version >= 6 && id != run.spec.boss(book) {
+                                run.previous_patrol =
+                                    b.foes.iter().map(|f| f.kind.clone()).collect();
+                                run.previous_patrol.sort();
+                            }
+                            b
                         };
                         run.encounter = Some(Box::new(b));
                     } else {

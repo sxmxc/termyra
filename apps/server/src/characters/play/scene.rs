@@ -54,13 +54,15 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
             Event::Leading(name) => log.push(format!("{name} takes the lead.")),
             Event::Company(_) => log.push("Company updated.".into()),
             Event::Inventory(_) => log.push("Inventory updated.".into()),
-            Event::Victory(_) => log.push("Victory. Search the room for loot.".into()),
+            Event::Victory(_) => {
+                log.push("Victory. Type loot to inspect, take all to collect what fits.".into())
+            }
             Event::Combat(result, _) => match result {
                 Some(wire::BattleResult::Escaped) => {
                     log.push("Escaped to safety. The expedition continues.".into())
                 }
                 Some(wire::BattleResult::Victory) => {
-                    log.push("Victory. Search the room for loot.".into())
+                    log.push("Victory. Type loot to inspect, take all to collect what fits.".into())
                 }
                 _ => {}
             },
@@ -417,12 +419,17 @@ pub fn project(
             } else {
                 description
             };
-            let description = if run.position == 0
-                && let Some(f) = run.spec.definition(book)
+            let description = if let Some(f) = run.spec.definition(book)
                 && let Some(side) = &f.relief
-            {
+                && room.objects.iter().any(|o| {
+                    f.objects
+                        .iter()
+                        .any(|d| d.id == o.id && d.kind == Kind::Clue)
+                }) {
                 if run.helped(f) {
                     format!("{} safe. Complete for +{} XP.", side.group, side.bonus)
+                } else if run.relief_failed(f) {
+                    format!("{description} Aid failed. No relief bonus.")
                 } else {
                     let verb = f
                         .objects
@@ -636,8 +643,11 @@ pub fn project(
         && let Context::Dungeon(r) = &game.context
         && r.spec.definition(book).is_some_and(|f| f.accord.is_some())
     {
-        log[0] =
-            "Find the writ upstairs and parley at the lower altar, or fight the keeper.".into();
+        log[0] = if book.release.version >= 6 {
+            "Read the writ or aid witnesses upstairs. Parley at the lower altar or fight the keeper.".into()
+        } else {
+            "Find the writ upstairs and parley at the lower altar, or fight the keeper.".into()
+        };
     }
     if let [Event::Arrived { revisit, .. }, ..] = events {
         if *revisit {
@@ -1003,7 +1013,15 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             && let Some(goal) = run.alternative
         {
             match goal {
-                Alternative::Survey if run.complete() => "Survey delivered · extract".into(),
+                Alternative::Survey if run.complete() => {
+                    "Survey ready · type return to settle".into()
+                }
+                Alternative::Survey if run.rooms.iter().filter(|r| !r.visited).count() <= 1 => {
+                    "Survey mapped · walk back to E, then type return".into()
+                }
+                Alternative::Survey if run.trail.len() + 2 == run.rooms.len() => {
+                    "One more room · unknown exits may lead to the keeper".into()
+                }
                 Alternative::Patrol if run.complete() => "Patrol cleared · extract".into(),
                 Alternative::Survey => format!(
                     "Map {}/{} then return or slay keeper",
@@ -1027,12 +1045,17 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             && let Some(f) = family
             && f.accord.is_some()
         {
-            if run.writ_read(f) {
-                "Find B2 altar or defeat keeper"
+            let ready = run.writ_read(f) || book.release.version >= 6 && run.helped(f);
+            let (kind, goal) = if ready {
+                (Kind::Shrine, "B2 altar")
             } else {
-                "Read B1 writ or defeat keeper"
+                (Kind::BookPage, "B1 writ")
+            };
+            match run.signpost(f, kind) {
+                Some(dir) => format!("Signs to {goal}: {dir:?} / or fight keeper"),
+                None if !ready && !here.lower => "Read writ here or fight keeper".into(),
+                None => format!("Find {goal} or fight keeper"),
             }
-            .into()
         } else if run.complete() {
             "Boss slain · return for bounty".into()
         } else {
@@ -1197,9 +1220,10 @@ fn combat(
             .enumerate()
             .filter_map(|(i, t)| {
                 let skill = wire::Skill::Drink(i as u8);
-                (!actions.iter().any(|a| a.skill == skill)
-                    && b.log.iter().any(|r| r.3 == wire::Fact::Used(skill)))
-                .then(|| (i as u8, t.name.clone()))
+                b.log
+                    .iter()
+                    .any(|r| r.3 == wire::Fact::Used(skill))
+                    .then(|| (i as u8, t.name.clone()))
             })
             .collect(),
         hardcore: hard,
@@ -1482,6 +1506,23 @@ mod tests {
                 }
             }
             let n = run.rooms.len();
+            if seed == 0 {
+                let mut survey = run.clone();
+                survey.alternative = Some(Alternative::Survey);
+                survey.position = 1;
+                survey.rooms[n - 1].visited = false;
+                survey.rooms[n - 2].visited = false;
+                survey.trail = (0..n - 2).collect();
+                let objective = |r: &Expedition| known(&book, r, &[]).unwrap().objective;
+                assert!(objective(&survey).contains("keeper"));
+                survey.rooms[n - 2].visited = true;
+                survey.trail.push(n - 2);
+                assert!(!survey.complete());
+                assert!(objective(&survey).contains("walk back to E"));
+                survey.position = 0;
+                assert!(survey.complete());
+                assert!(objective(&survey).contains("type return to settle"));
+            }
             for i in 0..n {
                 let Context::Dungeon(run) = &mut game.context else {
                     panic!()

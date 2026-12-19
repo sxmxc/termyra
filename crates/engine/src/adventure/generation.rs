@@ -194,7 +194,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             .collect()
     };
     let dist = distances(&graph);
-    let mut rooms = Vec::with_capacity(n);
+    let mut rooms: Vec<Room> = Vec::with_capacity(n);
     let templates: Vec<_> = f
         .rooms
         .iter()
@@ -223,6 +223,20 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             if pool.is_empty() {
                 pool.clone_from(&templates)
             }
+            // At a bag boundary prefer a template unlike any already placed neighbour.
+            if book.release.version >= 6 {
+                let fresh = |id: &str| {
+                    graph[i]
+                        .iter()
+                        .all(|&j| rooms.get(j).is_none_or(|r| r.archetype != id))
+                };
+                if !pool.iter().any(|t| fresh(&t.id)) {
+                    pool.clone_from(&templates);
+                }
+                if pool.iter().any(|t| fresh(&t.id)) {
+                    pool.retain(|t| fresh(&t.id));
+                }
+            }
             choose(&mut pool, &mut flavor)
                 .ok_or(Error::InvalidDefinition)?
                 .id
@@ -244,10 +258,25 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             hazard: false,
         });
     }
-    // Place the writ and the witness across a stair on a shortest
-    // entrance-to-lair path. Neither can be behind an optional barrier.
+    // Reserve evidence sites before assigning optional barriers.
+    // Older contracts keep the original stair placement and draw order.
     let mut witness = None;
-    if f.accord.is_some() {
+    if book.release.version >= 6 && f.accord.is_some() {
+        // Each floor is connected to the stair. The keeper is a furthest
+        // vertex, so no shortest route to another site passes through it.
+        let mut upper: Vec<_> = (1..n).filter(|&i| !lower[i]).collect();
+        let mut below: Vec<_> = (1..n).filter(|&i| lower[i] && i != boss).collect();
+        let writ = choose(&mut upper, &mut topology).unwrap_or(0);
+        let altar = choose(&mut below, &mut topology).ok_or(Error::InvalidDefinition)?;
+        rooms[writ].objects.push(Object {
+            key: Some(rules.key),
+            ..feature(f, Kind::BookPage, &mut flavor, None)?
+        });
+        rooms[altar]
+            .objects
+            .push(feature(f, Kind::Shrine, &mut flavor, None)?);
+        witness = Some(altar);
+    } else if f.accord.is_some() {
         let mut i = boss;
         loop {
             let j = *graph[i]
@@ -269,12 +298,25 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         }
     }
     if f.relief.is_some() {
-        rooms[0]
+        let site = if book.release.version >= 6 {
+            let mut sites: Vec<_> = (0..n)
+                .filter(|&i| !lower[i] && rooms[i].objects.is_empty())
+                .collect();
+            choose(&mut sites, &mut topology).unwrap_or(0)
+        } else {
+            0
+        };
+        rooms[site]
             .objects
             .push(feature(f, Kind::Clue, &mut flavor, None)?);
     }
     let mut leaves: Vec<_> = (1..n)
-        .filter(|&i| i != boss && graph[i].len() == 1 && dist[i] >= 2)
+        .filter(|&i| {
+            i != boss
+                && (book.release.version < 6 || rooms[i].objects.is_empty())
+                && graph[i].len() == 1
+                && dist[i] >= 2
+        })
         .collect();
     let mut optional = vec![];
     for (chance, barrier, kind) in [
