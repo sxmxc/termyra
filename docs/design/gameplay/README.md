@@ -23,7 +23,7 @@ The Termyra reference set takes precedence over these historical studies for all
 
 The paired grids and interactive reference supersede earlier proposals. Use [shared interface conventions](../../engineering/interface.md) for theme inheritance, tabs and dialogs. The PNGs are visual targets, never runtime assets. The [cell grids](references/termyra/cells/) define the palette and coordinates. The [live gallery procedure](../../testing/checks.md) uses the same Rust controllers as normal play.
 
-At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. Services and the character occupy the upper row. Chat and presence share the lower row. The current hero travels alone. There are no party controls.
+At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. Services and the character occupy the upper row. Chat and presence share the lower row. Use the company panel for solo and deployed members.
 
 ## Four approved scenes
 
@@ -105,13 +105,7 @@ Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Co
 
 ## Corrective sequence and acceptance
 
-1. **P4-A0** — Foundation and compatibility are authorized. Resolve decisions needed for the next increment before changing code. Characterize old saves, rejection, retries and visibility. Establish typed contracts and adapters incrementally with the first scene.
-2. **P4-A4** — Tavern and controlled entry or resume. Prove service navigation, recovery feedback and safe return.
-3. **P4-A5** — Board, changing selection, preparation, cancellation, stale offer and explicit departure. Compare state and RNG before and after browsing.
-4. **P4-A6** — Exploration, interactions, legal exits, map disclosure, backtracking and resume.
-5. **P4-A7** — Solo combat, selection, preview, cancellation, manual confirmation, history, depleted resources and interrupted turn.
-6. **P4-A8** — Owner approved the live sheet at 85fb450. Review A9 inventory separately before encounter resolution, completion, defeat and recovery, then settlement. Preserve existing controls and mechanics.
-7. **P4-A14** — Review the integrated journey across clients, including reconnect, restart, rejection and exactly-once settlement. Reconcile outstanding gaps before proposing resumption of P4-INFRA or later gameplay. No cutover is authorized here.
+Use Termyra-Company-Pack.zip for the integrated journey. Preserve the complete A6 editor, A7 actions, A8 six-tab sheet and A9 inventory. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review. P4-INFRA is complete.
 
 Checkpoints 1–4 are accepted through 927463b. A9 retains the accepted layout and awaits final owner review. Check cache command entry, duplicate equipment, conditional effects and return selection. Compare all 24 native and browser pairs under inventory in artifacts/review/index.html. Preserve the six-tab sheet for inspection, with a separate confirmed operation for any change. For each remaining review, provide the following evidence together.
 

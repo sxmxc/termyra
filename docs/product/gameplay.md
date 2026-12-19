@@ -18,12 +18,12 @@ The terminal remains compact and keyboard-first. Use short descriptions, changin
 
 | Service | Player outcome | First dependency |
 | --- | --- | --- |
-| Character sheet | Inspect attributes, grants and available abilities, later progression | P4-A8 live inspection, P5 progression |
-| Recruitment and party | Meet private NPC candidates, recruit individuals, switch active and reserve members | P6 |
-| Inventory and storage | Manage equipment and carried items. Private storage remains future work. | P4-A9 inventory, P7 storage |
-| Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P7 |
-| Barkeep and board | Ask about rumors, obtain leads, compare and accept adventures | P8 |
-| Journal | Resume active objectives and review completed, failed or abandoned runs | P8 active, P11 outcomes |
+| Character sheet | Inspect attributes, grants and available abilities, later progression | P4 |
+| Recruitment and party | Meet private NPC candidates, recruit individuals, switch active and reserve members | P4 |
+| Inventory and storage | Manage equipment and carried items. | P4 |
+| Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P4 |
+| Barkeep and board | Ask about rumors, obtain leads, compare and accept adventures | P4 |
+| Journal | Resume active objectives and review completed, failed or abandoned runs | P4 |
 | Chat and presence | Opt into local conversation and see participating players | P12 |
 
 Additional taverns, settlements, guild halls, temples, shops or camps illustrate future uses only. No travel network, continuous simulation, scripting language or plugin system is implied.
@@ -48,11 +48,11 @@ The founder is the ownership root. Future decisions include where to record comp
 
 Characters start alone and can continue solo. Recruit individually generated, persistent NPCs through the tavern. Manage active and reserve companions privately. Composition should affect preparation, exploration and combat. The player controls every active member. Integrate individual equipment, progression, conditions and recovery when their systems arrive. Preserve the company on archival under the character rules.
 
-**Approved for P4-B.** The active party has one player character and up to three manually controlled companions. P3’s [Company](../../crates/engine/src/lib.rs) currently allows up to twelve roster IDs and at most three deployed companions, plus membership and uniqueness. [Storage](../../migrations/0002_characters.sql) records the founder. Neither establishes playable recruitment. Earlier planning specified immediate guild recruitment, a free first hire, no wages or upkeep, personality, loyalty and relationships, full eligible XP for active members and half for reserves, Normal resurrection and permanent Hardcore companion loss. These earlier approvals are historical where this assignment reopens their mechanics. Keep personality and relationships as narrative direction without prescribing a simulation. The tavern now hosts recruitment. Do not infer final active or reserve limits, availability refresh, hiring costs, compensation, loyalty systems, mortality, progression formulas or equipment restrictions. Reconcile any revised limits with existing checks and saves before changing them. Character Hardcore death remains binding.
+Five private candidates persist through rest and reconnect. A completed expedition refreshes the board. The first hire per founder is free, later hires debit gold once and there are no wages. Recruit up to twelve and deploy up to three alongside the founder. Overflow hires join reserves. Rearrange at safety and return allocated company gear on dismissal. Active members earn full eligible XP and reserves half. Normal companions can recover. Confirmed Hardcore companion death is permanent.
 
 ## Offers and adventure lifecycle
 
-The board presents multiple distinct private choices. Vary objectives, risks, environments and rewards. Useful previews include title, premise, objective, category, difficulty, risks, preparation advice, potential rewards, known conditions and restrictions. Exact fields, presentation, count, difficulty, reward calculation, generation timing and rerolls need owner approval.
+The board presents multiple distinct private choices. Vary objectives, risks, environments and rewards. Useful previews include title, premise, objective, category, difficulty, risks, preparation advice, potential rewards, known conditions and restrictions.
 
 | Transition | Observable guarantee |
 | --- | --- |
@@ -66,11 +66,11 @@ The board presents multiple distinct private choices. Vary objectives, risks, en
 | Apply consequences | Commit final state, history, company changes, rewards, progression, applicable death and slot changes exactly once. Logical resolution and settlement must never expose a partially applied outcome. |
 | Continue | Restore the permitted safe location, recovery state or archive. Show a durable journal result and updated opportunities when eligible. |
 
-Completion may advance objectives and progression. Partial completion preserves the actual objective record. A voluntary withdrawal records abandonment where terminal. Failure records the failed outcome. Incapacitation may require further resolution before the run is terminal. Apply companion consequences only under approved rules. Normal permits recovery. Final Hardcore character death permanently archives character and company, preserves a memorial and history, releases the slot and enforces the [name reservation](requirements.md#characters-and-ownership). Never route a deceased Hardcore character back to play. Destination, retention, penalties, loss, resurrection details and companion outcomes remain decisions. A session interruption is suspension, never automatic withdrawal or failure.
+Completion may advance objectives and progression. Partial completion preserves the actual objective record. A voluntary withdrawal records abandonment where terminal. Failure records the failed outcome. Incapacitation may require further resolution before the run is terminal. Apply companion consequences only under approved rules. Normal permits recovery. Final Hardcore character death permanently archives character and company, preserves a memorial and history, releases the slot and enforces the [name reservation](requirements.md#characters-and-ownership). Never route a deceased Hardcore character back to play. A session interruption is suspension, never automatic withdrawal or failure.
 
 ## Game master and content
 
-The server orchestrates rule-driven events using validated definitions, current state and commands. Compose modular encounters, generated objectives, reusable narrative and conditional choices with persistent consequences. Owners can extend content without hand-authoring every quest, dungeon or sequence. Explicit adventures remain optional. Both paths share construction, validation, representation, deterministic engine and resolution. Preserve alternatives around essential failed checks. No runtime generative AI. The P8 game master discussion must settle objective models, bounded selection, failure handling, authoring controls and replay compatibility before algorithms are chosen.
+The server orchestrates rule-driven events using validated definitions, current state and commands. Compose modular encounters, generated objectives, reusable narrative and conditional choices with persistent consequences. Owners can extend content without hand-authoring every quest, dungeon or sequence. Explicit adventures remain optional. Both paths share construction, validation, representation, deterministic engine and resolution. Preserve alternatives around essential failed checks. No runtime generative AI.
 
 ## Time and recovery
 
