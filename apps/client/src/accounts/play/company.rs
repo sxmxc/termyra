@@ -12,6 +12,7 @@ pub struct CompanyUi {
     pub message: String,
     pub scroll: std::cell::Cell<usize>,
     pub typing: bool,
+    pub details: bool,
 }
 impl CompanyUi {
     pub fn new(mut data: Directory, old: Option<&Self>) -> Self {
@@ -26,6 +27,7 @@ impl CompanyUi {
             message: String::new(),
             scroll: Default::default(),
             typing: false,
+            details: false,
         };
         ui.selected = ui.selected.min(ui.rows().count().saturating_sub(1));
         ui
@@ -227,6 +229,25 @@ impl Play {
             }
             return None;
         }
+        if ui.details {
+            match key {
+                Char('s' | 'S') => return Some(self.inspect()),
+                Esc | Char('i' | 'I') => {
+                    ui.details = false;
+                    return None;
+                }
+                Enter | Char('g' | 'G' | 'a' | 'A' | 'r' | 'R') => ui.details = false,
+                _ => return None,
+            }
+        } else if matches!(key, Char('i' | 'I'))
+            && ui.selected_member().is_some()
+            && ui.promotion.is_none()
+            && ui.confirm.is_none()
+            && ui.swap.is_none()
+        {
+            ui.details = true;
+            return None;
+        }
         if key == Esc && ui.confirm.is_none() && ui.promotion.take().is_some() {
             return None;
         }
@@ -247,10 +268,19 @@ impl Play {
         if let Some((id, mut selected)) = ui.promotion {
             let (name, growth) = ui.growth(id)?;
             if key == Enter {
-                let (choice, label) = growth.choices.get(selected)?;
+                let step = growth.choices.get(selected)?;
                 ui.confirm = Some((
-                    Op::Advance(id, growth.level + 1, *choice),
-                    format!("Advance {name}? This choice is permanent.\n{label}"),
+                    Op::Advance(id, growth.level + 1, step.0),
+                    format!(
+                        "Advance {name} to level {}? Permanent.\nHP {} > {}   Proficiency +{} > +{}\n{}\n{}",
+                        step.1,
+                        step.2[0],
+                        step.2[1],
+                        step.3[0],
+                        step.3[1],
+                        step.4,
+                        step.5.join("\n")
+                    ),
                 ));
             } else {
                 navigation::navigate(key, &mut selected, growth.choices.len());

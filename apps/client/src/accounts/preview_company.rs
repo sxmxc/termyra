@@ -26,13 +26,13 @@ pub(super) fn fixture(n: u8) -> Form {
         6 => "home3",
         7..=15 | 38 => "home4",
         16 | 17 => "entry",
-        18 | 19 => "battle",
+        18 | 19 | 35 => "battle",
         20 | 21 => "heal",
         22 | 23 => "down",
         24 => "aid",
         25 => "victory",
         26 => "victory",
-        27 | 35 => "return",
+        27 => "return",
         28 | 29 | 34 => "settled",
         30 => "level",
         31..=33 => "trade",
@@ -56,12 +56,6 @@ pub(super) fn fixture(n: u8) -> Form {
         ui.recruits = n <= 6;
         p.mode = ScreenMode::Inventory;
         p.company = Some(ui);
-    }
-    if matches!(n, 3 | 11) {
-        let key = if n == 3 { "candidate" } else { "member" };
-        roster.live = Some(Box::new(inspection::Live::new(
-            serde_json::from_value(data[key].clone()).unwrap(),
-        )))
     }
     if matches!(n,12|13|26..=28|31..=34) {
         let key = match n {
@@ -91,6 +85,7 @@ pub(super) fn fixture(n: u8) -> Form {
         p.pack = Some(pack)
     }
     let keys: &[KeyCode] = match n {
+        3 | 11 => &[Char('i')],
         4..=6 => &[Enter],
         8 => &[Char('x'), End, Enter],
         9 => &[Down],
@@ -106,7 +101,8 @@ pub(super) fn fixture(n: u8) -> Form {
         23 => &[Char('h')],
         29 | 30 => &[Char('l')],
         35 => {
-            p.prompt.replace("abandon".into());
+            p.battle.panel = Panel::More;
+            p.battle.row = 2;
             &[Enter]
         }
         38 => &[Char('d')],

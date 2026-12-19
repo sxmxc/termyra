@@ -294,45 +294,72 @@ fn attributes(d: &Report) -> Vec<Entry> {
 fn skills(d: &Report, all: bool) -> Vec<Entry> {
     d.skills
         .iter()
-        .filter(|s| all || s.5.is_some())
-        .map(|Training(key, name, index, bonus, total, source, chosen)| {
-            let i = *index as usize;
-            let grant = source.as_deref().unwrap_or("Untrained");
-            let label = if *chosen { "Chosen" } else { grant };
-            let origin = match grant {
-                "Class" => &d.class,
-                "Race" => &d.race,
-                "Background" => &d.background,
-                _ => "",
-            };
-            let usage = match key.as_str() {
-                "investigation" => {
-                    "Investigate objects. Examine an object first to improve your chances."
+        .enumerate()
+        .filter(|(_, s)| all || s.5.is_some())
+        .map(
+            |(n, Training(key, name, index, bonus, total, source, chosen))| {
+                let (_, path, gear) = d
+                    .boosts
+                    .iter()
+                    .find(|s| usize::from(s.0) == n)
+                    .copied()
+                    .unwrap_or_default();
+                let training = bonus - i16::from(path) - i16::from(gear);
+                let penalty = total - bonus - d.attributes[*index as usize].2;
+                let mut parts = format!(
+                    "{} {:+} training +{training}",
+                    ATTRS[*index as usize], d.attributes[*index as usize].2
+                );
+                if path > 0 {
+                    parts.push_str(&format!(" path +{path}"))
                 }
-                "perception" => "Notice hazards and search for hidden details.",
-                "athletics" => "Force obstacles or move heavy objects.",
-                "sleight_of_hand" => "Pick locks or disarm traps.",
-                "religion" => "Pray at an altar or consecrate a site.",
-                "engineering" => "Brace or vent mechanisms.",
-                "history" => "Interpret inscriptions.",
-                "stealth" => "Sneak past or silence a hazard.",
-                _ => "No dedicated exploration action uses this skill yet.",
-            };
-            Entry::new(
-                [name, ATTRS[i], &format!("{total:+}"), label],
-                format!(
-                    "{} {:+} + {bonus} training = {total:+}",
-                    ATTRS[i], d.attributes[i].2
-                ),
-                format!("{origin} {grant} {}", if *chosen { "choice" } else { "" }),
-                usage,
-                if key == "investigation" {
-                    "Try examine chest, then investigate chest."
-                } else {
-                    STATS[i]
-                },
-            )
-        })
+                if gear > 0 {
+                    parts.push_str(&format!(" gear +{gear}"))
+                }
+                if penalty != 0 {
+                    parts.push_str(&format!(" fatigue {penalty:+}"))
+                }
+                let i = *index as usize;
+                let grant = source.as_deref().unwrap_or("Untrained");
+                let label = if *chosen { "Chosen" } else { grant };
+                let origin = match grant {
+                    "Class" => &d.class,
+                    "Race" => &d.race,
+                    "Background" => &d.background,
+                    _ => "",
+                };
+                let usage = match key.as_str() {
+                    "investigation" => {
+                        "Investigate objects. Examine an object first to improve your chances."
+                    }
+                    "perception" => "Notice hazards and search for hidden details.",
+                    "athletics" => "Force obstacles or move heavy objects.",
+                    "sleight_of_hand" => "Pick locks or disarm traps.",
+                    "religion" => "Pray at an altar or consecrate a site.",
+                    "engineering" => "Brace or vent mechanisms.",
+                    "history" => "Interpret inscriptions.",
+                    "nature" => "Find a safe route through the glasshouse racks.",
+                    "arcana" => "Read the warded racks of the archive.",
+                    "medicine" => "Vent the glasshouse to save the gardeners.",
+                    "survival" => "Stabilize the mine supports.",
+                    "performance" => "Sound the ferry bell in the archive.",
+                    "acrobatics" => "Slip past the warren barricade.",
+                    "stealth" => "Sneak past or silence a hazard.",
+                    _ => "No dedicated exploration action uses this skill yet.",
+                };
+                Entry::new(
+                    [name, ATTRS[i], &format!("{total:+}"), label],
+                    format!("{parts} = {total:+}"),
+                    format!("{origin} {grant} {}", if *chosen { "choice" } else { "" }),
+                    usage,
+                    if key == "investigation" {
+                        "Try examine chest, then investigate chest."
+                    } else {
+                        STATS[i]
+                    },
+                )
+            },
+        )
         .collect()
 }
 fn recovery(c: &Statistics) -> &'static str {

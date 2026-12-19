@@ -182,6 +182,10 @@ fn main() {
     let fight = run(&mut g).encounter.as_mut().unwrap();
     fight.allies[0].down = true;
     fight.pending.retain(|id| *id != FIRST_ALLY);
+    // Put the next healthy party member immediately after the rescuer so
+    // the rescued adventurer can be reviewed before hostile retaliation.
+    let next = fight.pending.iter().position(|&id| id == 0).unwrap();
+    fight.pending.swap(1, next);
     out["down"] = scene(&g, &b, &[], false);
     let events = g
         .apply(

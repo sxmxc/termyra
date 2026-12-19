@@ -103,13 +103,13 @@ def check(scene, rows, width, height, reference):
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
     if scene in COMPANY:
-        label = ["TAVERN", "RECRUITMENT", "Armor class", "Fee 0 g", "Fee 8 g",
-                 "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "Armor class",
+        label = ["TAVERN", "RECRUITMENT", "Review hire", "Fee 0 g", "Fee 8 g",
+                 "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "MANAGE COMPANION",
                  "LOADOUT", "PROPOSED", "READINESS", "PREPARE EXPEDITION", "Exits",
                  "CHOOSE A LEAD", "Hostiles", "CHOOSE TARGET", "PRAYERS", "BENEDICTION",
                  "0/14", "RESCUE", "1/14", "VICTORY", "ROOM CACHE", "RETURN TO THE INN",
                  "EXTRACTED", "LEVEL UP", "guardian", "Orla Reed", "SELL?", "Stored",
-                 "FIELD JOURNAL", "LEAVE EXPEDITION", "RECOVERY", "PERMANENT DEATH",
+                 "FIELD JOURNAL", "FLEE TO", "RECOVERY", "PERMANENT DEATH",
                  "Dismiss", "Solo", "assisted"][COMPANY.index(scene)]
         assert label in text, (scene,label,rows)
         return
@@ -297,7 +297,7 @@ def review_index():
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
         if scene=="company-01":
-            html.append('<h2 id="company">Company · 40 paired scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 shows abandoning a run. Each reference is independent of the live values and rolls.</p>')
+            html.append('<h2 id="company">Company · 40 paired scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
         if scene=="inventory-01":
             html.append('<h2 id="inventory">P4-A9 · Inventory and loot</h2><p>Production inventory projections with arranged loot, injury, combat and settlement states. The existing six-tab sheet and class meters remain visible where applicable.</p>')
         if scene=="sheet-01":

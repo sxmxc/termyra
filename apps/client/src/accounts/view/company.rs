@@ -37,7 +37,17 @@ impl Form {
             Layout::vertical([Length(7), Fill(1)]).areas(body)
         };
         let list = panel(f, left, t, ui.title(), true);
-        let detail = panel(f, right, t, "MEMBER", false);
+        let detail = panel(
+            f,
+            right,
+            t,
+            if ui.recruits {
+                "CANDIDATE"
+            } else {
+                "COMPANION"
+            },
+            false,
+        );
         let ranks = if !ui.recruits && list.height >= 10 {
             4
         } else {
@@ -99,7 +109,7 @@ impl Form {
             table,
             &mut state,
         );
-        if ui.confirm.is_none() && ui.promotion.is_none() && !ui.typing {
+        if ui.confirm.is_none() && ui.promotion.is_none() && !ui.typing && !ui.details {
             for (n, m) in rows
                 .iter()
                 .enumerate()
@@ -138,9 +148,9 @@ impl Form {
             Paragraph::new(if ui.swap.is_some() {
                 "Select a swap partner and press Enter."
             } else if ui.recruits {
-                "[Enter] Hire   [Right] Roster\n[S] Sheet   [F] Founder rank"
+                "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Founder rank"
             } else {
-                "[Enter] Deploy / reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
+                "[Enter] Deploy / reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [I] Info [S] Sheet"
             })
             .style(t.title),
             help,
@@ -241,24 +251,139 @@ impl Form {
             };
             f.render_widget(Line::styled(text, t.warning), notice)
         }
+        if ui.details
+            && let Some(m) = ui.selected_member()
+        {
+            let r = modal(f, f.area(), t, 68.min(area.width), 17.min(area.height));
+            let inner = panel(
+                f,
+                r,
+                t,
+                if m.candidate {
+                    "RECRUITMENT"
+                } else {
+                    "MANAGE COMPANION"
+                },
+                true,
+            );
+            let active = ui.data.rows.iter().filter(|m| m.position.is_some()).count();
+            let role = if m.candidate {
+                format!(
+                    "Hire for {} g into {}",
+                    ui.data.fee,
+                    if active < 3 {
+                        "active party"
+                    } else {
+                        "reserve"
+                    }
+                )
+            } else if m.position.is_none() {
+                "Reserve".into()
+            } else if m.back {
+                "Back rank".into()
+            } else {
+                "Front rank".into()
+            };
+            let skills = m
+                .skills
+                .iter()
+                .map(|(k, v)| format!("{k} {v:+}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let lines = vec![
+                Line::styled(
+                    format!(
+                        "{}   Lv {} {} / {}",
+                        m.name, m.growth.level, m.race, m.class
+                    ),
+                    t.title,
+                ),
+                Line::styled(format!("{}   {}", m.background, m.personality), t.ink),
+                t.divider(inner.width.into()),
+                Line::styled(
+                    format!(
+                        "HP {}/{}   AC {}   {} {}   XP {}",
+                        m.hp, m.max, m.ac, m.points, m.resource, m.xp
+                    ),
+                    t.success,
+                ),
+                Line::styled(format!("Skills   {skills}"), t.ink),
+                Line::styled(format!("Equipment   {}", m.kit.join(", ")), t.ink),
+                Line::styled(role, t.warning),
+                Line::styled(
+                    if m.candidate {
+                        "[Enter] Review hire"
+                    } else {
+                        "[G] Gear   [A] Advance   [R] Change rank"
+                    },
+                    t.title,
+                ),
+                Line::styled("[S] Full sheet   [Esc] Back", t.title),
+            ];
+            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
+        }
         if let Some((id, n)) = ui.promotion
             && ui.confirm.is_none()
             && let Some((name, growth)) = ui.growth(id)
         {
-            let r = modal(f, f.area(), t, 74.min(area.width), 15.min(area.height));
-            let inner = panel(f, r, t, "LEVEL UP", true);
+            let Some(step) = growth.choices.get(n) else {
+                return;
+            };
+            let r = modal(f, f.area(), t, 76.min(area.width), 20.min(area.height));
+            let inner = panel(
+                f,
+                r,
+                t,
+                if growth.level == 4 {
+                    "SPECIALIZATION"
+                } else {
+                    "LEVEL UP"
+                },
+                true,
+            );
             let [body, hint] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
-            let mut lines = vec![Line::styled(
-                format!("{name}   {}/{}", n + 1, growth.choices.len()),
-                t.title,
-            )];
-            for (i, (_, label)) in growth.choices.iter().enumerate() {
+            let xp = ui
+                .data
+                .rows
+                .iter()
+                .find(|m| m.key == id)
+                .map_or_else(|| p.scene.xp.clone(), |m| m.xp.to_string());
+            let mut lines = vec![
+                Line::styled(
+                    format!(
+                        "{name}    Lv {} > {}     XP {xp} / {}",
+                        growth.level,
+                        step.1,
+                        growth.next.unwrap_or_default()
+                    ),
+                    t.title,
+                ),
+                Line::styled(
+                    format!(
+                        "Max HP   {:>3} > {:<3}      Proficiency   +{} > +{}",
+                        step.2[0], step.2[1], step.3[0], step.3[1]
+                    ),
+                    t.success,
+                ),
+                t.divider(body.width.into()),
+            ];
+            for (i, v) in growth.choices.iter().enumerate() {
                 let selected = i == n;
+                let label = if v.4.is_empty() {
+                    "Continue training"
+                } else {
+                    &v.4
+                };
                 lines.push(Line::styled(
                     format!("{} {label}", if selected { ">" } else { " " }),
                     if selected { t.selected } else { t.ink.into() },
                 ));
             }
+            lines.push(t.divider(body.width.into()));
+            for ability in &step.5 {
+                lines.push(Line::styled(ability, t.success));
+            }
+            lines.push(Line::styled("Permanent on confirmation", t.warning));
             f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
             f.render_widget(
                 Line::styled("[Up/Dn] Choice  [Enter] Review  [Esc] Later", t.title),
