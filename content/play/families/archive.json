@@ -77,7 +77,7 @@
         "detail": "A purse hangs just beyond your reach.",
         "technique": {
           "verb": "Brace",
-          "skill": "engineering",
+          "skill": "arcana",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
           "failure": "The hiding place shifts. You can still move the obstacle."
@@ -93,7 +93,7 @@
         "detail": "Consecrate the bell to guide the boatmen through the fog.",
         "technique": {
           "verb": "Consecrate",
-          "skill": "religion",
+          "skill": "performance",
           "dc": 10,
           "success": "The bell sounds. Lanterns approach through the thinning fog.",
           "failure": "Your approach fails. The mechanism resists further attempts.",

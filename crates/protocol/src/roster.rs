@@ -147,7 +147,7 @@ pub struct Readiness {
     pub expedition: bool,
 }
 /// V3 readers reject additional fields. Negotiate these two read operations independently.
-pub const ROSTER_VERSION: u16 = 7;
+pub const ROSTER_VERSION: u16 = 8;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Summary {
@@ -296,9 +296,9 @@ impl RosterPage {
                         && s.package.as_ref().is_none_or(label)
                         && s.recover_until.as_ref().is_none_or(label)
                         && s.attributes
-                            .is_none_or(|a| a.iter().all(|v| (8..=17).contains(v)))
+                            .is_none_or(|a| a.iter().all(|v| (8..=20).contains(v)))
                 }) && (row.state == CharacterState::Active) != archive
-                    && row.level.is_none_or(|level| (1..=30).contains(&level))
+                    && row.level.is_none_or(|level| (1..=20).contains(&level))
                     && (3..=24).contains(&row.name.len())
                     && valid_label(&row.name)
                     && row.race.as_ref().is_none_or(label)

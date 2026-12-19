@@ -3,7 +3,7 @@ fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 18;
+pub const PLAY_VERSION: u16 = 19;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -282,7 +282,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 18);
+        assert_eq!(PLAY_VERSION, 19);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#

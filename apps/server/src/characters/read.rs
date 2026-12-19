@@ -138,9 +138,8 @@ impl Roster<'_> {
                 WHERE realm=$1 AND owner=$2 AND (status<>'active')=$3 AND id>$4
                 ORDER BY id LIMIT $5
              )
-             SELECT p.id, p.name,coalesce((SELECT (s.state#>>'{hero,level}')::integer FROM play_states s
-                WHERE s.realm=p.realm AND s.owner=$2 AND s.character_id=p.id),p.level) AS level, p.race_id, p.class_id, p.status, p.expired,
-                p.attributes,p.trained,p.recover_until,
+             SELECT p.id, p.name,coalesce((live.state#>>'{hero,level}')::integer,p.level) AS level, p.race_id, p.class_id, p.status, p.expired,
+                coalesce(nullif(live.state#>'{hero,attributes}','[0,0,0,0,0,0]'::jsonb)::text,p.attributes) AS attributes,p.trained,p.recover_until,
                 (SELECT jsonb_build_object('hp',s.state#>'{hero,hp}','max_hp',s.state#>'{hero,max_hp}',
                         'armor',s.state#>'{hero,ac}','points',s.state#>'{hero,points}',
                         'resource',c->'resource','capacity',c->'capacity','expedition',(s.state->'context') ? 'Dungeon')::text
@@ -161,6 +160,7 @@ impl Roster<'_> {
                  FROM jsonb_array_elements(r.definitions#>'{definitions,classes}') class
                  WHERE class->>'id'=p.class_id) AS class_name
              FROM page p JOIN creation_releases r ON r.realm=p.realm AND r.digest=p.release
+             LEFT JOIN play_states live ON live.realm=p.realm AND live.owner=$2 AND live.character_id=p.id
              ORDER BY p.id",
         )
         .bind(&self.store.realm)

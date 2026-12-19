@@ -49,5 +49,49 @@
       "grafter",
       "notary"
     ]
+  },
+  {
+    "id": "apothecary",
+    "name": "Apothecary Mantle",
+    "slot": "Back",
+    "weight": 5,
+    "description": "Pressed flowers keep their colour in its deep pockets.",
+    "quality": "Rare",
+    "skill": "medicine",
+    "magic": 2,
+    "defense": 0
+  },
+  {
+    "id": "cantor",
+    "name": "Cantor Mask",
+    "slot": "Head",
+    "weight": 3,
+    "description": "A hollow silver mask carries the voice across water.",
+    "quality": "Rare",
+    "skill": "performance",
+    "magic": 1,
+    "defense": 1
+  },
+  {
+    "id": "derrick",
+    "name": "Derrick Harness",
+    "slot": "Back",
+    "weight": 7,
+    "description": "Counterweights brace the spine against falling stone.",
+    "quality": "Rare",
+    "skill": "survival",
+    "magic": 0,
+    "defense": 2
+  },
+  {
+    "id": "wirewalk",
+    "name": "Wirewalker Grips",
+    "slot": "Hands",
+    "weight": 2,
+    "description": "Tiny hooks catch on even the finest wire.",
+    "quality": "Rare",
+    "skill": "acrobatics",
+    "magic": 0,
+    "defense": 1
   }
 ]

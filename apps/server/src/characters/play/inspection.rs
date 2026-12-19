@@ -186,6 +186,7 @@ pub fn report(
                 class.saves.contains(&ATTRIBUTES[i]),
             )
         }),
+        boosts: vec![],
         skills: vec![],
         items: vec![],
         knowledge: None,
@@ -251,6 +252,32 @@ pub fn report(
             ));
         }
         r.skills.sort_by(|a, b| a.1.cmp(&b.1));
+    }
+    if let Some(inv) = game.and_then(|g| g.inventory.as_ref()) {
+        for (n, skill) in r.skills.iter().enumerate() {
+            let gear =
+                inv.stacks
+                    .iter()
+                    .filter(|x| x.worn.is_some())
+                    .try_fold(0u8, |total, x| {
+                        let good = book.good(&x.item).map_err(|_| Error::Unavailable)?;
+                        Ok::<_, Error>(total + u8::from(good.skill.as_ref() == Some(&skill.0)))
+                    })?;
+            let trained = s
+                .actor
+                .training
+                .iter()
+                .find(|x| x.skill == skill.0)
+                .map_or(0, |x| i16::from(x.rank.bonus() / 2) * hero.proficiency);
+            let path = skill.3 - trained - i16::from(gear);
+            if path > 0 || gear > 0 {
+                r.boosts.push((
+                    n as u8,
+                    path.try_into().map_err(|_| Error::Unavailable)?,
+                    gear,
+                ));
+            }
+        }
     }
     let mut owned = s.inventory.clone();
     let mut weapon_stat = 0;

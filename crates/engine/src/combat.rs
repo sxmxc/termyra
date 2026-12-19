@@ -414,6 +414,10 @@ impl Battle {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CombatSkill {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlock: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     pub id: u8,
     pub name: String,
     pub cost: u8,

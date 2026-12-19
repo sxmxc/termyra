@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 12;
+pub const VERSION: u16 = 13;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
@@ -16,6 +16,9 @@ pub struct Report {
     pub background: String,
     pub package: String,
     pub attributes: [Score; 6],
+    /// Skill index, specialization bonus and worn gear bonus, excluding training.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boosts: Vec<(u8, u8, u8)>,
     pub skills: Vec<Training>,
     pub items: Vec<Item>,
     pub knowledge: Option<String>,
@@ -91,7 +94,7 @@ impl Report {
         let safe =
             |s: &str| !s.trim().is_empty() && s.len() <= 512 && !s.chars().any(char::is_control);
         crate::roster::character_key(&self.id).is_some()
-            && self.level > 0
+            && (1..=20).contains(&self.level)
             && self
                 .revision
                 .as_ref()
@@ -109,8 +112,12 @@ impl Report {
             && self
                 .attributes
                 .iter()
-                .all(|s| (8..=15).contains(&s.0) && (8..=17).contains(&s.1) && s.4 <= 2)
+                .all(|s| (8..=15).contains(&s.0) && s.4 <= 2 && (s.0 + s.4..=20).contains(&s.1))
             && self.skills.len() <= 64
+            && self.boosts.len() <= self.skills.len()
+            && self.boosts.iter().all(|&(i, path, gear)| {
+                usize::from(i) < self.skills.len() && matches!(path, 0 | 2 | 4) && gear <= 10
+            })
             && self
                 .skills
                 .iter()
@@ -144,7 +151,8 @@ impl Report {
                     && (0..=c.max_hp).contains(&c.hp)
                     && c.points <= c.capacity
                     && c.capacity > 0
-                    && c.tonics <= 54
+                    && c.tonics <= 60
+                    && c.proficiency == 2 + i16::from((self.level - 1) / 4)
                     && c.effects.len() <= 16
                     && c.actions.len() <= 16
                     && c.actions.iter().all(|a| {
@@ -176,7 +184,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":12,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":13,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         wire["command"]["action"] = json!("rest");
         assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());
@@ -194,6 +202,18 @@ mod tests {
                 matches!(serde_json::from_slice(&bytes),Ok(CharacterReply::Character{data,..})if data.valid())
             );
         }
+        let mut data = examples["sheet"].clone();
+        data.level = 20;
+        let combat = data.combat.as_mut().unwrap();
+        combat.proficiency = 6;
+        combat.tonics = 60;
+        for value in [18, 19, 20, 21] {
+            data.attributes[0].1 = value;
+            assert_eq!(data.valid(), value <= 20);
+        }
+        data.attributes[0].1 = 20;
+        data.combat.as_mut().unwrap().tonics = 61;
+        assert!(!data.valid());
         let mut data = examples["sheet"].clone();
         data.skills[0].2 = 6;
         assert!(!data.valid());

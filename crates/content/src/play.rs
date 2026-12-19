@@ -65,7 +65,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     progression
         .validate(creation)
         .map_err(|_| "progression.json: invalid thresholds, XP, class, specialization or skill")?;
-    let book = Book {
+    let mut book = Book {
         progression: Some(progression),
         recruitment: Some(recruitment),
         market: Some(read(&root.join("market.json"))?),
@@ -81,6 +81,20 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         rooms: list!("rooms", Fragment),
         features: list!("features", Fragment),
     };
+    for f in &mut book.families {
+        for t in f.objects.iter_mut().filter_map(|o| o.technique.as_mut()) {
+            let stat = creation
+                .skills
+                .iter()
+                .find(|k| k.id == t.skill)
+                .ok_or_else(|| format!("{} unknown skill {}", f.id, t.skill))?
+                .attribute;
+            if t.attribute.is_some_and(|a| a != stat) {
+                return Err(format!("{} mismatched technique attribute", f.id));
+            }
+            t.attribute = Some(stat);
+        }
+    }
     validate(&book, creation).map_err(|e| format!("{}: {e}", root.display()))?;
     Ok(book)
 }
@@ -114,7 +128,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 4
+        || r.version != 5
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -174,10 +188,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 None => o.kind != Clue,
                 Some(t) => {
                     creation.skills.iter().any(|skill| skill.id == t.skill)
-                        && matches!(
-                            t.skill.as_str(),
-                            "stealth" | "history" | "engineering" | "religion" | "arcana"
-                        )
                         && (5..=30).contains(&t.dc)
                         && label(&t.success)
                         && label(&t.failure)
@@ -311,19 +321,36 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         if c.element.is_none()
             || !label(&c.menu)
             || c.menu.len() > 14
-            || c.skills.len() != 3
-            || !c
-                .skills
-                .iter()
-                .any(|s| s.cost == 0 && !s.quick && s.damage.is_some() && s.aim == Aim::One)
+            || c.skills.iter().filter(|s| s.unlock.is_none()).count() != 3
+            || c.skills.len() != 11
+            || !c.skills.iter().any(|s| {
+                s.unlock.is_none()
+                    && s.cost == 0
+                    && !s.quick
+                    && s.damage.is_some()
+                    && s.aim == Aim::One
+            })
         {
             return Err(format!(
-                "{} requires a menu, signature element and three skills including a free attack",
+                "{} requires a menu, signature element and three starting skills including a free attack",
                 c.id
             ));
         }
         for (i, s) in c.skills.iter().enumerate() {
-            if !label(&s.name)
+            let valid_gate = match (s.unlock, &s.path) {
+                (None | Some(3 | 11), None) => true,
+                (Some(5 | 20), Some(path)) => creation
+                    .classes
+                    .iter()
+                    .any(|x| x.id == c.id && x.specializations.contains(path)),
+                _ => false,
+            };
+            if !valid_gate
+                || s.unlock.is_some()
+                    && c.skills[..i]
+                        .iter()
+                        .any(|a| a.unlock == s.unlock && a.path == s.path)
+                || !label(&s.name)
                 || s.name.len() > 20
                 || s.id == 0
                 || c.skills[..i]

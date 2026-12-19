@@ -77,7 +77,7 @@
         "detail": "Tins rattle above a gap beneath the barricade.",
         "technique": {
           "verb": "Sneak",
-          "skill": "stealth",
+          "skill": "acrobatics",
           "dc": 15,
           "success": "You slip past the rattling tins to the supply cache.",
           "failure": "The hiding place shifts. You can still move the obstacle."

@@ -201,6 +201,26 @@
       "item": "harpoon",
       "price": 26,
       "stock": "Special"
+    },
+    {
+      "item": "apothecary",
+      "price": 90,
+      "stock": "Special"
+    },
+    {
+      "item": "cantor",
+      "price": 108,
+      "stock": "Special"
+    },
+    {
+      "item": "derrick",
+      "price": 84,
+      "stock": "Special"
+    },
+    {
+      "item": "wirewalk",
+      "price": 55,
+      "stock": "Special"
     }
   ]
 }

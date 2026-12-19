@@ -77,7 +77,7 @@
         "detail": "A purse hangs just beyond your reach.",
         "technique": {
           "verb": "Brace",
-          "skill": "engineering",
+          "skill": "nature",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
           "failure": "The hiding place shifts. You can still move the obstacle."
@@ -94,7 +94,7 @@
         "detail": "Vent the beds to free the gardeners from the fumes.",
         "technique": {
           "verb": "Vent",
-          "skill": "engineering",
+          "skill": "medicine",
           "dc": 10,
           "success": "Clean air fills the beds. The gardeners stagger outside.",
           "failure": "Your approach fails. The mechanism resists further attempts.",

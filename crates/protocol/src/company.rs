@@ -72,14 +72,24 @@ pub struct Growth {
     pub level: u8,
     pub next: Option<u32>,
     pub path: Option<String>,
-    pub choices: Vec<(u8, String)>,
+    pub choices: Vec<tactics::Promotion>,
 }
 impl Growth {
     fn valid(&self) -> bool {
         let safe = |s: &str| !s.is_empty() && s.len() < 180 && !s.chars().any(char::is_control);
         (1..=20).contains(&self.level)
             && self.path.as_deref().is_none_or(safe)
-            && self.choices.len() <= 6
-            && self.choices.iter().all(|(n, s)| *n < 6 && safe(s))
+            && self.choices.len() <= 7
+            && self.choices.iter().all(|p| {
+                p.0 <= 6
+                    && p.1 > self.level
+                    && p.1 <= 20
+                    && p.2[0] > 0
+                    && p.2[1] > p.2[0]
+                    && p.3.iter().all(|x| (2..=6).contains(x))
+                    && (p.4.is_empty() || safe(&p.4))
+                    && p.5.len() <= 4
+                    && p.5.iter().all(|s| safe(s))
+            })
     }
 }

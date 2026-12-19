@@ -203,3 +203,14 @@ pub enum CompanyAction {
     Rank(u64),
     Dismiss(u64),
 }
+
+/// Revision-scoped projection. Choice 6 batches earned levels after path selection.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Promotion(
+    pub u8,
+    pub u8,
+    pub [i16; 2],
+    pub [i16; 2],
+    pub String,
+    pub Vec<String>,
+);

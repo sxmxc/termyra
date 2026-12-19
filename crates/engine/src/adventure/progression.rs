@@ -130,7 +130,7 @@ impl Progression {
         }
         Ok(())
     }
-    pub fn choices(&self, h: &Hero, xp: u64, b: &Book) -> Result<Vec<(u8, String)>, Error> {
+    pub fn choices(&self, h: &Hero, xp: u64, b: &Book) -> Result<Vec<tactics::Promotion>, Error> {
         if self.next(h).is_none_or(|n| xp < u64::from(n)) {
             return Ok(vec![]);
         }
@@ -142,25 +142,92 @@ impl Progression {
         } else {
             1
         };
+        let class = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::InvalidDefinition)?;
+        let preview = |choice, proposed: &Hero, label| {
+            let unlocks = class
+                .skills
+                .iter()
+                .filter(|s| {
+                    s.unlock.is_some_and(|level| {
+                        level > h.level
+                            && (level <= proposed.level || proposed.level == 5 && s.path.is_some())
+                    }) && (s.path.is_none() || s.path == proposed.path)
+                })
+                .map(|s| {
+                    format!(
+                        "L{} {} · {} {:?} · {:?} {:?}",
+                        s.unlock.unwrap_or_default(),
+                        s.name,
+                        s.cost,
+                        class.resource,
+                        s.aim,
+                        s.effect
+                    )
+                })
+                .collect();
+            tactics::Promotion(
+                choice,
+                proposed.level,
+                [h.max_hp, proposed.max_hp],
+                [h.proficiency, proposed.proficiency],
+                label,
+                unlocks,
+            )
+        };
         for choice in 0..count {
             let mut proposed = h.clone();
             if let Some(label) = self.raise(&mut proposed, choice, b)? {
-                out.push((
-                    choice,
-                    format!(
-                        "Lv {} > {}   HP {} > {}   Prof +{} > +{}  {}",
-                        h.level,
-                        proposed.level,
-                        h.max_hp,
-                        proposed.max_hp,
-                        h.proficiency,
-                        proposed.proficiency,
-                        label
-                    ),
-                ))
+                out.push(preview(choice, &proposed, label));
             }
         }
+        if let Some((proposed, label)) = self.recommended(h, xp, b)? {
+            out.push(preview(6, &proposed, label));
+        }
         Ok(out)
+    }
+    fn recommended(&self, h: &Hero, xp: u64, b: &Book) -> Result<Option<(Hero, String)>, Error> {
+        if h.path.is_none() || h.level < 5 {
+            return Ok(None);
+        }
+        let primary = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::InvalidDefinition)?
+            .attribute as usize;
+        let mut proposed = h.clone();
+        while self.next(&proposed).is_some_and(|n| xp >= u64::from(n)) {
+            let choice = if self.attributes.contains(&(proposed.level + 1)) {
+                [primary, 2, 1, 0, 4, 3, 5]
+                    .into_iter()
+                    .find(|&i| proposed.attributes[i] < 20)
+                    .ok_or(Error::Limit)? as u8
+            } else {
+                0
+            };
+            self.raise(&mut proposed, choice, b)?
+                .ok_or(Error::InvalidDefinition)?;
+        }
+        if proposed.level <= h.level + 1 {
+            return Ok(None);
+        }
+        let mut label = "Recommended".to_string();
+        for (i, name) in ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+            .iter()
+            .enumerate()
+        {
+            if proposed.attributes[i] != h.attributes[i] {
+                label.push_str(&format!(
+                    " {name} {}>{}",
+                    h.attributes[i], proposed.attributes[i]
+                ));
+            }
+        }
+        Ok(Some((proposed, label)))
     }
     pub(super) fn raise(
         &self,
@@ -267,10 +334,12 @@ impl Game {
             (&mut m.hero, &mut m.kit, m.xp)
         };
         let previous = h.proficiency;
-        if level != h.level + 1
-            || p.next(h).is_none_or(|n| u64::from(n) > xp)
-            || p.raise(h, choice, b)?.is_none()
-        {
+        if level != h.level + 1 || p.next(h).is_none_or(|n| u64::from(n) > xp) {
+            return Err(Error::Unavailable);
+        }
+        if choice == 6 {
+            *h = p.recommended(h, xp, b)?.ok_or(Error::Unavailable)?.0;
+        } else if p.raise(h, choice, b)?.is_none() {
             return Err(Error::Unavailable);
         }
         for rank in i.skills.values_mut() {

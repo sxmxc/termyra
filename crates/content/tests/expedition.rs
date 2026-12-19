@@ -1606,6 +1606,72 @@ fn promotion_choices_resume_and_cap_every_path() {
             assert_eq!(g.hero.path.as_ref(), Some(path));
             assert!(policy.next(&g.hero).is_none());
             rejected(&mut g, &book, advance(21, 0));
+            let mut batch = game.clone();
+            for lv in 2..=5 {
+                let choice = if lv == 5 { n as u8 } else { 0 };
+                batch.apply(&book, advance(lv, choice)).unwrap();
+            }
+            assert_eq!(
+                policy
+                    .choices(&batch.hero, batch.xp, &book)
+                    .unwrap()
+                    .last()
+                    .unwrap()
+                    .1,
+                20
+            );
+            batch.apply(&book, advance(6, 6)).unwrap();
+            rejected(&mut batch, &book, advance(6, 6));
+            assert_eq!(batch.hero.level, 20);
+            assert_eq!(batch.hero.path.as_ref(), Some(path));
+            batch.apply(&book, Command::Depart(0)).unwrap();
+            enter_guard(&mut batch, &book);
+            let room = dungeon(&batch).encounter.as_ref().unwrap().room;
+            for skill in class
+                .skills
+                .iter()
+                .filter(|s| s.path.as_ref() == Some(path))
+            {
+                let mut attempt = batch.clone();
+                attempt.hero.hp -= 1;
+                attempt.hero.points = class.capacity;
+                let command = Command::Decide(Decision {
+                    skill: Skill::Ability(skill.id),
+                    targets: match skill.aim {
+                        Aim::One => [1, 0],
+                        Aim::Pair => [1, 2],
+                        _ => [0, 0],
+                    },
+                    encounter: room,
+                });
+                if skill.aim == Aim::Pair
+                    && dungeon(&attempt)
+                        .encounter
+                        .as_ref()
+                        .unwrap()
+                        .living()
+                        .count()
+                        < 2
+                {
+                    rejected(&mut attempt, &book, command);
+                } else {
+                    let events = attempt.apply(&book, command).unwrap();
+                    let records = match &events[0] {
+                        Event::Combat(_, records) => records.clone(),
+                        Event::Victory(b) => b.log.iter().copied().collect(),
+                        _ => panic!("expected tactical event"),
+                    };
+                    assert_eq!(records[0].3, Fact::Used(Skill::Ability(skill.id)));
+                    let cost = skill.cost - u8::from(skill.unlock == Some(5));
+                    if cost > 0 {
+                        assert_eq!(records[1].3, Fact::Points(-i16::from(cost)))
+                    }
+                    assert!(records.iter().any(|r| matches!(
+                        r.3,
+                        Fact::Hit(..) | Fact::Miss(..) | Fact::Applied(..) | Fact::Heal(..)
+                    )));
+                }
+            }
             seen.insert(path);
         }
     }

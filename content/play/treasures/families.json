@@ -32,7 +32,8 @@
     ],
     "rare": [
       "reedbow",
-      "graveblade"
+      "graveblade",
+      "wirewalk"
     ]
   },
   {
@@ -50,7 +51,8 @@
     ],
     "rare": [
       "cinderstaff",
-      "reedbow"
+      "reedbow",
+      "derrick"
     ]
   },
   {
@@ -68,7 +70,8 @@
     "rare": [
       "tidebook",
       "graveblade",
-      "harpoon"
+      "harpoon",
+      "cantor"
     ]
   },
   {
@@ -86,7 +89,8 @@
     "rare": [
       "rose",
       "reedbow",
-      "harpoon"
+      "harpoon",
+      "apothecary"
     ]
   }
 ]

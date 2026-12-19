@@ -77,10 +77,19 @@ impl Choice {
             },
         ];
         for a in &c.skills {
+            if h.level < a.unlock.unwrap_or(1) || a.path.is_some() && a.path != h.path {
+                continue;
+            }
+            // Mastery makes the class technique sustainable and the path skill cheaper.
+            let discount = match a.unlock {
+                Some(3) => u8::from(h.level >= 7) + u8::from(h.level >= 14),
+                Some(5) => u8::from(h.level >= 10),
+                _ => 0,
+            };
             list.push(Self {
                 skill: Skill::Ability(a.id),
                 name: a.name.clone(),
-                cost: a.cost,
+                cost: a.cost.saturating_sub(discount),
                 aim: a.aim,
                 quick: a.quick,
                 effect: a.effect,

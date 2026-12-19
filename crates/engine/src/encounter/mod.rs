@@ -179,7 +179,13 @@ impl Encounter {
                 _ => 1 + rng.index(2),
             }
         };
-        for id in lead.allies.iter().take(count) {
+        let escorts = if book.release.version >= 5 && boss {
+            team.as_ref()
+                .map_or(0, |t| t.company.active().len().div_ceil(2))
+        } else {
+            0
+        };
+        for id in lead.allies.iter().take((count + escorts).min(b.cap - 1)) {
             b.spawn(enemy(book, id)?, rng, 1)?;
         }
         b.register(team.as_deref(), rng);

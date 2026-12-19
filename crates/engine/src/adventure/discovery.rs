@@ -73,6 +73,8 @@ pub struct Hazard {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Technique {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attribute: Option<crate::Attribute>,
     pub verb: Verb,
     pub skill: String,
     pub dc: i16,
@@ -337,7 +339,8 @@ impl Expedition {
                 let t = technique.ok_or(Error::InvalidDefinition)?;
                 Some((
                     t.skill.as_str(),
-                    if t.skill == "stealth" { 1 } else { 3 },
+                    t.attribute
+                        .map_or_else(|| if t.skill == "stealth" { 1 } else { 3 }, |a| a as usize),
                     t.dc,
                 ))
             }
