@@ -1,6 +1,6 @@
 # Locations, companies and private adventures
 
-The [current runtime](../architecture/system.md) supports private solo and company expeditions. P4 remains in development. The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
+The [current runtime](../architecture/system.md) supports private solo and company expeditions. P4 awaits owner review. The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
 
 ## Entering play
 
@@ -18,7 +18,7 @@ The terminal remains compact and keyboard-first. Use short descriptions, changin
 
 | Service | Player outcome | First dependency |
 | --- | --- | --- |
-| Character sheet | Inspect attributes, grants and available abilities, later progression | P4 |
+| Character sheet | Inspect attributes, grants, abilities and progression | P4 |
 | Recruitment and party | Meet private NPC candidates, recruit individuals, switch active and reserve members | P4 |
 | Inventory and storage | Manage equipment and carried items. | P4 |
 | Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P4 |
@@ -58,8 +58,8 @@ The board presents multiple distinct private choices. Vary objectives, risks, en
 | --- | --- |
 | Generate an offer | Derive a stable opportunity from compatible definitions and private state. Persist enough to keep the choice intact. Refresh through completed adventures and explicit gameplay events only. |
 | Present | Show comparable alternatives. Reading, disconnecting or reconnecting cannot consume or regenerate them. |
-| Accept | Authorize ownership, location and current eligibility. Commit one decision transactionally. Reject stale or competing requests without partial changes. Acceptance alone does not start exploration. |
-| Prepare | Manage the eligible party, supplies and equipment. Revalidate restrictions before departure. Decide cancellation and reservation rules before release. |
+| Accept | Select an offer to review without reserving it. No expense, reroll or progress occurs. |
+| Prepare | Review the party, supplies and equipment. Cancel to change them at safety. Explicit departure accepts the offer and starts the run in one transaction. |
 | Construct | Use [ADR 002](../decisions/002-content.md) for authored and seeded construction. Validate before publishing a playable state. A failed attempt cannot spend resources twice or strand the player. |
 | Enter | Atomically verify control, party and one-active-adventure constraint. Commit the initial state, compatibility references and applicable costs before acknowledging. Retry returns the committed outcome. |
 | Play and resolve | Commands advance exploration, interactions, encounters and objectives. Determine success, partial completion, withdrawal, failure or applicable incapacity and death through versioned rules. |
@@ -74,7 +74,7 @@ The server orchestrates rule-driven events using validated definitions, current 
 
 ## Time and recovery
 
-Ordinary decisions have no real-time deadline. Explicit actions alone can advance simulated time under future rules. Rest and recovery are deliberate. No passive character gains, adventure refresh, offline progress or background combat. Suspend on disconnect or lost authority. Reauthorize and resume the last committed context after reconnect or restart, including RNG continuation. Session expiry, administrative deadlines, deletion recovery, reservations and security controls still use real time. Calendar, costs, recovery amounts and condition durations remain open.
+Ordinary decisions have no real-time deadline. Explicit actions alone can advance simulated time under future rules. Rest and recovery are deliberate. No passive character gains, adventure refresh, offline progress or background combat. Suspend on disconnect or lost authority. Reauthorize and resume the last committed context after reconnect or restart, including RNG continuation. Session expiry, administrative deadlines, deletion recovery, reservations and security controls still use real time. Inn rest is free and restores health and class resources and clears treatable conditions. See [recovery](../playing.md#recovery).
 
 ## Optional social play
 

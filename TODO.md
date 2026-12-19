@@ -69,7 +69,7 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 direction is accepted. Corrections await final owner approval.
 
-- [ ] Follow up on combined WSS intermittency immediately if reproduced, Windows Credential Manager and unlocked Linux Secret Service, sustained combat balance, browser coverage and play message capacity.
+- [ ] Investigate combined WSS intermittency if reproduced. Verify unlocked Linux Secret Service and Windows Credential Manager under OPS-01 before release.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
@@ -95,13 +95,13 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 
 A10–A14 and the former P5–P11 tasks are acceptance criteria within this milestone. Owner review remains open for the integrated game.
 
-- [~] Company and preparation (PARTY-01, LOC-01, FUNDS-01). Verify realm placement, five private persistent prospects, free first hire, atomic fees, refresh on completion, formation, reserves, safe dismissal, readiness and locked departure. Reject duplicate and foreign selections.
-- [~] Manual party combat and exploration (P4-B, P4-01, P7-01, P6-01). Extend individual initiative, ranks, resources, ally targeting, rescue, conditions, interrupts, enemy decisions and escape. Preserve solo play, commands, maps, skill assistance, disclosure and spent approaches across resume.
-- [~] Equipment, trade, storage and supplies (P4-C, P8-02, TRADE-01). Founder merchant, ten buybacks, partial storage and upgrades implemented. Member sheets and equipment loans implemented. Recent journal and innkeeper advice implemented. Ember tea restores class resources. Rest treats persistent conditions. Verify both clients, protection, overflow and concurrent transfers.
-- [~] Advancement (P4-E). Encounter and discovery XP, full active and half reserve, resumable level choices and all 27 paths implemented through 20. Verify live promotions, balance and peaceful objective parity.
-- [~] Adventure variety and itemization (P4-D, P5-02, P8-01, BOARD-01, P5-01, P9-01). Added five discoveries, two multi-floor families, readiness guidance and an optional writ route to peaceful settlement. All 60 family, size and tier combinations covered. Verify competing starts and live contract variety.
-- [~] Outcomes (A10–A13, P11-01a, P11-01). Extraction, withdrawal and abandonment now have separate outcomes. Rest treats injuries, exhaustion and disease. Finish battle aftermath, persistent remains, reputation and memorial inspection. Verify private itemized history, slot release, terminal races, rollback and lost replies.
-- [~] Integration (A14, P4-F, P4-F1). Starter boss pacing measured across nine classes and three party sizes. Review prolonged Bard fights, higher tiers, healing and loot. Exercise solo and company through second departure, client switch and real restart. Compare 40 pairs in the gallery and obtain owner review.
+- [x] Company and preparation (PARTY-01, LOC-01, FUNDS-01). Private tavern candidates, first free hire, subsequent atomic fees, refresh after completion, formation, reserve swaps, safe dismissal, readiness and locked departure. Tested duplicate and foreign rejection, shared control fencing and restart.
+- [x] Manual party combat and exploration (P4-B, P4-01, P7-01, P6-01). Individual initiative, rank protection, resources, ally support, rescue, effects, interrupts, summons, escape, assisted checks and persisted attempts. Verified solo and manual company decisions through handoff and resume.
+- [x] Equipment, trade, storage and supplies (P4-C, P8-02, TRADE-01). Member sheets, loan custody and fittings, merchant, ten buybacks, partial storage and upgrades, supplies, recovery and inn advice. Exercised price, capacity, protection and duplicate transaction checks.
+- [x] Advancement (P4-E). One settlement pays active and reserve XP. Reviewed promotions resume at safety. Tested all 27 paths through level 20 and a live first promotion.
+- [x] Adventure variety and itemization (P4-D, P5-02, P8-01, BOARD-01, P5-01, P9-01). Two new two-floor families, five finds, threat guidance, writ and altar alternatives and optional local rescues. Checked 60 family, tier and size combinations, both accords and one-time rewards.
+- [x] Outcomes (A10–A13, P11-01a, P11-01). Battle history, cache access, persistent remains, extraction, withdrawal, abandonment, wounds, disease, exhaustion, favors, recovery and memorials. Checked private receipts, slot release, terminal races, rollback and retry.
+- [~] Integration and owner review (A14, P4-F, P4-F1). The connected browser and native journey, restart, 40 paired renders and 540 sampled fights passed. Owner gameplay, balance and visual acceptance remain open, including A9. Review [evidence and limits](docs/handoff.md) with particular attention to sustained solo and full-party difficulty.
 
 ## Later community, challenges and public release
 

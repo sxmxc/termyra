@@ -28,7 +28,7 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
 2. Type `look`, `exits` or a visible direction and press Enter. A guard starts manual combat. Press Enter at contact, then choose an action.
 3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks telegraphed heavy strikes.
-4. Inspect loose gear and collect supplies in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
+4. Inspect loose gear and collect supplies in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after completing the contract. Leaving at the entrance before completion forfeits the bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
 
 Use `/version` in the tavern, exploration or combat to see the client build and available realm, accounts, gameplay and content versions. **V** works at the title and in the tavern or combat outside text entry. **Esc** closes the popup without spending an action. Unknown means the information is unavailable. If asked to update, refresh the browser or install the newer native client.
@@ -58,7 +58,7 @@ Open **I** at the inn or from a controlled sheet. In exploration type `inventory
 - Use **C** to compare equipment. Try `wield sword`, `wear mail coat`, `equip ring`, `remove main hand` or `unequip shield`. A comparison of worn gear previews removal. Enter confirms the proposed change. Two-handed weapons return the shield to your pack. Choose Ring I or II with Left/Right. A blocked comparison explains missing training or an occupied hand. Equipment requirements follow your class training.
 - Weight includes worn items once. Your limit is 20 plus twice your Strength score. Each tonic weighs one. Materials and valuables share a tab with personal possessions. Keys weigh nothing. **Take all** takes available gold and collects what fits in saved room order, including parts of stacks. Manage your pack and retry for leftovers.
 - In tactical combat press **B** during a decision to inspect the pack. Gear changes and drops are locked. Use **3** for combat items or choose Drink in the pack. A tonic costs one quick action and targets you. When a stack is mixed, drinking or dropping uses finds of that type first. Reconnecting keeps the action spent.
-- Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. A living boss pays no bounty. Rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the inn use **I** then **R** for the last receipt before departing again.
+- Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. You can earn the bounty by defeating the keeper or negotiating an available accord. A party wipe followed by rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the inn use **I** then **R** for the last receipt before departing again.
 
 ### Live character sheet
 
@@ -125,7 +125,7 @@ A failed check spends that approach. Forcing a trapped lock, moving unsafe debri
 
 Current offers and expeditions keep their original rules through rest and reconnects. The next board after settlement uses compatible new content.
 
-At zero HP, press Enter to roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** Earned encounter and discovery XP survives rescue. Only completion pays a bounty.
+When nobody can act, press Enter to roll death saves until three successes or failures. Rescue after a wipe and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** Earned encounter and discovery XP survives rescue. Only completion pays a bounty.
 
 Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or D to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use Y to confirm, Esc to edit or X to cancel.
 
@@ -149,7 +149,7 @@ At the tavern open Company with **G**. Press **L** for the founder or switch to 
 
 ### Journal and withdrawal
 
-Press **J** inside your pack to read recent expedition summaries. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
+Press **J** inside your pack to read recent expedition summaries. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **I** then **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
 
 Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
 

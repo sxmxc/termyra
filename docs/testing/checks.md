@@ -101,7 +101,7 @@ Run `cargo test --locked -p termyra-content` for source discovery, malformed con
 
 ### Private expeditions
 
-For layout changes use [scene previews](../development.md#scene-previews). Use `node scripts/check.mjs --gameplay` for the isolated shared character journey. This covers solo handoff, settlement, storage, supply purchase, advancement, recruitment, allocation, another departure, active company restart, a companion check and rescue. The journey fixes a public mine offer and arranges injuries in the disposable database.
+For layout changes use [scene previews](../development.md#scene-previews). Use `node scripts/check.mjs --gameplay` for the isolated shared character journey. This covers solo handoff, settlement, storage, supply purchase, advancement, recruitment, allocation, another departure, active company restart, private history, a companion check, rescue, victory, withdrawal, resale and a higher-tier departure. The journey fixes a public mine offer and arranges injuries in the disposable database.
 
 Use `cargo test --locked -p termyra-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just verify e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
 
