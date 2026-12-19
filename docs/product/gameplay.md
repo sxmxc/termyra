@@ -1,6 +1,6 @@
 # Locations, companies and private adventures
 
-The [current runtime](../architecture/system.md) supports private solo and company expeditions. P4 awaits owner review. The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
+The [current runtime](../architecture/system.md) supports private solo and company expeditions. P4 awaits owner review. See the current [training schedule and path effects](mechanics.md#release-5-techniques) and [campaign evidence](../handoff.md). The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
 
 ## Entering play
 

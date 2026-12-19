@@ -26,9 +26,9 @@ Moths distract, sentinels brace before crushing and acolytes heal. An Echo sings
 
 ## Advancement
 
-The [play policy](../../content/play/progression.json) pins cumulative thresholds, class features and specialization benefits with each release. Encounters pay 12 XP on victory. Significant discoveries and successful techniques pay 6 once per object. Completion pays 50, 80, 115 or 155 XP by tier on extraction. Rescued companies retain earned encounter and discovery XP. Active members receive the total and each reserve gets half rounded down once per settlement. New prospects inherit the founder’s settled XP at generation and advance automatically through level three if eligible. Subsequent choices belong to the player.
+The [play policy](../../content/play/progression.json) pins cumulative thresholds, class features and specialization benefits with each release. Encounters pay 12 XP on victory. Significant discoveries and successful techniques pay 6 once per object. Completion pays 50, 80, 115, 155, 205 or 275 XP by tier on extraction. Rescued companies retain earned encounter and discovery XP. Active members receive the total and each reserve gets half rounded down once per settlement. New prospects inherit the founder’s settled XP at generation and advance automatically through level three if eligible. Subsequent choices belong to the player.
 
-At safety, advance one level at a time. Class training improves weapon, ability, defense or health at levels 2, 7, 13 and 19. At 4, 8, 12, 16 and 19 increase one attribute by two up to 20. Constitution adjustments apply across earned levels. Choose one of three class paths at level five. The path grants its initial combat feature and +2 to a skill. It grants its secondary feature at 10, a further +2 to the skill at 15 and the initial feature again at 20. Existing creation traits remain unchanged.
+At safety, advance manually or, after path selection, review a recommended batch of at least two earned levels. It spends attribute increases on the class primary first, then Constitution, Dexterity, Strength, Wisdom, Intelligence and Charisma, skipping capped scores. Class training improves weapon, ability, defense or health at levels 2, 7, 13 and 19. At 4, 8, 12, 16 and 19 increase one attribute by two up to 20. Constitution adjustments apply across earned levels. Choose one of three class paths at level five. The path grants its initial combat feature and +2 to a skill. It grants its secondary feature at 10, a further +2 to the skill at 15 and the initial feature again at 20. Existing creation traits remain unchanged.
 
 ## Recovery
 
@@ -36,8 +36,64 @@ The initial [recovery rules](../playing.md#recovery) make party stabilization, r
 
 ### Keeper contracts
 
-The board compares each fixed threat against one tier per four founder levels beyond first plus one per two deployed companions, capped at three. The suggested tier changes advice only. Threat adds 0/1/3/6 to enemy attacks, 0/1/2/4 to damage and 0/8/20/28 HP to the keeper. Each companion adds six keeper HP. These values are fixed at contact and survive escape.
+The board compares each fixed threat against one tier per four founder levels beyond first plus one per two deployed companions, capped at five. The suggested tier changes advice only. Threat adds 0/1/3/6/8/10 to enemy attacks, 0/1/2/4/6/8 to damage and 0/8/20/28/46/68 HP to the keeper. Each companion adds six keeper HP. These values are fixed at contact and survive escape.
 
 In Glass Garden and Drowned Archive the optional writ is above a stair to the lower altar. Read it and parley there to resolve the objective for encounter XP and eligibility for the completion payment. The keeper departs with its loot. Killing the keeper instead preserves the rare drop. Cleared rooms retain the fallen enemy identity. See [controls](../playing.md#keeper-contracts).
 
 Helping the Gardeners or Boatmen requires the family's entry clue technique. The attempt is shared by the party. Success neutralizes the corresponding hazard. Only completing the contract and extracting awards the additional 10 XP and records one favor with that community. The board and subsequent greetings reflect past help. Favors belong to the founder.
+
+On release 5, newly issued boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer 56 and 80 gold respectively. At threat 4 or 5 a company with at least two companions can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. The crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
+
+At threat 3 and above, half of rare rolls in families with advanced loot use that pool. Orla stocks one of each per founder. Wirewalker Grips cost 140, Derrick Harness 260, Apothecary Mantle 360 and Cantor Mask 480 gold. Each sells for 25. The ordinary resale rule remains half price rounded down.
+
+## Release 5 techniques
+
+Level one retains the signature and three starting skills. Every promotion raises HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Level 3 techniques cost one less at 7 and two less at 14. Level 5 techniques cost one less at 10. Level 11 adds the second advanced class action. Levels 6 and 18 have no dedicated unlock. Level 9 and 17 raise proficiency alongside 5 and 13.
+
+Entries show base cost in the class resource, targets, damage or healing and primary effect. Review the current cost in Abilities. Named actions with a pair target require two living foes.
+
+| Class | Resource | Training | Level 3 | Level 11 |
+| --- | --- | --- | --- | --- |
+| Warrior | Rage | Guard | Rim Sweep · 2 · pair · d6 Slashing · Weaken | Gate Break · 2 · all · 2d6 Bludgeoning · Interrupt |
+| Paladin | Conviction | Vitality | Dawn Chain · 2 · one · 2d6 Radiant · Root | Bell of Oaths · 2 · all · 2d6 Radiant · Expose |
+| Ranger | Focus | Strike | Pinning Volley · 2 · pair · d6 Piercing · Root | Rain of Arrows · 2 · all · 2d6 Piercing · Interrupt |
+| Cleric | Mana | Spell | Hallow · 2 · self · heal 3 · Ward | Censure · 2 · all · 2d6 Radiant · Interrupt |
+| Druid | Mana | Vitality | Briar Net · 2 · pair · d6 Nature · Root | Overgrowth · 2 · all · 2d6 Nature · Slow |
+| Bard | Inspiration | Spell | Cutting Verse · 2 · pair · d6 Sonic · Weaken | Broken Chord · 2 · all · 2d6 Sonic · Interrupt |
+| Rogue | Energy | Strike | Sand Toss · 2 · pair · d6 Bludgeoning · Weaken | Wire Snare · 2 · pair · 2d8 Piercing · Entangle |
+| Warlock | PactCharges | Spell | Fetter · 2 · one · 2d8 Void · Root | Black Tide · 2 · all · 2d6 Void · Weaken |
+| Mage | Mana | Spell | Ice Stitch · 2 · pair · d6 Cold · Root | Starfall · 2 · all · 2d6 Arcane · Interrupt |
+
+### Specialization choices
+
+The skill gains +2 at level 5 and a further +2 at 15. The first feature applies at 5 and again at 20. The second applies at 10. Additional effects apply to the path actions in that row. Hound commands, forms and necromancy currently resolve through attacks and conditions. They create no new initiative slots.
+
+| Class and path | Skill and features | Level 5 | Level 20 | Additional effect |
+| --- | --- | --- | --- | --- |
+| Warrior · Guardian | athletics · Guard / Vitality | Hold Fast · 2 · self · Ward | Shield Wall · 2 · all · 3d6 Bludgeoning · Weaken | Guard yourself. Ward all for 3, or 6 with Shield Wall. |
+| Warrior · Berserker | intimidation · Strike / Vitality | Blood Howl · 2 · one · 2d8 Slashing · Leech | Last Fury · 2 · all · 3d8 Slashing · Leech | +6 damage at half HP or lower. |
+| Warrior · Duelist | acrobatics · Strike / Guard | Riposte · 2 · self · Iron | Final Measure · 2 · one · 5d10 Piercing · Interrupt | Counter the next hit for 2. |
+| Paladin · Devotion | religion · Guard / Vitality | Beacon · 2 · self · heal 5 · Sanctuary | Dawn Vigil · 2 · self · heal 24 · Ward | Ward all allies for 3, rising to 6 at level 20. |
+| Paladin · Vengeance | insight · Strike / Spell | Pursuit · 1 · one · Mark | Reckoning · 2 · one · 5d8 Radiant · Leech | +5 against marks. Mark surviving targets on hit. |
+| Paladin · Conquest | intimidation · Vitality / Strike | Dread Banner · 2 · pair · d8 Radiant · Weaken | Kneel · 2 · all · 3d6 Radiant · Entangle | Slow surviving targets on hit. |
+| Ranger · Hunter | survival · Strike / Vitality | Quarry Trap · 2 · one · 2d8 Piercing · Entangle | Run to Ground · 2 · one · 5d10 Nature · Entangle | +5 against marks. Mark surviving targets on hit. |
+| Ranger · Marksman | perception · Strike / Strike | Split Seam · 2 · one · 2d10 Piercing · Expose | Needle Eye · 2 · one · 6d8 Piercing · Interrupt | +4 damage from behind a living front rank. |
+| Ranger · Beastmaster | animal_handling · Guard / Strike | Hound Rush · 2 · pair · d8 Nature · Weaken | Pack Hunt · 2 · all · 4d6 Nature · Root | Command the hound to mark survivors on hit. |
+| Cleric · Life | medicine · Vitality / Spell | First Light · 2 · self · heal 10 · Cleanse | Second Spring · 2 · self · heal 30 · Regrowth | Ward all allies for 3, rising to 6 at level 20. |
+| Cleric · Judgment | religion · Spell / Strike | Indict · 2 · pair · d8 Radiant · Expose | Last Court · 2 · all · 4d6 Radiant · Expose | Mark surviving targets on hit. |
+| Cleric · Death | investigation · Spell / Vitality | Grave Tithe · 2 · one · 2d6 Void · Leech | Harvest · 2 · all · 3d8 Void · Leech | +4 damage against foes at half HP or lower. |
+| Druid · Shapeshifter | nature · Strike / Vitality | Bear Stance · 2 · self · Iron | Wolf Maw · 2 · one · 5d10 Piercing · Leech | Bear guards until your turn. Wolf counters the next hit. |
+| Druid · Stormcaller | survival · Spell / Spell | Thunderhead · 2 · pair · d8 Sonic · Slow | Tempest · 2 · all · 4d8 Cold · Interrupt | +4 damage against slowed foes. |
+| Druid · Warden | perception · Guard / Vitality | Green Shelter · 2 · self · heal 6 · Regrowth | Living Prison · 2 · all · 3d8 Nature · Entangle | Grant two turns of regrowth to the party. |
+| Bard · Lorekeeper | history · Spell / Guard | Name the Flaw · 2 · pair · d8 Sonic · Expose | True Names · 2 · all · 3d8 Sonic · Expose | Reveal the target’s elemental weakness before rolling. |
+| Bard · Troubadour | performance · Vitality / Spell | Refrain · 2 · self · heal 5 · Regrowth | Encore · 2 · self · heal 28 · Cleanse | Grant two turns of regrowth to the party. |
+| Bard · Bladesinger | acrobatics · Spell / Strike | Steel Cadence · 2 · pair · d8 Slashing · Interrupt | Final Dance · 2 · all · 4d6 Slashing · Leech | Add positive weapon power to damage or guard on parry. |
+| Rogue · Assassin | stealth · Strike / Strike | Open Vein · 2 · one · 2d8 Piercing · Leech | Coup de Grace · 2 · one · 6d10 Piercing · Expose | +5 damage in round one or against half-health targets. |
+| Rogue · Thief | sleight_of_hand · Guard / Strike | Palm Blade · 2 · pair · d8 Piercing · Interrupt | Filch Breath · 2 · pair · 4d8 Piercing · Leech | Recover a point on interrupt against a surviving foe. |
+| Rogue · Trickster | deception · Spell / Strike | Smoke Image · 2 · self · Veil | Mislead · 2 · all · 4d6 Arcane · Weaken | Veil yourself for two turns. |
+| Warlock · Infernal | intimidation · Spell / Strike | Ash Pact · 2 · one · 3d8 Radiant · Expose | Cinder Rain · 2 · all · 4d6 Radiant · Interrupt | Spend up to 3 HP, leaving at least 1. |
+| Warlock · Eldritch | arcana · Spell / Guard | Fold Space · 2 · pair · d8 Void · Slow | Event Horizon · 2 · all · 3d8 Void · Entangle | Curse surviving targets on hit. |
+| Warlock · Necromancer | religion · Vitality / Spell | Bone Choir · 2 · pair · d6 Void · Leech | Dead March · 2 · all · 4d6 Void · Leech | +5 damage after a foe falls in this encounter. |
+| Mage · Elementalist | arcana · Spell / Spell | Hail · 2 · all · d6 Cold · Slow | Whiteout · 2 · all · 4d6 Cold · Entangle | +4 damage before elemental weakness. |
+| Mage · Illusionist | deception · Guard / Spell | False Twin · 2 · self · Veil | Mirror Maze · 2 · all · 3d8 Arcane · Slow | Shield the party with a one-turn veil. |
+| Mage · Battlemage | engineering · Strike / Spell | Rune Parry · 2 · self · Iron | Spell Edge · 2 · one · 6d8 Slashing · Expose | Add positive weapon power to damage or guard on parry. |

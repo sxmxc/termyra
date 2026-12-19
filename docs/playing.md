@@ -35,7 +35,7 @@ Use `/version` in the tavern, exploration or combat to see the client build and 
 
 ### Company
 
-Press **G** at the tavern to meet five private candidates. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
+Press **G** at the tavern to meet five private candidates. Use **I** for details and **S** for the sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
 
 Left and Right switch between recruitment and the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes the founder’s rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `hire Kelda` or `reserve Brunn`.
 
@@ -73,7 +73,7 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 
 ### Tactical combat
 
-On release 4 boards a hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need. Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
+On release 4 and later boards a hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need. Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
 
 Brief highlights summarize the latest exchange. Press Space or Enter during the highlight to dismiss it safely. The browser follows reduced-motion preferences. Set `TERMYRA_REDUCED_MOTION=1` before launching the native client to disable highlights.
 
@@ -145,7 +145,7 @@ Use Left and Right to change class, review and character sheet tabs. Up and Down
 
 ### Level up
 
-At the tavern open Company with **G**. Press **L** for the founder or switch to the roster and press **A** for the selected companion. Use Up and Down to compare options, Enter to review and Enter again to commit. Esc saves the choice for later. Each confirmation advances one level. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
+At the tavern open Company with **G**. Press **L** for the founder or switch to the roster and press **A** for the selected companion. Use Up and Down to compare options, Enter to review and Enter again to commit. Esc saves the choice for later. Manual choices advance one level. After choosing a path, Recommended can apply multiple earned levels together. Review the proposed attributes before confirming. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
 
 ### Journal and withdrawal
 
@@ -166,3 +166,11 @@ Compare the threat with your suggested tier at the board. The estimate uses foun
 In the Glass Garden try `vent wheel` at the entrance. In the Drowned Archive try `consecrate bell`. Pick a lead trained in Engineering or Religion first. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
 
 From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the founder’s pack. Return to **G** on the roster to lend an item. Selling and storage always use founder inventory.
+
+### Veteran contracts
+
+At level 10 and again at 15 the next refreshed board moves up one tier. Current contracts keep their original terms. Dire and Mythic offers have at least 15 rooms. Companies of three or four can face a second wave as a high-tier keeper falls to half HP. Keep a control ability in reserve.
+
+For the crypt survey visit all but one room and return to the entrance. In the warren defeat the patrols and leave the keeper alive. In either family you can defeat the keeper instead for a rare find. Combat Flee spends a turn on failure. Successful escape leaves the encounter available. Abandon ends the expedition and forfeits field loot.
+
+Compare the [class and path actions](product/mechanics.md#release-5-techniques) before committing. Rare equipment from threat 3 onward includes Wirewalker Grips for Acrobatics, Derrick Harness for Survival, Apothecary Mantle for Medicine and Cantor Mask for Performance. The two back items compete for one slot. Orla offers a limited alternative to hunting for each drop. Check free weight before buying.

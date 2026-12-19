@@ -9,7 +9,7 @@
 | P2 | Global accounts, protected authentication and authorized realm choice | P2-01–10 |
 | P3 | Headless creation rules, content, persistent character, founder, starting equipment and both management clients | P3-01–13 including lettered increments |
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | [P4 backlog](../TODO.md#p4--complete-playable-rpg) |
-| P12 | Optional tavern presence and realm community | P10-01 |
+| P12 | Community policy, moderation and extensions | P10-01 |
 | P13 | Challenges, rankings and history | P12-01 |
 | P14 | Content expansion, balance, hardening and release rehearsal | P13-01, OPS-01, OPS-02 |
 
@@ -23,7 +23,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 ## P12 · Realm community
 
-After P4, approve visibility, channels, reporting, moderation and retention. Reassess delivery architecture. The realm authorizes location membership, bounds queues and rates, expires revoked presence and stores only approved records. Keep messages separate from gameplay commands. Use validated location labels and safe text. No engine or RNG changes.
+Tavern presence, realm chat, whispers and mute are implemented under [Social v1](architecture/system.md). After P4, review visibility, channels, reporting, moderation and retention. Reassess delivery architecture. The realm authorizes location membership, bounds queues and rates, expires revoked presence and stores only approved records. Keep messages separate from gameplay commands. Use validated location labels and safe text. No engine or RNG changes.
 
 In both clients opt into chat, identify participating players, hide it and continue private play. Test multiple owners and locations, revocation, slow consumers, malicious text, outage and reconnect. No focus theft, creation interruption, cross-realm disclosure or lost gameplay turns. Guild communication remains subject to channel policy.
 

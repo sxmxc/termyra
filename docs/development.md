@@ -104,18 +104,25 @@ Use private system temporary directories for transient work. For interrupted iso
 
 Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory-08`. The [preview exporter](../apps/server/examples/inventory.rs) uses the realm projection. Run `cargo run --locked -p termyra-server --features preview --example inventory` and compare its stdout with tests/support/inventory.json. The gallery pairs inventory-01 through inventory-24 with owner references from the unchanged ZIP or previously extracted images. See [controls](playing.md#inventory-and-loot).
 
+## Coordinated update and rollback
+
 For an existing development installation, schedule downtime and run `just realm list`. Wait for vacant realms. Keep archived definitions and the previous images. Run each command only after the previous one succeeds.
 
 ```sh
 just db-backup
+# Preserve .env, .runtime and the Caddy data volume before any edits.
+# Apply the chosen gateway settings here.
+node scripts/setup.mjs --database-only
+node scripts/setup.mjs --check
 just rebuild accounts
+just start caddy
 just rebuild realms
 just rebuild web
 just status
 just cli
 ```
 
-Reload PUBLIC_ORIGIN. Accounts migration 0008 belongs to the A9 baseline. No additional database migration is needed for company play. Older registrations can omit contract data. Upgrade realms before clients for inventory 16. Both clients and realms need v16 for market requests. Older pinned releases acquire the market and recruitment only after compatible settlement. Gameplay 18, inspection 12, roster 7, character 3, entry 2, base 1 and content release 4 remain independent. Avoid older save writers. For an incompatible rollback restore the coordinated pre-upgrade backup with matching code and archived releases.
+Reload PUBLIC_ORIGIN. Accounts migration 0008 belongs to the A9 baseline. No additional database migration is needed for company play. Older registrations can omit contract data. Upgrade Accounts and Caddy together during the maintenance window. Recreate Caddy with start even if the image itself is unchanged. Upgrade realms before clients for inventory 17. Restore the previous gateway configuration and credential together on rollback. See [gateway migration](deployment.md#one-upstream-behind-a-public-proxy) for the base SMTP variant. Older pinned releases acquire the market and recruitment only after compatible settlement. Gameplay 19, inspection 13, roster 8, character 3, entry 2, base 1 and content release 5 remain independent. Avoid older save writers. For an incompatible rollback restore the coordinated pre-upgrade backup with matching code and archived releases.
 
 ## Application versions
 

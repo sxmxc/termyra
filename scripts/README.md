@@ -54,9 +54,9 @@ List running and stopped containers, published ports and health. Compare the che
 
 ### just cli
 
-With Node, Rust, a terminal and reachable HTTPS ingress, run `just cli` to build and launch the native client. Local development uses `PUBLIC_ORIGIN` and automatically copies the Compose public root for internal TLS when no CA override is set. Quit from the main menu or press Ctrl+C.
+With Node, Rust, a terminal and reachable HTTPS ingress, run `just cli` to build and launch the native client. Direct local development uses `PUBLIC_ORIGIN` and automatically copies the Compose public root for internal TLS when no CA override is set. Quit from the main menu or press Ctrl+C.
 
-For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin skips the Compose copy. For example, in a POSIX shell run
+For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin or indirect gateway skips the Compose copy. See [public proxy settings](../docs/deployment.md#one-upstream-behind-a-public-proxy). The stack includes compose.http.yaml only for a bundled gateway with HTTP enabled. Doctor and status report public origin, host publication, TLS mode and trusted peers. For example, in a POSIX shell run
 
 ```sh
 ACCOUNT_ORIGIN=https://game.example.org ACCOUNT_CA=/path/to/root.crt just cli
@@ -383,4 +383,4 @@ Use `just preview inventory`, `just preview equipment browser`, `just preview co
 
 ### Company previews
 
-Use `just preview company-02`, `just capture company-23` or `just review` and open artifacts/review/index.html#company. The gallery reads 40 pairs from the local Termyra-Company-Pack.zip. It uses Git revision 8a83388 for earlier cell grids when the original extracted studies are absent. Refresh the development fixture with `cargo run --locked -q -p termyra-server --features preview --example company > tests/support/company.json` and inspect the diff. The exporter uses realm projections with arranged injuries, gear, XP and combat states.
+Use `just preview company-02`, `just capture company-23` or `just review` and open artifacts/review/index.html#company. The gallery reads 40 pairs from the local Termyra-Company-Pack.zip. Additional company-41 through company-46 pairs show veteran attributes, capstone, catch-up, harness, Mythic board and abandonment without reference images. It uses Git revision 8a83388 for earlier cell grids when the original extracted studies are absent. Refresh the development fixture with `cargo run --locked -q -p termyra-server --features preview --example company > tests/support/company.json` and inspect the diff. The exporter uses realm projections with arranged injuries, gear, XP and combat states.

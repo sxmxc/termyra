@@ -101,10 +101,10 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 - [x] Advancement (P4-E). One settlement pays active and reserve XP. Reviewed promotions resume at safety. Tested all 27 paths through level 20 and a live first promotion.
 - [x] Adventure variety and itemization (P4-D, P5-02, P8-01, BOARD-01, P5-01, P9-01). Two new two-floor families, five finds, threat guidance, writ and altar alternatives and optional local rescues. Checked 60 family, tier and size combinations, both accords and one-time rewards.
 - [x] Outcomes (A10–A13, P11-01a, P11-01). Battle history, cache access, persistent remains, extraction, withdrawal, abandonment, wounds, disease, exhaustion, favors, recovery and memorials. Checked private receipts, slot release, terminal races, rollback and retry.
-- [~] Integration and owner review (A14, P4-F, P4-F1). The connected browser and native journey, restart, 40 paired renders and 540 sampled fights passed. Owner gameplay, balance and visual acceptance remain open, including A9. Review [evidence and limits](docs/handoff.md) with particular attention to sustained solo and full-party difficulty.
+- [~] Integration and owner review (A14, P4-F, P4-F1). The connected browser and native journey, restart, 40 reference pairs, six additional pairs and 756 sampled keeper fights passed. Owner gameplay, balance and visual acceptance remain open, including A9. Review [evidence and limits](docs/handoff.md) with particular attention to sustained solo and full-party difficulty.
 
 ## Later community, challenges and public release
 
-- [ ] P10-01 (P11 → P12) After P4 and moderation review, implement optional location presence, tavern chat and approved realm or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
+- [ ] P10-01 (P11 → P12) After P4, assess existing presence, tavern and realm chat, whispers and mute before extending moderation, retention or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
 - [ ] P12-01 (P13) After P4, show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
 - [ ] P13-01 (P14) After P1–P13 integration, expand content and record playtests. Verify keyboard access, balance, security, load targets, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.

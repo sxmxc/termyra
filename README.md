@@ -140,7 +140,7 @@ flowchart LR
 
 ## Application versions
 
-`just version` shows the checkout. `just status` identifies running images. The three applications expose `termyra --version` (`termyra-client`), `termyra-server --version` and `termyra-accounts --version`. The browser shares the native client version. In play use `/version`. See [release preparation](docs/development.md#application-versions) and the [inventory upgrade order](docs/development.md#inventory-review).
+`just version` shows the checkout. `just status` identifies running images. The three applications expose `termyra --version` (`termyra-client`), `termyra-server --version` and `termyra-accounts --version`. The browser shares the native client version. In play use `/version`. See [release preparation](docs/development.md#application-versions) and the [coordinated upgrade order](docs/development.md#coordinated-update-and-rollback).
 
 ## Deploy and operate
 

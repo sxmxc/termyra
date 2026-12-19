@@ -8,6 +8,7 @@
 | --- | --- |
 | Secrets | POSTGRES_PASSWORD and ACCOUNTS_DB_PASSWORD are generated once. Setup pins INTERNAL_CA_SHA256. Preserve the private .runtime directory and .env together. |
 | Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is an optional runtime label served through /api/v1/title and used by the local CLI launcher. |
+| Gateway | EDGE_HTTPS_PORT defaults to HTTPS_PORT. Set HTTP_PORT=off to omit HTTP publication. EDGE_TRUSTED_PROXIES defaults to empty and accepts up to 32 space-separated IPs or CIDRs with nonzero prefixes. Setup generates a private 64-hex EDGE_INGRESS_KEY when trust is enabled. See [one upstream](deployment.md#one-upstream-behind-a-public-proxy). |
 | Directory | The account database owns the permanent registry and process leases. The original [directory](../config/directory.json) supplies the initial import. Legacy realm passwords, keys and endpoint overrides are retained for rollback. |
 | Base mail | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The development overlay uses mailpit:1025 instead. |
 | Development | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. Automated checks select disposable ports. |
