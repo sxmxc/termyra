@@ -122,7 +122,10 @@ impl App {
 }
 fn router(app: Arc<App>) -> Router {
     Router::new()
-        .route("/health", get(|| async { "ok" }))
+        .route(
+            "/health",
+            get(|| async { ([("x-termyra-version", env!("APP_BUILD"))], "ok") }),
+        )
         .route("/ready", get(identified_ready))
         .route("/ws", get(upgrade))
         .with_state(app)
@@ -207,6 +210,15 @@ async fn upgrade(
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--version")) {
+        println!(
+            "Termyra Realm Server {}\nRevision: {}\nTarget: {}",
+            env!("APP_BUILD"),
+            env!("APP_REVISION"),
+            env!("APP_TARGET")
+        );
+        return Ok(());
+    }
     if env::args().nth(1).as_deref() == Some("healthcheck") {
         let addr: std::net::SocketAddr = env::var("LISTEN_ADDR")?.parse()?;
         service_transport::probe(addr, "/ready").await?;
@@ -251,6 +263,7 @@ async fn main() -> Result<()> {
     })?;
     let listener = tokio::net::TcpListener::bind(transport.address).await?;
     tracing::info!(
+        build=env!("APP_BUILD"),
         realm = %cfg.realm,
         ruleset = cfg.ruleset.key(),
         slots = %cfg.slots,

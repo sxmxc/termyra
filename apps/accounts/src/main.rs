@@ -90,7 +90,15 @@ fn router(app: Arc<App>) -> Router {
                 )
             }),
         )
-        .route("/api/v1/health", get(|| async { StatusCode::NO_CONTENT }))
+        .route(
+            "/api/v1/health",
+            get(|| async {
+                (
+                    StatusCode::NO_CONTENT,
+                    [("x-termyra-version", env!("APP_BUILD"))],
+                )
+            }),
+        )
         .route("/api/v1/ready", get(ready))
         .route("/api/v1/realms", get(realms::list))
         .route("/api/v1/realms/{id}/ticket", post(realms::issue))
@@ -134,6 +142,15 @@ fn origin(value: &str) -> Result<HeaderValue> {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--version")) {
+        println!(
+            "Termyra Accounts {}\nRevision: {}\nTarget: {}",
+            env!("APP_BUILD"),
+            env!("APP_REVISION"),
+            env!("APP_TARGET")
+        );
+        return Ok(());
+    }
     if env::args().nth(1).as_deref() == Some("healthcheck") {
         let addr: std::net::SocketAddr = env::var("ACCOUNT_LISTEN")?.parse()?;
         service_transport::probe(addr, "/api/v1/ready").await?;
@@ -207,6 +224,7 @@ async fn main() -> Result<()> {
         permits: Semaphore::new(32),
     });
     let listener = tokio::net::TcpListener::bind(address).await?;
+    eprintln!("Termyra Accounts {} listening", env!("APP_BUILD"));
     let server = service_transport::Identity::load()?.serve(listener, router(app), async {
         let _ = tokio::signal::ctrl_c().await;
     });

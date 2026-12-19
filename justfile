@@ -204,3 +204,13 @@ preview scene *options:
 [group('artifacts')]
 capture scene *options:
     python3 -B tests/preview.py capture {{quote(scene)}} {{quote(options)}}
+
+# Show checkout versions, revision and protocol contracts
+[group('development')]
+version:
+    node scripts/version.mjs
+
+# Preview or apply component SemVer changes
+[group('development')]
+bump components step option='':
+    node scripts/version.mjs {{if components =~ '^[a-z,]+$' {components} else {error('Invalid components')}}} {{if step =~ '^(major|minor|patch)$' {step} else {error('Invalid increment')}}} {{if option =~ '^(--dry-run)?$' {option} else {error('Expected --dry-run')}}}
