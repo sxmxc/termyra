@@ -342,8 +342,8 @@ else if (action === "clean") {
       }
       break;
     case "status":
-      compose("ps", "--all");
-      for (const r of records) composeRealm(r, "ps", "--all");
+      compose("ps", "--all", "--format", "table {{.Name}}\t{{.Status}}\t{{.Image}}\t{{.Ports}}");
+      for (const r of records) composeRealm(r, "ps", "--all", "--format", "table {{.Name}}\t{{.Status}}\t{{.Image}}\t{{.Ports}}");
       break;
     case "logs":
       compose(
