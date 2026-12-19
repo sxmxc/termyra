@@ -72,6 +72,10 @@ def seek_battle(page):
     stack = []
     for _ in range(45):
         frame = page.locator("pre").text_content()
+        if "CONTACT" in frame:
+            press(page, "Enter")
+            visible(page, "ROUND 01")
+            return
         if "ROUND 01" in frame:
             return
         exit = re.search(r"(North|South|East|West)\?",frame)
@@ -145,8 +149,11 @@ def exercise(tool, snapshot, root):
             quick(page2, snow)
             page2.keyboard.press("Escape")
             visible(page2, "Choose a realm")
-            page.keyboard.press("1")
-            visible(page,"You ·")
+            press(page, "1")
+            visible(page, "CHOOSE TARGET")
+            press(page, "Enter")
+            outcome = re.compile(r"ROUND 02|VICTORY|DOWNED")
+            visible(page, outcome)
             print("Battle advanced after Frosthold joined")
             wait_vacant(tool)
             tool("realm", "stop", "frosthold")
@@ -160,7 +167,7 @@ def exercise(tool, snapshot, root):
             tool("pki", "renew", "realm-frosthold", "--force")
             assert cert.read_bytes() != old and trust.read_bytes() == original
             assert snapshot() == before
-            visible(page,"You ·")
+            visible(page, outcome)
             assert not disconnected
             print("Frosthold persisted and rotated")
         finally:

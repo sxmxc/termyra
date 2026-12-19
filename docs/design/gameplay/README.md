@@ -113,7 +113,7 @@ Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Co
 6. **P4-A8** — Owner approved the live sheet at 85fb450. Review A9 inventory separately before encounter resolution, completion, defeat and recovery, then settlement. Preserve existing controls and mechanics.
 7. **P4-A14** — Review the integrated journey across clients, including reconnect, restart, rejection and exactly-once settlement. Reconcile outstanding gaps before proposing resumption of P4-INFRA or later gameplay. No cutover is authorized here.
 
-Checkpoints 1–4 are accepted through 927463b. A9 awaits explicit review. Compare all 24 native and browser pairs under inventory in artifacts/review/index.html. Preserve the six-tab sheet for inspection, with a separate confirmed operation for any change. For each remaining review, provide the following evidence together.
+Checkpoints 1–4 are accepted through 927463b. A9 retains the accepted layout and awaits final owner review. Check cache command entry, duplicate equipment, conditional effects and return selection. Compare all 24 native and browser pairs under inventory in artifacts/review/index.html. Preserve the six-tab sheet for inspection, with a separate confirmed operation for any change. For each remaining review, provide the following evidence together.
 
 1. Identify the approved frame or approved additional design, revision, state or fixture, dimensions, display mode and client.
 2. Capture actual production CLI output and browser rendering using real play or deterministic fixtures through production presentation code. Label reconstructed PTY cells. Exclude credentials. A study rendering or independent mock cannot establish acceptance.

@@ -116,6 +116,23 @@ fn main() {
             assert_eq!(blade.4.is_some(), blade.1.contains(&format!("#{key} ")));
         }
     }
+    duplicate
+        .apply(&b, Command::Inventory(InventoryAction::Drop(100, 1)))
+        .unwrap();
+    let mut resumed: Game =
+        serde_json::from_slice(&serde_json::to_vec(&duplicate).unwrap()).unwrap();
+    resumed.apply(&b, Command::Extract).unwrap();
+    let inventory = resumed.inventory.as_ref().unwrap();
+    assert_eq!(inventory.worn(Slot::Main).unwrap().key, 300);
+    assert!(!inventory.stacks.iter().any(|stack| stack.key == 100));
+    let settled = report(&s, Some(d), &b, Some(&resumed)).unwrap();
+    let blades: Vec<_> = settled
+        .items
+        .iter()
+        .filter(|i| i.0 == "Gravebound Blade")
+        .collect();
+    assert_eq!(blades.len(), 1);
+    assert!(blades[0].1.contains("#300 ") && blades[0].4.is_some());
     let mut loss = g.clone();
     loss.hero.hp = 0;
     while matches!(loss.context, Context::Dungeon(_)) {

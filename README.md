@@ -138,6 +138,10 @@ flowchart LR
 | [Realm settings](config/realms/), [Compose](compose.yaml) and [development overlay](compose.dev.yaml) | Realm identities, application services and local dependencies |
 | [Tooling](scripts/README.md), [tests](tests/) and [CI](.github/workflows/check.yml) | Developer commands and automated verification |
 
+## Application versions
+
+`just version` shows the checkout. `just status` identifies running images. The three applications expose `termyra --version` (`termyra-client`), `termyra-server --version` and `termyra-accounts --version`. The browser shares the native client version. In play use `/version`. See [release preparation](docs/development.md#application-versions) and the [inventory upgrade order](docs/development.md#inventory-review).
+
 ## Deploy and operate
 
 The [deployment guide](docs/deployment.md) covers independent releases, TLS, external SMTP, upgrades and recovery. Deployed services run without just. See [configuration](docs/configuration.md) for settings and adding realms, [architecture](docs/architecture/system.md) for runtime boundaries and the [documentation index](docs/README.md) for design and project status.

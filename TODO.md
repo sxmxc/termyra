@@ -67,7 +67,7 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 is authorized.
+The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 direction is accepted. Corrections await final owner approval.
 
 - [ ] Follow up on combined WSS intermittency immediately if reproduced, Windows Credential Manager and unlocked Linux Secret Service, sustained combat balance, browser coverage and play message capacity.
 
@@ -81,6 +81,7 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 - [x] P4-A8 Live character sheet and private inspection approved at 85fb450.
 - [ ] Before activating features under content/races, content/backgrounds and content/traits/starting, approve the pending capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together. Specializations remain future progression work.
 - [ ] P4-A9 Inventory, equipment and loot implemented for owner gameplay and visual review. See [handoff](docs/handoff.md) for verification limits.
+- [ ] Future itemization pass, pending separate authorization. The small pool of 13 discoveries limits replay variety. Review dungeon-family drops, additional alternatives across slots, meaningful rares, class opportunities, equipment tradeoffs, consumables, implement mechanics and reward progression across repeated adventures.
 - [ ] P4-A10 Implement and review encounter resolution.
 - [ ] P4-A11 Implement and review expedition completion.
 - [ ] P4-A12 Implement and review defeat and recovery.

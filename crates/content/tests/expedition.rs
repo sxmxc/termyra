@@ -1257,3 +1257,62 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
         2
     );
 }
+
+#[test]
+fn inventory_rare_guarantee_belongs_to_the_defeated_enemy() {
+    let (mut book, mut hero) = setup();
+    book.release.version = 3;
+    hero.hp = 50;
+    for e in &mut book.enemies {
+        e.ac = 1;
+    }
+    let mut common = false;
+    for seed in 0..24 {
+        let mut start = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        start.inventory = Some(Inventory::default());
+        start.apply(&book, Command::Depart(0)).unwrap();
+        let run = dungeon(&start);
+        let boss = run.spec.boss(&book);
+        let guard = run
+            .rooms
+            .iter()
+            .filter_map(|r| r.enemy.as_deref())
+            .find(|id| *id != boss)
+            .unwrap();
+        let table = book
+            .treasures
+            .iter()
+            .find(|t| t.id == run.spec.family)
+            .unwrap();
+        let victory = |enemy: &str, already_defeated: bool| {
+            let mut g = start.clone();
+            let Context::Dungeon(r) = &mut g.context else {
+                unreachable!()
+            };
+            r.boss_defeated = already_defeated;
+            r.rooms[0].enemy = Some(enemy.into());
+            r.battle = Some(Battle {
+                enemy: enemy.into(),
+                hp: 1,
+                round: 1,
+                initiative: [20, 1],
+                enemy_first: false,
+                quick_spent: false,
+            });
+            for _ in 0..10 {
+                g.apply(&book, Command::Fight(Action::Attack)).unwrap();
+                if dungeon(&g).battle.is_none() {
+                    break;
+                }
+            }
+            assert!(dungeon(&g).battle.is_none());
+            rejected(&mut g, &book, Command::Fight(Action::Attack));
+            g.inventory.unwrap().stacks.last().unwrap().item.clone()
+        };
+        let ordinary = victory(guard, false);
+        assert_eq!(ordinary, victory(guard, true));
+        assert!(table.rare.contains(&victory(boss, false)));
+        common |= !table.rare.contains(&ordinary);
+    }
+    assert!(common);
+}

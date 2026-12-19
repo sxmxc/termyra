@@ -106,9 +106,20 @@ MAIL_UI_PORT={ui}
     run("docker","network","create",network)
     try:
         run("node","scripts/setup.mjs","--database-only",cwd=tmp)
+        metadata = json.loads(run("node","--input-type=module","-e",
+            'import {buildArgs} from "./scripts/lib/versions.mjs"; console.log(JSON.stringify(buildArgs()))',
+            stdout=subprocess.PIPE))
         for name in ("accounts","realm","web"):
             build=["-f","apps/web/Dockerfile"] if name=="web" else ["-f","config/docker/Dockerfile","--target",name]
-            run("docker","build",*build,"-t",f"{project}-{name}:infra",".")
+            image=f"{project}-{name}:infra"
+            run("docker","build",*build,*metadata,"-t",image,".")
+            labels=json.loads(run("docker","image","inspect","-f","{{json .Config.Labels}}",image,stdout=subprocess.PIPE))
+            version=labels["org.opencontainers.image.version"]
+            assert version and version!="unknown"
+            if name!="web":
+                info=run("docker","run","--rm","--network","none",image,"--version",stdout=subprocess.PIPE)
+                assert info.splitlines()[0].endswith(" "+version)
+                assert labels["org.opencontainers.image.revision"] in info
         tool("stack","up")
         compose("cp","caddy:/data/caddy/pki/authorities/local/root.crt",ca)
         original=ca.read_bytes()

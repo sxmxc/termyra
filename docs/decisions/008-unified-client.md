@@ -13,3 +13,5 @@ Account HTTP uses same-origin fetch with browser-managed HttpOnly cookies. Only 
 ## Consequences
 
 [The evaluation](../ratzilla.md) established visual reuse. Keeping two screen implementations would leave navigation, validation and gameplay changes duplicated. Rust changes now require both target builds. Keep JavaScript limited to browser capabilities and verify real input, keyboard focus, pointer regions, assistive output and scaling on each affected view. The [web image](../../apps/web/Dockerfile) packages static assets independently with content hashes. The only additional script permission is `wasm-unsafe-eval` for module compilation.
+
+The native executable and browser library share the termyra-client manifest, footer and local version dialog. Adapters supply platform input and build target. Contract checks use semantic wire versions independently of client releases.

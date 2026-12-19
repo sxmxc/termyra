@@ -464,7 +464,7 @@ def expedition(page, term, character, capture, output):
     visible(page, "Salt altar")
     command("loot")
     visible(page, "Pit Helmet")
-    press(page, "Escape")
+    button(page,"Command").first.click()
     command("take pit helmet")
     visible(page,"TAKE ITEMS?")
     press(page,"Enter")
@@ -648,7 +648,7 @@ def expedition(page, term, character, capture, output):
     visible(page, "Choose a realm")
 
 
-def focused(stack, journey):
+def focused(stack, journey, restart):
     """Enter the shared character journey directly on a disposable realm."""
     import tempfile
     from . import secure, social
@@ -674,3 +674,18 @@ def focused(stack, journey):
     os.write(term.master,b"1")
     term.expect("No active characters.")
     exercise(page,term,secure.capture,secure.OUT,journey)
+    if journey=="gameplay":
+        from .private import sql
+        query="SELECT (state->'inventory')::text FROM play_states"
+        before=sql(query,normal=True)
+        assert before and "stacks" in before
+        restart()
+        press(page,"r")
+        button(page,"Ashenfall · Available").press("Enter")
+        visible(page,"1/5 active")
+        press(page,"Enter")
+        visible(page,"The Tin Bell")
+        press(page,"i")
+        visible(page,"BACKPACK")
+        assert sql(query,normal=True)==before
+        print("Inventory survived realm process restart and authenticated reopen",flush=True)

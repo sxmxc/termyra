@@ -89,6 +89,10 @@ Read [security and persistence](docs/engineering/security.md) when changing trus
 - **Storage.** Use versioned migrations, parameterized SQL, constraints and disposable test databases. Preserve existing data. Never discard a volume or reset a schema to bypass migration failures.
 - **With accounts and gameplay.** Require protected transport, established password hashing, session expiry and revocation. Authorize every operation by realm and owner. Serialize concurrent mutations, reject replay and apply progression, rewards and history exactly once in a transaction. Commit before acknowledging durability.
 
+## Application releases
+
+After authorized changes identify all affected applications, including effects from internal libraries. Assess [SemVer impact](docs/development.md#application-versions), verify focused paths and obtain required owner approval. Use `just version` and preview `just bump` before applying authorized increments at release preparation or milestone closure. Commit selected manifests with Cargo.lock. Avoid per-checkpoint bumps. Client and browser share one version. Accounts and realms advance independently. Preserve protocol, content, migration and save identities unless each independently needs change. The A9 baseline already includes this milestone. Require separate authorization for 1.0, tagging, publication and deployment.
+
 ## Protocol evolution
 
 Rust owns versioned semantic JSON. Never send canonical ANSI or hand-edit generated account requests. Check compatibility in both directions. Reject unsupported versions explicitly. Respect byte limits and validate at runtime. For request messages define stable error codes, correlation IDs and retry semantics. Correlation alone cannot prevent duplicate effects.

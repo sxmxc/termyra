@@ -92,13 +92,10 @@ https://{$ALTERNATE_HOST} {
         env=dict(os.environ, ACCOUNT_DATABASE_URL=os.environ["ACCOUNTS_TEST_URL"]),
     )
     servers = {}
-    for realm in ("normal", "hardcore"):
+
+    def start_realm(realm):
         addr = os.environ[realm.upper() + "_LISTEN"]
         dns = "realm-" + realm
-        url = "NULL" if realm == "hardcore" else f"'wss://{alternate}/entry'"
-        label = "Ashenfall" if realm == "normal" else "Blackmarsh"
-        sql(f"""INSERT INTO realm_registry(id,slug,display_name,ruleset,slots,capacity,status,service_dns,fingerprint,public_url)
-         VALUES('local-{realm}','{realm}','{label}','{realm}_v1',5,64,'enabled','{dns}',decode('{fingerprint(dns)}','hex'),{url});""")
         child = stack.enter_context(
             process(
                 ["target/debug/termyra-server"],
@@ -117,11 +114,32 @@ https://{$ALTERNATE_HOST} {
         child.service = dns
         servers[realm] = child
         wait_ready(child, addr)
+
+    for realm in ("normal", "hardcore"):
+        dns = "realm-" + realm
+        url = "NULL" if realm == "hardcore" else f"'wss://{alternate}/entry'"
+        label = "Ashenfall" if realm == "normal" else "Blackmarsh"
+        sql(f"""INSERT INTO realm_registry(id,slug,display_name,ruleset,slots,capacity,status,service_dns,fingerprint,public_url)
+         VALUES('local-{realm}','{realm}','{label}','{realm}_v1',5,64,'enabled','{dns}',decode('{fingerprint(dns)}','hex'),{url});""")
+        start_realm(realm)
+
+    def restart_normal():
+        import signal
+        prior = servers["normal"]
+        prior.send_signal(signal.SIGINT)
+        assert prior.wait(timeout=15) == 0
+        start_realm("normal")
+        for _ in range(150):
+            if sql("SELECT availability FROM realm_directory WHERE slug='normal'") == "online":
+                return
+            time.sleep(0.1)
+        raise AssertionError("Restarted realm did not register")
+
     journey = os.getenv("TERMYRA_JOURNEY")
     if journey in ("gameplay","characters"):
         from . import characters
         sessions.start(stack)
-        characters.focused(stack, journey)
+        characters.focused(stack, journey, restart_normal)
         raise SystemExit(0)
     if journey == "social":
         from . import social

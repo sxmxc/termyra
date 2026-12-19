@@ -102,6 +102,27 @@ Use private system temporary directories for transient work. For interrupted iso
 
 ### Inventory review
 
-Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory-08`. The [preview exporter](../apps/server/examples/inventory.rs) uses the realm projection. Run `cargo run --locked -p termyra-server --features preview --example inventory` and compare its stdout with tests/support/inventory.json. The gallery pairs inventory-01 through inventory-24 with the unchanged owner ZIP. See [controls](playing.md#inventory-and-loot).
+Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory-08`. The [preview exporter](../apps/server/examples/inventory.rs) uses the realm projection. Run `cargo run --locked -p termyra-server --features preview --example inventory` and compare its stdout with tests/support/inventory.json. The gallery pairs inventory-01 through inventory-24 with owner references from the unchanged ZIP or previously extracted images. See [controls](playing.md#inventory-and-loot).
 
-Before updating a development installation check `just realm list` and wait for vacant realms. Run `just db-backup`, `just rebuild realms`, `just rebuild web`, `just status`, then `just cli`. Reload PUBLIC_ORIGIN. Keep archived definitions. Upgrade realms before clients. Old realms cannot decode v13 requests. No SQL migration is required. After inventory writes, use compatible readers or restore the coordinated pre-upgrade backup.
+For an existing development installation, schedule downtime and run `just realm list`. Wait for vacant realms. Keep archived definitions and the previous images. Run each command only after the previous one succeeds.
+
+```sh
+just db-backup
+just rebuild accounts
+just rebuild realms
+just rebuild web
+just status
+just cli
+```
+
+Reload PUBLIC_ORIGIN. Accounts applies migration 0008 at startup. Older registrations can omit contract data. Upgrade realms before clients for inventory 14. Inventory 13 cannot read variable pages. Gameplay 11, inspection 12, roster 7, character 3, entry 2, base 1 and content release 4 remain independent. Avoid older save writers. For an incompatible rollback restore the coordinated pre-upgrade backup with matching code and archived releases.
+
+## Application versions
+
+The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/) versions. Native and browser share client. Internal crates use the workspace default. Assess every shipped application affected by shared changes. Milestones, wire versions, content releases, saves and migrations have separate lifecycles. Compatible fixes including security and rendering take a patch. Features and pre-1.0 breaking changes take a minor. Stable breaking contracts require a major after 1.0. Only the owner can authorize 1.0. The baseline already covers A9.
+
+1. Run `just version`, identify affected applications, verify changes and obtain required approvals. Preview with `just bump client,server minor --dry-run`. The first invocation installs the pinned [bump tool](../scripts/README.md#just-bump-client-patch) outside the repository. Even previews run against a temporary Cargo workspace.
+2. During authorized release preparation choose one increment, for example `just bump client patch`, `just bump client,server minor`, `just bump accounts patch` or `just bump all patch`. Review `git diff -- apps/*/Cargo.toml Cargo.lock` for selected versions only. Run `cargo metadata --locked --no-deps --format-version=1`. Commit the reviewed release preparation separately. The disposable tool checks run with `node --test tests/versions.test.mjs`.
+3. With separate tagging authorization, verify a clean commit and matching manifest. Example annotated tag command for a future client at 0.3.0 is `git tag -a client-v0.3.0 -m "Termyra Client 0.3.0"`. Server and accounts use server-v and accounts-v with their own exact versions. Find older releases with `git tag --list 'client-v*'` and `git show client-v0.3.0`.
+4. From that clean tagged checkout run `cargo build --release --locked -p termyra-client` and `just build` as needed. Check native binaries with --version and images with Docker inspect. Only a matching clean component tag yields the declared release. Untagged builds use a development prerelease with revision metadata, for example `0.2.0-dev+g123456789abc-dirty`. Shallow builds use available tags. Archives without Git report unknown revision and omit the hash. Optimization alone confers no release status.
+5. Follow [deployment](deployment.md) only under separate authorization. Use `just status` to compare source and running versions. Confirm the connected build with `/version`.

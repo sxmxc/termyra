@@ -34,9 +34,17 @@ Remove the development containers and network. Named database and CA volumes and
 
 Restart the core and registered local deployments and wait for readiness. This interrupts connections and reuses the existing images and container configuration. Use `just status` to check readiness afterwards.
 
+### just version
+
+Run `node scripts/version.mjs` for the read-only source revision, application versions, protocols and content release. Requires Node only. Git adds revision and dirty state when available.
+
+### just bump client patch
+
+Use `just bump client,server minor --dry-run` to preview, then omit the flag to apply. Select client, server, accounts, a comma list or all. Choose patch, minor or major. See `node scripts/version.mjs --help` and the [release workflow](../docs/development.md#application-versions). Bumping requires Cargo with workspace dependencies cached. First use installs only cargo-edit 0.13.7 set-version with its locked dependencies under CARGO_HOME/termyra. Both modes stage changes privately. Only apply writes selected manifests and Cargo.lock. No automatic build, deployment or commit.
+
 ### just status
 
-List running and stopped containers, published ports and health. This is a read-only inspection of the configured project.
+List running and stopped containers, published ports and health. Compare the checkout with immutable running image versions and revisions per application and realm. Missing labels or absent containers show unknown. This is a read-only inspection of the configured project.
 
 ### just logs
 
@@ -175,6 +183,8 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | Path and audience | Preferred just recipes | Direct use, prerequisites and effects |
 | --- | --- | --- |
 | scripts/setup.mjs · developer or operator | setup | Yes. Node and Docker. Reconciles .env with backups, provisions persistent roles, databases and development mail. Default also runs Cargo migrations and WASM tooling setup. |
+| scripts/version.mjs · developer | version, bump | Read source or stage release increments with Cargo and pinned cargo-edit. |
+| scripts/lib/versions.mjs | internal | Read manifests, source metadata and validated component build arguments. |
 | scripts/stack.mjs · developer | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
 | scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, private HTTPS static preview, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
 | scripts/check.mjs · developer and CI | check, test, verify, check-full, test-integration, test-deployment | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |
@@ -191,7 +201,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/lib/route.mjs | internal | Check public reachability and socket upgrades. |
 | scripts/lib/runtime.mjs | internal | Load trusted runtime bindings and materialize operator configuration. |
 | config/docker/edge.sh · ingress | container entry point | Private sh inside Caddy. Derives SNI and CSP from deployment settings. |
-| apps/server/build.rs, apps/accounts/build.rs · Cargo | automatic | Embedded migrations trigger recompilation. No manual invocation. |
+| apps/server/build.rs, apps/accounts/build.rs, apps/client/build.rs and apps/build_info.rs · Cargo | automatic | Embed build identity and track service migrations. No manual invocation. |
 
 `node scripts/setup.mjs [--base | --database-only] [--check]` defaults to full development. Use --database-only for db and mail without host builds. Use --base alone for private db with relay validation. --check alone or with --base reads only. See [settings](../docs/configuration.md).
 
