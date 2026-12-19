@@ -23,6 +23,7 @@ use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
+    ingress: Option<HeaderValue>,
     public: String,
     title: String,
     abbreviation: String,
@@ -35,6 +36,26 @@ struct App {
     permits: Semaphore,
 }
 
+// Public writes arrive on the private listener. Bundled Caddy replaces both
+// headers. Never interpret an upstream chain or pick one of multiple values.
+fn source(
+    headers: &axum::http::HeaderMap,
+    ingress: Option<&HeaderValue>,
+) -> Option<std::net::IpAddr> {
+    let single = |name: &str| {
+        let mut values = headers.get_all(name).iter();
+        let first = values.next()?;
+        values.next().is_none().then_some(first)
+    };
+    if let Some(key) = ingress
+        && single("x-termyra-ingress") != Some(key)
+    {
+        return None;
+    }
+    let ip: std::net::IpAddr = single("x-forwarded-for")?.to_str().ok()?.parse().ok()?;
+    Some(ip.to_canonical())
+}
+
 async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Response {
     let mut origins = req.headers().get_all("origin").iter();
     if origins.next().is_some_and(|o| o != app.origin)
@@ -44,14 +65,10 @@ async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Respo
         return StatusCode::FORBIDDEN.into_response();
     }
     if req.method() == axum::http::Method::POST && !req.uri().path().starts_with("/internal/") {
-        let source = req
-            .headers()
-            .get("x-forwarded-for")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.parse::<std::net::IpAddr>().ok())
-            .map(|ip| ip.to_string())
-            .unwrap_or_default();
-        if let Err(status) = app.limits.admit("source", &source, 30) {
+        let Some(source) = source(req.headers(), app.ingress.as_ref()) else {
+            return StatusCode::FORBIDDEN.into_response();
+        };
+        if let Err(status) = app.limits.admit("source", &source.to_string(), 30) {
             return status.into_response();
         }
     }
@@ -211,7 +228,20 @@ async fn main() -> Result<()> {
     ensure!(protocol::valid_label(&title), "Invalid GAME_TITLE");
     let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
+    let key = env::var("EDGE_INGRESS_KEY").unwrap_or_default();
+    let ingress = if key.is_empty() {
+        None
+    } else {
+        ensure!(
+            key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit()),
+            "Invalid private gateway credential"
+        );
+        let mut header = HeaderValue::from_str(&key)?;
+        header.set_sensitive(true);
+        Some(header)
+    };
     let app = Arc::new(App {
+        ingress,
         title,
         abbreviation,
         public: public.clone(),
@@ -238,6 +268,36 @@ async fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gateway_sources_are_single_and_independently_limited() {
+        let mut h = axum::http::HeaderMap::new();
+        let key = HeaderValue::from_static("test-key");
+        h.insert("x-forwarded-for", HeaderValue::from_static("192.0.2.9"));
+        assert!(source(&h, Some(&key)).is_none());
+        h.insert("x-termyra-ingress", key.clone());
+        let limits = limits::Limits::new();
+        for (value, allowed) in [
+            ("192.0.2.9", true),
+            ("::ffff:192.0.2.9", false),
+            ("2001:db8::1", true),
+        ] {
+            h.insert("x-forwarded-for", HeaderValue::from_static(value));
+            assert_eq!(
+                limits
+                    .admit("source", &source(&h, Some(&key)).unwrap().to_string(), 1)
+                    .is_ok(),
+                allowed
+            );
+        }
+        h.append("x-forwarded-for", HeaderValue::from_static("192.0.2.9"));
+        assert!(source(&h, Some(&key)).is_none());
+        h.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("192.0.2.9, 192.0.2.8"),
+        );
+        assert!(source(&h, Some(&key)).is_none());
+    }
 
     #[test]
     fn canonical_origin_only() {

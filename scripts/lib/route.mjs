@@ -3,6 +3,7 @@
 import { request } from "node:https";
 import { createHash, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { gateway } from "./environment.mjs";
 import { config } from "./config.mjs";
 
 export async function verifyRoute(r) {
@@ -51,8 +52,14 @@ export async function verifyRoute(r) {
     const req = request(url, {
       ca,
       agent: false,
+      ...(ca && gateway(settings).indirect ? {
+        hostname: settings.EDGE_BIND === "0.0.0.0" ? "127.0.0.1" : settings.EDGE_BIND,
+        port: gateway(settings).published,
+        servername: url.hostname,
+      } : {}),
       signal: AbortSignal.timeout(10000),
       headers: {
+        Host: url.host,
         Origin: settings.PUBLIC_ORIGIN,
         Connection: "Upgrade",
         Upgrade: "websocket",
@@ -76,5 +83,5 @@ export async function verifyRoute(r) {
     });
     req.end();
   });
-  console.log("Verified public WSS route", r.slug);
+  console.log("Verified WSS route", r.slug);
 }

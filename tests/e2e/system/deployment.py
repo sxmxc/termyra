@@ -42,7 +42,7 @@ def exercise(tmp):
         ports.add(free_port())
     https, http, db, smtp, ui = ports
     origin = f"https://127.0.0.1:{https}"
-    for name in ("compose.yaml","compose.dev.yaml","compose.caddy.yaml",".env.example","Caddyfile","justfile"):
+    for name in ("compose.yaml","compose.dev.yaml","compose.caddy.yaml","compose.http.yaml",".env.example","Caddyfile","justfile"):
         shutil.copy(name,tmp)
     for name in ("scripts","config"):
         shutil.copytree(name,tmp/name)
@@ -69,7 +69,7 @@ MAIL_UI_PORT={ui}
 
     def compose(*args, base=False, **kwargs):
         files = [] if base else ["-f","compose.dev.yaml"]
-        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.caddy.yaml",*args,cwd=tmp,**kwargs)
+        return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.caddy.yaml","-f","compose.http.yaml",*args,cwd=tmp,**kwargs)
 
     def up(*names):
         compose("up","-d","--wait","--wait-timeout","90","--no-build",*names)

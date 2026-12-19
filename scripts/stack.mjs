@@ -21,7 +21,7 @@ import {
 } from "node:fs";
 import { createServer } from "node:net";
 import { config } from "./lib/config.mjs";
-import { reconcile } from "./lib/environment.mjs";
+import { gateway, reconcile } from "./lib/environment.mjs";
 import { run } from "./lib/run.mjs";
 
 const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
@@ -29,6 +29,7 @@ Manage development Compose on the selected Docker context and COMPOSE_PROJECT_NA
 Node 24+, Compose with reset support, .env from setup (except doctor and clean).
 up waits, down preserves volumes, --base omits development overrides, --external omits bundled Caddy, logs follows last 100.
 status lists container health, source versions and running image versions by service.
+PUBLIC_ORIGIN sets the advertised origin. EDGE_HTTPS_PORT overrides host publication. HTTP_PORT=off omits HTTP. EDGE_TRUSTED_PROXIES lists trusted IPs or CIDRs.
 build tags all application images. rebuild forces replacement of selected apps (default all) and verifies running images.
 db-backup writes private backups/ SQL. clean removes only Cargo incremental caches.
 Example: node scripts/stack.mjs rebuild realms`;
@@ -91,6 +92,17 @@ const files = [
   ...(base ? [] : ["-f", "compose.dev.yaml"]),
   ...(external ? [] : ["-f", "compose.caddy.yaml"]),
 ];
+function configureGateway(settings) {
+  if (external) return;
+  const { published, proxies } = gateway(settings);
+  if (settings.HTTP_PORT !== "off") files.push("-f", "compose.http.yaml");
+  if (["doctor", "status"].includes(action)) {
+    console.log("Public origin      ", settings.PUBLIC_ORIGIN);
+    console.log("Gateway listener   ", settings.EDGE_BIND + ":" + published);
+    console.log("Gateway TLS        ", settings.TLS_ISSUER === "internal" ? "Internal" : "ACME");
+    console.log("Trusted proxies    ", proxies || "none");
+  }
+}
 const compose = (...args) => run("docker", ...files, ...args);
 const read = (...args) =>
   execFileSync("docker", args, { encoding: "utf8" }).trim();
@@ -190,6 +202,7 @@ async function doctor() {
     reconcile({ check: true, base });
     report("development settings", true);
     const settings = config();
+    configureGateway(settings);
     report(
       "Compose reset support",
       spawnSync("docker", [...files, "config", "--quiet"]).status === 0,
@@ -197,12 +210,13 @@ async function doctor() {
     for (const [service, ports] of [
       ["db", ["DB_PORT"]],
       ["mailpit", ["MAIL_UI_PORT", "MAIL_SMTP_PORT"]],
-      ["caddy", ["HTTPS_PORT", "HTTP_PORT"]],
+      ["caddy", ["EDGE_HTTPS_PORT", "HTTP_PORT"]],
     ]) {
       for (const key of ports) {
         if (!names.includes(service)) continue;
         const bind = service === "caddy" ? settings.EDGE_BIND : "127.0.0.1";
-        const port = Number(settings[key]);
+        if (settings[key] === "off") continue;
+        const port = Number(key === "EDGE_HTTPS_PORT" ? gateway(settings).published : settings[key]);
         const available = await new Promise((resolve) => {
           const socket = createServer();
           socket
@@ -368,6 +382,7 @@ else if (action === "clean") {
   }
 } else {
   reconcile({ check: true, base });
+  configureGateway(config());
   runtimeEnv();
   const core = JSON.parse(read(...files, "config", "--format", "json")).name;
   if (action === "up") prepare();

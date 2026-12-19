@@ -160,6 +160,7 @@ export async function isolated(env, work) {
       "compose.yaml",
       "compose.dev.yaml",
       "compose.caddy.yaml",
+      "compose.http.yaml",
       ".env.example",
       "Caddyfile",
     ])

@@ -1,0 +1,5 @@
+# Optional host redirect port for the bundled gateway.
+services:
+  caddy:
+    ports:
+      - "${EDGE_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"

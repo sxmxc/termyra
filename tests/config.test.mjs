@@ -49,6 +49,17 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     reconcile({});
     assert.equal(readdirSync(".").length, 2);
     assert.ok(migrated === readFileSync(".env", "utf8"));
+    writeFileSync(".env", migrated + "\nEDGE_HTTPS_PORT=8443\nEDGE_TRUSTED_PROXIES=192.0.2.10/32\n");
+    const original = readFileSync(".env", "utf8");
+    assert.throws(() => reconcile({ check: true }), /EDGE_INGRESS_KEY/);
+    assert.equal(readFileSync(".env", "utf8"), original);
+    reconcile({});
+    const secured = readFileSync(".env", "utf8");
+    assert.equal(parse(secured).EDGE_HTTPS_PORT, "8443");
+    assert.match(parse(secured).EDGE_INGRESS_KEY, /^[0-9a-f]{64}$/);
+    reconcile({ check: true });
+    reconcile({});
+    assert.equal(readFileSync(".env", "utf8"), secured);
     for (const invalid of [
       "PUBLIC_ORIGIN=https://other",
       "PUBLIC_HOST=wrong.test",
@@ -123,4 +134,16 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
   renameSync(".runtime", "recovery");
   assert.throws(prepare, /Restore the pinned/);
   assert.equal(existsSync(".runtime"), false);
+});
+
+test("gateway publication and trust are independent of the advertised port", () => {
+  const base = "PUBLIC_ORIGIN=https://termyra.voidmoose.net\nEDGE_BIND=192.0.2.50\nEDGE_HTTPS_PORT=8443\nHTTP_PORT=off\n";
+  const { values, missing } = plan(base + "EDGE_TRUSTED_PROXIES='192.0.2.10/32 2001:db8::/64'");
+  assert.equal(values.HTTPS_PORT, "443");
+  assert.equal(values.EDGE_HTTPS_PORT, "8443");
+  assert.equal(values.HTTP_PORT, "off");
+  assert.ok(missing.includes("EDGE_INGRESS_KEY"));
+  for (const invalid of ["private_ranges", "0.0.0.0/0", "192.0.2.9/33", "::/129", "localhost", "192.0.2.1/1/2"])
+    assert.throws(() => plan(base + "EDGE_TRUSTED_PROXIES=" + invalid), /EDGE_TRUSTED_PROXIES/);
+  assert.throws(() => plan(base.replace("8443", "65536")), /ports/);
 });

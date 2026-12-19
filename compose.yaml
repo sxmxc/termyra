@@ -39,6 +39,7 @@ services:
       INTERNAL_CA: /trust/ca.crt
       SERVICE_TLS_DIR: /identity
       SERVICE_DNS: accounts
+      EDGE_INGRESS_KEY: ${EDGE_INGRESS_KEY:-}
       ACCOUNT_DATABASE_URL: postgres://termyra_accounts@db/termyra_accounts
       PGPASSWORD: ${ACCOUNTS_DB_PASSWORD:?Missing accounts password}
       ACCOUNT_LISTEN: 0.0.0.0:8090

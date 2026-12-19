@@ -67,6 +67,9 @@ export function parse(text) {
     if (process.env[name] !== undefined && process.env[name] !== values[name])
       throw new Error("Conflicting exported setting for " + name);
   }
+  for (const name of ["EDGE_TRUSTED_PROXIES", "EDGE_INGRESS_KEY", "EDGE_HTTPS_PORT"])
+    if (!(name in values) && process.env[name] !== undefined)
+      throw new Error("Unset exported setting for " + name);
   return values;
 }
 export function config() {

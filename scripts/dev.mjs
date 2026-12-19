@@ -1,3 +1,4 @@
+import { gateway } from "./lib/environment.mjs";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { bindings, readRealm, realmPath, runtimeEnv } from "./lib/runtime.mjs";
@@ -85,10 +86,13 @@ if (name === "web" || name === "proxy") {
     run("node", "scripts/lib/static.mjs", address.split(":")[1]);
   } else {
     Object.assign(env, {
-      PUBLIC_ORIGIN: origin.origin,
+      PUBLIC_ORIGIN: "https://" + origin.hostname + ":" + gateway(settings).published,
+      EDGE_TRUSTED_PROXIES: gateway(settings).proxies,
+      EDGE_INGRESS_KEY: settings.EDGE_INGRESS_KEY || "",
+      EDGE_REDIRECT_POLICY: settings.HTTP_PORT === "off" ? "auto_https disable_redirects" : "",
       EDGE_SNI: origin.hostname,
       EDGE_LISTEN: settings.EDGE_BIND,
-      EDGE_HTTP_PORT: settings.HTTP_PORT,
+      EDGE_HTTP_PORT: settings.HTTP_PORT === "off" ? "80" : settings.HTTP_PORT,
       TLS_ISSUER: settings.TLS_ISSUER,
       WEB_UPSTREAM: address,
       ACCOUNT_UPSTREAM:
@@ -110,6 +114,7 @@ if (["cli", "ca"].includes(name)) {
     name === "ca" ||
     (local &&
       !env.ACCOUNT_CA &&
+      !gateway(config()).indirect &&
       (config().TLS_ISSUER || "internal") === "internal")
   ) {
     mkdirSync(".runtime", { recursive: true });
@@ -150,6 +155,7 @@ if (["cli", "ca"].includes(name)) {
     if (values.GAME_ABBR) env.GAME_ABBR = values.GAME_ABBR;
     if (values.GAME_TITLE) env.GAME_TITLE = values.GAME_TITLE;
     Object.assign(env, {
+      EDGE_INGRESS_KEY: values.EDGE_INGRESS_KEY || "",
       ACCOUNT_DATABASE_URL: url,
       PUBLIC_ORIGIN: origin,
       SMTP_MODE: "local",

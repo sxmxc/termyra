@@ -7,7 +7,7 @@ import {
   renameSync,
   chmodSync,
 } from "node:fs";
-import { isIPv4 } from "node:net";
+import { isIPv4, isIP } from "node:net";
 import { credentials, key, parse, realms, services } from "./config.mjs";
 
 function requireSetting(ok, message) {
@@ -44,6 +44,21 @@ export function endpoint(text, scheme, name) {
     "Expected canonical public " + scheme + " address in " + name,
   );
   return url;
+}
+
+export function gateway(values) {
+  const port = new URL(values.PUBLIC_ORIGIN).port || "443";
+  const published = values.EDGE_HTTPS_PORT ?? port;
+  const proxies = values.EDGE_TRUSTED_PROXIES || "";
+  const ranges = proxies ? proxies.split(" ") : [];
+  requireSetting(ranges.length <= 32 && ranges.every((range) => {
+    const [ip, prefix, ...rest] = range.split("/");
+    const family = isIP(ip);
+    return family && !ip.includes("%") && !rest.length &&
+      (prefix === undefined || (/^[1-9][0-9]{0,2}$/.test(prefix) &&
+       Number(prefix) <= (family === 4 ? 32 : 128)));
+  }), "EDGE_TRUSTED_PROXIES expects up to 32 space-separated IPs or CIDRs with nonzero prefixes");
+  return { published, proxies, indirect: !!proxies || published !== port };
 }
 
 export function plan(text, base = false) {
@@ -99,11 +114,12 @@ export function plan(text, base = false) {
     isIPv4(values.EDGE_BIND),
     "EDGE_BIND must be a host IPv4 address",
   );
+  const { published, proxies } = gateway(values);
   const ports = [
-    "HTTP_PORT",
-    "HTTPS_PORT",
+    ...(values.HTTP_PORT === "off" ? [] : ["HTTP_PORT"]),
     ...(base ? [] : ["DB_PORT", "MAIL_UI_PORT", "MAIL_SMTP_PORT"]),
   ].map((k) => values[k]);
+  ports.push(published);
   requireSetting(
     ports.every(port) &&
       new Set(ports).size === ports.length &&
@@ -180,6 +196,9 @@ export function plan(text, base = false) {
     );
   const allowed = new Set([
     "INTERNAL_CA_SHA256",
+    "EDGE_HTTPS_PORT",
+    "EDGE_TRUSTED_PROXIES",
+    "EDGE_INGRESS_KEY",
     ...credentials,
     ...Object.keys(updates),
     ...removed,
@@ -206,7 +225,13 @@ export function plan(text, base = false) {
   const missing = ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"].filter(
     (k) => !(k in values),
   );
-  const unique = new Set();
+  if (proxies && !("EDGE_INGRESS_KEY" in values)) missing.push("EDGE_INGRESS_KEY");
+  if ("EDGE_INGRESS_KEY" in values)
+    requireSetting(
+      /^[a-f0-9]{64}$/.test(values.EDGE_INGRESS_KEY),
+      "Invalid EDGE_INGRESS_KEY",
+    );
+  const unique = new Set([values.EDGE_INGRESS_KEY]);
   for (const k of credentials) {
     if (!(k in values)) continue;
     requireSetting(
@@ -366,8 +391,8 @@ export function reconcile({ check, base }) {
     const fresh = {};
     for (const k of missing)
       fresh[k] = updates[k] ?? randomBytes(32).toString("hex");
-    if (initialized(fresh))
-      for (const k of missing)
+    if (missing.some((k) => k !== "EDGE_INGRESS_KEY") && initialized(fresh))
+      for (const k of missing.filter((k) => k !== "EDGE_INGRESS_KEY"))
         requireSetting(
           updates[k],
           "Existing volume detected. Restore " + k + " from backup.",

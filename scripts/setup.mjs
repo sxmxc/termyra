@@ -10,6 +10,7 @@ Reconcile .env and provision PostgreSQL with Docker Compose (Node 24+).
 Default development starts Mailpit, migrates via Cargo and installs web dependencies via rustup and cargo.
 --database-only skips migrations and WASM tools. --base provisions only db with external SMTP settings.
 --check validates without writes or Docker. Unset COMPOSE_FILE and conflicting exports.
+Set EDGE_HTTPS_PORT for an independent host port and HTTP_PORT=off to omit HTTP publication. EDGE_TRUSTED_PROXIES enables a private gateway credential.
 Preserves existing secrets and writes protected backups on change.
 Example: node scripts/setup.mjs --base --check`;
 if (
