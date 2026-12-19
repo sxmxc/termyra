@@ -1,0 +1,126 @@
+[
+  {
+    "id": "graveblade",
+    "name": "Gravebound Blade",
+    "slot": "Main",
+    "weight": 4,
+    "description": "Cold steel. +1 to weapon attacks and damage.",
+    "quality": "Rare",
+    "power": 1,
+    "requires": [
+      "blades"
+    ]
+  },
+  {
+    "id": "reedbow",
+    "name": "Reed Bow",
+    "slot": "Main",
+    "weight": 2,
+    "description": "A short recurved bow. +1 to attacks and damage.",
+    "quality": "Rare",
+    "power": 1,
+    "two": true,
+    "requires": [
+      "bows"
+    ]
+  },
+  {
+    "id": "cinderstaff",
+    "name": "Cinder Staff",
+    "slot": "Main",
+    "weight": 5,
+    "description": "A smouldering core. +1 to ability attacks and damage.",
+    "quality": "Rare",
+    "magic": 1
+  },
+  {
+    "id": "helm",
+    "name": "Pit Helmet",
+    "slot": "Head",
+    "weight": 4,
+    "description": "Riveted crown. +1 armor class.",
+    "quality": "Uncommon",
+    "defense": 1
+  },
+  {
+    "id": "gloves",
+    "name": "Salvager Gloves",
+    "slot": "Hands",
+    "weight": 2,
+    "description": "Hooked fingers. +1 Athletics.",
+    "quality": "Uncommon",
+    "skill": "athletics"
+  },
+  {
+    "id": "boots",
+    "name": "Tunnel Boots",
+    "slot": "Feet",
+    "weight": 3,
+    "description": "Soft soles. +1 Stealth.",
+    "quality": "Uncommon",
+    "skill": "stealth"
+  },
+  {
+    "id": "pendant",
+    "name": "Bell Pendant",
+    "slot": "Neck",
+    "weight": 1,
+    "description": "Chimes near danger. +1 Perception.",
+    "quality": "Uncommon",
+    "skill": "perception"
+  },
+  {
+    "id": "ring",
+    "name": "Ring of the Ford",
+    "slot": "Ring",
+    "weight": 1,
+    "description": "River glass. +1 Perception.",
+    "quality": "Uncommon",
+    "skill": "perception"
+  },
+  {
+    "id": "veil",
+    "name": "Burial Veil",
+    "slot": "Back",
+    "weight": 2,
+    "description": "Falls like mist. +1 Stealth.",
+    "quality": "Uncommon",
+    "skill": "stealth"
+  },
+  {
+    "id": "iron",
+    "name": "Iron Salvage",
+    "slot": null,
+    "weight": 2,
+    "description": "Rivets and broken links.",
+    "quality": "Common",
+    "stack": 20
+  },
+  {
+    "id": "wax",
+    "name": "Black Beeswax",
+    "slot": null,
+    "weight": 1,
+    "description": "Wax from a funerary candle.",
+    "quality": "Common",
+    "stack": 20
+  },
+  {
+    "id": "silver",
+    "name": "Silver Grave Goods",
+    "slot": null,
+    "weight": 1,
+    "description": "Chased silver valuables.",
+    "quality": "Common",
+    "stack": 20
+  },
+  {
+    "id": "ore",
+    "name": "Copper Ore",
+    "slot": null,
+    "weight": 2,
+    "description": "Raw ore flecked with green.",
+    "quality": "Common",
+    "stack": 20
+  }
+]

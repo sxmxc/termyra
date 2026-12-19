@@ -1,0 +1,522 @@
+//! Owned stacks retain their provenance even when left in a visited room.
+use super::*;
+use crate::{modifier, resolution::Die};
+use std::collections::BTreeMap;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Slot {
+    Main,
+    Off,
+    Head,
+    Body,
+    Hands,
+    Feet,
+    Neck,
+    Ring,
+    Second,
+    Back,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Good {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    pub description: String,
+    pub weight: u8,
+    pub slot: Option<Slot>,
+    #[serde(default)]
+    pub two: bool,
+    #[serde(default)]
+    pub requires: Vec<String>,
+    #[serde(default)]
+    pub quality: String,
+    #[serde(default)]
+    pub stack: u8,
+    #[serde(default)]
+    pub power: i16,
+    #[serde(default)]
+    pub magic: i16,
+    #[serde(default)]
+    pub defense: i16,
+    pub skill: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Treasure {
+    pub id: String,
+    pub common: Vec<String>,
+    pub uncommon: Vec<String>,
+    pub rare: Vec<String>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stack {
+    pub key: u32,
+    pub item: String,
+    pub count: u8,
+    pub found: bool,
+    pub worn: Option<Slot>,
+    pub room: Option<usize>,
+}
+#[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Inventory {
+    pub stacks: Vec<Stack>,
+    next: u32,
+    training: Vec<String>,
+    skills: BTreeMap<String, i16>,
+    pub opened: Vec<(usize, u8)>,
+    pub receipt: Option<Receipt>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Receipt {
+    pub lost: bool,
+    pub gold: u32,
+    pub bounty: u16,
+    pub keys: Vec<Key>,
+    pub finds: Vec<Stack>,
+}
+impl Book {
+    pub fn good(&self, id: &str) -> Result<&Good, Error> {
+        self.goods
+            .iter()
+            .find(|g| g.id == id)
+            .ok_or(Error::InvalidDefinition)
+    }
+}
+impl Inventory {
+    pub fn worn(&self, slot: Slot) -> Option<&Stack> {
+        self.stacks.iter().find(|s| s.worn == Some(slot))
+    }
+    fn insert(&mut self, b: &Book, mut s: Stack) -> Result<(), Error> {
+        let limit = b.good(&s.item)?.stack.max(1);
+        if limit > 1 {
+            for other in self
+                .stacks
+                .iter_mut()
+                .filter(|x| x.item == s.item && x.room == s.room && x.found == s.found)
+            {
+                let n = s.count.min(limit - other.count);
+                other.count += n;
+                s.count -= n;
+                if s.count == 0 {
+                    return Ok(());
+                }
+            }
+        }
+        if s.key == 0 {
+            self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
+            s.key = self.next;
+        }
+        self.stacks.push(s);
+        Ok(())
+    }
+    fn equip(&mut self, b: &Book, key: u32, second: bool) -> Result<(), Error> {
+        let s = self
+            .stacks
+            .iter()
+            .find(|s| s.key == key && s.room.is_none())
+            .ok_or(Error::Unavailable)?;
+        let d = b.good(&s.item)?;
+        let mut slot = d.slot.ok_or(Error::Unavailable)?;
+        if second {
+            if slot != Slot::Ring {
+                return Err(Error::Unavailable);
+            }
+            slot = Slot::Second
+        }
+        if s.worn == Some(slot) || !d.requires.iter().all(|p| self.training.contains(p)) {
+            return Err(Error::Unavailable);
+        }
+        if slot == Slot::Off
+            && let Some(main) = self.worn(Slot::Main)
+            && b.good(&main.item)?.two
+        {
+            return Err(Error::Unavailable);
+        }
+        for x in &mut self.stacks {
+            if x.key == key {
+                x.worn = Some(slot)
+            } else if x.worn == Some(slot) || (d.two && x.worn == Some(Slot::Off)) {
+                x.worn = None
+            }
+        }
+        Ok(())
+    }
+    fn apply(&self, b: &Book, h: &mut Hero) -> Result<(), Error> {
+        let c = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::InvalidDefinition)?;
+        h.skills.clone_from(&self.skills);
+        let dex = modifier(h.dexterity);
+        h.ac = 10 + dex;
+        h.weapon = Die::D4;
+        h.weapon_modifier = modifier(h.attributes[0]);
+        h.element = None;
+        h.ability_modifier = modifier(h.attributes[c.attribute as usize]);
+        let mut defense = 0;
+        for s in self.stacks.iter().filter(|x| x.worn.is_some()) {
+            let d = b.good(&s.item)?;
+            if let Some(g) = b.gear.iter().find(|x| x.id == s.item) {
+                match g.effect {
+                    Equipment::Weapon { style, die } => {
+                        h.weapon = die;
+                        h.element = g.element;
+                        h.weapon_modifier =
+                            modifier(h.attributes[style.attribute(h.attributes) as usize]) + d.power
+                    }
+                    Equipment::Shield(n) => defense += n,
+                    Equipment::Light(n) | Equipment::Medium(n) | Equipment::Heavy(n) => {
+                        h.ac = n + g.effect.armor_dex(dex)
+                    }
+                }
+            }
+            defense += d.defense;
+            h.ability_modifier += d.magic;
+            if let Some(k) = &d.skill {
+                *h.skills.entry(k.clone()).or_default() += 1
+            }
+        }
+        h.ac += defense;
+        Ok(())
+    }
+}
+/// Tonic stacks use a disjoint key space. Their canonical storage is the
+/// combat pack with secured units before the expedition boundary.
+pub const TONIC_KEY: u32 = 1 << 31;
+impl Game {
+    pub fn initialize_inventory(
+        &mut self,
+        b: &Book,
+        owned: &[String],
+        actor: &crate::creation::Actor,
+    ) -> Result<(), Error> {
+        if self.inventory.is_some() {
+            return Ok(());
+        }
+        let mut inv = Inventory {
+            training: actor.equipment_proficiencies.clone(),
+            skills: self.hero.skills.clone(),
+            ..Default::default()
+        };
+        for id in owned {
+            let d = b.good(id)?;
+            let worn = d.slot.filter(|slot| inv.worn(*slot).is_none());
+            inv.insert(
+                b,
+                Stack {
+                    item: id.clone(),
+                    key: 0,
+                    count: 1,
+                    worn,
+                    room: None,
+                    found: false,
+                },
+            )?;
+        }
+        self.inventory = Some(inv);
+        Ok(())
+    }
+    pub fn secured(&self) -> usize {
+        match &self.context {
+            Context::Dungeon(r) => r.packed_at_home,
+            _ => self.pack.len(),
+        }
+    }
+    pub fn load(&self, b: &Book) -> Result<u16, Error> {
+        self.inventory
+            .iter()
+            .flat_map(|i| &i.stacks)
+            .filter(|s| s.room.is_none())
+            .try_fold(self.pack.len() as u16, |n, s| {
+                n.checked_add(u16::from(b.good(&s.item)?.weight) * u16::from(s.count))
+                    .ok_or(Error::Limit)
+            })
+    }
+    pub fn capacity(&self) -> u16 {
+        20 + 2 * u16::from(self.hero.attributes[0])
+    }
+    pub fn comparison(&self, b: &Book, op: InventoryAction) -> Result<Hero, Error> {
+        let mut inv = self.inventory.clone().ok_or(Error::Unavailable)?;
+        if let InventoryAction::Equip(key, _) = op
+            && let Some(s) = inv.stacks.iter_mut().find(|s| s.key == key)
+        {
+            s.room = None
+        }
+        let mut h = self.hero.clone();
+        Self::change(&mut inv, b, &mut h, op)?;
+        Ok(h)
+    }
+    fn change(i: &mut Inventory, b: &Book, h: &mut Hero, op: InventoryAction) -> Result<(), Error> {
+        match op {
+            InventoryAction::Equip(k, r) => i.equip(b, k, r)?,
+            InventoryAction::Remove(k) => {
+                i.stacks
+                    .iter_mut()
+                    .find(|s| s.key == k)
+                    .and_then(|s| s.worn.take())
+                    .ok_or(Error::Unavailable)?;
+            }
+            _ => return Err(Error::Unavailable),
+        }
+        i.apply(b, h)
+    }
+    pub(super) fn collect_all(&mut self, b: &Book) -> Result<bool, Error> {
+        let (Some(i), Context::Dungeon(r)) = (&self.inventory, &self.context) else {
+            return Ok(false);
+        };
+        if r.encounter.is_some() || r.battle.is_some() {
+            return Err(Error::Unavailable);
+        }
+        let loose: Vec<_> = i
+            .stacks
+            .iter()
+            .filter(|s| s.room == Some(r.position))
+            .cloned()
+            .collect();
+        let mut any = false;
+        for s in loose {
+            let mut n = (self.capacity().saturating_sub(self.load(b)?)
+                / u16::from(b.good(&s.item)?.weight))
+            .min(u16::from(s.count)) as u8;
+            if b.tonics.iter().any(|t| t.id == s.item) {
+                n = n.min(8u8.saturating_sub(self.pack.len() as u8))
+            }
+            if n > 0 {
+                self.manage(b, InventoryAction::Collect(s.key, n))?;
+                any = true
+            }
+        }
+        Ok(any)
+    }
+    pub(super) fn combat_drink(&self, c: Command) -> Result<Command, Error> {
+        if let Command::Inventory(InventoryAction::Drink(n)) = c
+            && let Context::Dungeon(r) = &self.context
+            && let Some(e) = &r.encounter
+        {
+            return Ok(Command::Decide(Decision {
+                encounter: e.room,
+                skill: Skill::Drink(n),
+                targets: [0, 0],
+            }));
+        }
+        Ok(c)
+    }
+    pub(super) fn manage(&mut self, b: &Book, op: InventoryAction) -> Result<(Event, u64), Error> {
+        use InventoryAction::*;
+        let i = self.inventory.as_mut().ok_or(Error::Unavailable)?;
+        if matches!(&self.context, Context::Fallen)
+            || matches!(&self.context,Context::Dungeon(r) if r.encounter.is_some()||r.battle.is_some())
+        {
+            return Err(Error::Unavailable);
+        }
+        match op {
+            Equip(..) | Remove(_) => Self::change(i, b, &mut self.hero, op)?,
+            Drink(n) => {
+                let t = b.tonics.get(n as usize).ok_or(Error::Unavailable)?;
+                let p = self
+                    .pack
+                    .iter()
+                    .rposition(|id| *id == t.id)
+                    .ok_or(Error::Unavailable)?;
+                if self.hero.hp >= self.hero.max_hp {
+                    return Err(Error::Unavailable);
+                }
+                self.pack.remove(p);
+                if let Context::Dungeon(r) = &mut self.context
+                    && p < r.packed_at_home
+                {
+                    r.packed_at_home -= 1
+                }
+                return Ok((Event::Drank(self.hero.heal(t.healing)), 60));
+            }
+            Drop(k, n) | Collect(k, n) => {
+                let Context::Dungeon(r) = &mut self.context else {
+                    return Err(Error::Unavailable);
+                };
+                if n == 0 {
+                    return Err(Error::Unavailable);
+                }
+                let take = matches!(op, Collect(..));
+                if !take && k >= TONIC_KEY {
+                    let t = b
+                        .tonics
+                        .get((k - TONIC_KEY) as usize)
+                        .ok_or(Error::Unavailable)?;
+                    for _ in 0..n {
+                        let p = self
+                            .pack
+                            .iter()
+                            .rposition(|id| *id == t.id)
+                            .ok_or(Error::Unavailable)?;
+                        let found = p >= r.packed_at_home;
+                        if !found {
+                            r.packed_at_home -= 1
+                        }
+                        self.pack.remove(p);
+                        i.insert(
+                            b,
+                            Stack {
+                                key: 0,
+                                item: t.id.clone(),
+                                count: 1,
+                                worn: None,
+                                room: Some(r.position),
+                                found,
+                            },
+                        )?;
+                    }
+                } else {
+                    let idx = i
+                        .stacks
+                        .iter()
+                        .position(|s| {
+                            s.key == k
+                                && s.room == take.then_some(r.position)
+                                && s.worn.is_none()
+                                && s.count >= n
+                        })
+                        .ok_or(Error::Unavailable)?;
+                    let mut s = i.stacks.remove(idx);
+                    if n < s.count {
+                        let mut rest = s.clone();
+                        rest.count -= n;
+                        i.stacks.insert(idx, rest);
+                        s.key = 0;
+                        s.count = n
+                    }
+                    s.room = (!take).then_some(r.position);
+                    if take && b.tonics.iter().any(|t| t.id == s.item) {
+                        if self.pack.len() + usize::from(n) > 8 {
+                            return Err(Error::Limit);
+                        }
+                        for _ in 0..n {
+                            if s.found {
+                                self.pack.push(s.item.clone())
+                            } else {
+                                self.pack.insert(r.packed_at_home, s.item.clone());
+                                r.packed_at_home += 1
+                            }
+                        }
+                    } else {
+                        i.insert(b, s)?
+                    }
+                }
+                if take && self.load(b)? > self.capacity() {
+                    return Err(Error::Limit);
+                }
+            }
+        }
+        Ok((Event::Inventory(op), 0))
+    }
+    pub(super) fn after_inventory(
+        &mut self,
+        prior: &Game,
+        b: &Book,
+        c: Command,
+    ) -> Result<(), Error> {
+        let Some(inv) = &mut self.inventory else {
+            return Ok(());
+        };
+        if matches!(c, Command::Depart(_)) {
+            inv.receipt = None;
+            inv.opened.clear()
+        }
+        let Context::Dungeon(old) = &prior.context else {
+            return Ok(());
+        };
+        let Context::Dungeon(r) = &self.context else {
+            let lost = !matches!(c, Command::Extract);
+            let mut finds: Vec<_> = inv
+                .stacks
+                .iter()
+                .filter(|s| s.found && s.room.is_none())
+                .cloned()
+                .collect();
+            for id in prior.pack.iter().skip(old.packed_at_home) {
+                finds.push(Stack {
+                    key: 0,
+                    item: id.clone(),
+                    found: true,
+                    count: 1,
+                    worn: None,
+                    room: None,
+                })
+            }
+            inv.receipt = Some(Receipt {
+                lost,
+                gold: old.gold,
+                bounty: if !lost && old.boss_defeated {
+                    old.spec.bounty
+                } else {
+                    0
+                },
+                keys: old.keys.clone(),
+                finds,
+            });
+            inv.stacks
+                .retain(|s| s.room.is_none() && !(lost && s.found));
+            for s in &mut inv.stacks {
+                s.found = false
+            }
+            if lost {
+                inv.apply(b, &mut self.hero)?
+            }
+            return Ok(());
+        };
+        let room = &r.rooms[r.position];
+        let source = match c {
+            Command::Walk(_) if !old.rooms[r.position].visited && room.enemy.is_none() => 0,
+            Command::Decide(_) | Command::Fight(_)
+                if old.rooms[r.position].enemy.is_some()
+                    && room.enemy.is_none()
+                    && old.position == r.position =>
+            {
+                1
+            }
+            Command::Interact(n, _)
+                if room.objects.get(n as usize).is_some_and(|o| {
+                    o.open
+                        && !o.collected
+                        && !inv.opened.contains(&(r.position, n))
+                        && r.spec.definition(b).is_some_and(|f| {
+                            f.objects.iter().any(|d| {
+                                d.id == o.id
+                                    && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
+                            })
+                        })
+                }) =>
+            {
+                inv.opened.push((r.position, n));
+                2 + usize::from(n)
+            }
+            _ => return Ok(()),
+        };
+        let Some(table) = b.treasures.iter().find(|t| t.id == r.spec.family) else {
+            return Ok(());
+        };
+        let mut rng =
+            Stream::new(r.spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
+        let roll = rng.index(100) + usize::from(r.spec.threat) * 4 + source.min(2) * 8;
+        let pool = if roll >= 95 || source == 1 && r.boss_defeated {
+            &table.rare
+        } else if roll >= 60 {
+            &table.uncommon
+        } else {
+            &table.common
+        };
+        let item = pool[rng.index(pool.len())].clone();
+        let count = b.good(&item)?.stack.clamp(1, 3);
+        inv.insert(
+            b,
+            Stack {
+                key: 0,
+                item,
+                count,
+                room: Some(r.position),
+                worn: None,
+                found: true,
+            },
+        )
+    }
+}

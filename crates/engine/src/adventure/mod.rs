@@ -1,7 +1,9 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
 mod board;
+mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};
 pub use board::{Board, Opportunity, Service};
+pub use inventory::*;
 mod discovery;
 mod generation;
 mod layout;
@@ -50,6 +52,10 @@ pub struct Tonic {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Book {
+    #[serde(default)]
+    pub goods: Vec<Good>,
+    #[serde(default)]
+    pub treasures: Vec<Treasure>,
     #[serde(default)]
     pub families: Vec<Family>,
     pub tonics: Vec<Tonic>,
@@ -103,6 +109,7 @@ pub enum Context {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "board::Saved")]
 pub struct Game {
+    pub inventory: Option<Inventory>,
     board: Board,
     pub version: u32,
     pub release: u32,
@@ -117,6 +124,7 @@ pub struct Game {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Command {
+    Inventory(InventoryAction),
     Depart(u32),
     Walk(Direction),
     Interact(u8, Verb),
@@ -131,6 +139,7 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    Inventory(InventoryAction),
     Departed,
     Interaction(Outcome),
     Arrived {
@@ -181,6 +190,7 @@ impl Game {
         let mut opportunities = Stream::new(seed);
         Self {
             version: 2,
+            inventory: None,
             release: book.release.version,
             home,
             hero,
@@ -244,7 +254,9 @@ impl Game {
                 }
             }
         }
+        let command = candidate.combat_drink(command)?;
         let (event, elapsed) = candidate.resolve(book, command, next, !events.is_empty())?;
+        candidate.after_inventory(self, book, command)?;
         candidate.seconds = candidate.seconds.checked_add(elapsed).ok_or(Error::Limit)?;
         if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
             events.push(event)
@@ -317,6 +329,11 @@ impl Game {
             };
             return Ok((Event::Drank(self.hero.heal(tonic.healing)), elapsed));
         }
+        if let Command::Inventory(op) = command {
+            return self.manage(book, op);
+        }
+        let collected = matches!(command, Command::Take) && self.collect_all(book)?;
+        let fits = self.inventory.is_none() || self.load(book)? < self.capacity();
         match (&mut self.context, command) {
             (Context::Home, Command::Rest) => {
                 self.hero.rest(class);
@@ -520,16 +537,18 @@ impl Game {
                     .get_mut(run.position)
                     .ok_or(Error::InvalidDefinition)?;
                 if !pocketed
+                    && !collected
                     && room.gold == 0
                     && (matches!(command, Command::TakeGold)
                         || room.tonic.is_none()
+                        || !fits
                         || self.pack.len() >= 8)
                 {
                     return Err(Error::Unavailable);
                 }
                 let gold = std::mem::take(&mut room.gold);
                 run.gold = run.gold.checked_add(u32::from(gold)).ok_or(Error::Limit)?;
-                let tonic = if matches!(command, Command::Take) && self.pack.len() < 8 {
+                let tonic = if matches!(command, Command::Take) && fits && self.pack.len() < 8 {
                     room.tonic.take()
                 } else {
                     None

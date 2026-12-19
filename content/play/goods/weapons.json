@@ -1,0 +1,47 @@
+[
+  {
+    "id": "sword",
+    "weight": 3,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main"
+  },
+  {
+    "id": "warhammer",
+    "weight": 7,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main",
+    "two": true
+  },
+  {
+    "id": "dirk",
+    "weight": 1,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main"
+  },
+  {
+    "id": "shortbow",
+    "weight": 1,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main",
+    "two": true
+  },
+  {
+    "id": "longbow",
+    "weight": 3,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main",
+    "two": true
+  },
+  {
+    "id": "spear",
+    "weight": 4,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main"
+  },
+  {
+    "id": "ash_staff",
+    "weight": 3,
+    "description": "Roll the weapon die and add your attack attribute.",
+    "slot": "Main"
+  }
+]

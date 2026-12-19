@@ -116,6 +116,41 @@ pub(super) async fn handle<'a>(
             Err(e) => fail(rejection(e)),
         };
     }
+    if let CharacterCommand::Bag {
+        id,
+        revision,
+        offset,
+    } = &input.command
+    {
+        if input.version != protocol::inventory::VERSION {
+            return fail(CharacterError::Incompatible);
+        }
+        let (Some(session), Some(world), Some(key)) =
+            (&connection.active, &app.play, character_key(id))
+        else {
+            return fail(CharacterError::Invalid);
+        };
+        if request == 0 {
+            return fail(CharacterError::Invalid);
+        }
+        let data = match session
+            .bag(world, engine::CharacterId(key), revision, *offset)
+            .await
+        {
+            Ok(d) if d.valid() => d,
+            Ok(_) => return fail(CharacterError::Unavailable),
+            Err(e) => return fail(rejection(e)),
+        };
+        let text = serde_json::to_string(&CharacterReply::Bag {
+            request,
+            data: Box::new(data),
+        })?;
+        return if text.len() <= LIMIT {
+            Ok(text)
+        } else {
+            fail(CharacterError::Unavailable)
+        };
+    }
     if let CharacterCommand::Character { id, revision } = &input.command {
         if input.version != protocol::inspection::VERSION {
             return fail(CharacterError::Incompatible);
@@ -184,7 +219,9 @@ pub(super) async fn handle<'a>(
     }
     let catalog = store.catalog();
     let output = match input.command {
-        CharacterCommand::Character { .. } | CharacterCommand::Play { .. } => {
+        CharacterCommand::Bag { .. }
+        | CharacterCommand::Character { .. }
+        | CharacterCommand::Play { .. } => {
             return fail(CharacterError::Invalid);
         }
         CharacterCommand::Explore {

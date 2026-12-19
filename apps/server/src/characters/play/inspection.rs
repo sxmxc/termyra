@@ -46,7 +46,7 @@ impl Roster<'_> {
         .fetch_optional(&mut *tx)
         .await?;
         tx.commit().await?;
-        let (rev, game, old) = match row {
+        let (rev, game, mut old) = match row {
             Some((rev, state, old)) => (
                 Some(rev.to_string()),
                 Some(decode::<Game>(&state)?),
@@ -62,6 +62,7 @@ impl Roster<'_> {
         } else {
             snapshot.release.as_ref()
         };
+        extend_catalogue(old.as_mut(), &world.book);
         let mut data = report(
             &snapshot,
             defs,
@@ -186,17 +187,65 @@ pub fn report(
     }
     let mut owned = s.inventory.clone();
     let mut weapon_stat = 0;
-    for g in &s.grants {
+    let inventory = game.and_then(|g| g.inventory.as_ref());
+    if let Some(i) = inventory {
+        owned = i
+            .stacks
+            .iter()
+            .filter(|x| x.room.is_none())
+            .map(|x| x.item.clone())
+            .collect()
+    }
+    let mut equipped = inventory.map(|i| {
+        i.stacks
+            .iter()
+            .filter(|x| x.worn.is_some())
+            .map(|x| x.item.as_str())
+            .collect::<Vec<_>>()
+    });
+    let mut ids: Vec<_> = s
+        .grants
+        .iter()
+        .map(|g| (g.item.clone(), format!("{:?}", g.source)))
+        .collect();
+    if let Some(i) = inventory {
+        ids = i
+            .stacks
+            .iter()
+            .filter(|x| x.room.is_none())
+            .map(|x| {
+                let state = if x.found { "Found" } else { "Secured" };
+                (
+                    x.item.clone(),
+                    format!(
+                        "{} x{}{}",
+                        state,
+                        x.count,
+                        if x.worn.is_some() { " worn" } else { "" }
+                    ),
+                )
+            })
+            .collect();
+    }
+    for (id, source) in ids {
         let present = owned
             .iter()
-            .position(|i| *i == g.item)
+            .position(|i| *i == id)
             .map(|i| owned.remove(i))
             .is_some();
         let gear = book
             .gear
             .iter()
-            .find(|v| v.id == g.item)
-            .filter(|_| present)
+            .find(|v| v.id == id)
+            .filter(|_| {
+                present
+                    && equipped.as_mut().is_none_or(|v| {
+                        v.iter()
+                            .position(|x| **x == id)
+                            .map(|n| v.remove(n))
+                            .is_some()
+                    })
+            })
             .map(|v| match v.effect {
                 Equipment::Weapon { style, .. } => {
                     weapon_stat = style.attribute(scores) as u8;
@@ -215,8 +264,11 @@ pub fn report(
                 Equipment::Heavy(n) => Gear::Armor("Heavy".into(), n, 0),
                 Equipment::Shield(n) => Gear::Shield(n),
             });
-        r.items
-            .push(item(d, &g.item, format!("{:?}", g.source), present, gear));
+        let mut entry = item(d, &id, source, present, gear);
+        if let Ok(g) = book.good(&id) {
+            entry.0 = g.name.clone()
+        }
+        r.items.push(entry);
     }
     for id in owned {
         r.items.push(item(d, &id, "Inventory".into(), true, None))
@@ -253,6 +305,25 @@ pub fn report(
         }
     }
     r.combat = Some(statistics(hero, class, book, game, weapon_stat)?);
+    if inventory.is_some()
+        && serde_json::to_vec(&r)
+            .map_err(|_| Error::Unavailable)?
+            .len()
+            > 3850
+    {
+        let total = r.items.len();
+        r.items.retain(|i| i.4.is_some() || i.1.ends_with(" worn"));
+        let n = total - r.items.len();
+        if n > 0 {
+            r.items.push(Item(
+                format!("{n} carried stacks"),
+                "Open inventory for details".into(),
+                vec![],
+                true,
+                None,
+            ))
+        }
+    }
     Ok(r)
 }
 fn item(

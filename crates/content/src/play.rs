@@ -23,9 +23,36 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             origins.load($dir, &files, |x: &$ty| &x.id)?
         }};
     }
+    let mut goods = list!("goods", Good);
+    for g in &mut goods {
+        if let Some(i) = creation.items.iter().find(|i| i.id == g.id) {
+            g.name = i.display_name.clone();
+            g.requires.clone_from(&i.required_proficiencies)
+        }
+    }
+    let tonics = list!("loot", Tonic);
+    for t in &tonics {
+        goods.push(Good {
+            id: t.id.clone(),
+            name: t.name.clone(),
+            description: format!("Restores up to {} HP. Quick action in combat.", t.healing),
+            weight: 1,
+            slot: None,
+            stack: 8,
+            power: 0,
+            magic: 0,
+            defense: 0,
+            two: false,
+            quality: String::new(),
+            skill: None,
+            requires: vec![],
+        })
+    }
     let book = Book {
+        goods,
+        treasures: list!("treasures", Treasure),
         families: list!("families", Family),
-        tonics: list!("loot", Tonic),
+        tonics,
         locations: list!("locations", Location),
         release,
         classes: list!("disciplines", Discipline),
@@ -286,6 +313,46 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     if book.classes.len() != creation.classes.len() {
         return Err("missing class combat rules".into());
     }
+    for (n, g) in book.goods.iter().enumerate() {
+        if !label(&g.name)
+            || g.name.len() > 48
+            || !label(&g.description)
+            || !(1..=20).contains(&g.weight)
+            || g.stack > 54
+            || g.stack > 1 && g.slot.is_some()
+            || g.two && g.slot != Some(Slot::Main)
+            || g.slot == Some(Slot::Second)
+            || ![g.power, g.magic, g.defense]
+                .iter()
+                .all(|x| (0..=2).contains(x))
+            || g.skill
+                .as_ref()
+                .is_some_and(|k| !creation.skills.iter().any(|s| s.id == *k))
+            || g.requires
+                .iter()
+                .any(|k| !creation.proficiencies.iter().any(|s| s.id == *k))
+            || book.goods[..n].iter().any(|x| x.id == g.id)
+            || !matches!(g.quality.as_str(), "" | "Common" | "Uncommon" | "Rare")
+        {
+            return Err(format!("invalid goods definition {}", g.id));
+        }
+    }
+    for i in &creation.items {
+        book.good(&i.id)
+            .map_err(|_| format!("missing weight for {}", i.id))?;
+    }
+    for f in &book.families {
+        let t = book
+            .treasures
+            .iter()
+            .find(|t| t.id == f.id)
+            .ok_or_else(|| format!("missing treasure table {}", f.id))?;
+        for pool in [&t.common, &t.uncommon, &t.rare] {
+            if pool.is_empty() || pool.iter().any(|id| book.good(id).is_err()) {
+                return Err(format!("invalid treasure table {}", f.id));
+            }
+        }
+    }
     for g in &book.gear {
         let valid = match g.effect {
             Equipment::Weapon { .. } => g.element.is_some(),
@@ -294,7 +361,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 (10..=20).contains(&n)
             }
         };
-        if !valid || !creation.items.iter().any(|i| i.id == g.id) {
+        if !valid || book.good(&g.id).is_err() {
             return Err(format!("invalid equipment {}", g.id));
         }
     }

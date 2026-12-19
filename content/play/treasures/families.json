@@ -1,0 +1,56 @@
+[
+  {
+    "id": "crypt",
+    "common": [
+      "wax",
+      "silver",
+      "sword"
+    ],
+    "uncommon": [
+      "veil",
+      "pendant",
+      "ring",
+      "round_shield"
+    ],
+    "rare": [
+      "graveblade",
+      "cinderstaff"
+    ]
+  },
+  {
+    "id": "warren",
+    "common": [
+      "iron",
+      "dirk",
+      "silver"
+    ],
+    "uncommon": [
+      "gloves",
+      "leather_coat",
+      "buckler",
+      "ring"
+    ],
+    "rare": [
+      "reedbow",
+      "graveblade"
+    ]
+  },
+  {
+    "id": "mine",
+    "common": [
+      "ore",
+      "iron",
+      "warhammer"
+    ],
+    "uncommon": [
+      "helm",
+      "boots",
+      "mail_coat",
+      "ring"
+    ],
+    "rare": [
+      "cinderstaff",
+      "reedbow"
+    ]
+  }
+]

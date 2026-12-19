@@ -8,6 +8,7 @@ use protocol::play::{
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
+        Inventory(op) => Command::Inventory(op),
         Interact(i, v) => Command::Interact(i, domain(v)),
         Depart(id) => Command::Depart(id),
         North => Command::Walk(Direction::North),
@@ -43,6 +44,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Inventory(_) => log.push("Inventory updated.".into()),
             Event::Victory(_) => log.push("Victory. Search the room for loot.".into()),
             Event::Combat(result, _) => match result {
                 Some(wire::BattleResult::Escaped) => {
@@ -385,7 +387,13 @@ pub fn project(
                     if room.gold > 0 {
                         offer(TakeGold, format!("Take {} gold", room.gold))
                     }
-                    if let Some(t) = book
+                    if game
+                        .inventory
+                        .as_ref()
+                        .is_some_and(|i| i.stacks.iter().any(|x| x.room == Some(run.position)))
+                    {
+                        offer(Take, "Loose items / loot to inspect".into())
+                    } else if let Some(t) = book
                         .tonics
                         .iter()
                         .find(|t| room.tonic.as_ref() == Some(&t.id))

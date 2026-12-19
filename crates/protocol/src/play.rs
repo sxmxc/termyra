@@ -4,6 +4,7 @@ pub const PLAY_VERSION: u16 = 11;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Inventory(tactics::InventoryAction),
     Decide(Decision),
     Depart(u32),
     Interact(u8, Verb),

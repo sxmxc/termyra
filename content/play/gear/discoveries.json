@@ -1,0 +1,32 @@
+[
+  {
+    "id": "graveblade",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D8"
+      }
+    },
+    "element": "Slashing"
+  },
+  {
+    "id": "reedbow",
+    "effect": {
+      "Weapon": {
+        "style": "Ranged",
+        "die": "D6"
+      }
+    },
+    "element": "Piercing"
+  },
+  {
+    "id": "cinderstaff",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D8"
+      }
+    },
+    "element": "Arcane"
+  }
+]

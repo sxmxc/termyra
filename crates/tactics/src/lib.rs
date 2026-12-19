@@ -163,3 +163,14 @@ pub struct Decision {
 /// Round, source, recipient and result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Record(pub u32, pub u16, pub u16, pub Fact);
+
+/// Stack keys are scoped to a character and revision. The second ring is an
+/// explicit choice. Other equipment has one authored destination.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum InventoryAction {
+    Equip(u32, bool),
+    Remove(u32),
+    Collect(u32, u8),
+    Drop(u32, u8),
+    Drink(u8),
+}

@@ -222,6 +222,14 @@ fn every_kit_enters_combat() {
                 class.hit_die as i16 + engine::modifier(player.actor().attributes[2])
             );
             let mut game = Game::new("inn".into(), hero, 13, &book);
+            let ids = player
+                .grants()
+                .iter()
+                .map(|g| g.item.clone())
+                .collect::<Vec<_>>();
+            game.initialize_inventory(&book, &ids, player.actor())
+                .unwrap();
+            assert!(game.load(&book).unwrap() <= 36);
             game.hero.points = class.capacity;
             game.apply(&book, Command::Rest).unwrap();
             assert_eq!(
@@ -1032,4 +1040,64 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
         );
         assert!(wins[1] > 0);
     }
+}
+
+#[test]
+fn inventory_transactions_and_extraction() {
+    use InventoryAction::*;
+    let catalog = game_content::load(ROOT).unwrap();
+    let d = catalog.data();
+    let b = game_content::load_play(ROOT, d).unwrap();
+    let build = d.recommend("human", "warrior", None).unwrap();
+    let (actor, grants) = d.resolve(&build).unwrap();
+    let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
+    let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    let mut g = Game::new("tin_bell".into(), h, 42, &b);
+    let ids = [
+        "sword",
+        "round_shield",
+        "warhammer",
+        "longbow",
+        "ring",
+        "ring",
+        "iron",
+    ]
+    .map(str::to_string);
+    g.initialize_inventory(&b, &ids, &actor).unwrap();
+    let before = g.load(&b).unwrap();
+    let expected = g.comparison(&b, Equip(3, false)).unwrap();
+    rejected(&mut g, &b, Command::Inventory(Equip(4, false)));
+    g.apply(&b, Command::Inventory(Equip(3, false))).unwrap();
+    assert_eq!(expected, g.hero);
+    assert_eq!(g.load(&b).unwrap(), before);
+    assert!(g.inventory.as_ref().unwrap().worn(Slot::Off).is_none());
+    rejected(&mut g, &b, Command::Inventory(Equip(2, false)));
+    g.apply(&b, Command::Inventory(Equip(6, true))).unwrap();
+    assert_eq!(g.hero.skills["perception"], 2);
+    g.pack.push("rowan".into());
+    g.apply(&b, Command::Depart(0)).unwrap();
+    g.pack.push("rowan".into());
+    g.hero.hp -= 2;
+    g.apply(
+        &b,
+        Command::Inventory(Drink(
+            b.tonics.iter().position(|t| t.id == "rowan").unwrap() as u8,
+        )),
+    )
+    .unwrap();
+    assert_eq!(g.secured(), 1);
+    g.apply(&b, Command::Inventory(Drop(7, 1))).unwrap();
+    rejected(&mut g, &b, Command::Inventory(Collect(7, 2)));
+    let mut resumed: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+    resumed
+        .apply(&b, Command::Inventory(Collect(7, 1)))
+        .unwrap();
+    assert_eq!(resumed.load(&b).unwrap(), before + 1);
+    if let Context::Dungeon(r) = &mut resumed.context {
+        r.rooms[1].visited = true;
+        r.gold = 3
+    }
+    resumed.apply(&b, Command::Extract).unwrap();
+    assert_eq!(resumed.gold, 3);
+    rejected(&mut resumed, &b, Command::Extract);
 }

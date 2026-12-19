@@ -1,0 +1,50 @@
+[
+  {
+    "id": "spellbook",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "glass_focus",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "sun_icon",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "thorn_focus",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "bone_focus",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "pact_scroll",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "travel_lute",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  },
+  {
+    "id": "bone_flute",
+    "weight": 1,
+    "description": "Channel your class abilities through this implement.",
+    "slot": "Back"
+  }
+]

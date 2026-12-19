@@ -1,6 +1,9 @@
 //! Lock order is character then context. The prior revision identifies a single
 //! decision, including retries across socket replacement or lost replies.
 mod inspection;
+mod inventory;
+#[cfg(feature = "preview")]
+pub use inventory::bag;
 mod scene;
 use super::*;
 use engine::{adventure::*, combat::Hero};
@@ -142,7 +145,10 @@ impl Session<'_> {
             &world.book.gear,
         )
         .map_err(|_| Error::Unavailable)?;
-        let game = Game::new(world.home.clone(), hero, seed as u64, &world.book);
+        let mut game = Game::new(world.home.clone(), hero, seed as u64, &world.book);
+        let snapshot = self.roster.snapshot(character_id(self.id)?, tx).await?;
+        game.initialize_inventory(&world.book, &snapshot.inventory, &record.actor)
+            .map_err(|_| Error::Unavailable)?;
         let state = json(&game)?;
         sqlx::query("INSERT INTO play_states VALUES ($1,$2,$3,$4,0,$5::text::jsonb,'[]')")
             .bind(&world.realm)
@@ -178,18 +184,26 @@ impl Session<'_> {
           CASE WHEN release<>$4 THEN definitions::text END AS old FROM play_states s JOIN play_releases r
           ON r.realm=s.realm AND r.digest=s.release WHERE s.realm=$1 AND owner=$2 AND character_id=$3")
           .bind(realm).bind(owner).bind(self.id).bind(&world.digest).fetch_optional(&mut *tx).await?;
-        let (mut rev, mut game, mut events, old): (i64, Game, Vec<Event>, Option<Book>) = match row
-        {
-            Some(row) => (
-                row.revision,
-                decode(&row.state)?,
-                decode(&row.events)?,
-                row.old.as_deref().map(decode).transpose()?,
-            ),
-            None if decision.is_none() => (0, self.initialize(&mut tx, world).await?, vec![], None),
-            None => return Err(Error::Unavailable),
-        };
+        let (mut rev, mut game, mut events, mut old): (i64, Game, Vec<Event>, Option<Book>) =
+            match row {
+                Some(row) => (
+                    row.revision,
+                    decode(&row.state)?,
+                    decode(&row.events)?,
+                    row.old.as_deref().map(decode).transpose()?,
+                ),
+                None if decision.is_none() => {
+                    (0, self.initialize(&mut tx, world).await?, vec![], None)
+                }
+                None => return Err(Error::Unavailable),
+            };
+        extend_catalogue(old.as_mut(), &world.book);
         let mut book = old.as_ref().unwrap_or(&world.book);
+        if game.inventory.is_none() {
+            let s = self.roster.snapshot(id, &mut tx).await?;
+            game.initialize_inventory(book, &s.inventory, &s.actor)
+                .map_err(|_| Error::Unavailable)?;
+        }
         if game.version != 2 || game.release != book.release.version {
             return Err(Error::Unavailable);
         }
@@ -260,5 +274,21 @@ impl Session<'_> {
         }
         tx.commit().await?;
         Ok(view)
+    }
+}
+
+// Pre-inventory releases retain their encounter tables, tonic order, gear
+// effects and generated topology. Supply only absent inventory definitions.
+fn extend_catalogue(old: Option<&mut Book>, current: &Book) {
+    if let Some(b) = old
+        && b.goods.is_empty()
+    {
+        b.goods.clone_from(&current.goods);
+        b.treasures.clone_from(&current.treasures);
+        for g in &current.gear {
+            if !b.gear.iter().any(|v| v.id == g.id) {
+                b.gear.push(g.clone())
+            }
+        }
     }
 }

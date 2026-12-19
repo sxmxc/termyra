@@ -1,0 +1,26 @@
+[
+  {
+    "id": "round_shield",
+    "weight": 5,
+    "description": "Adds protection while worn.",
+    "slot": "Off"
+  },
+  {
+    "id": "mail_coat",
+    "weight": 12,
+    "description": "Adds protection while worn.",
+    "slot": "Body"
+  },
+  {
+    "id": "buckler",
+    "weight": 2,
+    "description": "Adds protection while worn.",
+    "slot": "Off"
+  },
+  {
+    "id": "leather_coat",
+    "weight": 6,
+    "description": "Adds protection while worn.",
+    "slot": "Body"
+  }
+]

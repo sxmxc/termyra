@@ -1,0 +1,204 @@
+use super::*;
+use engine::combat::InventoryAction::{Equip, Remove};
+use protocol::inventory::*;
+
+impl Session<'_> {
+    pub async fn bag(
+        &self,
+        w: &World,
+        id: CharacterId,
+        revision: &str,
+        offset: u16,
+    ) -> Result<Bag, Error> {
+        if self.roster.store.realm != w.realm || character_id(self.id)? != id {
+            return Err(Error::Unavailable);
+        }
+        let mut tx = self.roster.store.pool.begin().await?;
+        self.lock(&mut tx).await?;
+        let (rev,state,old):(i64,String,Option<String>)=sqlx::query_as("SELECT revision,state::text,CASE WHEN release<>$4 THEN definitions::text END FROM play_states s JOIN play_releases r ON r.realm=s.realm AND r.digest=s.release WHERE s.realm=$1 AND owner=$2 AND character_id=$3").bind(&w.realm).bind(self.roster.owner).bind(self.id).bind(&w.digest).fetch_one(&mut *tx).await?;
+        if rev.to_string() != revision {
+            return Err(Error::RequestConflict);
+        }
+        let mut g: Game = decode(&state)?;
+        let mut prior = old.as_deref().map(decode::<Book>).transpose()?;
+        extend_catalogue(prior.as_mut(), &w.book);
+        let b = prior.as_ref().unwrap_or(&w.book);
+        if g.inventory.is_none() {
+            let s = self.roster.snapshot(id, &mut tx).await?;
+            g.initialize_inventory(b, &s.inventory, &s.actor)
+                .map_err(|_| Error::Unavailable)?
+        }
+        tx.commit().await?;
+        bag(&g, b, revision, usize::from(offset))
+    }
+}
+fn stats(h: &Hero, off: String) -> Stats {
+    Stats {
+        attack: h.attack_bonus(),
+        ac: h.ac,
+        die: h.weapon as u8,
+        bonus: h.weapon_modifier,
+        ability: h.ability_bonus(),
+        off,
+        element: h
+            .element
+            .map_or_else(|| "Bludgeoning".into(), |e| format!("{e:?}")),
+    }
+}
+pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Error> {
+    let i = g.inventory.as_ref().ok_or(Error::Unavailable)?;
+    let run = match &g.context {
+        Context::Dungeon(r) => Some(r),
+        _ => None,
+    };
+    let off = i
+        .worn(Slot::Off)
+        .and_then(|s| b.good(&s.item).ok())
+        .map_or_else(|| "Empty".into(), |d| d.name.clone());
+    let mut rows = vec![];
+    let mut add = |s: &Stack, receipt: bool| -> Result<(), Error> {
+        let d = b.good(&s.item).map_err(|_| Error::Unavailable)?;
+        let tonic = b.tonics.iter().position(|t| t.id == s.item);
+        let removing = s.worn.is_some();
+        let proposed = d.slot.and_then(|slot| {
+            let op = if removing {
+                Remove(s.key)
+            } else {
+                Equip(s.key, false)
+            };
+            let hand = if slot == Slot::Off {
+                if removing {
+                    "Empty".into()
+                } else {
+                    d.name.clone()
+                }
+            } else if d.two && !removing {
+                "Two hands".into()
+            } else {
+                off.clone()
+            };
+            g.comparison(b, op).ok().map(|h| stats(&h, hand))
+        });
+        let risk = if s.found {
+            s.count
+        } else if s.room.is_none() && tonic.is_some() {
+            g.pack
+                .iter()
+                .skip(g.secured())
+                .filter(|id| **id == s.item)
+                .count() as u8
+        } else {
+            0
+        };
+        rows.push(Row {
+            key: s.key,
+            name: d.name.clone(),
+            description: d.description.clone(),
+            quality: if d.quality.is_empty() {
+                "Common".into()
+            } else {
+                d.quality.clone()
+            },
+            weight: d.weight,
+            quantity: s.count,
+            risk,
+            loose: s.room.is_some(),
+            worn: s.worn.map(|x| x as u8),
+            slot: d.slot.map(|x| x as u8),
+            two: d.two,
+            category: if tonic.is_some() {
+                2
+            } else if d.slot.is_some() {
+                1
+            } else {
+                3
+            },
+            requirement: d.requires.join(", "),
+            proposed,
+            tonic: tonic.map(|n| n as u8),
+            healed: tonic.map(|n| (g.hero.hp + i16::from(b.tonics[n].healing)).min(g.hero.max_hp)),
+            receipt,
+        });
+        Ok(())
+    };
+    for s in &i.stacks {
+        if s.room.is_none()
+            || run.is_some_and(|r| {
+                s.room == Some(r.position) && r.encounter.is_none() && r.battle.is_none()
+            })
+        {
+            add(s, false)?
+        }
+    }
+    for (n, t) in b.tonics.iter().enumerate() {
+        let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
+        if count > 0 {
+            add(
+                &Stack {
+                    key: TONIC_KEY + n as u32,
+                    item: t.id.clone(),
+                    room: None,
+                    count,
+                    worn: None,
+                    found: false,
+                },
+                false,
+            )?
+        }
+    }
+    if let Some(r) = &i.receipt {
+        for s in &r.finds {
+            add(s, true)?
+        }
+    }
+    if let Some(r) = run {
+        for k in &r.keys {
+            rows.push(Row {
+                key: 0,
+                name: format!("{k:?} key"),
+                description: "Opens a matching lock. Expires on return.".into(),
+                quality: "Expedition".into(),
+                category: 4,
+                weight: 0,
+                quantity: 1,
+                risk: 0,
+                loose: false,
+                worn: None,
+                slot: None,
+                two: false,
+                requirement: String::new(),
+                proposed: None,
+                tonic: None,
+                healed: None,
+                receipt: false,
+            })
+        }
+    }
+    let more = rows.len() > offset + PAGE;
+    Ok(Bag {
+        revision: revision.into(),
+        rows: rows.into_iter().skip(offset).take(PAGE).collect(),
+        more,
+        load: g.load(b).map_err(|_| Error::Unavailable)?,
+        capacity: g.capacity(),
+        current: stats(&g.hero, off),
+        gold: g.gold,
+        carried: run.map(|r| r.gold),
+        bounty: run.filter(|r| r.boss_defeated).map_or(0, |r| r.spec.bounty),
+        combat: run.is_some_and(|r| r.encounter.is_some() || r.battle.is_some()),
+        spent: run.is_some_and(|r| {
+            r.battle.is_some() || r.encounter.as_ref().is_some_and(|e| e.quick_spent)
+        }),
+        exit: run.is_some_and(|r| {
+            r.encounter.is_none()
+                && r.battle.is_none()
+                && (r.boss_defeated || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
+        }),
+        receipt: i.receipt.as_ref().map(|r| Settlement {
+            lost: r.lost,
+            gold: r.gold,
+            bounty: r.bounty,
+            keys: r.keys.len() as u8,
+        }),
+    })
+}

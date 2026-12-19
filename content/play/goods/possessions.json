@@ -1,0 +1,122 @@
+[
+  {
+    "id": "company_token",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "whetstone",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "false_seal",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "lockpick",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "field_journal",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "inkpot",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "pocket_scale",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "trade_ledger",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "herb_pouch",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "wool_blanket",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "signet",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "silken_gloves",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "knot_cord",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "brass_compass",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "grave_key",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "beeswax_candle",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "snare_wire",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "scent_lure",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "fine_file",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "folding_rule",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "prayer_beads",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "incense",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "loaded_dice",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "disguise_case",
+    "weight": 1,
+    "description": "Personal possession from your early travels."
+  }
+]
