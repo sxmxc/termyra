@@ -150,3 +150,5 @@ At the tavern open Company with **G**. Press **L** for the founder or switch to 
 ### Journal and withdrawal
 
 Press **J** inside your pack to read recent expedition summaries. **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
+
+Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.

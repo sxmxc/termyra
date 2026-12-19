@@ -9,6 +9,7 @@ pub struct Choice {
     pub quick: bool,
     pub effect: Effect,
     pub healing: u8,
+    pub restore: u8,
     pub element: Option<Element>,
     pub dice: Option<Dice>,
     pub modifier: i16,
@@ -50,6 +51,7 @@ impl Choice {
             aim: Aim::SelfOnly,
             quick: false,
             effect: Effect::None,
+            restore: 0,
             healing: 0,
             element: None,
             dice: None,
@@ -82,6 +84,7 @@ impl Choice {
                 aim: a.aim,
                 quick: a.quick,
                 effect: a.effect,
+                restore: 0,
                 healing: a.healing,
                 element: a.element,
                 dice: a.damage.as_deref().map(dice).transpose()?,
@@ -93,6 +96,7 @@ impl Choice {
             let stock = pack.iter().filter(|s| **s == t.id).count() as u8;
             if stock > 0 {
                 list.push(Self {
+                    restore: t.recovery(h, c),
                     healing: t.healing,
                     quick: true,
                     stock,
@@ -115,6 +119,7 @@ impl Choice {
         } else if self.aim == Aim::Pair && b.is_some_and(|b| b.living().count() < 2) {
             Some(Reason::NeedPair)
         } else if self.aim == Aim::SelfOnly
+            && self.restore == 0
             && self.healing > 0
             && h.hp == h.max_hp
             && (self.effect != Effect::Cleanse || b.is_none_or(|b| b.effects.get(Burn) == 0))
@@ -196,6 +201,7 @@ impl Encounter {
                 aim: Aim::SelfOnly,
                 quick: false,
                 effect: Effect::None,
+                restore: 0,
                 healing: 1,
                 element: None,
                 dice: None,
@@ -273,6 +279,7 @@ impl Encounter {
                     .rposition(|id| *id == tonic.id)
                     .ok_or(Error::Unavailable)?;
                 ctx.pack.remove(slot);
+                self.recover(&mut ctx, a.restore);
                 if slot < *ctx.packed {
                     *ctx.packed -= 1;
                 }

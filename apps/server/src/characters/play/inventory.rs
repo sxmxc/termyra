@@ -100,7 +100,15 @@ fn project_bag(
     member: Option<&Member>,
 ) -> Result<Bag, Error> {
     let founder = g.inventory.as_ref().ok_or(Error::Unavailable)?;
-    let i = member.map_or(founder, |m| &m.kit);
+    let acting = g.acting_companion();
+    let recipient = member.or(acting);
+    let i = recipient.map_or(founder, |m| &m.kit);
+    let hero = recipient.map_or(&g.hero, |m| &m.hero);
+    let class = b
+        .classes
+        .iter()
+        .find(|c| c.id == hero.class)
+        .ok_or(Error::Unavailable)?;
     let merchant = if market {
         if !matches!(g.context, Context::Home) {
             return Err(Error::Unavailable);
@@ -128,7 +136,7 @@ fn project_bag(
         let tonic = b.tonics.iter().position(|t| t.id == s.item);
         let removing = s.worn.is_some();
         let fit = |op, second| {
-            if let Some(m) = member {
+            if let Some(m) = recipient {
                 g.outfit_preview(b, m.key(), s.key, (!removing).then_some(second))
                     .map(|v| v.0)
             } else if source.is_some() {
@@ -231,7 +239,10 @@ fn project_bag(
                 None
             },
             tonic: tonic.map(|n| n as u8),
-            healed: tonic.map(|n| (g.hero.hp + i16::from(b.tonics[n].healing)).min(g.hero.max_hp)),
+            restore: tonic
+                .map(|n| b.tonics[n].recovery(hero, class))
+                .filter(|n| *n > 0),
+            healed: tonic.map(|n| (hero.hp + i16::from(b.tonics[n].healing)).min(hero.max_hp)),
             receipt,
         });
         Ok(())
@@ -336,6 +347,7 @@ fn project_bag(
                 proposed: None,
                 second: None,
                 tonic: None,
+                restore: None,
                 healed: None,
                 receipt: false,
             })
@@ -369,6 +381,7 @@ fn project_bag(
         journal.extend(i.journal.iter().cloned());
     }
     let page = Bag {
+        acting: acting.map(|m| (m.name.clone(), hero.class.clone(), hero.level)),
         journal,
         xp: if let Some(r) = run {
             r.return_xp(b).map_err(|_| Error::Unavailable)?
@@ -385,11 +398,11 @@ fn project_bag(
         revision: revision.into(),
         rows,
         more,
-        load: member
+        load: recipient
             .map_or_else(|| g.load(b), |m| m.load(b))
             .map_err(|_| Error::Unavailable)?,
-        capacity: member.map_or_else(|| g.capacity(), Member::capacity),
-        current: stats(member.map_or(&g.hero, |m| &m.hero), off, b),
+        capacity: recipient.map_or_else(|| g.capacity(), Member::capacity),
+        current: stats(hero, off, b),
         gold: g.gold,
         carried: run.map(|r| r.gold),
         bounty: run.filter(|r| r.boss_defeated).map_or(0, |r| r.spec.bounty),

@@ -49,6 +49,8 @@ pub struct Fragment {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tonic {
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub restore: u8,
     pub id: String,
     pub name: String,
     pub healing: u8,
@@ -191,6 +193,7 @@ pub enum Event {
         remaining: bool,
     },
     Drank(i16),
+    Restored(i16, u8),
     Rested,
     Returned {
         gold: u32,
@@ -210,7 +213,47 @@ pub enum Fate {
     Stabilized,
     Died,
 }
+fn is_zero(n: &u8) -> bool {
+    *n == 0
+}
+impl Tonic {
+    pub fn recovery(&self, h: &Hero, class: &Discipline) -> u8 {
+        self.restore.min(class.capacity.saturating_sub(h.points))
+    }
+    pub fn usable(&self, h: &Hero, c: &Discipline) -> bool {
+        h.hp > 0 && (h.hp < h.max_hp || self.recovery(h, c) > 0)
+    }
+}
 impl Game {
+    pub fn acting_companion(&self) -> Option<&Member> {
+        let Context::Dungeon(r) = &self.context else {
+            return None;
+        };
+        let battle = r.encounter.as_ref()?;
+        if battle.wiped() {
+            return None;
+        }
+        let index = battle.actor().checked_sub(crate::encounter::FIRST_ALLY)?;
+        self.company.as_ref()?.active().nth(usize::from(index))
+    }
+    fn consume(&mut self, b: &Book, t: &Tonic) -> Result<Event, Error> {
+        let c = b
+            .classes
+            .iter()
+            .find(|c| c.id == self.hero.class)
+            .ok_or(Error::InvalidDefinition)?;
+        if !t.usable(&self.hero, c) {
+            return Err(Error::Unavailable);
+        }
+        let points = t.recovery(&self.hero, c);
+        self.hero.recover(c, points);
+        let hp = self.hero.heal(t.healing);
+        Ok(if points == 0 {
+            Event::Drank(hp)
+        } else {
+            Event::Restored(hp, points)
+        })
+    }
     pub const REST_SECONDS: u32 = 28_800;
     /// Normal realms recover a fallen solo character without expedition spoils.
     pub fn revive(&mut self, book: &Book) -> Result<(), Error> {
@@ -244,14 +287,16 @@ impl Game {
             return None;
         };
         if self.hero.hp <= 0
-            || self.hero.hp >= self.hero.max_hp
             || run.encounter.is_some()
             || run.battle.as_ref().is_some_and(|b| b.quick_spent)
         {
             return None;
         }
         let id = self.pack.last()?;
-        book.tonics.iter().find(|t| t.id == *id)
+        let class = book.classes.iter().find(|c| c.id == self.hero.class)?;
+        book.tonics
+            .iter()
+            .find(|t| t.id == *id && t.usable(&self.hero, class))
     }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
@@ -388,7 +433,7 @@ impl Game {
             } else {
                 60
             };
-            return Ok((Event::Drank(self.hero.heal(tonic.healing)), elapsed));
+            return Ok((self.consume(book, tonic)?, elapsed));
         }
         if let Command::Company(action) = command {
             self.manage_company(book, action)?;

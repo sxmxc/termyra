@@ -13,6 +13,11 @@
       "stock": "Basic"
     },
     {
+      "item": "ember",
+      "price": 8,
+      "stock": "Basic"
+    },
+    {
       "item": "sword",
       "price": 11,
       "stock": "Basic"

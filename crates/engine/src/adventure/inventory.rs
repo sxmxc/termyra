@@ -404,16 +404,14 @@ impl Game {
                     .iter()
                     .rposition(|id| *id == t.id)
                     .ok_or(Error::Unavailable)?;
-                if self.hero.hp >= self.hero.max_hp {
-                    return Err(Error::Unavailable);
-                }
+
                 self.pack.remove(p);
                 if let Context::Dungeon(r) = &mut self.context
                     && p < r.packed_at_home
                 {
                     r.packed_at_home -= 1
                 }
-                return Ok((Event::Drank(self.hero.heal(t.healing)), 60));
+                return Ok((self.consume(b, t)?, 60));
             }
             Drop(k, n) | Collect(k, n) => {
                 let Context::Dungeon(r) = &mut self.context else {

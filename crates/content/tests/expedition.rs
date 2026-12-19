@@ -1703,3 +1703,33 @@ fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
     let saved: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
     assert!(saved.inventory.unwrap().journal[0].contains("Abandoned"));
 }
+
+#[test]
+fn resource_supply_caps_and_spends_quick_once() {
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 13, &b);
+    g.inventory = Some(Inventory::default());
+    let cap = b
+        .classes
+        .iter()
+        .find(|c| c.id == g.hero.class)
+        .unwrap()
+        .capacity;
+    let n = b.tonics.iter().position(|t| t.id == "ember").unwrap() as u8;
+    let drink = Command::Inventory(InventoryAction::Drink(n));
+    g.pack = vec!["ember".into(); 3];
+    g.hero.points = cap;
+    rejected(&mut g, &b, drink);
+    g.hero.points = cap - 1;
+    g.apply(&b, drink).unwrap();
+    assert_eq!(g.hero.points, cap);
+    g.apply(&b, Command::Depart(0)).unwrap();
+    enter_guard(&mut g, &b);
+    g.hero.points = 0;
+    g.apply(&b, drink).unwrap();
+    assert_eq!(g.hero.points, 2.min(cap));
+    assert_eq!(g.pack.len(), 1);
+    assert_eq!(dungeon(&g).used, 1);
+    assert!(dungeon(&g).encounter.as_ref().unwrap().quick_spent);
+    rejected(&mut g, &b, drink);
+}

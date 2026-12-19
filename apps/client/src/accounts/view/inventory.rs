@@ -380,8 +380,8 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
         f.render_widget(
             Paragraph::new(vec![
                 pair(
-                    &row.name,
-                    format!("Lv {}", row.level.unwrap_or(1)),
+                    b.acting.as_ref().map_or(&row.name, |a| &a.0),
+                    format!("Lv {}", b.acting.as_ref().map_or(p.scene.level, |a| a.2)),
                     a.width,
                     t,
                     t.warning,
@@ -389,8 +389,14 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
                 Line::styled(
                     format!(
                         "{} / {}",
-                        row.race.as_deref().unwrap_or(""),
-                        row.class.as_deref().unwrap_or("")
+                        if b.acting.is_some() {
+                            "Acting"
+                        } else {
+                            row.race.as_deref().unwrap_or("")
+                        },
+                        b.acting
+                            .as_ref()
+                            .map_or(row.class.as_deref().unwrap_or(""), |a| a.1.as_str())
                     ),
                     t.magic,
                 ),

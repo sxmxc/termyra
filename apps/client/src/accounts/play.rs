@@ -315,6 +315,7 @@ impl Play {
                 }
             }
             if pack.dialog == Some(pack::Dialog::Drink)
+                && pack.selected().is_none_or(|r| r.restore.is_none())
                 && self.scene.hp == self.scene.max_hp
                 && key == KeyCode::Enter
             {

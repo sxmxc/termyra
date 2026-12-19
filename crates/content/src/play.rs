@@ -36,7 +36,15 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             bane: vec![],
             id: t.id.clone(),
             name: t.name.clone(),
-            description: format!("Restores up to {} HP. Quick action in combat.", t.healing),
+            description: format!(
+                "Restores up to {} HP{}. Quick action in combat.",
+                t.healing,
+                if t.restore > 0 {
+                    format!(" and {} resource", t.restore)
+                } else {
+                    String::new()
+                }
+            ),
             weight: 1,
             slot: None,
             stack: 54,
@@ -246,7 +254,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         return Err("at most eight combat tonics".into());
     }
     for t in &book.tonics {
-        if !label(&t.name) || t.healing == 0 {
+        if !label(&t.name) || t.healing == 0 || t.restore > 8 {
             return Err(format!("invalid tonic {}", t.id));
         }
     }

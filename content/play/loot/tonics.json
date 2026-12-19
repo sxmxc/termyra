@@ -8,5 +8,11 @@
     "id": "brine",
     "name": "Pearl brine",
     "healing": 3
+  },
+  {
+    "id": "ember",
+    "name": "Ember tea",
+    "healing": 2,
+    "restore": 2
   }
 ]

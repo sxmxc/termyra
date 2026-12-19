@@ -81,10 +81,16 @@ impl Roster<'_> {
             )
             .map_err(|_| Error::Unavailable)?;
         }
-        if let Some(key) = member {
+        let acting = game
+            .as_ref()
+            .and_then(Game::acting_companion)
+            .map(Member::key);
+        if let Some(key) = member.or_else(|| session.and(acting)) {
             let g = game
                 .as_mut()
-                .filter(|g| matches!(g.context, Context::Home) && session.is_some())
+                .filter(|g| {
+                    (matches!(g.context, Context::Home) || acting == Some(key)) && session.is_some()
+                })
                 .ok_or(Error::Unavailable)?;
             let m = g
                 .company
@@ -117,7 +123,9 @@ impl Roster<'_> {
             g.inventory = Some(m.kit.clone());
             g.hero = m.hero.clone();
             g.xp = m.xp;
-            g.pack.clear();
+            if acting.is_none() {
+                g.pack.clear();
+            }
         }
         let mut data = report(
             &snapshot,

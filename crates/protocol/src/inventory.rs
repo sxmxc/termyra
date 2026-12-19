@@ -6,6 +6,8 @@ pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acting: Option<(String, String, u8)>,
     #[serde(default)]
     pub journal: Vec<String>,
     #[serde(default)]
@@ -55,6 +57,8 @@ pub struct Stats {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restore: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recipient_load: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -107,7 +111,9 @@ impl Bag {
                 && (4..=20).contains(&s.die)
                 && (-100..=100).contains(&s.bonus)
         };
-        self.journal.len() <= 12
+        self.acting.as_ref().is_none_or(|(name, class, level)| {
+            self.combat && safe(name) && safe(class) && (1..=20).contains(level)
+        }) && self.journal.len() <= 12
             && self
                 .journal
                 .iter()

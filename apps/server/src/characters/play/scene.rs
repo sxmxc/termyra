@@ -130,6 +130,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
                 "Packed {n} gold{}.",
                 if tonic.is_some() { " and a tonic" } else { "" }
             )),
+            Event::Restored(hp, n) => log.push(format!("Recovered {hp} HP and {n} resource.")),
             Event::Drank(n) => log.push(format!("Recovered {n} HP.")),
             Event::Rested => {}
             Event::Downed => log.push(
@@ -180,22 +181,7 @@ pub fn project(
     hard: bool,
 ) -> Result<Scene, Error> {
     use Move::*;
-    let hero = if let Context::Dungeon(run) = &game.context
-        && let Some(b) = &run.encounter
-        && !b.wiped()
-        && b.actor() != 0
-    {
-        game.company
-            .as_ref()
-            .and_then(|t| {
-                t.active()
-                    .nth(usize::from(b.actor() - engine::encounter::FIRST_ALLY))
-            })
-            .map(|m| &m.hero)
-            .ok_or(Error::Unavailable)?
-    } else {
-        &game.hero
-    };
+    let hero = game.acting_companion().map_or(&game.hero, |m| &m.hero);
     let class = book
         .classes
         .iter()
@@ -506,7 +492,16 @@ pub fn project(
                         offer(Take, "Take key".into())
                     }
                     if let Some(t) = game.available_tonic(book) {
-                        offer(Drink, format!("Drink {} · +{} HP", t.name, t.healing))
+                        offer(
+                            Drink,
+                            format!(
+                                "Drink {} · +{} HP +{} {:?}",
+                                t.name,
+                                t.healing,
+                                t.recovery(hero, class),
+                                class.resource
+                            ),
+                        )
                     }
                     if game.inventory.is_some() && run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(Abandon, "Abandon and lose field loot".into())
@@ -952,7 +947,11 @@ fn combat(
             stock: a.stock,
             effect: a.effect,
             heal: a.healing.min((h.max_hp - h.hp) as u8),
-            name: a.name,
+            name: if a.restore > 0 {
+                format!("{} +{} {:?}", a.name, a.restore, class.resource)
+            } else {
+                a.name
+            },
             previews,
         })
     }
