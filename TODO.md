@@ -29,6 +29,7 @@ All player-facing items require the same keyboard flows, safe error feedback and
 ## Deployment verification outside P2
 
 - [ ] OPS-01 Before public release, exercise the installed termyra client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.
+- [ ] Investigate combined WSS intermittency if reproduced. Verify unlocked Linux Secret Service and Windows Credential Manager under OPS-01 before release.
 - [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.
 - [x] TEST-01 Private test projects and ports. Two simultaneous PostgreSQL and Mailpit fixtures retained distinct rows and mail. Forced failure cleanup preserved the other fixture.
 - [x] DX-01 Establish impact tiers, grouped commands, private verification and developer references. The [root quick start](README.md#first-checkout) covers first setup, CLI launch and daily recipes. The [command reference](scripts/README.md) has a tested entry for every public recipe. Checked pre-setup help, Linux setup reconciliation, image identity, data and trust preservation, HTTPS API and hot reload.
@@ -67,9 +68,9 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 — Complete playable RPG
 
-The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 direction is accepted. Corrections await final owner approval.
+**Implementation complete — final owner acceptance pending**
 
-- [ ] Investigate combined WSS intermittency if reproduced. Verify unlocked Linux Secret Service and Windows Credential Manager under OPS-01 before release.
+The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 direction is accepted. The owner validated both clients through the public proxy and accepted the deployment corrections.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
@@ -79,8 +80,7 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 - [x] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Approved at 927463b.
 - [x] P4-A7 — Release 4 combat corrections implemented with play v11. Approved at 927463b.
 - [x] P4-A8 Live character sheet and private inspection approved at 85fb450.
-- [ ] Before activating features under content/races, content/backgrounds and content/traits/starting, approve the pending capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
-- [ ] P4-A9 Inventory, equipment and loot implemented for owner gameplay and visual review. See [handoff](docs/handoff.md) for verification limits.
+- [ ] P4-A9 Core design accepted. Review wearer selection and training before purchase with integrated gameplay and visuals. See [handoff](docs/handoff.md) for verification limits.
 - [x] DESIGN-01 Owner authorized P4-A through P4-F and provisional tuning. See [mechanics](docs/product/mechanics.md).
 - [x] P4-A First solo checkpoint, a1ab632 and 542c372. All nine starting classes and 18 kits tested. Live shared-character battle, client handoff, boss, rewards, rescue and return verified. PostgreSQL tests cover retry, settlement and Hardcore death. Further coverage below.
 - [x] P4-A2 Complete independent victories on both clients and resume an encounter across an actual realm process restart. Verified on d82ac35 with a shared Bard.
@@ -103,8 +103,19 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 - [x] Outcomes (A10–A13, P11-01a, P11-01). Battle history, cache access, persistent remains, extraction, withdrawal, abandonment, wounds, disease, exhaustion, favors, recovery and memorials. Checked private receipts, slot release, terminal races, rollback and retry.
 - [~] Integration and owner review (A14, P4-F, P4-F1). The connected browser and native journey, restart, 40 reference pairs, six additional pairs and 756 sampled keeper fights passed. Owner gameplay, balance and visual acceptance remain open, including A9. Review [evidence and limits](docs/handoff.md) with particular attention to sustained solo and full-party difficulty.
 
-## Later community, challenges and public release
+## P5 — Dynamic adventures and itemization
 
-- [ ] P10-01 (P11 → P12) After P4, assess existing presence, tavern and realm chat, whispers and mute before extending moderation, retention or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
-- [ ] P12-01 (P13) After P4, show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
-- [ ] P13-01 (P14) After P1–P13 integration, expand content and record playtests. Verify keyboard access, balance, security, load targets, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
+Planning only. Begin this single milestone only with explicit owner authorization after P4 acceptance. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
+
+- [ ] P5-COMPOSE Generate compatible, solvable situations with stable boards, bounded recent variation, protected clues and replayable alternatives.
+- [ ] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Before activating features under content/races, content/backgrounds and content/traits/starting, approve the pending capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
+- [ ] P5-TACTICS Carry exploration facts into responsive enemies and hazards. Verify committed forecasts and manual control.
+- [ ] P5-LOOT Resolve bounded equipment instances once. Verify comparisons, effects and every custody, recovery and loss transition.
+- [ ] P5-MEMORY Apply private outcomes to later leads, encounters and journals. Verify action-driven escalation and resume.
+- [ ] Evaluate the integrated game independently against the P4 player report on both clients, including same-family decisions, save continuity and replayability.
+
+## P6–P8 — Community, challenges and public release
+
+- [ ] P10-01 (P6, historically P11 → P12) After P5, assess existing presence, tavern and realm chat, whispers and mute before extending moderation, retention or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
+- [ ] P12-01 (P7, formerly P13) After P6, show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
+- [ ] P13-01 (P8, formerly P14) After P1–P7 integration, expand content and record playtests. Verify keyboard access, balance, security, load targets, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.

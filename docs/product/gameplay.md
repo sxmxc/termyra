@@ -24,7 +24,7 @@ The terminal remains compact and keyboard-first. Use short descriptions, changin
 | Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P4 |
 | Barkeep and board | Ask about rumors, obtain leads, compare and accept adventures | P4 |
 | Journal | Resume active objectives and review completed, failed or abandoned runs | P4 |
-| Chat and presence | Opt into local conversation and see participating players | P12 |
+| Chat and presence | Opt into local conversation and see participating players | P4, extensions in P6 |
 
 Additional taverns, settlements, guild halls, temples, shops or camps illustrate future uses only. No travel network, continuous simulation, scripting language or plugin system is implied.
 
@@ -80,4 +80,54 @@ Ordinary decisions have no real-time deadline. Explicit actions alone can advanc
 
 Allow realm communication with tavern chat and participation scoped to the current location. The full private game works with chat hidden or unavailable. Provide keyboard controls to show, hide, focus and leave chat. Keep chat drafts and commands separate. Present incoming messages quietly without stealing focus, interrupting creation or displacing gameplay output. Never consume turns, change RNG, advance time or require a social connection for private actions.
 
-Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Provide abuse reporting and enforceable moderation before opening communication. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels before P12. Evaluate delivery architecture then. No IRC, external provider or new deployed service is assumed.
+Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels in P6. Evaluate delivery architecture then. No IRC, external provider or new deployed service is assumed.
+
+## P5 — Dynamic adventures and itemization
+
+This is agreed product direction for one future milestone. Implementation needs explicit authorization after P4 acceptance. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
+
+### Adventure composition
+
+Choose a family and environment, situation, objective, opportunities, complications, inhabitants and motives together. Match conditions, secrets, rewards and possible consequences by eligibility and compatibility tags. Let these choices shape topology, placement and resolutions. For example, a mine collapse traps workers. Tool marks on damaged supports point to sabotage. Toxic air complicates rescue, an exposed seam offers silver and the outcome affects guild standing.
+
+Extend the validated generator and its versioned RNG streams. Bound repetition against recent private company history. Pin offers and persist generated decisions and discovered facts. Project only known information. Check reachability and multiple viable resolutions including after failed checks. Every complication should have a reason to be there.
+
+### Interactive encounters and identity
+
+Build reusable encounters around survivors, injured strangers, hostages, rivals, rituals, machinery, suspicious witnesses, evidence, territorial creatures and unstable routes. Offer applicable checks, tool use, environmental changes, companion help, negotiation, fighting, detours or accepting a cost. A failed attempt can spend supplies, increase danger, give partial information or open another approach. Bound retries and keep a way forward without any one specialty.
+
+Review racial and background capabilities, knowledge, proficiencies, neglected skills, companion opportunities and both benefits and drawbacks of each starting trait before activation. Verify each approved effect in the engine and show its actual use in creation and on the sheet. Use a small typed Rust vocabulary of conditions, checks, actions and consequences in validated data. Bound resolution and reject executable content and recursive rule chains.
+
+### Dynamic combat and environmental consequences
+
+Extend the existing planner before intent commitment. Consider health, available allies, party composition, conditions, battlefield hazards, alarms, disposition, morale and earlier choices. An injured opponent might retreat or surrender and a healer might prioritize an injured ally. Silencing an alarm could prevent reinforcements, convincing a scout could avoid a fight, restoring ventilation could clear a hazard and freeing a prisoner could expose a keeper weakness. Keep explicit company control and readable forecasts. Explain any rule that changes a committed action and update the visible intent accurately.
+
+### Procedural equipment and loot
+
+Resolve a durable instance from an authored base, eligible material, rarity, generation strength and weighted compatible prefix and suffix tiers. Bound rolls and stacking for d20 math. Mix conditional effects with environmental and exploration uses. Weight pools by family and situation. Keep distinctive authored uniques and allow exceptional or cursed trade-offs. Favor infrequent build choices over percentage growth, disposable upgrades or automatic rarity wins. Comparisons should suffice without an external calculator.
+
+Generate once on the server with persisted randomness and idempotent commands. Test exact identity, values and effects from discovery through collection, drop and retrieval, equipment replacement, companion loans and returns, storage, sale and buyback, extraction, withdrawal, applicable loss and death. Verify reconnect, restart and later releases cannot reroll an item or restore lost gear. Preserve slots, training, capacity and simple fungible stacks. Apply modifiers in authoritative calculations and expose them through paginated inspection and comparison within wire limits.
+
+### Campaign memory and consequences
+
+Keep rescued people, agreements, keeper fates, standing, secrets, local relationships, decisions and companion participation private to the company. Use relevant facts to change future offers, rumors, merchant availability, advance intelligence, encounters, solutions and companion reactions. Explain decisions and outcomes in the journal alongside receipts. Optional floods, structural failures, awareness or ritual progress advance only through relevant actions and simulated time. Disconnection and suspension stop play.
+
+### Family identities and planning estimates
+
+| Family | Distinctive interactions to explore |
+| --- | --- |
+| Crypt | Burial rites, curses, restless spirits, sealed tombs and forbidden sacred knowledge |
+| Warren | Alarms, rival groups, prisoners, ambushes and negotiation |
+| Mine | Structural damage, ventilation, excavation, deposits and trapped workers |
+| Archive | Flooding, damaged records, ancient mechanisms, forbidden knowledge and contradictory evidence |
+| Glasshouse | Toxic growth, contamination, alchemy, dangerous specimens and environmental controls |
+
+Provisional estimates are 10–15 situations, 6–8 primary objectives, 25–35 encounters, 8–12 complications, 2–3 distinctive mechanics per family, 8–12 materials, 40–60 modifiers and 10–15 authored uniques. Prioritize distinct decisions, interaction quality and maintainable authoring. These estimates impose no quotas or separate approvals.
+
+### Integrated acceptance
+
+Play three adventures in one family and demonstrate materially different decisions and resolutions, including a keeper alternative. Identify each family's mechanics, coherent surprises, opportunities from character identity and equipment, and a prior choice that changes a later fight and a subsequent opportunity. Show responsive enemies with reliable intentions and a generated item that changes a build or approach. Trace custody, interrupt play and recover generated content, items, facts and consequences intact. Exercise existing characters and expeditions and equivalent play in both clients.
+
+Include an independent player evaluation against the P4 baseline in artifacts/playtest/report.md (6/10 across 15 starts). Compare observed repetition, narrative coherence, discovery and willingness to replay through actual decisions and outcomes. Seed counts and catalogue size alone cannot establish improvement.
+
+Keep crafting, enchanting, durability and repair, player trading, open-world travel, continuous simulation, extensive diplomacy, romance, general dialogue trees, independent persistent summons and persistent alternate forms outside initial scope. Exclude runtime generative AI, new infrastructure, clients or frontend frameworks and general scripting. Differentiate all five families before considering another.

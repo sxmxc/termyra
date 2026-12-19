@@ -7,7 +7,7 @@
 | Document | Responsibility |
 | --- | --- |
 | [Product requirements](product/requirements.md) | Approved player experience and constraints |
-| [P4 owner decisions](product/mechanics.md) | Approved P4 scope and historical proposals |
+| [P4 owner decisions](product/mechanics.md) | Implemented rules, active specialization schedules and provisional tuning |
 | [System architecture](architecture/system.md) | Runtime behavior and planned boundaries |
 | [Shared Rust client](decisions/008-unified-client.md) | Ratatui targets, platform adapters and [evaluation findings](ratzilla.md) |
 | [Foundation decision](decisions/001-foundation.md) | Rationale for the local architecture |

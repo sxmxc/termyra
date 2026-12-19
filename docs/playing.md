@@ -45,7 +45,7 @@ Type `lead` during exploration to see your party and `lead <name>` to change who
 
 ### Merchant and storage
 
-Press **M** in the tavern. Use Left and Right to switch between Buy, Sell / Store, Buyback and Storage. Enter opens actions. Choose Compare to review equipment, or select a transaction and adjust quantity with Left and Right. Check gold and weight before pressing Enter to confirm. Esc cancels. Press **:** for commands such as `buy 2 rowan`, `sell silver`, `deposit sword`, `withdraw sword` or `buyback silver`.
+Press **M** in the tavern. **W** cycles the intended wearer through the company and back to the founder. Check training and Compare before purchase. You can buy incompatible gear for later. Purchases go to the founder. Use Left and Right to switch between Buy, Sell / Store, Buyback and Storage. Enter opens actions. Choose Compare to review equipment, or select a transaction and adjust quantity with Left and Right. Check gold and weight before pressing Enter to confirm. Esc cancels. Press **:** for commands such as `buy 2 rowan`, `sell silver`, `deposit sword`, `withdraw sword` or `buyback silver`.
 
 Unequip items before selling or depositing them. Favorite protects a stack from sale, deposit and dropping. Select Favorite again to remove protection. Buyback keeps the ten most recent sales at the price paid. Storage starts at 30 stacks. Press **U** to review buying ten more. Stored items have no carried weight or equipment effects.
 
@@ -77,7 +77,7 @@ On release 4 and later boards a hostile room suspends the command prompt. Read t
 
 Brief highlights summarize the latest exchange. Press Space or Enter during the highlight to dismiss it safely. The browser follows reduced-motion preferences. Set `TERMYRA_REDUCED_MOTION=1` before launching the native client to disable highlights.
 
-Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** for Defend and **5** for More. Left and Right change category. Up and Down or a click change the highlighted row. **Enter** opens the choice or commits a final target or confirmation. **Esc** backs out. For Split Shot, use Space to add or remove two different targets, then Enter. Finale targets every living foe. A quick action can precede your main action once. Rowan cordial heals up to 5 HP and Pearl brine up to 3. Full health prevents drinking.
+Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** for Defend and **5** for More. Left and Right change category. Up and Down or a click change the highlighted row. **Enter** opens the choice or commits a final target or confirmation. **Esc** backs out. For Split Shot, use Space to add or remove two different targets, then Enter. Finale targets every living foe. A quick action can precede your main action once. Rowan cordial heals up to 5 HP and Pearl brine up to 3. Healing needs missing HP. A resource tonic can restore missing points at full HP. Check stock separately from the gain. History keeps the tonic name across actor changes.
 
 **I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Press L even over an outcome to review the finishing action. Use arrows, Page Up and Page Down, Home and End or the browser wheel. Esc restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition. If a foe is immune to your magic, try your weapon.
 
@@ -101,7 +101,7 @@ Older boards keep their original duel controls until a compatible replacement bo
 
 ### Exploration commands
 
-New play records use Crypt, Goblin Warrens and Abandoned Mine contracts. The room estimate is approximate. Threat stays fixed regardless of your build. An existing board or save keeps its original release, even at home.
+New play records use Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned Archive contracts. The room estimate is approximate. Threat stays fixed regardless of your build. An existing board or save keeps its original release, even at home.
 
 | Intent | Commands |
 | --- | --- |
@@ -117,7 +117,7 @@ Tab and Shift+Tab cycle completions. Up and Down recall commands. Use Left, Righ
 
 Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. Esc returns without moving. Use [ and ] to scroll a long room description.
 
-On new contracts, examine an object for clues before investigating. Search relies on Perception. Investigation benefits from examination. Reading can uncover a key. Try `use iron key on gate` when you have the matching key. `take all` collects exposed keys, loose gold and a tonic if there is space. Open and loot containers separately.
+On new contracts, examine an object for clues before investigating. Search relies on Perception. Investigation benefits from examination. Use Tab at an empty prompt for local actions. Try the commands shown after examining a feature. Reading can reveal a loose key. Use `take key` to carry it. Try `use iron key on gate` when you have the matching key. `take all` collects exposed keys, loose gold and a tonic if there is space. Open and loot containers separately.
 
 In a crypt, try `consecrate seal` or `interpret statue`. In the warrens, `silence line` can stop spring blades and `sneak barricade` can reveal supplies. In a mine, `vent wheel` can clear gas. Use Tab to find what you can brace. These features vary by expedition.
 
@@ -161,16 +161,16 @@ A member still down at victory or escape stabilizes at 1 HP with one wound. A re
 
 ### Keeper contracts
 
-Compare the threat with your suggested tier at the board. The estimate uses founder level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Read the writ on B1, find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.
+Compare the threat with your suggested tier at the board. The estimate uses founder level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Follow signs to the writ on B1 and read it, or successfully help the local witnesses on release 6. Find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.
 
-In the Glass Garden try `vent wheel` at the entrance. In the Drowned Archive try `consecrate bell`. Pick a lead trained in Engineering or Religion first. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
+On B1 look for the exhaust wheel in the Glass Garden (`vent wheel`, Medicine) or the ferry bell in the Drowned Archive (`consecrate bell`, Performance). Choose a trained lead first. A failed attempt still leaves the writ route open. Older expeditions place the clue at the entrance and require the writ. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
 
 From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the founder’s pack. Return to **G** on the roster to lend an item. Selling and storage always use founder inventory.
 
 ### Veteran contracts
 
-At level 10 and again at 15 the next refreshed board moves up one tier. Current contracts keep their original terms. Dire and Mythic offers have at least 15 rooms. Companies of three or four can face a second wave as a high-tier keeper falls to half HP. Keep a control ability in reserve.
+At level 10 and again at 15 the next refreshed board moves up one tier. Current contracts keep their original terms. Dire and Mythic offers have at least 15 rooms. On release 6, companies of three or four should watch for an armored foe preparing Crush at Hard or above. Defend against the heavy blow. Deadly or higher keepers can call a second wave at half HP. Keep a control ability in reserve.
 
-For the crypt survey visit all but one room and return to the entrance. In the warren defeat the patrols and leave the keeper alive. In either family you can defeat the keeper instead for a rare find. Combat Flee spends a turn on failure. Successful escape leaves the encounter available. Abandon ends the expedition and forfeits field loot.
+For the crypt survey visit all but one room and walk back to E before typing `return`. Unknown exits could lead to the keeper. In the warren defeat the patrols and leave the keeper alive. In either family you can defeat the keeper instead for a rare find. Combat Flee spends a turn on failure. Successful escape leaves the encounter available. Abandon ends the expedition and forfeits field loot.
 
 Compare the [class and path actions](product/mechanics.md#release-5-techniques) before committing. Rare equipment from threat 3 onward includes Wirewalker Grips for Acrobatics, Derrick Harness for Survival, Apothecary Mantle for Medicine and Cantor Mask for Performance. The two back items compete for one slot. Orla offers a limited alternative to hunting for each drop. Check free weight before buying.

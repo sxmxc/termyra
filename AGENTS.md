@@ -23,7 +23,7 @@ Follow higher-level operating instructions and the user's explicit request first
 | Question | Source and authority |
 | --- | --- |
 | How do I work here? | This guide applies throughout. Read every ancestor AGENTS.md down to each file you touch. The nearest guide refines local procedures. Cross-component changes follow all affected guides. |
-| What must players experience? | [Approved requirements](docs/product/requirements.md) govern product behavior. [Mechanics](docs/product/mechanics.md) are proposals pending explicit approval. |
+| What must players experience? | [Approved requirements](docs/product/requirements.md) govern product behavior. [Mechanics](docs/product/mechanics.md) distinguish implemented rules and provisional tuning. [P5 product direction](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization) awaits implementation authorization after P4 acceptance. |
 | Which designs are settled? | Accepted [decisions](docs/decisions/) govern architecture until explicitly superseded. [System documentation](docs/architecture/system.md) describes implementation and labels future boundaries. |
 | What comes next? | [Roadmap](docs/roadmap.md) sets milestone order. [Backlog](TODO.md) owns task state, dependencies and acceptance. [Handoff](docs/handoff.md) is a snapshot to verify. |
 | What actually happens? | Inspect source, configuration, tests and runtime evidence. Code can contain defects and tests can encode wrong assumptions. Neither overrides approved behavior. |
