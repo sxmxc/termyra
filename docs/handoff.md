@@ -1,6 +1,6 @@
-# Termyra · P4-A8 owner review
+# Termyra · P4-A9 inventory
 
-On main the owner approved A6, A7 and native remembered login through 927463b. Checkpoint 619e5b7 records approval and a064b30 adds the private realm read. A8 awaits gameplay and visual review. A9 has not started. No push, deployment or changes to the owner's installation.
+On main the owner approved A6, A7 and native remembered login through 927463b. Checkpoint 619e5b7 records approval and a064b30 adds the private realm read. A8 approved through 85fb450. A9 authorized, A10 pending. No push, deployment or changes to the owner's installation.
 
 ## Update and play
 

@@ -67,7 +67,7 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 · Authorized playable increments
 
-The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 is authorized through owner review.
+The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 is authorized.
 
 - [ ] Follow up on combined WSS intermittency immediately if reproduced, Windows Credential Manager and unlocked Linux Secret Service, sustained combat balance, browser coverage and play message capacity.
 
@@ -78,9 +78,9 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 - [x] CLIENT-01 Deliver the [shared Rust client](docs/decisions/008-unified-client.md), verify both targets, retire evaluation resources and integrate locally.
 - [x] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Approved at 927463b.
 - [x] P4-A7 — Release 4 combat corrections implemented with play v11. Approved at 927463b.
-- [ ] P4-A8 Live character sheet implemented. Await owner gameplay and visual review of private reads, six tabs, inspection and return to play.
+- [x] P4-A8 Live character sheet and private inspection approved at 85fb450.
 - [ ] Before activating features under content/races, content/backgrounds and content/traits/starting, approve the pending capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together. Specializations remain future progression work.
-- [ ] P4-A9 Inventory and equipment management. Preserve existing inventory and tonic use. Await authorization.
+- [ ] P4-A9 Inventory, equipment and loot in progress.
 - [ ] P4-A10 Implement and review encounter resolution.
 - [ ] P4-A11 Implement and review expedition completion.
 - [ ] P4-A12 Implement and review defeat and recovery.
