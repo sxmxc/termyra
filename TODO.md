@@ -68,9 +68,9 @@ The owner approved classes, name policy, reservation and creation choices. P3-01
 
 ## P4 — Complete playable RPG
 
-**Implementation complete — final owner acceptance pending**
+**Complete and owner accepted at 72f5f5b**
 
-The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 direction is accepted. The owner validated both clients through the public proxy and accepted the deployment corrections.
+The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 927463b. P4-INFRA remains complete. A8 was approved at 85fb450. A9 is accepted. The owner validated both clients through the public proxy and accepted the deployment corrections.
 
 - [x] P4-A0 Owner authorized corrective implementation and grouped approval gates.
 - [x] P4-A4 Controlled tavern and versioned data approved at c77aa1b.
@@ -80,7 +80,7 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 - [x] P4-A6 — Dungeon Generation, Exploration and Discovery. Implemented. Approved at 927463b.
 - [x] P4-A7 — Release 4 combat corrections implemented with play v11. Approved at 927463b.
 - [x] P4-A8 Live character sheet and private inspection approved at 85fb450.
-- [ ] P4-A9 Core design accepted. Review wearer selection and training before purchase with integrated gameplay and visuals. See [handoff](docs/handoff.md) for verification limits.
+- [x] P4-A9 Inventory, equipment, loot and merchant wearer selection accepted. See [handoff](docs/handoff.md) for verification limits.
 - [x] DESIGN-01 Owner authorized P4-A through P4-F and provisional tuning. See [mechanics](docs/product/mechanics.md).
 - [x] P4-A First solo checkpoint, a1ab632 and 542c372. All nine starting classes and 18 kits tested. Live shared-character battle, client handoff, boss, rewards, rescue and return verified. PostgreSQL tests cover retry, settlement and Hardcore death. Further coverage below.
 - [x] P4-A2 Complete independent victories on both clients and resume an encounter across an actual realm process restart. Verified on d82ac35 with a shared Bard.
@@ -93,7 +93,7 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 - [x] INFRA-06 Rehearse populated migration and rollback. Verify live battle during third realm creation, restart, persistence and renewal. Notify owner before disruption.
 - [x] P4-B1 Show actual attack probabilities and support one quick tonic before the main action. Check old saves, repeated use, healing caps, RNG and round continuation.
 
-A10–A14 and the former P5–P11 tasks are acceptance criteria within this milestone. Owner review remains open for the integrated game.
+A10–A14 and the former P5–P11 tasks are acceptance criteria within this milestone. The owner accepted the integrated game.
 
 - [x] Company and preparation (PARTY-01, LOC-01, FUNDS-01). Private tavern candidates, first free hire, subsequent atomic fees, refresh after completion, formation, reserve swaps, safe dismissal, readiness and locked departure. Tested duplicate and foreign rejection, shared control fencing and restart.
 - [x] Manual party combat and exploration (P4-B, P4-01, P7-01, P6-01). Individual initiative, rank protection, resources, ally support, rescue, effects, interrupts, summons, escape, assisted checks and persisted attempts. Verified solo and manual company decisions through handoff and resume.
@@ -101,14 +101,14 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 - [x] Advancement (P4-E). One settlement pays active and reserve XP. Reviewed promotions resume at safety. Tested all 27 paths through level 20 and a live first promotion.
 - [x] Adventure variety and itemization (P4-D, P5-02, P8-01, BOARD-01, P5-01, P9-01). Two new two-floor families, five finds, threat guidance, writ and altar alternatives and optional local rescues. Checked 60 family, tier and size combinations, both accords and one-time rewards.
 - [x] Outcomes (A10–A13, P11-01a, P11-01). Battle history, cache access, persistent remains, extraction, withdrawal, abandonment, wounds, disease, exhaustion, favors, recovery and memorials. Checked private receipts, slot release, terminal races, rollback and retry.
-- [~] Integration and owner review (A14, P4-F, P4-F1). The connected browser and native journey, restart, 40 reference pairs, six additional pairs and 756 sampled keeper fights passed. Owner gameplay, balance and visual acceptance remain open, including A9. Review [evidence and limits](docs/handoff.md) with particular attention to sustained solo and full-party difficulty.
+- [x] Integration and owner review (A14, P4-F, P4-F1). The connected browser and native journey, restart, 40 reference pairs, six additional pairs and 756 sampled keeper fights passed. The owner accepted gameplay and visuals with provisional balance. See [evidence and limits](docs/handoff.md).
 
 ## P5 — Dynamic adventures and itemization
 
-Planning only. Begin this single milestone only with explicit owner authorization after P4 acceptance. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
+Active and authorized as one milestone. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
 
 - [ ] P5-COMPOSE Generate compatible, solvable situations with stable boards, bounded recent variation, protected clues and replayable alternatives.
-- [ ] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Before activating features under content/races, content/backgrounds and content/traits/starting, approve the pending capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
+- [ ] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Activate authorized capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
 - [ ] P5-TACTICS Carry exploration facts into responsive enemies and hazards. Verify committed forecasts and manual control.
 - [ ] P5-LOOT Resolve bounded equipment instances once. Verify comparisons, effects and every custody, recovery and loss transition.
 - [ ] P5-MEMORY Apply private outcomes to later leads, encounters and journals. Verify action-driven escalation and resume.

@@ -1,6 +1,6 @@
 # Locations, companies and private adventures
 
-The [current runtime](../architecture/system.md) supports private solo and company expeditions. P4 awaits owner review. See the current [training schedule and path effects](mechanics.md#release-5-techniques) and [campaign evidence](../handoff.md). The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
+The [current runtime](../architecture/system.md) supports private solo and company expeditions. The owner accepted P4 at 72f5f5b. See the current [training schedule and path effects](mechanics.md#release-5-techniques) and [campaign evidence](../handoff.md). The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
 
 ## Entering play
 
@@ -84,7 +84,7 @@ Authenticate subscriptions and sends. Validate membership, message type, size, c
 
 ## P5 — Dynamic adventures and itemization
 
-This is agreed product direction for one future milestone. Implementation needs explicit authorization after P4 acceptance. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
+P5 is the active, authorized milestone. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
 ### Adventure composition
 

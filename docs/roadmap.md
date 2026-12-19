@@ -1,6 +1,6 @@
 # Roadmap
 
-[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. P0–P3 are complete. P4 status is **Implementation complete — final owner acceptance pending**.
+[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. P0–P3 are complete. P4 status is **Complete and owner accepted at 72f5f5b**.
 
 | Milestone | Player or engineering outcome | Stable tasks |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | P7 | Challenges, rankings and history | P12-01 |
 | P8 | Content expansion, balance, hardening and release rehearsal | P13-01, OPS-01, OPS-02 |
 
-Former P5–P11 work remains in P4. Former P12, P13 and P14 map to P6, P7 and P8 respectively. The IDs in the last column retain their original meanings. P5 needs explicit implementation authorization after P4 acceptance.
+Former P5–P11 work remains in P4. Former P12, P13 and P14 map to P6, P7 and P8 respectively. The IDs in the last column retain their original meanings. P5 is active and authorized as one milestone. P6–P8 remain pending.
 
 DEP-01 and UI-01–03 preceded P3 client delivery. TEST-01 and DX-01 cover subsequent verification and tooling. DX-02 tracks remaining developer portability separately. Preserve their evidence. Task numbers are historical. The milestone in each row controls sequence.
 

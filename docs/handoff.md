@@ -1,8 +1,8 @@
-# Termyra · Final P4 owner review
+# Termyra · P5 implementation
 
-**Implementation complete — final owner acceptance pending**
+**Complete and owner accepted at 72f5f5b**
 
-Started on clean main at 29855d8 on 2026-12-19 UTC. Keep the [private campaign](playing.md#company) and [backlog](../TODO.md) together for acceptance. The owner approved provisioning, shared Rust clients, TERM-01, checkpoint 2 at c77aa1b, A6, A7 and remembered login at 927463b and A8 at 85fb450. A9 design is accepted. Review its final corrections with integrated P4 once. [P5](product/gameplay.md#p5--dynamic-adventures-and-itemization) is planning only and requires separate authorization after acceptance.
+Started on clean main at 29855d8 on 2026-12-19 UTC. Keep the [private campaign](playing.md#company) and [backlog](../TODO.md) together for acceptance. The owner approved provisioning, shared Rust clients, TERM-01, checkpoint 2 at c77aa1b, A6, A7 and remembered login at 927463b and A8 at 85fb450. The owner accepted A9 inventory, equipment and loot, recruitment, management, formation, manual company combat, trade, storage and allocation, level 20 and all 27 paths, generation and objective alternatives, death, recovery, outcomes and settlement, final corrections and shared native and Ratzilla gameplay. Balance remains provisional. The independent 6/10 predates corrections. P5 is authorized. P6–P8 remain pending.
 
 ## Corrective release
 
