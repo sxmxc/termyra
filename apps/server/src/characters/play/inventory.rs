@@ -343,6 +343,11 @@ fn project_bag(
     }
     let more = index > offset + PAGE;
     let page = Bag {
+        xp: if let Some(r) = run {
+            r.return_xp(b).map_err(|_| Error::Unavailable)?
+        } else {
+            i.receipt.as_ref().map_or(0, |r| r.xp)
+        },
         member: member.map(|m| (m.key(), m.name.clone())),
         shop: merchant.map(|m| Shop {
             name: m.name.clone(),
@@ -473,7 +478,22 @@ impl Session<'_> {
             .as_ref()
             .filter(|t| t.company.founder() == id && matches!(g.context, Context::Home))
             .ok_or(Error::Unavailable)?;
+        let growth =
+            |h: &engine::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
+                let policy = b.progression.as_ref();
+                Ok(protocol::company::Growth {
+                    level: h.level,
+                    path: h.path.clone(),
+                    next: policy.and_then(|p| p.next(h)),
+                    choices: policy
+                        .map(|p| p.choices(h, xp, b))
+                        .transpose()
+                        .map_err(|_| Error::Unavailable)?
+                        .unwrap_or_default(),
+                })
+            };
         let mut page = Directory {
+            founder: growth(&g.hero, g.xp)?,
             revision: revision.into(),
             fee: team.fee(b).map_err(|_| Error::Unavailable)?,
             back: team.founder_back,
@@ -494,6 +514,7 @@ impl Session<'_> {
                 .find(|c| c.id == h.class)
                 .ok_or(Error::Unavailable)?;
             page.rows.push(Member {
+                growth: growth(h, m.xp)?,
                 key: m.key(),
                 name: m.name.clone(),
                 race: m.race.clone(),

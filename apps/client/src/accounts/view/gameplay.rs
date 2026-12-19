@@ -24,7 +24,7 @@ fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
             "{} {}  Lv {}",
             row.race.as_deref().unwrap_or(""),
             row.class.as_deref().unwrap_or(""),
-            row.level.map_or("?".into(), |v| v.to_string())
+            s.level
         ),
         t.muted,
     );

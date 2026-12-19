@@ -138,7 +138,8 @@ impl Roster<'_> {
                 WHERE realm=$1 AND owner=$2 AND (status<>'active')=$3 AND id>$4
                 ORDER BY id LIMIT $5
              )
-             SELECT p.id, p.name,p.level, p.race_id, p.class_id, p.status, p.expired,
+             SELECT p.id, p.name,coalesce((SELECT (s.state#>>'{hero,level}')::integer FROM play_states s
+                WHERE s.realm=p.realm AND s.owner=$2 AND s.character_id=p.id),p.level) AS level, p.race_id, p.class_id, p.status, p.expired,
                 p.attributes,p.trained,p.recover_until,
                 (SELECT jsonb_build_object('hp',s.state#>'{hero,hp}','max_hp',s.state#>'{hero,max_hp}',
                         'armor',s.state#>'{hero,ac}','points',s.state#>'{hero,points}',

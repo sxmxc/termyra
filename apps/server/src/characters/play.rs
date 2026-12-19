@@ -111,6 +111,15 @@ fn compatible(
         &next.gear,
     )
     .ok()?;
+    if game.hero.level > record.level {
+        if pinned.progression.is_none()
+            || next.progression.is_none()
+            || old.hit_die != class.hit_die
+        {
+            return None;
+        }
+        expected = game.hero.clone();
+    }
     if let Some(i) = &game.inventory {
         if i.stacks
             .iter()

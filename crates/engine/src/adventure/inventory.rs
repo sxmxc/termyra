@@ -69,12 +69,14 @@ pub struct Inventory {
     next: u32,
     training: Vec<String>,
     legacy_scores: Option<[u8; 6]>,
-    skills: BTreeMap<String, i16>,
+    pub(super) skills: BTreeMap<String, i16>,
     pub opened: Vec<(usize, u8)>,
     pub receipt: Option<Receipt>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Receipt {
+    #[serde(default)]
+    pub xp: u32,
     pub lost: bool,
     pub gold: u32,
     pub bounty: u16,
@@ -237,6 +239,9 @@ impl Inventory {
             }
         }
         h.ac += defense;
+        if let Some(p) = &b.progression {
+            p.apply_features(h)?;
+        }
         Ok(())
     }
 }
@@ -517,6 +522,7 @@ impl Game {
                 inv.account.sold_out.clear();
             }
             inv.receipt = Some(Receipt {
+                xp: if lost { old.earned } else { old.return_xp(b)? },
                 lost,
                 gold: old.gold,
                 bounty: if !lost && old.boss_defeated {

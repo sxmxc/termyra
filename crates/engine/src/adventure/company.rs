@@ -116,7 +116,7 @@ impl Household {
             .iter()
             .filter_map(|id| self.members.iter().find(|m| m.id == *id))
     }
-    pub(super) fn refresh(&mut self, b: &Book) -> Result<(), Error> {
+    pub(super) fn refresh(&mut self, b: &Book, xp: u64) -> Result<(), Error> {
         let defs = b.recruitment.as_ref().ok_or(Error::InvalidDefinition)?;
         self.candidates.clear();
         for (i, group) in defs.policy.groups.iter().enumerate() {
@@ -160,6 +160,14 @@ impl Household {
                 s.key |= TONIC_KEY
             }
             let mut hero = hero;
+            // Catch up automatically until the first player decision.
+            if let Some(p) = &b.progression {
+                while hero.level < 3 && p.next(&hero).is_some_and(|n| u64::from(n) <= xp) {
+                    if p.raise(&mut hero, 0, b)?.is_none() {
+                        return Err(Error::InvalidDefinition);
+                    }
+                }
+            }
             kit.apply(b, &mut hero)?;
             let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
             self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
@@ -175,7 +183,7 @@ impl Household {
                 hero,
                 kit,
                 back: i != 0,
-                xp: 0,
+                xp,
             });
         }
         Ok(())
@@ -218,7 +226,7 @@ impl Game {
             next,
             stream,
         };
-        team.refresh(b)?;
+        team.refresh(b, self.xp)?;
         self.company = Some(team);
         Ok(())
     }
@@ -236,6 +244,7 @@ impl Game {
                 .ok_or(Error::Unavailable)
         };
         match action {
+            Advance(key, level, choice) => return self.advance_member(b, key, level, choice),
             Hire(key, fee) => {
                 if team.fee(b)? != fee {
                     return Err(Error::Unavailable);

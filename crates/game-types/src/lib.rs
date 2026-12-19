@@ -195,6 +195,7 @@ pub enum Trade {
 /// Stable, founder-scoped member keys. Zero denotes the founder for formation.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum CompanyAction {
+    Advance(u64, u8, u8),
     Hire(u64, u16),
     Reserve(u64),
     Deploy(u64),

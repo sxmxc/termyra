@@ -230,7 +230,7 @@ impl Play {
             if narrow {
                 f.render_widget(
                     Paragraph::new(format!(
-                        "HP {}/{}  {} {}/{}\n{} gold  {} tonics  {}",
+                        "HP {}/{}  {} {}/{}\n{} g  {} tonics +{} XP  {}",
                         s.hp,
                         s.max_hp,
                         s.resource,
@@ -238,6 +238,7 @@ impl Play {
                         s.capacity,
                         e.carried,
                         s.tonics,
+                        s.earned,
                         e.keys.join(" / ")
                     ))
                     .style(t.warning),
@@ -338,9 +339,10 @@ impl Play {
                 meters(f, bars, t, s);
                 f.render_widget(
                     Paragraph::new(format!(
-                        "{} gold · {} tonics\n{}",
+                        "{} g · {} tonics · +{} XP\n{}",
                         e.carried,
                         s.tonics,
+                        s.earned,
                         e.keys.join(" / ")
                     ))
                     .style(t.warning),

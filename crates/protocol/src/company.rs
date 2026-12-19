@@ -5,6 +5,7 @@ pub use tactics::CompanyAction;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Directory {
+    pub founder: Growth,
     pub revision: String,
     pub fee: u16,
     pub back: bool,
@@ -14,6 +15,7 @@ pub struct Directory {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Member {
+    pub growth: Growth,
     pub key: u64,
     pub name: String,
     pub race: String,
@@ -36,10 +38,12 @@ pub struct Member {
 impl Directory {
     pub fn valid(&self) -> bool {
         let safe = |s: &String| !s.is_empty() && s.len() <= 80 && !s.chars().any(char::is_control);
-        self.rows.len() <= 17
+        self.founder.valid()
+            && self.rows.len() <= 17
             && (!self.more || !self.rows.is_empty())
             && self.rows.iter().enumerate().all(|(n, m)| {
-                m.key > 0
+                m.growth.valid()
+                    && m.key > 0
                     && !self.rows[..n]
                         .iter()
                         .any(|v| v.key == m.key || m.position.is_some() && v.position == m.position)
@@ -59,5 +63,23 @@ impl Directory {
                     .chain(m.skills.iter().map(|(k, _)| k))
                     .all(safe)
             })
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Growth {
+    pub level: u8,
+    pub next: Option<u32>,
+    pub path: Option<String>,
+    pub choices: Vec<(u8, String)>,
+}
+impl Growth {
+    fn valid(&self) -> bool {
+        let safe = |s: &str| !s.is_empty() && s.len() < 180 && !s.chars().any(char::is_control);
+        (1..=20).contains(&self.level)
+            && self.path.as_deref().is_none_or(safe)
+            && self.choices.len() <= 6
+            && self.choices.iter().all(|(n, s)| *n < 6 && safe(s))
     }
 }

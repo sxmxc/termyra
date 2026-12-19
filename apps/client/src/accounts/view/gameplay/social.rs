@@ -119,8 +119,8 @@ impl Play {
         let [title, intro, label, choices] = Layout::vertical([
             Length(1),
             Fill(1),
-            Length(1),
-            Length(home.services.len() as u16),
+            Length(u16::from(main.height > home.services.len() as u16 + 2)),
+            Length((home.services.len() as u16).min(main.height.saturating_sub(2))),
         ])
         .areas(main);
         f.render_widget(Line::styled(s.location.as_str(), t.ink), title);
@@ -145,6 +145,16 @@ impl Play {
                     format!("{} contracts", home.board.contracts.len())
                 }
                 protocol::play::Service::Rest => rest_cost(home),
+                protocol::play::Service::Company
+                    if self.scene.next.is_some_and(|n| {
+                        self.scene
+                            .xp
+                            .parse::<u64>()
+                            .is_ok_and(|x| x >= u64::from(n))
+                    }) =>
+                {
+                    "Level up [L]".into()
+                }
                 _ => String::new(),
             };
             Line::from(vec![
@@ -172,6 +182,15 @@ impl Play {
                 format!("{} gold  /  {} tonics", s.gold, s.tonics),
                 t.warning,
             )];
+            lines.push(Line::styled(
+                format!(
+                    "Lv {}   {}/{} XP",
+                    s.level,
+                    s.xp,
+                    s.next.map_or("cap".into(), |n| n.to_string())
+                ),
+                t.title,
+            ));
             for m in &home.party {
                 let name = if m.0 == 0 { row.name.as_str() } else { &m.1 };
                 lines.push(Line::styled(
@@ -190,11 +209,7 @@ impl Play {
             let info = panel(f, hero, t, "CHARACTER", false);
             let [name, _, bars, _, stats] =
                 Layout::vertical([Length(1), Length(1), Length(2), Length(1), Fill(1)]).areas(info);
-            let class = format!(
-                "Lv {} {}",
-                row.level.unwrap_or_default(),
-                row.class.as_deref().unwrap_or("")
-            );
+            let class = format!("Lv {} {}", s.level, row.class.as_deref().unwrap_or(""));
             let [who, role] = Layout::horizontal([Fill(1), Length(class.len() as u16)]).areas(name);
             f.render_widget(Line::styled(&*row.name, t.ink), who);
             f.render_widget(Line::styled(class, t.magic), role);

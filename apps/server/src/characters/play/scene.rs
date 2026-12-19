@@ -572,6 +572,13 @@ pub fn project(
         _ => None,
     };
     let mut scene = Scene {
+        level: game.hero.level,
+        next: book.progression.as_ref().and_then(|p| p.next(&game.hero)),
+        earned: if let Context::Dungeon(run) = &game.context {
+            run.earned
+        } else {
+            0
+        },
         result,
         revision: revision.to_string(),
         location,

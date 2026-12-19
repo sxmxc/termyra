@@ -134,7 +134,14 @@ impl Form {
                     t.success,
                 ),
                 Line::styled(
-                    format!("{} {}   XP {}", m.resource, m.points, m.xp),
+                    format!(
+                        "Lv {} {} {}   XP {}/{}",
+                        m.growth.level,
+                        m.resource,
+                        m.points,
+                        m.xp,
+                        m.growth.next.map_or("cap".into(), |n| n.to_string())
+                    ),
                     t.magic,
                 ),
                 Line::styled(
@@ -151,6 +158,7 @@ impl Form {
                     ),
                     t.ink,
                 ),
+                Line::styled(m.growth.path.clone().unwrap_or_default(), t.warning),
                 Line::styled("TRAINING", t.title),
                 Line::styled(skills, t.ink),
                 Line::styled("PERSONAL KIT", t.title),
@@ -184,13 +192,43 @@ impl Form {
         } else {
             let text = if ui.message.is_empty() {
                 format!(
-                    "Founder / {} rank    [PgUp/Dn] Details",
-                    if ui.data.back { "Back" } else { "Front" }
+                    "{} [L] Founder Lv {}  {}/{} XP  [A] Advance member",
+                    if ui.data.founder.choices.is_empty() {
+                        ""
+                    } else {
+                        "LEVEL UP"
+                    },
+                    ui.data.founder.level,
+                    p.scene.xp,
+                    ui.data
+                        .founder
+                        .next
+                        .map_or("cap".into(), |n| n.to_string() + " "),
                 )
             } else {
                 ui.message.clone()
             };
             f.render_widget(Line::styled(text, t.warning), notice)
+        }
+        if let Some((id, n)) = ui.promotion
+            && ui.confirm.is_none()
+            && let Some((name, growth)) = ui.growth(id)
+        {
+            let r = modal(f, f.area(), t, 74.min(area.width), 15.min(area.height));
+            let inner = panel(f, r, t, "LEVEL UP", true);
+            let [body, hint] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
+            let mut lines = vec![Line::styled(
+                format!("{name}   {}/{}", n + 1, growth.choices.len()),
+                t.title,
+            )];
+            if let Some((_, label)) = growth.choices.get(n) {
+                lines.push(Line::styled(label.clone(), t.ink))
+            }
+            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
+            f.render_widget(
+                Line::styled("[Up/Dn] Choice  [Enter] Review  [Esc] Later", t.title),
+                hint,
+            );
         }
         if let Some((_, question)) = &ui.confirm {
             let r = modal(f, f.area(), t, 58.min(area.width), 11.min(area.height));

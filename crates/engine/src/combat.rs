@@ -99,6 +99,10 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    #[serde(default = "first_level")]
+    pub level: u8,
+    #[serde(default)]
+    pub path: Option<String>,
     #[serde(default)]
     pub ranged: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -190,6 +194,8 @@ impl Hero {
         let (weapon, weapon_modifier, element, ranged) =
             weapon.unwrap_or((Die::D4, modifier(strength), None, false));
         let mut hero = Self {
+            level,
+            path: None,
             ranged,
             bane: vec![],
             class: class.id.clone(),
@@ -424,3 +430,6 @@ impl CombatSkill {
 }
 
 pub const BANE_DAMAGE: i16 = 2;
+fn first_level() -> u8 {
+    1
+}

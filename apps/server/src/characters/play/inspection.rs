@@ -163,7 +163,7 @@ pub fn report(
         revision: None,
         name: s.draft.name.clone(),
         pronouns: s.draft.pronouns.clone(),
-        level: s.level,
+        level: hero.level,
         race: "Race unknown".into(),
         class: "Class N/A".into(),
         background: "Unknown background".into(),
@@ -204,6 +204,9 @@ pub fn report(
             .ok_or(Error::Unavailable)?
             .display_name
             .clone();
+        if let Some(path) = &hero.path {
+            r.class.push_str(&format!(" / {path}"));
+        }
         r.background = bg.display_name.clone();
         r.package = d
             .packages

@@ -153,6 +153,17 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             ),
             pair("Saved gold", b.gold, w, t, t.ink),
             pair(
+                if d == Extract {
+                    "XP on return"
+                } else {
+                    "XP secured"
+                },
+                b.xp,
+                w,
+                t,
+                t.success,
+            ),
+            pair(
                 "Contract bounty",
                 if bounty == 0 {
                     "0 g / No bounty".into()

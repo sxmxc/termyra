@@ -1,7 +1,9 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
 mod board;
 mod company;
+mod progression;
 pub use company::*;
+pub use progression::*;
 mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};
 pub use board::{Board, Opportunity, Service};
@@ -55,6 +57,8 @@ pub struct Tonic {
 #[serde(deny_unknown_fields)]
 pub struct Book {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progression: Option<Progression>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recruitment: Option<Recruitment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub market: Option<Market>,
@@ -86,6 +90,10 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    #[serde(default)]
+    pub earned: u32,
+    #[serde(default)]
+    credited: Vec<(usize, u8)>,
     #[serde(default)]
     pub lead: u16,
     pub spec: Offer,
@@ -318,6 +326,13 @@ impl Game {
                 b.record(0, 0, Fact::Save(roll.kept));
             }
             if count == 3 {
+                self.xp = self
+                    .xp
+                    .checked_add(u64::from(run.earned))
+                    .ok_or(Error::Limit)?;
+                if let Some(team) = &mut self.company {
+                    team.award(run.earned)?;
+                }
                 self.pack.truncate(run.packed_at_home);
             }
             let result = if count < 3 {
@@ -399,6 +414,8 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    earned: 0,
+                    credited: vec![],
                     lead: 0,
                     spec,
                     keys: vec![],
@@ -483,6 +500,12 @@ impl Game {
                         .take()
                         .ok_or(Error::Unavailable)?;
                     run.boss_defeated |= lead == run.spec.boss(book);
+                    if let Some(p) = &book.progression {
+                        run.earned = run
+                            .earned
+                            .checked_add(u32::from(p.encounter))
+                            .ok_or(Error::Limit)?;
+                    }
                     // Only the finishing decision belongs in this event.
                     return Ok((Event::Victory(b), 6));
                 }
@@ -691,6 +714,19 @@ impl Game {
                 let lead =
                     crate::encounter::actor_mut(run.lead, &mut self.hero, self.company.as_mut())?;
                 let mut outcome = run.interact(book, lead, slot, verb, &help)?;
+                if let Some(p) = &book.progression
+                    && (outcome.discovery
+                        || outcome.check.as_ref().is_some_and(|(_, _, roll)| {
+                            matches!(roll.degree(false), Degree::Success | Degree::Exceptional)
+                        }))
+                    && !run.credited.contains(&(run.position, slot))
+                {
+                    run.credited.push((run.position, slot));
+                    run.earned = run
+                        .earned
+                        .checked_add(u32::from(p.discovery))
+                        .ok_or(Error::Limit)?;
+                }
                 if lead.hp == 0 && supported {
                     lead.hp = 1;
                     outcome.text.push_str(" Allies stabilize the lead.");
@@ -746,15 +782,16 @@ impl Game {
                     0
                 };
                 let gold = run.gold.checked_add(bounty).ok_or(Error::Limit)?;
-                let xp = bounty * 5;
+                let xp = run.return_xp(book)?;
                 self.gold = self.gold.checked_add(u64::from(gold)).ok_or(Error::Limit)?;
+                let total = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
                 if let Some(team) = &mut self.company {
                     team.award(xp)?;
                     if completed {
-                        team.refresh(next)?;
+                        team.refresh(next, total)?;
                     }
                 }
-                self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
+                self.xp = total;
                 self.return_home(next)?;
                 Ok((
                     Event::Returned {

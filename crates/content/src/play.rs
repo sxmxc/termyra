@@ -53,7 +53,12 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     let recruitment = Recruitment::build(policy, creation).map_err(
         |_| "recruitment.json: invalid groups, fees, personalities or recommended builds",
     )?;
+    let progression: Progression = read(&root.join("progression.json"))?;
+    progression
+        .validate(creation)
+        .map_err(|_| "progression.json: invalid thresholds, XP, class, specialization or skill")?;
     let book = Book {
+        progression: Some(progression),
         recruitment: Some(recruitment),
         market: Some(read(&root.join("market.json"))?),
         goods,

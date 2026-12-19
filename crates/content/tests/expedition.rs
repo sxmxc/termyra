@@ -1544,3 +1544,133 @@ fn loan_is_unique_and_returns_on_dismissal() {
         .unwrap();
     assert_eq!(g.inventory.unwrap().stacks, [original]);
 }
+
+#[test]
+fn promotion_choices_resume_and_cap_every_path() {
+    let creation = termyra_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let book = termyra_content::load_play(ROOT, data).unwrap();
+    let policy = book.progression.as_ref().unwrap();
+    let mut seen = BTreeSet::new();
+    for c in &data.classes {
+        let class = book.classes.iter().find(|x| x.id == c.id).unwrap();
+        let player = data
+            .review(Draft {
+                name: "Sable".into(),
+                pronouns: None,
+                build: data.recommend(&data.races[0].id, &c.id, None).unwrap(),
+            })
+            .unwrap();
+        let h = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
+        let mut game = Game::new("tin_bell".into(), h, 13, &book);
+        game.initialize_inventory(
+            &book,
+            &player
+                .grants()
+                .iter()
+                .map(|v| v.item.clone())
+                .collect::<Vec<_>>(),
+            player.actor(),
+        )
+        .unwrap();
+        let advance = |level, choice| Command::Company(CompanyAction::Advance(0, level, choice));
+        rejected(&mut game, &book, advance(2, 0));
+        game.initialize_company(&book, engine::CharacterId(9.try_into().unwrap()))
+            .unwrap();
+        game.xp = 4000;
+        for (n, path) in c.specializations.iter().enumerate() {
+            let mut g = game.clone();
+            for level in 2..=20 {
+                let choices = policy.choices(&g.hero, g.xp, &book).unwrap();
+                if level == 5 {
+                    g = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+                    assert_eq!(choices.len(), 3)
+                }
+                let choice = if level == 5 { n as u8 } else { choices[0].0 };
+                let previous = g.hero.max_hp;
+                let action = advance(level, choice);
+                g.apply(&book, action).unwrap();
+                rejected(&mut g, &book, action);
+                assert_eq!(g.hero.level, level);
+                assert!(g.hero.max_hp > previous);
+                assert!(g.hero.attributes.iter().all(|v| *v <= 20));
+                let mut again = g.hero.clone();
+                g.inventory
+                    .as_ref()
+                    .unwrap()
+                    .apply(&book, &mut again)
+                    .unwrap();
+                assert_eq!(again, g.hero);
+            }
+            assert_eq!(g.hero.proficiency, 6);
+            assert_eq!(g.hero.path.as_ref(), Some(path));
+            assert!(policy.next(&g.hero).is_none());
+            rejected(&mut g, &book, advance(21, 0));
+            seen.insert(path);
+        }
+    }
+    assert_eq!(seen.len(), 27);
+}
+
+#[test]
+fn earned_experience_survives_rescue_and_pays_reserves_once() {
+    use CompanyAction::*;
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+        .unwrap();
+    g.gold = 24;
+    for _ in 0..4 {
+        let t = g.company.as_ref().unwrap();
+        g.apply(
+            &b,
+            Command::Company(Hire(t.candidates[0].key(), t.fee(&b).unwrap())),
+        )
+        .unwrap();
+    }
+    g.inventory = Some(Inventory::default());
+    g.apply(&b, Command::Depart(0)).unwrap();
+    enter_guard(&mut g, &b);
+    for _ in 0..40 {
+        let Some(combat) = dungeon(&g).encounter.as_ref() else {
+            break;
+        };
+        let cmd = Command::Decide(Decision {
+            encounter: combat.room,
+            skill: Skill::Weapon,
+            targets: [combat.living().next().unwrap().id, 0],
+        });
+        g.apply(&b, cmd).unwrap();
+    }
+    assert_eq!(dungeon(&g).earned, 12);
+    assert_eq!(g.xp, 0);
+    let mut win = g.clone();
+    if let Context::Dungeon(r) = &mut win.context {
+        r.boss_defeated = true;
+    }
+    win.apply(&b, Command::Extract).unwrap();
+    assert_eq!(win.xp, 62);
+    assert_eq!(win.company.as_ref().unwrap().candidates[0].hero.level, 2);
+    win.apply(&b, Command::Company(Advance(0, 2, 0))).unwrap();
+    let id = win.company.as_ref().unwrap().members[0].key();
+    win.apply(&b, Command::Company(Advance(id, 2, 0))).unwrap();
+    win.apply(&b, Command::Depart(4)).unwrap();
+    rejected(&mut win, &b, Command::Company(Advance(id, 3, 0)));
+    g.hero.hp = 0;
+    for _ in 0..5 {
+        g.apply(&b, Command::DeathSave).unwrap();
+        if !matches!(g.context, Context::Dungeon(_)) {
+            break;
+        }
+    }
+    if g.context == Context::Fallen {
+        g.revive(&b).unwrap()
+    }
+    rejected(&mut g, &b, Command::DeathSave);
+    assert_eq!((g.gold, g.xp), (0, 12));
+    let t = g.company.unwrap();
+    assert!(t.active().all(|m| m.xp == 12));
+    assert_eq!(t.members[3].xp, 6);
+    let receipt = g.inventory.unwrap().receipt.unwrap();
+    assert_eq!((receipt.xp, receipt.bounty), (12, 0));
+}

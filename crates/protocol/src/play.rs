@@ -1,6 +1,9 @@
-//! Gameplay v16 includes private company management.
+//! Gameplay v17 includes private company management.
+fn initial_level() -> u8 {
+    1
+}
 use super::*;
-pub const PLAY_VERSION: u16 = 16;
+pub const PLAY_VERSION: u16 = 17;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -126,6 +129,11 @@ pub struct FinalFoe(pub u16, pub i16, pub i16, pub Vec<(Condition, u8)>);
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
+    #[serde(default = "initial_level")]
+    pub level: u8,
+    pub next: Option<u32>,
+    #[serde(default)]
+    pub earned: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<Ending>,
     pub revision: String,
@@ -174,6 +182,7 @@ impl Scene {
             }
         };
         valid_end
+            && (1..=20).contains(&self.level)
             && number(&self.revision)
             && number(&self.gold)
             && number(&self.xp)
@@ -254,11 +263,11 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v16_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v17_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 16);
+        assert_eq!(PLAY_VERSION, 17);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#

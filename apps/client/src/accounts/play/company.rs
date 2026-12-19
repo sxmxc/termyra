@@ -8,6 +8,7 @@ pub struct CompanyUi {
     pub selected: usize,
     pub confirm: Option<(Op, String)>,
     pub swap: Option<u64>,
+    pub promotion: Option<(u64, usize)>,
     pub message: String,
     pub scroll: std::cell::Cell<usize>,
     pub typing: bool,
@@ -21,6 +22,7 @@ impl CompanyUi {
             selected: old.map_or(0, |u| u.selected),
             confirm: None,
             swap: None,
+            promotion: None,
             message: String::new(),
             scroll: Default::default(),
             typing: false,
@@ -36,6 +38,16 @@ impl CompanyUi {
     }
     pub fn selected_member(&self) -> Option<&Member> {
         self.rows().nth(self.selected)
+    }
+    pub fn growth(&self, id: u64) -> Option<(&str, &protocol::company::Growth)> {
+        if id == 0 {
+            return Some(("Founder", &self.data.founder));
+        }
+        self.data
+            .rows
+            .iter()
+            .find(|m| m.key == id && !m.candidate)
+            .map(|m| (m.name.as_str(), &m.growth))
     }
     pub fn title(&self) -> &'static str {
         if self.recruits {
@@ -215,6 +227,9 @@ impl Play {
             }
             return None;
         }
+        if key == Esc && ui.confirm.is_none() && ui.promotion.take().is_some() {
+            return None;
+        }
         if key == Esc {
             if ui.confirm.take().is_none() && ui.swap.take().is_none() {
                 self.company = None;
@@ -228,6 +243,36 @@ impl Play {
                 revision: Some(self.scene.revision.clone()),
                 action: Some(Move::Company(op)),
             });
+        }
+        if let Some((id, mut selected)) = ui.promotion {
+            let (name, growth) = ui.growth(id)?;
+            if key == Enter {
+                let (choice, label) = growth.choices.get(selected)?;
+                ui.confirm = Some((
+                    Op::Advance(id, growth.level + 1, *choice),
+                    format!("Advance {name}? This choice is permanent.\n{label}"),
+                ));
+            } else {
+                navigation::navigate(key, &mut selected, growth.choices.len());
+                ui.promotion = Some((id, selected));
+            }
+            return None;
+        }
+        if matches!(key, Char('l' | 'L' | 'a' | 'A')) {
+            let id = if matches!(key, Char('l' | 'L')) {
+                0
+            } else {
+                ui.selected_member().filter(|m| !m.candidate)?.key
+            };
+            let (_, growth) = ui.growth(id)?;
+            if growth.choices.is_empty() {
+                ui.message = growth
+                    .next
+                    .map_or("Level cap".into(), |n| format!("Next level at {n} XP."));
+            } else {
+                ui.promotion = Some((id, 0))
+            }
+            return None;
         }
         if matches!(key, Char('s' | 'S')) && ui.selected_member().is_some() {
             return Some(self.inspect());

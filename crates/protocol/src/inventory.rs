@@ -6,6 +6,8 @@ pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
+    #[serde(default)]
+    pub xp: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub member: Option<(u64, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -1,0 +1,257 @@
+{
+  "thresholds": [
+    0,
+    60,
+    145,
+    245,
+    360,
+    490,
+    635,
+    795,
+    970,
+    1160,
+    1365,
+    1585,
+    1820,
+    2070,
+    2335,
+    2615,
+    2910,
+    3220,
+    3545,
+    3885
+  ],
+  "encounter": 12,
+  "discovery": 6,
+  "completion": [
+    50,
+    80,
+    115,
+    155
+  ],
+  "attributes": [
+    4,
+    8,
+    12,
+    16,
+    19
+  ],
+  "schools": [
+    {
+      "id": "warrior",
+      "feature": "Guard",
+      "paths": [
+        {
+          "id": "guardian",
+          "skill": "athletics",
+          "first": "Guard",
+          "late": "Vitality"
+        },
+        {
+          "id": "berserker",
+          "skill": "intimidation",
+          "first": "Strike",
+          "late": "Vitality"
+        },
+        {
+          "id": "duelist",
+          "skill": "acrobatics",
+          "first": "Strike",
+          "late": "Guard"
+        }
+      ]
+    },
+    {
+      "id": "paladin",
+      "feature": "Vitality",
+      "paths": [
+        {
+          "id": "devotion",
+          "skill": "religion",
+          "first": "Guard",
+          "late": "Vitality"
+        },
+        {
+          "id": "vengeance",
+          "skill": "insight",
+          "first": "Strike",
+          "late": "Spell"
+        },
+        {
+          "id": "conquest",
+          "skill": "intimidation",
+          "first": "Vitality",
+          "late": "Strike"
+        }
+      ]
+    },
+    {
+      "id": "cleric",
+      "feature": "Spell",
+      "paths": [
+        {
+          "id": "life",
+          "skill": "medicine",
+          "first": "Vitality",
+          "late": "Spell"
+        },
+        {
+          "id": "judgment",
+          "skill": "religion",
+          "first": "Spell",
+          "late": "Strike"
+        },
+        {
+          "id": "death",
+          "skill": "investigation",
+          "first": "Spell",
+          "late": "Vitality"
+        }
+      ]
+    },
+    {
+      "id": "mage",
+      "feature": "Spell",
+      "paths": [
+        {
+          "id": "elementalist",
+          "skill": "arcana",
+          "first": "Spell",
+          "late": "Spell"
+        },
+        {
+          "id": "illusionist",
+          "skill": "deception",
+          "first": "Guard",
+          "late": "Spell"
+        },
+        {
+          "id": "battlemage",
+          "skill": "engineering",
+          "first": "Strike",
+          "late": "Spell"
+        }
+      ]
+    },
+    {
+      "id": "warlock",
+      "feature": "Spell",
+      "paths": [
+        {
+          "id": "infernal",
+          "skill": "intimidation",
+          "first": "Spell",
+          "late": "Strike"
+        },
+        {
+          "id": "eldritch",
+          "skill": "arcana",
+          "first": "Spell",
+          "late": "Guard"
+        },
+        {
+          "id": "necromancer",
+          "skill": "religion",
+          "first": "Vitality",
+          "late": "Spell"
+        }
+      ]
+    },
+    {
+      "id": "ranger",
+      "feature": "Strike",
+      "paths": [
+        {
+          "id": "hunter",
+          "skill": "survival",
+          "first": "Strike",
+          "late": "Vitality"
+        },
+        {
+          "id": "marksman",
+          "skill": "perception",
+          "first": "Strike",
+          "late": "Strike"
+        },
+        {
+          "id": "beastmaster",
+          "skill": "animal_handling",
+          "first": "Guard",
+          "late": "Strike"
+        }
+      ]
+    },
+    {
+      "id": "rogue",
+      "feature": "Strike",
+      "paths": [
+        {
+          "id": "assassin",
+          "skill": "stealth",
+          "first": "Strike",
+          "late": "Strike"
+        },
+        {
+          "id": "thief",
+          "skill": "sleight_of_hand",
+          "first": "Guard",
+          "late": "Strike"
+        },
+        {
+          "id": "trickster",
+          "skill": "deception",
+          "first": "Spell",
+          "late": "Strike"
+        }
+      ]
+    },
+    {
+      "id": "bard",
+      "feature": "Spell",
+      "paths": [
+        {
+          "id": "lorekeeper",
+          "skill": "history",
+          "first": "Spell",
+          "late": "Guard"
+        },
+        {
+          "id": "troubadour",
+          "skill": "performance",
+          "first": "Vitality",
+          "late": "Spell"
+        },
+        {
+          "id": "bladesinger",
+          "skill": "acrobatics",
+          "first": "Spell",
+          "late": "Strike"
+        }
+      ]
+    },
+    {
+      "id": "druid",
+      "feature": "Vitality",
+      "paths": [
+        {
+          "id": "shapeshifter",
+          "skill": "nature",
+          "first": "Strike",
+          "late": "Vitality"
+        },
+        {
+          "id": "stormcaller",
+          "skill": "survival",
+          "first": "Spell",
+          "late": "Spell"
+        },
+        {
+          "id": "warden",
+          "skill": "perception",
+          "first": "Guard",
+          "late": "Vitality"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,279 @@
+//! Earn experience at settlement. Level choices are separate, revision-bound
+//! actions at safety. Recompute features with equipment to avoid stacking.
+use super::*;
+use crate::{content::Definitions, modifier, resolution::proficiency};
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Progression {
+    thresholds: [u32; 20],
+    pub(super) encounter: u16,
+    pub(super) discovery: u16,
+    pub(super) completion: [u16; 4],
+    attributes: Vec<u8>,
+    schools: Vec<School>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct School {
+    id: String,
+    feature: Feature,
+    paths: [Path; 3],
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Path {
+    id: String,
+    skill: String,
+    first: Feature,
+    late: Feature,
+}
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+enum Feature {
+    Strike,
+    Guard,
+    Spell,
+    Vitality,
+}
+impl Feature {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Strike => "+1 weapon",
+            Self::Guard => "+1 AC",
+            Self::Spell => "+1 ability",
+            Self::Vitality => "+4 HP",
+        }
+    }
+}
+impl Progression {
+    pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
+        if self.thresholds[0] != 0
+            || self.thresholds.windows(2).any(|v| v[0] >= v[1])
+            || self.completion.contains(&0)
+            || self.encounter == 0
+            || self.discovery == 0
+            || self
+                .attributes
+                .iter()
+                .any(|v| !(2..=20).contains(v) || *v == 5)
+            || !self.attributes.is_sorted()
+            || self.schools.len() != d.classes.len()
+        {
+            return Err(Error::InvalidDefinition);
+        }
+        for c in &d.classes {
+            let school = self.school(&c.id)?;
+            for (path, key) in school.paths.iter().zip(&c.specializations) {
+                if &path.id != key || !d.skills.iter().any(|s| s.id == path.skill) {
+                    return Err(Error::InvalidDefinition);
+                }
+            }
+        }
+        Ok(())
+    }
+    fn school(&self, id: &str) -> Result<&School, Error> {
+        self.schools
+            .iter()
+            .find(|s| s.id == id)
+            .ok_or(Error::InvalidDefinition)
+    }
+    pub fn next(&self, h: &Hero) -> Option<u32> {
+        self.thresholds.get(usize::from(h.level)).copied()
+    }
+    pub(super) fn apply_features(&self, h: &mut Hero) -> Result<(), Error> {
+        let s = self.school(&h.class)?;
+        let mut apply = |feature| match feature {
+            Feature::Guard => h.ac += 1,
+            Feature::Strike => h.weapon_modifier += 1,
+            Feature::Spell => h.ability_modifier += 1,
+            Feature::Vitality => {} // Maximum HP changes only on promotion.
+        };
+        for level in [2, 7, 13, 19] {
+            if h.level >= level {
+                apply(s.feature)
+            }
+        }
+        if let Some(id) = &h.path {
+            let path = s
+                .paths
+                .iter()
+                .find(|p| p.id == *id)
+                .ok_or(Error::InvalidDefinition)?;
+            *h.skills.entry(path.skill.clone()).or_default() += if h.level >= 15 { 4 } else { 2 };
+            apply(path.first);
+            if h.level >= 10 {
+                apply(path.late)
+            }
+            if h.level >= 20 {
+                apply(path.first)
+            }
+        }
+        Ok(())
+    }
+    pub fn choices(&self, h: &Hero, xp: u64, b: &Book) -> Result<Vec<(u8, String)>, Error> {
+        if self.next(h).is_none_or(|n| xp < u64::from(n)) {
+            return Ok(vec![]);
+        }
+        let mut out = vec![];
+        let count = if h.level == 4 {
+            3
+        } else if self.attributes.contains(&(h.level + 1)) {
+            6
+        } else {
+            1
+        };
+        for choice in 0..count {
+            let mut proposed = h.clone();
+            if let Some(label) = self.raise(&mut proposed, choice, b)? {
+                out.push((
+                    choice,
+                    format!(
+                        "Lv {} > {}   HP {} > {}   Prof +{} > +{}  {}",
+                        h.level,
+                        proposed.level,
+                        h.max_hp,
+                        proposed.max_hp,
+                        h.proficiency,
+                        proposed.proficiency,
+                        label
+                    ),
+                ))
+            }
+        }
+        Ok(out)
+    }
+    pub(super) fn raise(
+        &self,
+        h: &mut Hero,
+        choice: u8,
+        b: &Book,
+    ) -> Result<Option<String>, Error> {
+        let level = h.level.checked_add(1).ok_or(Error::Limit)?;
+        let school = self.school(&h.class)?;
+        let class = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::InvalidDefinition)?;
+        let mut labels = vec![];
+        let mut features = vec![];
+        let con = modifier(h.attributes[2]);
+        if self.attributes.contains(&level) {
+            let Some(score) = h.attributes.get_mut(usize::from(choice)) else {
+                return Ok(None);
+            };
+            if *score >= 20 {
+                return Ok(None);
+            }
+            let new = (*score + 2).min(20);
+            labels.push(format!(
+                "{} {} > {}",
+                ["STR", "DEX", "CON", "INT", "WIS", "CHA"][usize::from(choice)],
+                score,
+                new
+            ));
+            *score = new;
+            h.dexterity = h.attributes[1];
+        } else if level == 5 {
+            let Some(p) = school.paths.get(usize::from(choice)) else {
+                return Ok(None);
+            };
+            h.path = Some(p.id.clone());
+            labels.push(format!(
+                "{} / {} +2 / at 10 {}",
+                p.id,
+                p.skill,
+                p.late.label()
+            ));
+            features.push(p.first)
+        } else if choice != 0 {
+            return Ok(None);
+        }
+        if [2, 7, 13, 19].contains(&level) {
+            features.push(school.feature)
+        }
+        if matches!(level, 10 | 15 | 20) {
+            let p = school
+                .paths
+                .iter()
+                .find(|p| Some(&p.id) == h.path.as_ref())
+                .ok_or(Error::InvalidDefinition)?;
+            match level {
+                10 => features.push(p.late),
+                15 => labels.push(format!("{} +2", p.skill)),
+                _ => features.push(p.first),
+            }
+        }
+        let new_con = modifier(h.attributes[2]);
+        let mut gain =
+            (class.hit_die as i16 / 2 + 1 + new_con).max(1) + (new_con - con) * i16::from(h.level);
+        for f in features {
+            if matches!(f, Feature::Vitality) {
+                gain += 4
+            }
+            labels.push(f.label().to_string());
+        }
+        h.proficiency = proficiency(level).ok_or(Error::Limit)?;
+        h.max_hp = h.max_hp.checked_add(gain).ok_or(Error::Limit)?;
+        h.hp = h.hp.checked_add(gain).ok_or(Error::Limit)?;
+        h.level = level;
+        Ok(Some(labels.join(" / ")))
+    }
+}
+impl Game {
+    pub(super) fn advance_member(
+        &mut self,
+        b: &Book,
+        key: u64,
+        level: u8,
+        choice: u8,
+    ) -> Result<(), Error> {
+        let p = b.progression.as_ref().ok_or(Error::Unavailable)?;
+        let (h, i, xp) = if key == 0 {
+            (
+                &mut self.hero,
+                self.inventory.as_mut().ok_or(Error::Unavailable)?,
+                self.xp,
+            )
+        } else {
+            let m = self
+                .company
+                .as_mut()
+                .and_then(|t| t.members.iter_mut().find(|v| v.key() == key))
+                .ok_or(Error::Unavailable)?;
+            (&mut m.hero, &mut m.kit, m.xp)
+        };
+        let previous = h.proficiency;
+        if level != h.level + 1
+            || p.next(h).is_none_or(|n| u64::from(n) > xp)
+            || p.raise(h, choice, b)?.is_none()
+        {
+            return Err(Error::Unavailable);
+        }
+        for rank in i.skills.values_mut() {
+            *rank = *rank / previous * h.proficiency
+        }
+        i.apply(b, h)
+    }
+}
+
+impl Expedition {
+    pub fn return_xp(&self, b: &Book) -> Result<u32, Error> {
+        if !self.boss_defeated {
+            return Ok(self.earned);
+        }
+        if let Some(p) = &b.progression
+            && b.release.version >= 4
+        {
+            let completion = *p
+                .completion
+                .get(usize::from(self.spec.threat))
+                .ok_or(Error::InvalidDefinition)?;
+            self.earned
+                .checked_add(u32::from(completion))
+                .ok_or(Error::Limit)
+        } else {
+            Ok(u32::from(self.spec.bounty) * 5)
+        }
+    }
+}

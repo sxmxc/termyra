@@ -277,10 +277,7 @@ impl Play {
                         .areas(hero);
                 f.render_widget(
                     Paragraph::new(vec![
-                        Line::styled(
-                            format!("{}   Lv {}", row.name, row.level.unwrap_or(1)),
-                            t.ink,
-                        ),
+                        Line::styled(format!("{}   Lv {}", row.name, self.scene.level), t.ink),
                         Line::styled(
                             format!(
                                 "{} / AC {}",

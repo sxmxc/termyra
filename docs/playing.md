@@ -125,7 +125,7 @@ A failed check spends that approach. Forcing a trapped lock, moving unsafe debri
 
 Current offers and expeditions keep their original rules through rest and reconnects. The next board after settlement uses compatible new content.
 
-At zero HP, press Enter to roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** The current solo release records XP and gold. Level advancement, party management and shops remain in development.
+At zero HP, press Enter to roll death saves until three successes or failures. Rescue and Normal revival cost expedition spoils. **Hardcore death permanently archives the character.** Earned encounter and discovery XP survives rescue. Only completion pays a bounty.
 
 Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or D to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use Y to confirm, Esc to edit or X to cancel.
 
@@ -142,3 +142,7 @@ The board, exploration and combat support a chat overlay. Realm and Whisper rema
 The native default follows your terminal background. Set `TERMYRA_THEME=termyra` for the full browser palette or `TERMYRA_THEME=monochrome` for color-free focus. NO_COLOR still takes precedence. Use `TERMYRA_BACKGROUND=light` for a light terminal, `TERMYRA_ASCII=1` for simple borders and `TERMYRA_COLOR=ansi`, `256` or `truecolor` to override detection.
 
 Use Left and Right to change class, review and character sheet tabs. Up and Down select choices. Page Up and Page Down scroll longer details. Each sheet tab remembers its own position. On narrow screens, find level, experience and supplies on Overview. In combat, numbers select categories and Enter confirms. Preparing a contract opens a dialog over the board. Esc returns to the highlighted row. Only D departs.
+
+### Level up
+
+At the tavern open Company with **G**. Press **L** for the founder or switch to the roster and press **A** for the selected companion. Use Up and Down to compare options, Enter to review and Enter again to commit. Esc saves the choice for later. Each confirmation advances one level. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
