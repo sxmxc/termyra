@@ -56,6 +56,8 @@ pub struct Treasure {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stack {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roll: Option<Box<Workmanship>>,
     pub key: u32,
     pub item: String,
     pub count: u8,
@@ -65,6 +67,10 @@ pub struct Stack {
 }
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inventory {
+    #[serde(default)]
+    pub origin: Background,
+    #[serde(default)]
+    pub(super) recent: Vec<String>,
     #[serde(default)]
     pub account: Store,
     pub stacks: Vec<Stack>,
@@ -84,6 +90,8 @@ pub struct Inventory {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Receipt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub story: Option<String>,
     #[serde(default)]
     pub summary: String,
     #[serde(default)]
@@ -132,6 +140,7 @@ impl Inventory {
             inv.insert(
                 b,
                 Stack {
+                    roll: None,
                     item: id.clone(),
                     key: 0,
                     count: 1,
@@ -231,8 +240,10 @@ impl Inventory {
         h.bane.clear();
         h.ability_modifier = modifier(h.attributes[c.attribute as usize]);
         let mut defense = 0;
+        let mut bonuses = Bonuses::default();
         for s in self.stacks.iter().filter(|x| x.worn.is_some()) {
             let d = b.good(&s.item)?;
+            bonuses.add(s);
             if let Some(g) = b.gear.iter().find(|x| x.id == s.item) {
                 match g.effect {
                     Equipment::Weapon { style, die } => {
@@ -256,6 +267,7 @@ impl Inventory {
             }
         }
         h.ac += defense;
+        bonuses.apply(h);
         if let Some(p) = &b.progression {
             p.apply_features(h)?;
         }
@@ -303,27 +315,30 @@ impl Game {
             .flat_map(|i| &i.stacks)
             .filter(|s| s.room.is_none())
             .try_fold(self.pack.len() as u16, |n, s| {
-                n.checked_add(u16::from(b.good(&s.item)?.weight) * u16::from(s.count))
+                n.checked_add(u16::from(s.weight(b)?) * u16::from(s.count))
                     .ok_or(Error::Limit)
             })
     }
     pub fn capacity(&self) -> u16 {
-        20 + 2 * u16::from(if self.hero.attributes == [0; 6] {
-            self.inventory
-                .as_ref()
-                .and_then(|i| i.legacy_scores)
-                .unwrap_or_default()[0]
-        } else {
-            self.hero.attributes[0]
-        })
+        self.inventory.as_ref().map_or(0, |i| i.origin.capacity())
+            + 20
+            + 2 * u16::from(if self.hero.attributes == [0; 6] {
+                self.inventory
+                    .as_ref()
+                    .and_then(|i| i.legacy_scores)
+                    .unwrap_or_default()[0]
+            } else {
+                self.hero.attributes[0]
+            })
     }
     /// Preview an external item without aliasing any carried instance key.
-    pub fn fitting(&self, b: &Book, item: &str, second: bool) -> Result<Hero, Error> {
+    pub fn fitting(&self, b: &Book, item: &Stack, second: bool) -> Result<Hero, Error> {
         let mut inv = self.inventory.clone().ok_or(Error::Unavailable)?;
         let mut h = self.hero.clone();
         inv.stacks.push(Stack {
+            roll: item.roll.clone(),
             key: 0,
-            item: item.into(),
+            item: item.item.clone(),
             count: 1,
             worn: None,
             found: false,
@@ -373,9 +388,8 @@ impl Game {
         let mut units = 0;
         let mut remaining = false;
         for s in loose {
-            let n = (self.capacity().saturating_sub(self.load(b)?)
-                / u16::from(b.good(&s.item)?.weight))
-            .min(u16::from(s.count)) as u8;
+            let n = (self.capacity().saturating_sub(self.load(b)?) / u16::from(s.weight(b)?))
+                .min(u16::from(s.count)) as u8;
             remaining |= n < s.count;
             if n > 0 {
                 self.manage(b, InventoryAction::Collect(s.key, n))?;
@@ -455,6 +469,7 @@ impl Game {
                         i.insert(
                             b,
                             Stack {
+                                roll: None,
                                 key: 0,
                                 item: t.id.clone(),
                                 count: 1,
@@ -537,6 +552,7 @@ impl Game {
                 .collect();
             for id in prior.pack.iter().skip(old.packed_at_home) {
                 finds.push(Stack {
+                    roll: None,
                     key: 0,
                     item: id.clone(),
                     found: true,
@@ -577,6 +593,7 @@ impl Game {
                 if lost { "lost" } else { "secured" }
             );
             if !lost
+                && !old.field.as_ref().is_some_and(|f| f.solved)
                 && old.complete()
                 && !old.boss_defeated
                 && let Some(goal) = old.alternative
@@ -602,7 +619,33 @@ impl Game {
                     summary.push_str(&format!(" / {} favor {}", relief.group, standing));
                 }
             }
+            let mut story = None;
+            if let Some(field) = &old.field
+                && let Some(case) = old.spec.case(b)
+            {
+                let note = field.note();
+                story = Some(format!(
+                    "{} / {}{}",
+                    case.title,
+                    if field.solved {
+                        case.result.as_str()
+                    } else {
+                        "Job unresolved."
+                    },
+                    if note.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" / {note}")
+                    }
+                ));
+                if !lost && old.complete() && field.ally() {
+                    inv.account.referred = true;
+                    self.board.refer(b, &old.spec.family, &case.id)?;
+                    summary.push_str(" / referral");
+                }
+            }
             inv.receipt = Some(Receipt {
+                story,
                 summary,
                 abandoned,
                 trail: old.trail.clone(),
@@ -635,6 +678,7 @@ impl Game {
             inv.insert(
                 b,
                 Stack {
+                    roll: None,
                     key: 0,
                     item,
                     count: 1,
@@ -645,7 +689,11 @@ impl Game {
             )?;
         }
         let room = &r.rooms[r.position];
+        let prize = matches!(c, Command::Interact(_, Verb::Resolve))
+            && r.field.as_ref().is_some_and(|f| f.solved)
+            && !old.field.as_ref().is_some_and(|f| f.solved);
         let source = match c {
+            _ if prize => 32,
             Command::Walk(_) if !old.rooms[r.position].visited && room.enemy.is_none() => 0,
             Command::Decide(_) | Command::Fight(_)
                 if old.rooms[r.position].enemy.is_some()
@@ -691,11 +739,39 @@ impl Game {
         } else {
             &table.common
         };
-        let item = pool[rng.index(pool.len())].clone();
+        let item = if prize {
+            let pool: Vec<_> = table
+                .common
+                .iter()
+                .chain(&table.uncommon)
+                .chain(&table.rare)
+                .filter(|id| b.good(id).is_ok_and(|d| d.slot.is_some()))
+                .collect();
+            pool.get(rng.index(pool.len().max(1)))
+                .ok_or(Error::InvalidDefinition)?
+                .to_string()
+        } else {
+            pool[rng.index(pool.len())].clone()
+        };
         let count = b.good(&item)?.stack.clamp(1, 3);
+        let roll = if b.release.version >= 7
+            && let Some(forge) = &b.forge
+        {
+            forge.roll(
+                b.good(&item)?,
+                &r.spec,
+                b,
+                source,
+                source == 1 && old.rooms[r.position].enemy.as_deref() == Some(old.spec.boss(b)),
+                &mut rng,
+            )
+        } else {
+            None
+        };
         inv.insert(
             b,
             Stack {
+                roll,
                 key: 0,
                 item,
                 count,
@@ -750,7 +826,7 @@ impl Game {
         &self,
         b: &Book,
         id: u64,
-        item: &str,
+        item: &Stack,
         second: bool,
     ) -> Result<(Hero, u16), Error> {
         let mut preview = self.clone();
@@ -760,8 +836,9 @@ impl Game {
             .ok_or(Error::Unavailable)?
             .stacks
             .push(Stack {
+                roll: item.roll.clone(),
                 key: 0,
-                item: item.to_owned(),
+                item: item.item.clone(),
                 count: 1,
                 worn: None,
                 found: false,
@@ -798,7 +875,7 @@ impl Member {
     }
     pub fn load(&self, b: &Book) -> Result<u16, Error> {
         self.kit.stacks.iter().try_fold(0u16, |n, s| {
-            n.checked_add(u16::from(b.good(&s.item)?.weight) * u16::from(s.count))
+            n.checked_add(u16::from(s.weight(b)?) * u16::from(s.count))
                 .ok_or(Error::Limit)
         })
     }

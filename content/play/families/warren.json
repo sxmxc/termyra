@@ -152,6 +152,66 @@
         "id": "scrap_court",
         "name": "Scrap court",
         "description": "A throne of shields stands on a mound of spoons."
+      },
+      {
+        "id": "net_loft",
+        "name": "Net loft",
+        "description": "A thousand knots hold up a ceiling made of stolen sailcloth."
+      },
+      {
+        "id": "cricket_pit",
+        "name": "Cricket pit",
+        "description": "Chirps rise and fall as your shadow moves across the cages."
+      },
+      {
+        "id": "dentist_stall",
+        "name": "Dentist stall",
+        "description": "A board advertises one copper per tooth, in or out."
+      },
+      {
+        "id": "bone_market",
+        "name": "Bone market",
+        "description": "Fish spines are sorted by length on the counters."
+      },
+      {
+        "id": "moss_farm",
+        "name": "Moss farm",
+        "description": "A row of tiny rakes leans against a wall of green felt."
+      },
+      {
+        "id": "steam_den",
+        "name": "Steam den",
+        "description": "Sweat drips off the stones around a sour mineral pool."
+      },
+      {
+        "id": "tax_booth",
+        "name": "Tax booth",
+        "description": "Notches on the post outnumber the coins a town could carry."
+      },
+      {
+        "id": "drum_loft",
+        "name": "Drum loft",
+        "description": "Pigskin rattles underfoot. The floor itself is a drum."
+      },
+      {
+        "id": "tinker_lane",
+        "name": "Tinker lane",
+        "description": "Hundreds of bent nails stand in jars like flowers."
+      },
+      {
+        "id": "soup_court",
+        "name": "Soup court",
+        "description": "A trough runs from the kitchen down to a row of stools."
+      },
+      {
+        "id": "clay_run",
+        "name": "Clay run",
+        "description": "Fresh heel prints fill slowly with milky water."
+      },
+      {
+        "id": "flag_garden",
+        "name": "Flag garden",
+        "description": "Each scrap of cloth claims a patch of bare dirt for a clan."
       }
     ],
     "entry": "picket_mouth",

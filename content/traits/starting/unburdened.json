@@ -1,8 +1,8 @@
 {
   "id": "unburdened",
   "display_name": "Unburdened",
-  "pending_benefit": "Shake off lingering fear sooner.",
-  "pending_drawback": "Remember fewer details of explored routes.",
+  "pending_benefit": "Field insight and intimidation +2.",
+  "pending_drawback": "Field history and investigation -2.",
   "conflicts": [
     "iron_memory"
   ]

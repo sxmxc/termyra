@@ -73,7 +73,7 @@ fn compatible(
     next: &Book,
     record: &super::read::CreationRecord,
 ) -> Option<Hero> {
-    if !(game.release..=6).contains(&next.release.version)
+    if !(game.release..=7).contains(&next.release.version)
         || next.release.creation_version != record.version
         || game.hero.class != record.draft.build.class
         || !next.locations.iter().any(|l| l.id == game.home)
@@ -131,6 +131,7 @@ fn compatible(
         if i.stacks
             .iter()
             .chain(&i.account.storage)
+            .chain(i.receipt.iter().flat_map(|r| &r.finds))
             .chain(i.previous.iter().flat_map(|r| &r.finds))
             .chain(i.account.sales.iter().map(|(s, _)| s))
             .any(|s| {
@@ -192,6 +193,9 @@ impl Session<'_> {
         let snapshot = self.roster.snapshot(character_id(self.id)?, tx).await?;
         game.initialize_inventory(&world.book, &snapshot.inventory, &record.actor)
             .map_err(|_| Error::Unavailable)?;
+        if let (Some(i), Some(g)) = (&mut game.inventory, &world.book.guide) {
+            i.origin = g.background(&record.draft.build);
+        }
         game.initialize_company(&world.book, character_id(self.id)?)
             .map_err(|_| Error::Unavailable)?;
         let state = json(&game)?;
@@ -268,9 +272,8 @@ impl Session<'_> {
                     ) {
                     let snapshot:String=sqlx::query_scalar("SELECT creation::text FROM characters WHERE realm=$1 AND owner=$2 AND id=$3")
                         .bind(realm).bind(owner).bind(self.id).fetch_one(&mut *tx).await?;
-                    decode(&snapshot)
-                        .ok()
-                        .and_then(|record| compatible(&game, book, &world.book, &record))
+                    let record: super::read::CreationRecord = decode(&snapshot)?;
+                    compatible(&game, book, &world.book, &record).map(|h| (h, record.draft.build))
                 } else {
                     None
                 };
@@ -283,7 +286,10 @@ impl Session<'_> {
                 }
                 let transition = upgrade.filter(|_| matches!(game.context, Context::Home));
                 let digest = transition.as_ref().map(|_| world.digest.as_slice());
-                if let Some(hero) = transition {
+                if let Some((hero, build)) = transition {
+                    if let (Some(i), Some(g)) = (&mut game.inventory, &next.guide) {
+                        i.origin = g.background(&build);
+                    }
                     game.hero.attributes = hero.attributes;
                     if let Some(i) = &game.inventory {
                         i.apply(next, &mut game.hero)

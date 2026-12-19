@@ -268,8 +268,16 @@ pub fn project(
                     .find(|[a, b]| (*a..=*b).contains(&e.spec.size))
                     .map_or(e.spec.size, |[a, b]| (a + b) / 2);
                 contracts.push(Contract {
+                    referral: e.spec.followup,
                     destination,
-                    name: if destination.is_some() {
+                    name: if let Some(c) = e.spec.case(book) {
+                        format!(
+                            "{}{:?} {}",
+                            if e.spec.followup { "Lead: " } else { "" },
+                            c.goal,
+                            c.target
+                        )
+                    } else if destination.is_some() {
                         e.spec.name.clone()
                     } else {
                         String::new()
@@ -298,7 +306,17 @@ pub fn project(
             }
             (
                 home.name.clone(),
-                home.description.clone(),
+                game.board()
+                    .and_then(|entries| entries.iter().find(|e| e.spec.followup))
+                    .map_or_else(
+                        || home.description.clone(),
+                        |e| {
+                            format!(
+                                "A lead from {}. No keeper. Orla takes 1 g off specials.",
+                                e.spec.name
+                            )
+                        },
+                    ),
                 PlayState::Tavern(Tavern {
                     load: [
                         game.load(book).map_err(|_| Error::Unavailable)?,
@@ -641,6 +659,14 @@ pub fn project(
     let mut log = history(events, hard);
     if matches!(events.first(), Some(Event::Departed))
         && let Context::Dungeon(r) = &game.context
+        && let Some(case) = r.spec.case(book)
+    {
+        log[0] = format!(
+            "{} / {:?} {}. Talk to witnesses, examine dangers and investigate the job. Tab lists actions.",
+            case.title, case.goal, case.target
+        );
+    } else if matches!(events.first(), Some(Event::Departed))
+        && let Context::Dungeon(r) = &game.context
         && r.spec.definition(book).is_some_and(|f| f.accord.is_some())
     {
         log[0] = if book.release.version >= 6 {
@@ -793,6 +819,12 @@ macro_rules! verbs {
 verbs!(
     Investigate,
     Consecrate,
+    Talk,
+    Help,
+    Threaten,
+    Persuade,
+    Secure,
+    Resolve,
     Silence,
     Vent,
     Interpret,
@@ -970,6 +1002,16 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             actions: available.into_iter().map(public).collect(),
         });
     }
+    if let Some(c) = run.contact(book) {
+        objects.push(Visible {
+            name: c.name,
+            aliases: vec![c.alias],
+            key: None,
+            state: c.state,
+            detail: c.detail,
+            actions: c.actions.into_iter().map(public).collect(),
+        });
+    }
     let boss = book
         .enemies
         .iter()
@@ -1004,12 +1046,16 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         lead: run.lead,
         party: vec![],
         rooms,
-        dungeon: if run.spec.name.is_empty() {
+        dungeon: if let Some(case) = run.spec.case(book) {
+            case.title.clone()
+        } else if run.spec.name.is_empty() {
             book.release.theme.clone()
         } else {
             run.spec.name.clone()
         },
-        objective: if !run.boss_defeated
+        objective: if let Some(label) = run.assignment(book) {
+            label
+        } else if !run.boss_defeated
             && let Some(goal) = run.alternative
         {
             match goal {

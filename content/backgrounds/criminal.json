@@ -11,6 +11,6 @@
     "lockpick"
   ],
   "starting_knowledge": "Smuggling routes",
-  "pending_capability": "Recognize thieves' signs",
+  "pending_capability": "Recognize thieves' signs / field +2: sleight of hand, stealth",
   "adventure_hook": "A new mark names you as a witness."
 }

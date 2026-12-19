@@ -26,6 +26,8 @@ pub enum Stock {
 }
 #[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct Store {
+    #[serde(default)]
+    pub(super) referred: bool,
     pub storage: Vec<Stack>,
     pub sales: Vec<(Stack, u16)>,
     pub sold_out: Vec<String>,
@@ -38,6 +40,13 @@ impl Store {
     }
     pub fn upgrade(&self, market: &Market) -> Option<u16> {
         (self.upgrades < 6).then_some(market.upgrade)
+    }
+    pub fn price(&self, l: &Listing) -> u16 {
+        if self.referred && l.stock == Stock::Special {
+            l.price.saturating_sub(1).max(1)
+        } else {
+            l.price
+        }
     }
     pub fn stock(&self, l: &Listing) -> bool {
         match l.stock {
@@ -102,6 +111,7 @@ impl Game {
         let total = u64::from(count) * u64::from(price);
         let debit = |gold: u64| gold.checked_sub(total).ok_or(Error::Exhausted);
         let fresh = |item: String| Stack {
+            roll: None,
             key: 0,
             item,
             count,
@@ -138,7 +148,7 @@ impl Game {
                     .get(key as usize)
                     .ok_or(Error::Unavailable)?;
                 if !inv.account.stock(l)
-                    || l.price != price
+                    || inv.account.price(l) != price
                     || count > b.good(&l.item)?.stack.max(1)
                 {
                     return Err(Error::Unavailable);
@@ -179,7 +189,7 @@ impl Game {
                     }
                     return inv.store(b, s);
                 }
-                if market.sale(&s.item) != Some(price) {
+                if s.sale(market) != Some(price) {
                     return Err(Error::Unavailable);
                 }
                 self.gold = self.gold.checked_add(total).ok_or(Error::Limit)?;

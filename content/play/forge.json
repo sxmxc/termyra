@@ -1,0 +1,884 @@
+{
+  "materials": [
+    {
+      "name": "Iron",
+      "families": [
+        "crypt",
+        "warren",
+        "mine",
+        "archive",
+        "glasshouse"
+      ],
+      "bases": [
+        "sword",
+        "dirk",
+        "round_shield",
+        "buckler",
+        "helm",
+        "warhammer",
+        "mail_coat",
+        "harpoon",
+        "pruners",
+        "spear",
+        "graveblade"
+      ],
+      "weight": 1,
+      "value": 0
+    },
+    {
+      "name": "Silver",
+      "families": [
+        "crypt",
+        "archive"
+      ],
+      "bases": [
+        "sword",
+        "graveblade",
+        "round_shield",
+        "ring",
+        "pendant",
+        "dirk",
+        "buckler",
+        "lens",
+        "harpoon"
+      ],
+      "weight": 0,
+      "value": 3
+    },
+    {
+      "name": "Brass",
+      "families": [
+        "mine",
+        "warren",
+        "archive"
+      ],
+      "bases": [
+        "helm",
+        "ring",
+        "warhammer",
+        "buckler",
+        "dirk",
+        "lens",
+        "harpoon"
+      ],
+      "weight": 0,
+      "value": 1
+    },
+    {
+      "name": "Steel",
+      "families": [
+        "mine",
+        "warren",
+        "glasshouse"
+      ],
+      "bases": [
+        "mail_coat",
+        "helm",
+        "warhammer",
+        "graveblade",
+        "dirk",
+        "spear",
+        "pruners",
+        "harpoon",
+        "buckler"
+      ],
+      "weight": -1,
+      "value": 2
+    },
+    {
+      "name": "Ironwood",
+      "families": [
+        "crypt",
+        "warren",
+        "mine",
+        "archive",
+        "glasshouse"
+      ],
+      "bases": [
+        "cinderstaff",
+        "reedbow",
+        "ring",
+        "round_shield",
+        "buckler",
+        "spear",
+        "harpoon",
+        "pendant"
+      ],
+      "weight": 1,
+      "value": 1
+    },
+    {
+      "name": "Yew",
+      "families": [
+        "crypt",
+        "warren",
+        "mine",
+        "archive",
+        "glasshouse"
+      ],
+      "bases": [
+        "cinderstaff",
+        "reedbow",
+        "spear",
+        "harpoon"
+      ],
+      "weight": -2,
+      "value": 3
+    },
+    {
+      "name": "Hide",
+      "families": [
+        "crypt",
+        "warren",
+        "mine",
+        "archive",
+        "glasshouse"
+      ],
+      "bases": [
+        "gloves",
+        "boots",
+        "leather_coat",
+        "veil",
+        "tidebook",
+        "rose",
+        "apothecary",
+        "cantor",
+        "derrick",
+        "wirewalk"
+      ],
+      "weight": 1,
+      "value": 0
+    },
+    {
+      "name": "Silk",
+      "families": [
+        "crypt",
+        "warren",
+        "mine",
+        "archive",
+        "glasshouse"
+      ],
+      "bases": [
+        "gloves",
+        "boots",
+        "veil",
+        "tidebook",
+        "rose",
+        "apothecary",
+        "cantor",
+        "derrick",
+        "wirewalk"
+      ],
+      "weight": -1,
+      "value": 3
+    },
+    {
+      "name": "Bone",
+      "families": [
+        "crypt",
+        "warren",
+        "mine",
+        "archive",
+        "glasshouse"
+      ],
+      "bases": [
+        "dirk",
+        "ring",
+        "pendant",
+        "helm",
+        "lens",
+        "pruners",
+        "spear"
+      ],
+      "weight": 0,
+      "value": 2
+    }
+  ],
+  "modifiers": [
+    {
+      "name": "Keen",
+      "slots": [
+        "Main"
+      ],
+      "effect": "Edge",
+      "weight": 3,
+      "suffix": false
+    },
+    {
+      "name": "Runed",
+      "slots": [
+        "Main",
+        "Back",
+        "Head",
+        "Neck"
+      ],
+      "effect": "Spell",
+      "weight": 2,
+      "suffix": false
+    },
+    {
+      "name": "Stout",
+      "slots": [
+        "Body",
+        "Off",
+        "Head",
+        "Feet"
+      ],
+      "effect": "Guard",
+      "weight": 2,
+      "suffix": false
+    },
+    {
+      "name": "Brawn",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "athletics"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Balance",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "acrobatics"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Shadows",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "stealth"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Locks",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "sleight_of_hand"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Stars",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "arcana"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Ages",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "history"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Clues",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "investigation"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Roots",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "nature"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Gears",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "engineering"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Faith",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "religion"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Sight",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "perception"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Trails",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "survival"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Salves",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "medicine"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Truth",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "insight"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Beasts",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "animal_handling"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Terms",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "persuasion"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Lies",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "deception"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Dread",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "intimidation"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Song",
+      "slots": [
+        "Main",
+        "Off",
+        "Body",
+        "Head",
+        "Hands",
+        "Feet",
+        "Ring",
+        "Neck",
+        "Back"
+      ],
+      "effect": {
+        "Skill": "performance"
+      },
+      "weight": 2,
+      "suffix": true
+    },
+    {
+      "name": "Inkbound",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "notary"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Dusty",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "moth"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Sundering",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "sentry"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Tolling",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "widow"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Silent",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "acolyte"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Hushed",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "echo"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Thorned",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "grafter"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Baited",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "rat"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Cracking",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "beetle"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Deep",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "borer"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Stalking",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "scout"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Bitter",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "cook"
+      },
+      "weight": 1,
+      "suffix": false
+    },
+    {
+      "name": "Royal",
+      "slots": [
+        "Main"
+      ],
+      "effect": {
+        "Hunt": "chief"
+      },
+      "weight": 1,
+      "suffix": false
+    }
+  ],
+  "relics": [
+    {
+      "name": "Last Toll",
+      "base": "sword",
+      "family": "crypt",
+      "effects": [
+        "Edge",
+        {
+          "Hunt": "widow"
+        },
+        {
+          "Skill": "religion"
+        },
+        "Frail"
+      ]
+    },
+    {
+      "name": "Grief Eater",
+      "base": "graveblade",
+      "family": "crypt",
+      "effects": [
+        "Spell",
+        {
+          "Hunt": "moth"
+        },
+        {
+          "Skill": "history"
+        },
+        "Frail"
+      ]
+    },
+    {
+      "name": "Kingslayer",
+      "base": "reedbow",
+      "family": "warren",
+      "effects": [
+        "Edge",
+        {
+          "Hunt": "chief"
+        },
+        {
+          "Skill": "stealth"
+        },
+        "Heavy"
+      ]
+    },
+    {
+      "name": "Cutpurse",
+      "base": "wirewalk",
+      "family": "warren",
+      "effects": [
+        "Guard",
+        {
+          "Skill": "sleight_of_hand"
+        },
+        {
+          "Skill": "deception"
+        }
+      ]
+    },
+    {
+      "name": "Fault Line",
+      "base": "warhammer",
+      "family": "mine",
+      "effects": [
+        "Edge",
+        {
+          "Hunt": "borer"
+        },
+        {
+          "Skill": "engineering"
+        },
+        "Heavy"
+      ]
+    },
+    {
+      "name": "Rescue Sling",
+      "base": "derrick",
+      "family": "mine",
+      "effects": [
+        "Guard",
+        {
+          "Skill": "medicine"
+        },
+        {
+          "Skill": "athletics"
+        }
+      ]
+    },
+    {
+      "name": "Debt Collector",
+      "base": "harpoon",
+      "family": "archive",
+      "effects": [
+        "Edge",
+        {
+          "Hunt": "notary"
+        },
+        {
+          "Skill": "intimidation"
+        },
+        "Frail"
+      ]
+    },
+    {
+      "name": "False Witness",
+      "base": "cantor",
+      "family": "archive",
+      "effects": [
+        "Spell",
+        {
+          "Skill": "deception"
+        },
+        {
+          "Skill": "investigation"
+        }
+      ]
+    },
+    {
+      "name": "Winter Bloom",
+      "base": "rose",
+      "family": "glasshouse",
+      "effects": [
+        "Spell",
+        {
+          "Skill": "nature"
+        },
+        {
+          "Skill": "medicine"
+        },
+        "Frail"
+      ]
+    },
+    {
+      "name": "Briar Gauntlets",
+      "base": "pruners",
+      "family": "glasshouse",
+      "effects": [
+        "Guard",
+        {
+          "Skill": "nature"
+        },
+        {
+          "Skill": "survival"
+        }
+      ]
+    }
+  ]
+}

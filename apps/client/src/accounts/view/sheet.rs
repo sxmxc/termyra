@@ -179,7 +179,7 @@ impl<'a> Pane<'a> {
             }
             for x in &d.tradeoffs {
                 self.text(&x.name, self.t.ink);
-                self.text("Not active yet", self.t.muted);
+                self.text("Field contracts · release 7+", self.t.muted);
                 self.text(format!("Benefit   {}", x.benefit), self.t.muted);
                 self.text(format!("Drawback  {}", x.drawback), self.t.muted)
             }
@@ -187,7 +187,7 @@ impl<'a> Pane<'a> {
             self.group("Traits", &b.traits)
         }
         if !b.pending.is_empty() {
-            self.title("Features · not active yet");
+            self.title("Field checks · origin bonuses do not stack");
             for v in &b.pending {
                 self.text(v, self.t.muted)
             }
@@ -209,7 +209,7 @@ impl<'a> Pane<'a> {
                     self.pair("Extra skill", extra)
                 }
                 if !c.effects.is_empty() {
-                    self.title("Not active yet");
+                    self.title("Field contracts · release 7+");
                     for v in &c.effects {
                         self.text(v, t.muted)
                     }
@@ -268,12 +268,12 @@ impl<'a> Pane<'a> {
                     self.text(s, t.ink)
                 }
                 if let Some(s) = c.effects.first() {
-                    self.title("Not active yet");
+                    self.title("Field contracts · release 7+");
                     self.text(s, t.muted)
                 }
             }
             Some(Context::Trait { conflicts }) => {
-                self.text("Effects not active yet", t.muted);
+                self.text("Field contracts · release 7+", t.muted);
                 self.pair("Benefit", &c.description);
                 self.pair("Drawback", c.effects.join(", "));
                 self.group("Incompatible with", conflicts);

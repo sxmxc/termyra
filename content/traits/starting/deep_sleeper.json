@@ -1,8 +1,8 @@
 {
   "id": "deep_sleeper",
   "display_name": "Deep Sleeper",
-  "pending_benefit": "Rest soundly even in noisy quarters.",
-  "pending_drawback": "Slow to notice a threat while resting.",
+  "pending_benefit": "Field medicine and survival +2.",
+  "pending_drawback": "Initiative -1.",
   "conflicts": [
     "restless"
   ]

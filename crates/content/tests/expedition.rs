@@ -37,6 +37,14 @@ fn rejected(game: &mut Game, book: &Book, cmd: Command) {
     assert_eq!(*game, before)
 }
 fn route(rooms: &[Room], from: Place, to: Place) -> Vec<Direction> {
+    route_avoiding(rooms, from, to, None)
+}
+fn route_avoiding(
+    rooms: &[Room],
+    from: Place,
+    to: Place,
+    blocked: Option<Place>,
+) -> Vec<Direction> {
     use Direction::*;
     let mut queue = VecDeque::from([(from, vec![])]);
     let mut seen = BTreeSet::from([from]);
@@ -55,6 +63,7 @@ fn route(rooms: &[Room], from: Place, to: Place) -> Vec<Direction> {
                 .unwrap()
                 .iter()
                 .any(|l| l.dir == d && l.barrier == Barrier::Open)
+                && Some(p) != blocked
                 && seen.insert(p)
             {
                 let mut path = steps.clone();
@@ -1221,6 +1230,7 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
     assert_eq!((g.pack.len(), g.secured()), (5, 3));
     let space = g.capacity() - g.load(&b).unwrap();
     g.inventory.as_mut().unwrap().stacks.push(Stack {
+        roll: None,
         key: 100,
         item: "iron".into(),
         count: 20,
@@ -2433,7 +2443,7 @@ fn keeper_campaign() {
         }
         let surplus = g.inventory.as_ref().unwrap().stacks.clone();
         for stack in surplus.iter().filter(|s| s.worn.is_none()) {
-            if let Some(price) = b.market.as_ref().unwrap().sale(&stack.item) {
+            if let Some(price) = stack.sale(b.market.as_ref().unwrap()) {
                 g.apply(
                     &b,
                     Command::Inventory(InventoryAction::Trade(
@@ -2554,4 +2564,169 @@ fn keeper_campaign() {
     assert_eq!(g.hero.level, 20);
     assert_eq!(bought.len(), 5);
     assert_eq!(g.company.as_ref().unwrap().active().count(), 3);
+}
+
+#[test]
+fn field_routes_replay_and_custody() {
+    let (book, h) = setup();
+    let mut cases = BTreeSet::new();
+    let mut failed = false;
+    let mut referred = false;
+    let mut traded = false;
+    for seed in 0..128 {
+        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &book);
+        g.inventory = Some(Inventory::default());
+        let offer = g.board().unwrap()[0].spec.clone();
+        cases.insert(offer.case.clone().unwrap());
+        g.apply(&book, Command::Depart(0)).unwrap();
+        let run = dungeon(&g);
+        let field = run.field.as_ref().unwrap();
+        let site = |alias: &str| {
+            (0..run.rooms.len())
+                .find(|&i| {
+                    field
+                        .contact(&book, &offer, i)
+                        .is_some_and(|v| v.alias == alias)
+                })
+                .unwrap()
+        };
+        let witness = site("witness");
+        let target = site("job");
+        let danger = site("danger");
+        let keeper = run
+            .rooms
+            .iter()
+            .find(|r| r.enemy.as_deref() == Some(offer.boss(&book)))
+            .map(|r| r.at);
+        for i in [witness, target, danger] {
+            let _ = route_avoiding(&run.rooms, run.rooms[0].at, run.rooms[i].at, keeper);
+        }
+        // Isolate interaction from patrol rolls. Walk a real open route.
+        let Context::Dungeon(run) = &mut g.context else {
+            unreachable!()
+        };
+        for room in &mut run.rooms {
+            if room.enemy.as_deref() != Some(offer.boss(&book)) {
+                room.enemy = None;
+            }
+        }
+        let visit = |g: &mut Game, to: usize| {
+            let r = dungeon(g);
+            for dir in route_avoiding(&r.rooms, r.rooms[r.position].at, r.rooms[to].at, keeper) {
+                g.apply(&book, Command::Walk(dir)).unwrap();
+            }
+            Command::Interact(dungeon(g).rooms[to].objects.len() as u8, Verb::Examine)
+        };
+        let perform = |g: &mut Game, v| {
+            let r = dungeon(g);
+            let c = Command::Interact(r.rooms[r.position].objects.len() as u8, v);
+            g.apply(&book, c).unwrap()
+        };
+        visit(&mut g, witness);
+        perform(&mut g, Verb::Talk);
+        perform(&mut g, Verb::Help);
+        visit(&mut g, danger);
+        perform(&mut g, Verb::Secure);
+        visit(&mut g, target);
+        perform(&mut g, Verb::Investigate);
+        let mut copy: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        assert_eq!(
+            perform(&mut g, Verb::Resolve),
+            perform(&mut copy, Verb::Resolve)
+        );
+        assert_eq!(g, copy);
+        let slot = dungeon(&g).rooms[target].objects.len() as u8;
+        rejected(&mut g, &book, Command::Interact(slot, Verb::Resolve));
+        if !dungeon(&g).field.as_ref().unwrap().solved {
+            perform(&mut g, Verb::Force);
+            failed = true;
+        }
+        assert!(dungeon(&g).complete() && !dungeon(&g).boss_defeated);
+        let action = |g: &mut Game, a| g.apply(&book, Command::Inventory(a)).unwrap();
+        let item = g
+            .inventory
+            .as_ref()
+            .unwrap()
+            .stacks
+            .iter()
+            .find(|s| {
+                s.room == Some(target)
+                    && s.roll.is_some()
+                    && book.good(&s.item).unwrap().requires.is_empty()
+            })
+            .cloned();
+        if let Some(s) = &item {
+            action(&mut g, InventoryAction::Collect(s.key, 1));
+            action(&mut g, InventoryAction::Drop(s.key, 1));
+            action(&mut g, InventoryAction::Collect(s.key, 1));
+        }
+        g.apply(&book, Command::Extract).unwrap();
+        if let Some(e) = g.board().unwrap().iter().find(|e| e.spec.followup) {
+            assert_eq!(e.spec.family, offer.family);
+            let mut follow = g.clone();
+            follow.apply(&book, Command::Depart(e.id)).unwrap();
+            assert!(
+                dungeon(&follow)
+                    .rooms
+                    .iter()
+                    .all(|r| r.enemy.as_deref() != Some(offer.boss(&book)))
+            );
+            referred = true;
+        }
+        let Some(mut s) = item else { continue };
+        s.found = false;
+        s.room = None;
+        let k = s.key;
+        let trade = |kind, price| InventoryAction::Trade(kind, k, 1, price);
+        let price = s.sale(book.market.as_ref().unwrap()).unwrap();
+        action(&mut g, InventoryAction::Equip(k, false));
+        action(&mut g, InventoryAction::Remove(k));
+        action(&mut g, trade(Trade::Deposit, 0));
+        action(&mut g, trade(Trade::Withdraw, 0));
+        action(&mut g, trade(Trade::Sell, price));
+        rejected(
+            &mut g,
+            &book,
+            Command::Inventory(trade(Trade::Buyback, price + 1)),
+        );
+        g = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        action(&mut g, trade(Trade::Buyback, price));
+        rejected(
+            &mut g,
+            &book,
+            Command::Inventory(trade(Trade::Buyback, price)),
+        );
+        assert_eq!(
+            g.inventory
+                .as_ref()
+                .unwrap()
+                .stacks
+                .iter()
+                .find(|x| x.key == k),
+            Some(&s)
+        );
+        g.initialize_company(&book, engine::CharacterId(5.try_into().unwrap()))
+            .unwrap();
+        let id = g.company.as_ref().unwrap().candidates[0].key();
+        g.apply(&book, Command::Company(CompanyAction::Hire(id, 0)))
+            .unwrap();
+        if let Ok(preview) = g.outfit_preview(&book, id, k, Some(false)) {
+            action(&mut g, InventoryAction::Outfit(id, k, Some(false)));
+            assert_eq!(g.company.as_ref().unwrap().members[0].hero, preview.0);
+            g.apply(&book, Command::Company(CompanyAction::Dismiss(id)))
+                .unwrap();
+            assert_eq!(
+                g.inventory
+                    .as_ref()
+                    .unwrap()
+                    .stacks
+                    .iter()
+                    .find(|x| x.key == k),
+                Some(&s)
+            );
+            traded = true;
+        }
+    }
+    assert_eq!(cases.len(), book.guide.as_ref().unwrap().cases.len());
+    assert!(failed && traded && referred)
 }

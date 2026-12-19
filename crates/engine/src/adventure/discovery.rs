@@ -122,6 +122,12 @@ pub enum Key {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Verb {
+    Talk,
+    Help,
+    Threaten,
+    Persuade,
+    Secure,
+    Resolve,
     Examine,
     Read,
     Search,
@@ -328,7 +334,8 @@ impl Expedition {
         None
     }
     pub fn complete(&self) -> bool {
-        self.boss_defeated
+        self.field.as_ref().is_some_and(|f| f.solved)
+            || self.boss_defeated
             || self.accord
             || match self.alternative {
                 // Survey enough distinct rooms to leave only the keeper's lair.
@@ -351,7 +358,8 @@ impl Expedition {
         })
     }
     pub fn can_parley(&self, book: &Book) -> bool {
-        !self.complete()
+        !self.spec.followup
+            && !self.complete()
             && self.encounter.is_none()
             && self.battle.is_none()
             && self.spec.definition(book).is_some_and(|f| {
@@ -568,7 +576,9 @@ impl Expedition {
                     let healed = hero.heal(2);
                     format!("Warm light fades. Recovered {healed} HP.")
                 }
-                Pull | Investigate => return Err(Error::Unavailable),
+                Talk | Help | Threaten | Persuade | Secure | Resolve | Pull | Investigate => {
+                    return Err(Error::Unavailable);
+                }
             }
         };
         if (matches!(verb, Open | Force | Move) || verb == Disarm && !success)

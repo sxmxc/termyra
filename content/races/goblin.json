@@ -6,9 +6,7 @@
   "trained_skills": [],
   "additional_trained_skill_choices": 0,
   "pending_capabilities": [
-    "Scavenging",
-    "Improvised tools",
-    "Trap handling"
+    "Field +2: sleight of hand, stealth, investigation"
   ],
   "description": "Salvagers who prize a clever repair."
 }

@@ -3,7 +3,7 @@ fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 19;
+pub const PLAY_VERSION: u16 = 20;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -42,6 +42,8 @@ pub enum Service {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contract {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub referral: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination: Option<u8>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -282,7 +284,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 19);
+        assert_eq!(PLAY_VERSION, 20);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -317,6 +319,12 @@ pub struct Destination {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Verb {
+    Talk,
+    Help,
+    Threaten,
+    Persuade,
+    Secure,
+    Resolve,
     Investigate,
     Consecrate,
     Silence,

@@ -11,6 +11,6 @@
     "trade_ledger"
   ],
   "starting_knowledge": "Trade customs",
-  "pending_capability": "Verify weights and seals",
+  "pending_capability": "Verify weights and seals / field +2: investigation, insight",
   "adventure_hook": "A debtor offers a map in place of payment."
 }

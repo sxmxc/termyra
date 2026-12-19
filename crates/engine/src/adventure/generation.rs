@@ -369,11 +369,26 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let mut guards: Vec<_> = (1..n)
         .filter(|i| *i != boss && !optional.contains(i))
         .collect();
+    if spec.case(book).is_some_and(|c| c.goal == Goal::Investigate) && guards.len() > 1 {
+        // The first open neighbour in BFS order is the audit site.
+        if let Some(&first) = graph[0].first() {
+            guards.retain(|i| *i != first)
+        }
+    }
     for _ in 0..1 + usize::from(spec.threat) + (n - 5) / 8 {
         let Some(i) = choose(&mut guards, &mut encounters) else {
             break;
         };
-        rooms[i].enemy = Some(inhabitant(book, f, &mut encounters)?);
+        let mut id = inhabitant(book, f, &mut encounters)?;
+        if spec.case(book).is_some()
+            && graph[i]
+                .iter()
+                .any(|&j| rooms[j].enemy.as_ref() == Some(&id))
+            && let Some(other) = f.inhabitants.iter().find(|k| **k != id)
+        {
+            id.clone_from(other)
+        }
+        rooms[i].enemy = Some(id);
     }
     let mut specials = vec![Kind::Clue, Kind::Rubble, Kind::Shrine];
     if f.relief.is_some() {
@@ -435,6 +450,11 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
                 }
             }
         }
+    }
+    if spec.followup {
+        rooms[boss].enemy = None;
+        rooms[boss].gold = 0;
+        rooms[boss].tonic = None;
     }
     Ok(rooms)
 }

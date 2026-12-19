@@ -99,8 +99,22 @@ impl Session<'_> {
         Ok((g, prior))
     }
 }
-fn stats(h: &Hero, off: String, b: &Book) -> Stats {
+fn stats(h: &Hero, off: String, b: &Book, current: &Hero) -> Stats {
+    let changes = current
+        .skills
+        .keys()
+        .chain(h.skills.keys())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .filter(|k| !matches!(k.as_str(), "athletics" | "stealth" | "perception"))
+        .filter_map(|k| {
+            let before = current.skills.get(k).copied().unwrap_or_default();
+            let after = h.skills.get(k).copied().unwrap_or_default();
+            (before != after).then(|| (k.replace('_', " "), before, after))
+        })
+        .collect();
     Stats {
+        changes,
         attack: h.attack_bonus(),
         ac: h.ac,
         die: h.weapon as u8,
@@ -162,8 +176,8 @@ fn project_page(
     };
     let off = kit
         .worn(Slot::Off)
-        .and_then(|s| b.good(&s.item).ok())
-        .map_or_else(|| "Empty".into(), |d| d.name.clone());
+        .and_then(|s| b.good(&s.item).ok().map(|d| s.title(d)))
+        .unwrap_or_else(|| "Empty".into());
     let mut rows = vec![];
     let mut index = 0;
     let mut add = |s: &Stack, receipt: bool, source: Option<(Trade, u16)>| -> Result<(), Error> {
@@ -176,7 +190,7 @@ fn project_page(
         let removing = s.worn.is_some();
         let loan = |m: &Member, second| {
             if source.is_some() {
-                g.loan_fitting(b, m.key(), &s.item, second)
+                g.loan_fitting(b, m.key(), s, second)
             } else if market && removing {
                 Err(engine::combat::Error::Unavailable)
             } else {
@@ -187,7 +201,7 @@ fn project_page(
             if let Some(m) = recipient {
                 loan(m, second).map(|v| v.0)
             } else if source.is_some() {
-                g.fitting(b, &s.item, second)
+                g.fitting(b, s, second)
             } else {
                 g.comparison(b, op)
             }
@@ -199,17 +213,13 @@ fn project_page(
                 Equip(s.key, false)
             };
             let hand = if slot == Slot::Off {
-                if removing {
-                    "Empty".into()
-                } else {
-                    d.name.clone()
-                }
+                if removing { "Empty".into() } else { s.title(d) }
             } else if d.two && !removing {
                 "Two hands".into()
             } else {
                 off.clone()
             };
-            fit(op, false).ok().map(|h| stats(&h, hand, b))
+            fit(op, false).ok().map(|h| stats(&h, hand, b, hero))
         });
         let risk = if s.found {
             s.count
@@ -225,8 +235,7 @@ fn project_page(
         rows.push(Row {
             recipient_load: member.and_then(|m| loan(m, false).ok().map(|v| v.1)),
             quote: merchant.map(|m| {
-                let (kind, unit) =
-                    source.unwrap_or_else(|| (Trade::Sell, m.sale(&s.item).unwrap_or(0)));
+                let (kind, unit) = source.unwrap_or_else(|| (Trade::Sell, s.sale(m).unwrap_or(0)));
                 Quote {
                     kind,
                     unit,
@@ -246,19 +255,27 @@ fn project_page(
                 }
             }),
             key: if history.is_some() { 0 } else { s.key },
-            name: d.name.clone(),
-            description: if d.description.starts_with("Channel your class") {
+            name: s.title(d),
+            description: if let Some(r) = &s.roll {
+                format!(
+                    "{} / sells {} g",
+                    r.details(d),
+                    b.market.as_ref().and_then(|m| s.sale(m)).unwrap_or(0)
+                )
+            } else if d.description.starts_with("Channel your class") {
                 "Class keepsake.".into()
             } else {
                 d.description.clone()
             },
             properties: properties(b, d),
-            quality: if d.quality.is_empty() {
+            quality: if let Some(r) = &s.roll {
+                r.quality.clone()
+            } else if d.quality.is_empty() {
                 "Common".into()
             } else {
                 d.quality.clone()
             },
-            weight: d.weight,
+            weight: s.weight(b).map_err(|_| Error::Unavailable)?,
             quantity: s.count,
             risk,
             loose: s.room.is_some(),
@@ -277,7 +294,7 @@ fn project_page(
             second: if d.slot == Some(Slot::Ring) && !removing && !receipt {
                 fit(Equip(s.key, true), true)
                     .ok()
-                    .map(|h| stats(&h, off.clone(), b))
+                    .map(|h| stats(&h, off.clone(), b, hero))
             } else {
                 None
             },
@@ -316,6 +333,7 @@ fn project_page(
                 if count > 0 {
                     add(
                         &Stack {
+                            roll: None,
                             key: TONIC_KEY + n as u32,
                             item: t.id.clone(),
                             room: None,
@@ -341,6 +359,7 @@ fn project_page(
             let d = b.good(&l.item).map_err(|_| Error::Unavailable)?;
             add(
                 &Stack {
+                    roll: None,
                     item: l.item.clone(),
                     key: n as u32,
                     count: if l.stock == Stock::Special {
@@ -353,7 +372,7 @@ fn project_page(
                     found: false,
                 },
                 false,
-                Some((Trade::Buy, l.price)),
+                Some((Trade::Buy, i.account.price(l))),
             )?;
         }
         for (s, unit) in &i.account.sales {
@@ -402,6 +421,7 @@ fn project_page(
     let more = index > offset + PAGE;
     let mut journal = vec![];
     if let Some(r) = history {
+        journal.extend(r.story.iter().cloned());
         journal.push(r.summary.replace(" finds,", " discoveries,"));
         journal.push(format!(
             "First visits / {}",
@@ -420,7 +440,14 @@ fn project_page(
                 r.earned,
                 r.used
             ));
-            if let Some(f) = r.spec.definition(b) {
+            if let Some(job) = r.assignment(b) {
+                journal.push(job);
+                if let Some(field) = &r.field
+                    && !field.note().is_empty()
+                {
+                    journal.push(field.note());
+                }
+            } else if let Some(f) = r.spec.definition(b) {
                 journal.push(match r.alternative {
                     _ if r.complete() => {
                         "Objective complete. Return to secure carried loot.".into()
@@ -460,6 +487,7 @@ fn project_page(
         if let Some(r) = &i.receipt
             && !r.summary.is_empty()
         {
+            journal.extend(r.story.iter().cloned());
             journal.push(r.summary.replace(" finds,", " discoveries,"))
         }
         journal.extend(
@@ -499,7 +527,7 @@ fn project_page(
             .map_or_else(|| g.load(b), |m| m.load(b))
             .map_err(|_| Error::Unavailable)?,
         capacity: carrier.map_or_else(|| g.capacity(), Member::capacity),
-        current: stats(hero, off, b),
+        current: stats(hero, off, b, hero),
         gold: g.gold,
         carried: run.map(|r| r.gold),
         bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty),
@@ -689,7 +717,7 @@ pub fn project_company(
                 .iter()
                 .map(|s| {
                     b.good(&s.item)
-                        .map(|d| d.name.clone())
+                        .map(|d| s.title(d))
                         .map_err(|_| Error::Unavailable)
                 })
                 .collect::<Result<_, _>>()?,

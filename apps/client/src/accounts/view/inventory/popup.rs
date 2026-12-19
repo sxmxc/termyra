@@ -224,6 +224,11 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         }
         let receipt = b.receipt.as_ref().filter(|_| d == Receipt);
         let lost = receipt.is_some_and(|r| r.lost);
+        if d == Receipt
+            && let Some(summary) = b.journal.first()
+        {
+            lines.push(Line::styled(summary, t.ink));
+        }
         let gold = receipt.map_or(b.carried.unwrap_or(0), |r| r.gold);
         let bounty = receipt.map_or(b.bounty, |r| r.bounty);
         let finds = b
@@ -510,6 +515,10 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         ),
                     ])
                 };
+                lines.push(Line::styled(
+                    format!("{} / {}", r.quality, r.description),
+                    t.ink,
+                ));
                 lines.push(line("", "CURRENT", "PROPOSED", 0));
                 lines.push(line(
                     "Item",
@@ -539,6 +548,14 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     lines.push(line(key, &before[j], &after[j], delta))
                 }
                 if let Some(v) = next {
+                    for (skill, old, new) in &v.changes {
+                        lines.push(line(
+                            skill,
+                            &format!("{old:+}"),
+                            &format!("{new:+}"),
+                            i32::from(*new) - i32::from(*old),
+                        ));
+                    }
                     for (j, skill) in ["Athletics", "Stealth", "Perception"].iter().enumerate() {
                         let delta = i32::from(v.skills[j]) - i32::from(current.skills[j]);
                         if delta != 0 {

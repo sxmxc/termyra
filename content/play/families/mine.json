@@ -152,6 +152,66 @@
         "id": "drill_pit",
         "name": "Drill pit",
         "description": "A spiral of tooth marks descends into darkness."
+      },
+      {
+        "id": "blind_crosscut",
+        "name": "Blind crosscut",
+        "description": "A seam of pyrite fools the eye for a moment."
+      },
+      {
+        "id": "shot_tower",
+        "name": "Shot tower",
+        "description": "Grains of lead patter into an old water tank."
+      },
+      {
+        "id": "crib_room",
+        "name": "Crib room",
+        "description": "The meal bell is a dented helmet hung from a spike."
+      },
+      {
+        "id": "lamp_grave",
+        "name": "Lamp grave",
+        "description": "A hundred spent wicks fur the floor beneath a shelf."
+      },
+      {
+        "id": "timber_slide",
+        "name": "Timber slide",
+        "description": "Pine sap beads along the rails, sharp as spirits."
+      },
+      {
+        "id": "sump_ledge",
+        "name": "Sump ledge",
+        "description": "The pump has been dry long enough for mice to nest inside."
+      },
+      {
+        "id": "stamp_mill",
+        "name": "Stamp mill",
+        "description": "Stone teeth stand apart in a frozen bite."
+      },
+      {
+        "id": "air_shaft",
+        "name": "Air shaft",
+        "description": "A paper bird on a string points into the draft."
+      },
+      {
+        "id": "chain_bridge",
+        "name": "Chain bridge",
+        "description": "Every footfall sends a ripple through the slack links."
+      },
+      {
+        "id": "sunless_yard",
+        "name": "Sunless yard",
+        "description": "Tiny mushrooms push through the gravel between the sleepers."
+      },
+      {
+        "id": "mule_stable",
+        "name": "Mule stable",
+        "description": "Strands of coarse hair cling to a low beam."
+      },
+      {
+        "id": "core_library",
+        "name": "Core library",
+        "description": "Cylinders of stone record the descent from clay to granite."
       }
     ],
     "entry": "lamp_station",

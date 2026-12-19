@@ -1,7 +1,7 @@
 {
   "id": "unyielding",
   "display_name": "Unyielding",
-  "pending_benefit": "Resist forced movement.",
-  "pending_drawback": "Spend more stamina crossing difficult ground.",
+  "pending_benefit": "Field athletics +2.",
+  "pending_drawback": "Field acrobatics and stealth -2.",
   "conflicts": []
 }

@@ -41,6 +41,8 @@ pub struct Foe {
     step: usize,
     #[serde(default)]
     rally: bool,
+    #[serde(default)]
+    reacted: bool,
     pub delayed: Option<u32>,
     pub ready: u32,
 }
@@ -56,6 +58,8 @@ impl Foe {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Encounter {
+    #[serde(default)]
+    pressure: i16,
     /// Snapshotted on contact so an escape cannot reroll the opposition.
     #[serde(default)]
     reserves: bool,
@@ -112,7 +116,19 @@ impl Encounter {
         book: &Book,
         rng: &mut Stream,
     ) -> Result<Self, Error> {
-        Self::begin_party(room, exit, lead, threat, boss, hero, book, rng, None, &[])
+        Self::begin_party(
+            room,
+            exit,
+            lead,
+            threat,
+            boss,
+            hero,
+            book,
+            rng,
+            None,
+            &[],
+            (0, 0),
+        )
     }
     #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
     pub(crate) fn begin_party(
@@ -126,12 +142,14 @@ impl Encounter {
         rng: &mut Stream,
         team: Option<&mut crate::adventure::Household>,
         previous: &[String],
+        (pressure, alertness): (i16, i16),
     ) -> Result<Self, Error> {
         let reinforced = book.release.version >= 6
             && threat >= 2
             && team.as_ref().is_some_and(|t| t.company.active().len() >= 2);
-        let initiative = rng.roll(Die::D20) + modifier(hero.dexterity);
+        let initiative = rng.roll(Die::D20) + modifier(hero.dexterity) + alertness;
         let mut b = Self {
+            pressure,
             reserves: boss
                 && (threat >= 4 || reinforced && threat >= 3)
                 && team.as_ref().is_some_and(|t| t.company.active().len() >= 2),
@@ -289,7 +307,7 @@ impl Encounter {
             return Err(Error::Limit);
         }
         self.serial = id;
-        let initiative = rng.roll(Die::D20) + modifier(e.dexterity);
+        let initiative = rng.roll(Die::D20) + modifier(e.dexterity) + self.pressure;
         let f = Foe {
             id,
             kind: e.id.clone(),
@@ -301,6 +319,7 @@ impl Encounter {
             effects: Effects::default(),
             step: 0,
             rally: false,
+            reacted: false,
             delayed: None,
             ready,
         };

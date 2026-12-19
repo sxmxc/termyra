@@ -11,6 +11,6 @@
     "scent_lure"
   ],
   "starting_knowledge": "Local migration paths",
-  "pending_capability": "Read spoor",
+  "pending_capability": "Read spoor / field +2: survival, animal handling",
   "adventure_hook": "Every trail turns back from a silent grove."
 }

@@ -218,6 +218,15 @@ fn invalid_family_references_and_sizes() {
             "/0/objects/1/aliases",
             json!(["\u{1b}"]),
         ),
+        ("play/forge.json", "/materials/0/bases/0", json!("missing")),
+        ("play/forge.json", "/modifiers/0/weight", json!(0)),
+        (
+            "play/forge.json",
+            "/relics/0/effects",
+            json!(["Frail", "Guard"]),
+        ),
+        ("play/field.json", "/cases/0/skill", json!("missing")),
+        ("play/field.json", "/hazards/0/warning", json!("\u{1b}")),
         ("play/release.json", "/sizes/1", json!([4, 90])),
     ] {
         let tree = Tree::new();

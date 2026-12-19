@@ -180,7 +180,14 @@ impl Play {
                     format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
                     t.warning,
                 ),
-                Line::styled(format!("{} {}", d.objective, d.boss), t.ink),
+                Line::styled(
+                    if c.referral {
+                        "Witness lead / easier terms / no keeper".into()
+                    } else {
+                        format!("{} {}", d.objective, d.boss)
+                    },
+                    t.ink,
+                ),
                 Line::styled(d.warning.clone(), t.muted),
             ]
         } else {
@@ -317,6 +324,7 @@ mod tests {
         };
         t.board.contracts = (0..24)
             .map(|id| Contract {
+                referral: false,
                 id,
                 destination: None,
                 name: String::new(),

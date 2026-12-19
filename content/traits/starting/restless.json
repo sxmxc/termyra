@@ -1,8 +1,8 @@
 {
   "id": "restless",
   "display_name": "Restless",
-  "pending_benefit": "First to notice movement while camped.",
-  "pending_drawback": "Light sleep makes recovery vulnerable to noise.",
+  "pending_benefit": "Initiative +1.",
+  "pending_drawback": "Field medicine and survival -2.",
   "conflicts": [
     "deep_sleeper"
   ]

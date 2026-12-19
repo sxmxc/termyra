@@ -533,26 +533,26 @@ fn traits(d: &Report) -> Vec<Entry> {
             [k, "Knowledge", "Known"],
             &d.background,
             "Starting knowledge",
-            "Recorded knowledge. No automatic check bonus.",
+            "See field training for applicable checks.",
             "",
         ))
     }
     for (name, origin) in &d.pending {
         entries.push(Entry::new(
-            [name, origin, "Pending"],
+            [name, origin, "Field"],
             origin,
-            "Pending / No active effect",
-            "This feature currently changes no rolls, damage or defenses.",
-            "Pending features contribute nothing to your totals.",
+            "Field work / release 7+",
+            "Applies when leading witness, hazard and job checks.",
+            "Origin bonuses do not stack. Skill training still applies.",
         ))
     }
     for (name, benefit, drawback) in &d.traits {
         entries.push(Entry::new(
-            [name, "Chosen", "Pending"],
+            [name, "Chosen", "Field"],
             "Chosen trait",
-            "No active effect",
-            format!("Proposed benefit: {benefit}"),
-            format!("Proposed drawback: {drawback}"),
+            "Field contracts / release 7+",
+            format!("Benefit {benefit}"),
+            format!("Drawback {drawback}"),
         ))
     }
     if let Some(c) = &d.combat {

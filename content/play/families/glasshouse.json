@@ -134,6 +134,86 @@
         "id": "pruning_court",
         "name": "Pruning court",
         "description": "Black sap drips from a crown of thorns."
+      },
+      {
+        "id": "mist_lane",
+        "name": "Mist lane",
+        "description": "Beads of water roll uphill along the hairs of a leaf."
+      },
+      {
+        "id": "seed_bank",
+        "name": "Seed bank",
+        "description": "The glass jars click as seeds inside them split."
+      },
+      {
+        "id": "bee_gallery",
+        "name": "Bee gallery",
+        "description": "Amber combs sag over a tile floor sticky with honey."
+      },
+      {
+        "id": "heat_duct",
+        "name": "Heat duct",
+        "description": "Roots have grown tight around the warm pipes."
+      },
+      {
+        "id": "frost_trench",
+        "name": "Frost trench",
+        "description": "A rim of ice preserves a single red petal."
+      },
+      {
+        "id": "sap_yard",
+        "name": "Sap yard",
+        "description": "A sweet smell rises from the cuts in the rubber trees."
+      },
+      {
+        "id": "moon_beds",
+        "name": "Moon beds",
+        "description": "Pale flowers close one by one as your light passes."
+      },
+      {
+        "id": "thorn_maze",
+        "name": "Thorn maze",
+        "description": "The path here is just as wide as a wheelbarrow."
+      },
+      {
+        "id": "glass_kiln",
+        "name": "Glass kiln",
+        "description": "A long bubble of glass still hangs from a cold iron pipe."
+      },
+      {
+        "id": "spore_loft",
+        "name": "Spore loft",
+        "description": "Golden dust shifts above the rafters in a single sheet."
+      },
+      {
+        "id": "fern_pit",
+        "name": "Fern pit",
+        "description": "Every frond folds inward at the sound of your steps."
+      },
+      {
+        "id": "cutting_room",
+        "name": "Cutting room",
+        "description": "Fine roots trail from the stems suspended in water."
+      },
+      {
+        "id": "vine_bower",
+        "name": "Vine bower",
+        "description": "Green tendrils have taken the shape of a missing chair."
+      },
+      {
+        "id": "rain_gauge",
+        "name": "Rain gauge",
+        "description": "Tiny orange frogs swim in a column of rainwater."
+      },
+      {
+        "id": "tea_shed",
+        "name": "Tea shed",
+        "description": "Bundles of bitter leaves hang over the empty drying trays."
+      },
+      {
+        "id": "sun_well",
+        "name": "Sun well",
+        "description": "A shaft of light falls on a carpet of scorched moss."
       }
     ],
     "entry": "seed_vault",

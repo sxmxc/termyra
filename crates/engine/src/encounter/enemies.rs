@@ -17,6 +17,24 @@ impl Encounter {
         }
         let mut intent = *e.pattern.get(f.step).ok_or(Error::InvalidDefinition)?;
         let allies = || self.living().filter(|a| a.id != f.id);
+        if book.release.version >= 7 && intent == Intent::Attack && !f.reacted {
+            if e.pattern.contains(&Intent::Mend)
+                && allies()
+                    .any(|a| enemy(book, &a.kind).is_ok_and(|e| a.hp * 2 <= self.maximum(a, e)))
+            {
+                intent = Intent::Mend;
+            } else if e.pattern.contains(&Intent::Brace)
+                && f.hp * 3 <= self.maximum(f, e)
+                && f.effects.get(Armor) == 0
+            {
+                intent = Intent::Brace;
+            } else if e.pattern.contains(&Intent::Alarm)
+                && self.allies.len() + 1 > self.living().count()
+                && self.serial < 4
+            {
+                intent = Intent::Alarm
+            }
+        }
         let target = match intent {
             Intent::Mend => {
                 let mut best = None;
@@ -44,6 +62,9 @@ impl Encounter {
                 || self.living().count() >= self.cap)
         {
             intent = Intent::Attack
+        }
+        if e.pattern[f.step] == Intent::Attack && intent != Intent::Attack {
+            self.foes[i].reacted = true;
         }
         self.foes[i].intent = intent;
         self.foes[i].target = target;

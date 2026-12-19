@@ -1,0 +1,394 @@
+{
+  "cases": [
+    {
+      "id": "collapse",
+      "title": "The Last Knock",
+      "goal": "Rescue",
+      "target": "trapped crew",
+      "families": [
+        "mine",
+        "archive",
+        "warren"
+      ],
+      "witness": "foreman",
+      "testimony": "They knock in threes. Please bind this cut before we dig.",
+      "evidence": "The props were sawn from the outside. This was no accident.",
+      "skill": "athletics",
+      "aid": "medicine",
+      "result": "The crew climbs out on a rope of knotted sleeves."
+    },
+    {
+      "id": "ransom",
+      "title": "A Price in Salt",
+      "goal": "Rescue",
+      "target": "hostages",
+      "families": [
+        "warren",
+        "crypt",
+        "archive"
+      ],
+      "witness": "runner",
+      "testimony": "I ran the ransom through the dark. Can you find my tracks?",
+      "evidence": "A second receipt proves someone collected twice.",
+      "skill": "stealth",
+      "aid": "survival",
+      "result": "You smuggle the prisoners out in empty salt sacks."
+    },
+    {
+      "id": "letters",
+      "title": "The Dead Post",
+      "goal": "Recover",
+      "target": "lost dispatch",
+      "families": [
+        "crypt",
+        "archive",
+        "mine"
+      ],
+      "witness": "courier",
+      "testimony": "My mule bolted at a whistle. Can you calm her?",
+      "evidence": "The seal belongs to the very house that reported it stolen.",
+      "skill": "sleight_of_hand",
+      "aid": "animal_handling",
+      "result": "You slip the dispatch into a dry sleeve."
+    },
+    {
+      "id": "shipment",
+      "title": "The Empty Wagon",
+      "goal": "Recover",
+      "target": "stolen cargo",
+      "families": [
+        "mine",
+        "warren",
+        "glasshouse"
+      ],
+      "witness": "carter",
+      "testimony": "Every crate was light. Help me check the false bottoms.",
+      "evidence": "The missing weight matches a consignment of poison.",
+      "skill": "survival",
+      "aid": "investigation",
+      "result": "You mark the crates for the night porters."
+    },
+    {
+      "id": "counterfeit",
+      "title": "Twice Buried",
+      "goal": "Investigate",
+      "target": "false deaths",
+      "families": [
+        "crypt",
+        "archive",
+        "glasshouse"
+      ],
+      "witness": "widow",
+      "testimony": "I heard his work song yesterday. Sing the next verse for me.",
+      "evidence": "The same hand signed every death notice, including its own.",
+      "skill": "history",
+      "aid": "performance",
+      "result": "The living names go back on the rolls."
+    },
+    {
+      "id": "marks",
+      "title": "The Borrowed Seal",
+      "goal": "Investigate",
+      "target": "guild fraud",
+      "families": [
+        "mine",
+        "warren",
+        "archive"
+      ],
+      "witness": "apprentice",
+      "testimony": "They blamed my tools. Can you prove my punch is blunt?",
+      "evidence": "A backwards crown betrays a stamp cast from a coin.",
+      "skill": "investigation",
+      "aid": "engineering",
+      "result": "The stamp goes to the guild under guard."
+    },
+    {
+      "id": "bloom",
+      "title": "Breath of Rust",
+      "goal": "Contain",
+      "target": "red spores",
+      "families": [
+        "mine",
+        "glasshouse",
+        "archive"
+      ],
+      "witness": "healer",
+      "testimony": "The dust turns red in sunlight. Find me a clean sample.",
+      "evidence": "The growth follows a trail of imported fertilizer.",
+      "skill": "nature",
+      "aid": "medicine",
+      "result": "Wet canvas smothers the last red nest."
+    },
+    {
+      "id": "wake",
+      "title": "The Long Vigil",
+      "goal": "Contain",
+      "target": "restless shades",
+      "families": [
+        "crypt",
+        "warren",
+        "glasshouse"
+      ],
+      "witness": "mourner",
+      "testimony": "They only sleep to a cradle hymn. Will you sing?",
+      "evidence": "A child's name has been scraped from the prayer stone.",
+      "skill": "religion",
+      "aid": "performance",
+      "result": "The shades file out behind a small white light."
+    },
+    {
+      "id": "claim",
+      "title": "Two Keys",
+      "goal": "Negotiate",
+      "target": "rival claim",
+      "families": [
+        "mine",
+        "warren",
+        "archive",
+        "crypt"
+      ],
+      "witness": "surveyor",
+      "testimony": "Each side has a key. Can you date my map?",
+      "evidence": "The deed gives the surface to one and the depths to another.",
+      "skill": "insight",
+      "aid": "history",
+      "result": "The rivals divide access by the turning of the bell."
+    },
+    {
+      "id": "refuge",
+      "title": "A Roof for Winter",
+      "goal": "Negotiate",
+      "target": "safe passage",
+      "families": [
+        "glasshouse",
+        "crypt",
+        "warren"
+      ],
+      "witness": "refugee",
+      "testimony": "Our children are cold. Can you make us a windbreak?",
+      "evidence": "The patrol logs show the guards have families here too.",
+      "skill": "performance",
+      "aid": "survival",
+      "result": "The guards stand aside until dawn."
+    },
+    {
+      "id": "fuse",
+      "title": "The Ninth Spark",
+      "goal": "Prevent",
+      "target": "demolition",
+      "families": [
+        "mine",
+        "archive",
+        "warren"
+      ],
+      "witness": "sapper",
+      "testimony": "I buried the fuse. Can you cross the gap to reach me?",
+      "evidence": "The fuse leads away from the treasure and toward the witnesses.",
+      "skill": "engineering",
+      "aid": "acrobatics",
+      "result": "You draw the firing pin before the ninth stroke."
+    },
+    {
+      "id": "auction",
+      "title": "The Silent Sale",
+      "goal": "Prevent",
+      "target": "relic auction",
+      "families": [
+        "crypt",
+        "archive",
+        "glasshouse"
+      ],
+      "witness": "broker",
+      "testimony": "They know my face. Lend me a convincing disguise.",
+      "evidence": "The buyer's sigil matches the order sworn to guard the relic.",
+      "skill": "deception",
+      "aid": "deception",
+      "result": "The bidders scatter at the sound of imaginary watchmen."
+    }
+  ],
+  "hazards": [
+    {
+      "family": "crypt",
+      "name": "mourning bell",
+      "skill": "religion",
+      "effect": "Curse",
+      "warning": "Still the bell to disarm traps and slow new foes."
+    },
+    {
+      "family": "crypt",
+      "name": "dream censer",
+      "skill": "arcana",
+      "effect": "Sleep",
+      "warning": "Break the trance for one point and slower foes."
+    },
+    {
+      "family": "warren",
+      "name": "watch horn",
+      "skill": "stealth",
+      "effect": "Alarm",
+      "warning": "Silence the horn to scatter a patrol before it spots you."
+    },
+    {
+      "family": "warren",
+      "name": "tripwire",
+      "skill": "sleight_of_hand",
+      "effect": "Snare",
+      "warning": "Cut the master wire to disarm traps. Foes speed up in room four."
+    },
+    {
+      "family": "mine",
+      "name": "gas pump",
+      "skill": "engineering",
+      "effect": "Gas",
+      "warning": "Vent the gas to cure fever. Foes speed up in room four."
+    },
+    {
+      "family": "mine",
+      "name": "cracked beam",
+      "skill": "athletics",
+      "effect": "CaveIn",
+      "warning": "Shore up the cut for four gold. Foes speed up in room four."
+    },
+    {
+      "family": "archive",
+      "name": "spillway",
+      "skill": "acrobatics",
+      "effect": "Flood",
+      "warning": "Cross the flood for four gold. Foes speed up in room four."
+    },
+    {
+      "family": "archive",
+      "name": "hidden sentry",
+      "skill": "intimidation",
+      "effect": "Ambush",
+      "warning": "Drive off a patrol. Foes speed up in room four."
+    },
+    {
+      "family": "glasshouse",
+      "name": "pollen sac",
+      "skill": "nature",
+      "effect": "Spores",
+      "warning": "Seal the vents to cure fever. Foes speed up in room four."
+    },
+    {
+      "family": "glasshouse",
+      "name": "fire vine",
+      "skill": "perception",
+      "effect": "Fire",
+      "warning": "Trace the vine to disarm traps. Foes speed up in room four."
+    }
+  ],
+  "races": {
+    "human": {
+      "skills": [],
+      "luck": false
+    },
+    "dwarf": {
+      "skills": [
+        "engineering",
+        "athletics",
+        "medicine"
+      ],
+      "luck": false
+    },
+    "elf": {
+      "skills": [
+        "perception",
+        "arcana"
+      ],
+      "luck": false
+    },
+    "gnome": {
+      "skills": [
+        "engineering",
+        "arcana"
+      ],
+      "luck": false
+    },
+    "goblin": {
+      "skills": [
+        "sleight_of_hand",
+        "stealth",
+        "investigation"
+      ],
+      "luck": false
+    },
+    "halfling": {
+      "skills": [],
+      "luck": true
+    },
+    "orc": {
+      "skills": [
+        "athletics",
+        "survival"
+      ],
+      "luck": false
+    },
+    "tiefling": {
+      "skills": [
+        "arcana",
+        "perception",
+        "intimidation"
+      ],
+      "luck": false
+    }
+  },
+  "backgrounds": {
+    "acolyte": [
+      "religion",
+      "persuasion"
+    ],
+    "artisan": [
+      "engineering",
+      "investigation"
+    ],
+    "charlatan": [
+      "performance",
+      "deception"
+    ],
+    "criminal": [
+      "sleight_of_hand",
+      "stealth"
+    ],
+    "gravekeeper": [
+      "history",
+      "religion"
+    ],
+    "hermit": [
+      "medicine",
+      "survival"
+    ],
+    "hunter": [
+      "survival",
+      "animal_handling"
+    ],
+    "merchant": [
+      "investigation",
+      "insight"
+    ],
+    "noble": [
+      "persuasion",
+      "intimidation"
+    ],
+    "sailor": [
+      "acrobatics",
+      "athletics"
+    ],
+    "scholar": [
+      "history",
+      "arcana"
+    ],
+    "soldier": [
+      "perception",
+      "intimidation"
+    ]
+  },
+  "traits": {
+    "pack_mule": "Porter",
+    "restless": "Watch",
+    "deep_sleeper": "Dreamer",
+    "iron_memory": "Memory",
+    "unburdened": "Resolve",
+    "unyielding": "Anchor"
+  }
+}

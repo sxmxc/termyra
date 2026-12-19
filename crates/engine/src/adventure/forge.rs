@@ -1,0 +1,351 @@
+//! Resolve once at discovery. Owned effects never look up a modifier in a newer book.
+use super::*;
+use crate::content::Definitions;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Forge {
+    pub materials: Vec<Material>,
+    pub modifiers: Vec<Affix>,
+    pub relics: Vec<Relic>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Material {
+    name: String,
+    families: Vec<String>,
+    bases: Vec<String>,
+    weight: i8,
+    value: u8,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Affix {
+    name: String,
+    slots: Vec<Slot>,
+    weight: u8,
+    suffix: bool,
+    effect: Effect,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Relic {
+    name: String,
+    base: String,
+    family: String,
+    effects: Vec<Effect>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Effect {
+    Edge,
+    Spell,
+    Guard,
+    Frail,
+    Heavy,
+    Skill(String),
+    Hunt(String),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Workmanship {
+    pub quality: String,
+    name: String,
+    origin: String,
+    weight: u8,
+    premium: u16,
+    effects: Vec<(Effect, u8)>,
+}
+impl Workmanship {
+    pub fn details(&self, d: &Good) -> String {
+        let mut parts = vec![format!("{} / {}", d.name, self.origin)];
+        for (effect, n) in &self.effects {
+            parts.push(match effect {
+                Effect::Edge => "+1 weapon".into(),
+                Effect::Spell => "+1 magic".into(),
+                Effect::Guard => "+1 AC".into(),
+                Effect::Frail => "-1 AC".into(),
+                Effect::Heavy => "-1 magic".into(),
+                Effect::Skill(s) => format!("+{n} {}", s.replace('_', " ")),
+                Effect::Hunt(s) => format!("+{BANE_DAMAGE} weapon vs {s}"),
+            })
+        }
+        parts.join(" / ")
+    }
+}
+impl Stack {
+    pub fn title(&self, d: &Good) -> String {
+        self.roll
+            .as_ref()
+            .map_or_else(|| d.name.clone(), |r| r.name.clone())
+    }
+    pub fn weight(&self, b: &Book) -> Result<u8, Error> {
+        Ok(self
+            .roll
+            .as_ref()
+            .map_or(b.good(&self.item)?.weight, |r| r.weight))
+    }
+    pub fn sale(&self, m: &Market) -> Option<u16> {
+        m.sale(&self.item)?
+            .checked_add(self.roll.as_ref().map_or(0, |r| r.premium))
+    }
+    pub fn skill_bonus(&self, id: &str) -> u8 {
+        self.roll
+            .iter()
+            .flat_map(|r| &r.effects)
+            .find_map(|(e, n)| match e {
+                Effect::Skill(s) if s == id => Some(*n),
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+}
+#[derive(Default)]
+pub(super) struct Bonuses {
+    edge: bool,
+    spell: bool,
+    guard: bool,
+    frail: i16,
+    heavy: i16,
+    skills: BTreeMap<String, u8>,
+    hunt: BTreeSet<String>,
+}
+impl Bonuses {
+    pub(super) fn add(&mut self, s: &Stack) {
+        for (effect, n) in s.roll.iter().flat_map(|r| &r.effects) {
+            match effect {
+                Effect::Edge => self.edge = true,
+                Effect::Spell => self.spell = true,
+                Effect::Guard => self.guard = true,
+                Effect::Frail => self.frail += 1,
+                Effect::Heavy => self.heavy += 1,
+                Effect::Skill(k) => {
+                    let v = self.skills.entry(k.clone()).or_default();
+                    *v = (*v).max(*n);
+                }
+                Effect::Hunt(k) => {
+                    self.hunt.insert(k.clone());
+                }
+            }
+        }
+    }
+    pub(super) fn apply(self, h: &mut Hero) {
+        h.ac += i16::from(self.guard) - self.frail;
+        h.weapon_modifier += i16::from(self.edge);
+        h.ability_modifier += i16::from(self.spell) - self.heavy;
+        for (k, n) in self.skills {
+            *h.skills.entry(k).or_default() += i16::from(n)
+        }
+        for k in self.hunt {
+            if !h.bane.contains(&k) {
+                h.bane.push(k)
+            }
+        }
+    }
+}
+impl Forge {
+    pub fn validate(&self, b: &Book, c: &Definitions) -> Result<(), String> {
+        let mut names = BTreeSet::new();
+        let mut valid = |s: &str| {
+            !s.is_empty()
+                && s.len() <= 24
+                && s.chars().all(|v| v.is_ascii_alphabetic() || v == ' ')
+                && names.insert(s.to_owned())
+        };
+        let family = |id: &str| b.families.iter().any(|f| f.id == id);
+        let effect = |e: &Effect| match e {
+            Effect::Skill(s) => c.skills.iter().any(|k| k.id == *s),
+            Effect::Hunt(s) => b.enemies.iter().any(|k| k.id == *s),
+            _ => true,
+        };
+        for m in &self.materials {
+            if !valid(&m.name)
+                || m.weight.abs_diff(0) > 3
+                || m.value > 10
+                || m.families.is_empty()
+                || m.families.iter().any(|s| !family(s))
+                || m.bases.is_empty()
+                || m.bases
+                    .iter()
+                    .any(|id| !b.good(id).is_ok_and(|d| d.slot.is_some() && d.stack <= 1))
+            {
+                return Err(format!("invalid material {}", m.name));
+            }
+        }
+        for a in &self.modifiers {
+            if !valid(&a.name)
+                || a.slots.is_empty()
+                || a.weight == 0
+                || !effect(&a.effect)
+                || matches!(a.effect, Effect::Hunt(_) | Effect::Edge) && a.slots != [Slot::Main]
+            {
+                return Err(format!("invalid modifier {}", a.name));
+            }
+        }
+        for u in &self.relics {
+            if !valid(&u.name)
+                || !family(&u.family)
+                || !(2..=4).contains(&u.effects.len())
+                || !u.effects.iter().all(effect)
+                || u.effects
+                    .iter()
+                    .enumerate()
+                    .any(|(i, e)| u.effects[..i].contains(e))
+                || u.effects.contains(&Effect::Guard) && u.effects.contains(&Effect::Frail)
+                || u.effects.contains(&Effect::Heavy) && u.effects.contains(&Effect::Spell)
+                || !self
+                    .materials
+                    .iter()
+                    .any(|m| m.bases.contains(&u.base) && m.families.contains(&u.family))
+            {
+                return Err(format!("invalid relic {}", u.name));
+            }
+        }
+        for t in &b.treasures {
+            for id in t
+                .common
+                .iter()
+                .chain(&t.uncommon)
+                .chain(&t.rare)
+                .chain(&t.advanced)
+            {
+                if b.good(id).is_ok_and(|d| d.slot.is_some())
+                    && !self
+                        .materials
+                        .iter()
+                        .any(|m| m.bases.contains(id) && m.families.contains(&t.id))
+                {
+                    return Err(format!("no material for {} / {id}", t.id));
+                }
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn roll(
+        &self,
+        d: &Good,
+        spec: &Offer,
+        book: &Book,
+        source: usize,
+        keeper: bool,
+        rng: &mut Stream,
+    ) -> Option<Box<Workmanship>> {
+        let slot = d.slot?;
+        let weight = |a: &Affix| {
+            let relevant = matches!(&a.effect,Effect::Skill(k) if spec.case(book).is_some_and(|c| c.skill == *k))
+                || matches!(&a.effect,Effect::Hunt(k) if k == spec.boss(book));
+            usize::from(a.weight) * if relevant { 5 } else { 1 }
+        };
+        let options: Vec<_> = self
+            .materials
+            .iter()
+            .filter(|m| m.bases.contains(&d.id) && m.families.contains(&spec.family))
+            .collect();
+        let m = options.get(rng.index(options.len().max(1)))?;
+        let site = match source {
+            0 => "trail",
+            1 if keeper => "keeper",
+            1 => "patrol",
+            32 => "job",
+            _ => "cache",
+        };
+        let mut item = Workmanship {
+            quality: "Common".into(),
+            name: format!("{} {}", m.name, d.name),
+            origin: format!("{} {site} T{}", spec.family, spec.threat),
+            weight: d.weight.saturating_add_signed(m.weight).max(1),
+            premium: m.value.into(),
+            effects: vec![],
+        };
+        let score = rng.index(100)
+            + usize::from(spec.threat) * 5
+            + if keeper { 40 } else { source.min(2) * 6 };
+        if (keeper || source >= 2)
+            && score >= 90
+            && let Some(u) = self
+                .relics
+                .iter()
+                .find(|u| u.family == spec.family && u.base == d.id)
+        {
+            item.quality = "Unique".into();
+            item.name.clone_from(&u.name);
+            item.origin = format!("{} {}", m.name, item.origin);
+            item.effects = u
+                .effects
+                .iter()
+                .map(|e| (e.clone(), if matches!(e, Effect::Skill(_)) { 2 } else { 1 }))
+                .collect();
+        } else {
+            let count = match score {
+                0..=34 => 0,
+                35..=84 => 1,
+                85..=111 => 2,
+                112..=129 => 3,
+                _ => 4,
+            };
+            let mut prefix = None;
+            let mut suffix = None;
+            for _ in 0..count {
+                let pool: Vec<_> = self
+                    .modifiers
+                    .iter()
+                    .filter(|a| {
+                        a.slots.contains(&slot)
+                            && !item.effects.iter().any(|(e, _)| *e == a.effect)
+                            && match &a.effect {
+                                Effect::Hunt(k) => !d.bane.contains(k),
+                                Effect::Skill(k) => d.skill.as_ref() != Some(k),
+                                Effect::Guard => d.defense == 0,
+                                Effect::Edge => d.power == 0,
+                                Effect::Spell => d.magic == 0,
+                                _ => true,
+                            }
+                    })
+                    .collect();
+                let total = pool.iter().map(|a| weight(a)).sum();
+                if total == 0 {
+                    break;
+                }
+                let mut pick = rng.index(total);
+                let a = pool.into_iter().find(|a| {
+                    let w = weight(a);
+                    if pick < w {
+                        true
+                    } else {
+                        pick -= w;
+                        false
+                    }
+                })?;
+                let tier = if matches!(a.effect, Effect::Skill(_)) && spec.threat >= 2 {
+                    1 + rng.index(2) as u8
+                } else {
+                    1
+                };
+                item.effects.push((a.effect.clone(), tier));
+                if a.suffix {
+                    suffix.get_or_insert(&a.name);
+                } else {
+                    prefix.get_or_insert(&a.name);
+                }
+            }
+            item.quality =
+                ["Common", "Uncommon", "Rare", "Epic", "Legendary"][item.effects.len()].into();
+            if item.effects.len() == 4 {
+                // Legendary armor and tools can grant the family bane too.
+                let boss = spec.boss(book);
+                let bane = Effect::Hunt(boss.to_owned());
+                if !d.bane.iter().any(|k| k == boss)
+                    && !item.effects.iter().any(|(e, _)| *e == bane)
+                {
+                    item.effects.push((bane, 1));
+                }
+            }
+            if let Some(p) = prefix {
+                item.name = format!("{p} {}", item.name)
+            } else if let Some(s) = suffix {
+                item.name = format!("{} of {s}", item.name)
+            }
+        }
+        item.premium += item.effects.len() as u16 * 2;
+        Some(Box::new(item))
+    }
+}

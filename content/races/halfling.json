@@ -6,7 +6,7 @@
   "trained_skills": [],
   "additional_trained_skill_choices": 0,
   "pending_capabilities": [
-    "Luck: limited rerolls"
+    "Reroll the first failed field check per expedition."
   ],
   "description": "Travellers who trust their luck at a crossroads."
 }

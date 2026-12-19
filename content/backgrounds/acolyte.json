@@ -11,6 +11,6 @@
     "incense"
   ],
   "starting_knowledge": "Orders and observances",
-  "pending_capability": "Request temple hospitality",
+  "pending_capability": "Request temple hospitality / field +2: religion, persuasion",
   "adventure_hook": "A familiar hymn echoes from a sealed crypt."
 }

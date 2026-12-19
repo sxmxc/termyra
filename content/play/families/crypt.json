@@ -152,6 +152,66 @@
         "id": "widows_belfry",
         "name": "Widow’s belfry",
         "description": "A web of black cords holds the great bell still."
+      },
+      {
+        "id": "ash_gallery",
+        "name": "Ash gallery",
+        "description": "Ash curls up from narrow vents and settles in neat, human outlines."
+      },
+      {
+        "id": "salt_stair",
+        "name": "Salt stair",
+        "description": "Crystals grind underfoot. A hundred worn steps lead nowhere."
+      },
+      {
+        "id": "widows_walk",
+        "name": "Widows walk",
+        "description": "Pairs of black shoes wait at the edge of a dry moat."
+      },
+      {
+        "id": "mask_kiln",
+        "name": "Mask kiln",
+        "description": "Clay faces cool on a rack. Each has the same crooked tooth."
+      },
+      {
+        "id": "last_kitchen",
+        "name": "Last kitchen",
+        "description": "Bowls of fossil porridge still have spoons standing in them."
+      },
+      {
+        "id": "rain_tomb",
+        "name": "Rain tomb",
+        "description": "Runoff taps out a bright rhythm on the tin coffins."
+      },
+      {
+        "id": "name_wall",
+        "name": "Name wall",
+        "description": "One mason carved the same surname for nine generations."
+      },
+      {
+        "id": "pall_room",
+        "name": "Pall room",
+        "description": "Faded silk hangs from the ceiling in strips the width of a man."
+      },
+      {
+        "id": "bone_mill",
+        "name": "Bone mill",
+        "description": "An ivory wheel turned by mice grinds a pinch of chalk each hour."
+      },
+      {
+        "id": "lime_yard",
+        "name": "Lime yard",
+        "description": "Quicklime stings your eyes. Even the spiders here are white."
+      },
+      {
+        "id": "bell_foundry",
+        "name": "Bell foundry",
+        "description": "The floor bears the round scars of bells cast in pits."
+      },
+      {
+        "id": "candle_lift",
+        "name": "Candle lift",
+        "description": "A cage the size of a loaf carries spent wicks toward the surface."
       }
     ],
     "entry": "bell_porch",

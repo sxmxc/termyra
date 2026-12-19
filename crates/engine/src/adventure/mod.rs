@@ -6,6 +6,10 @@ mod recovery;
 pub use company::*;
 pub use progression::*;
 pub use recovery::Health;
+mod field;
+pub use field::*;
+mod forge;
+pub use forge::*;
 mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};
 pub use board::{Board, Opportunity, Service};
@@ -61,6 +65,10 @@ pub struct Tonic {
 #[serde(deny_unknown_fields)]
 pub struct Book {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Guide>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forge: Option<Forge>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progression: Option<Progression>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recruitment: Option<Recruitment>,
@@ -83,6 +91,10 @@ pub struct Book {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub case: Option<String>,
+    #[serde(default)]
+    pub followup: bool,
     #[serde(default)]
     pub family: String,
     #[serde(default)]
@@ -94,6 +106,8 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<Field>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alternative: Option<Alternative>,
     #[serde(default)]
@@ -510,7 +524,12 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
-                    alternative: spec.definition(book).and_then(|f| f.alternative),
+                    field: Field::place(book, &spec, &rooms)?,
+                    alternative: if spec.followup {
+                        None
+                    } else {
+                        spec.definition(book).and_then(|f| f.alternative)
+                    },
                     battles: 0,
                     previous_patrol: vec![],
                     used: 0,
@@ -802,6 +821,12 @@ impl Game {
                                 &mut run.combat,
                                 self.company.as_mut(),
                                 &run.previous_patrol,
+                                (
+                                    run.field
+                                        .as_ref()
+                                        .map_or(0, |f| f.pressure(run.trail.len())),
+                                    self.inventory.as_ref().map_or(0, |i| i.origin.initiative()),
+                                ),
                             )?;
                             if book.release.version >= 6 && id != run.spec.boss(book) {
                                 run.previous_patrol =
@@ -830,6 +855,19 @@ impl Game {
             (Context::Dungeon(run), Command::Interact(slot, verb))
                 if run.battle.is_none() && run.encounter.is_none() =>
             {
+                let member_origin = run
+                    .lead
+                    .checked_sub(crate::encounter::FIRST_ALLY)
+                    .and_then(|n| {
+                        self.company
+                            .as_ref()?
+                            .active()
+                            .nth(n as usize)?
+                            .build
+                            .as_ref()
+                    })
+                    .and_then(|build| book.guide.as_ref().map(|g| g.background(build)))
+                    .unwrap_or_default();
                 let mut help = std::collections::BTreeSet::new();
                 if let Some(team) = &self.company {
                     for (id, h) in std::iter::once((0, &self.hero)).chain(
@@ -853,7 +891,19 @@ impl Game {
                     .is_some_and(|t| t.active().any(|m| m.hero.hp > 0));
                 let lead =
                     crate::encounter::actor_mut(run.lead, &mut self.hero, self.company.as_mut())?;
-                let mut outcome = run.interact(book, lead, slot, verb, &help)?;
+                let mut outcome = if usize::from(slot) == run.rooms[run.position].objects.len() {
+                    let origin = if run.lead == 0 {
+                        self.inventory
+                            .as_ref()
+                            .map(|i| i.origin.clone())
+                            .unwrap_or_default()
+                    } else {
+                        member_origin
+                    };
+                    run.field_action(book, lead, verb, &help, &origin)?
+                } else {
+                    run.interact(book, lead, slot, verb, &help)?
+                };
                 if let Some(p) = &book.progression
                     && (outcome.discovery
                         || outcome.check.as_ref().is_some_and(|(_, _, roll)| {

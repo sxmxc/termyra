@@ -44,6 +44,7 @@ fn main() {
     .enumerate()
     {
         i.stacks.push(Stack {
+            roll: None,
             key: 100 + j as u32,
             item: item.to_string(),
             count: if *item == "iron" { 3 } else { 1 },
@@ -151,6 +152,7 @@ fn main() {
     let receipts = inv.receipt.as_ref().unwrap().finds.len();
     inv.stacks = (1..=limit)
         .map(|n| Stack {
+            roll: None,
             key: u32::from(n),
             item: "ring".into(),
             count: 1,

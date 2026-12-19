@@ -131,6 +131,86 @@
         "id": "court_of_debts",
         "name": "Court of debts",
         "description": "A quill scratches out another name."
+      },
+      {
+        "id": "letter_press",
+        "name": "Letter press",
+        "description": "Mirror writing shows through the skin of the water."
+      },
+      {
+        "id": "oath_room",
+        "name": "Oath room",
+        "description": "A brass hand waits palm up beside a ring of wax."
+      },
+      {
+        "id": "appeal_desk",
+        "name": "Appeal desk",
+        "description": "A stack of unanswered petitions has rooted to the floor."
+      },
+      {
+        "id": "counting_pool",
+        "name": "Counting pool",
+        "description": "Lead weights hang from a scale over a dark pool."
+      },
+      {
+        "id": "seal_vault",
+        "name": "Seal vault",
+        "description": "Hundreds of wax eyes gleam in the shutters."
+      },
+      {
+        "id": "flood_line",
+        "name": "Flood line",
+        "description": "High water marks climb past the dates carved above them."
+      },
+      {
+        "id": "copy_loft",
+        "name": "Copy loft",
+        "description": "A cushion is worn hollow in the shape of a pair of knees."
+      },
+      {
+        "id": "drying_lines",
+        "name": "Drying lines",
+        "description": "Ink runs off the hanging pages in long black threads."
+      },
+      {
+        "id": "index_hall",
+        "name": "Index hall",
+        "description": "The drawers are numbered in a language of tiny birds."
+      },
+      {
+        "id": "tide_clock",
+        "name": "Tide clock",
+        "description": "A floating dial bumps gently against its glass dome."
+      },
+      {
+        "id": "ink_garden",
+        "name": "Ink garden",
+        "description": "Purple algae bloom in the gutters under the presses."
+      },
+      {
+        "id": "quill_cutters",
+        "name": "Quill cutters",
+        "description": "The smell of wet feathers lingers over a steel bench."
+      },
+      {
+        "id": "ballast_deck",
+        "name": "Ballast deck",
+        "description": "Old law books hold the deck down against the tide."
+      },
+      {
+        "id": "witness_box",
+        "name": "Witness box",
+        "description": "The wood is polished smooth where hands gripped the rail."
+      },
+      {
+        "id": "mould_ward",
+        "name": "Mould ward",
+        "description": "A pale bloom has eaten every word except the dates."
+      },
+      {
+        "id": "post_room",
+        "name": "Post room",
+        "description": "Paper boats turn slowly in an eddy below the sorting shelf."
       }
     ],
     "entry": "sluice",

@@ -236,19 +236,30 @@ fn subject_report(
             .display_name
             .clone();
         r.knowledge = Some(bg.starting_knowledge.clone());
-        r.pending.extend(
-            race.pending_capabilities
-                .iter()
-                .map(|p| (p.clone(), r.race.clone())),
-        );
-        r.pending
-            .push((bg.pending_capability.clone(), r.background.clone()));
+        if let Some(guide) = &book.guide {
+            for (text, source) in guide
+                .training(build)
+                .into_iter()
+                .zip([&r.race, &r.background])
+            {
+                if let Some(text) = text {
+                    r.pending.push((text, source.clone()));
+                }
+            }
+        }
         for t in d.traits.iter().filter(|x| build.traits.contains(&x.id)) {
-            r.traits.push((
-                t.display_name.clone(),
-                t.pending_benefit.clone(),
-                t.pending_drawback.clone(),
-            ));
+            let (benefit, drawback) = book
+                .guide
+                .as_ref()
+                .and_then(|g| g.trait_text.get(&t.id))
+                .cloned()
+                .unwrap_or_else(|| {
+                    (
+                        "Dormant in this release".into(),
+                        "Dormant in this release".into(),
+                    )
+                });
+            r.traits.push((t.display_name.clone(), benefit, drawback));
         }
         for k in &d.skills {
             let grant = s.actor.training.iter().find(|x| x.skill == k.id);
@@ -274,6 +285,14 @@ fn subject_report(
                         let good = book.good(&x.item).map_err(|_| Error::Unavailable)?;
                         Ok::<_, Error>(total + u8::from(good.skill.as_ref() == Some(&skill.0)))
                     })?;
+            let gear = gear
+                + inv
+                    .stacks
+                    .iter()
+                    .filter(|s| s.worn.is_some())
+                    .map(|s| s.skill_bonus(&skill.0))
+                    .max()
+                    .unwrap_or(0);
             let trained = s
                 .actor
                 .training
@@ -323,6 +342,10 @@ fn subject_report(
             ));
         }
     }
+    let mut stacks = inventory
+        .into_iter()
+        .flat_map(|i| &i.stacks)
+        .filter(|s| s.room.is_none());
     for (id, source, present, worn) in ids {
         let gear = book
             .gear
@@ -348,7 +371,7 @@ fn subject_report(
             });
         let mut entry = item(d, &id, source, present, gear);
         if let Ok(g) = book.good(&id) {
-            entry.0 = g.name.clone();
+            entry.0 = stacks.next().map_or_else(|| g.name.clone(), |s| s.title(g));
             if worn {
                 let properties = inventory::properties(book, g);
                 if !properties.is_empty() {

@@ -66,6 +66,8 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .validate(creation)
         .map_err(|_| "progression.json: invalid thresholds, XP, class, specialization or skill")?;
     let mut book = Book {
+        guide: Some(read(&root.join("field.json"))?),
+        forge: Some(read(&root.join("forge.json"))?),
         progression: Some(progression),
         recruitment: Some(recruitment),
         market: Some(read(&root.join("market.json"))?),
@@ -81,6 +83,11 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         rooms: list!("rooms", Fragment),
         features: list!("features", Fragment),
     };
+    book.guide
+        .as_mut()
+        .ok_or("missing field guide")?
+        .prepare(&book.families, creation)
+        .map_err(|e| format!("{}: {e}", root.join("field.json").display()))?;
     for f in &mut book.families {
         for t in f.objects.iter_mut().filter_map(|o| o.technique.as_mut()) {
             let stat = creation
@@ -102,6 +109,11 @@ fn label(s: &str) -> bool {
     (1..=120).contains(&s.len()) && s.trim() == s && !s.chars().any(char::is_control)
 }
 fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
+    book.forge
+        .as_ref()
+        .ok_or("missing forge")?
+        .validate(book, creation)
+        .map_err(|e| format!("forge.json: {e}"))?;
     let market = book.market.as_ref().ok_or("missing market")?;
     if !label(&market.name)
         || market.name.len() > 32
@@ -129,7 +141,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 6
+        || r.version != 7
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

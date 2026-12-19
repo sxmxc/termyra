@@ -259,8 +259,19 @@ impl Play {
                 lines.push(Line::styled(issue, t.warning))
             }
             for o in &e.objects {
+                let example = if o
+                    .aliases
+                    .iter()
+                    .any(|a| matches!(a.as_str(), "job" | "danger" | "witness"))
+                {
+                    o.actions
+                        .first()
+                        .map_or_else(String::new, |v| format!(" / {v:?} {}", o.aliases[0]))
+                } else {
+                    String::new()
+                };
                 lines.push(Line::styled(
-                    format!("{} · {}", o.name, o.state),
+                    format!("{} · {}{example}", o.name, o.state),
                     if o.aliases.iter().any(|v| v == "trap") {
                         t.danger
                     } else {

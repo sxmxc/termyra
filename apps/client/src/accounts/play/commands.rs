@@ -121,6 +121,12 @@ const INFO: &[&str] = &[
 ];
 fn verb_name(v: Verb) -> &'static str {
     match v {
+        Verb::Talk => "talk",
+        Verb::Help => "help",
+        Verb::Threaten => "threaten",
+        Verb::Persuade => "persuade",
+        Verb::Secure => "secure",
+        Verb::Resolve => "resolve",
         Verb::Examine => "examine",
         Verb::Investigate => "investigate",
         Verb::Consecrate => "consecrate",
@@ -597,7 +603,7 @@ impl Play {
                     actions.join(" · ")
                 ))
             }
-            _ if verb == "help" || verb == "?" => Some(help(arg).into()),
+            _ if verb == "help" && !environmental || verb == "?" => Some(help(arg).into()),
             _ => None,
         };
         if let Some(text) = info {
@@ -667,6 +673,20 @@ impl Play {
         }
         let mut key = None;
         let v = match verb {
+            "talk" | "ask" => {
+                arg = arg
+                    .strip_prefix("to ")
+                    .unwrap_or(arg)
+                    .split(" about ")
+                    .next()
+                    .unwrap_or(arg);
+                Verb::Talk
+            }
+            "help" | "aid" => Verb::Help,
+            "persuade" | "negotiate" => Verb::Persuade,
+            "threaten" => Verb::Threaten,
+            "secure" => Verb::Secure,
+            "resolve" => Verb::Resolve,
             "look" | "l" | "examine" | "x" | "inspect" => Verb::Examine,
             "investigate" => Verb::Investigate,
             "consecrate" => Verb::Consecrate,
@@ -749,6 +769,16 @@ impl Play {
                 o.detail.as_deref().unwrap_or(""),
                 actions
             ));
+            return Ok(None);
+        }
+        if v == Verb::Force
+            && o.aliases
+                .iter()
+                .any(|a| matches!(a.as_str(), "job" | "danger"))
+        {
+            self.prompt.confirm = Some(Move::Interact(i as u8, v));
+            self.prompt.feedback =
+                Some("Force for 1 HP and fever? Can be fatal. [Y] Yes  [Esc] Cancel".into());
             return Ok(None);
         }
         Ok(Some(Move::Interact(i as u8, v)))

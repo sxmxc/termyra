@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 17;
+pub const VERSION: u16 = 18;
 pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -45,6 +45,9 @@ pub struct Settlement {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Stats {
+    /// Changed trained and equipment contributions outside the three standard rows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<(String, i16, i16)>,
     pub attack: i16,
     pub ac: i16,
     pub die: u8,
@@ -109,7 +112,15 @@ impl Bag {
     pub fn valid(&self) -> bool {
         let safe = |s: &str| s.len() <= 160 && !s.chars().any(char::is_control);
         let stats = |s: &Stats| {
-            safe(&s.element)
+            s.changes.len() <= 64
+                && s.changes.iter().all(|(name, a, b)| {
+                    safe(name)
+                        && !name.is_empty()
+                        && a != b
+                        && (0..=100).contains(a)
+                        && (0..=100).contains(b)
+                })
+                && safe(&s.element)
                 && safe(&s.off)
                 && s.range[0] >= 0
                 && s.range[0] <= s.range[1]

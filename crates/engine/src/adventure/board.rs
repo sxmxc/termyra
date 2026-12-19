@@ -63,10 +63,12 @@ impl Board {
         } else {
             rng.index(book.release.sizes.len())
         };
-        Self::from_offers(
+        let mut board = Self::from_offers(
             tiers.iter().enumerate().map(|(i, &threat)| {
                 let Some(f) = families.get(i % families.len().max(1)) else {
                     return Offer {
+                        case: None,
+                        followup: false,
                         family: String::new(),
                         name: String::new(),
                         seed: rng.fork().seed(),
@@ -78,6 +80,8 @@ impl Board {
                 let [min, max] = book.release.sizes
                     [(first_size + i + i / families.len()) % book.release.sizes.len()];
                 Offer {
+                    case: None,
+                    followup: false,
                     seed: rng.fork().seed(),
                     family: f.id.clone(),
                     name: f.names[(i / families.len() + offset) % f.names.len()].clone(),
@@ -87,7 +91,9 @@ impl Board {
                 }
             }),
             start,
-        )
+        );
+        board.assign(book, &[]);
+        board
     }
 }
 
@@ -120,6 +126,15 @@ impl Game {
                     offer.bounty = 10 + u16::from(offer.threat) * 8;
                 }
             }
+        }
+        if let Some(inv) = &mut self.inventory {
+            if let Context::Dungeon(run) = &self.context
+                && let Some(id) = &run.spec.case
+            {
+                inv.recent.insert(0, id.clone());
+                inv.recent.truncate(4);
+            }
+            self.board.assign(book, &inv.recent);
         }
         self.context = Context::Home;
         Ok(())

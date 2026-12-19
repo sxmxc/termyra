@@ -1,7 +1,7 @@
 {
   "id": "pack_mule",
   "display_name": "Pack Mule",
-  "pending_benefit": "Carry more supplies.",
-  "pending_drawback": "Fatigue sooner during long journeys.",
+  "pending_benefit": "Carry 6 more weight.",
+  "pending_drawback": "Field checks -1 from room five.",
   "conflicts": []
 }

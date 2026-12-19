@@ -6,9 +6,7 @@
   "trained_skills": [],
   "additional_trained_skill_choices": 0,
   "pending_capabilities": [
-    "Resilience",
-    "Poison resistance",
-    "Knowledge of stonework"
+    "Field +2: engineering, athletics, medicine"
   ],
   "description": "Stoneworkers and keepers of the deep roads."
 }
