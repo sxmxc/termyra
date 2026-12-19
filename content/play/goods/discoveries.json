@@ -4,11 +4,15 @@
     "name": "Gravebound Blade",
     "slot": "Main",
     "weight": 4,
-    "description": "Cold steel. +1 to weapon attacks and damage.",
+    "description": "+1 attack and damage. +2 damage vs crypt sentries and acolytes.",
     "quality": "Rare",
     "power": 1,
     "requires": [
       "blades"
+    ],
+    "bane": [
+      "sentry",
+      "acolyte"
     ]
   },
   {

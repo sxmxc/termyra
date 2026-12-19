@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 pub use tactics::InventoryAction;
 pub const VERSION: u16 = 13;
-pub const PAGE: usize = 6;
+pub const PAGE: usize = 5;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
@@ -33,6 +33,9 @@ pub struct Stats {
     pub ac: i16,
     pub die: u8,
     pub bonus: i16,
+    pub range: [i16; 2],
+    /// Athletics, Stealth and Perception modifiers from training and gear.
+    pub skills: [i16; 3],
     pub element: String,
     pub ability: i16,
     pub off: String,
@@ -54,6 +57,8 @@ pub struct Row {
     pub two: bool,
     pub requirement: String,
     pub proposed: Option<Stats>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub second: Option<Stats>,
     pub tonic: Option<u8>,
     pub healed: Option<i16>,
     pub receipt: bool,
@@ -64,6 +69,8 @@ impl Bag {
         let stats = |s: &Stats| {
             safe(&s.element)
                 && safe(&s.off)
+                && s.range[0] >= 0
+                && s.range[0] <= s.range[1]
                 && (4..=20).contains(&s.die)
                 && (-100..=100).contains(&s.bonus)
         };
@@ -79,6 +86,7 @@ impl Bag {
                         .into_iter()
                         .all(|x| safe(x))
                     && r.proposed.as_ref().is_none_or(stats)
+                    && r.second.as_ref().is_none_or(stats)
             })
     }
 }

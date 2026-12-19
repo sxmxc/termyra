@@ -141,7 +141,7 @@ impl Report {
                     && (0..=c.max_hp).contains(&c.hp)
                     && c.points <= c.capacity
                     && c.capacity > 0
-                    && c.tonics <= 8
+                    && c.tonics <= 54
                     && c.effects.len() <= 16
                     && c.actions.len() <= 16
                     && c.actions.iter().all(|a| {

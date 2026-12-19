@@ -40,10 +40,10 @@
     "common": [
       "ore",
       "iron",
-      "warhammer"
+      "helm"
     ],
     "uncommon": [
-      "helm",
+      "warhammer",
       "boots",
       "mail_coat",
       "ring"

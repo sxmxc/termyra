@@ -1101,3 +1101,159 @@ fn inventory_transactions_and_extraction() {
     assert_eq!(resumed.gold, 3);
     rejected(&mut resumed, &b, Command::Extract);
 }
+
+#[test]
+fn seeded_room_loot_is_stable_and_recoverable() {
+    use InventoryAction::*;
+    let catalog = game_content::load(ROOT).unwrap();
+    let d = catalog.data();
+    let b = game_content::load_play(ROOT, d).unwrap();
+    let build = d.recommend("human", "mage", None).unwrap();
+    let (actor, grants) = d.resolve(&build).unwrap();
+    let h = Hero::initialize(
+        &actor,
+        &grants,
+        1,
+        b.classes.iter().find(|c| c.id == "mage").unwrap(),
+        &b.gear,
+    )
+    .unwrap();
+    let mut g = Game::new("tin_bell".into(), h, 13, &b);
+    g.initialize_inventory(
+        &b,
+        &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+        &actor,
+    )
+    .unwrap();
+    let mut save = serde_json::to_value(&g).unwrap();
+    save["board"]["entries"][0]["spec"] = serde_json::json!({"family":"mine","name":"Cinderdeep","seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
+    let mut g: Game = serde_json::from_value(save).unwrap();
+    g.apply(&b, Command::Depart(0)).unwrap();
+    let mut replay = g.clone();
+    let dir = dungeon(&g).rooms[0]
+        .links
+        .as_ref()
+        .unwrap()
+        .iter()
+        .find(|l| l.barrier == Barrier::Open)
+        .unwrap()
+        .dir;
+    for game in [&mut g, &mut replay] {
+        game.apply(&b, Command::Walk(dir)).unwrap();
+    }
+    assert_eq!(g, replay);
+    let stack = g
+        .inventory
+        .as_ref()
+        .unwrap()
+        .stacks
+        .iter()
+        .find(|s| s.room.is_some() && b.good(&s.item).unwrap().slot.is_some())
+        .expect("mine gear")
+        .clone();
+    let k = stack.key;
+    let collect = Command::Inventory(Collect(k, 1));
+    g.apply(&b, collect).unwrap();
+    rejected(&mut g, &b, collect);
+    let drop = Command::Inventory(Drop(k, 1));
+    g.apply(&b, drop).unwrap();
+    let mut g: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+    g.apply(&b, collect).unwrap();
+    let old = g.hero.ac;
+    g.apply(&b, Command::Inventory(Equip(k, false))).unwrap();
+    assert_eq!(g.hero.ac, old + 1);
+    let mut loss = g.clone();
+    loss.hero.hp = 0;
+    while matches!(loss.context, Context::Dungeon(_)) {
+        loss.apply(&b, Command::DeathSave).unwrap();
+    }
+    assert_eq!(loss.hero.ac, old);
+    assert!(
+        loss.inventory
+            .as_ref()
+            .unwrap()
+            .receipt
+            .as_ref()
+            .unwrap()
+            .lost
+    );
+    let return_dir = dungeon(&g).rooms[dungeon(&g).position]
+        .links
+        .as_ref()
+        .unwrap()
+        .iter()
+        .find(|l| dungeon(&g).rooms[dungeon(&g).position].at.step(l.dir) == dungeon(&g).rooms[0].at)
+        .unwrap()
+        .dir;
+    g.apply(&b, Command::Walk(return_dir)).unwrap();
+    g.apply(&b, Command::Extract).unwrap();
+    let secured = g.inventory.as_ref().unwrap().worn(Slot::Head).unwrap();
+    assert_eq!(secured.key, k);
+    assert!(!secured.found);
+    assert_eq!(g.hero.ac, old + 1);
+}
+
+#[test]
+fn inventory_weight_partial_collection_and_mixed_stock() {
+    use InventoryAction::*;
+    let catalog = game_content::load(ROOT).unwrap();
+    let d = catalog.data();
+    let b = game_content::load_play(ROOT, d).unwrap();
+    let (actor, grants) = d
+        .resolve(&d.recommend("human", "ranger", None).unwrap())
+        .unwrap();
+    let class = b.classes.iter().find(|c| c.id == "ranger").unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let mut g = Game::new("tin_bell".into(), hero, 17, &b);
+    let ids = grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>();
+    g.initialize_inventory(&b, &ids, &actor).unwrap();
+    g.pack = vec!["rowan".into(); 3];
+    g.apply(&b, Command::Depart(0)).unwrap();
+    g.pack.extend(["rowan".into(), "rowan".into()]);
+    let tonic = b.tonics.iter().position(|t| t.id == "rowan").unwrap() as u32 + TONIC_KEY;
+    g.apply(&b, Command::Inventory(Drop(tonic, 3))).unwrap();
+    assert_eq!(g.secured(), 2);
+    let stacks = g.inventory.as_ref().unwrap().stacks.clone();
+    for s in stacks.iter().filter(|s| s.room == Some(0)) {
+        g.apply(&b, Command::Inventory(Collect(s.key, s.count)))
+            .unwrap();
+    }
+    assert_eq!((g.pack.len(), g.secured()), (5, 3));
+    let space = g.capacity() - g.load(&b).unwrap();
+    g.inventory.as_mut().unwrap().stacks.push(Stack {
+        key: 100,
+        item: "iron".into(),
+        count: 20,
+        found: true,
+        worn: None,
+        room: Some(0),
+    });
+    rejected(&mut g, &b, Command::Inventory(Collect(100, 20)));
+    assert!(
+        matches!(g.apply(&b, Command::Take).unwrap().as_slice(), [Event::Packed { units, remaining: true, .. }] if *units == space / 2)
+    );
+    let i = g.inventory.as_ref().unwrap();
+    assert_eq!(
+        i.stacks.iter().find(|s| s.key == 100).unwrap().count,
+        20 - (space / 2) as u8
+    );
+    assert!(g.load(&b).unwrap() <= g.capacity());
+    let iron = i
+        .stacks
+        .iter()
+        .find(|s| s.room.is_none() && s.item == "iron")
+        .unwrap()
+        .key;
+    g.apply(&b, Command::Inventory(Drop(iron, 2))).unwrap();
+    g.apply(&b, Command::Inventory(Collect(100, 2))).unwrap();
+    assert_eq!(
+        g.inventory
+            .as_ref()
+            .unwrap()
+            .stacks
+            .iter()
+            .filter(|s| s.item == "iron")
+            .count(),
+        2
+    );
+}

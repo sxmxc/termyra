@@ -99,6 +99,8 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bane: Vec<String>,
     #[serde(default)]
     pub element: Option<Element>,
     pub class: String,
@@ -184,6 +186,7 @@ impl Hero {
         let (weapon, weapon_modifier, element) =
             weapon.unwrap_or((Die::D4, modifier(strength), None));
         let mut hero = Self {
+            bane: vec![],
             class: class.id.clone(),
             attributes: actor.attributes,
             skills: actor

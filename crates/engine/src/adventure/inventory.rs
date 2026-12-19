@@ -18,6 +18,8 @@ pub enum Slot {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Good {
+    #[serde(default)]
+    pub bane: Vec<String>,
     pub id: String,
     #[serde(default)]
     pub name: String,
@@ -62,6 +64,7 @@ pub struct Inventory {
     pub stacks: Vec<Stack>,
     next: u32,
     training: Vec<String>,
+    legacy_scores: Option<[u8; 6]>,
     skills: BTreeMap<String, i16>,
     pub opened: Vec<(usize, u8)>,
     pub receipt: Option<Receipt>,
@@ -94,7 +97,11 @@ impl Inventory {
                 .iter_mut()
                 .filter(|x| x.item == s.item && x.room == s.room && x.found == s.found)
             {
-                let n = s.count.min(limit - other.count);
+                let n = s.count.min(
+                    limit
+                        .checked_sub(other.count)
+                        .ok_or(Error::InvalidDefinition)?,
+                );
                 other.count += n;
                 s.count -= n;
                 if s.count == 0 {
@@ -104,6 +111,9 @@ impl Inventory {
         }
         if s.key == 0 {
             self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
+            if self.next >= TONIC_KEY {
+                return Err(Error::Limit);
+            }
             s.key = self.next;
         }
         self.stacks.push(s);
@@ -141,18 +151,22 @@ impl Inventory {
         }
         Ok(())
     }
-    fn apply(&self, b: &Book, h: &mut Hero) -> Result<(), Error> {
+    pub fn apply(&self, b: &Book, h: &mut Hero) -> Result<(), Error> {
         let c = b
             .classes
             .iter()
             .find(|c| c.id == h.class)
             .ok_or(Error::InvalidDefinition)?;
+        if h.attributes == [0; 6] {
+            h.attributes = self.legacy_scores.ok_or(Error::InvalidDefinition)?;
+        }
         h.skills.clone_from(&self.skills);
         let dex = modifier(h.dexterity);
         h.ac = 10 + dex;
         h.weapon = Die::D4;
         h.weapon_modifier = modifier(h.attributes[0]);
         h.element = None;
+        h.bane.clear();
         h.ability_modifier = modifier(h.attributes[c.attribute as usize]);
         let mut defense = 0;
         for s in self.stacks.iter().filter(|x| x.worn.is_some()) {
@@ -161,6 +175,7 @@ impl Inventory {
                 match g.effect {
                     Equipment::Weapon { style, die } => {
                         h.weapon = die;
+                        h.bane.clone_from(&d.bane);
                         h.element = g.element;
                         h.weapon_modifier =
                             modifier(h.attributes[style.attribute(h.attributes) as usize]) + d.power
@@ -196,7 +211,17 @@ impl Game {
         }
         let mut inv = Inventory {
             training: actor.equipment_proficiencies.clone(),
-            skills: self.hero.skills.clone(),
+            legacy_scores: (self.hero.attributes == [0; 6]).then_some(actor.attributes),
+            skills: actor
+                .training
+                .iter()
+                .map(|t| {
+                    (
+                        t.skill.clone(),
+                        i16::from(t.rank.bonus() / 2) * self.hero.proficiency,
+                    )
+                })
+                .collect(),
             ..Default::default()
         };
         for id in owned {
@@ -213,6 +238,9 @@ impl Game {
                     found: false,
                 },
             )?;
+        }
+        if self.release >= 4 {
+            inv.apply(b, &mut self.hero)?;
         }
         self.inventory = Some(inv);
         Ok(())
@@ -234,7 +262,12 @@ impl Game {
             })
     }
     pub fn capacity(&self) -> u16 {
-        20 + 2 * u16::from(self.hero.attributes[0])
+        20 + 2 * u16::from(
+            self.inventory
+                .as_ref()
+                .and_then(|i| i.legacy_scores)
+                .unwrap_or(self.hero.attributes)[0],
+        )
     }
     pub fn comparison(&self, b: &Book, op: InventoryAction) -> Result<Hero, Error> {
         let mut inv = self.inventory.clone().ok_or(Error::Unavailable)?;
@@ -261,9 +294,9 @@ impl Game {
         }
         i.apply(b, h)
     }
-    pub(super) fn collect_all(&mut self, b: &Book) -> Result<bool, Error> {
+    pub(super) fn collect_all(&mut self, b: &Book) -> Result<(u16, bool), Error> {
         let (Some(i), Context::Dungeon(r)) = (&self.inventory, &self.context) else {
-            return Ok(false);
+            return Ok((0, false));
         };
         if r.encounter.is_some() || r.battle.is_some() {
             return Err(Error::Unavailable);
@@ -274,20 +307,19 @@ impl Game {
             .filter(|s| s.room == Some(r.position))
             .cloned()
             .collect();
-        let mut any = false;
+        let mut units = 0;
+        let mut remaining = false;
         for s in loose {
-            let mut n = (self.capacity().saturating_sub(self.load(b)?)
+            let n = (self.capacity().saturating_sub(self.load(b)?)
                 / u16::from(b.good(&s.item)?.weight))
             .min(u16::from(s.count)) as u8;
-            if b.tonics.iter().any(|t| t.id == s.item) {
-                n = n.min(8u8.saturating_sub(self.pack.len() as u8))
-            }
+            remaining |= n < s.count;
             if n > 0 {
                 self.manage(b, InventoryAction::Collect(s.key, n))?;
-                any = true
+                units += u16::from(n)
             }
         }
-        Ok(any)
+        Ok((units, remaining))
     }
     pub(super) fn combat_drink(&self, c: Command) -> Result<Command, Error> {
         if let Command::Inventory(InventoryAction::Drink(n)) = c
@@ -387,9 +419,6 @@ impl Game {
                     }
                     s.room = (!take).then_some(r.position);
                     if take && b.tonics.iter().any(|t| t.id == s.item) {
-                        if self.pack.len() + usize::from(n) > 8 {
-                            return Err(Error::Limit);
-                        }
                         for _ in 0..n {
                             if s.found {
                                 self.pack.push(s.item.clone())
@@ -425,7 +454,7 @@ impl Game {
         let Context::Dungeon(old) = &prior.context else {
             return Ok(());
         };
-        let Context::Dungeon(r) = &self.context else {
+        let Context::Dungeon(r) = &mut self.context else {
             let lost = !matches!(c, Command::Extract);
             let mut finds: Vec<_> = inv
                 .stacks
@@ -464,6 +493,22 @@ impl Game {
             }
             return Ok(());
         };
+        if r.battle.is_none()
+            && r.encounter.is_none()
+            && let Some(item) = r.rooms[r.position].tonic.take()
+        {
+            inv.insert(
+                b,
+                Stack {
+                    key: 0,
+                    item,
+                    count: 1,
+                    room: Some(r.position),
+                    worn: None,
+                    found: true,
+                },
+            )?;
+        }
         let room = &r.rooms[r.position];
         let source = match c {
             Command::Walk(_) if !old.rooms[r.position].visited && room.enemy.is_none() => 0,

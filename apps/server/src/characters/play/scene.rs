@@ -108,6 +108,18 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
                 if *completed { "Complete" } else { "Extracted" }
             )),
             Event::Pocketed(key) => log.push(format!("You pocket the {key:?} key.")),
+            Event::Packed {
+                gold,
+                units,
+                remaining,
+            } => log.push(format!(
+                "Packed {units} item(s) and {gold} gold.{}",
+                if *remaining {
+                    " Too heavy for more. Use loot to review."
+                } else {
+                    ""
+                }
+            )),
             Event::Taken(n, tonic) => log.push(format!(
                 "Packed {n} gold{}.",
                 if tonic.is_some() { " and a tonic" } else { "" }
@@ -149,7 +161,7 @@ pub fn project(
         .ok_or(Error::Unavailable)?;
     let mut details = vec![];
     let mut choices = vec![];
-    details.push(format!("Tonics {}/8", game.pack.len()));
+    details.push(format!("Tonics {}", game.pack.len()));
     let mut offer = |action, label: String| choices.push(ChoiceView { action, label });
     let (location, description, state) = match &game.context {
         Context::Fallen => (
@@ -387,29 +399,38 @@ pub fn project(
                     if room.gold > 0 {
                         offer(TakeGold, format!("Take {} gold", room.gold))
                     }
-                    if game
+                    let loose = game
                         .inventory
                         .as_ref()
-                        .is_some_and(|i| i.stacks.iter().any(|x| x.room == Some(run.position)))
-                    {
-                        offer(Take, "Loose items / loot to inspect".into())
+                        .is_some_and(|i| i.stacks.iter().any(|x| x.room == Some(run.position)));
+                    if loose {
+                        offer(
+                            Take,
+                            if room.gold > 0 {
+                                format!("Take {} gold + items / loot to inspect", room.gold)
+                            } else {
+                                "Loose items / loot to inspect".into()
+                            },
+                        )
                     } else if let Some(t) = book
                         .tonics
                         .iter()
                         .find(|t| room.tonic.as_ref() == Some(&t.id))
-                        && game.pack.len() < 8
+                        && game.load(book).is_ok_and(|n| n < game.capacity())
                     {
                         offer(Take, format!("Take {} gold + {}", room.gold, t.name))
                     } else if room.gold > 0 {
                         offer(Take, format!("Take {} gold", room.gold))
                     }
-                    if book.release.version >= 3
+                    if !loose
+                        && book.release.version >= 3
                         && exploration
                             .objects
                             .iter()
                             .any(|o| o.actions.contains(&wire::Verb::Take))
                         && room.gold == 0
-                        && (room.tonic.is_none() || game.pack.len() >= 8)
+                        && (room.tonic.is_none()
+                            || game.load(book).is_ok_and(|n| n >= game.capacity()))
                     {
                         offer(Take, "Take key".into())
                     }

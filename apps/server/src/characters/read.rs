@@ -147,7 +147,10 @@ impl Roster<'_> {
                  CROSS JOIN LATERAL jsonb_array_elements(pr.definitions->'classes') c
                  WHERE p.status='active' AND s.realm=p.realm AND s.owner=$2 AND s.character_id=p.id
                    AND c->>'id'=s.state#>>'{hero,class}') AS readiness,
-                (SELECT count(*) FROM owned_items i WHERE i.realm=p.realm AND i.character_id=p.id) AS items,
+                COALESCE((SELECT jsonb_array_length(s.state->'pack')::bigint +
+                    (SELECT count(*) FROM jsonb_array_elements(s.state#>'{inventory,stacks}') x WHERE x->>'room' IS NULL)
+                    FROM play_states s WHERE s.realm=p.realm AND s.character_id=p.id AND s.owner=$2 AND s.state#>'{inventory,stacks}' IS NOT NULL),
+                    (SELECT count(*) FROM owned_items i WHERE i.realm=p.realm AND i.character_id=p.id)) AS items,
                 (SELECT b->>'display_name' FROM jsonb_array_elements(r.definitions#>'{definitions,backgrounds}') b WHERE b->>'id'=p.bg_id) AS background,
                 (SELECT k->>'display_name' FROM jsonb_array_elements(r.definitions#>'{definitions,packages}') k WHERE k->>'id'=p.kit_id) AS package,
                 (SELECT race->>'display_name'

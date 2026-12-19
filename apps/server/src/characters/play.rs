@@ -102,6 +102,12 @@ fn compatible(
         &next.gear,
     )
     .ok()?;
+    if let Some(i) = &game.inventory {
+        if i.stacks.iter().any(|s| next.good(&s.item).is_err()) {
+            return None;
+        }
+        i.apply(next, &mut expected).ok()?;
+    }
     expected.hp = game.hero.hp;
     expected.points = game.hero.points;
     let mut saved = game.hero.clone();
@@ -238,8 +244,10 @@ impl Session<'_> {
                 let digest = transition.as_ref().map(|_| world.digest.as_slice());
                 if let Some(hero) = transition {
                     game.hero.attributes = hero.attributes;
-                    game.hero.skills = hero.skills;
-                    game.hero.element = hero.element;
+                    if let Some(i) = &game.inventory {
+                        i.apply(next, &mut game.hero)
+                            .map_err(|_| Error::Unavailable)?
+                    }
                     book = next;
                 }
                 let state = json(&game)?;

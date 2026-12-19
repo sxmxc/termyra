@@ -17,15 +17,24 @@ pub struct Choice {
 fn dice(s: &str) -> Result<Dice, Error> {
     s.parse().map_err(|_| Error::InvalidDefinition)
 }
+fn ordinary(dice: &Dice, bonus: i16, legacy: bool) -> [i16; 2] {
+    dice.range().map(|n| {
+        if legacy {
+            (n + bonus).max(0)
+        } else {
+            adjust(n + bonus, None)
+        }
+    })
+}
+impl Hero {
+    /// Normal weapon damage before target-specific effects and affinities.
+    pub fn weapon_damage(&self, legacy: bool) -> [i16; 2] {
+        ordinary(&Dice::single(self.weapon), self.weapon_modifier, legacy)
+    }
+}
 impl Choice {
     pub fn ordinary_damage(&self, legacy: bool) -> Option<[i16; 2]> {
-        Some(self.dice.as_ref()?.range().map(|n| {
-            if legacy {
-                (n + self.modifier).max(0)
-            } else {
-                adjust(n + self.modifier, None)
-            }
-        }))
+        Some(ordinary(self.dice.as_ref()?, self.modifier, legacy))
     }
 
     pub fn list(
@@ -117,8 +126,15 @@ impl Choice {
             None
         }
     }
-    fn flat(&self, f: &Foe) -> i16 {
-        self.modifier + 2 * i16::from(f.effects.get(Mark) > 0) + i16::from(f.effects.get(Curse) > 0)
+    fn flat(&self, f: &Foe, h: &Hero) -> i16 {
+        let bane = if self.skill == Skill::Weapon && h.bane.contains(&f.kind) {
+            2
+        } else {
+            0
+        };
+        bane + self.modifier
+            + 2 * i16::from(f.effects.get(Mark) > 0)
+            + i16::from(f.effects.get(Curse) > 0)
     }
     pub fn preview(
         &self,
@@ -138,7 +154,7 @@ impl Choice {
             self.dice
                 .as_ref()?
                 .range()
-                .map(|n| adjust(n + self.flat(f), affinity)),
+                .map(|n| adjust(n + self.flat(f, h), affinity)),
         ))
     }
 }
@@ -351,7 +367,7 @@ impl Encounter {
             .as_ref()
             .ok_or(Error::InvalidDefinition)?
             .roll(ctx.rng, crit)
-            + a.flat(&self.foes[i]);
+            + a.flat(&self.foes[i], ctx.hero);
         let n = adjust(raw, affinity);
         self.foes[i].effects.take(Mark);
         self.record(0, id, Fact::Hit(roll.kept, bonus, ac, crit, n));

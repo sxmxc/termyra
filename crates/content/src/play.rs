@@ -33,12 +33,13 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     let tonics = list!("loot", Tonic);
     for t in &tonics {
         goods.push(Good {
+            bane: vec![],
             id: t.id.clone(),
             name: t.name.clone(),
             description: format!("Restores up to {} HP. Quick action in combat.", t.healing),
             weight: 1,
             slot: None,
-            stack: 8,
+            stack: 54,
             power: 0,
             magic: 0,
             defense: 0,
@@ -318,6 +319,15 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || g.name.len() > 48
             || !label(&g.description)
             || !(1..=20).contains(&g.weight)
+            || g.bane
+                .iter()
+                .any(|id| !book.enemies.iter().any(|e| e.id == *id))
+            || (g.power > 0 || !g.bane.is_empty()) && g.slot != Some(Slot::Main)
+            || g.slot == Some(Slot::Main)
+                && !book
+                    .gear
+                    .iter()
+                    .any(|x| x.id == g.id && matches!(x.effect, Equipment::Weapon { .. }))
             || g.stack > 54
             || g.stack > 1 && g.slot.is_some()
             || g.two && g.slot != Some(Slot::Main)
@@ -361,7 +371,12 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 (10..=20).contains(&n)
             }
         };
-        if !valid || book.good(&g.id).is_err() {
+        let slot = match g.effect {
+            Equipment::Weapon { .. } => Slot::Main,
+            Equipment::Shield(_) => Slot::Off,
+            _ => Slot::Body,
+        };
+        if !valid || book.good(&g.id).ok().and_then(|d| d.slot) != Some(slot) {
             return Err(format!("invalid equipment {}", g.id));
         }
     }

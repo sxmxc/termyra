@@ -66,7 +66,13 @@ pub(super) async fn handle<'a>(
         action,
     } = &input.command
     {
-        if input.version != protocol::play::PLAY_VERSION {
+        if input.version
+            != if matches!(action, Some(protocol::play::Move::Inventory(_))) {
+                protocol::inventory::VERSION
+            } else {
+                protocol::play::PLAY_VERSION
+            }
+        {
             return fail(CharacterError::Incompatible);
         }
         let (Some(session), Some(world), Some(key)) =

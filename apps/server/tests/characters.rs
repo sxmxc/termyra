@@ -505,6 +505,22 @@ async fn expedition_resume(pool: PgPool) {
     let home = first.play(&world, id, None).await.unwrap();
     assert_eq!(home.location, "Ferryman’s Rest");
     assert_eq!(home.revision, "0");
+    let pack = first.bag(&world, id, "0", 0).await.unwrap();
+    assert!(pack.valid() && pack.rows.iter().any(|r| r.worn == Some(0)));
+    assert!(first.bag(&world, id, "1", 0).await.is_err());
+    assert!(
+        first
+            .play(
+                &world,
+                id,
+                Some((
+                    0,
+                    Move::Inventory(protocol::inventory::InventoryAction::Remove(u32::MAX))
+                ))
+            )
+            .await
+            .is_err()
+    );
     let protocol::play::PlayState::Tavern(tavern) = &home.state else {
         panic!()
     };
@@ -1065,4 +1081,53 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         .unwrap(),
         0
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_inventory(pool: PgPool) {
+    use protocol::play::{InventoryAction::*, Move};
+    use server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let world = World::load(
+        &pool,
+        "west",
+        None,
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let a = roster.enter(id).await.unwrap();
+    a.play(&world, id, None).await.unwrap();
+    // Older saves have no mutable equipment. Read twice before committing.
+    sqlx::query("UPDATE play_states SET state=state-'inventory'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let bag = a.bag(&world, id, "0", 0).await.unwrap();
+    assert!(load_expedition(&pool).await.inventory.is_none());
+    let k = bag.rows.iter().find(|r| r.worn == Some(0)).unwrap().key;
+    let remove = Some((0, Move::Inventory(Remove(k))));
+    let (x, y) = tokio::join!(a.play(&world, id, remove), a.play(&world, id, remove));
+    assert_eq!(x.unwrap().revision, "1");
+    assert_eq!(y.unwrap().revision, "1");
+    let b = roster.enter(id).await.unwrap();
+    assert!(a.bag(&world, id, "1", 0).await.is_err());
+    assert!(b.bag(&world, id, "0", 0).await.is_err());
+    let new = b.bag(&world, id, "1", 0).await.unwrap();
+    assert_eq!(bag.load, new.load);
+    assert_eq!(bag.rows.len(), new.rows.len());
+    assert!(new.rows.iter().all(|r| r.worn != Some(0)));
+    assert!(
+        b.play(&world, id, Some((0, Move::Inventory(Equip(k, false)))))
+            .await
+            .is_err()
+    );
+    b.play(&world, id, Some((1, Move::Inventory(Equip(k, false)))))
+        .await
+        .unwrap();
+    let restored = b.bag(&world, id, "2", 0).await.unwrap();
+    assert_eq!(restored.current.attack, bag.current.attack);
+    assert_eq!(restored.current.die, bag.current.die);
 }

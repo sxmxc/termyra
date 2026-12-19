@@ -32,12 +32,15 @@ impl Session<'_> {
         bag(&g, b, revision, usize::from(offset))
     }
 }
-fn stats(h: &Hero, off: String) -> Stats {
+fn stats(h: &Hero, off: String, b: &Book) -> Stats {
     Stats {
         attack: h.attack_bonus(),
         ac: h.ac,
         die: h.weapon as u8,
         bonus: h.weapon_modifier,
+        range: h.weapon_damage(b.release.version < 4),
+        skills: ["athletics", "stealth", "perception"]
+            .map(|k| h.skills.get(k).copied().unwrap_or_default()),
         ability: h.ability_bonus(),
         off,
         element: h
@@ -56,7 +59,12 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
         .and_then(|s| b.good(&s.item).ok())
         .map_or_else(|| "Empty".into(), |d| d.name.clone());
     let mut rows = vec![];
+    let mut index = 0;
     let mut add = |s: &Stack, receipt: bool| -> Result<(), Error> {
+        index += 1;
+        if index <= offset || index > offset + PAGE {
+            return Ok(());
+        }
         let d = b.good(&s.item).map_err(|_| Error::Unavailable)?;
         let tonic = b.tonics.iter().position(|t| t.id == s.item);
         let removing = s.worn.is_some();
@@ -77,7 +85,7 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             } else {
                 off.clone()
             };
-            g.comparison(b, op).ok().map(|h| stats(&h, hand))
+            g.comparison(b, op).ok().map(|h| stats(&h, hand, b))
         });
         let risk = if s.found {
             s.count
@@ -115,6 +123,13 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
             },
             requirement: d.requires.join(", "),
             proposed,
+            second: if d.slot == Some(Slot::Ring) && !removing && !receipt {
+                g.comparison(b, Equip(s.key, true))
+                    .ok()
+                    .map(|h| stats(&h, off.clone(), b))
+            } else {
+                None
+            },
             tonic: tonic.map(|n| n as u8),
             healed: tonic.map(|n| (g.hero.hp + i16::from(b.tonics[n].healing)).min(g.hero.max_hp)),
             receipt,
@@ -153,6 +168,10 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
     }
     if let Some(r) = run {
         for k in &r.keys {
+            index += 1;
+            if index <= offset || index > offset + PAGE {
+                continue;
+            }
             rows.push(Row {
                 key: 0,
                 name: format!("{k:?} key"),
@@ -168,20 +187,21 @@ pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize) -> Result<Bag, Err
                 two: false,
                 requirement: String::new(),
                 proposed: None,
+                second: None,
                 tonic: None,
                 healed: None,
                 receipt: false,
             })
         }
     }
-    let more = rows.len() > offset + PAGE;
+    let more = index > offset + PAGE;
     Ok(Bag {
         revision: revision.into(),
-        rows: rows.into_iter().skip(offset).take(PAGE).collect(),
+        rows,
         more,
         load: g.load(b).map_err(|_| Error::Unavailable)?,
         capacity: g.capacity(),
-        current: stats(&g.hero, off),
+        current: stats(&g.hero, off, b),
         gold: g.gold,
         carried: run.map(|r| r.gold),
         bounty: run.filter(|r| r.boss_defeated).map_or(0, |r| r.spec.bounty),

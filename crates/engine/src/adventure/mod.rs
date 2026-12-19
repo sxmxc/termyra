@@ -155,6 +155,11 @@ pub enum Event {
     Victory(Box<Encounter>),
     Pocketed(Key),
     Taken(u16, Option<String>),
+    Packed {
+        gold: u16,
+        units: u16,
+        remaining: bool,
+    },
     Drank(i16),
     Rested,
     Returned {
@@ -332,8 +337,16 @@ impl Game {
         if let Command::Inventory(op) = command {
             return self.manage(book, op);
         }
-        let collected = matches!(command, Command::Take) && self.collect_all(book)?;
-        let fits = self.inventory.is_none() || self.load(book)? < self.capacity();
+        let (units, remaining) = if matches!(command, Command::Take) {
+            self.collect_all(book)?
+        } else {
+            (0, false)
+        };
+        let fits = if self.inventory.is_none() {
+            self.pack.len() < 8
+        } else {
+            self.load(book)? < self.capacity()
+        };
         match (&mut self.context, command) {
             (Context::Home, Command::Rest) => {
                 self.hero.rest(class);
@@ -537,24 +550,31 @@ impl Game {
                     .get_mut(run.position)
                     .ok_or(Error::InvalidDefinition)?;
                 if !pocketed
-                    && !collected
+                    && units == 0
                     && room.gold == 0
-                    && (matches!(command, Command::TakeGold)
-                        || room.tonic.is_none()
-                        || !fits
-                        || self.pack.len() >= 8)
+                    && (matches!(command, Command::TakeGold) || room.tonic.is_none() || !fits)
                 {
                     return Err(Error::Unavailable);
                 }
                 let gold = std::mem::take(&mut room.gold);
                 run.gold = run.gold.checked_add(u32::from(gold)).ok_or(Error::Limit)?;
-                let tonic = if matches!(command, Command::Take) && fits && self.pack.len() < 8 {
+                let tonic = if matches!(command, Command::Take) && fits {
                     room.tonic.take()
                 } else {
                     None
                 };
                 if let Some(id) = &tonic {
                     self.pack.push(id.clone())
+                }
+                if units > 0 || remaining {
+                    return Ok((
+                        Event::Packed {
+                            gold,
+                            units: units + u16::from(tonic.is_some()),
+                            remaining,
+                        },
+                        0,
+                    ));
                 }
                 Ok((Event::Taken(gold, tonic), 0))
             }
