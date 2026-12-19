@@ -6,10 +6,10 @@ use crate::{content::Definitions, modifier, resolution::proficiency};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Difficulty {
-    pub keeper_hp: [u8; 4],
+    pub keeper_hp: Vec<u8>,
     pub escort_hp: u8,
-    pub attack: [u8; 4],
-    pub damage: [u8; 4],
+    pub attack: Vec<u8>,
+    pub damage: Vec<u8>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -20,7 +20,7 @@ pub struct Progression {
     thresholds: [u32; 20],
     pub(super) encounter: u16,
     pub(super) discovery: u16,
-    pub(super) completion: [u16; 4],
+    pub(super) completion: Vec<u16>,
     attributes: Vec<u8>,
     schools: Vec<School>,
 }
@@ -58,15 +58,20 @@ impl Feature {
 }
 impl Progression {
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
-        if self.difficulty.as_ref().is_some_and(|d| {
-            d.escort_hp > 10
-                || d.keeper_hp[3] > 60
-                || d.attack[3] > 10
-                || d.damage[3] > 6
-                || !d.keeper_hp.is_sorted()
-                || !d.attack.is_sorted()
-                || !d.damage.is_sorted()
-        }) || !(2..=9).contains(&self.fatal_wounds)
+        if self.completion.len() != 6
+            || self.difficulty.as_ref().is_none_or(|d| {
+                d.keeper_hp.len() != 6
+                    || d.attack.len() != 6
+                    || d.damage.len() != 6
+                    || d.escort_hp > 10
+                    || d.keeper_hp[5] > 100
+                    || d.attack[5] > 12
+                    || d.damage[5] > 10
+                    || !d.keeper_hp.is_sorted()
+                    || !d.attack.is_sorted()
+                    || !d.damage.is_sorted()
+            })
+            || !(2..=9).contains(&self.fatal_wounds)
             || self.thresholds[0] != 0
             || self.thresholds.windows(2).any(|v| v[0] >= v[1])
             || self.completion.contains(&0)
@@ -157,16 +162,14 @@ impl Progression {
                             && (level <= proposed.level || proposed.level == 5 && s.path.is_some())
                     }) && (s.path.is_none() || s.path == proposed.path)
                 })
-                .map(|s| {
-                    format!(
-                        "L{} {} · {} {:?} · {:?} {:?}",
-                        s.unlock.unwrap_or_default(),
-                        s.name,
-                        s.cost,
-                        class.resource,
-                        s.aim,
-                        s.effect
-                    )
+                .map(|s| tactics::Unlock {
+                    level: s.unlock.unwrap_or_default(),
+                    name: s.name.clone(),
+                    cost: s.cost,
+                    resource: format!("{:?}", class.resource),
+                    aim: s.aim,
+                    effect: s.effect,
+                    rider: s.rider,
                 })
                 .collect();
             tactics::Promotion(

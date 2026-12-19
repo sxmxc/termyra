@@ -735,3 +735,32 @@ fn conditions(list: &[(Condition, u8)]) -> String {
         .collect::<Vec<_>>()
         .join(", ")
 }
+
+pub(in crate::accounts::view) fn rider(r: protocol::play::Rider) -> &'static str {
+    use protocol::play::Rider::*;
+    match r {
+        Aegis => "Ward all allies for 3, rising to 6 at level 20.",
+        Ambush => "+5 damage in round one or against half-health targets.",
+        Attune => "+4 damage before elemental weakness.",
+        Bind => "Curse surviving targets on hit.",
+        Bulwark => "Guard yourself. Ward all for 3, or 6 with Shield Wall.",
+        Cadence => "Add positive weapon power to damage or guard on parry.",
+        Chorus => "Grant two turns of regrowth to the party.",
+        Decoy => "Shield the party with a one-turn veil.",
+        Dread => "Slow surviving targets on hit.",
+        Feint => "Veil yourself for two turns.",
+        Fury => "+6 damage at half HP or lower.",
+        Hound => "Command the hound to mark survivors on hit.",
+        Parry => "Counter the next hit for 2.",
+        Pilfer => "Recover a point on interrupt against a surviving foe.",
+        Quarry => "+5 against marks. Mark surviving targets on hit.",
+        Reap => "+4 damage against foes at half HP or lower.",
+        Remnants => "+5 damage after a foe falls in this encounter.",
+        Sacrifice => "Spend up to 3 HP, leaving at least 1.",
+        Sentence => "Mark surviving targets on hit.",
+        Shift => "Bear guards until your turn. Wolf counters the next hit.",
+        Snipe => "+4 damage from behind a living front rank.",
+        Storm => "+4 damage against slowed foes.",
+        Study => "Reveal the target’s elemental weakness before rolling.",
+    }
+}

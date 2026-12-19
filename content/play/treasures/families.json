@@ -32,7 +32,9 @@
     ],
     "rare": [
       "reedbow",
-      "graveblade",
+      "graveblade"
+    ],
+    "advanced": [
       "wirewalk"
     ]
   },
@@ -51,7 +53,9 @@
     ],
     "rare": [
       "cinderstaff",
-      "reedbow",
+      "reedbow"
+    ],
+    "advanced": [
       "derrick"
     ]
   },
@@ -70,7 +74,9 @@
     "rare": [
       "tidebook",
       "graveblade",
-      "harpoon",
+      "harpoon"
+    ],
+    "advanced": [
       "cantor"
     ]
   },
@@ -89,7 +95,9 @@
     "rare": [
       "rose",
       "reedbow",
-      "harpoon",
+      "harpoon"
+    ],
+    "advanced": [
       "apothecary"
     ]
   }

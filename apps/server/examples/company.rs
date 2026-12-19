@@ -131,6 +131,61 @@ fn main() {
     }
     out["level"] = scene(&leveling, &b, &[], false);
     out["paths"] = directory(&leveling, &b);
+    let mut veteran = leveling;
+    veteran.xp = 4000;
+    veteran.gold = 326;
+    let member = &mut veteran.company.as_mut().unwrap().members[0];
+    member.xp = 4000;
+    let key = member.key();
+    for lv in 2..=5 {
+        veteran
+            .apply(&b, Command::Company(CompanyAction::Advance(key, lv, 0)))
+            .unwrap();
+    }
+    for (lv, choice) in [(5, 0), (6, 6)] {
+        veteran
+            .apply(&b, Command::Company(CompanyAction::Advance(0, lv, choice)))
+            .unwrap();
+    }
+    out["catchup"] = directory(&veteran, &b);
+    veteran
+        .apply(
+            &b,
+            Command::Inventory(InventoryAction::Trade(Trade::Buy, stock("derrick"), 1, 260)),
+        )
+        .unwrap();
+    out["harness"] = pack(&veteran, &b, false, None);
+    let snapshot = Inspection {
+        id: founder(),
+        status: Status::Active,
+        draft: Draft {
+            name: "Rowan Vale".into(),
+            pronouns: None,
+            build,
+        },
+        level: 1,
+        actor,
+        inventory: vec![],
+        grants,
+        release: None,
+        current_release: true,
+    };
+    let advanced = report(&snapshot, Some(d), &b, Some(&veteran)).unwrap();
+    assert!(advanced.valid() && advanced.attributes[0].1 == 20);
+    out["advanced"] = json!(advanced);
+    veteran.apply(&b, Command::Depart(0)).unwrap();
+    let r = run(&mut veteran);
+    let step = r
+        .passages(0)
+        .into_iter()
+        .find(|v| r.can_walk(v.dir))
+        .unwrap()
+        .dir;
+    let at = r.rooms[0].at.step(step);
+    r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = None;
+    veteran.apply(&b, Command::Walk(step)).unwrap();
+    veteran.apply(&b, Command::Abandon).unwrap();
+    out["mythic"] = scene(&veteran, &b, &[], false);
     g.apply(&b, Command::Depart(0)).unwrap();
     out["entry"] = scene(&g, &b, &[], false);
     let mut scout = g.clone();

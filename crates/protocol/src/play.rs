@@ -212,7 +212,7 @@ impl Scene {
                 PlayState::Tavern(t) => {
                     let board = &t.board;
                     self.hp > 0
-                        && t.suggested_tier <= 3
+                        && t.suggested_tier <= 5
                         && party_valid(&t.party)
                         && label(&board.theme)
                         && label(&board.boss)
@@ -232,7 +232,7 @@ impl Scene {
                             c.destination.map_or(c.name.is_empty(), |n| {
                                 label(&c.name) && usize::from(n) < board.destinations.len()
                             }) && (5..=22).contains(&c.rooms)
-                                && c.threat <= 3
+                                && c.threat <= 5
                                 && !board.contracts[..i].iter().any(|d| d.id == c.id)
                         })
                 }
@@ -487,6 +487,8 @@ pub struct Opponent {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OptionView {
+    #[serde(rename = "x", default, skip_serializing_if = "Option::is_none")]
+    pub rider: Option<Rider>,
     #[serde(rename = "s")]
     pub skill: Skill,
     #[serde(rename = "n")]

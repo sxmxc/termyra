@@ -725,7 +725,7 @@ def focused(stack, journey, restart):
         press(page,"l")
         visible(page,"LEVEL UP")
         press(page,"Enter")
-        visible(page,"Advance Founder?")
+        visible(page,"Advance Founder to level 2? Permanent.")
         press(page,"Enter")
         visible(page,"Founder Lv 2")
         assert state()["hero"]["level"]==2

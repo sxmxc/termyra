@@ -113,6 +113,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     for (n, l) in market.listings.iter().enumerate() {
         if book.good(&l.item).is_err()
             || !(2..=1000).contains(&l.price)
+            || l.resale.is_some_and(|n| n == 0 || n >= l.price)
             || market.listings[..n].iter().any(|v| v.item == l.item)
         {
             return Err(format!("market.json invalid listing {}", l.item));
@@ -345,7 +346,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                     .any(|x| x.id == c.id && x.specializations.contains(path)),
                 _ => false,
             };
-            if !valid_gate
+            if s.path.is_some() != s.rider.is_some()
+                || !valid_gate
                 || s.unlock.is_some()
                     && c.skills[..i]
                         .iter()
@@ -426,7 +428,10 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .iter()
             .find(|t| t.id == f.id)
             .ok_or_else(|| format!("missing treasure table {}", f.id))?;
-        for pool in [&t.common, &t.uncommon, &t.rare] {
+        for pool in [&t.common, &t.uncommon, &t.rare]
+            .into_iter()
+            .chain((!t.advanced.is_empty()).then_some(&t.advanced))
+        {
             if pool.is_empty() || pool.iter().any(|id| book.good(id).is_err()) {
                 return Err(format!("invalid treasure table {}", f.id));
             }

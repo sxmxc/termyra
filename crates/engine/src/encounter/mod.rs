@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 mod actions;
 mod enemies;
 mod party;
+mod techniques;
 pub use actions::*;
 pub use party::*;
 pub type Knowledge = Vec<(String, Element, Affinity)>;
@@ -56,6 +57,8 @@ impl Foe {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Encounter {
     /// Snapshotted on contact so an escape cannot reroll the opposition.
+    #[serde(default)]
+    reserves: bool,
     #[serde(default)]
     keeper_bonus: i16,
     #[serde(default)]
@@ -125,6 +128,9 @@ impl Encounter {
     ) -> Result<Self, Error> {
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity);
         let mut b = Self {
+            reserves: boss
+                && threat >= 4
+                && team.as_ref().is_some_and(|t| t.company.active().len() >= 2),
             keeper_bonus: 0,
             attack_bonus: 0,
             damage_bonus: 0,
@@ -157,11 +163,11 @@ impl Encounter {
         {
             let i = usize::from(threat);
             b.attack_bonus = i16::from(*d.attack.get(i).ok_or(Error::InvalidDefinition)?);
-            b.damage_bonus = i16::from(d.damage[i]);
+            b.damage_bonus = i16::from(*d.damage.get(i).ok_or(Error::InvalidDefinition)?);
             if boss {
                 let companions = team.as_ref().map_or(0, |t| t.company.active().len());
-                b.keeper_bonus =
-                    i16::from(d.keeper_hp[i]) + i16::from(d.escort_hp) * companions as i16;
+                b.keeper_bonus = i16::from(*d.keeper_hp.get(i).ok_or(Error::InvalidDefinition)?)
+                    + i16::from(d.escort_hp) * companions as i16;
                 b.foes[0].hp = b.foes[0]
                     .hp
                     .checked_add(b.keeper_bonus)
@@ -170,7 +176,7 @@ impl Encounter {
         }
         let count = if boss {
             usize::from(threat >= 2 || lead.pattern.contains(&Intent::Banner))
-                + usize::from(threat == 3)
+                + usize::from(threat >= 3)
         } else {
             match threat {
                 0 => 0,
@@ -185,7 +191,13 @@ impl Encounter {
         } else {
             0
         };
-        for id in lead.allies.iter().take((count + escorts).min(b.cap - 1)) {
+        let count = (count + escorts + usize::from(threat >= 4)).min(b.cap - 1);
+        let pool = lead.allies.iter();
+        for id in pool
+            .clone()
+            .chain(pool.take(if threat >= 4 { 1 } else { 0 }))
+            .take(count)
+        {
             b.spawn(enemy(book, id)?, rng, 1)?;
         }
         b.register(team.as_deref(), rng);

@@ -14,6 +14,8 @@ pub struct Market {
 pub struct Listing {
     pub item: String,
     pub price: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resale: Option<u16>,
     pub stock: Stock,
 }
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -50,7 +52,7 @@ impl Market {
         self.listings
             .iter()
             .find(|l| l.item == id)
-            .map(|l| l.price / 2)
+            .map(|l| l.resale.unwrap_or(l.price / 2))
     }
 }
 fn split(stacks: &mut Vec<Stack>, key: u32, count: u8) -> Result<Stack, Error> {

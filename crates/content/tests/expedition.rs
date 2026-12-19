@@ -1625,6 +1625,9 @@ fn promotion_choices_resume_and_cap_every_path() {
             assert_eq!(batch.hero.level, 20);
             assert_eq!(batch.hero.path.as_ref(), Some(path));
             batch.apply(&book, Command::Depart(0)).unwrap();
+            if let Context::Dungeon(run) = &mut batch.context {
+                run.spec.threat = 2;
+            }
             enter_guard(&mut batch, &book);
             let room = dungeon(&batch).encounter.as_ref().unwrap().room;
             for skill in class
@@ -1968,6 +1971,12 @@ fn trained_company_keeper_pacing() {
     measure_keeper(1, 13, 3);
 }
 
+#[test]
+fn mythic_keeper_pacing() {
+    measure_keeper(1, 20, 5);
+    measure_keeper(4, 20, 5);
+}
+
 fn measure_keeper(size: usize, level: u8, tier: u32) {
     use engine::encounter::Choice;
     let creation = termyra_content::load(ROOT).unwrap();
@@ -2042,7 +2051,31 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
                         m.hero.points = 0;
                     }
                 }
-                g.apply(&book, Command::Depart(tier)).unwrap();
+                let contract = if tier > 3 {
+                    g.apply(&book, Command::Depart(0)).unwrap();
+                    let dir = dungeon(&g)
+                        .passages(0)
+                        .into_iter()
+                        .find(|p| dungeon(&g).can_walk(p.dir))
+                        .unwrap()
+                        .dir;
+                    let Context::Dungeon(r) = &mut g.context else {
+                        panic!()
+                    };
+                    let at = r.rooms[0].at.step(dir);
+                    r.rooms.iter_mut().find(|room| room.at == at).unwrap().enemy = None;
+                    g.apply(&book, Command::Walk(dir)).unwrap();
+                    g.apply(&book, Command::Abandon).unwrap();
+                    g.board()
+                        .unwrap()
+                        .iter()
+                        .find(|v| u32::from(v.spec.threat) == tier)
+                        .unwrap()
+                        .id
+                } else {
+                    tier
+                };
+                g.apply(&book, Command::Depart(contract)).unwrap();
                 let Context::Dungeon(r) = &mut g.context else {
                     panic!()
                 };
@@ -2102,4 +2135,240 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
         );
         assert!(wins.iter().all(|n| *n > 0));
     }
+}
+
+#[test]
+fn alternative_contracts_settle_once_with_a_living_keeper() {
+    let (book, hero) = setup();
+    for family in ["crypt", "warren"] {
+        let (mut game, id) = (0..64)
+            .find_map(|seed| {
+                let game = Game::new("inn".into(), hero.clone(), seed, &book);
+                let id = game
+                    .board()?
+                    .iter()
+                    .find(|o| o.spec.family == family && o.spec.threat >= 2)?
+                    .id;
+                Some((game, id))
+            })
+            .unwrap();
+        game.apply(&book, Command::Depart(id)).unwrap();
+        let Context::Dungeon(run) = &mut game.context else {
+            unreachable!()
+        };
+        assert!(!run.complete());
+        if family == "crypt" {
+            run.position = 1;
+            for room in &mut run.rooms {
+                room.visited = true;
+            }
+            assert!(!run.complete());
+            run.position = 0;
+        } else {
+            run.battles = 1;
+            assert!(!run.complete());
+            for room in run
+                .rooms
+                .iter_mut()
+                .rev()
+                .filter(|r| r.enemy.is_some())
+                .skip(1)
+            {
+                room.enemy = None;
+            }
+        }
+        assert!(run.complete() && !run.boss_defeated);
+        let gold = game.gold;
+        game.apply(&book, Command::Extract).unwrap();
+        assert!(game.gold > gold);
+        rejected(&mut game, &book, Command::Extract);
+    }
+}
+
+#[test]
+fn keeper_campaign() {
+    let creation = termyra_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let b = termyra_content::load_play(ROOT, data).unwrap();
+    let class = b.classes.iter().find(|c| c.id == "warrior").unwrap();
+    let build = data.recommend("human", &class.id, None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let mut g = Game::new("tin_bell".into(), hero, 37, &b);
+    g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+        .unwrap();
+    g.initialize_inventory(
+        &b,
+        &grants.iter().map(|v| v.item.clone()).collect::<Vec<_>>(),
+        &actor,
+    )
+    .unwrap();
+    let mut bought = vec![];
+    for n in 1..=26 {
+        g.apply(&b, Command::Rest).unwrap();
+        let team = g.company.as_ref().unwrap();
+        let fee = team.fee(&b).unwrap();
+        if team.members.len() < 3 && g.gold >= u64::from(fee) {
+            g.apply(
+                &b,
+                Command::Company(CompanyAction::Hire(team.candidates[0].key(), fee)),
+            )
+            .unwrap();
+        }
+        let mut members = vec![0];
+        members.extend(g.company.as_ref().unwrap().active().map(Member::key));
+        for id in members {
+            loop {
+                let (hero, xp) = if id == 0 {
+                    (&g.hero, g.xp)
+                } else {
+                    let m = g
+                        .company
+                        .as_ref()
+                        .unwrap()
+                        .active()
+                        .find(|m| m.key() == id)
+                        .unwrap();
+                    (&m.hero, m.xp)
+                };
+                let Some(choice) = b
+                    .progression
+                    .as_ref()
+                    .unwrap()
+                    .choices(hero, xp, &b)
+                    .unwrap()
+                    .pop()
+                else {
+                    break;
+                };
+                g.apply(
+                    &b,
+                    Command::Company(CompanyAction::Advance(id, hero.level + 1, choice.0)),
+                )
+                .unwrap();
+            }
+        }
+        let surplus = g.inventory.as_ref().unwrap().stacks.clone();
+        for stack in surplus.iter().filter(|s| s.worn.is_none()) {
+            if let Some(price) = b.market.as_ref().unwrap().sale(&stack.item) {
+                g.apply(
+                    &b,
+                    Command::Inventory(InventoryAction::Trade(
+                        Trade::Sell,
+                        stack.key,
+                        stack.count,
+                        price,
+                    )),
+                )
+                .unwrap();
+            }
+        }
+        for item in ["helm", "wirewalk", "derrick", "cantor", "apothecary"] {
+            let (i, l) = b
+                .market
+                .as_ref()
+                .unwrap()
+                .listings
+                .iter()
+                .enumerate()
+                .find(|(_, l)| l.item == item)
+                .unwrap();
+            if !bought.contains(&item)
+                && g.apply(
+                    &b,
+                    Command::Inventory(InventoryAction::Trade(Trade::Buy, i as u32, 1, l.price)),
+                )
+                .is_ok()
+            {
+                bought.push(item);
+                let s = g
+                    .inventory
+                    .as_ref()
+                    .unwrap()
+                    .stacks
+                    .iter()
+                    .find(|s| s.item == item)
+                    .unwrap();
+                g.apply(&b, Command::Inventory(InventoryAction::Equip(s.key, false)))
+                    .unwrap();
+            }
+        }
+        let goal = (g.hero.level / 4).min(5);
+        let offer = g
+            .board()
+            .unwrap()
+            .iter()
+            .min_by_key(|o| o.spec.threat.abs_diff(goal))
+            .unwrap();
+        let tier = offer.spec.threat;
+        g.apply(&b, Command::Depart(offer.id)).unwrap();
+        let run = dungeon(&g);
+        let boss = run
+            .rooms
+            .iter()
+            .find(|r| r.enemy.as_deref() == Some(run.spec.boss(&b)))
+            .unwrap();
+        for dir in route(&run.rooms, run.rooms[0].at, boss.at) {
+            g.apply(&b, Command::Walk(dir)).unwrap();
+            while let Some(enc) = dungeon(&g).encounter.as_ref() {
+                assert!(!enc.wiped() && enc.round < 50);
+                let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
+                let c = b.classes.iter().find(|c| c.id == h.class).unwrap();
+                let target = enc.living().min_by_key(|f| f.hp).unwrap();
+                let choices = enc.choices(h, c, &b, &[]).unwrap();
+                let a = choices
+                    .iter()
+                    .filter(|a| {
+                        a.aim == Aim::One
+                            && a.dice.is_some()
+                            && a.reason(enc, h).is_none()
+                            && !(target.kind == "echo" && a.element == Some(Element::Void))
+                    })
+                    .max_by_key(|a| a.dice.as_ref().unwrap().range()[1] + a.modifier)
+                    .unwrap();
+                g.apply(
+                    &b,
+                    Command::Decide(Decision {
+                        encounter: enc.room,
+                        skill: a.skill,
+                        targets: [target.id, 0],
+                    }),
+                )
+                .unwrap();
+            }
+            let _ = g.apply(&b, Command::Take);
+            if g.hero.hp < g.hero.max_hp / 2 {
+                let _ = g.apply(&b, Command::Drink);
+            }
+        }
+        let run = dungeon(&g);
+        let used = run.used;
+        let found = g
+            .inventory
+            .as_ref()
+            .unwrap()
+            .stacks
+            .iter()
+            .filter(|s| s.found && s.room.is_none())
+            .map(|s| s.item.clone())
+            .collect::<Vec<_>>();
+        let before = g.gold;
+        g.apply(&b, Command::Extract).unwrap();
+        println!(
+            "run {n} L{} T{tier} xp {} gold {} +{} HP {} of {} used {used} bought {} found {found:?}",
+            g.hero.level,
+            g.xp,
+            g.gold,
+            g.gold - before,
+            g.hero.hp,
+            g.hero.max_hp,
+            bought.len()
+        );
+        if g.hero.level == 20 {
+            break;
+        }
+    }
+    assert_eq!(g.hero.level, 20);
+    assert_eq!(bought.len(), 5);
+    assert_eq!(g.company.as_ref().unwrap().active().count(), 3);
 }

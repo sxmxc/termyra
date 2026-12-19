@@ -222,7 +222,13 @@ pub fn project(
                         families.push(&f.id);
                         destinations.push(wire::Destination {
                             family: f.title.clone(),
-                            objective: f.objective.clone(),
+                            objective: match f.alternative {
+                                Some(Alternative::Survey) => {
+                                    "Map all but one and return or slay".into()
+                                }
+                                Some(Alternative::Patrol) => "Clear patrols or slay".into(),
+                                None => f.objective.clone(),
+                            },
                             boss: book
                                 .enemies
                                 .iter()
@@ -301,7 +307,7 @@ pub fn project(
                             .company
                             .as_ref()
                             .map_or(0, |t| t.active().count() as u8 / 2))
-                    .min(3),
+                    .min(if book.release.version >= 5 { 5 } else { 3 }),
                     party: party(game),
                     services,
                     board: DungeonBoard {
@@ -926,6 +932,16 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             aliases.push("trap".into());
             state.push_str(&format!(" · {h}"))
         }
+        let available = o.available(d, f, &run.keys);
+        if let Some(check) = &d.technique
+            && available.contains(&check.verb)
+        {
+            state.push_str(&format!(
+                " · {} DC {}",
+                check.skill.replace('_', " "),
+                check.dc
+            ));
+        }
         objects.push(Visible {
             key: o.locked.then(|| {
                 format!(
@@ -941,11 +957,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             aliases,
             state,
             detail: o.examined.then(|| d.detail.clone()),
-            actions: o
-                .available(d, f, &run.keys)
-                .into_iter()
-                .map(public)
-                .collect(),
+            actions: available.into_iter().map(public).collect(),
         });
     }
     let boss = book
@@ -987,7 +999,27 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         } else {
             run.spec.name.clone()
         },
-        objective: if run.accord {
+        objective: if !run.boss_defeated
+            && let Some(goal) = run.alternative
+        {
+            match goal {
+                Alternative::Survey if run.complete() => "Survey delivered · extract".into(),
+                Alternative::Patrol if run.complete() => "Patrol cleared · extract".into(),
+                Alternative::Survey => format!(
+                    "Map {}/{} then return or slay keeper",
+                    run.trail.len(),
+                    run.rooms.len() - 1
+                ),
+                Alternative::Patrol => format!(
+                    "Patrols left {} or slay keeper",
+                    run.rooms
+                        .iter()
+                        .filter(|r| r.enemy.is_some())
+                        .count()
+                        .saturating_sub(1)
+                ),
+            }
+        } else if run.accord {
             "Accord sealed · return for bounty".into()
         } else if run.can_parley(book) {
             "parley to spare keeper (no boss loot)".into()
@@ -1083,6 +1115,7 @@ fn combat(
             }
         }
         actions.push(wire::OptionView {
+            rider: a.rider,
             skill: a.skill,
             reason,
             aim: a.aim,
@@ -1256,6 +1289,31 @@ mod tests {
             assert!(bytes.len() <= protocol::LIMIT);
             assert!(serde_json::from_slice::<CharacterReply>(&bytes).is_ok());
             largest = largest.max(bytes.len());
+            // A veteran has two more class actions and two path actions.
+            // Project every path against the same full room and history.
+            for skill in class.skills.iter().filter(|s| s.unlock == Some(5)) {
+                let mut veteran = game.clone();
+                veteran.hero.level = 20;
+                veteran.hero.proficiency = 6;
+                veteran.hero.path.clone_from(&skill.path);
+                veteran.pack.push("ember".into());
+                let view = project(&book, &veteran, i64::MAX, &[], false).unwrap();
+                assert!(view.valid());
+                let PlayState::Combat(ref combat) = view.state else {
+                    panic!()
+                };
+                assert_eq!(
+                    combat.actions.iter().filter(|a| a.rider.is_some()).count(),
+                    2
+                );
+                let size = json(&view).unwrap().len();
+                assert!(
+                    size <= protocol::LIMIT - 100,
+                    "{} {:?} {size}",
+                    class.id,
+                    skill.path
+                );
+            }
             // Resolve against the actual engine and check the public boundary,
             // including the delta on top of an already full history.
             let Context::Dungeon(run) = &mut game.context else {

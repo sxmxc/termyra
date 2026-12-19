@@ -279,7 +279,11 @@ impl Play {
                         step.3[0],
                         step.3[1],
                         step.4,
-                        step.5.join("\n")
+                        step.5
+                            .iter()
+                            .map(|a| format!("L{} {}", a.level, a.name))
+                            .collect::<Vec<_>>()
+                            .join("\n")
                     ),
                 ));
             } else {

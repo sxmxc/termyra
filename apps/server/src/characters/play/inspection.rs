@@ -127,22 +127,33 @@ impl Roster<'_> {
                 g.pack.clear();
             }
         }
-        let mut data = report(
+        let mut data = subject_report(
             &snapshot,
             defs,
             old.as_ref().unwrap_or(&world.book),
             game.as_ref(),
+            session.is_some() && acting.is_some(),
         )?;
         data.revision = rev;
         Ok(data)
     }
 }
 
+#[cfg(any(test, feature = "preview"))]
 pub fn report(
     s: &Inspection,
     d: Option<&Definitions>,
     book: &Book,
     game: Option<&Game>,
+) -> Result<Report, Error> {
+    subject_report(s, d, book, game, false)
+}
+fn subject_report(
+    s: &Inspection,
+    d: Option<&Definitions>,
+    book: &Book,
+    game: Option<&Game>,
+    companion_turn: bool,
 ) -> Result<Report, Error> {
     let build = &s.draft.build;
     let class = book
@@ -381,7 +392,14 @@ pub fn report(
             ));
         }
     }
-    r.combat = Some(statistics(hero, class, book, game, weapon_stat)?);
+    r.combat = Some(statistics(
+        hero,
+        class,
+        book,
+        game,
+        weapon_stat,
+        companion_turn,
+    )?);
     if inventory.is_some()
         && (r.items.len() > 64
             || serde_json::to_vec(&r)
@@ -434,18 +452,32 @@ fn statistics(
     book: &Book,
     game: Option<&Game>,
     weapon_stat: u8,
+    companion_turn: bool,
 ) -> Result<Statistics, Error> {
     let run = game.and_then(|g| match &g.context {
         Context::Dungeon(r) => Some(r),
         _ => None,
     });
     let battle = run.and_then(|r| r.encounter.as_deref());
+    let founder;
+    let battle = match battle {
+        Some(b) if b.actor() != 0 && !companion_turn => {
+            founder = b.founder_view().map_err(|_| Error::Unavailable)?;
+            Some(&founder)
+        }
+        other => other,
+    };
     let location = match game {
         Some(g) => scene::project(book, g, 0, &[], false)?.location,
         None => "Before first play".into(),
     };
     let mut actions = vec![];
-    for a in Choice::list(h, c, book, &[]).map_err(|_| Error::Unavailable)? {
+    let choices = match battle {
+        Some(b) => b.choices(h, c, book, &[]),
+        None => Choice::list(h, c, book, &[]),
+    }
+    .map_err(|_| Error::Unavailable)?;
+    for a in choices {
         let dice = match a.skill {
             Skill::Weapon => format!("1d{}", h.weapon as u8),
             Skill::Ability(0) => c.damage.clone(),
@@ -462,6 +494,7 @@ fn statistics(
             .map(|bounds| (dice, a.modifier, bounds));
         actions.push(Technique(
             OptionView {
+                rider: a.rider,
                 skill: a.skill,
                 reason: a.availability(battle, h),
                 aim: a.aim,
@@ -504,7 +537,8 @@ fn statistics(
         tonics: game.map_or(0, |g| g.pack.len() as u8),
         ac: h.ac,
         proficiency: h.proficiency,
-        attack: h.attack_bonus(),
+        attack: h.attack_bonus()
+            - 2 * i16::from(!h.ranged && battle.is_some_and(|b| b.rear_melee())),
         weapon_stat,
         ability_attack: h.ability_bonus(),
         ability_stat: c.attribute as u8,
@@ -566,6 +600,27 @@ mod tests {
                 game.pack = (0..8)
                     .map(|i| book.tonics[i % book.tonics.len()].id.clone())
                     .collect();
+                for action in class.skills.iter().filter(|a| a.unlock == Some(5)) {
+                    let mut veteran = game.clone();
+                    veteran.hero.level = 20;
+                    veteran.hero.proficiency = 6;
+                    veteran.hero.path.clone_from(&action.path);
+                    let mut sheet = report(&s, Some(d), &book, Some(&veteran)).unwrap();
+                    sheet.revision = Some(i64::MAX.to_string());
+                    assert!(sheet.valid());
+                    let size = serde_json::to_vec(&CharacterReply::Character {
+                        request: u32::MAX,
+                        data: Box::new(sheet),
+                    })
+                    .unwrap()
+                    .len();
+                    assert!(
+                        size <= protocol::LIMIT,
+                        "{} {:?} {size}",
+                        class.id,
+                        action.path
+                    );
+                }
                 let mut r = report(&s, Some(d), &book, Some(&game)).unwrap();
                 assert!(r.valid());
                 r.revision = Some(i64::MAX.to_string());

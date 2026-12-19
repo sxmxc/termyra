@@ -96,6 +96,48 @@ fn connect(places: &[Place], rules: &Environment, rng: &mut Stream) -> Result<Gr
     Ok(graph)
 }
 
+/// Split a shortest route at a seeded stair, then attach side branches to
+/// their nearest route room. Cross-floor shortcuts cannot bypass the stair.
+fn floors(graph: &mut Graph, dist: &[usize], boss: usize, seed: u64) -> Result<Vec<bool>, Error> {
+    let mut spine = vec![boss];
+    let mut at = boss;
+    while at != 0 {
+        at = *graph[at]
+            .iter()
+            .find(|&&j| dist[j] + 1 == dist[at])
+            .ok_or(Error::InvalidDefinition)?;
+        spine.push(at);
+    }
+    let mut rng = Stream::new(seed);
+    let stair = if spine.len() >= 4 {
+        1 + rng.index(spine.len() - 3)
+    } else {
+        0
+    };
+    let mut queue = VecDeque::new();
+    let mut lower = vec![false; graph.len()];
+    let mut seen = vec![false; graph.len()];
+    for (n, &i) in spine.iter().enumerate() {
+        queue.push_back(i);
+        lower[i] = n <= stair;
+        seen[i] = true;
+    }
+    while let Some(i) = queue.pop_front() {
+        for &j in &graph[i] {
+            if !seen[j] && dist[j] == dist[i] + 1 {
+                seen[j] = true;
+                lower[j] = lower[i];
+                queue.push_back(j);
+            }
+        }
+    }
+    let ends = [spine[stair], spine[stair + 1]];
+    for (i, links) in graph.iter_mut().enumerate() {
+        links.retain(|&j| lower[i] == lower[j] || ends.contains(&i) && ends.contains(&j));
+    }
+    Ok(lower)
+}
+
 fn feature(f: &Family, kind: Kind, rng: &mut Stream, avoid: Option<&str>) -> Result<Object, Error> {
     let mut candidates: Vec<_> = f
         .objects
@@ -129,7 +171,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let rules = f.exploration.as_ref().ok_or(Error::InvalidDefinition)?;
     if n != usize::from(spec.size)
         || !(5..=22).contains(&n)
-        || spec.threat > 3
+        || spec.threat > if book.release.version >= 5 { 5 } else { 3 }
         || !f.names.contains(&spec.name)
         || book.tonics.is_empty()
         || !book.enemies.iter().any(|e| e.id == f.boss)
@@ -139,11 +181,19 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let mut root = Stream::new(spec.seed);
     let (mut topology, mut flavor, mut encounters, mut loot) =
         (root.fork(), root.fork(), root.fork(), root.fork());
-    let graph = connect(places, rules, &mut topology)?;
+    let mut graph = connect(places, rules, &mut topology)?;
     let dist = distances(&graph);
     let boss = (1..n)
         .max_by_key(|&i| dist[i])
         .ok_or(Error::InvalidDefinition)?;
+    let lower = if book.release.version >= 5 && f.accord.is_some() {
+        floors(&mut graph, &dist, boss, spec.seed)?
+    } else {
+        dist.iter()
+            .map(|d| f.accord.is_some() && *d >= dist[boss].div_ceil(2))
+            .collect()
+    };
+    let dist = distances(&graph);
     let mut rooms = Vec::with_capacity(n);
     let templates: Vec<_> = f
         .rooms
@@ -180,7 +230,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         };
         rooms.push(Room {
             cleared: None,
-            lower: f.accord.is_some() && dist[i] >= dist[boss].div_ceil(2),
+            lower: lower[i],
             at,
             links: Some(links),
             archetype,

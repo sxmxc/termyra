@@ -367,6 +367,14 @@ impl Form {
                 ),
                 t.divider(body.width.into()),
             ];
+            lines.push(Line::styled(
+                if growth.level == 4 {
+                    "CHOOSE A PATH"
+                } else {
+                    "TRAINING OPTIONS"
+                },
+                t.title,
+            ));
             for (i, v) in growth.choices.iter().enumerate() {
                 let selected = i == n;
                 let label = if v.4.is_empty() {
@@ -380,8 +388,42 @@ impl Form {
                 ));
             }
             lines.push(t.divider(body.width.into()));
+            if step.5.is_empty() {
+                lines.push(Line::styled("COMPANY READINESS", t.title));
+                for m in ui.data.rows.iter().filter(|m| m.position.is_some()) {
+                    lines.push(Line::styled(
+                        format!(
+                            "{:<18} Lv {:>2}    HP {:>3}/{:<3}    {}",
+                            m.name,
+                            m.growth.level,
+                            m.hp,
+                            m.max,
+                            if m.growth.choices.is_empty() {
+                                "Training current"
+                            } else {
+                                "Ready to advance"
+                            }
+                        ),
+                        t.ink,
+                    ));
+                }
+            }
             for ability in &step.5 {
-                lines.push(Line::styled(ability, t.success));
+                lines.push(Line::styled(
+                    format!(
+                        "L{} {} · {} {} · {:?} {:?}",
+                        ability.level,
+                        ability.name,
+                        ability.cost,
+                        ability.resource,
+                        ability.aim,
+                        ability.effect
+                    ),
+                    t.success,
+                ));
+                if let Some(extra) = ability.rider {
+                    lines.push(Line::styled(gameplay::battle::rider(extra), t.ink));
+                }
             }
             lines.push(Line::styled("Permanent on confirmation", t.warning));
             f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);

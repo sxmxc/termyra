@@ -157,6 +157,7 @@
     "entry": "picket_mouth",
     "lair": "scrap_court",
     "passage": "A false palisade folds flat.",
+    "alternative": "Patrol",
     "objective": "Defeat",
     "exploration": {
       "loops": 64,

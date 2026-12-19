@@ -89,7 +89,12 @@ impl Growth {
                     && p.3.iter().all(|x| (2..=6).contains(x))
                     && (p.4.is_empty() || safe(&p.4))
                     && p.5.len() <= 4
-                    && p.5.iter().all(|s| safe(s))
+                    && p.5.iter().all(|s| {
+                        matches!(s.level, 3 | 5 | 11 | 20)
+                            && safe(&s.name)
+                            && safe(&s.resource)
+                            && s.cost <= 10
+                    })
             })
     }
 }

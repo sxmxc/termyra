@@ -2,6 +2,7 @@ use super::*;
 use Condition::*;
 
 pub struct Choice {
+    pub rider: Option<Rider>,
     pub skill: Skill,
     pub name: String,
     pub cost: u8,
@@ -57,6 +58,7 @@ impl Choice {
             dice: None,
             modifier: 0,
             stock: 0,
+            rider: None,
         };
         let mut list = vec![
             Self {
@@ -99,6 +101,7 @@ impl Choice {
                 dice: a.damage.as_deref().map(dice).transpose()?,
                 modifier: h.ability_modifier,
                 stock: 0,
+                rider: a.rider,
             })
         }
         for (i, t) in book.tonics.iter().enumerate() {
@@ -140,13 +143,29 @@ impl Choice {
             None
         }
     }
-    fn flat(&self, f: &Foe, h: &Hero) -> i16 {
+    fn flat(&self, f: &Foe, h: &Hero, b: &Encounter, max: i16, affinity: Option<Affinity>) -> i16 {
+        use Rider::*;
+        let wounded = f.hp <= max / 2;
+        let bonus = match self.rider {
+            Some(Fury) if h.hp <= h.max_hp / 2 => 6,
+            Some(Ambush) if b.round == 1 || wounded => 5,
+            Some(Snipe) if b.rear_melee() => 4,
+            Some(Reap) if wounded => 4,
+            Some(Remnants) if !b.retired.is_empty() || b.foes.iter().any(|v| v.hp == 0) => 5,
+            Some(Attune) if affinity == Some(Affinity::Weak) => 4,
+            Some(Quarry) if f.effects.get(Mark) > 0 => 5,
+            Some(Cadence) => h.weapon_modifier.max(0),
+            Some(Storm) if f.effects.get(Slow) > 0 => 4,
+            _ => 0,
+        };
         let bane = if self.skill == Skill::Weapon && h.bane.contains(&f.kind) {
             crate::combat::BANE_DAMAGE
         } else {
             0
         };
-        bane + self.modifier
+        bonus
+            + bane
+            + self.modifier
             + 2 * i16::from(f.effects.get(Mark) > 0)
             + i16::from(f.effects.get(Curse) > 0)
     }
@@ -168,7 +187,7 @@ impl Choice {
             self.dice
                 .as_ref()?
                 .range()
-                .map(|n| adjust(n + self.flat(f, h), affinity)),
+                .map(|n| adjust(n + self.flat(f, h, b, b.maximum(f, e), affinity), affinity)),
         ))
     }
 }
@@ -216,6 +235,7 @@ impl Encounter {
                 dice: None,
                 modifier: 0,
                 stock: 0,
+                rider: None,
             });
         }
         Ok(actions)
@@ -304,11 +324,13 @@ impl Encounter {
                 if a.aim == Aim::SelfOnly {
                     self.support(a.effect)?
                 }
+                self.technique(&a, ctx.hero)?;
                 // One attack can roll against several foes. Keep the same
                 // disadvantage for each roll, as in the per-foe previews.
                 for i in targets {
                     self.attack(i, &a, &mut ctx)?
                 }
+                self.reinforce(ctx.book, ctx.rng)?;
                 if a.dice.is_some() && self.effects.take(Weaken) > 0 {
                     self.record(0, 0, Fact::Expired(Weaken))
                 }
@@ -369,6 +391,16 @@ impl Encounter {
     }
     fn attack(&mut self, i: usize, a: &Choice, ctx: &mut TurnContext<'_>) -> Result<(), Error> {
         let id = self.foes[i].id;
+        if a.rider == Some(Rider::Study) {
+            let e = enemy(ctx.book, &self.foes[i].kind)?;
+            if let Some(el) = e.weak {
+                let fact = (e.id.clone(), el, Affinity::Weak);
+                if !ctx.knowledge.contains(&fact) {
+                    ctx.knowledge.push(fact);
+                    self.record(0, id, Fact::Trait(el, Affinity::Weak));
+                }
+            }
+        }
         if a.effect == Effect::Curse {
             for f in &mut self.foes {
                 f.effects.take(Curse);
@@ -411,7 +443,13 @@ impl Encounter {
             .as_ref()
             .ok_or(Error::InvalidDefinition)?
             .roll(ctx.rng, crit)
-            + a.flat(&self.foes[i], ctx.hero);
+            + a.flat(
+                &self.foes[i],
+                ctx.hero,
+                self,
+                self.maximum(&self.foes[i], e),
+                affinity,
+            );
         let n = adjust(raw, affinity);
         self.foes[i].effects.take(Mark);
         self.record(0, id, Fact::Hit(roll.kept, bonus, ac, crit, n));
@@ -434,6 +472,15 @@ impl Encounter {
             }
             return Ok(());
         }
+        match a.rider {
+            Some(Rider::Hound | Rider::Quarry | Rider::Sentence) => self.apply(0, id, Mark, 2)?,
+            Some(Rider::Bind) => self.apply(0, id, Curse, 2)?,
+            Some(Rider::Dread) => self.delay(i)?,
+            Some(Rider::Pilfer) if self.foes[i].intent == Intent::Interrupted => {
+                self.recover(ctx, 1)
+            }
+            _ => {}
+        }
         match a.effect {
             Effect::Expose => self.apply(0, id, Expose, 2)?,
             Effect::Root => self.apply(0, id, Root, 2)?,
@@ -442,13 +489,14 @@ impl Encounter {
                 self.apply(0, id, Root, 2)?;
                 self.apply(0, id, Weaken, 2)?
             }
-            Effect::Slow => {
-                self.foes[i].delayed = Some(self.round.checked_add(1).ok_or(Error::Limit)?);
-                self.apply(0, id, Slow, 2)?
-            }
+            Effect::Slow => self.delay(i)?,
             _ => {}
         }
         Ok(())
+    }
+    fn delay(&mut self, i: usize) -> Result<(), Error> {
+        self.foes[i].delayed = Some(self.round.checked_add(1).ok_or(Error::Limit)?);
+        self.apply(0, self.foes[i].id, Slow, 2)
     }
     pub(super) fn end_turn(&mut self, h: &mut Hero) {
         for i in 0..self.foes.len() {

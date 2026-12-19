@@ -420,6 +420,26 @@ fn project_page(
                 r.earned,
                 r.used
             ));
+            if let Some(f) = r.spec.definition(b) {
+                journal.push(match r.alternative {
+                    Some(Alternative::Survey) => format!(
+                        "Map {} of {} rooms and return to the entrance, or defeat the keeper.",
+                        r.rooms.len() - 1,
+                        r.rooms.len()
+                    ),
+                    Some(Alternative::Patrol) => {
+                        "Clear every patrol or defeat the keeper. Escaped enemies still count."
+                            .into()
+                    }
+                    None if f.accord.is_some() && r.writ_read(f) => {
+                        "Writ read. Parley at the lower altar to forgo the keeper drop.".into()
+                    }
+                    None if f.accord.is_some() => {
+                        "Read the upper writ or defeat the keeper.".into()
+                    }
+                    None => format!("Defeat the keeper of {}.", f.title),
+                });
+            }
             journal.push(format!(
                 "First visits by room / {}",
                 r.trail

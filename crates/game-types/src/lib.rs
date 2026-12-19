@@ -204,6 +204,46 @@ pub enum CompanyAction {
     Dismiss(u64),
 }
 
+/// Additional resolution for a trained technique. Absent in historical books.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Rider {
+    Aegis,
+    Ambush,
+    Attune,
+    Bind,
+    Bulwark,
+    Cadence,
+    Chorus,
+    Decoy,
+    Dread,
+    Feint,
+    Fury,
+    Hound,
+    Parry,
+    Pilfer,
+    Quarry,
+    Reap,
+    Remnants,
+    Sacrifice,
+    Sentence,
+    Shift,
+    Snipe,
+    Storm,
+    Study,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Unlock {
+    pub level: u8,
+    pub name: String,
+    pub cost: u8,
+    pub resource: String,
+    pub aim: Aim,
+    pub effect: Effect,
+    pub rider: Option<Rider>,
+}
+
 /// Revision-scoped projection. Choice 6 batches earned levels after path selection.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Promotion(
@@ -212,5 +252,5 @@ pub struct Promotion(
     pub [i16; 2],
     pub [i16; 2],
     pub String,
-    pub Vec<String>,
+    pub Vec<Unlock>,
 );

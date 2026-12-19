@@ -103,6 +103,24 @@ impl Game {
             .ok_or(Error::Limit)?;
         self.release = book.release.version;
         self.board = Board::generate(&mut self.opportunities, book, self.board.next);
+        // Set the challenge once at issue. Reopening a board never changes a contract.
+        if book.release.version >= 5 {
+            let shift = u8::from(self.hero.level >= 10) + u8::from(self.hero.level >= 15);
+            for entry in &mut self.board.entries {
+                let offer = &mut entry.spec;
+                offer.threat = offer
+                    .threat
+                    .checked_add(shift)
+                    .filter(|v| *v <= 5)
+                    .ok_or(Error::InvalidDefinition)?;
+                if offer.threat > 3 {
+                    offer.size = offer.size.max(15);
+                    offer.bounty = if offer.threat == 4 { 56 } else { 80 };
+                } else {
+                    offer.bounty = 10 + u16::from(offer.threat) * 8;
+                }
+            }
+        }
         self.context = Context::Home;
         Ok(())
     }

@@ -272,7 +272,10 @@ fn attributes(d: &Report) -> Vec<Entry> {
             let save = format!("{save:+}");
             Entry::new(
                 [STATS[i], &total.to_string(), &format!("{m:+}"), &save],
-                format!("{base} base {:+} chosen / {m:+} modifier", bonus),
+                format!(
+                    "{base} base +{bonus} chosen {:+} advancement",
+                    i16::from(*total) - i16::from(*base) - i16::from(*bonus)
+                ),
                 format!(
                     "Score {total} / Save {save} / {}",
                     if *trained { "Trained" } else { "Untrained" }
@@ -304,8 +307,10 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                     .find(|s| usize::from(s.0) == n)
                     .copied()
                     .unwrap_or_default();
-                let training = bonus - i16::from(path) - i16::from(gear);
-                let penalty = total - bonus - d.attributes[*index as usize].2;
+                let training = i32::from(*bonus) - i32::from(path) - i32::from(gear);
+                let penalty = i32::from(*total)
+                    - i32::from(*bonus)
+                    - i32::from(d.attributes[*index as usize].2);
                 let mut parts = format!(
                     "{} {:+} training +{training}",
                     ATTRS[*index as usize], d.attributes[*index as usize].2
@@ -456,7 +461,10 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
                 c.capacity
             ),
             body,
-            format!("Combat only. {}", recovery(c)),
+            a.rider.map_or_else(
+                || format!("Combat only. {}", recovery(c)),
+                |r| gameplay::battle::rider(r).to_owned(),
+            ),
         ));
     }
     rows

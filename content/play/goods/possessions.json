@@ -1,5 +1,11 @@
 [
   {
+    "id": "sealed_letter",
+    "name": "Sealed Letter",
+    "weight": 1,
+    "description": "An old courier's dispatch. The seal is intact."
+  },
+  {
     "id": "company_token",
     "weight": 1,
     "description": "Personal possession from your early travels."

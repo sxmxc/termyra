@@ -415,6 +415,8 @@ impl Battle {
 #[serde(deny_unknown_fields)]
 pub struct CombatSkill {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rider: Option<Rider>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlock: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,

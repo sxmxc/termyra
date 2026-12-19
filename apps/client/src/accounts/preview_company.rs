@@ -39,10 +39,32 @@ pub(super) fn fixture(n: u8) -> Form {
         36 => "rescue",
         37 => "memorial",
         40 => "assist",
+        41..=45 => "mythic",
+        46 => "return",
         _ => unreachable!(),
     };
     p.scene = serde_json::from_value(data[state].clone()).unwrap();
     row.level = Some(p.scene.level);
+    if n == 43 {
+        let mut ui = CompanyUi::new(
+            serde_json::from_value(data["catchup"].clone()).unwrap(),
+            None,
+        );
+        ui.recruits = false;
+        p.mode = ScreenMode::Inventory;
+        p.company = Some(ui);
+    }
+    if n == 44 {
+        let mut pack = Pack::new(serde_json::from_value(data["harness"].clone()).unwrap());
+        pack.rows[0] = pack
+            .list()
+            .iter()
+            .position(|r| r.is_some_and(|r| r.name == "Derrick Harness"))
+            .unwrap();
+        pack.dialog = Some(Dialog::Compare);
+        p.mode = ScreenMode::Inventory;
+        p.pack = Some(pack)
+    }
     if matches!(n, 2..=11 | 29 | 30 | 38) {
         let k = match n {
             2..=4 => "free",
@@ -105,6 +127,12 @@ pub(super) fn fixture(n: u8) -> Form {
             p.battle.row = 2;
             &[Enter]
         }
+        43 => &[Char('a'), End],
+        45 => &[Char('b'), End],
+        46 => {
+            p.prompt.replace("abandon".into());
+            &[Enter]
+        }
         38 => &[Char('d')],
         _ => &[],
     };
@@ -128,6 +156,15 @@ pub(super) fn fixture(n: u8) -> Form {
             p.resume_battle(&old)
         }
         _ => {}
+    }
+    if n == 41 || n == 42 {
+        let mut live =
+            inspection::Live::new(serde_json::from_value(data["advanced"].clone()).unwrap());
+        live.tab = if n == 41 { 1 } else { 3 };
+        if n == 42 {
+            live.input(End);
+        }
+        roster.live = Some(Box::new(live));
     }
     f
 }

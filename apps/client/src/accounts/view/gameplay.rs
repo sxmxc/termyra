@@ -57,7 +57,9 @@ fn tier(n: u8) -> &'static str {
         0 => "Low",
         1 => "Standard",
         2 => "Hard",
-        _ => "Deadly",
+        3 => "Deadly",
+        4 => "Dire",
+        _ => "Mythic",
     }
 }
 impl Play {

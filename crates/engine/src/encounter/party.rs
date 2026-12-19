@@ -36,6 +36,13 @@ pub(crate) fn actor_mut<'a>(
         .ok_or(Error::Unavailable)
 }
 impl Encounter {
+    /// Inspect the founder while an ally owns the current turn. Never mutate
+    /// the saved focus or consume a decision when reading the roster.
+    pub fn founder_view(&self) -> Result<Self, Error> {
+        let mut view = self.clone();
+        view.select(0)?;
+        Ok(view)
+    }
     pub fn actor(&self) -> u16 {
         self.focus
     }
@@ -225,6 +232,7 @@ impl Encounter {
         }
         self.mark_down(to, recipient.hp == 0);
         self.select(from)?;
+        self.technique(&a, actor_mut(from, founder, Some(team))?)?;
         self.quick_spent = a.quick;
         if !a.quick {
             self.pending.pop_front();

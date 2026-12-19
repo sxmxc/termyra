@@ -204,23 +204,27 @@
     },
     {
       "item": "apothecary",
-      "price": 90,
-      "stock": "Special"
+      "price": 360,
+      "stock": "Special",
+      "resale": 25
     },
     {
       "item": "cantor",
-      "price": 108,
-      "stock": "Special"
+      "price": 480,
+      "stock": "Special",
+      "resale": 25
     },
     {
       "item": "derrick",
-      "price": 84,
-      "stock": "Special"
+      "price": 260,
+      "stock": "Special",
+      "resale": 25
     },
     {
       "item": "wirewalk",
-      "price": 55,
-      "stock": "Special"
+      "price": 140,
+      "stock": "Special",
+      "resale": 25
     }
   ]
 }

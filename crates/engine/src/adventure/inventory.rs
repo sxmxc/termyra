@@ -51,6 +51,8 @@ pub struct Treasure {
     pub common: Vec<String>,
     pub uncommon: Vec<String>,
     pub rare: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub advanced: Vec<String>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stack {
@@ -572,6 +574,16 @@ impl Game {
                 old.credited.len(),
                 old.used
             );
+            if !lost
+                && old.complete()
+                && !old.boss_defeated
+                && let Some(goal) = old.alternative
+            {
+                summary.push_str(match goal {
+                    Alternative::Patrol => " / patrol cleared",
+                    Alternative::Survey => " / survey delivered",
+                });
+            }
             if let Some(f) = old.spec.definition(b)
                 && let Some(relief) = &f.relief
             {
@@ -665,7 +677,11 @@ impl Game {
         let pool = if roll >= 95
             || source == 1 && old.rooms[r.position].enemy.as_deref() == Some(old.spec.boss(b))
         {
-            &table.rare
+            if r.spec.threat >= 3 && !table.advanced.is_empty() && rng.index(2) == 0 {
+                &table.advanced
+            } else {
+                &table.rare
+            }
         } else if roll >= 60 {
             &table.uncommon
         } else {

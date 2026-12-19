@@ -10,6 +10,8 @@ pub struct Relief {
 #[serde(deny_unknown_fields)]
 pub struct Family {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alternative: Option<Alternative>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relief: Option<Relief>,
     pub id: String,
     pub title: String,
@@ -260,6 +262,11 @@ impl Room {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Alternative {
+    Survey,
+    Patrol,
+}
 impl Expedition {
     pub fn helped(&self, f: &Family) -> bool {
         f.relief.is_some()
@@ -273,7 +280,19 @@ impl Expedition {
             })
     }
     pub fn complete(&self) -> bool {
-        self.boss_defeated || self.accord
+        self.boss_defeated
+            || self.accord
+            || match self.alternative {
+                // Survey enough distinct rooms to leave only the keeper's lair.
+                Some(Alternative::Survey) => {
+                    self.position == 0 && self.rooms.iter().filter(|r| !r.visited).count() <= 1
+                }
+                // Escaped rooms still carry enemies. The living keeper is the one exception.
+                Some(Alternative::Patrol) => {
+                    self.battles > 0 && self.rooms.iter().filter(|r| r.enemy.is_some()).count() == 1
+                }
+                None => false,
+            }
     }
     pub fn writ_read(&self, f: &Family) -> bool {
         self.rooms.iter().flat_map(|r| &r.objects).any(|o| {

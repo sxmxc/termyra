@@ -248,7 +248,15 @@ impl Play {
             Some(Defeat) => {
                 let mut lines = saves();
                 lines.extend(s.log.clone());
-                lines.push(format!("{}  /  {vitals}", s.location));
+                if matches!(s.state, PlayState::Memorial) {
+                    lines.push("The company is archived with its founder.".into());
+                    lines.push("No revival. The active character slot is free.".into());
+                    lines.push("Return to the roster to visit the memorial.".into());
+                } else {
+                    lines.push(format!("{}  /  {vitals}", s.location));
+                    lines.push("Field loot lost. Secured belongings kept.".into());
+                    lines.push("Rest at the inn before the next contract.".into());
+                }
                 (
                     if matches!(s.state, PlayState::Memorial) {
                         "PERMANENT DEATH"
@@ -289,6 +297,7 @@ impl Play {
                     let color = if line.starts_with("Loose")
                         || line.contains("lost.")
                         || line.contains("permanent death")
+                        || line.starts_with("No revival")
                     {
                         t.warning
                     } else if i == 0 {

@@ -1360,3 +1360,73 @@ async fn expedition_company(pool: PgPool) {
     }
     assert_eq!(actors.len(), 4);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_advanced_sheets(pool: PgPool) {
+    use protocol::{company::CompanyAction::*, play::Move};
+    use termyra_server::characters::play::World;
+    let store = store(&pool, "west").await;
+    let world = World::load(
+        &pool,
+        "west",
+        None,
+        game_content::load_play("../../content", store.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let roster = store.for_account(1).unwrap();
+    let id = roster
+        .create(key(1), &draft(&store, "Sable"))
+        .await
+        .unwrap();
+    let session = roster.enter(id).await.unwrap();
+    session.play(&world, id, None).await.unwrap();
+    let page = session.company(&world, id, "0", 0).await.unwrap();
+    let ally = page.rows[0].key;
+    session
+        .play(&world, id, Some((0, Move::Company(Hire(ally, page.fee)))))
+        .await
+        .unwrap();
+    let mut saved = load_expedition(&pool).await;
+    saved.xp = 4000;
+    saved.company.as_mut().unwrap().members[0].xp = 4000;
+    save_expedition(&pool, &saved).await;
+    let mut rev = 1;
+    for member in [0, ally] {
+        for level in 2..=6 {
+            let action = Move::Company(Advance(member, level, if level == 6 { 6 } else { 0 }));
+            let next = session.play(&world, id, Some((rev, action))).await.unwrap();
+            assert_eq!(
+                session
+                    .play(&world, id, Some((rev, action)))
+                    .await
+                    .unwrap()
+                    .revision,
+                next.revision
+            );
+            rev += 1;
+        }
+    }
+    let session = roster.enter(id).await.unwrap();
+    for member in [None, Some(ally)] {
+        let data = roster
+            .member_report(member, &world, id, Some(&session), Some(&rev.to_string()))
+            .await
+            .unwrap();
+        assert!(data.valid());
+        assert_eq!(data.level, 20);
+        let combat = data.combat.as_ref().unwrap();
+        assert_eq!(combat.proficiency, 6);
+        assert_eq!(combat.actions.len(), 9);
+        if member.is_none() {
+            let row = roster.list(false, None).await.unwrap().entries.remove(0);
+            assert_eq!(row.attributes, Some(data.attributes.clone().map(|s| s.1)));
+            assert_eq!(data.attributes[0].1, 20);
+        }
+        let reply = protocol::roster::CharacterReply::Character {
+            request: u32::MAX,
+            data: Box::new(data),
+        };
+        assert!(serde_json::to_vec(&reply).unwrap().len() <= protocol::LIMIT);
+    }
+}

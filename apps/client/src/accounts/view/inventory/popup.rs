@@ -1,7 +1,7 @@
 use super::*;
 pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Play, d: Dialog) {
     use Dialog::*;
-    use protocol::inventory::Trade;
+    use protocol::{inventory::Trade, play::PlayState};
     let b = &u.data;
     let item = u.selected();
     let name = item.map_or("", |x| x.name.as_str());
@@ -55,7 +55,11 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             Trade::Deposit | Trade::Favorite => 0,
             _ => item.and_then(|r| r.quote.as_ref()).map_or(0, |q| q.unit),
         };
-        lines.push(Line::styled(&shop.name, t.title));
+        let owner = b
+            .member
+            .as_ref()
+            .map_or("Founder", |(_, name)| name.as_str());
+        lines.push(Line::styled(format!("{} / {owner}", shop.name), t.title));
         lines.push(t.divider(w.into()));
         if kind == Trade::Expand {
             lines.push(Line::styled(
@@ -148,7 +152,12 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 lines.push(Line::styled(format!("{} x{}", r.name, r.quantity), t.ink));
             }
         } else {
-            lines.push(Line::styled("Recent expeditions / newest first", t.title));
+            if let PlayState::Expedition { exploration, .. } = &p.scene.state {
+                lines.push(Line::styled("ACTIVE CONTRACT", t.title));
+                lines.push(Line::styled(&exploration.objective, t.success));
+            } else {
+                lines.push(Line::styled("Recent expeditions / newest first", t.title));
+            }
             for entry in &b.journal {
                 lines.push(Line::styled(entry, t.ink));
                 lines.push(Line::default())
@@ -156,14 +165,52 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             if b.journal.is_empty() {
                 lines.push(Line::styled("No expeditions yet.", t.muted))
             }
-            lines.push(Line::styled("Innkeeper’s advice", t.title));
-            lines.push(Line::styled("Rest before leaving. Keep tonics handy. Return from the entrance to keep collected loot or finish the objective for a bounty.",t.ink));
+            if let Some(r) = &b.receipt {
+                lines.push(Line::styled(
+                    format!(
+                        "LAST RETURN   {} g bounty / {} expired keys",
+                        r.bounty, r.keys
+                    ),
+                    t.title,
+                ));
+                for row in b.rows.iter().filter(|row| row.receipt) {
+                    lines.push(Line::styled(
+                        format!(
+                            "{}   {} x{}",
+                            if r.lost { "Lost" } else { "Secured" },
+                            row.name,
+                            row.risk
+                        ),
+                        if r.lost { t.warning } else { t.success },
+                    ));
+                }
+            }
+            if matches!(p.scene.state, PlayState::Tavern(_)) {
+                lines.push(t.divider(w.into()));
+                lines.push(Line::styled(
+                    format!(
+                        "{}   HP {}/{}   Load {}/{}",
+                        p.scene.location, p.scene.hp, p.scene.max_hp, b.load, b.capacity
+                    ),
+                    t.title,
+                ));
+                lines.push(Line::styled(
+                    if !p.scene.ailments.is_empty() || p.scene.hp < p.scene.max_hp {
+                        "Rest before the next departure."
+                    } else if b.load >= b.capacity {
+                        "Store or sell surplus before leaving."
+                    } else {
+                        "Review the new contracts at the board."
+                    },
+                    t.ink,
+                ));
+            }
         }
     } else if matches!(d, Extract | Receipt) {
         for issue in &p.scene.ailments {
             lines.push(Line::styled(issue, t.warning));
         }
-        let receipt = b.receipt.as_ref();
+        let receipt = b.receipt.as_ref().filter(|_| d == Receipt);
         let lost = receipt.is_some_and(|r| r.lost);
         let gold = receipt.map_or(b.carried.unwrap_or(0), |r| r.gold);
         let bounty = receipt.map_or(b.bounty, |r| r.bounty);
@@ -181,7 +228,22 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             .collect::<Vec<_>>();
         lines.extend([
             Line::styled(&p.scene.location, t.title),
-            Line::default(),
+            Line::styled(
+                if d == Receipt {
+                    if lost {
+                        "Field supplies forfeited"
+                    } else if bounty > 0 {
+                        "CONTRACT COMPLETE"
+                    } else {
+                        "WITHDRAWAL"
+                    }
+                } else if bounty > 0 {
+                    "Objective complete / confirm to settle"
+                } else {
+                    "Leave without the bounty?"
+                },
+                if bounty > 0 { t.success } else { t.warning },
+            ),
             pair(
                 "Expedition gold",
                 format!(
@@ -246,7 +308,21 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 },
                 t.muted,
             ),
-            Line::styled("Expedition keys expire on return.", t.muted),
+            Line::styled(
+                if d == Extract {
+                    "Expedition keys expire on return."
+                } else if p.scene.next.is_some_and(|goal| {
+                    p.scene
+                        .xp
+                        .parse::<u64>()
+                        .is_ok_and(|xp| xp >= u64::from(goal))
+                }) {
+                    "Training ready / Company > Level up"
+                } else {
+                    "Review the journal or prepare at the inn."
+                },
+                t.title,
+            ),
         ]);
         action = if d == Extract && b.exit {
             "Extract"

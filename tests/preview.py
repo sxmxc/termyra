@@ -23,6 +23,8 @@ PACKS = [f"inventory-{n:02}" for n in range(1,25)]
 STATES.extend(PACKS)
 COMPANY = [f"company-{n:02}" for n in range(1,41)]
 STATES.extend(COMPANY)
+ADVANCED = [f"company-{n}" for n in range(41,47)]
+STATES.extend(ADVANCED)
 COMPANY_LABELS = [
     "The Tin Bell", "Recruitment", "Candidate profile", "First hire", "Paid hire",
     "Reserve placement", "Company", "Reserve swap", "Formation", "Change rank",
@@ -30,7 +32,7 @@ COMPANY_LABELS = [
     "Exploration", "Scout selection", "Contact", "Enemy target", "Cleric turn",
     "Healing", "Downed ally", "Rescue", "Recovered ally", "Victory", "Loose loot",
     "Extraction", "Settlement", "Level up", "Specialization", "Merchant",
-    "Sell valuables", "Storage", "Journal", "Abandonment", "Normal recovery",
+    "Sell valuables", "Storage", "Journal", "Combat retreat", "Normal recovery",
     "Hardcore memorial", "Dismissal", "Solo departure", "Assisted search",
 ]
 PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the inn","Rescue and loss","Empty category","Compare armor","Typed exploration"]
@@ -102,6 +104,10 @@ def check(scene, rows, width, height, reference):
     }
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
+    if scene in ADVANCED:
+        label = ["Strength","Shield Wall","Recommended","PROPOSED","Mythic","LEAVE EXPEDITION"][ADVANCED.index(scene)]
+        assert label in text, (scene,label,rows)
+        return
     if scene in COMPANY:
         label = ["TAVERN", "RECRUITMENT", "Review hire", "Fee 0 g", "Fee 8 g",
                  "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "MANAGE COMPANION",
@@ -297,7 +303,7 @@ def review_index():
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
         if scene=="company-01":
-            html.append('<h2 id="company">Company · 40 paired scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
+            html.append('<h2 id="company">Company · 40 reference pairs and six additional scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
         if scene=="inventory-01":
             html.append('<h2 id="inventory">P4-A9 · Inventory and loot</h2><p>Production inventory projections with arranged loot, injury, combat and settlement states. The existing six-tab sheet and class meters remain visible where applicable.</p>')
         if scene=="sheet-01":
@@ -309,6 +315,8 @@ def review_index():
             if not file.exists():
                 continue
             title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
+            if scene in ADVANCED:
+                title = ["Level 20 attributes","Guardian capstone","Companion catch-up","Derrick Harness comparison","Mythic contract","Expedition abandonment"][ADVANCED.index(scene)]
             if scene in COMPANY:
                 title = f"{COMPANY.index(scene)+1:02} · {COMPANY_LABELS[COMPANY.index(scene)]}"
             if scene in SHEETS:

@@ -94,6 +94,8 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alternative: Option<Alternative>,
     #[serde(default)]
     pub battles: u16,
     #[serde(default)]
@@ -505,6 +507,7 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    alternative: spec.definition(book).and_then(|f| f.alternative),
                     battles: 0,
                     used: 0,
                     trail: vec![0],

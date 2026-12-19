@@ -157,6 +157,7 @@
     "entry": "bell_porch",
     "lair": "widows_belfry",
     "passage": "A bell tolls beneath the floor.",
+    "alternative": "Survey",
     "objective": "Silence",
     "exploration": {
       "loops": 22,

@@ -84,7 +84,8 @@
         "effect": "Ward",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "rider": "Bulwark"
       },
       {
         "id": 7,
@@ -97,7 +98,8 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Bulwark"
       },
       {
         "id": 8,
@@ -110,7 +112,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Fury"
       },
       {
         "id": 9,
@@ -123,7 +126,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Fury"
       },
       {
         "id": 10,
@@ -136,7 +140,8 @@
         "effect": "Iron",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "rider": "Parry"
       },
       {
         "id": 11,
@@ -149,7 +154,8 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Parry"
       }
     ]
   },
@@ -238,7 +244,8 @@
         "effect": "Sanctuary",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 5
+        "healing": 5,
+        "rider": "Aegis"
       },
       {
         "id": 7,
@@ -251,7 +258,8 @@
         "effect": "Ward",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 24
+        "healing": 24,
+        "rider": "Aegis"
       },
       {
         "id": 8,
@@ -264,7 +272,8 @@
         "effect": "Mark",
         "quick": true,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Quarry"
       },
       {
         "id": 9,
@@ -277,7 +286,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Quarry"
       },
       {
         "id": 10,
@@ -290,7 +300,8 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Dread"
       },
       {
         "id": 11,
@@ -303,7 +314,8 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Dread"
       }
     ]
   },
@@ -392,7 +404,8 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Quarry"
       },
       {
         "id": 7,
@@ -405,7 +418,8 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Quarry"
       },
       {
         "id": 8,
@@ -418,7 +432,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Snipe"
       },
       {
         "id": 9,
@@ -431,7 +446,8 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Snipe"
       },
       {
         "id": 10,
@@ -444,7 +460,8 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Hound"
       },
       {
         "id": 11,
@@ -457,7 +474,8 @@
         "effect": "Root",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Hound"
       }
     ]
   },
@@ -546,7 +564,8 @@
         "effect": "Cleanse",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 10
+        "healing": 10,
+        "rider": "Aegis"
       },
       {
         "id": 7,
@@ -559,7 +578,8 @@
         "effect": "Regrowth",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 30
+        "healing": 30,
+        "rider": "Aegis"
       },
       {
         "id": 8,
@@ -572,7 +592,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Sentence"
       },
       {
         "id": 9,
@@ -585,7 +606,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Sentence"
       },
       {
         "id": 10,
@@ -598,7 +620,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Reap"
       },
       {
         "id": 11,
@@ -611,7 +634,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Reap"
       }
     ]
   },
@@ -700,7 +724,8 @@
         "effect": "Iron",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "rider": "Shift"
       },
       {
         "id": 7,
@@ -713,7 +738,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Shift"
       },
       {
         "id": 8,
@@ -726,7 +752,8 @@
         "effect": "Slow",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Storm"
       },
       {
         "id": 9,
@@ -739,7 +766,8 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Storm"
       },
       {
         "id": 10,
@@ -752,7 +780,8 @@
         "effect": "Regrowth",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 6
+        "healing": 6,
+        "rider": "Chorus"
       },
       {
         "id": 11,
@@ -765,7 +794,8 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Chorus"
       }
     ]
   },
@@ -854,7 +884,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Study"
       },
       {
         "id": 7,
@@ -867,7 +898,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Study"
       },
       {
         "id": 8,
@@ -880,7 +912,8 @@
         "effect": "Regrowth",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 5
+        "healing": 5,
+        "rider": "Chorus"
       },
       {
         "id": 9,
@@ -893,7 +926,8 @@
         "effect": "Cleanse",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 28
+        "healing": 28,
+        "rider": "Chorus"
       },
       {
         "id": 10,
@@ -906,7 +940,8 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Cadence"
       },
       {
         "id": 11,
@@ -919,7 +954,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Cadence"
       }
     ]
   },
@@ -1008,7 +1044,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Ambush"
       },
       {
         "id": 7,
@@ -1021,7 +1058,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Ambush"
       },
       {
         "id": 8,
@@ -1034,7 +1072,8 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Pilfer"
       },
       {
         "id": 9,
@@ -1047,7 +1086,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Pilfer"
       },
       {
         "id": 10,
@@ -1060,7 +1100,8 @@
         "effect": "Veil",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "rider": "Feint"
       },
       {
         "id": 11,
@@ -1073,7 +1114,8 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Feint"
       }
     ]
   },
@@ -1162,7 +1204,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Sacrifice"
       },
       {
         "id": 7,
@@ -1175,7 +1218,8 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Sacrifice"
       },
       {
         "id": 8,
@@ -1188,7 +1232,8 @@
         "effect": "Slow",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Bind"
       },
       {
         "id": 9,
@@ -1201,7 +1246,8 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Bind"
       },
       {
         "id": 10,
@@ -1214,7 +1260,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "rider": "Remnants"
       },
       {
         "id": 11,
@@ -1227,7 +1274,8 @@
         "effect": "Leech",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Remnants"
       }
     ]
   },
@@ -1316,7 +1364,8 @@
         "effect": "Slow",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Attune"
       },
       {
         "id": 7,
@@ -1329,7 +1378,8 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Attune"
       },
       {
         "id": 8,
@@ -1342,7 +1392,8 @@
         "effect": "Veil",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "rider": "Decoy"
       },
       {
         "id": 9,
@@ -1355,7 +1406,8 @@
         "effect": "Slow",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "rider": "Decoy"
       },
       {
         "id": 10,
@@ -1368,7 +1420,8 @@
         "effect": "Iron",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "rider": "Cadence"
       },
       {
         "id": 11,
@@ -1381,7 +1434,8 @@
         "effect": "Expose",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "rider": "Cadence"
       }
     ]
   }
