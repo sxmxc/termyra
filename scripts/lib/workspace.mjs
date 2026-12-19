@@ -124,7 +124,7 @@ export function workspace(action) {
   const unexpected = action === "clean-build" ? buildIssues() : issues();
   if (unexpected.length)
     throw Error(
-      "Inspect unexpected output before cleaning:\n" + unexpected.join("\n"),
+      "Inspect unexpected files in artifacts before cleaning:\n" + unexpected.join("\n"),
     );
   // Delete only the inspected workspace path, regardless of Cargo environment overrides.
   if (action === "clean-build")
