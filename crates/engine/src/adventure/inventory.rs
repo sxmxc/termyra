@@ -698,6 +698,37 @@ impl Game {
         }
         Ok(())
     }
+    /// Preview buying one item into the founder pack and lending it. Key
+    /// zero is reserved for comparisons and never enters a saved inventory.
+    pub fn loan_fitting(
+        &self,
+        b: &Book,
+        id: u64,
+        item: &str,
+        second: bool,
+    ) -> Result<(Hero, u16), Error> {
+        let mut preview = self.clone();
+        preview
+            .inventory
+            .as_mut()
+            .ok_or(Error::Unavailable)?
+            .stacks
+            .push(Stack {
+                key: 0,
+                item: item.to_owned(),
+                count: 1,
+                worn: None,
+                found: false,
+                room: None,
+            });
+        preview.outfit(b, id, 0, Some(second))?;
+        let m = preview
+            .company
+            .and_then(|t| t.members.into_iter().find(|m| m.key() == id))
+            .ok_or(Error::Unavailable)?;
+        let weight = m.load(b)?;
+        Ok((m.hero, weight))
+    }
     pub fn outfit_preview(
         &self,
         b: &Book,

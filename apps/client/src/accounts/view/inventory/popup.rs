@@ -108,7 +108,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     t.warning,
                 ));
                 lines.push(pair(
-                    "Load",
+                    "Founder load",
                     format!("{} > {load} / {}", b.load, b.capacity),
                     w,
                     t,
@@ -341,11 +341,16 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             }
             Compare => {
                 if let Some((_, name)) = &b.member {
+                    let [load, capacity] = b
+                        .shop
+                        .as_ref()
+                        .and_then(|s| s.fitting)
+                        .unwrap_or([b.load, b.capacity]);
                     let next = r
                         .recipient_load
                         .map_or_else(|| "unavailable".into(), |v| v.to_string());
                     lines.push(Line::styled(
-                        format!("{name} / Load {} > {next} of {}", b.load, b.capacity),
+                        format!("{name} / Load {load} > {next} of {capacity}"),
                         t.title,
                     ))
                 }

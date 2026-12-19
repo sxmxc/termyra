@@ -277,9 +277,9 @@ impl Play {
         if matches!(key, Char('s' | 'S')) && ui.selected_member().is_some() {
             return Some(self.inspect());
         }
-        if matches!(key, Char('g' | 'G')) && !ui.recruits {
+        if matches!(key, Char('g' | 'G' | 'm' | 'M')) && !ui.recruits {
             let id = ui.selected_member()?.key;
-            return Some(self.recipient_request(false, Some(id)));
+            return Some(self.recipient_request(matches!(key, Char('m' | 'M')), Some(id)));
         }
         if key == Char(':') && ui.swap.is_none() {
             ui.typing = true;

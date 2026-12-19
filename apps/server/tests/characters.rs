@@ -1257,11 +1257,18 @@ async fn expedition_company(pool: PgPool) {
     assert_eq!(g.gold, 0);
     for member in g.company.as_ref().unwrap().active() {
         let bag = a
-            .member_bag(&world, id, "3", 0, member.key())
+            .member_bag(&world, id, "3", 0, member.key(), false)
             .await
             .unwrap();
         assert!(bag.valid());
         assert_eq!(bag.member, Some((member.key(), member.name.clone())));
+        let prices = a
+            .member_bag(&world, id, "3", 0, member.key(), true)
+            .await
+            .unwrap();
+        assert!(prices.valid());
+        assert_eq!(prices.shop.unwrap().fitting, Some([bag.load, bag.capacity]));
+        assert_eq!(prices.load, g.load(&book).unwrap());
     }
     assert_eq!(g.company.unwrap().active().count(), 3);
     let room = a

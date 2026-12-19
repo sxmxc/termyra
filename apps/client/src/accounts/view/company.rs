@@ -140,7 +140,7 @@ impl Form {
             } else if ui.recruits {
                 "[Enter] Hire   [Right] Roster\n[S] Sheet   [F] Founder rank"
             } else {
-                "[Enter] Deploy / reserve   [X] Swap\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
+                "[Enter] Deploy / reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
             })
             .style(t.title),
             help,

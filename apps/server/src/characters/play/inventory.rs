@@ -27,6 +27,7 @@ impl Session<'_> {
         revision: &str,
         offset: u16,
         key: u64,
+        market: bool,
     ) -> Result<Bag, Error> {
         let (g, prior) = self.private_state(w, id, revision).await?;
         let member = g
@@ -40,7 +41,7 @@ impl Session<'_> {
             prior.as_ref().unwrap_or(&w.book),
             revision,
             usize::from(offset),
-            false,
+            market,
             Some(member),
         )
     }
@@ -102,7 +103,8 @@ pub fn project_bag(
     let founder = g.inventory.as_ref().ok_or(Error::Unavailable)?;
     let acting = g.acting_companion();
     let recipient = member.or(acting);
-    let i = recipient.map_or(founder, |m| &m.kit);
+    let kit = recipient.map_or(founder, |m| &m.kit);
+    let i = if market { founder } else { kit };
     let hero = recipient.map_or(&g.hero, |m| &m.hero);
     let class = b
         .classes
@@ -121,7 +123,7 @@ pub fn project_bag(
         Context::Dungeon(r) => Some(r),
         _ => None,
     };
-    let off = i
+    let off = kit
         .worn(Slot::Off)
         .and_then(|s| b.good(&s.item).ok())
         .map_or_else(|| "Empty".into(), |d| d.name.clone());
@@ -135,10 +137,18 @@ pub fn project_bag(
         let d = b.good(&s.item).map_err(|_| Error::Unavailable)?;
         let tonic = b.tonics.iter().position(|t| t.id == s.item);
         let removing = s.worn.is_some();
+        let loan = |m: &Member, second| {
+            if source.is_some() {
+                g.loan_fitting(b, m.key(), &s.item, second)
+            } else if market && removing {
+                Err(engine::combat::Error::Unavailable)
+            } else {
+                g.outfit_preview(b, m.key(), s.key, (!removing).then_some(second))
+            }
+        };
         let fit = |op, second| {
             if let Some(m) = recipient {
-                g.outfit_preview(b, m.key(), s.key, (!removing).then_some(second))
-                    .map(|v| v.0)
+                loan(m, second).map(|v| v.0)
             } else if source.is_some() {
                 g.fitting(b, &s.item, second)
             } else {
@@ -176,11 +186,7 @@ pub fn project_bag(
             0
         };
         rows.push(Row {
-            recipient_load: member.and_then(|m| {
-                g.outfit_preview(b, m.key(), s.key, (!removing).then_some(false))
-                    .ok()
-                    .map(|v| v.1)
-            }),
+            recipient_load: member.and_then(|m| loan(m, false).ok().map(|v| v.1)),
             quote: merchant.map(|m| {
                 let (kind, unit) =
                     source.unwrap_or_else(|| (Trade::Sell, m.sale(&s.item).unwrap_or(0)));
@@ -256,7 +262,7 @@ pub fn project_bag(
             add(s, false, None)?
         }
     }
-    if member.is_some() {
+    if member.is_some() && !market {
         for item in &founder.stacks {
             if item.worn.is_none()
                 && !item.found
@@ -380,6 +386,11 @@ pub fn project_bag(
         }
         journal.extend(i.journal.iter().cloned());
     }
+    let fitting = member
+        .map(|m| m.load(b).map(|v| [v, m.capacity()]))
+        .transpose()
+        .map_err(|_| Error::Unavailable)?;
+    let carrier = recipient.filter(|_| !market);
     let page = Bag {
         acting: acting.map(|m| (m.name.clone(), hero.class.clone(), hero.level)),
         journal,
@@ -390,6 +401,7 @@ pub fn project_bag(
         },
         member: member.map(|m| (m.key(), m.name.clone())),
         shop: merchant.map(|m| Shop {
+            fitting,
             name: m.name.clone(),
             used: i.account.storage.len() as u16,
             slots: i.account.slots() as u16,
@@ -398,10 +410,10 @@ pub fn project_bag(
         revision: revision.into(),
         rows,
         more,
-        load: recipient
+        load: carrier
             .map_or_else(|| g.load(b), |m| m.load(b))
             .map_err(|_| Error::Unavailable)?,
-        capacity: recipient.map_or_else(|| g.capacity(), Member::capacity),
+        capacity: carrier.map_or_else(|| g.capacity(), Member::capacity),
         current: stats(hero, off, b),
         gold: g.gold,
         carried: run.map(|r| r.gold),

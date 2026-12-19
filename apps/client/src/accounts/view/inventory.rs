@@ -297,7 +297,9 @@ impl Form {
         }
         let msg = if !ui.message.is_empty() {
             ui.message.clone()
-        } else if let Some((_, name)) = &ui.data.member {
+        } else if ui.data.shop.is_none()
+            && let Some((_, name)) = &ui.data.member
+        {
             format!("{name} / {} of {} wt", ui.data.load, ui.data.capacity)
         } else if ui.typing {
             format!("> {}", p.prompt.line())
@@ -371,9 +373,13 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
     if let Some((_, name)) = &b.member {
         f.render_widget(Line::styled(name, t.title), identity);
         f.render_widget(
-            Paragraph::new("Personal kit stays with this member. Loans return on removal.")
-                .wrap(Wrap { trim: true })
-                .style(t.muted),
+            Paragraph::new(if b.shop.is_some() {
+                "Compare for member. Purchases go to founder."
+            } else {
+                "Personal kit stays with this member. Loans return on removal."
+            })
+            .wrap(Wrap { trim: true })
+            .style(t.muted),
             meters,
         );
     } else {
@@ -414,6 +420,7 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
     let mut lines = vec![t.divider(a.width.into())];
     for n in [0, 1, 3, 7, 8]
         .into_iter()
+        .filter(|_| b.shop.is_none() || b.member.is_none())
         .take(usize::from(kit.height.saturating_sub(4)))
     {
         lines.push(pair(
@@ -438,7 +445,11 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
     f.render_widget(Paragraph::new(lines), kit);
     f.render_widget(
         pair(
-            "Load",
+            if b.shop.is_some() {
+                "Founder load"
+            } else {
+                "Load"
+            },
             format!("{} / {}", b.load, b.capacity),
             a.width,
             t,

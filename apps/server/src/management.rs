@@ -171,10 +171,16 @@ pub(super) async fn handle<'a>(
             return fail(CharacterError::Invalid);
         }
         let result = match member {
-            Some(_) if *market => return fail(CharacterError::Invalid),
             Some(m) => {
                 session
-                    .member_bag(world, engine::CharacterId(key), revision, *offset, *m)
+                    .member_bag(
+                        world,
+                        engine::CharacterId(key),
+                        revision,
+                        *offset,
+                        *m,
+                        *market,
+                    )
                     .await
             }
             None => {

@@ -162,3 +162,5 @@ A member still down at victory or escape stabilizes at 1 HP with one wound. A re
 ### Keeper contracts
 
 Compare the threat with your suggested tier at the board. The estimate uses founder level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Read the writ on B1, find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.
+
+From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the founder’s pack. Return to **G** on the roster to lend an item. Selling and storage always use founder inventory.

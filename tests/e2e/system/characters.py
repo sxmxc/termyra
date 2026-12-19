@@ -1,6 +1,7 @@
 """Shared-account journeys on the live, independently admitted clients."""
 
 from .browser import screen as visible, button, press
+import json
 import os
 from support.gallery import screenshot
 import re
@@ -612,7 +613,7 @@ def expedition(page, term, character, capture, output):
                 press(page,"Enter")
                 visible(page,"CHOOSE TARGET")
             press(page,"Enter")
-        elif "Boss slain" in view:
+        elif "Boss slain" in view and not re.search(r"Take \d+ gold", view):
             command("return")
             visible(page, "Complete and return?")
             press(page, "y")
@@ -676,8 +677,23 @@ def focused(stack, journey, restart):
     exercise(page,term,secure.capture,secure.OUT,journey)
     if journey=="gameplay":
         from .private import sql
-        # Use the same founder after the solo journey. A free hire remains
-        # available even after rescue with no gold.
+        # Reuse the same public inputs for a second run on this private realm.
+        spec = '{"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{spec}'::jsonb)
+          WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
+        def state():
+            return json.loads(sql("SELECT state::text FROM play_states",normal=True))
+        def command(line):
+            page.get_by_label("Command",exact=True).fill(line)
+            press(page,"Enter")
+        def trade(line):
+            time.sleep(1.05)
+            button(page,"Command").first.click()
+            command(line)
+            visible(page,line.split()[0].upper()+"?")
+            press(page,"Enter")
+            expect(page.locator("pre")).not_to_contain_text(line.split()[0].upper()+"?")
+            visible(page,"Inventory updated.")
         button(page,"Ashenfall · Available").press("Enter")
         visible(page,"1/5 active")
         press(page,"Enter")
@@ -686,17 +702,39 @@ def focused(stack, journey, restart):
         visible(page,"Restore full HP")
         press(page,"r")
         visible(page,"Rest complete")
+        assert state()["xp"]>=60 and state()["gold"]>=12
+        press(page,"i")
+        visible(page,"BACKPACK")
+        for key in ("e","ArrowDown","ArrowDown","c"):
+            press(page,key)
+        visible(page,"COMPARE / HEAD")
+        press(page,"Enter")
+        visible(page,"Inventory updated.")
+        press(page,"Escape")
+        time.sleep(1.05)
+        press(page,"m")
+        visible(page,"Orla Reed")
+        trade("deposit helmet")
+        trade("withdraw helmet")
+        trade("buy pearl brine")
+        assert "brine" in state()["pack"]
+        press(page,"Escape")
+        time.sleep(1.05)
         press(page,"g")
         visible(page,"RECRUITMENT")
+        press(page,"l")
+        visible(page,"LEVEL UP")
         press(page,"Enter")
-        visible(page,"Fee 0 g")
+        visible(page,"Advance Founder?")
         press(page,"Enter")
-        visible(page,"2/4 active")
-        if int(sql("SELECT state->>'gold' FROM play_states",normal=True)) >= 8:
+        visible(page,"Founder Lv 2")
+        assert state()["hero"]["level"]==2
+        for fee,size in [(0,2),(8,3)]:
             press(page,"Enter")
-            visible(page,"Fee 8 g")
+            visible(page,f"Fee {fee} g")
             press(page,"Enter")
-            visible(page,"3/4 active")
+            visible(page,f"{size}/4 active")
+        print("Stored and withdrew helmet, bought supply, advanced founder and hired two",flush=True)
         press(page,"ArrowRight")
         visible(page,"[G] Gear")
         press(page,"s")
@@ -704,7 +742,13 @@ def focused(stack, journey, restart):
         press(page,"Escape")
         visible(page,"[G] Gear")
         press(page,"g")
-        visible(page," wt")
+        visible(page,"Pit Helmet")
+        press(page,"End")
+        press(page,"c")
+        visible(page,"COMPARE / HEAD")
+        press(page,"Enter")
+        visible(page,"Inventory updated.")
+        assert any(i["item"]=="helm" and i["worn"]=="Head" for i in state()["company"]["members"][0]["kit"]["stacks"])
         press(page,"Escape")
         visible(page,"[G] Gear")
         press(page,"Escape")
@@ -713,6 +757,10 @@ def focused(stack, journey, restart):
         visible(page,"DUNGEON BOARD")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")
+        # Arrange two injured actors to exercise prayer and rescue. Rolls,
+        # targets and the battle outcome are still decided by the engine.
+        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{hero,hp}','1'),
+            '{company,members,0,hero,hp}','1') RETURNING 1""",normal=True)=="1"
         press(page,"d")
         visible(page,"Find and defeat")
         lead=sql("SELECT state#>>'{company,members,0,name}' FROM play_states",normal=True)
@@ -742,3 +790,31 @@ def focused(stack, journey, restart):
         visible(page,"BACKPACK")
         assert sql(query,normal=True)==before
         print("Active company, lead and inventory survived realm process restart and authenticated reopen",flush=True)
+        press(page,"Escape")
+        def onward():
+            visible(page,"Exits ")
+            exits=next(line for line in page.locator("pre").text_content().splitlines() if "Exits " in line)
+            command(re.search(r"(North|East|South|West)\?",exits)[1])
+        onward()
+        visible(page,"Salt altar")
+        command("pray altar")
+        visible(page,"vs DC")
+        onward()
+        visible(page,"CONTACT")
+        press(page,"Enter")
+        seen=set()
+        rescued=False
+        for _ in range(100):
+            snapshot=state()
+            battle=snapshot["context"]["Dungeon"]["encounter"]
+            seen.add(battle.get("focus",0))
+            down=battle.get("founder_down",False) or any(m["down"] for m in battle["allies"])
+            press(page,"h" if down else "4")
+            visible(page,"RESCUE" if down else "DEFEND")
+            press(page,"Enter")
+            if down:
+                rescued=True
+            if rescued and len(seen)==3:
+                break
+        assert rescued and len(seen)==3
+        print("Companion prayer, manual decisions for all three actors and ally rescue passed",flush=True)
