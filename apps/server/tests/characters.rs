@@ -1106,6 +1106,30 @@ async fn expedition_inventory(pool: PgPool) {
         .await
         .unwrap();
     let bag = a.bag(&world, id, "0", 0).await.unwrap();
+    let mut release = game_content::load_play("../../content", s.catalog()).unwrap();
+    release.goods.clear();
+    release.treasures.clear();
+    // Install a pre-A9 snapshot without altering any release in place.
+    World::load(&pool, "west", None, release).await.unwrap();
+    sqlx::query("UPDATE play_states SET release=(SELECT digest FROM play_releases WHERE definitions->'goods'='[]'::jsonb)").execute(&pool).await.unwrap();
+    let mut newer = game_content::load_play("../../content", s.catalog()).unwrap();
+    for good in &mut newer.goods {
+        good.weight += 1;
+        good.power += 1;
+        good.name = "Changed".into();
+    }
+    newer.treasures.clear();
+    let world = World::load(&pool, "west", None, newer).await.unwrap();
+    let again = a.bag(&world, id, "0", 0).await.unwrap();
+    assert_eq!(
+        serde_json::to_value(&bag).unwrap(),
+        serde_json::to_value(again).unwrap()
+    );
+    let sheet = roster
+        .character(&world, id, Some(&a), Some("0"))
+        .await
+        .unwrap();
+    assert!(sheet.items.iter().all(|i| i.0 != "Changed"));
     assert!(load_expedition(&pool).await.inventory.is_none());
     let k = bag.rows.iter().find(|r| r.worn == Some(0)).unwrap().key;
     let remove = Some((0, Move::Inventory(Remove(k))));

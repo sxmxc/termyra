@@ -1,0 +1,1163 @@
+[
+  [
+    {
+      "bane": [],
+      "id": "ash_staff",
+      "name": "Ash Staff",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 3,
+      "slot": "Main",
+      "two": false,
+      "requires": [
+        "staves"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "beeswax_candle",
+      "name": "Beeswax Candle",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "bone_flute",
+      "name": "Bone Flute",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "instruments"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "bone_focus",
+      "name": "Bone Focus",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "pact"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "boots",
+      "name": "Tunnel Boots",
+      "description": "Soft soles. +1 Stealth.",
+      "weight": 3,
+      "slot": "Feet",
+      "two": false,
+      "requires": [],
+      "quality": "Uncommon",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": "stealth"
+    },
+    {
+      "bane": [],
+      "id": "brass_compass",
+      "name": "Brass Compass",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "buckler",
+      "name": "Buckler",
+      "description": "Adds protection while worn.",
+      "weight": 2,
+      "slot": "Off",
+      "two": false,
+      "requires": [
+        "shields"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "cinderstaff",
+      "name": "Cinder Staff",
+      "description": "A smouldering core. +1 to ability attacks and damage.",
+      "weight": 5,
+      "slot": "Main",
+      "two": false,
+      "requires": [],
+      "quality": "Rare",
+      "stack": 0,
+      "power": 0,
+      "magic": 1,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "company_token",
+      "name": "Company Token",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "dirk",
+      "name": "Dirk",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 1,
+      "slot": "Main",
+      "two": false,
+      "requires": [
+        "blades"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "disguise_case",
+      "name": "Disguise Case",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "false_seal",
+      "name": "False Seal",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "field_journal",
+      "name": "Field Journal",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "fine_file",
+      "name": "Fine File",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "folding_rule",
+      "name": "Folding Rule",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "glass_focus",
+      "name": "Glass Focus",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "arcane"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "gloves",
+      "name": "Salvager Gloves",
+      "description": "Hooked fingers. +1 Athletics.",
+      "weight": 2,
+      "slot": "Hands",
+      "two": false,
+      "requires": [],
+      "quality": "Uncommon",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": "athletics"
+    },
+    {
+      "bane": [],
+      "id": "grave_key",
+      "name": "Grave Key",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [
+        "sentry",
+        "acolyte"
+      ],
+      "id": "graveblade",
+      "name": "Gravebound Blade",
+      "description": "+1 attack and damage. +2 damage vs crypt sentries and acolytes.",
+      "weight": 4,
+      "slot": "Main",
+      "two": false,
+      "requires": [
+        "blades"
+      ],
+      "quality": "Rare",
+      "stack": 0,
+      "power": 1,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "helm",
+      "name": "Pit Helmet",
+      "description": "Riveted crown. +1 armor class.",
+      "weight": 4,
+      "slot": "Head",
+      "two": false,
+      "requires": [],
+      "quality": "Uncommon",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 1,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "herb_pouch",
+      "name": "Herb Pouch",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "incense",
+      "name": "Incense",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "inkpot",
+      "name": "Inkpot",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "iron",
+      "name": "Iron Salvage",
+      "description": "Rivets and broken links.",
+      "weight": 2,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "Common",
+      "stack": 20,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "knot_cord",
+      "name": "Knot Cord",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "leather_coat",
+      "name": "Leather Coat",
+      "description": "Adds protection while worn.",
+      "weight": 6,
+      "slot": "Body",
+      "two": false,
+      "requires": [
+        "leather"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "loaded_dice",
+      "name": "Loaded Dice",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "lockpick",
+      "name": "Lockpick",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "longbow",
+      "name": "Longbow",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 3,
+      "slot": "Main",
+      "two": true,
+      "requires": [
+        "bows"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "mail_coat",
+      "name": "Mail Coat",
+      "description": "Adds protection while worn.",
+      "weight": 12,
+      "slot": "Body",
+      "two": false,
+      "requires": [
+        "mail"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "ore",
+      "name": "Copper Ore",
+      "description": "Raw ore flecked with green.",
+      "weight": 2,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "Common",
+      "stack": 20,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "pact_scroll",
+      "name": "Pact Scroll",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "pact"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "pendant",
+      "name": "Bell Pendant",
+      "description": "Chimes near danger. +1 Perception.",
+      "weight": 1,
+      "slot": "Neck",
+      "two": false,
+      "requires": [],
+      "quality": "Uncommon",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": "perception"
+    },
+    {
+      "bane": [],
+      "id": "pocket_scale",
+      "name": "Pocket Scale",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "prayer_beads",
+      "name": "Prayer Beads",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "reedbow",
+      "name": "Reed Bow",
+      "description": "A short recurved bow. +1 to attacks and damage.",
+      "weight": 2,
+      "slot": "Main",
+      "two": true,
+      "requires": [
+        "bows"
+      ],
+      "quality": "Rare",
+      "stack": 0,
+      "power": 1,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "ring",
+      "name": "Ring of the Ford",
+      "description": "River glass. +1 Perception.",
+      "weight": 1,
+      "slot": "Ring",
+      "two": false,
+      "requires": [],
+      "quality": "Uncommon",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": "perception"
+    },
+    {
+      "bane": [],
+      "id": "round_shield",
+      "name": "Round Shield",
+      "description": "Adds protection while worn.",
+      "weight": 5,
+      "slot": "Off",
+      "two": false,
+      "requires": [
+        "shields"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "scent_lure",
+      "name": "Scent Lure",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "shortbow",
+      "name": "Shortbow",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 1,
+      "slot": "Main",
+      "two": true,
+      "requires": [
+        "bows"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "signet",
+      "name": "Signet",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "silken_gloves",
+      "name": "Silken Gloves",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "silver",
+      "name": "Silver Grave Goods",
+      "description": "Chased silver valuables.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "Common",
+      "stack": 20,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "snare_wire",
+      "name": "Snare Wire",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "spear",
+      "name": "Spear",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 4,
+      "slot": "Main",
+      "two": false,
+      "requires": [
+        "polearms"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "spellbook",
+      "name": "Spellbook",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "arcane"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "sun_icon",
+      "name": "Sun Icon",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "holy"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "sword",
+      "name": "Sword",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 3,
+      "slot": "Main",
+      "two": false,
+      "requires": [
+        "blades"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "thorn_focus",
+      "name": "Thorn Focus",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "primal"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "trade_ledger",
+      "name": "Trade Ledger",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "travel_lute",
+      "name": "Travel Lute",
+      "description": "Channel your class abilities through this implement.",
+      "weight": 1,
+      "slot": "Back",
+      "two": false,
+      "requires": [
+        "instruments"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "veil",
+      "name": "Burial Veil",
+      "description": "Falls like mist. +1 Stealth.",
+      "weight": 2,
+      "slot": "Back",
+      "two": false,
+      "requires": [],
+      "quality": "Uncommon",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": "stealth"
+    },
+    {
+      "bane": [],
+      "id": "warhammer",
+      "name": "Warhammer",
+      "description": "Roll the weapon die and add your attack attribute.",
+      "weight": 7,
+      "slot": "Main",
+      "two": true,
+      "requires": [
+        "hammers"
+      ],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "wax",
+      "name": "Black Beeswax",
+      "description": "Wax from a funerary candle.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "Common",
+      "stack": 20,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "whetstone",
+      "name": "Whetstone",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "wool_blanket",
+      "name": "Wool Blanket",
+      "description": "Personal possession from your early travels.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 0,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "brine",
+      "name": "Pearl brine",
+      "description": "Restores up to 3 HP. Quick action in combat.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 54,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    },
+    {
+      "bane": [],
+      "id": "rowan",
+      "name": "Rowan cordial",
+      "description": "Restores up to 5 HP. Quick action in combat.",
+      "weight": 1,
+      "slot": null,
+      "two": false,
+      "requires": [],
+      "quality": "",
+      "stack": 54,
+      "power": 0,
+      "magic": 0,
+      "defense": 0,
+      "skill": null
+    }
+  ],
+  [
+    {
+      "id": "crypt",
+      "common": [
+        "wax",
+        "silver",
+        "sword"
+      ],
+      "uncommon": [
+        "veil",
+        "pendant",
+        "ring",
+        "round_shield"
+      ],
+      "rare": [
+        "graveblade",
+        "cinderstaff"
+      ]
+    },
+    {
+      "id": "mine",
+      "common": [
+        "ore",
+        "iron",
+        "helm"
+      ],
+      "uncommon": [
+        "warhammer",
+        "boots",
+        "mail_coat",
+        "ring"
+      ],
+      "rare": [
+        "cinderstaff",
+        "reedbow"
+      ]
+    },
+    {
+      "id": "warren",
+      "common": [
+        "iron",
+        "dirk",
+        "silver"
+      ],
+      "uncommon": [
+        "gloves",
+        "leather_coat",
+        "buckler",
+        "ring"
+      ],
+      "rare": [
+        "reedbow",
+        "graveblade"
+      ]
+    }
+  ],
+  [
+    {
+      "element": "Bludgeoning",
+      "id": "ash_staff",
+      "effect": {
+        "Weapon": {
+          "style": "Melee",
+          "die": "D6"
+        }
+      }
+    },
+    {
+      "element": null,
+      "id": "buckler",
+      "effect": {
+        "Shield": 1
+      }
+    },
+    {
+      "element": "Arcane",
+      "id": "cinderstaff",
+      "effect": {
+        "Weapon": {
+          "style": "Melee",
+          "die": "D8"
+        }
+      }
+    },
+    {
+      "element": "Piercing",
+      "id": "dirk",
+      "effect": {
+        "Weapon": {
+          "style": "Finesse",
+          "die": "D4"
+        }
+      }
+    },
+    {
+      "element": "Slashing",
+      "id": "graveblade",
+      "effect": {
+        "Weapon": {
+          "style": "Melee",
+          "die": "D8"
+        }
+      }
+    },
+    {
+      "element": null,
+      "id": "leather_coat",
+      "effect": {
+        "Light": 12
+      }
+    },
+    {
+      "element": "Piercing",
+      "id": "longbow",
+      "effect": {
+        "Weapon": {
+          "style": "Ranged",
+          "die": "D8"
+        }
+      }
+    },
+    {
+      "element": null,
+      "id": "mail_coat",
+      "effect": {
+        "Medium": 14
+      }
+    },
+    {
+      "element": "Piercing",
+      "id": "reedbow",
+      "effect": {
+        "Weapon": {
+          "style": "Ranged",
+          "die": "D6"
+        }
+      }
+    },
+    {
+      "element": null,
+      "id": "round_shield",
+      "effect": {
+        "Shield": 2
+      }
+    },
+    {
+      "element": "Piercing",
+      "id": "shortbow",
+      "effect": {
+        "Weapon": {
+          "style": "Ranged",
+          "die": "D6"
+        }
+      }
+    },
+    {
+      "element": "Piercing",
+      "id": "spear",
+      "effect": {
+        "Weapon": {
+          "style": "Melee",
+          "die": "D8"
+        }
+      }
+    },
+    {
+      "element": "Slashing",
+      "id": "sword",
+      "effect": {
+        "Weapon": {
+          "style": "Melee",
+          "die": "D8"
+        }
+      }
+    },
+    {
+      "element": "Bludgeoning",
+      "id": "warhammer",
+      "effect": {
+        "Weapon": {
+          "style": "Melee",
+          "die": "D10"
+        }
+      }
+    }
+  ]
+]

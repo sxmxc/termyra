@@ -203,7 +203,7 @@ impl Session<'_> {
                 }
                 None => return Err(Error::Unavailable),
             };
-        extend_catalogue(old.as_mut(), &world.book);
+        extend_catalogue(old.as_mut())?;
         let mut book = old.as_ref().unwrap_or(&world.book);
         if game.inventory.is_none() {
             let s = self.roster.snapshot(id, &mut tx).await?;
@@ -287,16 +287,20 @@ impl Session<'_> {
 
 // Pre-inventory releases retain their encounter tables, tonic order, gear
 // effects and generated topology. Supply only absent inventory definitions.
-fn extend_catalogue(old: Option<&mut Book>, current: &Book) {
+fn extend_catalogue(old: Option<&mut Book>) -> Result<(), Error> {
     if let Some(b) = old
         && b.goods.is_empty()
     {
-        b.goods.clone_from(&current.goods);
-        b.treasures.clone_from(&current.treasures);
-        for g in &current.gear {
+        // Frozen at 5d2bb7e. Never renew this supplement from installed content.
+        let (goods, treasures, gear): (Vec<Good>, Vec<Treasure>, Vec<engine::combat::Gear>) =
+            decode(include_str!("play/inventory-v1.json"))?;
+        b.goods = goods;
+        b.treasures = treasures;
+        for g in gear {
             if !b.gear.iter().any(|v| v.id == g.id) {
-                b.gear.push(g.clone())
+                b.gear.push(g)
             }
         }
     }
+    Ok(())
 }

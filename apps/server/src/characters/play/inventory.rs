@@ -21,7 +21,7 @@ impl Session<'_> {
         }
         let mut g: Game = decode(&state)?;
         let mut prior = old.as_deref().map(decode::<Book>).transpose()?;
-        extend_catalogue(prior.as_mut(), &w.book);
+        extend_catalogue(prior.as_mut())?;
         let b = prior.as_ref().unwrap_or(&w.book);
         if g.inventory.is_none() {
             let s = self.roster.snapshot(id, &mut tx).await?;

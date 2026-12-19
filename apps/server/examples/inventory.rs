@@ -88,6 +88,33 @@ fn main() {
         current_release: true,
     };
     let sheet = report(&s, Some(d), &b, Some(&g)).unwrap();
+    // An earlier, secured copy must never inherit the found blade's effect.
+    let mut duplicate = g.clone();
+    let inv = duplicate.inventory.as_mut().unwrap();
+    let mut spare = inv.worn(Slot::Main).unwrap().clone();
+    spare.key = 300;
+    spare.found = false;
+    spare.worn = None;
+    inv.stacks.insert(0, spare);
+    for key in [100, 300] {
+        if key == 300 {
+            duplicate
+                .apply(&b, Command::Inventory(InventoryAction::Equip(key, false)))
+                .unwrap();
+        }
+        let resumed: Game =
+            serde_json::from_slice(&serde_json::to_vec(&duplicate).unwrap()).unwrap();
+        let inspected = report(&s, Some(d), &b, Some(&resumed)).unwrap();
+        let blades: Vec<_> = inspected
+            .items
+            .iter()
+            .filter(|i| i.0 == "Gravebound Blade")
+            .collect();
+        assert_eq!(blades.len(), 2);
+        for blade in blades {
+            assert_eq!(blade.4.is_some(), blade.1.contains(&format!("#{key} ")));
+        }
+    }
     let mut loss = g.clone();
     loss.hero.hp = 0;
     while matches!(loss.context, Context::Dungeon(_)) {

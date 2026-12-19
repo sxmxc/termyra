@@ -543,7 +543,9 @@ impl Game {
         let mut rng =
             Stream::new(r.spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
         let roll = rng.index(100) + usize::from(r.spec.threat) * 4 + source.min(2) * 8;
-        let pool = if roll >= 95 || source == 1 && r.boss_defeated {
+        let pool = if roll >= 95
+            || source == 1 && old.rooms[r.position].enemy.as_deref() == Some(old.spec.boss(b))
+        {
             &table.rare
         } else if roll >= 60 {
             &table.uncommon
