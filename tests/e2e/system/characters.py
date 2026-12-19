@@ -685,8 +685,10 @@ def focused(stack, journey, restart):
         from .private import sql
         # Reuse the same public inputs for a second run on this private realm.
         spec = '{"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
-        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{spec}'::jsonb)
-          WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
+        def issue(offer):
+            assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
+              WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
+        issue(json.dumps(dict(json.loads(spec),seed=1289,case="marks")))
         def state():
             return json.loads(sql("SELECT state::text FROM play_states",normal=True))
         def command(line):
@@ -720,10 +722,56 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         press(page,"m")
         visible(page,"Orla Reed")
+        helmet=next(s for s in state()["inventory"]["stacks"] if s["item"]=="helm")
+        assert helmet["roll"]["name"]=="Steel Pit Helmet"
+        trade("sell helmet")
+        assert state()["inventory"]["account"]["sales"][0][0]==helmet
+        trade("buyback helmet")
+        assert helmet in state()["inventory"]["stacks"]
         trade("deposit helmet")
         trade("withdraw helmet")
+        assert helmet in state()["inventory"]["stacks"]
         trade("buy pearl brine")
         assert "brine" in state()["pack"]
+        press(page,"Escape")
+        time.sleep(1.05)
+        press(page,"b")
+        visible(page,"Investigate guild fraud")
+        press(page,"Enter")
+        visible(page,"PREPARE EXPEDITION")
+        press(page,"d")
+        visible(page,"apprentice")
+        command("talk to apprentice")
+        visible(page,"They blamed my tools")
+        command("help witness")
+        visible(page,"local referral")
+        command("east")
+        visible(page,"guild fraud")
+        command("investigate job")
+        visible(page,"torn scrap")
+        time.sleep(1.05)
+        command("resolve job")
+        visible(page,"A prize lies here")
+        assert any(s.get("roll") and " job " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
+        command("return")
+        visible(page,"Complete and return?")
+        press(page,"y")
+        visible(page,"Complete")
+        lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"]["followup"])
+        assert lead_offer["family"]=="mine" and lead_offer["case"]!="marks"
+        assert state()["inventory"]["receipt"]["bounty"]==10
+        print("Witness help, failed investigation, alternative resolution, gear prize, referral and exact buyback passed",flush=True)
+        press(page,"Escape")
+        visible(page,"Game menu")
+        press(page,"l")
+        visible(page,"1/5 active")
+        # Keep the earned referral and arrange a repeatable collapse layout
+        # at low threat for the three-actor contact and rescue below.
+        issue(json.dumps(dict(lead_offer,**json.loads(spec),case="collapse")))
+        press(page,"Enter")
+        visible(page,"The Tin Bell")
+        press(page,"i")
+        visible(page,"BACKPACK")
         press(page,"Escape")
         time.sleep(1.05)
         press(page,"g")
@@ -779,7 +827,8 @@ def focused(stack, journey, restart):
         assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{hero,hp}','1'),
             '{company,members,0,hero,hp}','1') RETURNING 1""",normal=True)=="1"
         press(page,"d")
-        visible(page,"Find and defeat")
+        visible(page,"trapped crew")
+        assert state()["context"]["Dungeon"]["spec"]["followup"]
         lead=sql("SELECT state#>>'{company,members,0,name}' FROM play_states",normal=True)
         assert lead
         field=page.get_by_label("Command",exact=True)
@@ -808,7 +857,10 @@ def focused(stack, journey, restart):
         press(page,"j")
         visible(page,"FIELD JOURNAL")
         press(page,"ArrowRight")
-        visible(page,"Receipt 1 of 1")
+        visible(page,"Receipt 1 of 2")
+        visible(page,"Borrowed Seal")
+        press(page,"ArrowRight")
+        visible(page,"Receipt 2 of 2")
         visible(page,"Pit Helmet")
         press(page,"Escape")
         press(page,"Escape")
@@ -824,11 +876,17 @@ def focused(stack, journey, restart):
             command(direction)
         onward()
         visible(page,"Salt altar")
+        command("secure danger")
+        visible(page,"salvage four gold")
+        assert state()["context"]["Dungeon"]["field"]["safe"]
+        time.sleep(1.05)
         command("pray altar")
         visible(page,"vs DC")
         onward()
         visible(page,"CONTACT")
         press(page,"Enter")
+        assert state()["context"]["Dungeon"]["encounter"]["pressure"]==-1
+        print("Referred mine, shored up the cut and slowed the patrol",flush=True)
         seen=set()
         rescued=False
         for _ in range(100):

@@ -63,6 +63,7 @@ fn main() {
         &actor,
     )
     .unwrap();
+    field_examples(&mut out, &b, &g, &build);
     let stock = |id: &str| {
         b.market
             .as_ref()
@@ -275,6 +276,7 @@ fn main() {
     }
     let room = run(&mut g).position;
     g.inventory.as_mut().unwrap().stacks.push(Stack {
+        roll: None,
         key: 300,
         item: "silver".into(),
         count: 2,
@@ -347,4 +349,84 @@ fn main() {
         out[if hard { "memorial" } else { "rescue" }] = scene(&copy, &b, &events, hard);
     }
     println!("{out}");
+}
+
+fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creation::Build) {
+    let mut found = [false; 3];
+    for seed in 0..1024 {
+        let mut g = Game::new(base.home.clone(), base.hero.clone(), seed, b);
+        g.inventory = base.inventory.clone();
+        g.inventory.as_mut().unwrap().origin = b.guide.as_ref().unwrap().background(build);
+        g.initialize_company(b, founder()).unwrap();
+        g.apply(b, Command::Depart(0)).unwrap();
+        let r = run(&mut g);
+        if let Some(c) = r.contact(b) {
+            let slot = r.rooms[0].objects.len() as u8;
+            if c.alias == "witness" && !found[0] {
+                let events = g.apply(b, Command::Interact(slot, Verb::Talk)).unwrap();
+                out["witness"] = scene(&g, b, &events, false);
+                found[0] = true;
+                continue;
+            } else if c.alias == "danger" && !found[1] {
+                let events = g.apply(b, Command::Interact(slot, Verb::Examine)).unwrap();
+                out["danger"] = scene(&g, b, &events, false);
+                found[1] = true;
+                continue;
+            }
+        }
+        let r = run(&mut g);
+        let Some(dir) = r
+            .passages(0)
+            .iter()
+            .find(|p| {
+                let at = r.rooms[0].at.step(p.dir);
+                r.rooms.iter().enumerate().any(|(i, a)| {
+                    a.at == at
+                        && a.enemy.is_none()
+                        && r.field
+                            .as_ref()
+                            .unwrap()
+                            .contact(b, &r.spec, i)
+                            .is_some_and(|v| v.alias == "job")
+                })
+            })
+            .map(|p| p.dir)
+        else {
+            continue;
+        };
+        g.apply(b, Command::Walk(dir)).unwrap();
+        let r = run(&mut g);
+        let slot = r.rooms[r.position].objects.len() as u8;
+        let e = g
+            .apply(b, Command::Interact(slot, Verb::Investigate))
+            .unwrap();
+        let discovery = scene(&g, b, &e, false);
+        let e = g.apply(b, Command::Interact(slot, Verb::Resolve)).unwrap();
+        if !run(&mut g).complete() {
+            continue;
+        }
+        g.apply(b, Command::Take).unwrap();
+        let Some(s) = g.inventory.as_ref().unwrap().stacks.iter().rev().find(|s| {
+            s.roll.as_ref().is_some_and(|r| r.quality != "Common")
+                && s.room.is_none()
+                && g.comparison(b, InventoryAction::Equip(s.key, false))
+                    .is_ok()
+        }) else {
+            continue;
+        };
+        if !found[2] {
+            out["find_key"] = json!(s.key);
+            out["job"] = discovery;
+            out["solved"] = scene(&g, b, &e, false);
+            out["finds"] = pack(&g, b, false, None);
+            let e = g.apply(b, Command::Extract).unwrap();
+            out["field_return"] = scene(&g, b, &e, false);
+            out["field_record"] = pack(&g, b, false, None);
+            found[2] = true;
+        }
+        if found == [true; 3] {
+            return;
+        }
+    }
+    panic!("missing field gallery examples")
 }

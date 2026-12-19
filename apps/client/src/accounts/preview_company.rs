@@ -41,10 +41,35 @@ pub(super) fn fixture(n: u8) -> Form {
         40 => "assist",
         41..=45 => "mythic",
         46 => "return",
+        47 => "witness",
+        48 => "danger",
+        49 => "job",
+        50 | 51 => "solved",
+        52 => "field_return",
         _ => unreachable!(),
     };
     p.scene = serde_json::from_value(data[state].clone()).unwrap();
     row.level = Some(p.scene.level);
+    if matches!(n, 50..=52) {
+        let mut pack = Pack::new(
+            serde_json::from_value(data[if n == 52 { "field_record" } else { "finds" }].clone())
+                .unwrap(),
+        );
+        if n != 52 {
+            pack.rows[0] = pack
+                .list()
+                .iter()
+                .position(|r| r.is_some_and(|row| data["find_key"] == row.key))
+                .unwrap();
+        }
+        pack.dialog = Some(match n {
+            50 => Dialog::Inspect,
+            51 => Dialog::Compare,
+            _ => Dialog::Journal,
+        });
+        p.mode = ScreenMode::Inventory;
+        p.pack = Some(pack);
+    }
     if n == 43 {
         let mut ui = CompanyUi::new(
             serde_json::from_value(data["catchup"].clone()).unwrap(),
