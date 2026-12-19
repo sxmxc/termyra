@@ -969,7 +969,7 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     };
     assert_eq!(home.board.contracts.len(), 6);
     let saved = load_expedition(&pool).await;
-    assert_eq!(saved.release, 4);
+    assert_eq!(saved.release, 5);
     assert_eq!(saved.gold, game.gold + 5);
     assert!(!saved.hero.skills.is_empty());
     assert_ne!(saved.hero.attributes, [0; 6]);
