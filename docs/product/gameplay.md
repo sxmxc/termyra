@@ -20,7 +20,7 @@ The terminal remains compact and keyboard-first. Use short descriptions, changin
 | --- | --- | --- |
 | Character sheet | Inspect attributes, grants and available abilities, later progression | P4-A8 live inspection, P5 progression |
 | Recruitment and party | Meet private NPC candidates, recruit individuals, switch active and reserve members | P6 |
-| Inventory and storage | Inspect carried items and move possessions into or out of private storage | P7 |
+| Inventory and storage | Manage equipment and carried items. Private storage remains future work. | P4-A9 inventory, P7 storage |
 | Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P7 |
 | Barkeep and board | Ask about rumors, obtain leads, compare and accept adventures | P8 |
 | Journal | Resume active objectives and review completed, failed or abandoned runs | P8 active, P11 outcomes |

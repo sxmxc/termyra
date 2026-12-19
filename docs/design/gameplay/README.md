@@ -110,10 +110,10 @@ Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Co
 3. **P4-A5** — Board, changing selection, preparation, cancellation, stale offer and explicit departure. Compare state and RNG before and after browsing.
 4. **P4-A6** — Exploration, interactions, legal exits, map disclosure, backtracking and resume.
 5. **P4-A7** — Solo combat, selection, preview, cancellation, manual confirmation, history, depleted resources and interrupted turn.
-6. **P4-A8** — Review the live sheet separately. A9–13 retain inventory, encounter resolution, completion, defeat and recovery, then settlement in that order. Preserve existing controls and mechanics.
+6. **P4-A8** — Owner approved the live sheet at 85fb450. Review A9 inventory separately before encounter resolution, completion, defeat and recovery, then settlement. Preserve existing controls and mechanics.
 7. **P4-A14** — Review the integrated journey across clients, including reconnect, restart, rejection and exactly-once settlement. Reconcile outstanding gaps before proposing resumption of P4-INFRA or later gameplay. No cutover is authorized here.
 
-Checkpoints 1–4 are accepted through 927463b. Return A8 for explicit review before A9. For each remaining review, provide the following evidence together.
+Checkpoints 1–4 are accepted through 927463b. A9 awaits explicit review. Compare all 24 native and browser pairs under inventory in artifacts/review/index.html. Preserve the six-tab sheet for inspection, with a separate confirmed operation for any change. For each remaining review, provide the following evidence together.
 
 1. Identify the approved frame or approved additional design, revision, state or fixture, dimensions, display mode and client.
 2. Capture actual production CLI output and browser rendering using real play or deterministic fixtures through production presentation code. Label reconstructed PTY cells. Exclude credentials. A study rendering or independent mock cannot establish acceptance.
@@ -133,6 +133,6 @@ The baseline is the implementation audit at revision 7e30445. Evidence below cov
 | Threat and variety | Display fixed world tier separately from current HP, resource totals, supplies and recovery. Rest preview tested across kits. | Progression-aware opportunity selection and wider objective variety remain open. No silent scaling. |
 | Decorative features, room limits and map | Explicit family graphs, optional leaves, deterministic discovery and guaranteed boss. | Approved at 927463b. |
 | Duel, single paid ability, incomplete feedback | Legacy duels retained for pinned runs. | Tactical combat approved at 927463b. |
-| Live data and outcome presentation | Tavern provides basic inspection and inventory access. | Checkpoint 5 covers full live views and results. Checkpoint 6 covers authenticated integrated journeys. |
+| Live data and outcome presentation | A8 private reads and A9 paged inventory replace fixed package assumptions. Controlled changes use the saved revision and the same gear calculation as comparisons. | Review A9, then later outcome milestones. |
 
 Use the [Ratatui 0.30.2 layout API](https://docs.rs/ratatui/0.30.2/ratatui/layout/struct.Layout.html) and [widgets](https://docs.rs/ratatui/0.30.2/ratatui/widgets/) as in the native tavern. Keep list selection and table viewport separate from simulation. For exploration and combat reserve stable regions for the current decision and resources, let history or map detail scroll independently and use an overlay only when it preserves essential context. Preserve numeric gauges and ASCII focus markers across color modes.

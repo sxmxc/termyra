@@ -28,8 +28,18 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
 2. Type `look`, `exits` or a visible direction and press Enter. A guard starts manual combat. Press Enter at contact, then choose an action.
 3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks telegraphed heavy strikes.
-4. Take gold and tonics in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
+4. Inspect loose gear and collect supplies in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after defeating the boss. Taking the exit at the entrance ends a trip without a bounty.
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
+
+### Inventory and loot
+
+Open **I** at the inn or from a controlled sheet. In exploration type `inventory` or `i`. **Left/Right** changes category, **Up/Down** selects a row and **Enter** opens actions. **E** shows worn slots, **I** returns to the pack, **S** opens the sheet and **L** lists loose items here. **Esc** cancels. In a dialog, use **Page Up/Down** to read overflow. On the browser, select tabs and rows with the pointer. Scroll with the wheel.
+
+- Type `loot` to check the current room. Inspect a find before taking it. Try `inspect gravebound blade`, `compare warhammer`, `get sword`, `take 2 iron`, `drop 2 iron`, `drink rowan` or `use healing tonic`. Partial names work. Choose between matches with arrows and Enter. Use Left/Right on take and drop confirmations to adjust the quantity. Drop only unworn items in a dungeon. Return to the room to retrieve them.
+- Use **C** to compare equipment. Try `wield sword`, `wear mail coat`, `equip ring`, `remove main hand` or `unequip shield`. A comparison of worn gear previews removal. Enter confirms the proposed change. Two-handed weapons return the shield to your pack. Choose Ring I or II with Left/Right. A blocked comparison explains missing training or an occupied hand. Equipment requirements follow your class training.
+- Weight includes worn items once. Your limit is 20 plus twice your Strength score. Each tonic weighs one. Materials and valuables share a tab with personal possessions. Keys weigh nothing. **Take all** takes available gold and collects what fits in saved room order, including parts of stacks. Manage your pack and retry for leftovers.
+- In tactical combat press **B** during a decision to inspect the pack. Gear changes and drops are locked. Use **3** for combat items or choose Drink in the pack. A tonic costs one quick action and targets you. When a stack is mixed, drinking or dropping uses finds of that type first. Reconnecting keeps the action spent.
+- Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. A living boss pays no bounty. Rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the inn use **I** then **R** for the last receipt before departing again.
 
 ### Live character sheet
 
