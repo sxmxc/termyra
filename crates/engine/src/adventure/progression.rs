@@ -6,6 +6,7 @@ use crate::{content::Definitions, modifier, resolution::proficiency};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Progression {
+    pub fatal_wounds: u8,
     thresholds: [u32; 20],
     pub(super) encounter: u16,
     pub(super) discovery: u16,
@@ -47,7 +48,8 @@ impl Feature {
 }
 impl Progression {
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
-        if self.thresholds[0] != 0
+        if !(2..=9).contains(&self.fatal_wounds)
+            || self.thresholds[0] != 0
             || self.thresholds.windows(2).any(|v| v[0] >= v[1])
             || self.completion.contains(&0)
             || self.encounter == 0

@@ -130,6 +130,9 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         lines.push(Line::styled("Innkeeper’s advice", t.title));
         lines.push(Line::styled("Rest before leaving. Keep tonics handy. Return from the entrance to keep collected loot or finish the objective for a bounty.",t.ink));
     } else if matches!(d, Extract | Receipt) {
+        for issue in &p.scene.ailments {
+            lines.push(Line::styled(issue, t.warning));
+        }
         let receipt = b.receipt.as_ref();
         let lost = receipt.is_some_and(|r| r.lost);
         let gold = receipt.map_or(b.carried.unwrap_or(0), |r| r.gold);

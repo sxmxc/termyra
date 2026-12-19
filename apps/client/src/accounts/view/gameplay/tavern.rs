@@ -197,7 +197,9 @@ impl Play {
                 ),
             ]
         };
-        let warning = if home.party.iter().any(|m| m.4 < m.5)
+        let warning = if !s.ailments.is_empty() {
+            "Untreated conditions / rest [R]"
+        } else if home.party.iter().any(|m| m.4 < m.5)
             || s.hp < s.max_hp
             || s.points < home.rest_points
         {
@@ -238,7 +240,7 @@ impl Play {
             f.render_widget(Paragraph::new(readiness.clone()), text);
         }
         if self.mode == ScreenMode::Prepare {
-            let extra = home.party.len() as u16;
+            let extra = home.party.len() as u16 + u16::from(s.fatal.is_some());
             let r = modal(f, area, t, 58, 14 + extra);
             let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
             let [body, bars, notes, keys] =
@@ -246,6 +248,12 @@ impl Play {
             f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }), body);
             social::meters(f, bars, t, s);
             let mut notes_text = readiness;
+            if let Some(limit) = s.fatal {
+                notes_text.push(Line::styled(
+                    format!("At {limit} wounds a companion dies on return."),
+                    t.danger,
+                ))
+            }
             notes_text.push(if home.hardcore {
                 Line::styled("Hardcore: death is permanent.", t.danger)
             } else {

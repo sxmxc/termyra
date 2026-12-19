@@ -268,13 +268,10 @@ impl Game {
             }
             Dismiss(key) => {
                 let m = team.members.remove(index(key)?);
-                for mut item in m.kit.stacks.into_iter().filter(|s| s.key < TONIC_KEY) {
-                    item.worn = None;
-                    self.inventory
-                        .as_mut()
-                        .ok_or(Error::Unavailable)?
-                        .stacks
-                        .push(item)
+                if let Some(pack) = &mut self.inventory {
+                    pack.reclaim(m.kit)
+                } else if m.kit.stacks.iter().any(|s| s.key < TONIC_KEY) {
+                    return Err(Error::Unavailable);
                 }
                 team.company.dismiss(m.id).map_err(|_| Error::Unavailable)?;
                 active.retain(|id| *id != m.id);

@@ -130,6 +130,10 @@ pub struct FinalFoe(pub u16, pub i16, pub i16, pub Vec<(Condition, u8)>);
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ailments: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fatal: Option<u8>,
     #[serde(default = "initial_level")]
     pub level: u8,
     pub next: Option<u32>,
@@ -185,6 +189,9 @@ impl Scene {
         valid_end
             && (1..=20).contains(&self.level)
             && number(&self.revision)
+            && self.ailments.len() <= 4
+            && self.ailments.iter().all(|a| label(a))
+            && self.fatal.is_none_or(|n| (2..=9).contains(&n))
             && number(&self.gold)
             && number(&self.xp)
             && self.hp <= self.max_hp

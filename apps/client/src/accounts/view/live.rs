@@ -331,6 +331,9 @@ fn status(f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
         pair("Saved gold", format!("{} g", c.gold), t.warning),
         pair("Tonics", c.tonics.to_string(), t.ink),
     ]);
+    if let Some(ref health) = c.health {
+        lines.push(Line::styled(health.clone(), t.warning))
+    }
     if big {
         lines.push(pair(
             "Condition",

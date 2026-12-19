@@ -111,6 +111,7 @@ fn compatible(
         &next.gear,
     )
     .ok()?;
+    expected.health = game.hero.health;
     if game.hero.level > record.level {
         if pinned.progression.is_none()
             || next.progression.is_none()
@@ -268,7 +269,7 @@ impl Session<'_> {
                 };
                 let next = if upgrade.is_some() { &world.book } else { book };
                 events = game
-                    .apply_with_next(book, command, next)
+                    .apply_in_realm(book, command, next, hard)
                     .map_err(|_| Error::RequestConflict)?;
                 if matches!(game.context, Context::Fallen) && !hard {
                     game.revive(next).map_err(|_| Error::Unavailable)?

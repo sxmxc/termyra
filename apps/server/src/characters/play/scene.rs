@@ -47,6 +47,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::LostMember(name) => log.push(format!("{name} died of wounds. Loans returned.")),
             Event::Abandoned(xp) => log.push(format!("Abandoned / +{xp} XP. Field loot lost.")),
             Event::Leading(name) => log.push(format!("{name} takes the lead.")),
             Event::Company(_) => log.push("Company updated.".into()),
@@ -587,7 +588,37 @@ pub fn project(
         }),
         _ => None,
     };
+    let mut ailments = vec![];
+    let mut show = |name: &str, h: &Hero| {
+        if !h.health.clear() {
+            ailments.push(
+                if hard
+                    && name != "Founder"
+                    && book
+                        .progression
+                        .as_ref()
+                        .is_some_and(|p| h.health.wounds >= p.fatal_wounds)
+                {
+                    format!("{name} / fatal wounds, dies on return")
+                } else {
+                    format!("{name} / {}", h.health.description())
+                },
+            )
+        }
+    };
+    show("Founder", &game.hero);
+    if let Some(t) = &game.company {
+        for m in t.active() {
+            show(&m.name, &m.hero)
+        }
+    }
     let mut scene = Scene {
+        ailments,
+        fatal: if hard {
+            book.progression.as_ref().map(|p| p.fatal_wounds)
+        } else {
+            None
+        },
         level: game.hero.level,
         next: book.progression.as_ref().and_then(|p| p.next(&game.hero)),
         earned: if let Context::Dungeon(run) = &game.context {

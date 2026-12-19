@@ -152,3 +152,9 @@ At the tavern open Company with **G**. Press **L** for the founder or switch to 
 Press **J** inside your pack to read recent expedition summaries. **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
 
 Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
+
+### Recovery
+
+A member still down at victory or escape stabilizes at 1 HP with one wound. A rescued party also carries wounds. Each wound costs one point on saves, up to two. Fleeing causes exhaustion (−1 on checks). Damage from trapped objects causes fever (−1 on attacks). Rest at the inn treats the whole roster. Rescue an ally before battle ends to prevent a wound.
+
+**On Hardcore, three untreated wounds kill a companion at settlement.** Their personal kit leaves with them. Loans return to the founder, even if this requires unloading before the next departure. The journal records the death. A founder who fails three death saves on Hardcore loses the entire company permanently.

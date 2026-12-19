@@ -255,6 +255,9 @@ impl Play {
                     t.title,
                 ))
             }
+            for issue in &s.ailments {
+                lines.push(Line::styled(issue, t.warning))
+            }
             for o in &e.objects {
                 lines.push(Line::styled(
                     format!("{} · {}", o.name, o.state),
@@ -442,8 +445,9 @@ impl Play {
             if self.prompt.confirm {
                 let r = modal(f, area, t, 65, 13);
                 let inner = panel(f, r, t, "LEAVE EXPEDITION", true);
+                let warning = s.ailments.join(", ");
                 let text = format!(
-                    "{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {} keys expire\n{}\n\n{}",
+                    "{warning}\n{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {} keys expire\n{}\n\n{}",
                     e.dungeon,
                     e.rooms.len(),
                     e.objective,

@@ -451,6 +451,7 @@ fn statistics(
         ));
     }
     Ok(Statistics {
+        health: (!h.health.clear()).then(|| h.health.description()),
         release: book.release.version,
         location,
         dungeon: run.map(|r| {

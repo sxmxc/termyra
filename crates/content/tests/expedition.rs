@@ -1733,3 +1733,59 @@ fn resource_supply_caps_and_spends_quick_once() {
     assert!(dungeon(&g).encounter.as_ref().unwrap().quick_spent);
     rejected(&mut g, &b, drink);
 }
+
+#[test]
+fn untreated_wounds_follow_rules_and_loans_survive() {
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+        .unwrap();
+    g.inventory = Some(Inventory::default());
+    let id = g.company.as_ref().unwrap().candidates[0].key();
+    g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
+        .unwrap();
+    g.gold = 16;
+    let helm = b
+        .market
+        .as_ref()
+        .unwrap()
+        .listings
+        .iter()
+        .position(|l| l.item == "helm")
+        .unwrap() as u32;
+    g.apply(
+        &b,
+        Command::Inventory(InventoryAction::Trade(Trade::Buy, helm, 1, 16)),
+    )
+    .unwrap();
+    let original = g.inventory.as_ref().unwrap().stacks[0].clone();
+    g.apply(
+        &b,
+        Command::Inventory(InventoryAction::Outfit(id, original.key, Some(false))),
+    )
+    .unwrap();
+    g.apply(&b, Command::Depart(0)).unwrap();
+    if let Context::Dungeon(run) = &mut g.context {
+        run.rooms[1].visited = true
+    }
+    let m = &mut g.company.as_mut().unwrap().members[0];
+    let before = m.hero.attack_bonus();
+    m.hero.health = Health {
+        wounds: 3,
+        sick: true,
+        exhausted: true,
+    };
+    assert_eq!(m.hero.attack_bonus(), before - 1);
+    let mut hard = g.clone();
+    let events = hard.apply_in_realm(&b, Command::Extract, &b, true).unwrap();
+    assert!(events.iter().any(|e| matches!(e, Event::LostMember(_))));
+    assert!(hard.company.as_ref().unwrap().members.is_empty());
+    assert_eq!(hard.inventory.as_ref().unwrap().stacks, [original]);
+    rejected(&mut hard, &b, Command::Extract);
+    g.apply(&b, Command::Extract).unwrap();
+    assert_eq!(g.company.as_ref().unwrap().members[0].hero.health.wounds, 3);
+    g.apply(&b, Command::Rest).unwrap();
+    let recovered = &g.company.as_ref().unwrap().members[0].hero;
+    assert!(recovered.health.clear());
+    assert_eq!(before, recovered.attack_bonus());
+}

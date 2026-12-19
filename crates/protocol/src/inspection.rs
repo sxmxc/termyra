@@ -57,6 +57,8 @@ pub enum Gear {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Statistics {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub health: Option<String>,
     pub release: u32,
     pub location: String,
     pub dungeon: Option<String>,
@@ -131,7 +133,8 @@ impl Report {
                     }
             })
             && self.combat.as_ref().is_none_or(|c| {
-                c.ability_stat < 6
+                c.health.as_deref().is_none_or(safe)
+                    && c.ability_stat < 6
                     && c.weapon_stat < 6
                     && safe(&c.menu)
                     && safe(&c.location)

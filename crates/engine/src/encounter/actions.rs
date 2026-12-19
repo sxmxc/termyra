@@ -155,7 +155,7 @@ impl Choice {
             .map(|v| v.2);
         Some((
             b.edge()
-                .attack_chance(h.proficiency + self.modifier, f.ac(e)),
+                .attack_chance(h.accuracy() + self.modifier, f.ac(e)),
             self.dice
                 .as_ref()?
                 .range()
@@ -371,7 +371,7 @@ impl Encounter {
         }
         let e = enemy(ctx.book, &self.foes[i].kind)?;
         let ac = self.foes[i].ac(e);
-        let bonus = ctx.hero.proficiency + a.modifier;
+        let bonus = ctx.hero.accuracy() + a.modifier;
         let roll = self.edge().check(ctx.rng, bonus, ac);
         if self.foes[i].effects.take(Expose) > 0 {
             self.record(0, id, Fact::Expired(Expose))

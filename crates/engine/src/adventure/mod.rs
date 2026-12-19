@@ -2,8 +2,10 @@
 mod board;
 mod company;
 mod progression;
+mod recovery;
 pub use company::*;
 pub use progression::*;
+pub use recovery::Health;
 mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};
 pub use board::{Board, Opportunity, Service};
@@ -173,6 +175,7 @@ pub enum Event {
     Inventory(InventoryAction),
     Departed,
     Abandoned(u32),
+    LostMember(String),
     Interaction(Outcome),
     Arrived {
         #[serde(default)]
@@ -260,7 +263,7 @@ impl Game {
         if !matches!(self.context, Context::Fallen) {
             return Err(Error::Unavailable);
         }
-        self.hero.hp = 1;
+        recovery::rally(&mut self.hero, self.company.as_mut(), book, false)?;
         self.return_home(book)?;
         Ok(())
     }
@@ -309,6 +312,15 @@ impl Game {
         book: &Book,
         command: Command,
         next: &Book,
+    ) -> Result<Vec<Event>, Error> {
+        self.apply_in_realm(book, command, next, false)
+    }
+    pub fn apply_in_realm(
+        &mut self,
+        book: &Book,
+        command: Command,
+        next: &Book,
+        hardcore: bool,
     ) -> Result<Vec<Event>, Error> {
         if self.version != 2 || self.release != book.release.version {
             return Err(Error::InvalidDefinition);
@@ -361,6 +373,11 @@ impl Game {
         {
             events.push(Event::Downed)
         }
+        if matches!(self.context, Context::Dungeon(_))
+            && !matches!(candidate.context, Context::Dungeon(_))
+        {
+            candidate.settle_health(book, hardcore, &mut events)?;
+        }
         *self = candidate;
         Ok(events)
     }
@@ -404,7 +421,7 @@ impl Game {
             let result = if count < 3 {
                 None
             } else if success {
-                self.hero.hp = 1;
+                recovery::rally(&mut self.hero, self.company.as_mut(), book, false)?;
                 self.return_home(next)?;
                 Some(Fate::Stabilized)
             } else {
@@ -468,6 +485,9 @@ impl Game {
                 Ok((Event::Rested, Self::REST_SECONDS.into()))
             }
             (Context::Home, Command::Depart(id)) => {
+                if self.load(book)? > self.capacity() {
+                    return Err(Error::Limit);
+                }
                 let spec = self
                     .board
                     .entries
@@ -549,19 +569,13 @@ impl Game {
                         None
                     };
                 }
-                if matches!(result, Some(BattleResult::Escaped | BattleResult::Victory))
-                    && self.hero.hp == 0
-                {
-                    self.hero.hp = 1;
-                }
-                if matches!(result, Some(BattleResult::Victory | BattleResult::Escaped))
-                    && let Some(team) = &mut self.company
-                {
-                    for m in &mut team.members {
-                        if team.company.active().contains(&m.id) {
-                            m.hero.hp = m.hero.hp.max(1)
-                        }
-                    }
+                if matches!(result, Some(BattleResult::Escaped | BattleResult::Victory)) {
+                    recovery::rally(
+                        &mut self.hero,
+                        self.company.as_mut(),
+                        book,
+                        result == Some(BattleResult::Escaped),
+                    )?;
                 }
                 if result == Some(BattleResult::Victory) {
                     let lead = run.rooms[run.position]
@@ -799,6 +813,12 @@ impl Game {
                         .earned
                         .checked_add(u32::from(p.discovery))
                         .ok_or(Error::Limit)?;
+                }
+                if book.progression.is_some() && outcome.damage > 0 {
+                    lead.health.sick = true;
+                    outcome
+                        .text
+                        .push_str(" Fever (-1 attacks). Rest at the inn.");
                 }
                 if lead.hp == 0 && supported {
                     lead.hp = 1;

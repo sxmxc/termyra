@@ -133,6 +133,12 @@ impl Play {
             log.push(Line::styled("Rest complete. HP restored.", t.success))
         }
         log.extend(s.log.iter().map(|v| Line::styled(v.clone(), t.warning)));
+        if !s.ailments.is_empty() {
+            log.push(Line::styled(
+                format!("Rest [R] / {}", s.ailments.join(", ")),
+                t.warning,
+            ))
+        }
         if intro.height > 2 {
             log.push(Line::styled(s.description.clone(), t.muted))
         }
@@ -431,7 +437,7 @@ impl Play {
         if rest && let PlayState::Tavern(h) = &self.scene.state {
             let s = &self.scene;
             let inner = panel(f, r, t, "REST UPSTAIRS", true);
-            f.render_widget(Paragraph::new(format!("{}   /   {}\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Contracts stay.\n\n[R] Rest     [Esc] Cancel",s.location,rest_cost(h),s.hp,s.max_hp,resource(&s.resource),s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
+            f.render_widget(Paragraph::new(format!("{}   /   {}\n\nHP   {} -> {}\n{}   {} -> {}\nRestore full HP. Treat all wounds, fever and exhaustion. Contracts stay.\n\n[R] Rest     [Esc] Cancel",s.location,rest_cost(h),s.hp,s.max_hp,resource(&s.resource),s.points,h.rest_points)).wrap(Wrap{trim:true}),inner);
         } else if actions {
             let Some(p) = c.chosen() else {
                 f.render_widget("Player left. Esc to close", r);

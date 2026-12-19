@@ -99,6 +99,8 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    #[serde(default, skip_serializing_if = "crate::adventure::Health::clear")]
+    pub health: crate::adventure::Health,
     #[serde(default = "first_level")]
     pub level: u8,
     #[serde(default)]
@@ -142,7 +144,7 @@ impl Equipment {
 }
 impl Hero {
     pub fn save_bonus(&self, class: &Discipline, stat: Attribute, score: u8) -> i16 {
-        modifier(score)
+        modifier(score) - i16::from(self.health.wounds.min(2))
             + if class.saves.contains(&stat) {
                 self.proficiency
             } else {
@@ -151,6 +153,7 @@ impl Hero {
     }
     pub fn check_bonus(&self, key: &str, score: u8) -> i16 {
         modifier(score) + self.skills.get(key).copied().unwrap_or(0)
+            - i16::from(self.health.exhausted)
     }
 
     pub fn initialize(
@@ -194,6 +197,7 @@ impl Hero {
         let (weapon, weapon_modifier, element, ranged) =
             weapon.unwrap_or((Die::D4, modifier(strength), None, false));
         let mut hero = Self {
+            health: Default::default(),
             level,
             path: None,
             ranged,
@@ -219,11 +223,14 @@ impl Hero {
         hero.rest(class);
         Ok(hero)
     }
+    pub fn accuracy(&self) -> i16 {
+        self.proficiency - i16::from(self.health.sick)
+    }
     pub fn attack_bonus(&self) -> i16 {
-        self.proficiency + self.weapon_modifier
+        self.accuracy() + self.weapon_modifier
     }
     pub fn ability_bonus(&self) -> i16 {
-        self.proficiency + self.ability_modifier
+        self.accuracy() + self.ability_modifier
     }
     pub fn heal(&mut self, amount: u8) -> i16 {
         let restored = i16::from(amount).min(self.max_hp - self.hp);
@@ -231,6 +238,7 @@ impl Hero {
         restored
     }
     pub fn rest(&mut self, class: &Discipline) {
+        self.health = Default::default();
         self.hp = self.max_hp;
         self.points = Self::rest_points(class);
     }
