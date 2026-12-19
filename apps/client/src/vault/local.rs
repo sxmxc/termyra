@@ -36,7 +36,10 @@ fn private(f: &File) -> io::Result<()> {
     )
 }
 pub fn digest(origin: &str) -> String {
-    format!("{:x}", Sha256::digest(origin.as_bytes()))
+    Sha256::digest(origin.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 const SAFE: OFlags = OFlags::NOFOLLOW
     .union(OFlags::CLOEXEC)
