@@ -35,13 +35,13 @@ Use `/version` in the tavern, exploration or combat to see the client build and 
 
 ### Field jobs
 
-On a release 7 board read the job name as well as the family. A keeper kill can still pay on a regular contract. A witness lead has no keeper. Use **Tab** in the room to see available commands. The short targets below also work when the description uses a person's name.
+Read the bounty terms before accepting. A listed survey, patrol clearance, accord or keeper defeat can pay even if the field job remains undone. Finish optional work before returning. A witness referral has no keeper. Use **Tab** for local commands and `objective` or `help objective` for current advice.
 
-- Try `talk to apprentice` or `talk witness`, then `help witness` or `persuade witness`. Support lowers the job difficulty. Persuasion can settle negotiations on the spot. `threaten witness` gets proof but raises the alarm.
-- Try `examine danger`, then `secure danger`. A quiet route slows enemies in later fights. Unchecked dangers outside the crypt speed them up from the fourth distinct room. Changing the lead can put a trained companion in charge before the attempt.
-- Use `investigate job` for proof, then `resolve job`. A failed investigation still leaves the job open. `force job` or `force danger` costs 1 HP and causes fever. Check the lead's HP before confirming. A forced job loses the gear prize.
-- Collect successful job rewards with `take all` before returning. Compare the actual item for its intended wearer. A lighter piece or useful skill can be worth more to you than a higher rarity. A weapon bane applies to weapon attacks against the named foe.
-- Complete and return with a friendly witness to secure a local lead on the next board and a lasting one-gold discount on specials. Check the inventory journal with **J** for the outcome. The next board replaces any unused lead.
+- Try `talk witness`, then `help witness` or `persuade witness`. Help leaves negotiation open. Threats give proof but raise the alarm. Some leads recognize the cause and earn proof just by talking.
+- Follow the evidence hint. Help can earn sworn testimony. For contradictions, talk before using `investigate job`. A hint alone gives no proof. Try `resolve job` even without proof. An audit with proof or a cordon with the danger stopped resolves without another roll.
+- Try `examine danger` and `secure danger`. On new boards an unchecked danger alerts foes at the fourth distinct room. An alarm can bring this forward. Look for armor and Crush in tougher patrols. Guard the target or interrupt. Securing danger slows new enemies.
+- Review the named lead and HP before confirming `force job` or `force danger`. Both cost one HP and cause fever. The former raises alarm and loses the job prize and bonus gold. The latter stops the hazard. Esc cancels.
+- Use `take all` before leaving. A friendly witness may refer you on completion. Check **J** in the pack for the outcome. Talk to the next guide for proof. A new board replaces an unused referral.
 
 Existing characters keep their choices. Finish or leave a pre-update expedition to refresh its board. Rest and reconnect keep the issued offers.
 
@@ -53,7 +53,7 @@ Left and Right switch between recruitment and the roster. Enter reviews deployme
 
 Use **S** to inspect a candidate or companion. From the roster, **G** compares loose founder gear with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to the founder. Make room before dismissal. Personal kit stays with its owner.
 
-Type `lead` during exploration to see your party and `lead <name>` to change who faces checks and hazards. Other trained adventurers can grant advantage. Changing lead never restores a spent approach. In combat the highlighted member acts. Front ranks screen the back. Melee attacks from behind an ally take a two-point penalty. Use **H** to rescue a downed ally. Choose a recipient for support with Up and Down, then press Enter. A surviving party can finish the battle even when its founder falls.
+Type `lead` during exploration to see your party and `lead <name>` to change who faces checks and hazards. Use your character’s name or the legacy `lead founder` to switch back. Reserves stay in town. Other trained adventurers can grant advantage. Changing lead never restores a spent approach. In combat the highlighted member acts. Front ranks screen the back. Melee attacks from behind an ally take a two-point penalty. Use **H** to rescue a downed ally. Choose a recipient for support with Up and Down, then press Enter. A surviving party can finish the battle even when its founder falls.
 
 ### Merchant and storage
 
@@ -161,7 +161,11 @@ At the tavern open Company with **G**. Press **L** for the founder or switch to 
 
 ### Journal and withdrawal
 
-Press **J** inside your pack to read recent expedition summaries. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **I** then **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
+Purchases go to the player’s pack. Review the selected recipient, slot and displaced item before equipping or lending a purchase. Esc keeps it loose.
+
+Read live events from top to bottom. Use Page Up and Page Down to review, then End to return to the latest events. In chat, focus the tabs first. Use **L** for combat history.
+
+Press **J** inside your pack to read recent expedition summaries, newest first. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **I** then **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
 
 Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
 

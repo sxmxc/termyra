@@ -105,17 +105,25 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 
 ## P5 — Dynamic adventures and itemization
 
-Implemented as one milestone. Awaiting independent playtest and owner acceptance. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
+Implemented as one milestone. Independent playtest complete. Owner review pending. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
 
 - [x] P5-COMPOSE Generate compatible, solvable situations with stable boards, bounded recent variation, protected clues and replayable alternatives.
 - [x] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Activate authorized capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
 - [x] P5-TACTICS Carry exploration facts into responsive enemies and hazards. Verify committed forecasts and manual control.
 - [x] P5-LOOT Resolve bounded equipment instances once. Verify comparisons, effects and every custody, recovery and loss transition.
 - [x] P5-MEMORY Apply private outcomes to later leads, encounters and journals. Verify action-driven escalation and resume.
-- [ ] Evaluate the integrated game independently against the P4 player report on both clients, including same-family decisions, save continuity and replayability.
+- [x] Independent comparison with P4 at fcdaa63, 15 starts and five focused outings. Preserve both reports.
+- [ ] Owner review of corrected Force costs, company and gear continuity, truthful settlement, composed cases, alert patrols and readable history. See the [handoff](docs/handoff.md).
 
-## P6–P8 — Community, challenges and public release
+## P6 — Living campaign and RPG depth
 
-- [ ] P10-01 (P6, historically P11 → P12) After P5, assess existing presence, tavern and realm chat, whispers and mute before extending moderation, retention or guild communication. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
-- [ ] P12-01 (P7, formerly P13) After P6, show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
-- [ ] P13-01 (P8, formerly P14) After P1–P7 integration, expand content and record playtests. Verify keyboard access, balance, security, load targets, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
+- [ ] P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Plan racial powers and background hooks, useful tools and implements, expertise and broader saving throws, specialization depth and retraining, companion temperament and personal opportunities, competing faction interests, persistent local consequences, meaningful tavern interactions and sustainable spending. Defer deeper summons and forms for separate evaluation.
+
+## P7 — Endgame, challenges and community
+
+- [ ] P10-01 (historically P11 → P12 → P6) After P6, assess existing presence, tavern and realm chat, whispers and mute before extending moderation, reporting, visibility and retention. Guilds need separate approval. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
+- [ ] P12-01 (P7, formerly P13) After P6, plan high-level campaigns and show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
+
+## P8 — Release readiness
+
+- [ ] P13-01 (P8, formerly P14) After P1–P7 integration, expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.

@@ -24,7 +24,7 @@ The terminal remains compact and keyboard-first. Use short descriptions, changin
 | Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P4 |
 | Barkeep and board | Ask about rumors, obtain leads, compare and accept adventures | P4 |
 | Journal | Resume active objectives and review completed, failed or abandoned runs | P4 |
-| Chat and presence | Opt into local conversation and see participating players | P4, extensions in P6 |
+| Chat and presence | Opt into local conversation and see participating players | P4, extensions in P7 |
 
 Additional taverns, settlements, guild halls, temples, shops or camps illustrate future uses only. No travel network, continuous simulation, scripting language or plugin system is implied.
 
@@ -80,11 +80,11 @@ Ordinary decisions have no real-time deadline. Explicit actions alone can advanc
 
 Allow realm communication with tavern chat and participation scoped to the current location. The full private game works with chat hidden or unavailable. Provide keyboard controls to show, hide, focus and leave chat. Keep chat drafts and commands separate. Present incoming messages quietly without stealing focus, interrupting creation or displacing gameplay output. Never consume turns, change RNG, advance time or require a social connection for private actions.
 
-Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels in P6. Evaluate delivery architecture then. No IRC, external provider or new deployed service is assumed.
+Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels in P7. Evaluate delivery architecture then. No IRC, external provider or new deployed service is assumed.
 
 ## P5 — Dynamic adventures and itemization
 
-P5 is implemented and awaits independent playtest and owner acceptance. The sections below give design intent and examples. See [release 7 mechanics](mechanics.md#release-7-field-jobs) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
+P5 is implemented and awaits owner acceptance after independent playtest. The sections below give design intent and examples. See [current mechanics](mechanics.md#release-8-contracts) and [Director guide](dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
 ### Adventure composition
 
@@ -128,6 +128,6 @@ Provisional estimates are 10–15 situations, 6–8 primary objectives, 25–35 
 
 Play three adventures in one family and demonstrate materially different decisions and resolutions, including a keeper alternative. Identify each family's mechanics, coherent surprises, opportunities from character identity and equipment, and a prior choice that changes a later fight and a subsequent opportunity. Show responsive enemies with reliable intentions and a generated item that changes a build or approach. Trace custody, interrupt play and recover generated content, items, facts and consequences intact. Exercise existing characters and expeditions and equivalent play in both clients.
 
-Include an independent player evaluation against the P4 baseline in artifacts/playtest/report.md (6/10 across 15 starts). Compare observed repetition, narrative coherence, discovery and willingness to replay through actual decisions and outcomes. Seed counts and catalogue size alone cannot establish improvement.
+The independent P5 evaluation at fcdaa63 also scored 6/10 across 15 starts. Five extra outings probed specific issues. Owner review of the corrections remains open. Preserve the comparison against the P4 baseline in artifacts/playtest/report.md (6/10 across 15 starts). Compare observed repetition, narrative coherence, discovery and willingness to replay through actual decisions and outcomes. Seed counts and catalogue size alone cannot establish improvement.
 
 Keep crafting, enchanting, durability and repair, player trading, open-world travel, continuous simulation, extensive diplomacy, romance, general dialogue trees, independent persistent summons and persistent alternate forms outside initial scope. Exclude runtime generative AI, new infrastructure, clients or frontend frameworks and general scripting. Differentiate all five families before considering another.

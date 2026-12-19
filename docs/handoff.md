@@ -1,14 +1,50 @@
 # Termyra · P5 owner review
 
-P4 is complete and owner accepted at 72f5f5b, recorded in 58070ca. P5 is implemented, awaiting independent playtest and owner acceptance. P6–P8 remain pending. See the [backlog](../TODO.md#p5--dynamic-adventures-and-itemization), [rules](product/mechanics.md#release-7-field-jobs) and [controls](playing.md#field-jobs).
+P0–P4 are complete. P4 was accepted at 72f5f5b. Independent P5 evaluation at fcdaa63 (0.5.0, play 20, content 7) scored 6/10 over 15 starts. Five further outings covered specific questions. Across five families there were two handoffs and one keeper. Preserve the P4 baseline and sibling termyra-playtest-p5 report and screenshots. Neither campaign was repeated. [P5](../TODO.md#p5--dynamic-adventures-and-itemization) awaits owner acceptance. P6 is unstarted.
 
-## Local release preparation
+## Local preparation
 
-Main started clean at 72f5f5b. The implementation is in 341f045 and b7fcca9, followed by the connected journey and gallery in 2e203e3. Client and realm target 0.5.0 together. Accounts remains 0.2.1. Play v20 and inventory v18 require matching clients. Creation content 1, inspection v13, social v1, save v2 and database migrations stay unchanged. Play 7 applies on a compatible replacement board. Preserve old release rows, issued boards, saved rolls and immutable creation records.
+Started on clean main at 0b809a6. Preserve the intervening 0.5.1 vault and SHA-2 compatibility, distribution and GitHub work. Gameplay implementation 97251ec prepares client and realm 0.6.0 together for [play release 8](product/mechanics.md#release-8-contracts), gameplay v21 and inventory v19. Accounts stays 0.2.1. Creation 1, inspection v13, social v1, save 2 and migrations stay unchanged. Retain old definitions through settlement. See [Director settings and examples](product/dungeon-master.md).
 
 No working installation changes. During a planned interruption back up with `just db-backup`, run `just rebuild realms`, `just rebuild web` and `just status`, then use `just cli` and reload the browser. After new writes use a compatible reader or coordinate restoration of code and data together.
 
-## Evidence on 2026-12-19 UTC
+## Focused replay · 2026-12-19 UTC
+
+Use the expedition tests in `just test content`. Across 128 initial boards the same generator covered five families. Twice Buried examples use crypt offers with zero-based IDs. Inspect the job and witness prompts before committing.
+
+- Seed 5, offer 0, Broken supports. No witness. Forcing the danger cost HP and fever. The safety cordon then resolved without a final check.
+- Seed 7, offer 0, Tampered seals. Help could earn sworn proof. The test lead rolled 3 + 5 against 11 and failed, then succeeded at History DC 14 without it.
+- Seed 13, offer 3, Broken supports. Physical proof let the lead file the audit without a final roll.
+- Seed 45, offer 2, Broken supports. Talk before investigating the contradiction. Force remains available after a failed check.
+
+Tests isolate routes and actions by arranging positions, health, traits and some enemy states. Both Force previews at 1 HP matched execution after serialization. A repeated attempt was rejected. Survey and patrol settlements paid once and named the undone job. A negative investigation trait cost two. An ally referral survived restore and gave proof on Talk. The temporary content test toggled danger at seed 5. Legacy release 7 replay retains the three sites and equipment custody.
+
+Native preview tests check cancellation and one confirmation at 80×24, 112×30 and 48×26, name aliases and reserving Nell before Gear. Review artifacts/review/index.html#field, especially company-53 and company-54. Largest sampled combat and discovered exploration envelopes were 3,962 and 3,405 bytes. These are observations, not exhaustive bounds.
+
+## Verification and remaining review
+
+Pre-bump evidence from the working tree based on 0b809a6 includes 39 expedition tests, engine, source validation, protocol and scene budget checks, affected Clippy targets, formatting, WASM and `just check`. All 41 serial native tests passed. In a later run the unchanged vault test alone reported PermissionDenied. A separate host rerun passed with root-owned sticky /tmp. The sandbox presents UID 65534 and a checkout marker there. No vault changes. `just hygiene` flags existing target/dist and target/distrib. Leave these distribution directories untouched. A clean archive of 97251ec passed the same recipe.
+
+Eight isolated PostgreSQL expedition cases passed. `just verify gameplay` passed with the project virtual environment on PATH. It covered a real browser to terminal handoff, purchase review, exact helmet custody, a failed investigation followed by a successful job and referral, private journal, restart, mitigation, rescue, victory, withdrawal and another departure. The journey arranges seeds, injury and the referred layout. Later wording, combat grouping and settlement log changes have focused coverage only. No live installation or full campaign was used.
+
+The paired field gallery uses 80×24 native and 112×30 browser. Fight compact adds 100×30 native and 48×26 browser. Fight zoom checks 150%. No new multi-user chat journey, other OS testing or owner visual acceptance. Judge the live pace, repeated situations, equipment value and supply demand before accepting P5. P6 remains unstarted.
+
+## Opening decisions and treasure
+
+Temporary diagnostic using recommended human builds, first three hires, first eligible promotions and rested companies. For each class and tier use the same 100 offer seeds, arrange first open contact with a Shroud Moth and mixed escorts and compare alarm with safety. Count immediate defeats across founder openings only. No simulated journey or victory estimates.
+
+| Founder / hires | First action | Openings | 7 alarm | 8 alarm | 8 safe |
+| --- | --- | --- | --- | --- | --- |
+| 11 / 5 Hard | Starfall | 28 | 51 | 43 | 51 |
+| 11 / 5 Hard | Rain of Arrows | 38 | 34 | 24 | 35 |
+| 12 / 11 Dire | Starfall | 27 | 71 | 56 | 72 |
+| 12 / 11 Dire | Rain of Arrows | 41 | 59 | 41 | 59 |
+
+Against the alerted leader, the strongest single attack by maximum roll scored 24/16 immediate defeats for Mage and 19/20 for Ranger (Hard/Dire). The first free single scored 10/8 and 30/28 respectively. Both area skills cost two points and interrupt. Crush can be blocked and safety avoids extra opening guards. No universal health changes. In a separate depleted, feverish contact, taking Ember restored points and left Defend available in the same round. Conserving it also allowed Defend. Fever persisted and a second quick drink was refused. The sample does not establish sustained supply demand.
+
+For 256 boards per tier, move a human Mage to the job and attempt Resolve once per offer. Across 502 rolled prizes at each tier, Common/Uncommon/Rare/Epic/Legendary/Unique counts were 126/243/105/0/0/28 at Low, 38/260/115/44/0/45 at Deadly and 17/250/117/62/7/49 at Dire. This isolates job equipment. Keep existing source bonuses, thresholds and price trade-offs provisionally.
+
+## Inherited release 7 evidence
 
 Development builds before the application version increment passed focused engine, protocol, content and scene checks. The 128-seed test visits all 12 cases, excludes the keeper from tested paths and removes ordinary guards to isolate actions. It checks rejection, save replay, forced completion, referral, secured and lost instances, sale, buyback, storage, loans and dismissal. A wounded sentry honored its forecast and changed one later attack. Sampled maxima were 3,962 bytes for combat, 3,131 for exploration and 2,980 for inspection. Eight isolated PostgreSQL expedition cases passed across the initial run and focused upgrade rerun. The legacy case now checks release 7 and job assignment after a failed commit and concurrent retry.
 
@@ -30,10 +66,6 @@ Six seeds per condition, Human Bard founder, recommended build, first hires, wea
 | Same, rested, generated armor bonus, defend against any Crush through round five | 4 | 76 | 41 | 152 | 75 |
 
 The generated +1 AC piece alone changed no aggregate result in these contacts. Blanket guarding cost attacks. A level 5 pair took 38 decisions with area options versus 47 without, but net HP loss rose from 32 to 41. Level 1 solo Bard patrols took a median one round, keeper fights three or five when depleted. Across all nine classes, tier 5 solo single-target wins varied from three to six per six seeds with a median eleven rounds among rested winners. Full companies won all 54, median three. Burst remains strong. No general health increase was applied. Check skilled defensive play, depleted travel, item upgrades and the value of recruitment independently.
-
-## Next review
-
-Compare three jobs in one family, including failed checks and a peaceful exit. Follow an earned lead without arranging its seed. Judge repeated witness patterns, meaningful equipment choices, readability and replay interest against the historical 15-start report. The 12 witnesses, 12 objectives and ten dangers share three interaction roles. Five hazard outcomes recur in different combinations. Origin powers are field adaptations. Memory covers local aid, referrals, pricing, repetition and receipts. No ongoing relationship simulation. External deployment, restoration, other platforms and public readiness remain outside this gameplay run.
 
 ## Inherited P4 closure
 
