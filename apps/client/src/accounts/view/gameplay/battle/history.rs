@@ -21,6 +21,14 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
             (format!("{who} uses {label}"), t.title)
         }
         Used(Skill::Aid) => (format!("{who} attempts a rescue"), t.title),
+        Used(Skill::Drink(index)) => {
+            let item = b
+                .consumed
+                .iter()
+                .find(|(i, _)| *i == index)
+                .map_or("tonic", |(_, name)| name.as_str());
+            (format!("{who} drank {item}"), t.title)
+        }
         Used(skill) => (
             format!(
                 "{who} use {}",
@@ -28,12 +36,7 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
                     .iter()
                     .find(|a| a.skill == skill)
                     .map(|a| a.name.as_str())
-                    .or_else(|| b
-                        .consumed
-                        .iter()
-                        .find(|(i, _)| Skill::Drink(*i) == skill)
-                        .map(|v| v.1.as_str()))
-                    .unwrap_or("tonic")
+                    .unwrap_or("an action")
             ),
             t.title,
         ),

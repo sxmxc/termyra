@@ -252,7 +252,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
         p.input(KeyCode::Char('~'));
     }
     if name == "explore-complete" {
-        p.prompt.replace("examine ".into())
+        p.prompt.replace("vent ".into())
     }
     if name == "explore-ambiguous" {
         p.prompt.replace("x chest".into());
@@ -585,6 +585,29 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
             }
         }
     }
+    if name == "items" {
+        let mut tea = b
+            .actions
+            .iter()
+            .find(|a| matches!(a.skill, Skill::Drink(_)))
+            .unwrap()
+            .clone();
+        tea.name = "Ember tea +2 Mana".into();
+        tea.skill = Skill::Drink(2);
+        tea.stock = 2;
+        tea.heal = 0;
+        s.hp = s.max_hp;
+        s.tonics = 4;
+        for action in b
+            .actions
+            .iter_mut()
+            .filter(|a| matches!(a.skill, Skill::Drink(_)))
+        {
+            action.heal = 0;
+            action.reason = Some(Reason::Full);
+        }
+        b.actions.push(tea);
+    }
     if name == "fight-06" {
         b.quick = false;
         s.hp = s.max_hp;
@@ -632,7 +655,8 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
     let keys = match name {
         "abilities" | "fight-03" => "2j",
         "fight-04" => "2j!",
-        "fight-05" | "items" => "3j",
+        "fight-05" => "3j",
+        "items" => "3jj",
         "fight-09" => "2",
         "fight-10" => "4",
         "fight-11" => "5",
@@ -871,6 +895,25 @@ mod tests {
             assert!(p.exploring());
             assert_eq!(p.prompt.past.back().unwrap(), alias);
         }
+    }
+    #[test]
+    fn tonic_history_is_independent_of_current_resource() {
+        let mut f = fixture("items");
+        let text = render(&f, 80, 24);
+        assert!(text.contains("2 left  Ember tea +2 Mana") && !text.contains("Heal 0"));
+        let p = f.play_mut().unwrap();
+        let PlayState::Combat(b) = &mut p.scene.state else {
+            panic!()
+        };
+        b.consumed.push((2, "Ember tea".into()));
+        b.records.push(Record(1, 0, 0, Fact::Used(Skill::Drink(2))));
+        for a in &mut b.actions {
+            if a.skill == Skill::Drink(2) {
+                a.name = "Ember tea +2 Focus".into();
+            }
+        }
+        let text = render(&f, 80, 24);
+        assert!(text.contains("drank Ember tea") && !text.contains("drank Ember tea +2 Focus"));
     }
     #[test]
     fn explicit_combat_selection_and_cancel() {
@@ -1130,6 +1173,31 @@ mod exploration_tests {
     fn enter(p: &mut Play, line: &str) -> Option<protocol::roster::CharacterCommand> {
         p.prompt.replace(line.into());
         p.input(KeyCode::Enter)
+    }
+    #[test]
+    fn contextual_commands_keep_room_focus() {
+        let mut f = fixture("explore-complete");
+        let p = f.play_mut().unwrap();
+        p.prompt.clear();
+        assert!(p.candidates().iter().any(|s| s == "vent exhaust wheel"));
+        assert_ne!(p.candidates()[0], "abandon");
+        assert!(enter(p, "use wheel").is_none());
+        assert!(
+            p.prompt
+                .feedback
+                .as_ref()
+                .unwrap()
+                .contains("vent exhaust wheel")
+        );
+        assert!(matches!(
+            enter(p, "vent the growing beds"),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Interact(0, Verb::Vent)),
+                ..
+            })
+        ));
+        assert!(enter(p, "return").is_none());
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("back to E"));
     }
     #[test]
     fn commands_require_exact_visible_targets() {

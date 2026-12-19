@@ -84,6 +84,18 @@ fn main() {
                             scenes.insert(name, project(&book, &after, 32, &log, false).unwrap());
                         }
                     }
+                    if def
+                        .technique
+                        .as_ref()
+                        .is_some_and(|t| t.verb == Verb::Vent && t.skill == "medicine")
+                        && i != 0
+                    {
+                        let mut after = game.clone();
+                        let log = after.apply(&book, command(Verb::Examine)).unwrap();
+                        scenes
+                            .entry("explore-complete")
+                            .or_insert_with(|| project(&book, &after, 8, &log, false).unwrap());
+                    }
                     if let Some(t) = &def.technique {
                         let mut after = game.clone();
                         let log = after.apply(&book, command(t.verb)).unwrap();
@@ -106,14 +118,14 @@ fn main() {
                             .entry("explore-hazard")
                             .or_insert_with(|| project(&book, &after, 12, &log, false).unwrap());
                     }
-                    if scenes.len() == 7 {
+                    if scenes.len() == 8 {
                         break 'seeds;
                     }
                 }
             }
         }
     }
-    assert_eq!(scenes.len(), 7, "{:?}", scenes.keys());
+    assert_eq!(scenes.len(), 8, "{:?}", scenes.keys());
     assert!(scenes.values().all(|s| s.valid()));
     println!("{}", serde_json::to_string(&scenes).unwrap());
 }

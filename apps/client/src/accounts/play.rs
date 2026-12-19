@@ -4,7 +4,7 @@ pub(super) mod battle;
 mod commands;
 pub(super) mod company;
 pub(super) mod pack;
-pub(super) use commands::check_text;
+pub(super) use commands::{check_text, prompts_for};
 use protocol::{
     play::{Move, PlayState, Scene, Service},
     roster::{CharacterCommand, Sheet},
@@ -97,6 +97,7 @@ impl Play {
             out.push(("Enter", "Actions", false));
             if p.data.shop.is_some() {
                 out.extend([
+                    ("W", "Wearer", false),
                     ("Left/Right", "Tabs / Qty", false),
                     ("U", "Upgrade", false),
                     (":", "Command", false),
@@ -334,7 +335,12 @@ impl Play {
                         pack.message.clear();
                         return None;
                     }
+                    KeyCode::Char('w') if pack.data.shop.is_some() => {
+                        pack.cycle_wearer = true;
+                        return Some(self.company_request());
+                    }
                     KeyCode::Esc | KeyCode::Char(':') => {
+                        pack.cycle_wearer = false;
                         if pack.data.member.is_some() {
                             return Some(self.company_request());
                         }

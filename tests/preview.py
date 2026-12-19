@@ -323,7 +323,7 @@ def review_index():
                 title=["Overview","Attributes","Skills","Abilities","Equipment","Traits","Inspect defense","Inspect Charisma","Inspect Investigation","Inspect Brand","Inspect Dirk","Inspect fire resistance","Depleted","Inspect Burn","All skills","Rested"][SHEETS.index(scene)]
             if scene in FIGHTS[:22]:
                 title = ["Contact","Your turn","Spellbook","Choose target","Quick item","Tonic used","Inspect enemy","Enemy response","Zero mana","Defend","More","Flee","Boss encounter","Combat history","Realm chat","Victory","Death saves","Interrupted turn","Conditions","Escape successful","Defeat","Ward ready"][FIGHTS.index(scene)]
-            html.append(f"<h2>{title} · {platform}</h2><section>")
+            html.append(f'<h2 id="{platform}-{scene}">{title} · {platform}</h2><section>')
             ref = reference(scene, platform)
             for label, path in [("Approved", ref), ("Rendered", file)]:
                 if path:

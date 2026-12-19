@@ -411,13 +411,13 @@ impl Form {
             for ability in &step.5 {
                 lines.push(Line::styled(
                     format!(
-                        "L{} {} · {} {} · {:?} {:?}",
+                        "L{} {} · {} {} · {} {}",
                         ability.level,
                         ability.name,
                         ability.cost,
                         ability.resource,
-                        ability.aim,
-                        ability.effect
+                        crate::accounts::play::company::target_label(ability.aim),
+                        gameplay::battle::effect(ability.effect)
                     ),
                     t.success,
                 ));
@@ -433,7 +433,8 @@ impl Form {
             );
         }
         if let Some((_, question)) = &ui.confirm {
-            let r = modal(f, f.area(), t, 58.min(area.width), 11.min(area.height));
+            let height = if ui.promotion.is_some() { 17 } else { 11 };
+            let r = modal(f, f.area(), t, 58.min(area.width), height.min(area.height));
             let inner = panel(f, r, t, "CONFIRM", true);
             let [text, actions] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
             f.render_widget(

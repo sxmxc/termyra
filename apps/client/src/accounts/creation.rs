@@ -35,6 +35,7 @@ pub(super) enum Step {
 pub(super) struct Editor {
     pub custom: bool,
     pub customized: bool,
+    customize_position: (usize, usize),
     pub step: Step,
     pub build: Option<Box<Preview>>,
     pub fields: [String; 2],
@@ -59,10 +60,18 @@ fn exit() -> Cmd {
 }
 impl Editor {
     fn show(&mut self, step: Step) {
-        self.customized |= matches!(step, Step::Customize);
+        if matches!(self.step, Step::Customize) {
+            self.customize_position = (self.focus, self.scroll.get());
+        }
+        let (focus, scroll) = if matches!(step, Step::Customize) {
+            self.customized = true;
+            self.customize_position
+        } else {
+            (0, 0)
+        };
         self.step = step;
-        self.focus = 0;
-        self.scroll.set(0);
+        self.focus = focus;
+        self.scroll.set(scroll);
         self.cursor = self.fields[0].len()
     }
     pub fn receive(
@@ -342,6 +351,16 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn returning_from_an_edit_restores_the_custom_row() {
+        let mut editor = Editor::default();
+        editor.show(Step::Customize);
+        editor.focus = 6;
+        editor.scroll.set(3);
+        editor.show(Step::Options(Trait, vec![], false));
+        editor.show(Step::Customize);
+        assert_eq!((editor.focus, editor.scroll.get()), (6, 3));
+    }
     #[test]
     fn typing_cannot_trigger_shortcuts_or_commit() {
         let mut editor = Editor::default();

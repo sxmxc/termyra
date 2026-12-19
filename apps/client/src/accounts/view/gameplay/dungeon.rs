@@ -394,6 +394,19 @@ impl Play {
                     },
                 )
             }));
+            if e.outcome
+                .as_ref()
+                .is_some_and(|r| r.verb == protocol::play::Verb::Examine)
+                && let Some(o) = e
+                    .objects
+                    .iter()
+                    .find(|o| o.detail.as_ref().is_some_and(|d| s.log.contains(d)))
+            {
+                lines.push(Line::styled(
+                    crate::accounts::play::prompts_for(o),
+                    t.action,
+                ));
+            }
             lines.extend(self.prompt.log.iter().map(|v| {
                 Line::styled(
                     v.clone(),

@@ -68,6 +68,18 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             ));
         } else {
             lines.push(Line::styled(name, t.title));
+            if matches!(kind, Trade::Buy | Trade::Buyback)
+                && let Some(r) = item.filter(|r| r.slot.is_some())
+            {
+                lines.push(Line::styled(
+                    format!("Wearer: {owner} / {}", fitting(r)),
+                    t.warning,
+                ));
+                lines.push(Line::styled(
+                    "Buying puts it in the founder's pack.",
+                    t.muted,
+                ));
+            }
             if kind == Trade::Favorite {
                 lines.push(Line::styled(
                     if item

@@ -32,6 +32,7 @@ pub enum Dialog {
 pub struct Pack {
     pub archive: Option<(u8, Box<Bag>)>,
     pub typing: bool,
+    pub cycle_wearer: bool,
     pub data: Bag,
     pub tab: usize,
     pub rows: [usize; 7],
@@ -50,6 +51,7 @@ impl Pack {
         Self {
             archive: None,
             typing: false,
+            cycle_wearer: false,
             data,
             tab: 0,
             rows: [0; 7],

@@ -159,8 +159,59 @@ fn choice_name(m: Move) -> Option<&'static str> {
         _ => return None,
     })
 }
+fn interaction(o: &Visible, v: Verb) -> String {
+    let noun = if v == Verb::Take { "key" } else { &o.name };
+    format!("{} {}", verb_name(v), noun.to_ascii_lowercase())
+}
+
+pub(in crate::accounts) fn prompts_for(o: &Visible) -> String {
+    let mut actions = o.actions.clone();
+    actions.retain(|v| *v != Verb::Examine);
+    actions.sort_by_key(|v| {
+        !matches!(
+            v,
+            Verb::Vent
+                | Verb::Interpret
+                | Verb::Consecrate
+                | Verb::Silence
+                | Verb::Sneak
+                | Verb::Brace
+                | Verb::Disarm
+                | Verb::Take
+                | Verb::Read
+        )
+    });
+    if actions.is_empty() {
+        return String::new();
+    }
+    format!(
+        "Try: {}",
+        actions
+            .into_iter()
+            .map(|v| interaction(o, v))
+            .collect::<Vec<_>>()
+            .join(" / ")
+    )
+}
 fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<String> {
     let prefix = line.trim_start().to_ascii_lowercase();
+    if prefix.is_empty() {
+        let mut words = Vec::new();
+        for o in &e.objects {
+            for &v in &o.actions {
+                words.push(interaction(o, v));
+            }
+        }
+        words.extend(
+            choices
+                .iter()
+                .filter_map(|c| choice_name(c.action))
+                .filter(|s| !matches!(*s, "abandon" | "return"))
+                .map(str::to_owned),
+        );
+        words.extend(INFO.iter().map(|s| s.to_string()));
+        return words;
+    }
     let mut words: Vec<_> = INFO
         .iter()
         .map(|s| s.to_string())
@@ -484,6 +535,16 @@ impl Play {
         } else {
             arg
         };
+        let noun = arg
+            .rsplit_once(' ')
+            .filter(|(_, n)| n.parse::<usize>().is_ok())
+            .map_or(arg, |(name, _)| name);
+        let environmental = e.objects.iter().any(|o| matches_target(o, noun));
+        if verb == "use" && environmental {
+            let o = &e.objects[target(&e.objects, arg, Verb::Examine)?];
+            self.prompt.feedback = Some(format!("{} · {}. {}", o.name, o.state, prompts_for(o)));
+            return Ok(None);
+        }
         if matches!(
             line,
             "inventory" | "i" | "equipment" | "eq" | "loot" | "cache"
@@ -495,7 +556,7 @@ impl Play {
                 && !arg.is_empty()
                 && !matches!(arg, "gold" | "all" | "key")
                 && !arg.ends_with(" key")
-                && !e.objects.iter().any(|o| matches_target(o, arg))
+                && !environmental
         {
             self.query = line.into();
             return Ok(None);
@@ -587,7 +648,16 @@ impl Play {
             let c = choices
                 .iter()
                 .find(|c| c.action == m)
-                .ok_or("Unavailable here. Check exits and supplies.")?;
+                .ok_or_else(|| match m {
+                    Move::Extract if e.markers.contains(&([0, 0], 'E')) => {
+                        "Explore beyond the entrance before withdrawing."
+                    }
+                    Move::Extract => {
+                        "Walk back to E to withdraw, or finish the objective. Type objective."
+                    }
+                    Move::Parley => "Check your objective and stand at the lower altar.",
+                    _ => "Unavailable here. Check exits and supplies.",
+                })?;
             if matches!(m, Move::Extract | Move::Abandon | Move::Parley) {
                 self.prompt.confirm = Some(m);
                 self.prompt.feedback = Some(format!("{}? [Y] Yes  [Esc] Cancel", c.label));
@@ -633,6 +703,7 @@ impl Play {
             _ => {
                 let guess = suggestions(e, choices, "")
                     .into_iter()
+                    .flat_map(|s| s.split_whitespace().next().map(str::to_owned))
                     .find(|s| similar(verb, s));
                 return Err(guess.map_or_else(
                     || "Unknown command. Type help or use Tab.".into(),
@@ -666,17 +737,11 @@ impl Play {
                 |name| format!("Requires a {name}."),
             ));
         }
-        if v == Verb::Pray && self.scene.hp == self.scene.max_hp {
+        if v == Verb::Pray && !o.actions.contains(&v) && self.scene.hp == self.scene.max_hp {
             return Err("Already at full health.".into());
         }
         if !o.actions.contains(&v) {
-            let actions = o
-                .actions
-                .iter()
-                .copied()
-                .map(verb_name)
-                .collect::<Vec<_>>()
-                .join(", ");
+            let actions = prompts_for(o);
             self.prompt.feedback = Some(format!(
                 "{} · {}. {} {}",
                 o.name,

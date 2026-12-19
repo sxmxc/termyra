@@ -215,10 +215,10 @@ impl Play {
                     if r == BattleResult::Victory {
                         lines.push(format!("+{} XP pending / [I] Inspect room cache", s.earned));
                         if let Some(item) = choices.iter().find(|c| c.action == Move::Take) {
-                            lines.push(format!(
-                                "Loose      {}",
-                                item.label.trim_start_matches("Take ")
-                            ))
+                            lines.push(match item.label.strip_prefix("Take ") {
+                                Some(name) => format!("Loose here: {name}"),
+                                None => item.label.clone(),
+                            })
                         }
                         if !b.boss {
                             lines.push(exploration.objective.clone());
@@ -230,7 +230,7 @@ impl Play {
                     if r == BattleResult::Escaped {
                         "Injuries retained. Expedition continues."
                     } else if b.boss {
-                        "Keep exploring or type return for the bounty."
+                        "Collect loose loot before typing return."
                     } else {
                         "Explore or type look to inspect the room."
                     }

@@ -13,6 +13,19 @@ use ratatui::{
     layout::{Constraint::*, Layout},
     widgets::{LineGauge, Row, Table, TableState, Tabs},
 };
+fn fitting(r: &Item) -> String {
+    let training = if r.requirement.is_empty() {
+        "none"
+    } else {
+        &r.requirement
+    };
+    let status = if r.proposed.is_some() || r.second.is_some() {
+        "Fits"
+    } else {
+        "Cannot equip now"
+    };
+    format!("{status} / Training: {training}")
+}
 fn state(r: &Item) -> &'static str {
     if let Some(q) = &r.quote {
         use protocol::inventory::Trade;
@@ -137,10 +150,15 @@ impl Form {
             status(f, side, t, p, ui, row)
         }
         let list = ui.list();
-        let title = if let Some((_, name)) = &ui.data.member {
+        let wearer;
+        let title = if ui.data.shop.is_some() {
+            wearer = format!(
+                "[W] Wearer: {}",
+                ui.data.member.as_ref().map_or("Founder", |m| &m.1)
+            );
+            &wearer
+        } else if let Some((_, name)) = &ui.data.member {
             name.as_str()
-        } else if let Some(shop) = &ui.data.shop {
-            shop.name.as_str()
         } else if gear {
             "EQUIPPED"
         } else if loose {
@@ -282,6 +300,9 @@ impl Form {
                 ),
                 Line::styled(&*r.description, t.ink),
             ];
+            if ui.data.shop.is_some() && r.slot.is_some() {
+                lines.insert(2, Line::styled(fitting(r), t.warning));
+            }
             if details.height >= 6 {
                 lines.push(Line::default());
                 lines.push(Line::styled(
@@ -305,8 +326,8 @@ impl Form {
             format!("> {}", p.prompt.line())
         } else if let Some(shop) = &ui.data.shop {
             format!(
-                "{} g  /  Storage {} of {}  /  [U] Expand",
-                ui.data.gold, shop.used, shop.slots
+                "{} / {} g / Storage {}/{}",
+                shop.name, ui.data.gold, shop.used, shop.slots
             )
         } else if !wide {
             format!("Load {} / {}", ui.data.load, ui.data.capacity)

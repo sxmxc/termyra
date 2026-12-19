@@ -224,17 +224,23 @@ impl Play {
             Line::styled(warning, t.warning),
         ];
         for m in &home.party {
+            let hp = format!("{}/{}", m.4, m.5);
+            let width = if self.mode == ScreenMode::Prepare {
+                area.width.min(58)
+            } else {
+                right.width
+            };
+            let space = usize::from(width).saturating_sub(hp.len() + 7);
+            let name = m.1.split_whitespace().next().unwrap_or(&m.1);
+            let label = if space > m.2.len() + 4 {
+                format!("{:.limit$} {}", name, m.2, limit = space - m.2.len() - 1)
+            } else {
+                format!("{name:.space$}")
+            };
             readiness.push(Line::styled(
-                format!(
-                    "{} {} / {} {}/{}",
-                    if m.3 { "B" } else { "F" },
-                    m.1.split_whitespace().next().unwrap_or(&m.1),
-                    m.2,
-                    m.4,
-                    m.5
-                ),
+                format!("{} {label:<space$} {hp}", if m.3 { "B" } else { "F" }),
                 t.ink,
-            ))
+            ));
         }
         let inner = if wide {
             panel(f, left, t, "CONTRACT", false)

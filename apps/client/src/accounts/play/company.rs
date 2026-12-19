@@ -1,6 +1,16 @@
 use super::*;
 use protocol::company::{CompanyAction as Op, Directory, Member};
 
+pub(in crate::accounts) fn target_label(aim: protocol::play::Aim) -> &'static str {
+    use protocol::play::Aim::*;
+    match aim {
+        One => "one target",
+        Pair => "two targets",
+        All => "all targets",
+        SelfOnly => "self",
+    }
+}
+
 #[derive(Clone)]
 pub struct CompanyUi {
     pub data: Directory,
@@ -281,7 +291,15 @@ impl Play {
                         step.4,
                         step.5
                             .iter()
-                            .map(|a| format!("L{} {}", a.level, a.name))
+                            .filter(|a| a.level <= step.1)
+                            .map(|a| format!(
+                                "L{} {} / {} {} / {}",
+                                a.level,
+                                a.name,
+                                a.cost,
+                                a.resource,
+                                target_label(a.aim)
+                            ))
                             .collect::<Vec<_>>()
                             .join("\n")
                     ),

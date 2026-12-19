@@ -255,7 +255,7 @@ impl Play {
                     let label = m.1.split_whitespace().next().unwrap_or(&m.1);
                     lines.push(Line::styled(
                         format!(
-                            "{} {} {:<10} {}/{}",
+                            "{} {} {:<10.10} {}/{}",
                             if selected { ">" } else { " " },
                             if m.3 { "B" } else { "F" },
                             label,
@@ -618,19 +618,40 @@ impl Play {
                     )
                 }
             }
-            Skills | Items => {
-                columns = format!(
-                    "  {:w$}{:9}{}",
-                    "NAME",
-                    if ui.panel == Skills { "COST" } else { "STOCK" },
-                    "STATUS"
-                );
+            Items => {
+                columns = "  STOCK   ITEM / EFFECT".into();
                 for a in ui.list(b) {
-                    let status = if a.stock > 0 && a.reason.is_none() {
-                        format!("Heal {}", a.heal)
+                    let hp = if a.heal > 0 {
+                        format!(" +{} HP", a.heal)
                     } else {
-                        reason(a).into()
+                        String::new()
                     };
+                    let blocked = if a.reason.is_some() {
+                        format!(" / {}", reason(a))
+                    } else {
+                        String::new()
+                    };
+                    rows.push((
+                        format!("{:<8}{}{hp}{blocked}", cost(a), a.name),
+                        if a.reason.is_some() { t.muted } else { t.ink },
+                    ));
+                }
+                if let Some(a) = ui.choice(b) {
+                    let target = if a.skill == Skill::Aid {
+                        "Main / downed ally"
+                    } else {
+                        "Quick / self"
+                    };
+                    summary = format!("{target} / {}", reason(a));
+                    hint = preview(a, foe);
+                } else {
+                    hint = "No combat tonics in your pack".into();
+                }
+            }
+            Skills => {
+                columns = format!("  {:w$}{:9}{}", "NAME", "COST", "STATUS");
+                for a in ui.list(b) {
+                    let status = reason(a);
                     rows.push((
                         format!("{:w$}{:9}{status}", a.name, cost(a)),
                         if a.reason.is_some() { t.muted } else { t.ink },
@@ -648,7 +669,7 @@ impl Play {
                         preview(a, foe)
                     }
                 } else {
-                    hint = "No combat tonics in your pack".into()
+                    hint = "No class actions available".into()
                 }
             }
             More => {

@@ -98,6 +98,13 @@ pub(super) fn fixture(n: u8) -> Form {
             26 => pack.tab = 6,
             27 => pack.dialog = Some(Dialog::Extract),
             28 => pack.dialog = Some(Dialog::Receipt),
+            31 => {
+                pack.rows[0] = pack
+                    .list()
+                    .iter()
+                    .position(|r| r.is_some_and(|item| item.name == "Shortbow"))
+                    .unwrap()
+            }
             32 => pack.resolve("sell silver"),
             33 => pack.tab = 3,
             34 => pack.dialog = Some(Dialog::Journal),

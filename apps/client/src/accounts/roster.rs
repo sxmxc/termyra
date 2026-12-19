@@ -258,7 +258,7 @@ pub(super) async fn load(
                     };
                     continue;
                 }
-                data.rows = members;
+                data.rows = std::mem::take(&mut members);
                 if !data.valid() {
                     return Err(Failure::Rejected);
                 }
@@ -267,6 +267,18 @@ pub(super) async fn load(
                 let Mode::Play(p) = &mut next.mode else {
                     return Err(Failure::Rejected);
                 };
+                if let Some(pack) = p.pack.as_ref().filter(|u| u.cycle_wearer) {
+                    let current = pack.data.member.as_ref().map(|v| v.0);
+                    let mut owners = std::iter::once(None).chain(
+                        data.rows
+                            .iter()
+                            .filter(|m| !m.candidate)
+                            .map(|m| Some(m.key)),
+                    );
+                    let _ = owners.find(|id| *id == current);
+                    command = p.recipient_request(true, owners.next().flatten());
+                    continue;
+                }
                 let old = p.company.take();
                 if let Some(updated) = refreshed {
                     *p = updated
@@ -368,12 +380,28 @@ pub(super) async fn load(
                         ui.rows[tab] = ui.rows[tab].min(ui.list().len().saturating_sub(1))
                     }
                     ui.tab = old.tab;
-                    ui.message = "Inventory updated.".into();
+                    if old.cycle_wearer {
+                        if old.data.member.is_none() && ui.data.member.is_none() {
+                            ui.message = "Founder only. Recruit companions at the inn.".into();
+                        }
+                    } else {
+                        ui.message = "Inventory updated.".into();
+                    }
                     if ui.data.receipt.is_some() && old.data.exit {
                         ui.resolve("receipt")
                     }
                 } else {
-                    ui.resolve(&std::mem::take(&mut p.query))
+                    let query = std::mem::take(&mut p.query);
+                    ui.resolve(&query);
+                    if p.exploring() && !ui.message.is_empty() && ui.matches.is_empty() {
+                        p.prompt.feedback =
+                            Some(format!("{} Try look, Tab or inventory.", ui.message));
+                        #[cfg(not(target_arch = "wasm32"))]
+                        for event in events {
+                            p.social.receive(event, &id);
+                        }
+                        return Ok(next);
+                    }
                 }
                 p.mode = play::ScreenMode::Inventory;
                 p.company = None;

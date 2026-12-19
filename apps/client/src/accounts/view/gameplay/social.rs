@@ -201,7 +201,7 @@ impl Play {
                 let name = if m.0 == 0 { row.name.as_str() } else { &m.1 };
                 lines.push(Line::styled(
                     format!(
-                        "{} {:<10} {}/{}",
+                        "{} {:<10.10} {}/{}",
                         if m.3 { "Back " } else { "Front" },
                         name.split_whitespace().next().unwrap_or(name),
                         m.4,

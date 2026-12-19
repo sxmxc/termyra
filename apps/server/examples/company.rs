@@ -239,8 +239,8 @@ fn main() {
     fight.pending.retain(|id| *id != FIRST_ALLY);
     // Put the next healthy party member immediately after the rescuer so
     // the rescued adventurer can be reviewed before hostile retaliation.
-    let next = fight.pending.iter().position(|&id| id == 0).unwrap();
-    fight.pending.swap(1, next);
+    fight.pending.retain(|&id| id != 0);
+    fight.pending.insert(1, 0);
     out["down"] = scene(&g, &b, &[], false);
     let events = g
         .apply(
