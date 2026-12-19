@@ -1,4 +1,6 @@
 mod credentials;
+mod email;
+mod identity;
 mod limits;
 mod realms;
 mod recovery;
@@ -24,7 +26,7 @@ struct App {
     public: String,
     title: String,
     abbreviation: String,
-    mailer: Arc<accounts::email::Mailer>,
+    mailer: Arc<crate::email::Mailer>,
     recovery: tokio::sync::mpsc::Sender<String>,
     passwords: credentials::Passwords,
     limits: limits::Limits,
@@ -164,7 +166,7 @@ async fn main() -> Result<()> {
         separate,
         "Requires dedicated account database and limited role"
     );
-    accounts::identity::migrate(&pool)
+    crate::identity::migrate(&pool)
         .await
         .ok()
         .context("Account migration failed")?;
@@ -180,7 +182,7 @@ async fn main() -> Result<()> {
         "Nonlocal listener needs a trusted private network"
     );
     let mailer = Arc::new(
-        accounts::email::Mailer::from_env()
+        crate::email::Mailer::from_env()
             .ok()
             .context("Invalid SMTP settings")?,
     );

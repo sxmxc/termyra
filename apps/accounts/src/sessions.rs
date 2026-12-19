@@ -1,9 +1,9 @@
+use crate::identity::Login as Identifier;
 use crate::{
     App,
     credentials::{digest, token},
     registration::payload,
 };
-use accounts::identity::Login as Identifier;
 use axum::{
     Json,
     extract::{State, rejection::JsonRejection},

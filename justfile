@@ -176,7 +176,7 @@ build-web:
 
 [group('artifacts')]
 build-cli:
-    cargo build --locked -p cli --release
+    cargo build --locked -p termyra-client --release
 
 [group('artifacts')]
 build-clients: build-cli build-web

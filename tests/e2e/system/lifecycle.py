@@ -135,7 +135,7 @@ def exercise(stack):
 
     def start(addr, realm):
         inner=f"{HOST}:{secure[addr]}"
-        server = stack.enter_context(process(["target/debug/server"], database=True,
+        server = stack.enter_context(process(["target/debug/termyra-server"], database=True,
             REALM_CONFIG=str(ROOT/"realms"/realm/"realm.json"),LISTEN_ADDR=inner,ALLOWED_ORIGINS=origin,
             DATABASE_URL=os.environ[realm.upper()+"_TEST_URL"],PLAYER_CAPACITY="64",
             ACCOUNT_INTERNAL_URL="https://accounts:1",ACCOUNT_CONNECT="127.0.0.1:1",

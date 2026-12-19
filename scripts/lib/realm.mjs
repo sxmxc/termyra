@@ -93,7 +93,7 @@ export function manifest(r, core) {
           bind: { create_host_path: false },
         })),
         healthcheck: {
-          test: ["CMD", "server", "healthcheck"],
+          test: ["CMD", "termyra-server", "healthcheck"],
           interval: "3s",
           timeout: "4s",
           retries: 15,

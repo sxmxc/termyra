@@ -2,7 +2,7 @@ use crate::{
     App,
     credentials::{digest, token},
 };
-use accounts::{
+use crate::{
     email::Purpose,
     identity::{self, Email, StorageError, Username},
 };

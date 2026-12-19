@@ -1,10 +1,10 @@
-use game_content::load;
 use serde_json::{Value, json};
 use std::{
     fs,
     path::{Path, PathBuf},
     sync::atomic::{AtomicUsize, Ordering},
 };
+use termyra_content::load;
 
 // Isolate mutation tests from each other and from author edits.
 struct Tree(PathBuf);
@@ -224,7 +224,7 @@ fn invalid_family_references_and_sizes() {
         tree.edit(file, |v| *v.pointer_mut(path).unwrap() = value);
         let creation = load(&tree.0).unwrap();
         assert!(
-            game_content::load_play(&tree.0, creation.data())
+            termyra_content::load_play(&tree.0, creation.data())
                 .unwrap_err()
                 .contains("play")
         );

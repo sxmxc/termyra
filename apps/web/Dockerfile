@@ -9,7 +9,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY apps/accounts apps/accounts
 COPY apps/server apps/server
-COPY apps/cli apps/cli
+COPY apps/client apps/client
 COPY scripts/web.mjs scripts/
 COPY apps/web/public apps/web/public
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \

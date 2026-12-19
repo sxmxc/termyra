@@ -21,7 +21,7 @@ def start(stack, port=None, **settings):
     db = os.environ["ACCOUNTS_TEST_URL"]
     assert db.split("?")[0].endswith("@127.0.0.1:"+os.environ["DB_PORT"]+"/termyra_accounts")
     child = stack.enter_context(process(
-        ["target/debug/account-service"], ACCOUNT_DATABASE_URL=db,
+        ["target/debug/termyra-accounts"], ACCOUNT_DATABASE_URL=db,
         **private.identity("accounts"),
         ACCOUNT_ORIGIN=ORIGIN, SMTP_MODE="local", SMTP_HOST="127.0.0.1",
         SMTP_FROM="game@example.test", SMTP_PORT=port or os.environ["MAIL_SMTP_PORT"], **settings))

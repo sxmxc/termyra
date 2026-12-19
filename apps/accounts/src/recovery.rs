@@ -4,7 +4,7 @@ use crate::{
     credentials::{digest, token},
     registration::payload,
 };
-use accounts::{
+use crate::{
     email::{Mailer, Purpose},
     identity::Email,
 };

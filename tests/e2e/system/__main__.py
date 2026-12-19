@@ -87,7 +87,7 @@ https://{$ALTERNATE_HOST} {
     from . import registration, sessions, secure
 
     subprocess.run(
-        ["target/debug/account-service", "migrate"],
+        ["target/debug/termyra-accounts", "migrate"],
         check=True,
         env=dict(os.environ, ACCOUNT_DATABASE_URL=os.environ["ACCOUNTS_TEST_URL"]),
     )
@@ -101,7 +101,7 @@ https://{$ALTERNATE_HOST} {
          VALUES('local-{realm}','{realm}','{label}','{realm}_v1',5,64,'enabled','{dns}',decode('{fingerprint(dns)}','hex'),{url});""")
         child = stack.enter_context(
             process(
-                ["target/debug/server"],
+                ["target/debug/termyra-server"],
                 database=True,
                 **identity(dns),
                 ACCOUNT_INTERNAL_URL="https://accounts:"

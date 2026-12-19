@@ -5,8 +5,8 @@ use engine::{
 };
 use std::collections::BTreeSet;
 const ROOT: &str = "../../content";
-fn load() -> game_content::Registry {
-    game_content::load(ROOT).unwrap()
+fn load() -> termyra_content::Registry {
+    termyra_content::load(ROOT).unwrap()
 }
 #[test]
 fn all_recommendations_and_combinations() {

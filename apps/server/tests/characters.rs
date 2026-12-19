@@ -1,7 +1,7 @@
 use engine::creation::Draft;
-use server::characters::{Change::*, Error, Store};
 use sqlx::PgPool;
 use std::num::NonZeroU128;
+use termyra_server::characters::{Change::*, Error, Store};
 
 fn key(i: u128) -> NonZeroU128 {
     NonZeroU128::new(i).unwrap()
@@ -325,7 +325,7 @@ async fn old_release_stays_pinned(pool: PgPool) {
     assert_eq!(page.entries[0].class, "ranger");
     assert_eq!(page.entries[0].race_name, None);
     assert_eq!(page.entries[0].class_name, None);
-    let world = server::characters::play::World::load(
+    let world = termyra_server::characters::play::World::load(
         &pool,
         "west",
         None,
@@ -363,7 +363,7 @@ async fn old_release_stays_pinned(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn scoped_roster_and_live_suggestions(pool: PgPool) {
-    use server::characters::Status;
+    use termyra_server::characters::Status;
     let s = store(&pool, "west").await;
     let a = s.for_account(1).unwrap();
     let b = s.for_account(2).unwrap();
@@ -472,7 +472,7 @@ async fn roster_labels_follow_the_archived_release(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_resume(pool: PgPool) {
     use protocol::play::Move;
-    use server::characters::play::World;
+    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let world = World::load(
         &pool,
@@ -696,7 +696,7 @@ async fn expedition_resume(pool: PgPool) {
 async fn expedition_settlement(pool: PgPool) {
     use engine::adventure::{Command, Context, Event, Fate, Game};
     use protocol::play::Move;
-    use server::characters::{Status, play::World};
+    use termyra_server::characters::{Status, play::World};
     for realm in ["west", "iron"] {
         let s = store(&pool, realm).await;
         let roster = s.for_account(1).unwrap();
@@ -810,7 +810,7 @@ async fn save_expedition(pool: &PgPool, game: &engine::adventure::Game) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
     use protocol::play::{Move, PlayState};
-    use server::characters::play::World;
+    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
     book.release.board_tiers = None;
@@ -960,7 +960,7 @@ async fn expedition_legacy_home_upgrade_only_on_commit(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     use protocol::play::{Move, PlayState, Verb};
-    use server::characters::play::World;
+    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let roster = s.for_account(1).unwrap();
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
@@ -1086,7 +1086,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn expedition_inventory(pool: PgPool) {
     use protocol::play::{InventoryAction::*, Move};
-    use server::characters::play::World;
+    use termyra_server::characters::play::World;
     let s = store(&pool, "west").await;
     let world = World::load(
         &pool,

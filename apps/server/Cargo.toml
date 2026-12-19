@@ -1,5 +1,5 @@
 [package]
-name = "server"
+name = "termyra-server"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
@@ -9,8 +9,8 @@ workspace = true
 
 [dependencies]
 service-transport.workspace = true
-engine = { path = "../../crates/engine" }
-game-content = { path = "../../crates/content" }
+engine.workspace = true
+game-content.workspace = true
 url = "2"
 reqwest.workspace = true
 rand = "0.10.5"

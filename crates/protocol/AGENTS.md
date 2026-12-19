@@ -8,6 +8,6 @@ Rust definitions in src/lib.rs own the Serde JSON tags, fields, version, byte li
 2. For incompatible changes define the version transition, supported combinations and deployment order. Keep a recognizable hello and incompatible response where possible. An unsupported hello version gets the server version and closure. Malformed or unknown variants must never enter a successful state.
 3. Update Rust types, Serde fixtures, server transitions, CLI handling and browser runtime checks together. Validate byte limits, tags, ranges and control characters.
 4. Both clients compile the same Rust wire types. Regenerate OpenAPI requests with `just generate` after account changes.
-5. Run `cargo test --locked -p protocol`, `just verify wasm` and affected consumer tests. Exercise both clients with valid, incompatible and malformed replies. Test exact field names, unknown fields, size boundaries and repeated requests.
+5. Run `cargo test --locked -p termyra-protocol`, `just verify wasm` and affected consumer tests. Exercise both clients with valid, incompatible and malformed replies. Test exact field names, unknown fields, size boundaries and repeated requests.
 
 When introducing requests beyond hello, define stable machine-readable error codes, safe details, request correlation and allowed responses per state. For mutations specify the idempotency scope, duplicate response and conflicting reuse behavior. Do not infer authorization from a request ID.

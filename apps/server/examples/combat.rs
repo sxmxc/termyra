@@ -1,7 +1,7 @@
 //! Export arranged positions through the production projection for preview builds.
 use engine::{adventure::*, combat::*, creation::Draft, encounter::Encounter, resolution::Stream};
-use server::characters::play::project;
 use std::collections::BTreeMap;
+use termyra_server::characters::play::project;
 fn main() {
     let creation = game_content::load("content").unwrap();
     let data = creation.data();

@@ -4,11 +4,11 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY apps/accounts apps/accounts
 COPY apps/server apps/server
-COPY apps/cli apps/cli
+COPY apps/client apps/client
 COPY migrations migrations
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
-    cargo build --locked --release -p server -p account-service && \
-    cp target/release/server target/release/account-service /usr/local/bin/
+    cargo build --locked --release -p termyra-server -p termyra-accounts && \
+    cp target/release/termyra-server target/release/termyra-accounts /usr/local/bin/
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base
 WORKDIR /srv
@@ -17,9 +17,9 @@ COPY --from=rust /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificat
 USER 65534:65534
 STOPSIGNAL SIGINT
 FROM base AS accounts
-COPY --from=rust /usr/local/bin/account-service /usr/local/bin/
-ENTRYPOINT ["account-service"]
+COPY --from=rust /usr/local/bin/termyra-accounts /usr/local/bin/
+ENTRYPOINT ["termyra-accounts"]
 FROM base AS realm
 COPY content content
-COPY --from=rust /usr/local/bin/server /usr/local/bin/
-ENTRYPOINT ["server"]
+COPY --from=rust /usr/local/bin/termyra-server /usr/local/bin/
+ENTRYPOINT ["termyra-server"]

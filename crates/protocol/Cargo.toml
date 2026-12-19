@@ -1,6 +1,6 @@
 [package]
-name = "protocol"
-version = "0.1.0"
+name = "termyra-protocol"
+version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
@@ -8,7 +8,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-tactics = { path = "../tactics" }
+tactics.workspace = true
 serde.workspace = true
 
 [dev-dependencies]

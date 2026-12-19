@@ -3,9 +3,9 @@ use std::collections::{BTreeSet, VecDeque};
 const ROOT: &str = "../../content";
 
 fn setup() -> (Book, Hero) {
-    let creation = game_content::load(ROOT).unwrap();
+    let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
-    let book = game_content::load_play(ROOT, data).unwrap();
+    let book = termyra_content::load_play(ROOT, data).unwrap();
     let race = &data.races[0].id;
     let class = &book.classes[0];
     let player = data
@@ -200,9 +200,9 @@ fn enter_guard(game: &mut Game, book: &Book) {
 }
 #[test]
 fn every_kit_enters_combat() {
-    let creation = game_content::load(ROOT).unwrap();
+    let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
-    let book = game_content::load_play(ROOT, data).unwrap();
+    let book = termyra_content::load_play(ROOT, data).unwrap();
     for c in &data.classes {
         let class = book.classes.iter().find(|d| d.id == c.id).unwrap();
         for kit in &c.starting_packages {
@@ -600,9 +600,9 @@ fn hidden_traps_have_no_completion_or_action_side_channel() {
 
 #[test]
 fn tactical_catalogue_replays_and_rejects_stale_targets() {
-    let creation = game_content::load(ROOT).unwrap();
+    let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
-    let book = game_content::load_play(ROOT, data).unwrap();
+    let book = termyra_content::load_play(ROOT, data).unwrap();
     for c in &book.classes {
         let p = data
             .review(Draft {
@@ -899,9 +899,9 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
         encounter::{Choice, Encounter},
         resolution::Stream,
     };
-    let creation = game_content::load(ROOT).unwrap();
+    let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
-    let book = game_content::load_play(ROOT, data).unwrap();
+    let book = termyra_content::load_play(ROOT, data).unwrap();
     let widow = book.enemies.iter().find(|e| e.id == "widow").unwrap();
     let echo = book.enemies.iter().find(|e| e.id == "echo").unwrap();
     for class in &book.classes {
@@ -1045,9 +1045,9 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
 #[test]
 fn inventory_transactions_and_extraction() {
     use InventoryAction::*;
-    let catalog = game_content::load(ROOT).unwrap();
+    let catalog = termyra_content::load(ROOT).unwrap();
     let d = catalog.data();
-    let b = game_content::load_play(ROOT, d).unwrap();
+    let b = termyra_content::load_play(ROOT, d).unwrap();
     let build = d.recommend("human", "warrior", None).unwrap();
     let (actor, grants) = d.resolve(&build).unwrap();
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
@@ -1105,9 +1105,9 @@ fn inventory_transactions_and_extraction() {
 #[test]
 fn seeded_room_loot_is_stable_and_recoverable() {
     use InventoryAction::*;
-    let catalog = game_content::load(ROOT).unwrap();
+    let catalog = termyra_content::load(ROOT).unwrap();
     let d = catalog.data();
-    let b = game_content::load_play(ROOT, d).unwrap();
+    let b = termyra_content::load_play(ROOT, d).unwrap();
     let build = d.recommend("human", "mage", None).unwrap();
     let (actor, grants) = d.resolve(&build).unwrap();
     let h = Hero::initialize(
@@ -1196,9 +1196,9 @@ fn seeded_room_loot_is_stable_and_recoverable() {
 #[test]
 fn inventory_weight_partial_collection_and_mixed_stock() {
     use InventoryAction::*;
-    let catalog = game_content::load(ROOT).unwrap();
+    let catalog = termyra_content::load(ROOT).unwrap();
     let d = catalog.data();
-    let b = game_content::load_play(ROOT, d).unwrap();
+    let b = termyra_content::load_play(ROOT, d).unwrap();
     let (actor, grants) = d
         .resolve(&d.recommend("human", "ranger", None).unwrap())
         .unwrap();

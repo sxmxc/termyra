@@ -77,8 +77,8 @@ impl Realm {
 
 const SOCKETS: u32 = 64;
 struct App {
-    play: Option<server::characters::play::World>,
-    characters: Option<server::characters::Store>,
+    play: Option<termyra_server::characters::play::World>,
+    characters: Option<termyra_server::characters::Store>,
     authority: Option<entry::Authority>,
     origins: Vec<String>,
     stopping: tokio::sync::watch::Sender<bool>,
@@ -230,7 +230,7 @@ async fn main() -> Result<()> {
     let catalog = game_content::load("content").map_err(anyhow::Error::msg)?;
     let book = game_content::load_play("content", catalog.data()).map_err(anyhow::Error::msg)?;
     let content = book.release.version;
-    let world = server::characters::play::World::load(
+    let world = termyra_server::characters::play::World::load(
         &pool,
         &cfg.realm,
         cfg.starting_location.as_deref(),
@@ -238,13 +238,17 @@ async fn main() -> Result<()> {
     )
     .await
     .map_err(|_| anyhow::anyhow!("invalid location or gameplay release"))?;
-    let characters =
-        server::characters::Store::load(pool.clone(), cfg.realm.clone(), cfg.slots, catalog)
-            .await
-            .map_err(|error| match error {
-                server::characters::Error::Content(message) => anyhow::anyhow!("{message}"),
-                _ => anyhow::anyhow!("could not register character content"),
-            })?;
+    let characters = termyra_server::characters::Store::load(
+        pool.clone(),
+        cfg.realm.clone(),
+        cfg.slots,
+        catalog,
+    )
+    .await
+    .map_err(|error| match error {
+        termyra_server::characters::Error::Content(message) => anyhow::anyhow!("{message}"),
+        _ => anyhow::anyhow!("could not register character content"),
+    })?;
     let listener = tokio::net::TcpListener::bind(transport.address).await?;
     tracing::info!(
         realm = %cfg.realm,

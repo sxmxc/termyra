@@ -42,7 +42,7 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 | CSS or HTML | build-web and reload | rebuild web | inspect affected width and zoom, keyboard focus |
 | CLI Rust | cli or explicit native target | local Cargo rebuild only | test cli FILTER, affected PTY interaction |
 | Account Rust | restart dev-accounts | rebuild accounts | test accounts FILTER, test-integration accounts FILTER for storage |
-| Realm Rust | restart dev-realm normal | rebuild realms | test-integration server FILTER, or cargo test --locked -p server closed_configuration |
+| Realm Rust | restart dev-realm normal | rebuild realms | test-integration server FILTER, or cargo test --locked -p termyra-server closed_configuration |
 | Shared model or protocol | test protocol for wire edits, restart consumers | rebuild affected apps, realms before clients | check, test protocol FILTER, affected decoders and compatibility |
 | Engine Rust | test engine then restart realms | rebuild realms | deterministic and rejected commands |
 | Character JSON | test content then restart realms | rebuild realms | validate tree and pinned releases per [authoring](../content/README.md) |
@@ -67,7 +67,7 @@ Use `just preview login`, `just preview login-file` and `just preview login-cons
 
 Run `node scripts/web.mjs setup` once when upgrading a checkout or changing Rust toolchains. It installs the wasm32-unknown-unknown target and a matching wasm-bindgen CLI. Use `node scripts/web.mjs check` to diagnose a missing target or tool. See the [command reference](../scripts/README.md#just-build-web).
 
-Edit the shared views and controllers under apps/cli/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](playing.md).
+Edit the shared views and controllers under apps/client/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](playing.md).
 
 ## Termyra visual checks
 
@@ -90,7 +90,7 @@ just review
 
 Open artifacts/review/index.html. Run `python3 tests/preview.py --help` for scene names. Default pairs use native 80×24 and Ratzilla 112×30. Review replaces named captures. Reference images remain linked in docs/design.
 
-Use `just preview sheet` or `just preview sheet browser` to navigate the live sheet locally. Run `just capture sheet-10` for Brand and `just review` for the full gallery. The optional owner ZIP under docs/design/gameplay/references supplies the comparison images. Generate the fixture from the repository root with `cargo run --locked -q -p server --features preview --example sheet` and compare its output to tests/support/sheet.json.
+Use `just preview sheet` or `just preview sheet browser` to navigate the live sheet locally. Run `just capture sheet-10` for Brand and `just review` for the full gallery. The optional owner ZIP under docs/design/gameplay/references supplies the comparison images. Generate the fixture from the repository root with `cargo run --locked -q -p termyra-server --features preview --example sheet` and compare its output to tests/support/sheet.json.
 
 Use `just preview exploration`, `just preview exploration browser` or `just capture exploration`. Additional selectors include explore-entry, explore-secret, explore-map, explore-success, explore-failure, explore-hazard, explore-treasure, explore-back, explore-complete, explore-ambiguous and explore-chat. Use combat for the manual battle transition.
 
@@ -102,6 +102,6 @@ Use private system temporary directories for transient work. For interrupted iso
 
 ### Inventory review
 
-Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory-08`. The [preview exporter](../apps/server/examples/inventory.rs) uses the realm projection. Run `cargo run --locked -p server --features preview --example inventory` and compare its stdout with tests/support/inventory.json. The gallery pairs inventory-01 through inventory-24 with the unchanged owner ZIP. See [controls](playing.md#inventory-and-loot).
+Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory-08`. The [preview exporter](../apps/server/examples/inventory.rs) uses the realm projection. Run `cargo run --locked -p termyra-server --features preview --example inventory` and compare its stdout with tests/support/inventory.json. The gallery pairs inventory-01 through inventory-24 with the unchanged owner ZIP. See [controls](playing.md#inventory-and-loot).
 
 Before updating a development installation check `just realm list` and wait for vacant realms. Run `just db-backup`, `just rebuild realms`, `just rebuild web`, `just status`, then `just cli`. Reload PUBLIC_ORIGIN. Keep archived definitions. Upgrade realms before clients. Old realms cannot decode v13 requests. No SQL migration is required. After inventory writes, use compatible readers or restore the coordinated pre-upgrade backup.

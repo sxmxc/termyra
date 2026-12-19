@@ -2,8 +2,8 @@
 //! Use a synthetic cleared trail for deep views. All topology, interactions and
 //! discovery rolls use the actual release and the normal realm projection.
 use engine::{adventure::*, combat::Hero, creation::Draft};
-use server::characters::play::project;
 use std::collections::{BTreeMap, BTreeSet};
+use termyra_server::characters::play::project;
 
 fn run(game: &mut Game) -> &mut Expedition {
     let Context::Dungeon(d) = &mut game.context else {

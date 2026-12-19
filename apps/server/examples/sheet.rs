@@ -1,6 +1,6 @@
 //! Export the same private projection consumed by both preview targets.
 use engine::{CharacterId, adventure::*, combat::*, creation::Draft};
-use server::characters::{Inspection, Status, play::report};
+use termyra_server::characters::{Inspection, Status, play::report};
 fn main() {
     let catalog = game_content::load("content").unwrap();
     let d = catalog.data();

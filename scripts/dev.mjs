@@ -135,7 +135,7 @@ if (["cli", "ca"].includes(name)) {
       if (config().GAME_ABBR) env.GAME_ABBR ??= config().GAME_ABBR;
       env.GAME_TITLE ??= config().GAME_TITLE || "Termyra";
     }
-    run("cargo", "run", "--locked", "-p", "cli", "--", ...args);
+    run("cargo", "run", "--locked", "-p", "termyra-client", "--", ...args);
   }
 } else {
   if (!services.includes(name)) throw new Error(usage);
@@ -157,7 +157,7 @@ if (["cli", "ca"].includes(name)) {
       SMTP_PORT: values.MAIL_SMTP_PORT,
       SMTP_FROM: "game@example.test",
     });
-    run("cargo", "run", "--locked", "-p", "account-service", "--", ...args);
+    run("cargo", "run", "--locked", "-p", "termyra-accounts", "--", ...args);
   } else {
     env.DATABASE_URL = url;
     const r = readRealm(name);
@@ -171,6 +171,6 @@ if (["cli", "ca"].includes(name)) {
     env.REALM_CONFIG = realmPath(name) + "/realm.json";
     env.ALLOWED_ORIGINS = origin;
     env.LISTEN_ADDR = listener(name);
-    run("cargo", "run", "--locked", "-p", "server", "--", ...args);
+    run("cargo", "run", "--locked", "-p", "termyra-server", "--", ...args);
   }
 }

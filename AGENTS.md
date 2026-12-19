@@ -40,10 +40,10 @@ Correct stale descriptions against verified behavior. If code violates a clear r
 
 | Location | Ownership and placement |
 | --- | --- |
-| [Accounts](crates/accounts/AGENTS.md) | Global account services and private SMTP delivery. |
+| [Accounts](apps/accounts/AGENTS.md) | Global account services and private SMTP delivery. |
 | [Server](apps/server/AGENTS.md) | Tokio/Axum HTTP and WebSockets, realm startup, SQLx and tracing. Tests in apps/server/src/tests.rs. |
-| [CLI](apps/cli/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/cli/src/main.rs. |
-| [Web](apps/web/AGENTS.md) | Ratzilla platform integration and independent static image. Shared player code lives in apps/cli. |
+| [CLI](apps/client/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/client/src/main.rs. |
+| [Web](apps/web/AGENTS.md) | Ratzilla platform integration and independent static image. Shared player code lives in apps/client. |
 | [Protocol](crates/protocol/AGENTS.md) | Rust wire models and tests used directly on both targets. |
 | [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. [Compose](compose.yaml) defines application services. [Development overrides](compose.dev.yaml) add Mailpit and loopback database access. |
 | [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. scripts/web.mjs packages the browser build. |

@@ -16,7 +16,7 @@
 
 ## Verify from the root
 
-Run `cargo test --locked -p cli` for key mapping and response handling. For lifecycle changes launch `cargo run --locked -p cli` in a terminal using the [smoke procedure](../../docs/testing/checks.md). Inspect narrow and normal sizes, cancel during connection, reconnect and quit. Check that echo, cursor and original screen return on normal exit and any affected error path. Inline tests cannot prove terminal restoration.
+Run `cargo test --locked -p termyra-client` for key mapping and response handling. For lifecycle changes launch `cargo run --locked -p termyra-client` in a terminal using the [smoke procedure](../../docs/testing/checks.md). Inspect narrow and normal sizes, cancel during connection, reconnect and quit. Check that echo, cursor and original screen return on normal exit and any affected error path. Inline tests cannot prove terminal restoration.
 
 Follow the [player interface guide](../../docs/engineering/interface.md). Keep theme and cell layout in the view, key transitions independent of I/O and shortcuts optional. Review styled PTY buffers including ASCII, NO_COLOR, light and dark backgrounds, narrow resize and masked cursor movement.
 
@@ -26,6 +26,6 @@ For controlled play follow the [gameplay design and approval gates](../../docs/d
 
 For creation and roster views reuse accounts/view/sheet.rs for character sections, cell wrapping, selection ranges and bounded reading offsets. Keep the editor mode and draft separate from the visible step. Check the last choice page, clipped labels in detail, review cancellation, monochrome focus and safe management defaults in a live PTY.
 
-The cli package owns both targets under [ADR 008](../../docs/decisions/008-unified-client.md). Compile shared modules on native and wasm32. Isolate terminal events, native transport and keyring handling from browser bindings. Changes to shared presentation require the [browser checks](../web/AGENTS.md) too.
+The termyra-client package owns both targets under [ADR 008](../../docs/decisions/008-unified-client.md). Compile shared modules on native and wasm32. Isolate terminal events, native transport and keyring handling from browser bindings. Changes to shared presentation require the [browser checks](../web/AGENTS.md) too.
 
 Use [Termyra references](../../docs/design/gameplay/README.md). Route social input before gameplay and preserve the underlying scene. Use just preview or just capture for layout changes. Use node scripts/check.mjs --social for delivery, isolation and real client integration. Keep fixtures behind the preview feature.

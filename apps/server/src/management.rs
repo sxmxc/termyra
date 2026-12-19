@@ -7,8 +7,8 @@ enum Pending<'a> {
     Create(Box<Draft>),
 }
 use protocol::roster::*;
-use server::characters::{Change, Error, Review, Session, Status};
 use std::num::NonZeroU128;
+use termyra_server::characters::{Change, Error, Review, Session, Status};
 
 #[derive(Default)]
 pub(super) struct Connection<'a> {

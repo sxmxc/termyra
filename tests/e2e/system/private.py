@@ -52,7 +52,7 @@ def wait_ready(child, addr):
         assert child.poll() is None
         if (
             subprocess.run(
-                ["target/debug/server", "healthcheck"],
+                ["target/debug/termyra-server", "healthcheck"],
                 env=dict(os.environ, LISTEN_ADDR=addr, SERVICE_DNS=child.service),
                 stderr=subprocess.DEVNULL,
             ).returncode

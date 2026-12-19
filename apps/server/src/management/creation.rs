@@ -37,7 +37,7 @@ fn context(
     c: Category,
     i: usize,
     slot: u16,
-    world: Option<&server::characters::play::World>,
+    world: Option<&termyra_server::characters::play::World>,
 ) -> Result<Option<Context>> {
     let skills = |ids: &[String]| -> Result<Vec<String>> {
         ids.iter().map(|id| Ok(label!(d.skills, *id))).collect()
@@ -130,7 +130,7 @@ pub(super) fn options(
     offset: u16,
     request: u32,
     slot: Option<u16>,
-    world: Option<&server::characters::play::World>,
+    world: Option<&termyra_server::characters::play::World>,
 ) -> Result<Reply> {
     let mut choices = vec![];
     for i in usize::from(offset).. {

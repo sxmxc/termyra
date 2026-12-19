@@ -374,7 +374,7 @@ def main():
             "-q",
             "--locked",
             "-p",
-            "cli",
+            "termyra-client",
             "--bin",
             "termyra",
             "--features",

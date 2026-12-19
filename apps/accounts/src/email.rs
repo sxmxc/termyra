@@ -28,7 +28,7 @@ pub enum MailError {
 }
 
 impl Mailer {
-    /// Read account-service settings once at startup. Never fall back to plaintext.
+    /// Read SMTP settings once at startup. Never fall back to plaintext.
     pub fn from_env() -> Result<Self, MailError> {
         Self::configure(|name| std::env::var(name).ok())
     }

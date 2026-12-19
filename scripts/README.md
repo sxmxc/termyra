@@ -122,7 +122,7 @@ Check Markdown links, public recipes, the configuration template, binding versio
 
 ### just test
 
-Run service-free Rust behavior tests including shared preview tests. Choose a package and optional Cargo name filter, for example `just test content generate_and_reconstruct` or `just test cli exploration_tests`. Packages are engine, content, cli, protocol, accounts (the account-service executable) and transport. Use test-integration accounts for storage and email.
+Run service-free Rust behavior tests including shared preview tests. Choose a package and optional Cargo name filter, for example `just test content generate_and_reconstruct` or `just test cli exploration_tests`. Packages are engine, content, cli, protocol, accounts (the termyra-accounts executable) and transport. Use test-integration accounts for storage and email.
 
 ### just verify
 
@@ -191,7 +191,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/lib/route.mjs | internal | Check public reachability and socket upgrades. |
 | scripts/lib/runtime.mjs | internal | Load trusted runtime bindings and materialize operator configuration. |
 | config/docker/edge.sh · ingress | container entry point | Private sh inside Caddy. Derives SNI and CSP from deployment settings. |
-| apps/server/build.rs, crates/accounts/build.rs · Cargo | automatic | Embedded migrations trigger recompilation. No manual invocation. |
+| apps/server/build.rs, apps/accounts/build.rs · Cargo | automatic | Embedded migrations trigger recompilation. No manual invocation. |
 
 `node scripts/setup.mjs [--base | --database-only] [--check]` defaults to full development. Use --database-only for db and mail without host builds. Use --base alone for private db with relay validation. --check alone or with --base reads only. See [settings](../docs/configuration.md).
 
@@ -329,7 +329,7 @@ The configuration, environment, native, provision, realm, renew, route, runtime,
 
 ## Termyra comparisons
 
-Use `just verify gameplay` for live exploration and settlement. The deterministic gallery uses the same shared UI without authentication. Refresh its generated scenes from the root with `cargo run --locked -q -p server --features preview --example exploration > tests/support/exploration.json` after changing the projection or definitions. The exporter populates cleared trails on seeded graphs and runs actual checks. Review the resulting changes before committing.
+Use `just verify gameplay` for live exploration and settlement. The deterministic gallery uses the same shared UI without authentication. Refresh its generated scenes from the root with `cargo run --locked -q -p termyra-server --features preview --example exploration > tests/support/exploration.json` after changing the projection or definitions. The exporter populates cleared trails on seeded graphs and runs actual checks. Review the resulting changes before committing.
 
 ### just clean-build
 
@@ -365,7 +365,7 @@ Use `just preview sheet`, `just preview sheet browser` or `just capture sheet`. 
 
 Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. If the archive has been moved, previously extracted references in the gallery are labeled accordingly. It also includes fight-four, fight-split, fight-chief and fight-borer. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
 
-Refresh the starting scenes after content or projection changes with `cargo run --locked -q -p server --features preview --example combat > tests/support/combat.json`. Inspect the diff. The exporter arranges legal encounters and sample history. Preview code selects panels and sets up edge cases such as exhausted resources and loss of control.
+Refresh the starting scenes after content or projection changes with `cargo run --locked -q -p termyra-server --features preview --example combat > tests/support/combat.json`. Inspect the diff. The exporter arranges legal encounters and sample history. Preview code selects panels and sets up edge cases such as exhausted resources and loss of control.
 
 ### Inventory previews
 

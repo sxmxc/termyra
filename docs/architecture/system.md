@@ -12,7 +12,7 @@ The Rust protocol crate defines the JSON contract. The client sends `{"type":"he
 
 ## Account foundations
 
-The independent [accounts library](../../crates/accounts/) validates identifiers, inserts inside a caller-owned transaction and looks up identity by username or email. PostgreSQL generates unique lowercase keys under C for ASCII usernames and pg_unicode_fast for the complete email. Lookup uses matching collations. Original strings remain intact. The separate account migration runs in disposable SQLx databases during tests. Realm startup never applies it.
+The [accounts service](../../apps/accounts/) validates identifiers, inserts inside a caller-owned transaction and looks up identity by username or email. PostgreSQL generates unique lowercase keys under C for ASCII usernames and pg_unicode_fast for the complete email. Lookup uses matching collations. Original strings remain intact. The separate account migration runs in disposable SQLx databases during tests. Realm startup never applies it.
 
 The library sends verification and reset messages via configurable asynchronous SMTP with a ten-second total deadline. The development overlay provides Mailpit on the trusted bridge and publishes its development ports on host loopback. The independent Axum service in apps/accounts serves the [account API](../api/openapi.json) privately behind Caddy. It accepts a single configured HTTPS origin or native requests without Origin, rejects query strings, caps requests at 32 concurrent handlers and sets a 15 second deadline. Caddy proxies static assets and proxies the configured WSS paths, stripping cookies and Authorization. [ADR 003](../decisions/003-accounts.md) specifies protected transport, independent databases, session and realm authorization. The diagnostic scripts share the bootstrap registry. The isolated launchers use separate roles and databases.
 
@@ -94,7 +94,7 @@ A realm has a stable ID, unique routing slug, display name, service DNS identity
 
 ## Shared player application
 
-[ADR 008](../decisions/008-unified-client.md) describes the shared Ratatui application. Both builds use crates/protocol directly. The [native adapter](../../apps/cli/src/accounts/native.rs) manages terminal I/O and native sessions. The [browser adapter](../../apps/cli/src/accounts/web.rs) binds the same form, directory and roster to Ratzilla. [Browser integration](../../apps/web/public/platform.js) handles native input, fetch, WebSockets, resize and teardown. The web service serves a static shell and content-addressed modules at the normal public origin.
+[ADR 008](../decisions/008-unified-client.md) describes the shared Ratatui application. Both builds use crates/protocol directly. The [native adapter](../../apps/client/src/accounts/native.rs) manages terminal I/O and native sessions. The [browser adapter](../../apps/client/src/accounts/web.rs) binds the same form, directory and roster to Ratzilla. [Browser integration](../../apps/web/public/platform.js) handles native input, fetch, WebSockets, resize and teardown. The web service serves a static shell and content-addressed modules at the normal public origin.
 
 ## Realm social events
 

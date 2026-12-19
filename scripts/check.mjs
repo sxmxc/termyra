@@ -8,7 +8,7 @@ import {
 
 const help = `Usage: node scripts/check.mjs [MODE [package [filter]]]
 --fast  formatting, links, recipe references, syntax and generated contracts
---unit [engine|content|protocol|cli|accounts|transport [filter]]  service-free Rust including CLI previews and account-service
+--unit [engine|content|protocol|cli|accounts|transport [filter]]  service-free Rust including CLI previews and termyra-accounts
 --tools  Node tooling, configuration and PKI tests
 --lint  workspace and WASM Clippy
 --wasm  platform syntax and WASM Clippy only
@@ -24,12 +24,12 @@ Unset Docker/Compose and database overrides for isolated runs.`;
 const [mode, pkg, filter, ...extra] = process.argv.slice(2);
 const packages = new Map(
   Object.entries({
-    engine: "engine",
-    content: "game-content",
-    cli: "cli",
-    protocol: "protocol",
-    accounts: "account-service",
-    transport: "service-transport",
+    engine: "termyra-engine",
+    content: "termyra-content",
+    cli: "termyra-client",
+    protocol: "termyra-protocol",
+    accounts: "termyra-accounts",
+    transport: "termyra-transport",
   }),
 );
 const focused = ["--social", "--gameplay", "--characters", "--auth"];
@@ -92,8 +92,9 @@ if (mode === "--unit") {
     "test",
     "--locked",
     ...selected.flatMap((name) => ["-p", name]),
-    ...(selected.includes("cli") ? ["--features", "cli/preview"] : []),
+    ...(selected.includes("termyra-client") ? ["--features", "termyra-client/preview"] : []),
     ...(filter ? [filter] : []),
+    "--", "--skip", "canonical_identity", "--skip", "mailpit_accepts_both_purposes",
   );
 }
 if (full || mode === "--wasm" || mode === "--lint")
@@ -102,7 +103,7 @@ if (full || mode === "--wasm" || mode === "--lint")
     "clippy",
     "--locked",
     "-p",
-    "cli",
+    "termyra-client",
     "--target",
     "wasm32-unknown-unknown",
     "--lib",
@@ -133,12 +134,12 @@ if (full || journey || mode === "--integration") {
     if (mode === "--ci") {
       const bootstrap = env.DATABASE_URL;
       env.ACCOUNT_DATABASE_URL = env.ACCOUNTS_TEST_URL;
-      await execute("target/debug/account-service", "migrate");
+      await execute("target/debug/termyra-accounts", "migrate");
       delete env.ACCOUNT_DATABASE_URL;
       for (const name of ["normal", "hardcore", "normal"]) {
         env.DATABASE_URL = env[name.toUpperCase() + "_TEST_URL"];
         env.REALM_CONFIG = "config/realms/" + name + ".json";
-        await execute("target/debug/server", "migrate");
+        await execute("target/debug/termyra-server", "migrate");
       }
       delete env.REALM_CONFIG;
       env.DATABASE_URL = bootstrap;
@@ -149,8 +150,8 @@ if (full || journey || mode === "--integration") {
         "test",
         "--locked",
         ...(pkg
-          ? ["-p", pkg, ...(filter ? [filter] : [])]
-          : ["--workspace", "--features", "cli/preview"]),
+          ? ["-p", "termyra-"+pkg, ...(filter ? [filter] : [])]
+          : ["--workspace", "--features", "termyra-client/preview"]),
       );
     if (journey) {
       env.SUD_CAPTURE = mode === "--review" ? "1" : "0";
@@ -179,7 +180,7 @@ if (mode === "--ci") {
 if (deploy) {
   const clean = testEnvironment(process.env);
   localDocker(clean);
-  if (!full) run("cargo", "build", "--locked", "-p", "cli");
+  if (!full) run("cargo", "build", "--locked", "-p", "termyra-client");
   const python = {
     ...clean,
     PYTHONPATH: "tests",

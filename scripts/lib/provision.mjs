@@ -80,7 +80,7 @@ export function provision(legacy) {
       "run",
       "--locked",
       "-p",
-      name === "accounts" ? "account-service" : "server",
+      name === "accounts" ? "termyra-accounts" : "termyra-server",
       "--",
       "migrate",
     );

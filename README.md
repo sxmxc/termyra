@@ -130,9 +130,9 @@ flowchart LR
 
 | Location | Responsibility |
 | --- | --- |
-| [Account service](apps/accounts/) and [account library](crates/accounts/) | Global identity, email, sessions and realm directory |
+| [Account service](apps/accounts/) | Global identity, email, sessions and realm directory |
 | [Realm server](apps/server/) and [migrations](migrations/) | Rust, Tokio, Axum and SQLx over PostgreSQL |
-| [CLI](apps/cli/) and [web](apps/web/) | One Rust interface using Ratatui with Crossterm or Ratzilla |
+| [CLI](apps/client/) and [web](apps/web/) | One Rust interface using Ratatui with Crossterm or Ratzilla |
 | [Protocol](crates/protocol/) | Rust wire types for both targets |
 | [Engine](crates/engine/), [loader](crates/content/) and [content](content/README.md) | Headless character rules and versioned JSON definitions |
 | [Realm settings](config/realms/), [Compose](compose.yaml) and [development overlay](compose.dev.yaml) | Realm identities, application services and local dependencies |
