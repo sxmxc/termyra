@@ -122,6 +122,35 @@ pub(super) async fn handle<'a>(
             Err(e) => fail(rejection(e)),
         };
     }
+    if let CharacterCommand::Company {
+        id,
+        revision,
+        offset,
+    } = &input.command
+    {
+        if input.version != protocol::play::PLAY_VERSION {
+            return fail(CharacterError::Incompatible);
+        }
+        let (Some(session), Some(world), Some(key)) =
+            (&connection.active, &app.play, character_key(id))
+        else {
+            return fail(CharacterError::Invalid);
+        };
+        if request == 0 {
+            return fail(CharacterError::Invalid);
+        }
+        return match session
+            .company(world, engine::CharacterId(key), revision, *offset)
+            .await
+        {
+            Ok(data) if data.valid() => Ok(serde_json::to_string(&CharacterReply::Company {
+                request,
+                data,
+            })?),
+            Ok(_) => fail(CharacterError::Unavailable),
+            Err(e) => fail(rejection(e)),
+        };
+    }
     if let CharacterCommand::Bag {
         market,
         id,
@@ -226,7 +255,8 @@ pub(super) async fn handle<'a>(
     }
     let catalog = store.catalog();
     let output = match input.command {
-        CharacterCommand::Bag { .. }
+        CharacterCommand::Company { .. }
+        | CharacterCommand::Bag { .. }
         | CharacterCommand::Character { .. }
         | CharacterCommand::Play { .. } => {
             return fail(CharacterError::Invalid);

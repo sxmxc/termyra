@@ -49,7 +49,12 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             requires: vec![],
         })
     }
+    let policy: RecruitmentPolicy = read(&root.join("recruitment.json"))?;
+    let recruitment = Recruitment::build(policy, creation).map_err(
+        |_| "recruitment.json: invalid groups, fees, personalities or recommended builds",
+    )?;
     let book = Book {
+        recruitment: Some(recruitment),
         market: Some(read(&root.join("market.json"))?),
         goods,
         treasures: list!("treasures", Treasure),

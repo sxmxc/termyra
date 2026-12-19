@@ -1,0 +1,63 @@
+//! Private, revision-bound member details. No account identifiers.
+use serde::{Deserialize, Serialize};
+pub use tactics::CompanyAction;
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Directory {
+    pub revision: String,
+    pub fee: u16,
+    pub back: bool,
+    pub more: bool,
+    pub rows: Vec<Member>,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Member {
+    pub key: u64,
+    pub name: String,
+    pub race: String,
+    pub class: String,
+    pub personality: String,
+    pub background: String,
+    pub candidate: bool,
+    pub position: Option<u8>,
+    pub back: bool,
+    pub scores: [u8; 6],
+    pub hp: i16,
+    pub max: i16,
+    pub ac: i16,
+    pub points: u8,
+    pub resource: String,
+    pub skills: Vec<(String, i16)>,
+    pub kit: Vec<String>,
+    pub xp: u64,
+}
+impl Directory {
+    pub fn valid(&self) -> bool {
+        let safe = |s: &String| !s.is_empty() && s.len() <= 80 && !s.chars().any(char::is_control);
+        self.rows.len() <= 17
+            && (!self.more || !self.rows.is_empty())
+            && self.rows.iter().enumerate().all(|(n, m)| {
+                m.key > 0
+                    && !self.rows[..n]
+                        .iter()
+                        .any(|v| v.key == m.key || m.position.is_some() && v.position == m.position)
+                    && m.position.is_none_or(|i| i < 3 && !m.candidate)
+                    && m.max > 0
+                    && (0..=m.max).contains(&m.hp)
+                    && [
+                        &m.name,
+                        &m.class,
+                        &m.race,
+                        &m.personality,
+                        &m.background,
+                        &m.resource,
+                    ]
+                    .into_iter()
+                    .chain(&m.kit)
+                    .chain(m.skills.iter().map(|(k, _)| k))
+                    .all(safe)
+            })
+    }
+}

@@ -1,0 +1,245 @@
+use super::*;
+use protocol::company::{CompanyAction as Op, Directory, Member};
+
+#[derive(Clone)]
+pub struct CompanyUi {
+    pub data: Directory,
+    pub recruits: bool,
+    pub selected: usize,
+    pub confirm: Option<(Op, String)>,
+    pub swap: Option<u64>,
+    pub message: String,
+    pub scroll: std::cell::Cell<usize>,
+    pub typing: bool,
+}
+impl CompanyUi {
+    pub fn new(mut data: Directory, old: Option<&Self>) -> Self {
+        data.rows.sort_by_key(|m| m.position.unwrap_or(3));
+        let mut ui = Self {
+            data,
+            recruits: old.is_none_or(|u| u.recruits),
+            selected: old.map_or(0, |u| u.selected),
+            confirm: None,
+            swap: None,
+            message: String::new(),
+            scroll: Default::default(),
+            typing: false,
+        };
+        ui.selected = ui.selected.min(ui.rows().count().saturating_sub(1));
+        ui
+    }
+    pub fn rows(&self) -> impl Iterator<Item = &Member> {
+        self.data
+            .rows
+            .iter()
+            .filter(|m| m.candidate == self.recruits)
+    }
+    pub fn selected_member(&self) -> Option<&Member> {
+        self.rows().nth(self.selected)
+    }
+    pub fn title(&self) -> &'static str {
+        if self.recruits {
+            "RECRUITMENT"
+        } else {
+            "COMPANY"
+        }
+    }
+    fn choose(&mut self, key: KeyCode, gold: u64) {
+        use KeyCode::*;
+        self.message.clear();
+        if matches!(key, Left | Right | Tab) {
+            self.recruits = !self.recruits;
+            self.selected = 0;
+            self.scroll.set(0);
+            self.swap = None;
+            return;
+        }
+        if selection::scroll(key, &self.scroll) {
+            return;
+        }
+        let len = self.rows().count();
+        if navigation::navigate(key, &mut self.selected, len.max(1)) {
+            self.scroll.set(0);
+            return;
+        }
+        if key == Char('f') {
+            self.confirm = Some((
+                Op::Rank(0),
+                format!(
+                    "Founder to the {} rank?",
+                    if self.data.back { "front" } else { "back" }
+                ),
+            ));
+            return;
+        }
+        let Some(m) = self.selected_member() else {
+            return;
+        };
+        let name = &m.name;
+        let id = m.key;
+        let active = self
+            .data
+            .rows
+            .iter()
+            .filter(|v| v.position.is_some())
+            .count();
+        let action = if m.candidate {
+            if key != Enter {
+                return;
+            }
+            if self.data.rows.iter().filter(|r| !r.candidate).count() >= 12 {
+                self.message = "Roster full.".into();
+                return;
+            }
+            let fee = self.data.fee;
+            if gold < u64::from(fee) {
+                self.message = format!("Need {fee} gold. You have {gold}.");
+                return;
+            }
+            (
+                Op::Hire(id, fee),
+                format!(
+                    "Hire {name} into {}?\nFee {fee} g   Gold {gold} > {}\nPersonal gear stays with the recruit.",
+                    if active < 3 { "the party" } else { "reserve" },
+                    gold - u64::from(fee)
+                ),
+            )
+        } else if let Some(first) = self.swap {
+            if !matches!(key, Enter | Char('x')) {
+                return;
+            }
+            let Some(a) = self.data.rows.iter().find(|v| v.key == first) else {
+                return;
+            };
+            if a.key == id || a.position.is_none() && m.position.is_none() {
+                self.message = "Select a different active member.".into();
+                return;
+            }
+            let (a, b) = if a.position.is_some() { (a, m) } else { (m, a) };
+            (
+                Op::Swap(a.key, b.key),
+                format!(
+                    "Exchange {} (active) with {} ({})?",
+                    a.name,
+                    b.name,
+                    if b.position.is_some() {
+                        "active"
+                    } else {
+                        "reserve"
+                    }
+                ),
+            )
+        } else {
+            match key {
+                Char('x') => {
+                    self.swap = Some(id);
+                    return;
+                }
+                Char('d') => (
+                    Op::Dismiss(id),
+                    format!(
+                        "Dismiss {name} permanently?\nPersonal gear leaves with them. No refund."
+                    ),
+                ),
+                Char('r') => (
+                    Op::Rank(id),
+                    format!(
+                        "Move {name} to the {} rank?",
+                        if m.back { "front" } else { "back" }
+                    ),
+                ),
+                Enter if m.position.is_some() => {
+                    (Op::Reserve(id), format!("Move {name} to reserve?"))
+                }
+                Enter if active < 3 => (Op::Deploy(id), format!("Deploy {name} from reserve?")),
+                Enter => {
+                    self.message = "Party full. Use X to exchange.".into();
+                    return;
+                }
+                _ => return,
+            }
+        };
+        self.confirm = Some(action)
+    }
+    fn typed(&mut self, line: &str, gold: u64) {
+        let (verb, name) = line.split_once(' ').unwrap_or((line, ""));
+        self.recruits = matches!(verb, "hire" | "recruit");
+        let found: Vec<_> = self
+            .rows()
+            .enumerate()
+            .filter(|(_, m)| !name.is_empty() && m.name.to_lowercase().contains(name))
+            .map(|(i, m)| (i, m.position))
+            .collect();
+        let [(index, position)] = found.as_slice() else {
+            self.message = "Use one unambiguous member name.".into();
+            return;
+        };
+        self.selected = *index;
+        let key = match verb {
+            "hire" | "recruit" => KeyCode::Enter,
+            "deploy" if position.is_none() => KeyCode::Enter,
+            "reserve" if position.is_some() => KeyCode::Enter,
+            "dismiss" => KeyCode::Char('d'),
+            "rank" => KeyCode::Char('r'),
+            _ => {
+                self.message = "Choose hire, deploy, reserve, dismiss or rank.".into();
+                return;
+            }
+        };
+        self.choose(key, gold)
+    }
+}
+impl Play {
+    pub fn company_request(&self) -> CharacterCommand {
+        CharacterCommand::Company {
+            id: self.sheet.id.clone(),
+            revision: self.scene.revision.clone(),
+            offset: 0,
+        }
+    }
+    pub(super) fn company_input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        use KeyCode::*;
+        let gold = self.scene.gold.parse().ok()?;
+        let ui = self.company.as_mut()?;
+        if ui.typing {
+            if key == Esc {
+                self.prompt.clear();
+                ui.typing = false;
+                return None;
+            }
+            self.command(key);
+            if key == Enter {
+                let ui = self.company.as_mut()?;
+                ui.typing = false;
+                ui.typed(&std::mem::take(&mut self.query), gold);
+            }
+            return None;
+        }
+        if key == Esc {
+            if ui.confirm.take().is_none() && ui.swap.take().is_none() {
+                self.company = None;
+                self.mode = ScreenMode::Main
+            }
+            return None;
+        }
+        if let Some((op, _)) = ui.confirm {
+            return (key == Enter).then(|| CharacterCommand::Play {
+                id: self.sheet.id.clone(),
+                revision: Some(self.scene.revision.clone()),
+                action: Some(Move::Company(op)),
+            });
+        }
+        if key == Char(':') && ui.swap.is_none() {
+            ui.typing = true;
+            return None;
+        }
+        ui.choose(
+            match key {
+                Char(c) => Char(c.to_ascii_lowercase()),
+                _ => key,
+            },
+            gold,
+        );
+        None
+    }
+}

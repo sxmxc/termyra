@@ -89,6 +89,15 @@ fn compatible(
     }) {
         return None;
     }
+    if let Some(team) = &game.company
+        && (next.recruitment.is_none()
+            || team.members.iter().chain(&team.candidates).any(|m| {
+                !next.classes.iter().any(|c| c.id == m.hero.class)
+                    || m.kit.stacks.iter().any(|s| next.good(&s.item).is_err())
+            }))
+    {
+        return None;
+    }
     let old = pinned.classes.iter().find(|d| d.id == game.hero.class)?;
     let class = next.classes.iter().find(|d| d.id == game.hero.class)?;
     if old.resource != class.resource || game.hero.points > class.capacity {
@@ -121,6 +130,7 @@ fn compatible(
     expected.hp = game.hero.hp;
     expected.points = game.hero.points;
     let mut saved = game.hero.clone();
+    saved.ranged = expected.ranged;
     if saved.attributes == [0; 6] {
         saved.attributes = expected.attributes
     }
@@ -164,6 +174,8 @@ impl Session<'_> {
         let mut game = Game::new(world.home.clone(), hero, seed as u64, &world.book);
         let snapshot = self.roster.snapshot(character_id(self.id)?, tx).await?;
         game.initialize_inventory(&world.book, &snapshot.inventory, &record.actor)
+            .map_err(|_| Error::Unavailable)?;
+        game.initialize_company(&world.book, character_id(self.id)?)
             .map_err(|_| Error::Unavailable)?;
         let state = json(&game)?;
         sqlx::query("INSERT INTO play_states VALUES ($1,$2,$3,$4,0,$5::text::jsonb,'[]')")
@@ -260,6 +272,8 @@ impl Session<'_> {
                     }
                     book = next;
                 }
+                game.initialize_company(book, id)
+                    .map_err(|_| Error::Unavailable)?;
                 let state = json(&game)?;
                 let log = json(&events)?;
                 if matches!(game.context, Context::Fallen) {

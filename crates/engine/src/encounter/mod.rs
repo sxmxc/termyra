@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 mod actions;
 mod enemies;
+mod party;
 pub use actions::*;
+pub use party::*;
 pub type Knowledge = Vec<(String, Element, Affinity)>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,6 +55,14 @@ impl Foe {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Encounter {
+    #[serde(default)]
+    pub allies: Vec<Ally>,
+    #[serde(default)]
+    focus: u16,
+    #[serde(default)]
+    founder_down: bool,
+    #[serde(default)]
+    founder_back: bool,
     pub room: u8,
     pub exit: usize,
     pub round: u32,
@@ -92,8 +102,26 @@ impl Encounter {
         book: &Book,
         rng: &mut Stream,
     ) -> Result<Self, Error> {
+        Self::begin_party(room, exit, lead, threat, boss, hero, book, rng, None)
+    }
+    #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
+    pub(crate) fn begin_party(
+        room: u8,
+        exit: usize,
+        lead: &Enemy,
+        threat: u8,
+        boss: bool,
+        hero: &mut Hero,
+        book: &Book,
+        rng: &mut Stream,
+        team: Option<&mut crate::adventure::Household>,
+    ) -> Result<Self, Error> {
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity);
         let mut b = Self {
+            allies: vec![],
+            focus: 0,
+            founder_down: false,
+            founder_back: false,
             room,
             exit,
             round: 1,
@@ -126,8 +154,9 @@ impl Encounter {
         for id in lead.allies.iter().take(count) {
             b.spawn(enemy(book, id)?, rng, 1)?;
         }
+        b.register(team.as_deref(), rng);
         b.pending = b.order(1);
-        b.advance(hero, book, rng)?;
+        b.advance(hero, book, rng, team)?;
         Ok(b)
     }
     pub fn living(&self) -> impl Iterator<Item = &Foe> {
@@ -144,10 +173,21 @@ impl Encounter {
         if self.log.len() >= 48 {
             self.log.pop_front();
         }
-        self.log.push_back(Record(self.round, actor, target, fact))
+        let alias = |id| if id == 0 { self.focus } else { id };
+        self.log
+            .push_back(Record(self.round, alias(actor), alias(target), fact))
     }
     pub fn order(&self, round: u32) -> VecDeque<u16> {
         let mut keys = vec![(false, -self.initiative, 255 - self.dex, 0)];
+        if self.founder_down && !self.allies.is_empty() {
+            keys.clear()
+        }
+        keys.extend(
+            self.allies
+                .iter()
+                .filter(|a| !a.down)
+                .map(|a| (false, -a.initiative, 255 - a.dex, a.id)),
+        );
         keys.extend(
             self.living()
                 .filter(|f| f.ready <= round)
@@ -166,6 +206,9 @@ impl Encounter {
     }
     fn spawn(&mut self, e: &Enemy, rng: &mut Stream, ready: u32) -> Result<(), Error> {
         let id = self.serial.checked_add(1).ok_or(Error::Limit)?;
+        if id >= FIRST_ALLY {
+            return Err(Error::Limit);
+        }
         self.serial = id;
         let initiative = rng.roll(Die::D20) + modifier(e.dexterity);
         let f = Foe {

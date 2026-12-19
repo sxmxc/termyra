@@ -167,6 +167,9 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
                 .filter_map(|c| choice_name(c.action).map(str::to_owned)),
         )
         .collect();
+    for member in &e.party {
+        words.push(format!("lead {}", member.1.to_lowercase()))
+    }
     if choices.iter().any(|c| c.action == Move::Take) {
         words.push("take".into())
     }
@@ -414,6 +417,10 @@ impl Play {
         }
     }
     fn parse(&mut self, line: &str) -> Result<Option<Move>, String> {
+        if self.company.is_some() {
+            self.query = line.into();
+            return Ok(None);
+        }
         if self.pack.as_ref().is_some_and(|u| u.data.shop.is_some()) {
             self.query = line.into();
             return Ok(None);
@@ -427,6 +434,27 @@ impl Play {
             return Err("Outside dungeon".into());
         };
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
+        if verb == "lead" && !e.party.is_empty() {
+            let eligible = e
+                .party
+                .iter()
+                .filter(|m| m.4 > 0 && m.1.to_lowercase().starts_with(arg))
+                .collect::<Vec<_>>();
+            let [m] = eligible.as_slice() else {
+                return Err(format!(
+                    "Lead who? {}",
+                    e.party
+                        .iter()
+                        .map(|m| m.1.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ));
+            };
+            if m.0 == e.lead {
+                return Err("Already leading.".into());
+            }
+            return Ok(Some(Move::Lead(m.0)));
+        }
         let mut arg = if matches!(verb, "look" | "l" | "pray") {
             arg.strip_prefix("at ").unwrap_or(arg)
         } else {

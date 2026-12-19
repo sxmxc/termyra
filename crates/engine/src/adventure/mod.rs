@@ -1,5 +1,7 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
 mod board;
+mod company;
+pub use company::*;
 mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};
 pub use board::{Board, Opportunity, Service};
@@ -53,6 +55,8 @@ pub struct Tonic {
 #[serde(deny_unknown_fields)]
 pub struct Book {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recruitment: Option<Recruitment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub market: Option<Market>,
     #[serde(default)]
     pub goods: Vec<Good>,
@@ -82,6 +86,8 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    #[serde(default)]
+    pub lead: u16,
     pub spec: Offer,
     #[serde(default)]
     pub keys: Vec<Key>,
@@ -111,6 +117,8 @@ pub enum Context {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "board::Saved")]
 pub struct Game {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub company: Option<Household>,
     pub inventory: Option<Inventory>,
     board: Board,
     pub version: u32,
@@ -126,6 +134,8 @@ pub struct Game {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Command {
+    Lead(u16),
+    Company(CompanyAction),
     Inventory(InventoryAction),
     Depart(u32),
     Walk(Direction),
@@ -141,6 +151,8 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    Leading(String),
+    Company(CompanyAction),
     Inventory(InventoryAction),
     Departed,
     Interaction(Outcome),
@@ -198,6 +210,7 @@ impl Game {
         Self {
             version: 2,
             inventory: None,
+            company: None,
             release: book.release.version,
             home,
             hero,
@@ -268,7 +281,10 @@ impl Game {
         if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
             events.push(event)
         }
-        if self.hero.hp > 0 && candidate.hero.hp == 0 {
+        if self.hero.hp > 0
+            && candidate.hero.hp == 0
+            && !matches!(&candidate.context,Context::Dungeon(r) if r.encounter.as_ref().is_some_and(|b|!b.wiped()))
+        {
             events.push(Event::Downed)
         }
         *self = candidate;
@@ -286,7 +302,9 @@ impl Game {
             .iter()
             .find(|c| c.id == self.hero.class)
             .ok_or(Error::InvalidDefinition)?;
-        if self.hero.hp <= 0 {
+        if self.hero.hp <= 0
+            && !matches!(&self.context,Context::Dungeon(r) if r.encounter.as_ref().is_some_and(|b|!b.wiped() && !b.allies.is_empty()))
+        {
             let (Context::Dungeon(run), Command::DeathSave) = (&mut self.context, command) else {
                 return Err(Error::Unavailable);
             };
@@ -336,6 +354,10 @@ impl Game {
             };
             return Ok((Event::Drank(self.hero.heal(tonic.healing)), elapsed));
         }
+        if let Command::Company(action) = command {
+            self.manage_company(book, action)?;
+            return Ok((Event::Company(action), 0));
+        }
         if let Command::Inventory(op) = command {
             return self.manage(book, op);
         }
@@ -352,6 +374,16 @@ impl Game {
         match (&mut self.context, command) {
             (Context::Home, Command::Rest) => {
                 self.hero.rest(class);
+                if let Some(team) = &mut self.company {
+                    for m in &mut team.members {
+                        m.hero.rest(
+                            book.classes
+                                .iter()
+                                .find(|c| c.id == m.hero.class)
+                                .ok_or(Error::InvalidDefinition)?,
+                        )
+                    }
+                }
                 Ok((Event::Rested, Self::REST_SECONDS.into()))
             }
             (Context::Home, Command::Depart(id)) => {
@@ -367,6 +399,7 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    lead: 0,
                     spec,
                     keys: vec![],
                     rooms,
@@ -388,18 +421,62 @@ impl Game {
                 let mut b = run.encounter.take().ok_or(Error::Unavailable)?;
                 let first = b.log.len();
                 let previous = std::mem::take(&mut b.log);
-                let result = b.act(
-                    d,
-                    TurnContext {
-                        hero: &mut self.hero,
-                        class,
+                let mut result = if d.targets[1] == 1 && b.is_ally(d.targets[0]) {
+                    b.assist(
+                        d,
+                        &mut self.hero,
+                        self.company.as_mut().ok_or(Error::Unavailable)?,
                         book,
-                        rng: &mut run.combat,
-                        knowledge: &mut run.knowledge,
-                        pack: &mut self.pack,
-                        packed: &mut run.packed_at_home,
-                    },
-                )?;
+                    )?;
+                    None
+                } else {
+                    let actor = crate::encounter::actor_mut(
+                        b.actor(),
+                        &mut self.hero,
+                        self.company.as_mut(),
+                    )?;
+                    let class = book
+                        .classes
+                        .iter()
+                        .find(|c| c.id == actor.class)
+                        .ok_or(Error::InvalidDefinition)?;
+                    b.act(
+                        d,
+                        TurnContext {
+                            hero: actor,
+                            class,
+                            book,
+                            rng: &mut run.combat,
+                            knowledge: &mut run.knowledge,
+                            pack: &mut self.pack,
+                            packed: &mut run.packed_at_home,
+                        },
+                    )?
+                };
+                if !b.quick_spent && result != Some(BattleResult::Escaped) {
+                    b.advance(&mut self.hero, book, &mut run.combat, self.company.as_mut())?;
+                    result = if b.wiped() {
+                        Some(BattleResult::Downed)
+                    } else if b.living().next().is_none() {
+                        Some(BattleResult::Victory)
+                    } else {
+                        None
+                    };
+                }
+                if matches!(result, Some(BattleResult::Escaped | BattleResult::Victory))
+                    && self.hero.hp == 0
+                {
+                    self.hero.hp = 1;
+                }
+                if matches!(result, Some(BattleResult::Victory | BattleResult::Escaped))
+                    && let Some(team) = &mut self.company
+                {
+                    for m in &mut team.members {
+                        if team.company.active().contains(&m.id) {
+                            m.hero.hp = m.hero.hp.max(1)
+                        }
+                    }
+                }
                 if result == Some(BattleResult::Victory) {
                     let lead = run.rooms[run.position]
                         .enemy
@@ -451,6 +528,29 @@ impl Game {
                 }
                 Ok((Event::Fought(turn), 6))
             }
+            (Context::Dungeon(run), Command::Lead(id))
+                if run.encounter.is_none() && run.battle.is_none() =>
+            {
+                let team = self.company.as_ref().ok_or(Error::Unavailable)?;
+                if run.lead == id || team.company.active().is_empty() {
+                    return Err(Error::Unavailable);
+                }
+                let name = if id == 0 {
+                    "Founder".into()
+                } else {
+                    let n = id
+                        .checked_sub(crate::encounter::FIRST_ALLY)
+                        .ok_or(Error::Unavailable)?;
+                    team.active()
+                        .nth(n as usize)
+                        .filter(|m| m.hero.hp > 0)
+                        .ok_or(Error::Unavailable)?
+                        .name
+                        .clone()
+                };
+                run.lead = id;
+                Ok((Event::Leading(name), 0))
+            }
             (Context::Dungeon(run), Command::Walk(dir))
                 if run.battle.is_none() && run.encounter.is_none() =>
             {
@@ -473,18 +573,38 @@ impl Game {
                 run.position = position;
                 let revisit = room.visited;
                 if !room.visited {
-                    room.observe(&self.hero, run.spec.definition(book));
+                    let scout = std::iter::once(&self.hero)
+                        .chain(
+                            self.company
+                                .iter()
+                                .flat_map(|t| t.active().map(|m| &m.hero)),
+                        )
+                        .filter(|h| h.hp > 0)
+                        .max_by_key(|h| h.check_bonus("perception", h.attributes[4]))
+                        .ok_or(Error::Unavailable)?;
+                    room.observe(scout, run.spec.definition(book));
                 }
                 room.visited = true;
+                let supported = self
+                    .company
+                    .as_ref()
+                    .is_some_and(|t| t.active().any(|m| m.hero.hp > 0));
                 let save = if std::mem::take(&mut room.hazard) {
-                    let bonus = self.hero.save_bonus(
-                        class,
-                        crate::Attribute::Dexterity,
-                        self.hero.dexterity,
-                    );
+                    let lead = crate::encounter::actor_mut(
+                        run.lead,
+                        &mut self.hero,
+                        self.company.as_mut(),
+                    )?;
+                    let discipline = book
+                        .classes
+                        .iter()
+                        .find(|c| c.id == lead.class)
+                        .ok_or(Error::InvalidDefinition)?;
+                    let bonus =
+                        lead.save_bonus(discipline, crate::Attribute::Dexterity, lead.dexterity);
                     let roll = Edge::default().check(&mut run.checks, bonus, 10);
                     if matches!(roll.degree(false), Degree::Failure | Degree::Severe) {
-                        self.hero.hp = (self.hero.hp - 1).max(0)
+                        lead.hp = (lead.hp - 1).max(i16::from(supported))
                     }
                     Some(roll)
                 } else {
@@ -507,10 +627,15 @@ impl Game {
                         {
                             let mut b = run.escaped.remove(slot);
                             b.exit = exit;
-                            b.advance(&mut self.hero, book, &mut run.combat)?;
+                            b.advance(
+                                &mut self.hero,
+                                book,
+                                &mut run.combat,
+                                self.company.as_mut(),
+                            )?;
                             b
                         } else {
-                            Encounter::begin(
+                            Encounter::begin_party(
                                 position as u8,
                                 exit,
                                 foe,
@@ -519,6 +644,7 @@ impl Game {
                                 &mut self.hero,
                                 book,
                                 &mut run.combat,
+                                self.company.as_mut(),
                             )?
                         };
                         run.encounter = Some(Box::new(b));
@@ -541,7 +667,34 @@ impl Game {
             (Context::Dungeon(run), Command::Interact(slot, verb))
                 if run.battle.is_none() && run.encounter.is_none() =>
             {
-                let outcome = run.interact(book, &mut self.hero, slot, verb)?;
+                let mut help = std::collections::BTreeSet::new();
+                if let Some(team) = &self.company {
+                    for (id, h) in std::iter::once((0, &self.hero)).chain(
+                        team.active()
+                            .enumerate()
+                            .map(|(n, m)| (crate::encounter::FIRST_ALLY + n as u16, &m.hero)),
+                    ) {
+                        if id != run.lead && h.hp > 0 {
+                            help.extend(
+                                h.skills
+                                    .iter()
+                                    .filter(|(_, v)| **v >= h.proficiency)
+                                    .map(|(k, _)| k.clone()),
+                            )
+                        }
+                    }
+                }
+                let supported = self
+                    .company
+                    .as_ref()
+                    .is_some_and(|t| t.active().any(|m| m.hero.hp > 0));
+                let lead =
+                    crate::encounter::actor_mut(run.lead, &mut self.hero, self.company.as_mut())?;
+                let mut outcome = run.interact(book, lead, slot, verb, &help)?;
+                if lead.hp == 0 && supported {
+                    lead.hp = 1;
+                    outcome.text.push_str(" Allies stabilize the lead.");
+                }
                 Ok((Event::Interaction(outcome), 0))
             }
             (Context::Dungeon(run), Command::Take | Command::TakeGold)
@@ -595,6 +748,12 @@ impl Game {
                 let gold = run.gold.checked_add(bounty).ok_or(Error::Limit)?;
                 let xp = bounty * 5;
                 self.gold = self.gold.checked_add(u64::from(gold)).ok_or(Error::Limit)?;
+                if let Some(team) = &mut self.company {
+                    team.award(xp)?;
+                    if completed {
+                        team.refresh(next)?;
+                    }
+                }
                 self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
                 self.return_home(next)?;
                 Ok((

@@ -95,8 +95,8 @@ The owner approved checkpoint 2 at c77aa1b and A6, A7 and native Remember Me at 
 
 A10–A14 and the former P5–P11 tasks are acceptance criteria within this milestone. Owner review remains open for the integrated game.
 
-- [ ] Company and preparation (PARTY-01, LOC-01, FUNDS-01). Verify realm placement, five private persistent prospects, free first hire, atomic fees, refresh on completion, formation, reserves, safe dismissal, readiness and locked departure. Reject duplicate and foreign selections.
-- [ ] Manual party combat and exploration (P4-B, P4-01, P7-01, P6-01). Extend individual initiative, ranks, resources, ally targeting, rescue, conditions, interrupts, enemy decisions and escape. Preserve solo play, commands, maps, skill assistance, disclosure and spent approaches across resume.
+- [~] Company and preparation (PARTY-01, LOC-01, FUNDS-01). Verify realm placement, five private persistent prospects, free first hire, atomic fees, refresh on completion, formation, reserves, safe dismissal, readiness and locked departure. Reject duplicate and foreign selections.
+- [~] Manual party combat and exploration (P4-B, P4-01, P7-01, P6-01). Extend individual initiative, ranks, resources, ally targeting, rescue, conditions, interrupts, enemy decisions and escape. Preserve solo play, commands, maps, skill assistance, disclosure and spent approaches across resume.
 - [~] Equipment, trade, storage and supplies (P4-C, P8-02, TRADE-01). Founder merchant, ten buybacks, partial storage and upgrades implemented. Finish member sheets and transfers, resource supplies, recovery, journal and barkeep. Verify both clients, protection, overflow and concurrent transfers.
 - [ ] Advancement (P4-E). Eligible XP once, full active and half reserve, level 20, permanent class, resumable choices, all 27 paths from level five with functional later unlocks.
 - [ ] Adventure variety and itemization (P4-D, P5-02, P8-01, BOARD-01, P5-01, P9-01). Expand 13 discoveries, implements, consumables, rares and tradeoffs. Validate pinned authored and seeded multi-floor families, optional and peaceful objectives, failed-check alternatives, readiness bands, replay and competing starts.

@@ -13,7 +13,9 @@ use ratatui::{
     widgets::{List, ListItem, ListState},
 };
 fn name(b: &Combat, id: u16) -> &str {
-    if id == 0 {
+    if let Some(m) = b.party.iter().find(|m| m.0 == id) {
+        &m.1
+    } else if id == 0 {
         "You"
     } else {
         b.foes
@@ -158,6 +160,11 @@ impl Play {
             Length(1),
         ])
         .areas(area);
+        let acting = b
+            .order
+            .first()
+            .and_then(|id| b.party.iter().find(|m| m.0 == *id))
+            .map_or(row.name.as_str(), |m| m.1.as_str());
         let phase = match ui.popup {
             Some(Popup::History) => "HISTORY",
             Some(Popup::Contact) => "CONTACT",
@@ -183,9 +190,13 @@ impl Play {
         f.render_widget(
             Line::styled(
                 if narrow {
-                    phase.into()
+                    if b.party.is_empty() {
+                        phase.into()
+                    } else {
+                        acting.into()
+                    }
                 } else {
-                    format!("{}  /  {phase}", row.name)
+                    format!("{acting}  /  {phase}")
                 },
                 t.success,
             )
@@ -227,67 +238,101 @@ impl Play {
                 right,
             )
         } else {
-            let hero = panel(f, right, t, "HERO", false);
-            let [bio, gauges, status] =
-                Layout::vertical([Length(if wide { 3 } else { 2 }), Length(2), Fill(1)])
-                    .areas(hero);
-            f.render_widget(
-                Paragraph::new(vec![
+            if !b.party.is_empty() {
+                let inner = panel(f, right, t, "PARTY", false);
+                let mut lines = vec![
+                    Line::styled(format!("{acting} / AC {}", s.armor), t.title),
                     Line::styled(
-                        format!("{}   Lv {}", row.name, row.level.unwrap_or(1)),
-                        t.ink,
+                        format!("{} {}/{}  Quick {quick}", s.resource, s.points, s.capacity),
+                        t.magic,
                     ),
-                    Line::styled(
+                ];
+                for m in &b.party {
+                    let selected = b.order.first() == Some(&m.0);
+                    let label = m.1.split_whitespace().next().unwrap_or(&m.1);
+                    lines.push(Line::styled(
                         format!(
-                            "{} / AC {}",
-                            row.class.as_deref().unwrap_or("Hero"),
-                            s.armor
+                            "{} {} {:<10} {}/{}",
+                            if selected { ">" } else { " " },
+                            if m.3 { "B" } else { "F" },
+                            label,
+                            m.4,
+                            m.5
                         ),
-                        t.muted,
-                    ),
-                ]),
-                bio,
-            );
-            social::meters(f, gauges, t, s);
-            for r in b.records.iter().rev().take(ui.feedback) {
-                if r.2 == 0
-                    && matches!(
-                        r.3,
-                        Fact::Hit(..) | Fact::Heal(_) | Fact::Damage(_) | Fact::Points(_)
-                    )
-                {
-                    let y = gauges.y + u16::from(matches!(r.3, Fact::Points(_)));
-                    f.buffer_mut().set_style(
-                        Rect::new(gauges.x, y, gauges.width, 1),
-                        Style::new().bold().underlined(),
-                    );
+                        if m.4 == 0 {
+                            t.danger.into()
+                        } else if selected {
+                            t.selected
+                        } else {
+                            t.ink.into()
+                        },
+                    ))
                 }
+                lines.push(Line::styled(conditions(&b.effects), t.warning));
+                f.render_widget(Paragraph::new(lines), inner)
+            } else {
+                let hero = panel(f, right, t, "HERO", false);
+                let [bio, gauges, status] =
+                    Layout::vertical([Length(if wide { 3 } else { 2 }), Length(2), Fill(1)])
+                        .areas(hero);
+                f.render_widget(
+                    Paragraph::new(vec![
+                        Line::styled(
+                            format!("{}   Lv {}", row.name, row.level.unwrap_or(1)),
+                            t.ink,
+                        ),
+                        Line::styled(
+                            format!(
+                                "{} / AC {}",
+                                row.class.as_deref().unwrap_or("Hero"),
+                                s.armor
+                            ),
+                            t.muted,
+                        ),
+                    ]),
+                    bio,
+                );
+                social::meters(f, gauges, t, s);
+                for r in b.records.iter().rev().take(ui.feedback) {
+                    if r.2 == 0
+                        && matches!(
+                            r.3,
+                            Fact::Hit(..) | Fact::Heal(_) | Fact::Damage(_) | Fact::Points(_)
+                        )
+                    {
+                        let y = gauges.y + u16::from(matches!(r.3, Fact::Points(_)));
+                        f.buffer_mut().set_style(
+                            Rect::new(gauges.x, y, gauges.width, 1),
+                            Style::new().bold().underlined(),
+                        );
+                    }
+                }
+                let mut lines = vec![
+                    Line::styled(
+                        format!("Quick {quick}  /  {} tonics", s.tonics),
+                        if b.quick { t.success } else { t.warning },
+                    ),
+                    Line::styled(
+                        if b.effects.is_empty() {
+                            format!("{main}  /  Solo")
+                        } else {
+                            format!("{main}  {}", conditions(&b.effects))
+                        },
+                        t.magic,
+                    ),
+                ];
+                if wide {
+                    lines.insert(0, Line::raw(""));
+                    lines.push(Line::styled(
+                        row.summary
+                            .as_ref()
+                            .and_then(|s| s.package.clone())
+                            .unwrap_or_default(),
+                        t.muted,
+                    ))
+                }
+                f.render_widget(Paragraph::new(lines), status)
             }
-            let mut lines = vec![
-                Line::styled(
-                    format!("Quick {quick}  /  {} tonics", s.tonics),
-                    if b.quick { t.success } else { t.warning },
-                ),
-                Line::styled(
-                    if b.effects.is_empty() {
-                        format!("{main}  /  Solo")
-                    } else {
-                        format!("{main}  {}", conditions(&b.effects))
-                    },
-                    t.magic,
-                ),
-            ];
-            if wide {
-                lines.insert(0, Line::raw(""));
-                lines.push(Line::styled(
-                    row.summary
-                        .as_ref()
-                        .and_then(|s| s.package.clone())
-                        .unwrap_or_default(),
-                    t.muted,
-                ))
-            }
-            f.render_widget(Paragraph::new(lines), status)
         }
         let hint = self.battle_list(f, left, t, b, foe);
         let sequence = if inactive {
@@ -401,6 +446,9 @@ impl Play {
             "[Enter] Continue    [Esc] Back"
         } else {
             match ui.panel {
+                Panel::Enemies if !b.recipients(Skill::Aid).is_empty() => {
+                    "[H] Rescue   [I] Inspect   [L] History   [Esc] Menu"
+                }
                 Panel::Enemies => {
                     "[I] Inspect   [C] Conditions   [L] History   [/] Chat   [Esc] Menu"
                 }
@@ -423,6 +471,7 @@ impl Play {
             ("[Enter]", "Enter"),
             ("[Esc]", "Escape"),
             ("[/]", "/"),
+            ("[H]", "h"),
             ("[I]", "i"),
             ("[L]", "l"),
             ("[C]", "c"),

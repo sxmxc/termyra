@@ -1,0 +1,211 @@
+use super::*;
+use crate::accounts::play::{Play, company::CompanyUi};
+use ratatui::{
+    Frame,
+    layout::{Constraint::*, Layout},
+    widgets::{List, ListState, Tabs},
+};
+
+impl Form {
+    pub(super) fn company(
+        &self,
+        f: &mut Frame<'_>,
+        area: Rect,
+        t: &Theme,
+        p: &Play,
+        ui: &CompanyUi,
+    ) {
+        let [tabs, body, notice] = Layout::vertical([Length(1), Fill(1), Length(1)]).areas(area);
+        let active = ui.data.rows.iter().filter(|m| m.position.is_some()).count() + 1;
+        let [menu, summary] = Layout::horizontal([Fill(1), Length(24)]).areas(tabs);
+        f.render_widget(
+            Tabs::new(["Recruit", "Company"])
+                .select(usize::from(!ui.recruits))
+                .style(t.muted)
+                .highlight_style(t.selected),
+            menu,
+        );
+        f.render_widget(
+            Line::styled(format!("{active}/4 active   {} g", p.scene.gold), t.warning),
+            summary,
+        );
+        let [left, right] = if body.width >= 68 {
+            Layout::horizontal([Fill(3), Fill(2)])
+                .spacing(1)
+                .areas(body)
+        } else {
+            Layout::vertical([Length(7), Fill(1)]).areas(body)
+        };
+        let list = panel(f, left, t, ui.title(), true);
+        let detail = panel(f, right, t, "MEMBER", false);
+        let [table, help] = Layout::vertical([Fill(1), Length(2)]).areas(list);
+        let rows = ui.rows().collect::<Vec<_>>();
+        let mut state = ListState::default().with_selected(Some(ui.selected));
+        let items = rows.iter().map(|m| {
+            let role = if m.candidate {
+                format!("{} g", ui.data.fee)
+            } else if let Some(n) = m.position {
+                format!("{} {}", n + 1, if m.back { "Back" } else { "Front" })
+            } else {
+                "Reserve".into()
+            };
+            Line::styled(
+                format!("{:<17} {:<9} {role}", m.name, m.class),
+                if ui.swap == Some(m.key) {
+                    t.warning
+                } else {
+                    t.ink
+                },
+            )
+        });
+        f.render_stateful_widget(
+            List::new(items)
+                .highlight_symbol("> ")
+                .highlight_style(t.selected),
+            table,
+            &mut state,
+        );
+        if ui.confirm.is_none() && !ui.typing {
+            for (n, m) in rows
+                .iter()
+                .enumerate()
+                .skip(state.offset())
+                .take(table.height.into())
+            {
+                self.region(
+                    Rect::new(
+                        table.x,
+                        table.y + (n - state.offset()) as u16,
+                        table.width,
+                        1,
+                    ),
+                    n,
+                    &m.name,
+                )
+            }
+            p.social
+                .targets
+                .borrow_mut()
+                .push((menu, "Switch company tab".into(), "Right".into()));
+        }
+        if rows.is_empty() {
+            f.render_widget(
+                Paragraph::new(if ui.recruits {
+                    "New recruits arrive after completing a contract."
+                } else {
+                    "Travelling solo. Use Left to recruit."
+                })
+                .wrap(Wrap { trim: true })
+                .style(t.muted),
+                table,
+            );
+        }
+        f.render_widget(
+            Paragraph::new(if ui.swap.is_some() {
+                "Select a swap partner and press Enter."
+            } else if ui.recruits {
+                "[Enter] Hire   [Right] Roster\nNew faces after contract completion."
+            } else {
+                "[Enter] Deploy / reserve   [X] Swap\n[R] Rank   [D] Dismiss"
+            })
+            .style(t.title),
+            help,
+        );
+        if let Some(m) = ui.selected_member() {
+            let skills = m
+                .skills
+                .iter()
+                .map(|(name, n)| format!("{name} {n:+}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let lines = vec![
+                Line::styled(&m.name, t.title),
+                Line::styled(format!("{} / {}", m.race, m.class), t.ink),
+                Line::styled(format!("{} / {}", m.background, m.personality), t.muted),
+                t.divider(detail.width.into()),
+                Line::styled(
+                    format!(
+                        "HP {}/{}   AC {}   {}",
+                        m.hp,
+                        m.max,
+                        m.ac,
+                        if m.back { "Back" } else { "Front" }
+                    ),
+                    t.success,
+                ),
+                Line::styled(
+                    format!("{} {}   XP {}", m.resource, m.points, m.xp),
+                    t.magic,
+                ),
+                Line::styled(
+                    format!(
+                        "STR {}  DEX {}  CON {}",
+                        m.scores[0], m.scores[1], m.scores[2]
+                    ),
+                    t.ink,
+                ),
+                Line::styled(
+                    format!(
+                        "INT {}  WIS {}  CHA {}",
+                        m.scores[3], m.scores[4], m.scores[5]
+                    ),
+                    t.ink,
+                ),
+                Line::styled("TRAINING", t.title),
+                Line::styled(skills, t.ink),
+                Line::styled("PERSONAL KIT", t.title),
+                Line::styled(m.kit.join(", "), t.ink),
+            ];
+            let widget = Paragraph::new(lines).wrap(Wrap { trim: true });
+            let total = widget.line_count(detail.width);
+            ui.scroll.set(
+                ui.scroll
+                    .get()
+                    .min(total.saturating_sub(detail.height.into())),
+            );
+            f.render_widget(widget.scroll((ui.scroll.get() as u16, 0)), detail);
+            scrollbar(
+                f,
+                Rect::new(detail.right(), detail.y, 1, detail.height),
+                total,
+                ui.scroll.get(),
+                t,
+            );
+        }
+        if ui.typing {
+            let mut draft = p.prompt.draft.clone();
+            draft.set_style(t.selected);
+            f.render_widget(&draft, notice);
+            p.social.targets.borrow_mut().push((
+                notice,
+                "Company command".into(),
+                "command".into(),
+            ));
+        } else {
+            let text = if ui.message.is_empty() {
+                format!(
+                    "Founder / {} rank    [PgUp/Dn] Details",
+                    if ui.data.back { "Back" } else { "Front" }
+                )
+            } else {
+                ui.message.clone()
+            };
+            f.render_widget(Line::styled(text, t.warning), notice)
+        }
+        if let Some((_, question)) = &ui.confirm {
+            let r = modal(f, f.area(), t, 58.min(area.width), 11.min(area.height));
+            let inner = panel(f, r, t, "CONFIRM", true);
+            let [text, actions] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
+            f.render_widget(
+                Paragraph::new(question.as_str())
+                    .style(t.warning)
+                    .wrap(Wrap { trim: true }),
+                text,
+            );
+            f.render_widget(
+                Line::styled("[Enter] Confirm      [Esc] Cancel", t.title),
+                actions,
+            )
+        }
+    }
+}

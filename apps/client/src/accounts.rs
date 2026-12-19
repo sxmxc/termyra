@@ -249,7 +249,7 @@ impl Form {
                         ..
                     },
                 ) => Some(("Inventory", local.inventory, remote.inventory)),
-                Action::Send(Play { .. } | Inspect { select: true, .. })
+                Action::Send(Company { .. } | Play { .. } | Inspect { select: true, .. })
                     if local.gameplay != remote.gameplay =>
                 {
                     Some(("Gameplay", local.gameplay, remote.gameplay))

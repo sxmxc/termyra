@@ -248,6 +248,12 @@ impl Play {
                 Line::styled(e.dungeon.clone(), t.title),
                 Line::styled(s.description.clone(), t.ink),
             ];
+            if let Some(m) = e.party.iter().find(|m| m.0 == e.lead) {
+                lines.push(Line::styled(
+                    format!("Lead: {} / type lead <name>", m.1),
+                    t.title,
+                ))
+            }
             for o in &e.objects {
                 lines.push(Line::styled(
                     format!("{} · {}", o.name, o.state),

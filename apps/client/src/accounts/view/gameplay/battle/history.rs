@@ -33,7 +33,7 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
         Hit(_, _, _, _, 0) => (
             format!(
                 "{who} > {target} / 0 HP / {}",
-                if to == 0 {
+                if to == 0 || b.party.iter().any(|m| m.0 == to) {
                     "Ward absorbed hit"
                 } else {
                     "Immune"
@@ -46,7 +46,11 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
                 "{who} > {target}  {}  {d} {m:+} vs AC {ac}   -{n} HP",
                 if crit { "CRITICAL" } else { "hit" }
             ),
-            if to == 0 { t.danger } else { t.success },
+            if to == 0 || b.party.iter().any(|m| m.0 == to) {
+                t.danger
+            } else {
+                t.success
+            },
         ),
         Miss(d, m, ac) => (
             format!("{who} > {target}  miss  {d} {m:+} vs AC {ac}"),
@@ -59,7 +63,7 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
         Heal(n) => (format!("{who} heals {target} +{n} HP"), t.success),
         Points(n) => (
             format!(
-                "You {} {} points",
+                "{who} {} {} points",
                 if n < 0 { "spend" } else { "recover" },
                 n.unsigned_abs()
             ),
@@ -80,7 +84,14 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
             t.warning,
         ),
         Damage(n) => (format!("{target} -{n} HP"), t.danger),
-        Ready => ("Your turn.   Main ready".into(), t.success),
+        Ready => (
+            if b.party.is_empty() {
+                "Your turn.   Main ready".into()
+            } else {
+                format!("{who} ready")
+            },
+            t.success,
+        ),
     };
     Line::from(vec![
         Span::styled(format!(" {round:02}  "), t.muted),

@@ -1,0 +1,284 @@
+//! Private recruits have their own identity and bound starting kit. Their
+//! random stream never consumes an offer, check or encounter draw.
+use super::*;
+use crate::{
+    CharacterId, CompanionId, Company,
+    content::Definitions,
+    creation::{Actor, Grant},
+};
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecruitmentPolicy {
+    fee: u16,
+    groups: [Vec<String>; 5],
+    temperaments: Vec<String>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+struct Template {
+    race: String,
+    class: String,
+    background: String,
+    names: Vec<String>,
+    actor: Actor,
+    grants: Vec<Grant>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Recruitment {
+    policy: RecruitmentPolicy,
+    builds: Vec<Template>,
+}
+impl Recruitment {
+    pub fn build(policy: RecruitmentPolicy, data: &Definitions) -> Result<Self, Error> {
+        let classes: Vec<_> = policy.groups.iter().flatten().collect();
+        if !(1..=1000).contains(&policy.fee)
+            || policy.groups.iter().any(Vec::is_empty)
+            || classes.len() != data.classes.len()
+            || !data.classes.iter().all(|c| classes.contains(&&c.id))
+            || !(1..=32).contains(&policy.temperaments.len())
+            || policy
+                .temperaments
+                .iter()
+                .any(|s| s.trim().is_empty() || s.len() > 24 || s.chars().any(char::is_control))
+        {
+            return Err(Error::InvalidDefinition);
+        }
+        let mut builds = vec![];
+        for race in &data.races {
+            let names: Vec<_> = data
+                .suggestions(&race.id, 0)
+                .map_err(|_| Error::InvalidDefinition)?
+                .take(64)
+                .collect();
+            for class in &data.classes {
+                let build = data
+                    .recommend(&race.id, &class.id, None)
+                    .map_err(|_| Error::InvalidDefinition)?;
+                let (actor, grants) = data.resolve(&build).map_err(|_| Error::InvalidDefinition)?;
+                builds.push(Template {
+                    race: race.display_name.clone(),
+                    class: class.id.clone(),
+                    background: build.background,
+                    names: names.clone(),
+                    actor,
+                    grants,
+                });
+            }
+        }
+        Ok(Self { policy, builds })
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Member {
+    pub id: CompanionId,
+    pub name: String,
+    pub race: String,
+    pub background: String,
+    pub temperament: String,
+    pub hero: Hero,
+    pub actor: Actor,
+    pub kit: Inventory,
+    pub back: bool,
+    pub xp: u64,
+}
+impl Member {
+    pub fn key(&self) -> u64 {
+        self.id.0.get()
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Household {
+    pub company: Company,
+    pub candidates: Vec<Member>,
+    pub members: Vec<Member>,
+    pub founder_back: bool,
+    hired: bool,
+    next: u64,
+    stream: Stream,
+}
+impl Household {
+    pub fn fee(&self, book: &Book) -> Result<u16, Error> {
+        let definitions = book.recruitment.as_ref().ok_or(Error::Unavailable)?;
+        Ok(if self.hired {
+            definitions.policy.fee
+        } else {
+            0
+        })
+    }
+    pub fn active(&self) -> impl Iterator<Item = &Member> {
+        self.company
+            .active()
+            .iter()
+            .filter_map(|id| self.members.iter().find(|m| m.id == *id))
+    }
+    pub(super) fn refresh(&mut self, b: &Book) -> Result<(), Error> {
+        let defs = b.recruitment.as_ref().ok_or(Error::InvalidDefinition)?;
+        self.candidates.clear();
+        for (i, group) in defs.policy.groups.iter().enumerate() {
+            let class = &group[self.stream.index(group.len())];
+            let pool: Vec<_> = defs.builds.iter().filter(|t| &t.class == class).collect();
+            if pool.is_empty() {
+                return Err(Error::InvalidDefinition);
+            }
+            let t = pool[self.stream.index(pool.len())];
+            let start = self.stream.index(t.names.len());
+            let name = t
+                .names
+                .iter()
+                .cycle()
+                .skip(start)
+                .take(t.names.len())
+                .find(|name| {
+                    !self
+                        .members
+                        .iter()
+                        .chain(&self.candidates)
+                        .any(|m| m.name == **name)
+                })
+                .ok_or(Error::InvalidDefinition)?;
+            let discipline = b
+                .classes
+                .iter()
+                .find(|c| &c.id == class)
+                .ok_or(Error::InvalidDefinition)?;
+            let hero = Hero::initialize(&t.actor, &t.grants, 1, discipline, &b.gear)?;
+            let kit = Inventory::starting(
+                b,
+                &t.grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+                &t.actor,
+                false,
+                hero.proficiency,
+            )?;
+            let mut hero = hero;
+            kit.apply(b, &mut hero)?;
+            let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
+            self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
+            let traits = &defs.policy.temperaments;
+            self.candidates.push(Member {
+                id,
+                name: name.clone(),
+                race: t.race.clone(),
+                background: t.background.clone(),
+                temperament: traits[self.stream.index(traits.len())].clone(),
+                actor: t.actor.clone(),
+                hero,
+                kit,
+                back: i != 0,
+                xp: 0,
+            });
+        }
+        Ok(())
+    }
+    pub(super) fn award(&mut self, xp: u32) -> Result<(), Error> {
+        for member in &mut self.members {
+            let share = if self.company.active().contains(&member.id) {
+                xp
+            } else {
+                xp / 2
+            };
+            member.xp = member
+                .xp
+                .checked_add(u64::from(share))
+                .ok_or(Error::Limit)?;
+        }
+        Ok(())
+    }
+}
+impl Game {
+    pub fn initialize_company(&mut self, b: &Book, founder: CharacterId) -> Result<(), Error> {
+        if let Some(team) = &self.company {
+            return if team.company.founder() == founder {
+                Ok(())
+            } else {
+                Err(Error::Unavailable)
+            };
+        }
+        if self.context != Context::Home || b.recruitment.is_none() {
+            return Ok(());
+        }
+        let mut stream = Stream::new(self.opportunities.seed() ^ founder.0.get());
+        let next = 1 + (stream.fork().seed() >> 12);
+        let mut team = Household {
+            company: Company::new(founder),
+            members: vec![],
+            candidates: vec![],
+            founder_back: false,
+            hired: false,
+            next,
+            stream,
+        };
+        team.refresh(b)?;
+        self.company = Some(team);
+        Ok(())
+    }
+    pub(super) fn manage_company(&mut self, b: &Book, action: CompanyAction) -> Result<(), Error> {
+        use CompanyAction::*;
+        if self.context != Context::Home {
+            return Err(Error::Unavailable);
+        }
+        let team = self.company.as_mut().ok_or(Error::Unavailable)?;
+        let mut active = team.company.active().to_vec();
+        let index = |key| {
+            team.members
+                .iter()
+                .position(|m| m.key() == key)
+                .ok_or(Error::Unavailable)
+        };
+        match action {
+            Hire(key, fee) => {
+                if team.fee(b)? != fee {
+                    return Err(Error::Unavailable);
+                }
+                let n = team
+                    .candidates
+                    .iter()
+                    .position(|m| m.key() == key)
+                    .ok_or(Error::Unavailable)?;
+                let m = team.candidates.remove(n);
+                team.company.add(m.id).map_err(|_| Error::Limit)?;
+                self.gold = self
+                    .gold
+                    .checked_sub(u64::from(fee))
+                    .ok_or(Error::Exhausted)?;
+                if active.len() < 3 {
+                    active.push(m.id)
+                }
+                team.members.push(m);
+                team.hired = true;
+            }
+            Dismiss(key) => {
+                let m = team.members.remove(index(key)?);
+                team.company.dismiss(m.id).map_err(|_| Error::Unavailable)?;
+                active.retain(|id| *id != m.id);
+            }
+            Reserve(key) => {
+                let id = team.members[index(key)?].id;
+                if !active.contains(&id) {
+                    return Err(Error::Unavailable);
+                }
+                active.retain(|v| *v != id)
+            }
+            Deploy(key) => active.push(team.members[index(key)?].id),
+            Rank(0) => team.founder_back = !team.founder_back,
+            Rank(key) => {
+                let n = index(key)?;
+                team.members[n].back = !team.members[n].back
+            }
+            Swap(old, new) => {
+                let a = active
+                    .iter()
+                    .position(|v| v.0.get() == old)
+                    .ok_or(Error::Unavailable)?;
+                if old == new {
+                    return Err(Error::Unavailable);
+                }
+                if let Some(z) = active.iter().position(|v| v.0.get() == new) {
+                    active.swap(a, z)
+                } else {
+                    active[a] = team.members[index(new)?].id
+                }
+            }
+        }
+        team.company.deploy(&active).map_err(|_| Error::Unavailable)
+    }
+}

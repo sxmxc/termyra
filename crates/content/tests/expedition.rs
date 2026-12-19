@@ -1370,3 +1370,140 @@ fn merchant_custody_quotes_and_replay() {
     rejected(&mut restored, &book, buy);
     rejected(&mut restored, &book, op(Withdraw, store, 1, 0));
 }
+
+#[test]
+fn private_company_recruitment_and_formation() {
+    use CompanyAction::*;
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 33, &b);
+    let founder = engine::CharacterId(1.try_into().unwrap());
+    let mut other = g.clone();
+    g.initialize_company(&b, founder).unwrap();
+    other
+        .initialize_company(&b, engine::CharacterId(2.try_into().unwrap()))
+        .unwrap();
+    let team = g.company.as_ref().unwrap().clone();
+    let ids: Vec<_> = team.candidates.iter().map(Member::key).collect();
+    assert_eq!(ids.len(), 5);
+    g.apply(&b, Command::Rest).unwrap();
+    assert_eq!(g.company.as_ref(), Some(&team));
+    let first = Command::Company(Hire(ids[0], 0));
+    rejected(&mut other, &b, first);
+    g.apply(&b, first).unwrap();
+    rejected(&mut g, &b, first);
+    let fee = g.company.as_ref().unwrap().fee(&b).unwrap();
+    assert!(fee > 0);
+    rejected(&mut g, &b, Command::Company(Hire(ids[1], fee)));
+    g.gold = u64::from(fee) * 3;
+    for &key in &ids[1..4] {
+        g.apply(&b, Command::Company(Hire(key, fee))).unwrap();
+    }
+    assert_eq!(g.gold, 0);
+    rejected(&mut g, &b, Command::Company(Deploy(ids[3])));
+    g.apply(&b, Command::Company(Swap(ids[0], ids[3]))).unwrap();
+    assert_eq!(
+        g.company.as_ref().unwrap().active().next().unwrap().key(),
+        ids[3]
+    );
+    g.apply(&b, Command::Company(Dismiss(ids[0]))).unwrap();
+    rejected(&mut g, &b, Command::Company(Hire(ids[4], 0)));
+    let restored: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+    assert_eq!(g, restored);
+    g.apply(&b, Command::Depart(0)).unwrap();
+    rejected(&mut g, &b, Command::Company(Reserve(ids[1])));
+}
+
+#[test]
+fn company_manual_turns_rescue_and_reconnect() {
+    use CompanyAction::*;
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+        .unwrap();
+    g.gold = 30;
+    for _ in 0..3 {
+        let team = g.company.as_ref().unwrap();
+        g.apply(
+            &b,
+            Command::Company(Hire(team.candidates[0].key(), team.fee(&b).unwrap())),
+        )
+        .unwrap();
+    }
+    g.apply(&b, Command::Depart(0)).unwrap();
+    enter_guard(&mut g, &b);
+    let mut seen = BTreeSet::new();
+    for _ in 0..4 {
+        let combat = dungeon(&g).encounter.as_ref().unwrap();
+        assert_eq!(combat.allies.len(), 3);
+        assert_eq!(combat.pending.front(), Some(&combat.actor()));
+        seen.insert(combat.actor());
+        let action = Command::Decide(Decision {
+            encounter: combat.room,
+            skill: Skill::Defend,
+            targets: [0; 2],
+        });
+        let mut restored: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+        assert_eq!(
+            g.apply(&b, action).unwrap(),
+            restored.apply(&b, action).unwrap()
+        );
+        assert_eq!(g, restored);
+    }
+    assert_eq!(seen.len(), 4);
+    let combat = dungeon(&g).encounter.as_ref().unwrap();
+    let room = combat.room;
+    if combat.actor() == 0 {
+        g.hero.hp = 1;
+        if let Context::Dungeon(r) = &mut g.context {
+            r.encounter
+                .as_mut()
+                .unwrap()
+                .effects
+                .0
+                .push((Condition::Burn, 1));
+        }
+        g.apply(
+            &b,
+            Command::Decide(Decision {
+                encounter: room,
+                skill: Skill::Defend,
+                targets: [0; 2],
+            }),
+        )
+        .unwrap();
+    } else {
+        g.hero.hp = 0;
+        g.apply(
+            &b,
+            Command::Decide(Decision {
+                encounter: room,
+                skill: Skill::Defend,
+                targets: [0; 2],
+            }),
+        )
+        .unwrap();
+    }
+    assert_eq!(g.hero.hp, 0);
+    let combat = dungeon(&g).encounter.as_ref().unwrap();
+    assert_ne!(combat.actor(), 0);
+    rejected(&mut g, &b, Command::DeathSave);
+    rejected(
+        &mut g,
+        &b,
+        Command::Decide(Decision {
+            encounter: room,
+            skill: Skill::Aid,
+            targets: [42, 1],
+        }),
+    );
+    g.apply(
+        &b,
+        Command::Decide(Decision {
+            encounter: room,
+            skill: Skill::Aid,
+            targets: [0, 1],
+        }),
+    )
+    .unwrap();
+    assert_eq!(g.hero.hp, 1);
+}

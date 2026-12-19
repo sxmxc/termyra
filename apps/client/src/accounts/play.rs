@@ -2,6 +2,7 @@
 use super::*;
 pub(super) mod battle;
 mod commands;
+pub(super) mod company;
 pub(super) mod pack;
 pub(super) use commands::check_text;
 use protocol::{
@@ -22,6 +23,7 @@ pub(super) enum ScreenMode {
 }
 #[derive(Clone)]
 pub(super) struct Play {
+    pub company: Option<company::CompanyUi>,
     pub pack: Option<pack::Pack>,
     pub query: String,
     pub battle: battle::BattleUi,
@@ -43,6 +45,7 @@ impl Play {
             battle.foe = b.foes.iter().position(|f| f.hp > 0).unwrap_or(0);
         }
         Self {
+            company: None,
             pack: None,
             query: String::new(),
             prompt: Default::default(),
@@ -59,11 +62,27 @@ impl Play {
         }
     }
     pub fn typing(&self) -> bool {
-        self.pack.as_ref().is_some_and(|u| u.typing)
+        self.company.as_ref().is_some_and(|u| u.typing)
+            || self.pack.as_ref().is_some_and(|u| u.typing)
     }
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
         use ScreenMode::*;
         use social::Focus;
+        if let Some(u) = &self.company {
+            if u.typing {
+                return out.extend([("Enter", "Submit", false), ("Esc", "Cancel", false)]);
+            }
+            if u.confirm.is_some() {
+                return out.extend([("Enter", "Confirm", false), ("Esc", "Cancel", false)]);
+            }
+            return out.extend([
+                ("Left/Right", "Tabs", false),
+                ("Enter", "Choose", false),
+                ("F", "Founder", false),
+                (":", "Command", false),
+                ("Esc", "Back", false),
+            ]);
+        }
         if let Some(p) = &self.pack {
             if p.typing {
                 return out.extend([
@@ -219,6 +238,9 @@ impl Play {
         }
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        if self.company.is_some() {
+            return self.company_input(key);
+        }
         if self.typing() {
             if key == KeyCode::Esc {
                 self.prompt.clear();
@@ -341,9 +363,6 @@ impl Play {
         }
         let action = match (&self.scene.state, self.mode) {
             (PlayState::Tavern(t), Main) => {
-                if key == KeyCode::Char('m') {
-                    return Some(self.inventory_request(true));
-                }
                 if navigation::navigate(key, &mut self.service, t.services.len()) {
                     return None;
                 }
@@ -354,6 +373,8 @@ impl Play {
                         .position(|s| key == KeyCode::Char(service_info(*s).0))?;
                 }
                 self.mode = match t.services.get(self.service)? {
+                    Service::Company => return Some(self.company_request()),
+                    Service::Merchant => return Some(self.inventory_request(true)),
                     Service::Board => Board,
                     Service::Rest => Rest,
                     Service::Sheet => return Some(self.inspect()),
@@ -440,6 +461,8 @@ impl Play {
 }
 pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
     match s {
+        Service::Company => ('g', "Company / Recruit", "Review recruits and formation."),
+        Service::Merchant => ('m', "Merchant / Storage", "Trade or store equipment."),
         Service::Board => (
             'b',
             "Dungeon board",

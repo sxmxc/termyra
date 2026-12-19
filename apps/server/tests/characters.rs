@@ -1210,3 +1210,83 @@ async fn expedition_merchant(pool: PgPool) {
     assert_eq!(saved.gold, 0);
     assert_eq!(saved.pack.len(), g.pack.len() + 2);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_company(pool: PgPool) {
+    use engine::adventure::{Context, Direction};
+    use protocol::play::{CompanyAction::*, Decision, Move, PlayState, Skill};
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    let world = World::load(
+        &pool,
+        "west",
+        None,
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let a = roster.enter(id).await.unwrap();
+    a.play(&world, id, None).await.unwrap();
+    let mut state = load_expedition(&pool).await;
+    state.gold = 16;
+    save_expedition(&pool, &state).await;
+    for rev in 0..3 {
+        let data = a.company(&world, id, &rev.to_string(), 0).await.unwrap();
+        assert!(data.valid());
+        let prospect = data.rows.iter().find(|r| r.candidate).unwrap();
+        let hire = Some((rev, Move::Company(Hire(prospect.key, data.fee))));
+        let (x, y) = tokio::join!(a.play(&world, id, hire), a.play(&world, id, hire));
+        assert_eq!(x.unwrap().revision, y.unwrap().revision);
+    }
+    let g = load_expedition(&pool).await;
+    assert_eq!(g.gold, 0);
+    assert_eq!(g.company.unwrap().active().count(), 3);
+    let room = a
+        .play(&world, id, Some((3, Move::Depart(3))))
+        .await
+        .unwrap();
+    let PlayState::Expedition { choices, .. } = room.state else {
+        panic!()
+    };
+    let action = choices[0].action;
+    let direction = match action {
+        Move::North => Direction::North,
+        Move::South => Direction::South,
+        Move::West => Direction::West,
+        Move::East => Direction::East,
+        _ => panic!(),
+    };
+    let mut game = load_expedition(&pool).await;
+    let Context::Dungeon(run) = &mut game.context else {
+        panic!()
+    };
+    let at = run.rooms[0].at.step(direction);
+    run.rooms.iter_mut().find(|r| r.at == at).unwrap().enemy = Some(run.spec.boss(&book).into());
+    save_expedition(&pool, &game).await;
+    let mut view = a.play(&world, id, Some((4, action))).await.unwrap();
+    let second = roster.enter(id).await.unwrap();
+    assert!(a.company(&world, id, "5", 0).await.is_err());
+    assert_eq!(
+        serde_json::to_value(&view).unwrap(),
+        serde_json::to_value(second.play(&world, id, None).await.unwrap()).unwrap()
+    );
+    let mut actors = std::collections::HashSet::new();
+    for rev in 5..9 {
+        assert!(view.valid());
+        let PlayState::Combat(c) = view.state else {
+            panic!()
+        };
+        assert_eq!(c.party.len(), 4);
+        actors.insert(c.order[0]);
+        let act = Move::Decide(Decision {
+            skill: Skill::Defend,
+            targets: [0, 0],
+            encounter: c.encounter,
+        });
+        view = second.play(&world, id, Some((rev, act))).await.unwrap();
+    }
+    assert_eq!(actors.len(), 4);
+}

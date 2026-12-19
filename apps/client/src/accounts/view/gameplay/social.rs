@@ -116,8 +116,13 @@ impl Play {
             [a, b, Rect::default(), Rect::default()]
         };
         let main = panel(f, services, t, "TAVERN", chat.focus == Focus::Game);
-        let [title, intro, label, choices] =
-            Layout::vertical([Length(1), Fill(1), Length(1), Length(4)]).areas(main);
+        let [title, intro, label, choices] = Layout::vertical([
+            Length(1),
+            Fill(1),
+            Length(1),
+            Length(home.services.len() as u16),
+        ])
+        .areas(main);
         f.render_widget(Line::styled(s.location.as_str(), t.ink), title);
         f.render_widget(
             Line::styled("* Safe location", t.success).right_aligned(),
@@ -161,25 +166,47 @@ impl Play {
         #[cfg(target_arch = "wasm32")]
         self.targets
             .set(crate::Targets::new(choices, state.offset(), 1));
-        let info = panel(f, hero, t, "CHARACTER", false);
-        let [name, _, bars, _, stats] =
-            Layout::vertical([Length(1), Length(1), Length(2), Length(1), Fill(1)]).areas(info);
-        let class = format!(
-            "Lv {} {}",
-            row.level.unwrap_or_default(),
-            row.class.as_deref().unwrap_or("")
-        );
-        let [who, role] = Layout::horizontal([Fill(1), Length(class.len() as u16)]).areas(name);
-        f.render_widget(Line::styled(&*row.name, t.ink), who);
-        f.render_widget(Line::styled(class, t.magic), role);
-        meters(f, bars, t, s);
-        f.render_widget(
-            Paragraph::new(vec![
-                Line::styled(format!("AC {}     {} gold", s.armor, s.gold), t.warning),
-                Line::styled(format!("Solo     {} tonics", s.tonics), t.muted),
-            ]),
-            stats,
-        );
+        if !home.party.is_empty() {
+            let info = panel(f, hero, t, "COMPANY", false);
+            let mut lines = vec![Line::styled(
+                format!("{} gold  /  {} tonics", s.gold, s.tonics),
+                t.warning,
+            )];
+            for m in &home.party {
+                let name = if m.0 == 0 { row.name.as_str() } else { &m.1 };
+                lines.push(Line::styled(
+                    format!(
+                        "{} {:<10} {}/{}",
+                        if m.3 { "Back " } else { "Front" },
+                        name.split_whitespace().next().unwrap_or(name),
+                        m.4,
+                        m.5
+                    ),
+                    if m.4 < m.5 { t.warning } else { t.success },
+                ))
+            }
+            f.render_widget(Paragraph::new(lines), info);
+        } else {
+            let info = panel(f, hero, t, "CHARACTER", false);
+            let [name, _, bars, _, stats] =
+                Layout::vertical([Length(1), Length(1), Length(2), Length(1), Fill(1)]).areas(info);
+            let class = format!(
+                "Lv {} {}",
+                row.level.unwrap_or_default(),
+                row.class.as_deref().unwrap_or("")
+            );
+            let [who, role] = Layout::horizontal([Fill(1), Length(class.len() as u16)]).areas(name);
+            f.render_widget(Line::styled(&*row.name, t.ink), who);
+            f.render_widget(Line::styled(class, t.magic), role);
+            meters(f, bars, t, s);
+            f.render_widget(
+                Paragraph::new(vec![
+                    Line::styled(format!("AC {}     {} gold", s.armor, s.gold), t.warning),
+                    Line::styled(format!("Solo     {} tonics", s.tonics), t.muted),
+                ]),
+                stats,
+            );
+        }
         if !full {
             return;
         }

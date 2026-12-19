@@ -99,6 +99,8 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    #[serde(default)]
+    pub ranged: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bane: Vec<String>,
     #[serde(default)]
@@ -175,7 +177,9 @@ impl Hero {
                 Equipment::Weapon { style, die } => {
                     let bonus =
                         modifier(actor.attributes[style.attribute(actor.attributes) as usize]);
-                    weapon.replace((die, bonus, item.element)).is_some()
+                    weapon
+                        .replace((die, bonus, item.element, matches!(style, Weapon::Ranged)))
+                        .is_some()
                 }
             };
             if duplicate {
@@ -183,9 +187,10 @@ impl Hero {
             }
         }
         // A legacy snapshot may have no weapon. An unarmed strike never grants an item.
-        let (weapon, weapon_modifier, element) =
-            weapon.unwrap_or((Die::D4, modifier(strength), None));
+        let (weapon, weapon_modifier, element, ranged) =
+            weapon.unwrap_or((Die::D4, modifier(strength), None, false));
         let mut hero = Self {
+            ranged,
             bane: vec![],
             class: class.id.clone(),
             attributes: actor.attributes,

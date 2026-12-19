@@ -8,6 +8,8 @@ use protocol::play::{
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
+        Lead(id) => Command::Lead(id),
+        Company(op) => Command::Company(op),
         Inventory(op) => Command::Inventory(op),
         Interact(i, v) => Command::Interact(i, domain(v)),
         Depart(id) => Command::Depart(id),
@@ -44,6 +46,8 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Leading(name) => log.push(format!("{name} takes the lead.")),
+            Event::Company(_) => log.push("Company updated.".into()),
             Event::Inventory(_) => log.push("Inventory updated.".into()),
             Event::Victory(_) => log.push("Victory. Search the room for loot.".into()),
             Event::Combat(result, _) => match result {
@@ -145,6 +149,27 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
     }
     log
 }
+fn party(game: &Game) -> Vec<wire::PartyMember> {
+    let Some(team) = &game.company else {
+        return vec![];
+    };
+    if team.company.active().is_empty() {
+        return vec![];
+    }
+    let member = |id, name: String, back, h: &Hero| {
+        wire::PartyMember(id, name, h.class.clone(), back, h.hp, h.max_hp, h.points)
+    };
+    std::iter::once(member(0, "Founder".into(), team.founder_back, &game.hero))
+        .chain(team.active().enumerate().map(|(i, m)| {
+            member(
+                engine::encounter::FIRST_ALLY + i as u16,
+                m.name.clone(),
+                m.back,
+                &m.hero,
+            )
+        }))
+        .collect()
+}
 pub fn project(
     book: &Book,
     game: &Game,
@@ -153,7 +178,22 @@ pub fn project(
     hard: bool,
 ) -> Result<Scene, Error> {
     use Move::*;
-    let hero = &game.hero;
+    let hero = if let Context::Dungeon(run) = &game.context
+        && let Some(b) = &run.encounter
+        && !b.wiped()
+        && b.actor() != 0
+    {
+        game.company
+            .as_ref()
+            .and_then(|t| {
+                t.active()
+                    .nth(usize::from(b.actor() - engine::encounter::FIRST_ALLY))
+            })
+            .map(|m| &m.hero)
+            .ok_or(Error::Unavailable)?
+    } else {
+        &game.hero
+    };
     let class = book
         .classes
         .iter()
@@ -226,7 +266,7 @@ pub fn project(
                     bounty: e.spec.bounty,
                 });
             }
-            let services = home
+            let mut services: Vec<_> = home
                 .services()
                 .iter()
                 .map(|s| match s {
@@ -236,10 +276,17 @@ pub fn project(
                     Service::Inventory => PublicService::Inventory,
                 })
                 .collect();
+            if game.company.is_some() {
+                services.push(PublicService::Company)
+            }
+            if book.market.is_some() {
+                services.push(PublicService::Merchant)
+            }
             (
                 home.name.clone(),
                 home.description.clone(),
                 PlayState::Tavern(Tavern {
+                    party: party(game),
                     services,
                     board: DungeonBoard {
                         destinations,
@@ -267,10 +314,16 @@ pub fn project(
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
             let mut exploration = known(book, run, events)?;
+            exploration.party = party(game);
             if hero.hp == 0 || run.battle.is_some() {
                 exploration.objects.clear()
             }
-            if hero.hp == hero.max_hp {
+            let lead_full = exploration
+                .party
+                .iter()
+                .find(|m| m.0 == run.lead)
+                .map_or(hero.hp == hero.max_hp, |m| m.4 == m.5);
+            if lead_full {
                 for o in &mut exploration.objects {
                     o.actions.retain(|v| *v != wire::Verb::Pray)
                 }
@@ -298,7 +351,7 @@ pub fn project(
                 (
                     name,
                     exploration.dungeon,
-                    PlayState::Combat(Box::new(combat(book, game, run, b, class, hard)?)),
+                    PlayState::Combat(Box::new(combat(book, game, run, b, class, hero, hard)?)),
                 )
             } else {
                 details.push(format!(
@@ -754,7 +807,11 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                 gold: o.gold,
                 damage: o.damage,
                 check: o.check.as_ref().map(|(skill, training, r)| wire::Check {
-                    skill: skill.replace('_', " "),
+                    skill: if r.second.is_some() {
+                        format!("{} (assisted)", skill.replace('_', " "))
+                    } else {
+                        skill.replace('_', " ")
+                    },
                     die: r.kept,
                     modifier: r.bonus - training,
                     training: *training,
@@ -767,6 +824,8 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         }
     });
     Ok(Exploration {
+        lead: run.lead,
+        party: vec![],
         rooms,
         dungeon: if run.spec.name.is_empty() {
             book.release.theme.clone()
@@ -799,13 +858,15 @@ fn combat(
     run: &Expedition,
     b: &engine::encounter::Encounter,
     class: &engine::combat::Discipline,
+    h: &Hero,
     hard: bool,
 ) -> Result<wire::Combat, Error> {
-    use engine::encounter::Choice;
-    let h = &game.hero;
+    let mut assists = vec![];
     let mut foes = vec![];
     let mut actions = vec![];
-    let choices = Choice::list(h, class, book, &game.pack).map_err(|_| Error::Unavailable)?;
+    let choices = b
+        .choices(h, class, book, &game.pack)
+        .map_err(|_| Error::Unavailable)?;
     let definition = |kind: &str| {
         book.enemies
             .iter()
@@ -844,9 +905,17 @@ fn combat(
                 previews.push((f.id, chance, range))
             }
         }
+        let targets = b.ally_choices(&a, &game.hero, game.company.as_ref());
+        let mut reason = a.reason(b, h);
+        if !targets.is_empty() {
+            assists.push((a.skill, targets));
+            if reason == Some(wire::Reason::Full) {
+                reason = None
+            }
+        }
         actions.push(wire::OptionView {
             skill: a.skill,
-            reason: a.reason(b, h),
+            reason,
             aim: a.aim,
             quick: a.quick,
             cost: a.cost,
@@ -871,6 +940,8 @@ fn combat(
         })
         .ok_or(Error::Unavailable)?;
     Ok(wire::Combat {
+        party: party(game),
+        assists,
         encounter: b.room,
         round: b.round,
         boss: b.cap == 4,

@@ -29,6 +29,7 @@ pub struct BattleUi {
     pub category: usize,
     pub row: usize,
     pub foe: usize,
+    pub ally: usize,
     pub selected: Vec<u16>,
     pub action: Option<Skill>,
     pub offset: usize,
@@ -44,7 +45,8 @@ impl BattleUi {
             .filter(|a| {
                 matches!(
                     (self.panel, a.skill),
-                    (Panel::Skills, Skill::Ability(_)) | (Panel::Items, Skill::Drink(_))
+                    (Panel::Skills, Skill::Ability(_))
+                        | (Panel::Items, Skill::Drink(_) | Skill::Aid)
                 )
             })
             .collect()
@@ -91,10 +93,15 @@ impl BattleUi {
         if a.reason.is_some() {
             return None;
         }
-        let targets = match a.aim {
-            Aim::One => [b.foes.get(self.foe)?.id, 0],
-            Aim::Pair => self.selected.as_slice().try_into().ok()?,
-            _ => [0, 0],
+        let recipients = b.recipients(a.skill);
+        let targets = if !recipients.is_empty() {
+            [recipients.get(self.ally)?.0, 1]
+        } else {
+            match a.aim {
+                Aim::One => [b.foes.get(self.foe)?.id, 0],
+                Aim::Pair => self.selected.as_slice().try_into().ok()?,
+                _ => [0, 0],
+            }
         };
         Some(Move::Decide(Decision {
             encounter: b.encounter,
@@ -109,6 +116,12 @@ impl BattleUi {
         if let Some(p) = self.popup {
             match (p, k) {
                 (Lost, _) => {}
+                (Confirm, Up | Down) => {
+                    let len = b.recipients(self.choice(b)?.skill).len();
+                    if len > 0 {
+                        self.ally = (self.ally + if k == Up { len - 1 } else { 1 }) % len
+                    }
+                }
                 (Confirm, Enter) => return self.decide(b),
                 (_, Esc | Enter) => {
                     self.popup = None;
@@ -135,6 +148,12 @@ impl BattleUi {
                 }
                 self.selected.clear();
                 self.action = None;
+            }
+            Char('h') if b.actions.iter().any(|a| a.skill == Skill::Aid) => {
+                self.panel = Enemies;
+                self.ally = 0;
+                self.action = Some(Skill::Aid);
+                self.popup = Some(Confirm)
             }
             Char('i') => self.popup = Some(Inspect),
             Char('c') => self.popup = Some(Conditions),
@@ -178,6 +197,7 @@ impl BattleUi {
             Enter if self.panel == Skills || self.panel == Items => {
                 let a = self.choice(b)?;
                 if a.reason.is_none() {
+                    self.ally = 0;
                     self.action = Some(a.skill);
                     if a.aim == Aim::SelfOnly {
                         self.popup = Some(Confirm)

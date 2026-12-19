@@ -76,6 +76,7 @@ pub enum Intent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Skill {
+    Aid,
     Weapon,
     Ability(u8),
     Drink(u8),
@@ -187,4 +188,15 @@ pub enum Trade {
     Withdraw,
     Expand,
     Favorite,
+}
+
+/// Stable, founder-scoped member keys. Zero denotes the founder for formation.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum CompanyAction {
+    Hire(u64, u16),
+    Reserve(u64),
+    Deploy(u64),
+    Swap(u64, u64),
+    Rank(u64),
+    Dismiss(u64),
 }

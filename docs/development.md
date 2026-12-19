@@ -115,7 +115,7 @@ just status
 just cli
 ```
 
-Reload PUBLIC_ORIGIN. Accounts applies migration 0008 at startup. Older registrations can omit contract data. Upgrade realms before clients for inventory 15. Both clients and realms need v15 for market requests. Older pinned releases acquire the market only after compatible settlement. Gameplay 11, inspection 12, roster 7, character 3, entry 2, base 1 and content release 4 remain independent. Avoid older save writers. For an incompatible rollback restore the coordinated pre-upgrade backup with matching code and archived releases.
+Reload PUBLIC_ORIGIN. Accounts applies migration 0008 at startup. Older registrations can omit contract data. Upgrade realms before clients for inventory 15. Both clients and realms need v15 for market requests. Older pinned releases acquire the market only after compatible settlement. Gameplay 16, inspection 12, roster 7, character 3, entry 2, base 1 and content release 4 remain independent. Avoid older save writers. For an incompatible rollback restore the coordinated pre-upgrade backup with matching code and archived releases.
 
 ## Application versions
 

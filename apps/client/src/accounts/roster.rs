@@ -35,7 +35,7 @@ impl Roster {
             && !matches!(&self.mode,Mode::Play(p) if p.combat().is_some())
             && (!matches!(&self.mode, Mode::Play(p) if p.exploring())
                 || matches!(key, KeyCode::PageUp | KeyCode::PageDown | KeyCode::Enter))
-            && !matches!(&self.mode,Mode::Play(p) if p.pack.is_some())
+            && !matches!(&self.mode,Mode::Play(p) if p.pack.is_some()||p.company.is_some())
             && selection::scroll(key, &self.scroll)
         {
             return None;
@@ -186,6 +186,7 @@ pub(super) async fn load(
     let mut roster_version = ROSTER_VERSION;
     let mut selected_sheet = None;
     let mut refreshed = None;
+    let mut members = vec![];
     let mut pages = vec![];
     let mut requests = 0usize;
     #[cfg(not(target_arch = "wasm32"))]
@@ -206,7 +207,10 @@ pub(super) async fn load(
                 protocol::inspection::VERSION
             } else if command.supports_profile() {
                 roster_version
-            } else if matches!(command, CharacterCommand::Play { .. }) {
+            } else if matches!(
+                command,
+                CharacterCommand::Play { .. } | CharacterCommand::Company { .. }
+            ) {
                 protocol::play::PLAY_VERSION
             } else {
                 protocol::creation::CHARACTER_VERSION
@@ -228,6 +232,55 @@ pub(super) async fn load(
         let reply = serde_json::from_str::<CharacterReply>(&raw).map_err(|_| Failure::Rejected)?;
         let old = current.and_then(|r| r.page.rows.get(r.selected));
         let mode = match (input.command, reply) {
+            (
+                CharacterCommand::Company {
+                    id,
+                    revision,
+                    offset,
+                },
+                CharacterReply::Company {
+                    request: n,
+                    mut data,
+                },
+            ) if request == n
+                && revision == data.revision
+                && data.valid()
+                && members.len() == usize::from(offset)
+                && members.len() + data.rows.len() <= 17 =>
+            {
+                members.append(&mut data.rows);
+                if data.more {
+                    command = CharacterCommand::Company {
+                        id,
+                        revision,
+                        offset: members.len() as u8,
+                    };
+                    continue;
+                }
+                data.rows = members;
+                if !data.valid() {
+                    return Err(Failure::Rejected);
+                }
+                let mut next = current.ok_or(Failure::Rejected)?.clone();
+                next.serial = request;
+                let Mode::Play(p) = &mut next.mode else {
+                    return Err(Failure::Rejected);
+                };
+                let old = p.company.take();
+                if let Some(updated) = refreshed {
+                    *p = updated
+                }
+                if p.sheet.id != id || p.scene.revision != revision {
+                    return Err(Failure::Rejected);
+                }
+                p.mode = play::ScreenMode::Inventory;
+                p.company = Some(play::company::CompanyUi::new(data, old.as_ref()));
+                #[cfg(not(target_arch = "wasm32"))]
+                for event in events {
+                    p.social.receive(event, &id)
+                }
+                return Ok(next);
+            }
             (
                 CharacterCommand::Bag {
                     market,
@@ -398,6 +451,11 @@ pub(super) async fn load(
                         play.prompt = old.prompt.clone();
                         play.archive(&old.scene);
                         play.resume_battle(old);
+                        if old.company.is_some() {
+                            command = play.company_request();
+                            refreshed = Some(Box::new(play));
+                            continue;
+                        }
                         if old.pack.is_some() && play.combat().is_none() {
                             command = play.inventory_request(
                                 old.pack.as_ref().is_some_and(|p| p.data.shop.is_some()),
@@ -448,7 +506,8 @@ pub(super) async fn load(
                 return Ok(next);
             }
             (
-                CharacterCommand::Bag { .. }
+                CharacterCommand::Company { .. }
+                | CharacterCommand::Bag { .. }
                 | CharacterCommand::Play { .. }
                 | CharacterCommand::Character { .. },
                 CharacterReply::Failed { request: n, code },

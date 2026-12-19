@@ -197,15 +197,31 @@ impl Play {
                 ),
             ]
         };
-        let warning = if s.hp < s.max_hp || s.points < home.rest_points {
+        let warning = if home.party.iter().any(|m| m.4 < m.5)
+            || s.hp < s.max_hp
+            || s.points < home.rest_points
+        {
             "Rest available upstairs"
         } else {
             "Fully rested"
         };
-        let readiness = vec![
+        let mut readiness = vec![
             Line::styled(format!("{} tonics  /  AC {}", s.tonics, s.armor), t.ink),
             Line::styled(warning, t.warning),
         ];
+        for m in &home.party {
+            readiness.push(Line::styled(
+                format!(
+                    "{} {} / {} {}/{}",
+                    if m.3 { "B" } else { "F" },
+                    m.1.split_whitespace().next().unwrap_or(&m.1),
+                    m.2,
+                    m.4,
+                    m.5
+                ),
+                t.ink,
+            ))
+        }
         let inner = if wide {
             panel(f, left, t, "CONTRACT", false)
         } else {
@@ -222,17 +238,25 @@ impl Play {
             f.render_widget(Paragraph::new(readiness.clone()), text);
         }
         if self.mode == ScreenMode::Prepare {
-            let r = modal(f, area, t, 58, 14);
+            let extra = home.party.len() as u16;
+            let r = modal(f, area, t, 58, 14 + extra);
             let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
             let [body, bars, notes, keys] =
-                Layout::vertical([Fill(1), Length(2), Length(3), Length(1)]).areas(inner);
+                Layout::vertical([Fill(1), Length(2), Length(3 + extra), Length(1)]).areas(inner);
             f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }), body);
             social::meters(f, bars, t, s);
             let mut notes_text = readiness;
             notes_text.push(if home.hardcore {
                 Line::styled("Hardcore: death is permanent.", t.danger)
             } else {
-                Line::styled(format!("{}  /  Solo", row.name), t.muted)
+                Line::styled(
+                    if extra == 0 {
+                        format!("{}  /  Solo", row.name)
+                    } else {
+                        format!("{extra} adventurers / Normal")
+                    },
+                    t.muted,
+                )
             });
             f.render_widget(Paragraph::new(notes_text), notes);
             f.render_widget(

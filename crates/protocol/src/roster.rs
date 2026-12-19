@@ -25,6 +25,11 @@ impl CharacterCommand {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterCommand {
+    Company {
+        id: String,
+        revision: String,
+        offset: u8,
+    },
     Bag {
         #[serde(default)]
         market: bool,
@@ -174,6 +179,10 @@ pub struct RosterPage {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CharacterReply {
+    Company {
+        request: u32,
+        data: crate::company::Directory,
+    },
     Bag {
         request: u32,
         data: Box<crate::inventory::Bag>,

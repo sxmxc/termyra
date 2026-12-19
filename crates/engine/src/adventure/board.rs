@@ -125,6 +125,7 @@ enum SavedContext {
 #[derive(Deserialize)]
 pub(super) struct Saved {
     inventory: Option<Inventory>,
+    company: Option<Household>,
     version: u32,
     release: u32,
     home: String,
@@ -149,6 +150,7 @@ impl TryFrom<Saved> for Game {
             context,
             board,
             inventory,
+            company,
             pack,
             gold,
             xp,
@@ -187,6 +189,7 @@ impl TryFrom<Saved> for Game {
             context,
             board,
             inventory,
+            company,
             pack,
             gold,
             xp,

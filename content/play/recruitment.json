@@ -1,0 +1,11 @@
+{
+  "fee": 8,
+  "groups": [
+    ["warrior", "paladin"],
+    ["cleric", "druid"],
+    ["rogue", "ranger"],
+    ["mage", "warlock"],
+    ["bard"]
+  ],
+  "temperaments": ["Patient", "Watchful", "Blunt", "Curious", "Cheerful", "Taciturn"]
+}

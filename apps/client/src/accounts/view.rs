@@ -1,3 +1,4 @@
+mod company;
 mod editor;
 mod gameplay;
 mod inventory;
@@ -454,6 +455,9 @@ impl Form {
         {
             let area = Rect::new(inset, top, width, bottom.saturating_sub(top));
             play.social.targets.borrow_mut().clear();
+            if let Some(ui) = &play.company {
+                return self.company(frame, area, &t, play, ui);
+            }
             if let Some(ui) = &play.pack {
                 return self.inventory(frame, area, &t, play, ui, row);
             }

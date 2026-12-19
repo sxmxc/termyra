@@ -146,7 +146,7 @@ pub fn name_key(name: &str) -> Result<String, NameError> {
 pub struct CharacterId(pub std::num::NonZeroU64);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct CompanionId(pub std::num::NonZeroU64);
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Company {
     founder: CharacterId,
     roster: Vec<CompanionId>,
@@ -183,6 +183,14 @@ impl Company {
             return Err(PartyError::Full);
         }
         self.roster.push(id);
+        Ok(())
+    }
+    pub fn dismiss(&mut self, id: CompanionId) -> Result<(), PartyError> {
+        if !self.roster.contains(&id) {
+            return Err(PartyError::Unknown);
+        }
+        self.roster.retain(|v| *v != id);
+        self.active.retain(|v| *v != id);
         Ok(())
     }
     pub fn deploy(&mut self, ids: &[CompanionId]) -> Result<(), PartyError> {

@@ -11,6 +11,21 @@ impl Session<'_> {
         offset: u16,
         market: bool,
     ) -> Result<Bag, Error> {
+        let (g, prior) = self.private_state(w, id, revision).await?;
+        bag(
+            &g,
+            prior.as_ref().unwrap_or(&w.book),
+            revision,
+            usize::from(offset),
+            market,
+        )
+    }
+    async fn private_state(
+        &self,
+        w: &World,
+        id: CharacterId,
+        revision: &str,
+    ) -> Result<(Game, Option<Book>), Error> {
         if self.roster.store.realm != w.realm || character_id(self.id)? != id {
             return Err(Error::Unavailable);
         }
@@ -30,7 +45,7 @@ impl Session<'_> {
                 .map_err(|_| Error::Unavailable)?
         }
         tx.commit().await?;
-        bag(&g, b, revision, usize::from(offset), market)
+        Ok((g, prior))
     }
 }
 fn stats(h: &Hero, off: String, b: &Book) -> Stats {
@@ -381,4 +396,88 @@ pub(super) fn properties(b: &Book, d: &Good) -> String {
         details.push("Implement / No bonus. Abilities work without it.".into());
     }
     details.join(". ")
+}
+
+impl Session<'_> {
+    pub async fn company(
+        &self,
+        w: &World,
+        id: CharacterId,
+        revision: &str,
+        offset: u8,
+    ) -> Result<protocol::company::Directory, Error> {
+        use protocol::company::{Directory, Member};
+        let (g, prior) = self.private_state(w, id, revision).await?;
+        let b = prior.as_ref().unwrap_or(&w.book);
+        let team = g
+            .company
+            .as_ref()
+            .filter(|t| t.company.founder() == id && matches!(g.context, Context::Home))
+            .ok_or(Error::Unavailable)?;
+        let mut page = Directory {
+            revision: revision.into(),
+            fee: team.fee(b).map_err(|_| Error::Unavailable)?,
+            back: team.founder_back,
+            more: false,
+            rows: vec![],
+        };
+        for (n, m) in team
+            .candidates
+            .iter()
+            .chain(&team.members)
+            .enumerate()
+            .skip(offset.into())
+        {
+            let h = &m.hero;
+            let class = b
+                .classes
+                .iter()
+                .find(|c| c.id == h.class)
+                .ok_or(Error::Unavailable)?;
+            page.rows.push(Member {
+                key: m.key(),
+                name: m.name.clone(),
+                race: m.race.clone(),
+                class: h.class.clone(),
+                personality: m.temperament.clone(),
+                background: m.background.clone(),
+                candidate: n < team.candidates.len(),
+                position: team
+                    .company
+                    .active()
+                    .iter()
+                    .position(|v| *v == m.id)
+                    .map(|i| i as u8),
+                back: m.back,
+                scores: h.attributes,
+                hp: h.hp,
+                max: h.max_hp,
+                ac: h.ac,
+                points: h.points,
+                resource: format!("{:?}", class.resource),
+                skills: h.skills.iter().map(|(k, v)| (k.clone(), *v)).collect(),
+                kit: m
+                    .kit
+                    .stacks
+                    .iter()
+                    .map(|s| {
+                        b.good(&s.item)
+                            .map(|d| d.name.clone())
+                            .map_err(|_| Error::Unavailable)
+                    })
+                    .collect::<Result<_, _>>()?,
+                xp: m.xp,
+            });
+            if serde_json::to_vec(&page)
+                .map_err(|_| Error::Unavailable)?
+                .len()
+                > protocol::LIMIT - 100
+            {
+                page.rows.pop();
+                page.more = true;
+                break;
+            }
+        }
+        Ok(page)
+    }
 }

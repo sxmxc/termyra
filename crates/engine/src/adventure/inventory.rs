@@ -90,6 +90,41 @@ impl Book {
     }
 }
 impl Inventory {
+    pub(super) fn starting(
+        b: &Book,
+        owned: &[String],
+        actor: &crate::creation::Actor,
+        legacy: bool,
+        proficiency: i16,
+    ) -> Result<Self, Error> {
+        let mut inv = Inventory {
+            training: actor.equipment_proficiencies.clone(),
+            legacy_scores: legacy.then_some(actor.attributes),
+            skills: actor
+                .training
+                .iter()
+                .map(|t| (t.skill.clone(), i16::from(t.rank.bonus() / 2) * proficiency))
+                .collect(),
+            ..Default::default()
+        };
+        for id in owned {
+            let d = b.good(id)?;
+            let worn = d.slot.filter(|slot| inv.worn(*slot).is_none());
+            inv.insert(
+                b,
+                Stack {
+                    item: id.clone(),
+                    key: 0,
+                    count: 1,
+                    worn,
+                    room: None,
+                    found: false,
+                },
+            )?;
+        }
+        Ok(inv)
+    }
+
     pub fn worn(&self, slot: Slot) -> Option<&Stack> {
         self.stacks.iter().find(|s| s.worn == Some(slot))
     }
@@ -170,6 +205,7 @@ impl Inventory {
         h.skills.clone_from(&self.skills);
         let dex = modifier(h.dexterity);
         h.ac = 10 + dex;
+        h.ranged = false;
         h.weapon = Die::D4;
         h.weapon_modifier = modifier(h.attributes[0]);
         h.element = None;
@@ -181,6 +217,7 @@ impl Inventory {
             if let Some(g) = b.gear.iter().find(|x| x.id == s.item) {
                 match g.effect {
                     Equipment::Weapon { style, die } => {
+                        h.ranged = matches!(style, Weapon::Ranged);
                         h.weapon = die;
                         h.bane.clone_from(&d.bane);
                         h.element = g.element;
@@ -216,36 +253,13 @@ impl Game {
         if self.inventory.is_some() {
             return Ok(());
         }
-        let mut inv = Inventory {
-            training: actor.equipment_proficiencies.clone(),
-            legacy_scores: (self.hero.attributes == [0; 6]).then_some(actor.attributes),
-            skills: actor
-                .training
-                .iter()
-                .map(|t| {
-                    (
-                        t.skill.clone(),
-                        i16::from(t.rank.bonus() / 2) * self.hero.proficiency,
-                    )
-                })
-                .collect(),
-            ..Default::default()
-        };
-        for id in owned {
-            let d = b.good(id)?;
-            let worn = d.slot.filter(|slot| inv.worn(*slot).is_none());
-            inv.insert(
-                b,
-                Stack {
-                    item: id.clone(),
-                    key: 0,
-                    count: 1,
-                    worn,
-                    room: None,
-                    found: false,
-                },
-            )?;
-        }
+        let inv = Inventory::starting(
+            b,
+            owned,
+            actor,
+            self.hero.attributes == [0; 6],
+            self.hero.proficiency,
+        )?;
         if self.release >= 4 {
             inv.apply(b, &mut self.hero)?;
         }

@@ -38,13 +38,13 @@ pub struct Training {
     pub source: Source,
     pub selected: bool,
 }
-#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Actor {
     pub attributes: [u8; 6],
     pub training: Vec<Training>,
     pub equipment_proficiencies: Vec<String>,
 }
-#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Grant {
     pub item: String,
     pub source: Source,

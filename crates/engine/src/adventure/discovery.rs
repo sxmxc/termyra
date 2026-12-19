@@ -254,6 +254,7 @@ impl Expedition {
         hero: &mut Hero,
         slot: u8,
         verb: Verb,
+        help: &std::collections::BTreeSet<String>,
     ) -> Result<Outcome, Error> {
         use Verb::*;
         let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
@@ -305,7 +306,11 @@ impl Expedition {
         };
         let check = skill.map(|(skill, index, dc)| {
             let training = hero.skills.get(skill).copied().unwrap_or(0);
-            let roll = Edge::default().check(
+            let roll = Edge {
+                advantage: help.contains(skill),
+                disadvantage: false,
+            }
+            .check(
                 &mut self.checks,
                 hero.check_bonus(skill, hero.attributes[index]),
                 dc,

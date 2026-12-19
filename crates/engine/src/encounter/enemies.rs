@@ -59,11 +59,13 @@ impl Encounter {
     }
     pub(crate) fn advance(
         &mut self,
-        h: &mut Hero,
+        founder: &mut Hero,
         book: &Book,
         rng: &mut Stream,
+        mut team: Option<&mut crate::adventure::Household>,
     ) -> Result<(), Error> {
-        while h.hp > 0 && self.living().next().is_some() {
+        self.sync_health(founder, team.as_deref());
+        while !self.wiped() && self.living().next().is_some() {
             if self.pending.is_empty() {
                 self.round = self.round.checked_add(1).ok_or(Error::Limit)?;
                 self.pending = self.order(self.round);
@@ -77,7 +79,11 @@ impl Encounter {
                 }
             }
             let id = *self.pending.front().ok_or(Error::InvalidDefinition)?;
-            if id == 0 {
+            let player = self.is_ally(id);
+            let recipient = if player { id } else { self.target(id) };
+            self.select(recipient)?;
+            let h = actor_mut(recipient, founder, team.as_deref_mut())?;
+            if player {
                 for c in [Guard, Ward, Counter] {
                     if self.effects.take(c) > 0 {
                         self.record(0, 0, Fact::Expired(c))
@@ -151,6 +157,9 @@ impl Encounter {
                     Interrupted => (),
                     Prepare => self.record(id, 0, Fact::Fizzle),
                 }
+            }
+            if h.hp == 0 {
+                self.mark_down(recipient, true)
             }
             if intent == Intent::Surface && self.foes[i].hp > 0 {
                 self.apply(id, id, Expose, 1)?

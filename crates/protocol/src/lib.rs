@@ -1,4 +1,5 @@
 pub mod account;
+pub mod company;
 pub mod creation;
 pub mod inspection;
 pub mod inventory;

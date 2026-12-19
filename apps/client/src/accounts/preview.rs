@@ -169,6 +169,8 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             (Move::Take, "Take supplies"),
         ];
         let mut exploration = Exploration {
+            lead: 0,
+            party: vec![],
             rooms: vec![
                 ("Gallery".into(), None),
                 (s.location.clone(), None),

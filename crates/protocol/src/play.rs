@@ -1,9 +1,11 @@
-//! V11 separates initiative rounds and carries resolved combat outcomes.
+//! Gameplay v16 includes private company management.
 use super::*;
-pub const PLAY_VERSION: u16 = 11;
+pub const PLAY_VERSION: u16 = 16;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Lead(u16),
+    Company(tactics::CompanyAction),
     Inventory(tactics::InventoryAction),
     Decide(Decision),
     Depart(u32),
@@ -25,6 +27,8 @@ pub enum Move {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Service {
+    Company,
+    Merchant,
     Board,
     Rest,
     Sheet,
@@ -55,6 +59,8 @@ pub struct DungeonBoard {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tavern {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub party: Vec<PartyMember>,
     pub services: Vec<Service>,
     pub board: DungeonBoard,
     pub hardcore: bool,
@@ -184,6 +190,7 @@ impl Scene {
                 PlayState::Tavern(t) => {
                     let board = &t.board;
                     self.hp > 0
+                        && party_valid(&t.party)
                         && label(&board.theme)
                         && label(&board.boss)
                         && board.inhabitants.iter().all(|s| label(s))
@@ -213,7 +220,10 @@ impl Scene {
                     exploration,
                     battle,
                 } => {
-                    exploration.valid()
+                    party_valid(&exploration.party)
+                        && (exploration.lead == 0
+                            || exploration.party.iter().any(|m| m.0 == exploration.lead))
+                        && exploration.valid()
                         && exploration.rooms.len() == map.len()
                         && !map.is_empty()
                         && map.len() <= 128
@@ -244,11 +254,11 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v11_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn play_v16_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 11);
+        assert_eq!(PLAY_VERSION, 16);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -343,6 +353,10 @@ pub struct Check {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exploration {
+    #[serde(default)]
+    pub lead: u16,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub party: Vec<PartyMember>,
     /// Visited room name and known unfinished business in map order.
     pub rooms: Vec<(String, Option<String>)>,
     pub dungeon: String,
@@ -399,6 +413,10 @@ pub use tactics::*;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Combat {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assists: Vec<(Skill, Vec<(u16, u8)>)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub party: Vec<PartyMember>,
     pub encounter: u8,
     pub round: u32,
     pub boss: bool,
@@ -462,20 +480,73 @@ pub struct OptionView {
     #[serde(rename = "p", default, skip_serializing_if = "Vec::is_empty")]
     pub previews: Vec<(u16, u16, [i16; 2])>,
 }
+/// Formation alias, name, class, rank (true for back), HP, maximum, resource.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct PartyMember(
+    pub u16,
+    pub String,
+    pub String,
+    pub bool,
+    pub i16,
+    pub i16,
+    pub u8,
+);
+fn party_valid(p: &[PartyMember]) -> bool {
+    p.is_empty()
+        || (2..=4).contains(&p.len())
+            && p[0].0 == 0
+            && p.iter().enumerate().all(|(i, m)| {
+                m.5 > 0
+                    && (0..=m.5).contains(&m.4)
+                    && !p[..i].iter().any(|v| v.0 == m.0)
+                    && [&m.1, &m.2]
+                        .iter()
+                        .all(|s| !s.is_empty() && s.len() <= 64 && !s.chars().any(char::is_control))
+            })
+}
 impl Combat {
+    pub fn recipients(&self, skill: Skill) -> &[(u16, u8)] {
+        self.assists
+            .iter()
+            .find(|a| a.0 == skill)
+            .map_or(&[], |a| a.1.as_slice())
+    }
     pub fn valid(&self) -> bool {
         let safe =
             |s: &str| !s.trim().is_empty() && s.len() <= 80 && !s.chars().any(char::is_control);
         let living = |id| self.foes.iter().any(|f| f.id == id && f.hp > 0);
+        let player = |id| {
+            if self.party.is_empty() {
+                id == 0
+            } else {
+                self.party.iter().any(|m| m.0 == id && m.4 > 0)
+            }
+        };
+        let count = if self.party.is_empty() {
+            1
+        } else {
+            self.party.iter().filter(|m| m.4 > 0).count()
+        };
         self.round > 0
-            && self.next.contains(&0)
-            && self.next.len() == 1 + self.foes.iter().filter(|f| f.hp > 0).count()
+            && party_valid(&self.party)
+            && self
+                .party
+                .iter()
+                .all(|m| !self.foes.iter().any(|f| f.id == m.0))
+            && self.assists.iter().all(|(s, targets)| {
+                self.actions.iter().any(|a| a.skill == *s)
+                    && targets.len() <= 4
+                    && targets
+                        .iter()
+                        .all(|(id, _)| self.party.iter().any(|m| m.0 == *id))
+            })
+            && self.next.len() == count + self.foes.iter().filter(|f| f.hp > 0).count()
             && self.consumed.iter().all(|(_, name)| safe(name))
             && self
                 .next
                 .iter()
                 .enumerate()
-                .all(|(i, &id)| (id == 0 || living(id)) && !self.next[..i].contains(&id))
+                .all(|(i, &id)| (player(id) || living(id)) && !self.next[..i].contains(&id))
             && self.delayed.iter().all(|id| living(*id))
             && self.retired.iter().all(|(id, name)| *id != 0 && safe(name))
             && safe(&self.menu)
@@ -495,8 +566,8 @@ impl Combat {
                 .order
                 .iter()
                 .enumerate()
-                .all(|(i, &id)| (id == 0 || living(id)) && !self.order[..i].contains(&id))
-            && (self.saves.is_some() || self.order.first() == Some(&0))
+                .all(|(i, &id)| (player(id) || living(id)) && !self.order[..i].contains(&id))
+            && (self.saves.is_some() || self.order.first().is_some_and(|id| player(*id)))
             && (7..=15).contains(&self.actions.len())
             && self.actions.iter().enumerate().all(|(i, a)| {
                 safe(&a.name)

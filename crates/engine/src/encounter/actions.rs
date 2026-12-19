@@ -177,6 +177,34 @@ pub struct TurnContext<'a> {
     pub packed: &'a mut usize,
 }
 impl Encounter {
+    pub fn choices(
+        &self,
+        h: &Hero,
+        c: &Discipline,
+        b: &Book,
+        pack: &[String],
+    ) -> Result<Vec<Choice>, Error> {
+        let mut actions = Choice::list(h, c, b, pack)?;
+        if self.rear_melee() && !h.ranged {
+            actions[0].modifier -= 2;
+        }
+        if !self.allies.is_empty() && (self.founder_down || self.allies.iter().any(|a| a.down)) {
+            actions.push(Choice {
+                skill: Skill::Aid,
+                name: "Rescue".into(),
+                cost: 0,
+                aim: Aim::SelfOnly,
+                quick: false,
+                effect: Effect::None,
+                healing: 1,
+                element: None,
+                dice: None,
+                modifier: 0,
+                stock: 0,
+            });
+        }
+        Ok(actions)
+    }
     fn edge(&self) -> Edge {
         Edge {
             advantage: false,
@@ -184,7 +212,12 @@ impl Encounter {
         }
     }
     pub fn escape(&self) -> (i16, i16, u16) {
-        let bonus = modifier(self.dex);
+        let bonus = modifier(
+            self.allies
+                .iter()
+                .find(|a| a.id == self.focus)
+                .map_or(self.dex, |a| a.dex),
+        );
         let dc = 10 + self.living().map(|f| modifier(f.dex)).max().unwrap_or(0);
         (bonus, dc, (21 + bonus - dc).clamp(0, 20) as u16 * 5)
     }
@@ -207,11 +240,12 @@ impl Encounter {
         d: Decision,
         mut ctx: TurnContext<'_>,
     ) -> Result<Option<BattleResult>, Error> {
-        if d.encounter != self.room || self.pending.front() != Some(&0) {
+        if d.encounter != self.room || self.pending.front() != Some(&self.focus) {
             return Err(Error::Unavailable);
         }
         let c = ctx.class;
-        let a = Choice::list(ctx.hero, c, ctx.book, ctx.pack)?
+        let a = self
+            .choices(ctx.hero, c, ctx.book, ctx.pack)?
             .into_iter()
             .find(|a| a.skill == d.skill)
             .ok_or(Error::Unavailable)?;
@@ -226,6 +260,7 @@ impl Encounter {
         self.heal(ctx.hero, a.healing);
         let mut escaped = false;
         match d.skill {
+            Skill::Aid => return Err(Error::Unavailable),
             Skill::Drink(i) => {
                 let tonic = ctx
                     .book
@@ -268,16 +303,9 @@ impl Encounter {
         } else {
             self.pending.pop_front();
             self.end_turn(ctx.hero);
-            let recovery = match c.resource {
-                Resource::Focus => 1,
-                Resource::Energy => 2,
-                Resource::Rage | Resource::Conviction if a.cost == 0 && d.skill != Skill::Flee => 1,
-                _ => 0,
-            };
+            let recovery = recovery(c, &a);
             self.recover(&mut ctx, recovery);
-            if ctx.hero.hp > 0 && !escaped {
-                self.advance(ctx.hero, ctx.book, ctx.rng)?
-            }
+            self.quick_spent = false;
         }
         let result = if ctx.hero.hp == 0 {
             Some(BattleResult::Downed)
@@ -294,7 +322,7 @@ impl Encounter {
         }
         Ok(result)
     }
-    fn points(&mut self, before: u8, after: u8) {
+    pub(super) fn points(&mut self, before: u8, after: u8) {
         if before != after {
             self.record(0, 0, Fact::Points(i16::from(after) - i16::from(before)))
         }
@@ -304,7 +332,7 @@ impl Encounter {
         ctx.hero.recover(ctx.class, amount);
         self.points(before, ctx.hero.points);
     }
-    fn support(&mut self, e: Effect) -> Result<(), Error> {
+    pub(super) fn support(&mut self, e: Effect) -> Result<(), Error> {
         match e {
             Effect::Iron => {
                 self.apply(0, 0, Counter, 2)?;
@@ -406,7 +434,7 @@ impl Encounter {
         }
         Ok(())
     }
-    fn end_turn(&mut self, h: &mut Hero) {
+    pub(super) fn end_turn(&mut self, h: &mut Hero) {
         for i in 0..self.foes.len() {
             for c in [Expose, Root, Mark, Weaken, Curse, Slow] {
                 let f = &mut self.foes[i];
@@ -436,6 +464,14 @@ impl Encounter {
     }
 }
 
+pub(super) fn recovery(c: &Discipline, a: &Choice) -> u8 {
+    match c.resource {
+        Resource::Focus => 1,
+        Resource::Energy => 2,
+        Resource::Rage | Resource::Conviction if a.cost == 0 && a.skill != Skill::Flee => 1,
+        _ => 0,
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

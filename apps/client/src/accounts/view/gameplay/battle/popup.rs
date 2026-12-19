@@ -119,6 +119,26 @@ impl Play {
                         "UNAVAILABLE".into(),
                         vec![reason(a).into(), "[Esc] Back".into()],
                     ),
+                    _ if !b.recipients(a.skill).is_empty() => {
+                        let mut choices = vec![format!(
+                            "{}  /  {}  /  Up or Down",
+                            cost(a),
+                            if a.quick { "Quick" } else { "Main" }
+                        )];
+                        for (n, (id, heal)) in b.recipients(a.skill).iter().enumerate() {
+                            if let Some(m) = b.party.iter().find(|m| m.0 == *id) {
+                                choices.push(format!(
+                                    "{} {}  {}/{} HP  +{heal}",
+                                    if ui.ally == n { ">" } else { " " },
+                                    m.1,
+                                    m.4,
+                                    m.5
+                                ))
+                            }
+                        }
+                        choices.push(effect(a.effect).into());
+                        (a.name.to_uppercase(), choices)
+                    }
                     Skill::Defend => (
                         "DEFEND".into(),
                         vec![
