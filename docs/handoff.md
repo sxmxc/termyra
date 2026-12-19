@@ -1,8 +1,45 @@
-# Termyra · P5 implementation
+# Termyra · P5 owner review
+
+P4 is complete and owner accepted at 72f5f5b, recorded in 58070ca. P5 is implemented, awaiting independent playtest and owner acceptance. P6–P8 remain pending. See the [backlog](../TODO.md#p5--dynamic-adventures-and-itemization), [rules](product/mechanics.md#release-7-field-jobs) and [controls](playing.md#field-jobs).
+
+## Local release preparation
+
+Main started clean at 72f5f5b. The implementation is in 341f045 and b7fcca9, followed by the connected journey and gallery in 2e203e3. Client and realm target 0.5.0 together. Accounts remains 0.2.1. Play v20 and inventory v18 require matching clients. Creation content 1, inspection v13, social v1, save v2 and database migrations stay unchanged. Play 7 applies on a compatible replacement board. Preserve old release rows, issued boards, saved rolls and immutable creation records.
+
+No working installation changes. During a planned interruption back up with `just db-backup`, run `just rebuild realms`, `just rebuild web` and `just status`, then use `just cli` and reload the browser. After new writes use a compatible reader or coordinate restoration of code and data together.
+
+## Evidence on 2026-12-19 UTC
+
+Development builds before the application version increment passed focused engine, protocol, content and scene checks. The 128-seed test visits all 12 cases, excludes the keeper from tested paths and removes ordinary guards to isolate actions. It checks rejection, save replay, forced completion, referral, secured and lost instances, sale, buyback, storage, loans and dismissal. A wounded sentry honored its forecast and changed one later attack. Sampled maxima were 3,962 bytes for combat, 3,131 for exploration and 2,980 for inspection. Eight isolated PostgreSQL expedition cases passed across the initial run and focused upgrade rerun. The legacy case now checks release 7 and job assignment after a failed commit and concurrent retry.
+
+The isolated gameplay journey used arranged offers, injuries and public controls. It checked the Steel Pit Helmet across native handoff, comparison, exact sale and buyback, storage and a companion loan. The Borrowed Seal used witness help, a failed investigation, a successful resolution, a prize and a referral. The next mine kept the earned referral with an arranged collapse seed and tier. Restart retained the active company, lead and gear. Securing the cut slowed the patrol, followed by prayer, three manual actors, rescue, victory, withdrawal and a higher tier. This predates the final receipt wording and unrelated Debt Collector bane correction. Focused checks cover those edits. No independent P5 campaign was run.
+
+Clippy, WASM, static and hygiene checks passed. All 38 native tests passed serially. The vault test reported PermissionDenied in a concurrent run and passed alone. Its cause remains unconfirmed. Initial gallery capture was interrupted by a concurrent build replacing the preview binary. The remainder passed using a temporary copy. Run previews separately. Inspect artifacts/review/index.html#field, company-47 through company-52 on both platforms. The gallery uses pre-bump builds.
+
+## Provisional balance
+
+Six seeds per condition, Human Bard founder, recommended build, first hires, weakest target and maximum affordable damage. Compare single hits with choices weighted by target count. The diagnostic placed an inhabitant or keeper at first contact. No travel attrition or tonic use. Damage counts direct enemy hits after decisions, actions count executed intents after decisions, and points are total player costs. Median rounds use the upper middle win. Each row totals six wins.
+
+| Levels and strategy | Median rounds | Decisions | Enemy actions | Damage | Points |
+| --- | --- | --- | --- | --- | --- |
+| 13 with three level 5 hires, tier 3, single | 4 | 81 | 20 | 58 | 101 |
+| Same, area allowed | 3 | 68 | 15 | 55 | 87 |
+| Four level 20, tier 5, single | 3 | 66 | 19 | 112 | 87 |
+| Same, area allowed | 2 | 40 | 10 | 30 | 57 |
+| Same, area allowed, empty starting pools | 3 | 72 | 26 | 112 | 26 |
+| Same, rested, generated armor bonus, defend against any Crush through round five | 4 | 76 | 41 | 152 | 75 |
+
+The generated +1 AC piece alone changed no aggregate result in these contacts. Blanket guarding cost attacks. A level 5 pair took 38 decisions with area options versus 47 without, but net HP loss rose from 32 to 41. Level 1 solo Bard patrols took a median one round, keeper fights three or five when depleted. Across all nine classes, tier 5 solo single-target wins varied from three to six per six seeds with a median eleven rounds among rested winners. Full companies won all 54, median three. Burst remains strong. No general health increase was applied. Check skilled defensive play, depleted travel, item upgrades and the value of recruitment independently.
+
+## Next review
+
+Compare three jobs in one family, including failed checks and a peaceful exit. Follow an earned lead without arranging its seed. Judge repeated witness patterns, meaningful equipment choices, readability and replay interest against the historical 15-start report. The 12 witnesses, 12 objectives and ten dangers share three interaction roles. Five hazard outcomes recur in different combinations. Origin powers are field adaptations. Memory covers local aid, referrals, pricing, repetition and receipts. No ongoing relationship simulation. External deployment, restoration, other platforms and public readiness remain outside this gameplay run.
+
+## Inherited P4 closure
 
 **Complete and owner accepted at 72f5f5b**
 
-Started on clean main at 29855d8 on 2026-12-19 UTC. Keep the [private campaign](playing.md#company) and [backlog](../TODO.md) together for acceptance. The owner approved provisioning, shared Rust clients, TERM-01, checkpoint 2 at c77aa1b, A6, A7 and remembered login at 927463b and A8 at 85fb450. The owner accepted A9 inventory, equipment and loot, recruitment, management, formation, manual company combat, trade, storage and allocation, level 20 and all 27 paths, generation and objective alternatives, death, recovery, outcomes and settlement, final corrections and shared native and Ratzilla gameplay. Balance remains provisional. The independent 6/10 predates corrections. P5 is authorized. P6–P8 remain pending.
+Started on clean main at 29855d8 on 2026-12-19 UTC. Keep the [private campaign](playing.md#company) and [backlog](../TODO.md) together for acceptance. The owner approved provisioning, shared Rust clients, TERM-01, checkpoint 2 at c77aa1b, A6, A7 and remembered login at 927463b and A8 at 85fb450. The owner accepted A9 inventory, equipment and loot, recruitment, management, formation, manual company combat, trade, storage and allocation, level 20 and all 27 paths, generation and objective alternatives, death, recovery, outcomes and settlement, final corrections and shared native and Ratzilla gameplay. Balance remains provisional. The independent 6/10 predates corrections. Authorization for P5 followed this acceptance. P6–P8 remain pending.
 
 ## Corrective release
 

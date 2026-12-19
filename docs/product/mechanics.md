@@ -99,3 +99,27 @@ The skill gains +2 at level 5 and a further +2 at 15. The first feature applies 
 | Mage · Elementalist | arcana · Spell / Spell | Hail · 2 · all · d6 Cold · Slow | Whiteout · 2 · all · 4d6 Cold · Entangle | +4 damage before elemental weakness. |
 | Mage · Illusionist | deception · Guard / Spell | False Twin · 2 · self · Veil | Mirror Maze · 2 · all · 3d8 Arcane · Slow | Shield the party with a one-turn veil. |
 | Mage · Battlemage | engineering · Strike / Spell | Rune Parry · 2 · self · Iron | Spell Edge · 2 · one · 6d8 Slashing · Expose | Add positive weapon power to damage or guard on parry. |
+
+### Release 7 field jobs
+
+The board chooses a compatible case by seeded rotation, preferring IDs outside the last four departures recorded on return, then goals absent from earlier offers. Placement follows open links from the entrance without passing the keeper. Investigations start close by, recoveries use the last reachable site and negotiations put the witness beyond the entrance. Three separate sites support 12 stories, six job types and ten dangers. Normal keeper, survey, patrol and accord routes remain available where applicable. A referral replaces one offer with a job in the same family without the keeper or the older objectives.
+
+Each check consumes one approach per site. The lead uses the named skill and attribute. A trained standing ally can give advantage. A matching racial or background specialty adds two once. Halflings reroll their first failed field check once. Humans retain their extra training choice. Starting traits add their listed paired effects. Pack Mule adds six carrying weight and loses one on checks from the fifth distinct room. Restless and Deep Sleeper exchange initiative for medicine and survival. Iron Memory and Unburdened trade history and investigation against insight and intimidation. Unyielding trades agility for athletics. Field bonuses apply to the three new sites. They confer no general damage resistance, immunity or spellcasting.
+
+Help needs 11, persuasion 13 (8 on referrals), investigation 10 and securing danger 12. Job DC starts at 14, less two for proof, less three for support or referral, plus one for alarm. Successful rescue grants support, containment slows foes, prevention clears alarm and investigation proves the case. Proof or recovery pays six extra gold instead of two. A successful job check produces one equipment prize. Negotiated terms and forced solutions skip the prize. A failed job alerts enemies. Force takes one HP and inflicts fever under the current recovery rules.
+
+| Family | Effects when secured |
+| --- | --- |
+| Crypt | Silence linked traps or recover one class point |
+| Warren | Remove an unseen patrol and its loot or disable linked traps |
+| Mine | Clear prior fever or salvage four gold |
+| Archive | Salvage four gold or drive off an unseen patrol |
+| Glasshouse | Clear prior fever or stop linked traps |
+
+An alarm or a fourth distinct room outside the crypt gives new foes +1 initiative. A secured site overrides this with −1. New summons share contact pressure. Once per enemy, a plain attack can become a known heal for a hurt ally, a brace below one-third health or an alarm against superior numbers. Existing intent, capacity and target rules still apply. Escape preserves the encounter. The job record, recent cases, community favor and special-stock discount are private. Eight receipts retain narrative detail. The discount survives receipt rotation.
+
+### Generated equipment
+
+A family table chooses a base. Material adjusts weight (minimum one) and resale. A separate source draw adds five per threat, six for a patrol, twelve for cache or job and forty for keeper. Scores below 35, 85, 112 and 130 give zero through three affixes respectively. Legendary has four and grants the family keeper bane if missing. A matching authored unique takes priority on keeper, cache or job scores of 90 or more. A rare base pool does not guarantee a rare roll.
+
+The strongest generated skill bonus per skill applies (+1 or +2). Generated weapon, magic and armor bonuses each cap at +1 over the base gear. Repeated banes add damage only once per foe. Cursed armor and magic penalties add together. Natural attributes stay unchanged. Only one affix appears in the short name. Inspection shows the remaining effects. Equipment persists as a keyed unit through extraction, loan, storage, sale and buyback. Ordinary stackable goods keep their existing rules. All thresholds and prices remain provisional.

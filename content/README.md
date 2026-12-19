@@ -23,7 +23,7 @@ The loader sorts paths for diagnostics and definitions by ID, except for explici
 
 The engine resolves fixed skills from race, class and background in that order. A repeated grant earns an alternative pick for that source. Resolve the class option first, then overlap replacements, then additional racial choices. If all class options are taken the pick opens to remaining skills. Both creation modes use the same point buy, bonuses, training, restrictions and item grants. The realm persists a distinct instance for each grant at confirmation.
 
-Narrative text never executes. Only training and extra choices currently affect racial mechanics. Background knowledge is descriptive information in the pinned release. Knowledge checks, hooks, pending racial and background capabilities and starting trait trade-offs await P5 approval. Specializations already grant [active techniques and passives](../docs/product/mechanics.md#release-5-techniques) through play progression. The pinned play gear defines the weapon, armor and shield contributions. Other possessions carry no implicit combat bonus. There is no recursive effect or inheritance system.
+Narrative text never executes. Keep the creation v1 pending field names for compatibility. Describe implemented rules in those fields and mirror them in the typed release 7 field guide. Lore and hooks remain narrative. Specializations already grant [active techniques and passives](../docs/product/mechanics.md#release-5-techniques) through play progression. The pinned play gear defines the weapon, armor and shield contributions. Other possessions carry no implicit combat bonus. There is no recursive effect or inheritance system.
 
 ## Balance review and compatibility
 
@@ -33,7 +33,7 @@ The realm saves a canonical registry per release in PostgreSQL and pins the dige
 
 ## Solo expedition content
 
-[play/release.json](play/release.json) pins play release 6 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+[play/release.json](play/release.json) pins play release 7 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [Locations](play/locations/taverns.json) define taverns. Select a default in the release or override it per realm with starting_location.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at 5 and 20 for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](../docs/playing.md#tactical-combat). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. Legacy snapshots lacking one can strike unarmed for d4. No item is granted on load.
@@ -68,3 +68,9 @@ Optional family `relief` places the Clue at the entrance. Give its `group` a sho
 ### Advanced play
 
 See [techniques and tier policy](../docs/product/mechanics.md#release-5-techniques). Keep all six tier entries for keeper health, attack, damage and completion XP. Optional advanced treasure pools join rare rolls from threat 3. Optional resale must be positive and below the listing price. Preserve the previous books and use a new play release for future changes.
+
+### Field and equipment authoring
+
+In [field.json](play/field.json) copy the marks case for another investigation. Supply a stable ID, compatible family IDs, short title and target, witness, testimony, evidence, aid and resolution skill IDs and a result true even after forcing. Check both a failed investigation and a successful resolution. Reuse a supported goal and hazard effect. Each peril belongs to one family. Map new origins to skill IDs or the luck flag and traits to a paired rule. Keep displayed creation text consistent with the mechanic. Validation derives skill attributes and pins the trade-off text in the play book.
+
+In [forge.json](play/forge.json) add eligible bases and families to a material. Cover each wearable family treasure, including advanced drops. Use signed weight adjustments from −3 through 3 and a value premium up to ten. Set a positive modifier draw weight, eligible slots and a typed effect. A suffix changes short naming. Skill matches to the job and weapon banes against the keeper get five times normal weight. For a unique, choose a base actually offered by the family and two to four compatible effects. Copy Fault Line for an example with a magic cost. Keep IDs stable, check both wearers and sale prices, and issue a new play release for changed rules. Run `just test content` and inspect the [field examples](../scripts/README.md#company-previews).

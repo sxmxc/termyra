@@ -105,13 +105,13 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 
 ## P5 — Dynamic adventures and itemization
 
-Active and authorized as one milestone. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
+Implemented as one milestone. Awaiting independent playtest and owner acceptance. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
 
-- [ ] P5-COMPOSE Generate compatible, solvable situations with stable boards, bounded recent variation, protected clues and replayable alternatives.
-- [ ] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Activate authorized capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
-- [ ] P5-TACTICS Carry exploration facts into responsive enemies and hazards. Verify committed forecasts and manual control.
-- [ ] P5-LOOT Resolve bounded equipment instances once. Verify comparisons, effects and every custody, recovery and loss transition.
-- [ ] P5-MEMORY Apply private outcomes to later leads, encounters and journals. Verify action-driven escalation and resume.
+- [x] P5-COMPOSE Generate compatible, solvable situations with stable boards, bounded recent variation, protected clues and replayable alternatives.
+- [x] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Activate authorized capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
+- [x] P5-TACTICS Carry exploration facts into responsive enemies and hazards. Verify committed forecasts and manual control.
+- [x] P5-LOOT Resolve bounded equipment instances once. Verify comparisons, effects and every custody, recovery and loss transition.
+- [x] P5-MEMORY Apply private outcomes to later leads, encounters and journals. Verify action-driven escalation and resume.
 - [ ] Evaluate the integrated game independently against the P4 player report on both clients, including same-family decisions, save continuity and replayability.
 
 ## P6–P8 — Community, challenges and public release

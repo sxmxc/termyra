@@ -17,7 +17,7 @@ Use arrows to inspect realms, then Enter or **Join**. Escape returns from a real
 
 Both clients register, verify email, recover passwords, sign in, optionally remember a session, switch authorized realms and sign out. Authorized entry opens the active roster. Choose Q for Quick creation or C for Custom. Pick race and class, then review the recommended build or edit it. Use Tab to move through identity fields and actions. Suggestions do not reserve names. At review, Y saves, Esc edits and X cancels. Use Page Up and Page Down for long character details. If a connection drops during confirmation, rejoin the realm and check the roster. Unconfirmed drafts end on disconnect.
 
-Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Enter selects an active character and I inspects without taking control. Open M to manage the highlighted character. Choose D to delete, T to retire or U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](../content/README.md) for current mechanics, pending effects and validation.
+Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Enter selects an active character and I inspects without taking control. Open M to manage the highlighted character. Choose D to delete, T to retire or U to restore a recoverable archive. Review the consequences before confirming. See [content authoring](../content/README.md) for current mechanics, field effects and validation.
 
 ## First expedition
 
@@ -32,6 +32,18 @@ Select an active character with **Enter**. At the tavern **B** opens the dungeon
 5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
 
 Use `/version` in the tavern, exploration or combat to see the client build and available realm, accounts, gameplay and content versions. **V** works at the title and in the tavern or combat outside text entry. **Esc** closes the popup without spending an action. Unknown means the information is unavailable. If asked to update, refresh the browser or install the newer native client.
+
+### Field jobs
+
+On a release 7 board read the job name as well as the family. A keeper kill can still pay on a regular contract. A witness lead has no keeper. Use **Tab** in the room to see available commands. The short targets below also work when the description uses a person's name.
+
+- Try `talk to apprentice` or `talk witness`, then `help witness` or `persuade witness`. Support lowers the job difficulty. Persuasion can settle negotiations on the spot. `threaten witness` gets proof but raises the alarm.
+- Try `examine danger`, then `secure danger`. A quiet route slows enemies in later fights. Unchecked dangers outside the crypt speed them up from the fourth distinct room. Changing the lead can put a trained companion in charge before the attempt.
+- Use `investigate job` for proof, then `resolve job`. A failed investigation still leaves the job open. `force job` or `force danger` costs 1 HP and causes fever. Check the lead's HP before confirming. A forced job loses the gear prize.
+- Collect successful job rewards with `take all` before returning. Compare the actual item for its intended wearer. A lighter piece or useful skill can be worth more to you than a higher rarity. A weapon bane applies to weapon attacks against the named foe.
+- Complete and return with a friendly witness to secure a local lead on the next board and a lasting one-gold discount on specials. Check the inventory journal with **J** for the outcome. The next board replaces any unused lead.
+
+Existing characters keep their choices. Finish or leave a pre-update expedition to refresh its board. Rest and reconnect keep the issued offers.
 
 ### Company
 
@@ -69,7 +81,7 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 - **Overview** explains defenses, attacks and conditions. On narrow screens use **End** to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
 - **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. **F** includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
 - **Abilities** shows combat costs, actions, target requirements and ordinary damage before enemy modifiers. Affordable means you have the resource. You still need a legal combat decision and targets.
-- **Equipment** distinguishes applied gear, carried possessions, packed supplies and former grants. Use the existing inventory or combat actions to drink tonics. **Traits** separates knowledge, working class features and pending effects. Neither side of a pending trade-off changes play.
+- **Equipment** distinguishes applied gear, carried possessions, packed supplies and former grants. Use the existing inventory or combat actions to drink tonics. **Traits** shows knowledge, class features and field effects. Older adventures keep dormant traits until a compatible board refresh.
 
 ### Tactical combat
 

@@ -84,7 +84,7 @@ Authenticate subscriptions and sends. Validate membership, message type, size, c
 
 ## P5 — Dynamic adventures and itemization
 
-P5 is the active, authorized milestone. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
+P5 is implemented and awaits independent playtest and owner acceptance. The sections below give design intent and examples. See [release 7 mechanics](mechanics.md#release-7-field-jobs) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
 ### Adventure composition
 
