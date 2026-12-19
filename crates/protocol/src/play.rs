@@ -439,6 +439,11 @@ pub use tactics::*;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Combat {
+    /// Other members' use of discipline-local ability numbers in the log.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub casts: Vec<(u16, u8, String)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<(u16, Vec<(Condition, u8)>)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assists: Vec<(Skill, Vec<(u16, u8)>)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -554,6 +559,17 @@ impl Combat {
             self.party.iter().filter(|m| m.4 > 0).count()
         };
         self.round > 0
+            && self.casts.len() <= 48
+            && self
+                .casts
+                .iter()
+                .all(|(id, _, name)| safe(name) && self.party.iter().any(|m| m.0 == *id))
+            && self.conditions.len() <= 4
+            && self.conditions.iter().all(|(id, e)| {
+                self.party.iter().any(|m| m.0 == *id)
+                    && e.len() <= 16
+                    && e.iter().all(|(_, n)| *n > 0)
+            })
             && party_valid(&self.party)
             && self
                 .party

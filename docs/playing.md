@@ -149,7 +149,7 @@ At the tavern open Company with **G**. Press **L** for the founder or switch to 
 
 ### Journal and withdrawal
 
-Press **J** inside your pack to read recent expedition summaries. **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
+Press **J** inside your pack to read recent expedition summaries. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **R** at the inn opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
 
 Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
 
@@ -162,5 +162,7 @@ A member still down at victory or escape stabilizes at 1 HP with one wound. A re
 ### Keeper contracts
 
 Compare the threat with your suggested tier at the board. The estimate uses founder level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Read the writ on B1, find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.
+
+In the Glass Garden try `vent wheel` at the entrance. In the Drowned Archive try `consecrate bell`. Pick a lead trained in Engineering or Religion first. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
 
 From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the founder’s pack. Return to **G** on the roster to lend an item. Selling and storage always use founder inventory.

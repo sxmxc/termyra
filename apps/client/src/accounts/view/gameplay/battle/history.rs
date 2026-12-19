@@ -14,6 +14,13 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
             if d >= 10 { t.success } else { t.danger },
         ),
         Initiative(n) => (format!("{who} rolls initiative {n}"), t.muted),
+        Used(Skill::Ability(n))
+            if let Some((_, _, label)) =
+                b.casts.iter().find(|(actor, i, _)| *actor == id && *i == n) =>
+        {
+            (format!("{who} uses {label}"), t.title)
+        }
+        Used(Skill::Aid) => (format!("{who} attempts a rescue"), t.title),
         Used(skill) => (
             format!(
                 "{who} use {}",

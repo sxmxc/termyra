@@ -20,6 +20,32 @@ impl Session<'_> {
             market,
         )
     }
+    /// Read only the requested receipt from a private snapshot. The page
+    /// never supplies a replacement inventory or an actionable item key.
+    pub async fn receipt(
+        &self,
+        w: &World,
+        id: CharacterId,
+        revision: &str,
+        offset: u16,
+        index: u8,
+    ) -> Result<Bag, Error> {
+        let (g, prior) = self.private_state(w, id, revision).await?;
+        let receipt = g
+            .inventory
+            .as_ref()
+            .and_then(|i| i.previous.get(usize::from(index)))
+            .ok_or(Error::Unavailable)?;
+        project_page(
+            &g,
+            prior.as_ref().unwrap_or(&w.book),
+            revision,
+            usize::from(offset),
+            false,
+            None,
+            Some(receipt),
+        )
+    }
     pub async fn member_bag(
         &self,
         w: &World,
@@ -64,7 +90,7 @@ impl Session<'_> {
         let mut prior = old.as_deref().map(decode::<Book>).transpose()?;
         extend_catalogue(prior.as_mut())?;
         let b = prior.as_ref().unwrap_or(&w.book);
-        if g.inventory.is_none() {
+        if g.inventory.is_none() || g.hero.attributes == [0; 6] {
             let s = self.roster.snapshot(id, &mut tx).await?;
             g.initialize_inventory(b, &s.inventory, &s.actor)
                 .map_err(|_| Error::Unavailable)?
@@ -99,6 +125,17 @@ pub fn project_bag(
     offset: usize,
     market: bool,
     member: Option<&Member>,
+) -> Result<Bag, Error> {
+    project_page(g, b, revision, offset, market, member, None)
+}
+fn project_page(
+    g: &Game,
+    b: &Book,
+    revision: &str,
+    offset: usize,
+    market: bool,
+    member: Option<&Member>,
+    history: Option<&Receipt>,
 ) -> Result<Bag, Error> {
     let founder = g.inventory.as_ref().ok_or(Error::Unavailable)?;
     let acting = g.acting_companion();
@@ -155,7 +192,7 @@ pub fn project_bag(
                 g.comparison(b, op)
             }
         };
-        let proposed = d.slot.and_then(|slot| {
+        let proposed = d.slot.filter(|_| !receipt).and_then(|slot| {
             let op = if removing {
                 Remove(s.key)
             } else {
@@ -208,7 +245,7 @@ pub fn project_bag(
                     favorite: source.is_none() && i.account.favorites.contains(&s.key),
                 }
             }),
-            key: s.key,
+            key: if history.is_some() { 0 } else { s.key },
             name: d.name.clone(),
             description: if d.description.starts_with("Channel your class") {
                 "Class keepsake.".into()
@@ -253,44 +290,47 @@ pub fn project_bag(
         });
         Ok(())
     };
-    for s in &i.stacks {
-        if s.room.is_none()
-            || run.is_some_and(|r| {
-                s.room == Some(r.position) && r.encounter.is_none() && r.battle.is_none()
-            })
-        {
-            add(s, false, None)?
-        }
-    }
-    if member.is_some() && !market {
-        for item in &founder.stacks {
-            if item.worn.is_none()
-                && !item.found
-                && item.room.is_none()
-                && b.good(&item.item).is_ok_and(|d| d.slot.is_some())
+    if history.is_none() {
+        for s in &i.stacks {
+            if s.room.is_none()
+                || run.is_some_and(|r| {
+                    s.room == Some(r.position) && r.encounter.is_none() && r.battle.is_none()
+                })
             {
-                add(item, false, None)?
+                add(s, false, None)?
             }
         }
-    } else {
-        for (n, t) in b.tonics.iter().enumerate() {
-            let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
-            if count > 0 {
-                add(
-                    &Stack {
-                        key: TONIC_KEY + n as u32,
-                        item: t.id.clone(),
-                        room: None,
-                        count,
-                        worn: None,
-                        found: false,
-                    },
-                    false,
-                    None,
-                )?
+        if member.is_some() && !market {
+            for item in &founder.stacks {
+                if item.worn.is_none()
+                    && !item.found
+                    && item.room.is_none()
+                    && b.good(&item.item).is_ok_and(|d| d.slot.is_some())
+                {
+                    add(item, false, None)?
+                }
+            }
+        } else {
+            for (n, t) in b.tonics.iter().enumerate() {
+                let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
+                if count > 0 {
+                    add(
+                        &Stack {
+                            key: TONIC_KEY + n as u32,
+                            item: t.id.clone(),
+                            room: None,
+                            count,
+                            worn: None,
+                            found: false,
+                        },
+                        false,
+                        None,
+                    )?
+                }
             }
         }
     }
+    let receipt = history.or(i.receipt.as_ref());
     if let Some(m) = merchant {
         for (n, l) in m
             .listings
@@ -322,12 +362,12 @@ pub fn project_bag(
         for s in &i.account.storage {
             add(s, false, Some((Trade::Withdraw, 0)))?
         }
-    } else if let Some(r) = &i.receipt {
+    } else if let Some(r) = receipt {
         for s in &r.finds {
             add(s, true, None)?
         }
     }
-    if let Some(r) = run {
+    if let Some(r) = run.filter(|_| history.is_none()) {
         for k in &r.keys {
             index += 1;
             if index <= offset || index > offset + PAGE {
@@ -361,7 +401,17 @@ pub fn project_bag(
     }
     let more = index > offset + PAGE;
     let mut journal = vec![];
-    if !market && member.is_none() {
+    if let Some(r) = history {
+        journal.push(r.summary.clone());
+        journal.push(format!(
+            "First visits / {}",
+            r.trail
+                .iter()
+                .map(|n| (n + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(" > ")
+        ));
+    } else if !market && member.is_none() {
         if let Some(r) = run {
             journal.push(format!(
                 "{} / {} / {} XP earned / {} doses used",
@@ -392,9 +442,12 @@ pub fn project_bag(
         .map_err(|_| Error::Unavailable)?;
     let carrier = recipient.filter(|_| !market);
     let page = Bag {
+        archived: i.previous.len() as u8,
         acting: acting.map(|m| (m.name.clone(), hero.class.clone(), hero.level)),
         journal,
-        xp: if let Some(r) = run {
+        xp: if let Some(r) = history {
+            r.xp
+        } else if let Some(r) = run {
             r.return_xp(b).map_err(|_| Error::Unavailable)?
         } else {
             i.receipt.as_ref().map_or(0, |r| r.xp)
@@ -427,7 +480,7 @@ pub fn project_bag(
                 && r.battle.is_none()
                 && (r.complete() || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
         }),
-        receipt: i.receipt.as_ref().map(|r| Settlement {
+        receipt: receipt.map(|r| Settlement {
             abandoned: r.abandoned,
             lost: r.lost,
             gold: r.gold,

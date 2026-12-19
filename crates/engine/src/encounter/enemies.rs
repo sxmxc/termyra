@@ -54,8 +54,8 @@ impl Encounter {
             .iter()
             .copied()
             .chain(self.order(self.round.saturating_add(1)))
-            .find(|actor| *actor == 0 || *actor == id)
-            == Some(0)
+            .find(|actor| self.is_ally(*actor) || *actor == id)
+            .is_some_and(|actor| self.is_ally(actor))
     }
     pub(crate) fn advance(
         &mut self,

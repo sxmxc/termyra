@@ -200,13 +200,16 @@ impl Encounter {
             .ok_or(Error::Unavailable)
     }
     pub(crate) fn record(&mut self, actor: u16, target: u16, fact: Fact) {
+        let alias = |id| if id == 0 { self.focus } else { id };
+        self.record_actors(alias(actor), alias(target), fact)
+    }
+    // Explicit party identities, including zero for the founder.
+    fn record_actors(&mut self, actor: u16, target: u16, fact: Fact) {
         self.sequence = self.sequence.saturating_add(1);
         if self.log.len() >= 48 {
             self.log.pop_front();
         }
-        let alias = |id| if id == 0 { self.focus } else { id };
-        self.log
-            .push_back(Record(self.round, alias(actor), alias(target), fact))
+        self.log.push_back(Record(self.round, actor, target, fact))
     }
     pub fn order(&self, round: u32) -> VecDeque<u16> {
         let mut keys = vec![(false, -self.initiative, 255 - self.dex, 0)];

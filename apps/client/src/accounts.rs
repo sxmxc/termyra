@@ -321,7 +321,7 @@ impl Form {
             if (p.exploring()
                 || p.typing() && p.prompt.line().trim().eq_ignore_ascii_case("/version"))
                 && !p.prompt.expanded
-                && !p.prompt.confirm
+                && p.prompt.confirm.is_none()
                 && p.social.focus == social::Focus::Game
                 && key == KeyCode::Enter
                 && p.prompt.line().trim_start().starts_with('/')

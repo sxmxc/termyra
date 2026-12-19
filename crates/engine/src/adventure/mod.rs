@@ -371,7 +371,8 @@ impl Game {
         if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
             events.push(event)
         }
-        if self.hero.hp > 0
+        if (self.hero.hp > 0
+            || matches!(&self.context,Context::Dungeon(r) if r.encounter.as_ref().is_some_and(|b|!b.wiped())))
             && candidate.hero.hp == 0
             && !matches!(&candidate.context,Context::Dungeon(r) if r.encounter.as_ref().is_some_and(|b|!b.wiped()))
         {

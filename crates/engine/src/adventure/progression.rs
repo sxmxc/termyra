@@ -292,8 +292,14 @@ impl Expedition {
                 .completion
                 .get(usize::from(self.spec.threat))
                 .ok_or(Error::InvalidDefinition)?;
+            let relief = self
+                .spec
+                .definition(b)
+                .filter(|f| self.helped(f))
+                .and_then(|f| f.relief.as_ref())
+                .map_or(0, |r| u32::from(r.bonus));
             self.earned
-                .checked_add(u32::from(completion))
+                .checked_add(u32::from(completion) + relief)
                 .ok_or(Error::Limit)
         } else {
             Ok(u32::from(self.spec.bounty) * 5)

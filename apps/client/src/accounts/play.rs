@@ -199,8 +199,8 @@ impl Play {
             }
             Ability | Item => out.extend([("Enter", "Use", false), ("Esc", "Cancel", false)]),
             Main if self.exploring() && self.prompt.expanded => out.push(("Esc", "Back", false)),
-            Main if self.exploring() && self.prompt.confirm => {
-                out.extend([("Y", "Return", false), ("Esc", "Cancel", false)])
+            Main if self.exploring() && self.prompt.confirm.is_some() => {
+                out.extend([("Y", "Confirm", false), ("Esc", "Cancel", false)])
             }
             Main if self.exploring() => out.extend([
                 ("Enter", "Send", false),
@@ -272,7 +272,7 @@ impl Play {
                     return Some(self.inspect());
                 }
                 if self.prompt.expanded
-                    || self.prompt.confirm
+                    || self.prompt.confirm.is_some()
                     || action.is_some_and(|m| !matches!(m, Move::Take | Move::TakeGold))
                 {
                     self.pack = None;
@@ -290,6 +290,38 @@ impl Play {
                 KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
                 k => k,
             };
+            if pack.dialog == Some(pack::Dialog::Journal) && pack.data.archived > 0 {
+                let n = pack.archive.as_ref().map_or(0, |(n, _)| n + 1);
+                match key {
+                    KeyCode::Esc | KeyCode::Enter if n > 0 => {
+                        pack.archive = None;
+                        pack.scroll.set(0);
+                        return None;
+                    }
+                    KeyCode::Left | KeyCode::Right => {
+                        let step = if key == KeyCode::Left {
+                            pack.data.archived
+                        } else {
+                            1
+                        };
+                        let selected = (n + step) % (pack.data.archived + 1);
+                        if selected == 0 {
+                            pack.archive = None;
+                            pack.scroll.set(0);
+                            return None;
+                        }
+                        return Some(CharacterCommand::Bag {
+                            history: Some(selected - 1),
+                            member: None,
+                            market: false,
+                            id: self.sheet.id.clone(),
+                            revision: self.scene.revision.clone(),
+                            offset: 0,
+                        });
+                    }
+                    _ => {}
+                }
+            }
             if pack.dialog.is_none() {
                 match key {
                     KeyCode::Char(':')

@@ -290,6 +290,7 @@ pub(super) async fn load(
             }
             (
                 CharacterCommand::Bag {
+                    history,
                     member,
                     market,
                     id,
@@ -320,6 +321,7 @@ pub(super) async fn load(
                         super::web::pause(1000).await;
                     }
                     command = CharacterCommand::Bag {
+                        history,
                         member,
                         market,
                         id,
@@ -334,6 +336,22 @@ pub(super) async fn load(
                 let Mode::Play(p) = &mut next.mode else {
                     return Err(Failure::Rejected);
                 };
+                if let Some(n) = history {
+                    let ui = p.pack.as_mut().ok_or(Failure::Rejected)?;
+                    if n >= ui.data.archived
+                        || data.receipt.is_none()
+                        || !data.rows.iter().all(|r| r.receipt)
+                    {
+                        return Err(Failure::Rejected);
+                    }
+                    ui.archive = Some((n, data));
+                    ui.scroll.set(0);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    for event in events {
+                        p.social.receive(event, &id)
+                    }
+                    return Ok(next);
+                }
                 let previous = p.pack.take();
                 if let Some(updated) = refreshed {
                     *p = updated

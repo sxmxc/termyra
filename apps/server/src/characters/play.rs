@@ -92,8 +92,14 @@ fn compatible(
     if let Some(team) = &game.company
         && (next.recruitment.is_none()
             || team.members.iter().chain(&team.candidates).any(|m| {
-                !next.classes.iter().any(|c| c.id == m.hero.class)
-                    || m.kit.stacks.iter().any(|s| next.good(&s.item).is_err())
+                let mut projected = m.hero.clone();
+                let before = pinned.classes.iter().find(|c| c.id == m.hero.class);
+                let after = next.classes.iter().find(|c| c.id == m.hero.class);
+                before.zip(after).is_none_or(|(a, b)| {
+                    a.resource != b.resource || a.hit_die != b.hit_die || m.hero.points > b.capacity
+                }) || m.kit.stacks.iter().any(|s| next.good(&s.item).is_err())
+                    || m.kit.apply(next, &mut projected).is_err()
+                    || projected != m.hero
             }))
     {
         return None;
@@ -125,6 +131,7 @@ fn compatible(
         if i.stacks
             .iter()
             .chain(&i.account.storage)
+            .chain(i.previous.iter().flat_map(|r| &r.finds))
             .chain(i.account.sales.iter().map(|(s, _)| s))
             .any(|s| {
                 next.good(&s.item).is_err()
@@ -237,7 +244,7 @@ impl Session<'_> {
             };
         extend_catalogue(old.as_mut())?;
         let mut book = old.as_ref().unwrap_or(&world.book);
-        if game.inventory.is_none() {
+        if game.inventory.is_none() || game.hero.attributes == [0; 6] {
             let s = self.roster.snapshot(id, &mut tx).await?;
             game.initialize_inventory(book, &s.inventory, &s.actor)
                 .map_err(|_| Error::Unavailable)?;

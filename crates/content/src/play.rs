@@ -138,6 +138,12 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .exploration
             .as_ref()
             .ok_or_else(|| format!("{} missing exploration rules", f.id))?;
+        if f.relief
+            .as_ref()
+            .is_some_and(|r| !label(&r.group) || r.group.len() > 18 || !(1..=50).contains(&r.bonus))
+        {
+            return Err(format!("{} invalid relief group or bonus", f.id));
+        }
         let [low, high] = rules.cache_gold;
         if [rules.loops, rules.gate, rules.secret]
             .iter()

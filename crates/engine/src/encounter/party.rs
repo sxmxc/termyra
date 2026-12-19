@@ -216,7 +216,10 @@ impl Encounter {
         self.points(old, caster.points);
         self.select(to)?;
         let recipient = actor_mut(to, founder, Some(team))?;
-        self.heal(recipient, a.healing);
+        let actual = recipient.heal(a.healing);
+        if actual > 0 {
+            self.record_actors(from, to, Fact::Heal(actual));
+        }
         if a.skill != Skill::Aid {
             self.support(a.effect)?
         }

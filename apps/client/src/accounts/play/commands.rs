@@ -14,8 +14,7 @@ pub struct Prompt {
     pub expanded: bool,
     pub cursor: usize,
     pub room_scroll: std::cell::Cell<usize>,
-    pub confirm: bool,
-    pub abandon: bool,
+    pub confirm: Option<Move>,
     pub scout: Option<usize>,
     pub feedback: Option<String>,
     recall: Option<usize>,
@@ -34,8 +33,7 @@ impl Prompt {
     pub fn clear(&mut self) {
         self.replace(String::new());
         self.recall = None;
-        self.confirm = false;
-        self.abandon = false;
+        self.confirm = None;
         self.feedback = None;
     }
     fn recall(&mut self, older: bool) {
@@ -311,7 +309,7 @@ impl Play {
     pub(super) fn sheet_command(&self, key: KeyCode) -> bool {
         key == KeyCode::Enter
             && !self.prompt.expanded
-            && !self.prompt.confirm
+            && self.prompt.confirm.is_none()
             && is_sheet(&normalize(self.prompt.line()))
     }
     pub(super) fn command(&mut self, key: KeyCode) -> Option<Move> {
@@ -348,12 +346,7 @@ impl Play {
             }
             return None;
         }
-        if self.prompt.confirm {
-            let action = if self.prompt.abandon {
-                Move::Abandon
-            } else {
-                Move::Extract
-            };
+        if let Some(action) = self.prompt.confirm {
             self.prompt.clear();
             return matches!(key, Char('y' | 'Y')).then_some(action);
         }
@@ -595,9 +588,8 @@ impl Play {
                 .iter()
                 .find(|c| c.action == m)
                 .ok_or("Unavailable here. Check exits and supplies.")?;
-            if matches!(m, Move::Extract | Move::Abandon) {
-                self.prompt.abandon = m == Move::Abandon;
-                self.prompt.confirm = true;
+            if matches!(m, Move::Extract | Move::Abandon | Move::Parley) {
+                self.prompt.confirm = Some(m);
                 self.prompt.feedback = Some(format!("{}? [Y] Yes  [Esc] Cancel", c.label));
                 return Ok(None);
             }

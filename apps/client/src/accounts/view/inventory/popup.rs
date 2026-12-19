@@ -119,16 +119,46 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             Err(reason) => lines.push(Line::styled(reason, t.danger)),
         }
     } else if d == Journal {
-        lines.push(Line::styled("Recent expeditions / newest first", t.title));
-        for entry in &b.journal {
-            lines.push(Line::styled(entry, t.ink));
-            lines.push(Line::default())
+        if b.archived > 0 {
+            lines.push(Line::styled(
+                "[Left / Right] Previous itemized receipts",
+                t.title,
+            ));
         }
-        if b.journal.is_empty() {
-            lines.push(Line::styled("No expeditions yet.", t.muted))
+        if let Some((n, page)) = &u.archive {
+            lines.push(Line::styled(
+                format!("Receipt {} of {}", n + 1, b.archived),
+                t.title,
+            ));
+            lines.extend(page.journal.iter().map(|s| Line::styled(s, t.ink)));
+            if let Some(r) = &page.receipt {
+                lines.push(Line::styled(
+                    format!("{} keys expired / {} g bounty", r.keys, r.bounty),
+                    t.warning,
+                ));
+                lines.push(Line::styled(
+                    if r.lost { "LOST" } else { "SECURED" },
+                    if r.lost { t.danger } else { t.success },
+                ));
+            }
+            if page.rows.is_empty() {
+                lines.push(Line::styled("No items.", t.muted));
+            }
+            for r in &page.rows {
+                lines.push(Line::styled(format!("{} x{}", r.name, r.quantity), t.ink));
+            }
+        } else {
+            lines.push(Line::styled("Recent expeditions / newest first", t.title));
+            for entry in &b.journal {
+                lines.push(Line::styled(entry, t.ink));
+                lines.push(Line::default())
+            }
+            if b.journal.is_empty() {
+                lines.push(Line::styled("No expeditions yet.", t.muted))
+            }
+            lines.push(Line::styled("Innkeeper’s advice", t.title));
+            lines.push(Line::styled("Rest before leaving. Keep tonics handy. Return from the entrance to keep collected loot or finish the objective for a bounty.",t.ink));
         }
-        lines.push(Line::styled("Innkeeper’s advice", t.title));
-        lines.push(Line::styled("Rest before leaving. Keep tonics handy. Return from the entrance to keep collected loot or finish the objective for a bounty.",t.ink));
     } else if matches!(d, Extract | Receipt) {
         for issue in &p.scene.ailments {
             lines.push(Line::styled(issue, t.warning));

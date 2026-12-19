@@ -30,6 +30,7 @@ pub enum Dialog {
 }
 #[derive(Clone)]
 pub struct Pack {
+    pub archive: Option<(u8, Box<Bag>)>,
     pub typing: bool,
     pub data: Bag,
     pub tab: usize,
@@ -47,6 +48,7 @@ pub struct Pack {
 impl Pack {
     pub fn new(data: Bag) -> Self {
         Self {
+            archive: None,
             typing: false,
             data,
             tab: 0,
@@ -481,6 +483,7 @@ impl Play {
     }
     pub fn recipient_request(&self, market: bool, member: Option<u64>) -> CharacterCommand {
         CharacterCommand::Bag {
+            history: None,
             member,
             market,
             id: self.sheet.id.clone(),

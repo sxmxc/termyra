@@ -463,9 +463,19 @@ impl Play {
             f.render_widget(Line::styled(help, t.muted), hint);
             let [prefix, field] = Layout::horizontal([Length(2), Fill(1)]).areas(command);
             f.render_widget(Line::styled("> ", t.title), prefix);
-            if self.prompt.confirm {
+            if let Some(action) = self.prompt.confirm {
                 let r = modal(f, area, t, 65, 13);
-                let inner = panel(f, r, t, "LEAVE EXPEDITION", true);
+                let inner = panel(
+                    f,
+                    r,
+                    t,
+                    if action == Move::Parley {
+                        "OFFER AN ACCORD"
+                    } else {
+                        "LEAVE EXPEDITION"
+                    },
+                    true,
+                );
                 let warning = s.ailments.join(", ");
                 let text = format!(
                     "{warning}\n{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {} keys expire\n{}\n\n{}",
@@ -475,7 +485,9 @@ impl Play {
                     s.earned,
                     e.carried,
                     e.keys.len(),
-                    if self.prompt.abandon {
+                    if action == Move::Parley {
+                        "The keeper leaves with its treasure. Explore or return later."
+                    } else if action == Move::Abandon {
                         "Lose field loot and bounty. Keep earned XP."
                     } else {
                         "Secure collected loot. Leave anything still on the floor."

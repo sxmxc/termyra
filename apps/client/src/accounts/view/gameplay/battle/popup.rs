@@ -100,7 +100,9 @@ impl Play {
             ),
             Some(Conditions) => {
                 let mut lines = vec![];
-                for (who, list) in std::iter::once(("You", &b.effects))
+                let acting = b.order.first().map_or("You", |&id| name(b, id));
+                for (who, list) in std::iter::once((acting, &b.effects))
+                    .chain(b.conditions.iter().map(|(id, e)| (name(b, *id), e)))
                     .chain(b.foes.iter().map(|v| (v.name.as_str(), &v.effects)))
                 {
                     for &(e, n) in list {

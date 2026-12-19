@@ -2,7 +2,15 @@ use super::*;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Relief {
+    pub group: String,
+    pub bonus: u16,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Family {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relief: Option<Relief>,
     pub id: String,
     pub title: String,
     pub passage: String,
@@ -251,6 +259,17 @@ impl Room {
     }
 }
 impl Expedition {
+    pub fn helped(&self, f: &Family) -> bool {
+        f.relief.is_some()
+            && self.rooms.first().is_some_and(|room| {
+                room.objects.iter().any(|o| {
+                    o.open
+                        && f.objects
+                            .iter()
+                            .any(|d| d.id == o.id && d.kind == Kind::Clue)
+                })
+            })
+    }
     pub fn complete(&self) -> bool {
         self.boss_defeated || self.accord
     }

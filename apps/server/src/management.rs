@@ -152,6 +152,7 @@ pub(super) async fn handle<'a>(
         };
     }
     if let CharacterCommand::Bag {
+        history,
         member,
         market,
         id,
@@ -170,23 +171,32 @@ pub(super) async fn handle<'a>(
         if request == 0 {
             return fail(CharacterError::Invalid);
         }
-        let result = match member {
-            Some(m) => {
-                session
-                    .member_bag(
-                        world,
-                        engine::CharacterId(key),
-                        revision,
-                        *offset,
-                        *m,
-                        *market,
-                    )
-                    .await
+        let result = if let Some(n) = history {
+            if member.is_some() || *market {
+                return fail(CharacterError::Invalid);
             }
-            None => {
-                session
-                    .bag(world, engine::CharacterId(key), revision, *offset, *market)
-                    .await
+            session
+                .receipt(world, engine::CharacterId(key), revision, *offset, *n)
+                .await
+        } else {
+            match member {
+                Some(m) => {
+                    session
+                        .member_bag(
+                            world,
+                            engine::CharacterId(key),
+                            revision,
+                            *offset,
+                            *m,
+                            *market,
+                        )
+                        .await
+                }
+                None => {
+                    session
+                        .bag(world, engine::CharacterId(key), revision, *offset, *market)
+                        .await
+                }
             }
         };
         let data = match result {

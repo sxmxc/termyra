@@ -91,12 +91,12 @@
           "wheel",
           "vent"
         ],
-        "detail": "The vanes direct stale air outside.",
+        "detail": "Vent the beds to free the gardeners from the fumes.",
         "technique": {
           "verb": "Vent",
           "skill": "engineering",
           "dc": 10,
-          "success": "The fans spin. Clean air pours through the vents.",
+          "success": "Clean air fills the beds. The gardeners stagger outside.",
           "failure": "Your approach fails. The mechanism resists further attempts.",
           "neutralizes": "Choke gas"
         }
@@ -162,6 +162,10 @@
         }
       ]
     },
-    "accord": "The Grafter reads the pardon. The thorn hedge parts and the gardeners walk free."
+    "accord": "The Grafter reads the pardon. The thorn hedge parts and the gardeners walk free.",
+    "relief": {
+      "group": "Gardeners",
+      "bonus": 10
+    }
   }
 ]

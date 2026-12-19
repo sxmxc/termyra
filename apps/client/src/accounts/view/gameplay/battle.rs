@@ -28,6 +28,9 @@ fn name(b: &Combat, id: u16) -> &str {
 }
 fn short(b: &Combat, id: u16) -> String {
     let s = name(b, id);
+    if b.party.iter().any(|m| m.0 == id) {
+        return s.split_whitespace().next().unwrap_or(s).into();
+    }
     if let Some((base, n)) = s.split_once(" #") {
         format!("{}#{n}", base.split_whitespace().last().unwrap_or(base))
     } else {

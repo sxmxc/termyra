@@ -730,13 +730,24 @@ async fn expedition_settlement(pool: PgPool) {
             };
             run.boss_defeated = true;
             run.gold = 7;
+            game.pack.push("rowan".into());
             Move::Extract
         } else {
             let book = game_content::load_play("../../content", s.catalog()).unwrap();
             let mut terminal = None;
             for seed in 0..100 {
                 let mut attempt = Game::new(game.home.clone(), game.hero.clone(), seed, &book);
+                attempt.inventory = game.inventory.clone();
+                attempt.initialize_company(&book, id).unwrap();
+                let key = attempt.company.as_ref().unwrap().candidates[0].key();
+                attempt
+                    .apply(
+                        &book,
+                        Command::Company(protocol::play::CompanyAction::Hire(key, 0)),
+                    )
+                    .unwrap();
                 attempt.apply(&book, Command::Depart(0)).unwrap();
+                attempt.company.as_mut().unwrap().members[0].hero.hp = 0;
                 attempt.hero.hp = 0;
                 let Context::Dungeon(run) = &mut attempt.context else {
                     panic!()
@@ -764,7 +775,17 @@ async fn expedition_settlement(pool: PgPool) {
             .await
             .unwrap();
         let cmd = Some((1, action));
-        let result = session.play(&world, id, cmd).await.unwrap();
+        let (x, y) = tokio::join!(session.play(&world, id, cmd), session.play(&world, id, cmd));
+        let result = if realm == "west" {
+            let result = x.unwrap();
+            assert_eq!(result.revision, y.unwrap().revision);
+            result
+        } else {
+            assert_ne!(x.is_ok(), y.is_ok());
+            x.or(y).unwrap()
+        };
+        let terminal:String=sqlx::query_scalar("SELECT initial_state::text FROM play_history WHERE realm=$1 AND owner=1 AND revision=2").bind(realm).fetch_one(&pool).await.unwrap();
+        let snapshot: Game = serde_json::from_str(&terminal).unwrap();
         if realm == "west" {
             assert_eq!((result.gold.as_str(), result.xp.as_str()), ("17", "50"));
             assert_eq!(session.play(&world, id, cmd).await.unwrap().gold, "17");
@@ -779,7 +800,24 @@ async fn expedition_settlement(pool: PgPool) {
                     .xp,
                 "50"
             );
+            let next = roster.enter(id).await.unwrap();
+            next.play(&world, id, Some((2, Move::Depart(4))))
+                .await
+                .unwrap();
+            let before = load_expedition(&pool).await;
+            assert!(session.receipt(&world, id, "3", 0, 0).await.is_err());
+            assert!(next.receipt(&world, id, "3", 0, 1).await.is_err());
+            for _ in 0..2 {
+                let receipt = next.receipt(&world, id, "3", 0, 0).await.unwrap();
+                assert!(receipt.valid());
+                assert_eq!(receipt.xp, 50);
+                assert!(receipt.rows.iter().all(|r| r.receipt));
+                assert_eq!(receipt.rows[0].name, "Rowan cordial");
+            }
+            assert_eq!(before, load_expedition(&pool).await);
         } else {
+            assert_eq!(snapshot.context, Context::Fallen);
+            assert_eq!(snapshot.company.unwrap().members.len(), 1);
             assert!(session.play(&world, id, cmd).await.is_err());
             assert!(roster.enter(id).await.is_err());
             assert!(matches!(
@@ -1230,7 +1268,12 @@ async fn expedition_company(pool: PgPool) {
     let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
     let a = roster.enter(id).await.unwrap();
     a.play(&world, id, None).await.unwrap();
-    let mut state = load_expedition(&pool).await;
+    // Reproduce initiative as well as the roster. A random tier-three keeper
+    // can incapacitate a level-one member before their first defensive turn.
+    let saved = load_expedition(&pool).await;
+    let mut state = engine::adventure::Game::new(saved.home, saved.hero, 13, &book);
+    state.inventory = saved.inventory;
+    state.initialize_company(&book, id).unwrap();
     state.gold = 16;
     save_expedition(&pool, &state).await;
     for rev in 0..3 {

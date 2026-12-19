@@ -32,6 +32,8 @@ pub enum CharacterCommand {
     },
     Bag {
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        history: Option<u8>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         member: Option<u64>,
         #[serde(default)]
         market: bool,

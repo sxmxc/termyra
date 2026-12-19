@@ -36,6 +36,8 @@ The initial [recovery rules](../playing.md#recovery) make party stabilization, r
 
 ### Keeper contracts
 
-The board compares each fixed threat against one tier per four founder levels beyond first plus one per two deployed companions, capped at three. The suggested tier changes advice only. Threat adds 0/1/3/6 to enemy attacks, 0/1/2/4 to damage and 0/8/20/45 HP to the keeper. Each companion adds six keeper HP. These values are fixed at contact and survive escape.
+The board compares each fixed threat against one tier per four founder levels beyond first plus one per two deployed companions, capped at three. The suggested tier changes advice only. Threat adds 0/1/3/6 to enemy attacks, 0/1/2/4 to damage and 0/8/20/28 HP to the keeper. Each companion adds six keeper HP. These values are fixed at contact and survive escape.
 
 In Glass Garden and Drowned Archive the optional writ is above a stair to the lower altar. Read it and parley there to resolve the objective for encounter XP and eligibility for the completion payment. The keeper departs with its loot. Killing the keeper instead preserves the rare drop. Cleared rooms retain the fallen enemy identity. See [controls](../playing.md#keeper-contracts).
+
+Helping the Gardeners or Boatmen requires the family's entry clue technique. The attempt is shared by the party. Success neutralizes the corresponding hazard. Only completing the contract and extracting awards the additional 10 XP and records one favor with that community. The board and subsequent greetings reflect past help. Favors belong to the founder.

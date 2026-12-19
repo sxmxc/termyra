@@ -451,7 +451,12 @@ fn statistics(
         ));
     }
     Ok(Statistics {
-        health: (!h.health.clear()).then(|| h.health.description()),
+        health: if let Some(g) = game.filter(|g| matches!(g.context, Context::Fallen)) {
+            let count = g.company.as_ref().map_or(0, |t| t.members.len());
+            Some(format!("Deceased / {count} companions archived"))
+        } else {
+            (!h.health.clear()).then(|| h.health.description())
+        },
         release: book.release.version,
         location,
         dungeon: run.map(|r| {

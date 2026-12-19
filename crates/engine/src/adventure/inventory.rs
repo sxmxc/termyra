@@ -74,6 +74,11 @@ pub struct Inventory {
     pub receipt: Option<Receipt>,
     #[serde(default)]
     pub journal: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub previous: Vec<Receipt>,
+    /// Favors recognized by each local community, independent of the keeper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favors: BTreeMap<String, u32>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Receipt {
@@ -265,7 +270,10 @@ impl Game {
         owned: &[String],
         actor: &crate::creation::Actor,
     ) -> Result<(), Error> {
-        if self.inventory.is_some() {
+        if let Some(inv) = &mut self.inventory {
+            if self.hero.attributes == [0; 6] {
+                inv.legacy_scores.get_or_insert(actor.attributes);
+            }
             return Ok(());
         }
         let inv = Inventory::starting(
@@ -298,12 +306,14 @@ impl Game {
             })
     }
     pub fn capacity(&self) -> u16 {
-        20 + 2 * u16::from(
+        20 + 2 * u16::from(if self.hero.attributes == [0; 6] {
             self.inventory
                 .as_ref()
                 .and_then(|i| i.legacy_scores)
-                .unwrap_or(self.hero.attributes)[0],
-        )
+                .unwrap_or_default()[0]
+        } else {
+            self.hero.attributes[0]
+        })
     }
     /// Preview an external item without aliasing any carried instance key.
     pub fn fitting(&self, b: &Book, item: &str, second: bool) -> Result<Hero, Error> {
@@ -505,7 +515,9 @@ impl Game {
             if let Some(last) = inv.receipt.take()
                 && !last.summary.is_empty()
             {
-                inv.journal.insert(0, last.summary);
+                inv.journal.insert(0, last.summary.clone());
+                inv.previous.insert(0, last);
+                inv.previous.truncate(8);
                 inv.journal.truncate(8);
             }
             inv.opened.clear()
@@ -545,7 +557,7 @@ impl Game {
                 "Withdrew"
             };
             let xp = if lost { old.earned } else { old.return_xp(b)? };
-            let summary = format!(
+            let mut summary = format!(
                 "{} / {result} / +{xp} XP / {}{} g / {} rooms, {} fights, {} finds, {} doses",
                 old.spec.name,
                 if lost { "lost " } else { "+" },
@@ -560,6 +572,20 @@ impl Game {
                 old.credited.len(),
                 old.used
             );
+            if let Some(f) = old.spec.definition(b)
+                && let Some(relief) = &f.relief
+            {
+                if old.accord {
+                    summary.push_str(" / keeper spared");
+                } else if old.boss_defeated {
+                    summary.push_str(" / keeper killed");
+                }
+                if old.helped(f) && old.complete() && !lost {
+                    let standing = inv.favors.entry(f.id.clone()).or_default();
+                    *standing = standing.checked_add(1).ok_or(Error::Limit)?;
+                    summary.push_str(&format!(" / {} favor {}", relief.group, standing));
+                }
+            }
             inv.receipt = Some(Receipt {
                 summary,
                 abandoned,

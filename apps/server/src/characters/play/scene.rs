@@ -230,7 +230,22 @@ pub fn project(
                                 .ok_or(Error::Unavailable)?
                                 .name
                                 .clone(),
-                            warning: f.warnings(),
+                            warning: if let Some(side) = &f.relief {
+                                let standing = game
+                                    .inventory
+                                    .as_ref()
+                                    .and_then(|i| i.favors.get(&f.id))
+                                    .copied()
+                                    .unwrap_or(0);
+                                format!(
+                                    "{} / {} favor {standing} / aid +{} XP",
+                                    f.warnings(),
+                                    side.group,
+                                    side.bonus
+                                )
+                            } else {
+                                f.warnings()
+                            },
                         });
                         destinations.len() - 1
                     };
@@ -393,6 +408,37 @@ pub fn project(
                     .is_some_and(|f| room.archetype == f.lair)
             {
                 "The keeper has gone. The seal of the accord hangs above the door.".into()
+            } else {
+                description
+            };
+            let description = if run.position == 0
+                && let Some(f) = run.spec.definition(book)
+                && let Some(side) = &f.relief
+            {
+                if run.helped(f) {
+                    format!("{} safe. Complete for +{} XP.", side.group, side.bonus)
+                } else {
+                    let verb = f
+                        .objects
+                        .iter()
+                        .find(|d| d.kind == Kind::Clue)
+                        .and_then(|d| d.technique.as_ref())
+                        .ok_or(Error::Unavailable)?
+                        .verb;
+                    let greeting = if game
+                        .inventory
+                        .as_ref()
+                        .is_some_and(|i| i.favors.contains_key(&f.id))
+                    {
+                        "Friends call out!"
+                    } else {
+                        "A cry for help!"
+                    };
+                    format!(
+                        "{description} {greeting} {verb:?} to aid {} (+{} XP on completion).",
+                        side.group, side.bonus
+                    )
+                }
             } else {
                 description
             };
@@ -1066,8 +1112,38 @@ fn combat(
                 .find(|x| x.id == r.archetype)
         })
         .ok_or(Error::Unavailable)?;
+    let party = party(game);
+    let mut casts = vec![];
+    let mut conditions = vec![];
+    for member in &party {
+        if member.0 == b.actor() {
+            continue;
+        }
+        if let Some(e) = b.effects_for(member.0)
+            && !e.0.is_empty()
+        {
+            conditions.push((member.0, e.0.clone()));
+        }
+        let c = book
+            .classes
+            .iter()
+            .find(|c| c.id == member.2)
+            .ok_or(Error::Unavailable)?;
+        for (index, label) in
+            std::iter::once((0, &c.ability)).chain(c.skills.iter().map(|a| (a.id, &a.name)))
+        {
+            if b.log
+                .iter()
+                .any(|r| r.1 == member.0 && r.3 == wire::Fact::Used(wire::Skill::Ability(index)))
+            {
+                casts.push((member.0, index, label.clone()))
+            }
+        }
+    }
     Ok(wire::Combat {
-        party: party(game),
+        casts,
+        conditions,
+        party,
         assists,
         encounter: b.room,
         round: b.round,
@@ -1226,6 +1302,45 @@ mod tests {
         println!("Largest four-foe playing envelope {largest} bytes");
     }
 
+    fn party_combat_budget(book: &Book, mut game: Game) {
+        use engine::combat::{Fact, Record, Skill};
+        let Context::Dungeon(run) = &mut game.context else {
+            panic!()
+        };
+        let dir = run
+            .passages(0)
+            .into_iter()
+            .find(|p| run.can_walk(p.dir))
+            .unwrap()
+            .dir;
+        let at = run.rooms[0].at.step(dir);
+        let boss = run.spec.boss(book).to_string();
+        run.rooms.iter_mut().find(|r| r.at == at).unwrap().enemy = Some(boss);
+        game.apply(book, Command::Walk(dir)).unwrap();
+        let Context::Dungeon(run) = &mut game.context else {
+            panic!()
+        };
+        let b = run.encounter.as_mut().unwrap();
+        assert_eq!(b.allies.len(), 3);
+        for actor in party(&game) {
+            let Context::Dungeon(run) = &mut game.context else {
+                panic!()
+            };
+            let b = run.encounter.as_mut().unwrap();
+            let class = book.classes.iter().find(|c| c.id == actor.2).unwrap();
+            for index in std::iter::once(0).chain(class.skills.iter().map(|s| s.id)) {
+                b.log
+                    .push_back(Record(1, actor.0, 1, Fact::Used(Skill::Ability(index))));
+            }
+        }
+        let view = project(book, &game, i64::MAX, &[], false).unwrap();
+        let bytes = json(&view).unwrap().len();
+        assert!(
+            view.valid() && bytes <= protocol::LIMIT - 100,
+            "company battle {bytes}"
+        );
+    }
+
     #[test]
     fn exploration_disclosure_and_wire_budget() {
         let creation = game_content::load("../../content").unwrap();
@@ -1249,6 +1364,22 @@ mod tests {
                 seed,
                 &book,
             );
+            if seed % 2 == 1 {
+                game.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                    .unwrap();
+                game.gold = 30;
+                for _ in 0..3 {
+                    let team = game.company.as_ref().unwrap();
+                    game.apply(
+                        &book,
+                        Command::Company(wire::CompanyAction::Hire(
+                            team.candidates[0].key(),
+                            team.fee(&book).unwrap(),
+                        )),
+                    )
+                    .unwrap();
+                }
+            }
             let home = project(&book, &game, 0, &[], false).unwrap();
             assert!(home.valid());
             let size = serde_json::to_vec(&home).unwrap().len();
@@ -1268,6 +1399,9 @@ mod tests {
             else {
                 panic!()
             };
+            if seed % 2 == 1 {
+                party_combat_budget(&book, game.clone());
+            }
             assert_eq!(map, vec![[0, 0]]);
             assert!(!exploration.links.is_empty());
             assert_eq!(exploration.rooms.len(), 1);

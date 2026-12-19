@@ -84,21 +84,20 @@
         }
       },
       {
-        "id": "exhaust_wheel",
+        "id": "ferry_bell",
         "kind": "Clue",
-        "name": "Exhaust wheel",
+        "name": "Ferry bell",
         "aliases": [
-          "wheel",
-          "vent"
+          "bell"
         ],
-        "detail": "The vanes direct stale air outside.",
+        "detail": "Consecrate the bell to guide the boatmen through the fog.",
         "technique": {
-          "verb": "Vent",
-          "skill": "engineering",
+          "verb": "Consecrate",
+          "skill": "religion",
           "dc": 10,
-          "success": "The fans spin. Clean air pours through the vents.",
+          "success": "The bell sounds. Lanterns approach through the thinning fog.",
           "failure": "Your approach fails. The mechanism resists further attempts.",
-          "neutralizes": "Choke gas"
+          "neutralizes": "Grave fog"
         }
       }
     ],
@@ -155,13 +154,17 @@
           "disarm": 15
         },
         {
-          "name": "Choke gas",
+          "name": "Grave fog",
           "damage": 1,
           "notice": 11,
           "disarm": 10
         }
       ]
     },
-    "accord": "The Notary strikes the debt from the register. The drowned sweep out to sea."
+    "accord": "The Notary strikes the debt from the register. The drowned sweep out to sea.",
+    "relief": {
+      "group": "Boatmen",
+      "bonus": 10
+    }
   }
 ]

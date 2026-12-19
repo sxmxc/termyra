@@ -218,6 +218,11 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             i = j;
         }
     }
+    if f.relief.is_some() {
+        rooms[0]
+            .objects
+            .push(feature(f, Kind::Clue, &mut flavor, None)?);
+    }
     let mut leaves: Vec<_> = (1..n)
         .filter(|&i| i != boss && graph[i].len() == 1 && dist[i] >= 2)
         .collect();
@@ -279,6 +284,9 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         rooms[i].enemy = Some(inhabitant(book, f, &mut encounters)?);
     }
     let mut specials = vec![Kind::Clue, Kind::Rubble, Kind::Shrine];
+    if f.relief.is_some() {
+        specials.retain(|k| *k != Kind::Clue);
+    }
     if witness.is_some() {
         specials.pop();
     }

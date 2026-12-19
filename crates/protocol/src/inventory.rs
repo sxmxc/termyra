@@ -6,6 +6,8 @@ pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
+    #[serde(default)]
+    pub archived: u8,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acting: Option<(String, String, u8)>,
     #[serde(default)]
@@ -116,7 +118,8 @@ impl Bag {
         };
         self.acting.as_ref().is_none_or(|(name, class, level)| {
             self.combat && safe(name) && safe(class) && (1..=20).contains(level)
-        }) && self.journal.len() <= 12
+        }) && self.archived <= 8
+            && self.journal.len() <= 12
             && self
                 .journal
                 .iter()

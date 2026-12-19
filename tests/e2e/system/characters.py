@@ -741,6 +741,13 @@ def focused(stack, journey, restart):
         visible(page,"Character sheet")
         press(page,"Escape")
         visible(page,"[G] Gear")
+        time.sleep(1.05)
+        press(page,"m")
+        visible(page,"Buyback")
+        visible(page,"Compare for member")
+        press(page,"Escape")
+        visible(page,"[G] Gear")
+        time.sleep(1.05)
         press(page,"g")
         visible(page,"Pit Helmet")
         press(page,"End")
@@ -788,13 +795,23 @@ def focused(stack, journey, restart):
         field.fill("inventory")
         press(page,"Enter")
         visible(page,"BACKPACK")
+        press(page,"j")
+        visible(page,"FIELD JOURNAL")
+        press(page,"ArrowRight")
+        visible(page,"Receipt 1 of 1")
+        visible(page,"Pit Helmet")
+        press(page,"Escape")
+        press(page,"Escape")
         assert sql(query,normal=True)==before
         print("Active company, lead and inventory survived realm process restart and authenticated reopen",flush=True)
         press(page,"Escape")
+        back=[]
         def onward():
             visible(page,"Exits ")
             exits=next(line for line in page.locator("pre").text_content().splitlines() if "Exits " in line)
-            command(re.search(r"(North|East|South|West)\?",exits)[1])
+            direction=re.search(r"(North|East|South|West)\?",exits)[1]
+            back.append({"North":"South","South":"North","West":"East","East":"West"}[direction])
+            command(direction)
         onward()
         visible(page,"Salt altar")
         command("pray altar")
@@ -813,8 +830,51 @@ def focused(stack, journey, restart):
             visible(page,"RESCUE" if down else "DEFEND")
             press(page,"Enter")
             if down:
+                log=state()["context"]["Dungeon"]["encounter"]["log"]
+                assert any("Heal" in row[3] for row in log)
                 rescued=True
             if rescued and len(seen)==3:
                 break
         assert rescued and len(seen)==3
         print("Companion prayer, manual decisions for all three actors and ally rescue passed",flush=True)
+
+        for _ in range(24):
+            if "VICTORY" in page.locator("pre").text_content():
+                break
+            press(page,"1")
+            visible(page,"CHOOSE TARGET")
+            press(page,"Enter")
+        visible(page,"VICTORY")
+        press(page,"i")
+        visible(page,"ROOM CACHE")
+        press(page,"Escape")
+        command("take all")
+        visible(page,"Packed")
+        for direction in reversed(back):
+            before_move=state()["context"]["Dungeon"]["position"]
+            command(direction)
+            assert state()["context"]["Dungeon"]["position"]!=before_move
+        command("return")
+        visible(page,"forfeit bounty")
+        press(page,"y")
+        visible(page,"Extracted")
+        assert state()["inventory"]["receipt"]["bounty"]==0
+        time.sleep(1.05)
+        press(page,"m")
+        visible(page,"Orla Reed")
+        trade("sell pearl brine")
+        press(page,"Escape")
+        time.sleep(1.05)
+        press(page,"r")
+        visible(page,"Restore full HP")
+        press(page,"r")
+        visible(page,"Rest complete")
+        press(page,"b")
+        visible(page,"DUNGEON BOARD")
+        press(page,"ArrowDown")
+        press(page,"Enter")
+        visible(page,"PREPARE EXPEDITION")
+        press(page,"d")
+        visible(page,"Exits ")
+        assert state()["context"]["Dungeon"]["spec"]["threat"]==1
+        print("Company victory, cache, withdrawal, sale, recovery and higher threat departure passed",flush=True)
