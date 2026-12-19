@@ -233,49 +233,49 @@
       "name": "tripwire",
       "skill": "sleight_of_hand",
       "effect": "Snare",
-      "warning": "Cut the master wire to disarm traps. Foes speed up in room four."
+      "warning": "Cut the master wire to disarm traps."
     },
     {
       "family": "mine",
       "name": "gas pump",
       "skill": "engineering",
       "effect": "Gas",
-      "warning": "Vent the gas to cure fever. Foes speed up in room four."
+      "warning": "Vent the gas to cure fever."
     },
     {
       "family": "mine",
       "name": "cracked beam",
       "skill": "athletics",
       "effect": "CaveIn",
-      "warning": "Shore up the cut for four gold. Foes speed up in room four."
+      "warning": "Shore up the cut for four gold."
     },
     {
       "family": "archive",
       "name": "spillway",
       "skill": "acrobatics",
       "effect": "Flood",
-      "warning": "Cross the flood for four gold. Foes speed up in room four."
+      "warning": "Cross the flood for four gold."
     },
     {
       "family": "archive",
       "name": "hidden sentry",
       "skill": "intimidation",
       "effect": "Ambush",
-      "warning": "Drive off a patrol. Foes speed up in room four."
+      "warning": "Drive off a patrol."
     },
     {
       "family": "glasshouse",
       "name": "pollen sac",
       "skill": "nature",
       "effect": "Spores",
-      "warning": "Seal the vents to cure fever. Foes speed up in room four."
+      "warning": "Seal the vents to cure fever."
     },
     {
       "family": "glasshouse",
       "name": "fire vine",
       "skill": "perception",
       "effect": "Fire",
-      "warning": "Trace the vine to disarm traps. Foes speed up in room four."
+      "warning": "Trace the vine to disarm traps."
     }
   ],
   "races": {

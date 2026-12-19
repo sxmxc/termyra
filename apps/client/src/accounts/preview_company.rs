@@ -42,13 +42,14 @@ pub(super) fn fixture(n: u8) -> Form {
         41..=45 => "mythic",
         46 => "return",
         47 => "witness",
-        48 => "danger",
-        49 => "job",
+        48 | 53 => "danger",
+        49 | 54 => "job",
         50 | 51 => "solved",
         52 => "field_return",
         _ => unreachable!(),
     };
     p.scene = serde_json::from_value(data[state].clone()).unwrap();
+    p.identify_player(&row.name);
     row.level = Some(p.scene.level);
     if matches!(n, 50..=52) {
         let mut pack = Pack::new(
@@ -144,6 +145,14 @@ pub(super) fn fixture(n: u8) -> Form {
         8 => &[Char('x'), End, Enter],
         9 => &[Down],
         10 => &[Char('r')],
+        53 | 54 => {
+            p.prompt.replace(if n == 53 {
+                "force danger".into()
+            } else {
+                "force job".into()
+            });
+            &[Enter]
+        }
         14 => &[Char('b')],
         15 | 39 => &[Char('b'), Enter],
         17 => {

@@ -6,9 +6,37 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Forge {
+    #[serde(default)]
+    tuning: Quality,
     pub materials: Vec<Material>,
     pub modifiers: Vec<Affix>,
     pub relics: Vec<Relic>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Quality {
+    patrol: u8,
+    cache: u8,
+    job: u8,
+    keeper: u8,
+    threat: u8,
+    thresholds: [u8; 4],
+    unique: u8,
+    relevance: u8,
+}
+impl Default for Quality {
+    fn default() -> Self {
+        Self {
+            patrol: 6,
+            cache: 12,
+            job: 12,
+            keeper: 40,
+            threat: 5,
+            thresholds: [35, 85, 112, 130],
+            unique: 90,
+            relevance: 5,
+        }
+    }
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -144,6 +172,19 @@ impl Bonuses {
 }
 impl Forge {
     pub fn validate(&self, b: &Book, c: &Definitions) -> Result<(), String> {
+        let q = &self.tuning;
+        if [q.patrol, q.cache, q.job, q.keeper]
+            .into_iter()
+            .any(|v| v > 60)
+            || q.threat > 10
+            || !(1..=10).contains(&q.relevance)
+            || !(1..=160).contains(&q.unique)
+            || q.thresholds[0] == 0
+            || q.thresholds[3] > 200
+            || q.thresholds.windows(2).any(|w| w[0] >= w[1])
+        {
+            return Err("invalid quality tuning".into());
+        }
         let mut names = BTreeSet::new();
         let mut valid = |s: &str| {
             !s.is_empty()
@@ -251,7 +292,12 @@ impl Forge {
         let weight = |a: &Affix| {
             let relevant = matches!(&a.effect,Effect::Skill(k) if spec.case(book).is_some_and(|c| c.skill == *k))
                 || matches!(&a.effect,Effect::Hunt(k) if k == spec.boss(book));
-            usize::from(a.weight) * if relevant { 5 } else { 1 }
+            usize::from(a.weight)
+                * if relevant {
+                    usize::from(self.tuning.relevance)
+                } else {
+                    1
+                }
         };
         let options: Vec<_> = self
             .materials
@@ -274,11 +320,18 @@ impl Forge {
             premium: m.value.into(),
             effects: vec![],
         };
-        let score = rng.index(100)
-            + usize::from(spec.threat) * 5
-            + if keeper { 40 } else { source.min(2) * 6 };
+        let q = &self.tuning;
+        let bonus = match source {
+            _ if keeper => q.keeper,
+            0 => 0,
+            1 => q.patrol,
+            32 => q.job,
+            _ => q.cache,
+        };
+        let score =
+            rng.index(100) + usize::from(spec.threat) * usize::from(q.threat) + usize::from(bonus);
         if (keeper || source >= 2)
-            && score >= 90
+            && score >= usize::from(q.unique)
             && let Some(u) = self
                 .relics
                 .iter()
@@ -293,13 +346,9 @@ impl Forge {
                 .map(|e| (e.clone(), if matches!(e, Effect::Skill(_)) { 2 } else { 1 }))
                 .collect();
         } else {
-            let count = match score {
-                0..=34 => 0,
-                35..=84 => 1,
-                85..=111 => 2,
-                112..=129 => 3,
-                _ => 4,
-            };
+            let count = q
+                .thresholds
+                .partition_point(|&cut| score >= usize::from(cut));
             let mut prefix = None;
             let mut suffix = None;
             for _ in 0..count {

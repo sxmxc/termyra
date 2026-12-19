@@ -543,7 +543,7 @@ fn traits(d: &Report) -> Vec<Entry> {
             origin,
             "Field work / release 7+",
             "Applies when leading witness, hazard and job checks.",
-            "Origin bonuses do not stack. Skill training still applies.",
+            "Origin +2 applies once. Matching field training can uncover proof in conversation.",
         ))
     }
     for (name, benefit, drawback) in &d.traits {

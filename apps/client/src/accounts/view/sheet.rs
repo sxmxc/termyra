@@ -188,6 +188,10 @@ impl<'a> Pane<'a> {
         }
         if !b.pending.is_empty() {
             self.title("Field checks · origin bonuses do not stack");
+            self.text(
+                "Matching field skills can reveal proof when talking to witnesses.",
+                self.t.muted,
+            );
             for v in &b.pending {
                 self.text(v, self.t.muted)
             }

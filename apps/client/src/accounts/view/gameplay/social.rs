@@ -223,7 +223,7 @@ impl Play {
             f.render_widget(
                 Paragraph::new(vec![
                     Line::styled(format!("AC {}     {} gold", s.armor, s.gold), t.warning),
-                    Line::styled(format!("Solo     {} tonics", s.tonics), t.muted),
+                    Line::styled(format!("{}   {} tonics", deployment(s), s.tonics), t.muted),
                 ]),
                 stats,
             );
@@ -375,7 +375,7 @@ impl Play {
             );
             if offset > 0 {
                 f.render_widget(
-                    Line::styled(format!(" +{offset} "), t.warning).right_aligned(),
+                    Line::styled(format!(" {offset} newer · Tabs End "), t.warning).right_aligned(),
                     Rect::new(r.x, area.y, r.width, 1),
                 );
             }

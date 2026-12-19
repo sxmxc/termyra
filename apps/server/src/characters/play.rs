@@ -73,7 +73,7 @@ fn compatible(
     next: &Book,
     record: &super::read::CreationRecord,
 ) -> Option<Hero> {
-    if !(game.release..=7).contains(&next.release.version)
+    if !(game.release..=8).contains(&next.release.version)
         || next.release.creation_version != record.version
         || game.hero.class != record.draft.build.class
         || !next.locations.iter().any(|l| l.id == game.home)
@@ -325,7 +325,45 @@ impl Session<'_> {
                 }
             }
         }
-        let view = scene::project(book, &game, rev, &events, hard)?;
+        let mut view = scene::project(book, &game, rev, &events, hard)?;
+        // A read after handoff may recover public outcomes from this run only.
+        // Keep current choices and rolls ahead of optional older context.
+        if decision.is_none()
+            && matches!(view.state, protocol::play::PlayState::Expedition { .. })
+            && !matches!(events.first(), Some(Event::Departed))
+        {
+            let previous: Vec<String> = sqlx::query_scalar(
+                "SELECT events::text FROM play_history
+                 WHERE realm=$1 AND owner=$2 AND character_id=$3 AND revision<$4
+                 ORDER BY revision DESC LIMIT 4",
+            )
+            .bind(realm)
+            .bind(owner)
+            .bind(self.id)
+            .bind(rev)
+            .fetch_all(&mut *tx)
+            .await?;
+            let mut budget = (protocol::LIMIT - 120).saturating_sub(json(&view)?.len());
+            if let protocol::play::PlayState::Expedition { exploration, .. } = &mut view.state {
+                for row in previous {
+                    let batch: Vec<Event> = decode(&row)?;
+                    if matches!(batch.first(), Some(Event::Departed)) {
+                        break;
+                    }
+                    if let Some(line) = scene::history(&batch, hard)
+                        .pop()
+                        .filter(|s| s.len() <= 160)
+                    {
+                        let size = json(&line)?.len() + 1;
+                        if size > budget {
+                            break;
+                        }
+                        budget -= size;
+                        exploration.recent.insert(0, line);
+                    }
+                }
+            }
+        }
         if !view.valid() || json(&view)?.len() > protocol::LIMIT - 100 {
             return Err(Error::Unavailable);
         }

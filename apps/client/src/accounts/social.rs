@@ -285,6 +285,12 @@ impl Social {
                     }
                 }
                 (Tabs, Enter | Char('/')) => self.focus = Edit,
+                (Tabs, End) => self
+                    .histories
+                    .entry(self.key(self.tab))
+                    .or_default()
+                    .offset
+                    .set(0),
                 (Tabs | Edit, PageUp | PageDown) => {
                     let h = self.histories.entry(self.key(self.tab)).or_default();
                     h.offset.set(if k == PageUp {

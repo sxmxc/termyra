@@ -169,6 +169,10 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             (Move::Take, "Take supplies"),
         ];
         let mut exploration = Exploration {
+            recent: vec![],
+            terms: None,
+            withdrawal: false,
+            force: None,
             scouts: vec![],
             lead: 0,
             party: vec![],
@@ -767,7 +771,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
 mod tests {
     use super::*;
     use ratatui::{Terminal, backend::TestBackend};
-    fn render(f: &Form, w: u16, h: u16) -> String {
+    pub(super) fn render(f: &Form, w: u16, h: u16) -> String {
         let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
         term.draw(|frame| f.render(frame, "Termyra", false))
             .unwrap();
@@ -778,6 +782,41 @@ mod tests {
             .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n")
+    }
+    #[test]
+    fn force_decision_is_local_and_specific() {
+        for (scene, action, target) in [
+            ("company-53", "danger", "tripwire"),
+            ("company-54", "job", "red spores"),
+        ] {
+            let mut f = fixture(scene);
+            for (w, h) in [(80, 24), (112, 30), (48, 26)] {
+                let screen = render(&f, w, h);
+                for text in [
+                    target,
+                    "Rowan Vale",
+                    "13",
+                    "Fever",
+                    "Cancel",
+                    if action == "job" { "Alarm" } else { "traps" },
+                ] {
+                    assert!(screen.contains(text), "{text}: {screen}");
+                }
+                assert!(!screen.contains("Secure collected loot"));
+            }
+            let p = f.play_mut().unwrap();
+            let before = serde_json::to_string(&p.scene).unwrap();
+            let pending = p.prompt.confirm.unwrap();
+            assert!(p.input(KeyCode::Esc).is_none());
+            assert_eq!(before, serde_json::to_string(&p.scene).unwrap());
+            assert!(p.prompt.confirm.is_none());
+            p.prompt.replace(format!("force {action}"));
+            assert!(p.input(KeyCode::Enter).is_none());
+            assert!(
+                matches!(p.input(KeyCode::Char('y')),Some(CharacterCommand::Play{action:Some(m),..}) if m==pending)
+            );
+            assert!(p.input(KeyCode::Char('y')).is_none());
+        }
     }
     #[test]
     fn compatibility_is_scoped_to_the_requested_operation() {
@@ -1173,6 +1212,36 @@ mod exploration_tests {
     fn enter(p: &mut Play, line: &str) -> Option<protocol::roster::CharacterCommand> {
         p.prompt.replace(line.into());
         p.input(KeyCode::Enter)
+    }
+    #[test]
+    fn lead_uses_names_and_gear_follows_a_reserve() {
+        let mut f = fixture("company-16");
+        let p = f.play_mut().unwrap();
+        p.identify_player("Orla Vale");
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        exploration.party[1].1 = "Nim Reed".into();
+        let nim = exploration.party[1].0;
+        exploration.lead = exploration.party[2].0;
+        for (name, id) in [("nim", nim), ("Orla", 0), ("orla vale", 0), ("founder", 0)] {
+            assert!(
+                matches!(enter(p, &format!("lead {name}")), Some(CharacterCommand::Play{action: Some(Move::Lead(actor)), ..}) if actor == id)
+            );
+        }
+        let mut f = fixture("company-07");
+        let p = f.play_mut().unwrap();
+        let ui = p.company.as_ref().unwrap();
+        let id = ui.selected_member().unwrap().key;
+        let mut directory = ui.data.clone();
+        let row = directory.rows.iter_mut().find(|m| m.key == id).unwrap();
+        row.name = "Nell".into();
+        row.position = None;
+        p.company = Some(play::company::CompanyUi::new(directory, Some(ui)));
+        assert!(tests::render(&f, 100, 30).contains("Nell"));
+        assert!(
+            matches!(f.play_mut().unwrap().input(KeyCode::Char('g')), Some(CharacterCommand::Bag{member: Some(key), ..}) if key == id)
+        );
     }
     #[test]
     fn contextual_commands_keep_room_focus() {

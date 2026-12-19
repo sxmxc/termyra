@@ -25,7 +25,7 @@ COMPANY = [f"company-{n:02}" for n in range(1,41)]
 STATES.extend(COMPANY)
 ADVANCED = [f"company-{n}" for n in range(41,47)]
 STATES.extend(ADVANCED)
-FIELD = [f"company-{n}" for n in range(47,53)]
+FIELD = [f"company-{n}" for n in range(47,55)]
 STATES.extend(FIELD)
 COMPANY_LABELS = [
     "The Tin Bell", "Recruitment", "Candidate profile", "First hire", "Paid hire",
@@ -107,11 +107,11 @@ def check(scene, rows, width, height, reference):
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
     if scene in FIELD:
-        marker = ["carter", "tripwire", "red spores", "INSPECT /", "PROPOSED", "FIELD JOURNAL"][FIELD.index(scene)]
+        marker = ["widow", "tripwire", "red spores", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "FORCE DANGER", "FORCE JOB"][FIELD.index(scene)]
         assert marker in text, (scene, marker, rows)
         return
     if scene in ADVANCED:
-        label = ["Strength","Shield Wall","Recommended","PROPOSED","Mythic","LEAVE EXPEDITION"][ADVANCED.index(scene)]
+        label = ["Strength","Shield Wall","Recommended","PROPOSED","Mythic","ABANDON EXPEDITION"][ADVANCED.index(scene)]
         assert label in text, (scene,label,rows)
         return
     if scene in COMPANY:
@@ -309,7 +309,7 @@ def review_index():
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
         if scene==FIELD[0]:
-            html.append('<h2 id="field">P5 · Dynamic adventures and itemization</h2><p>Witness testimony, danger, a failed investigation and the recovered equipment. Both clients use the same realm projections.</p>')
+            html.append('<h2 id="field">P5 · Dynamic adventures and itemization</h2><p>Witness testimony, danger, an investigation, recovered equipment and Force confirmations. Both clients use the same realm projections.</p>')
         if scene=="company-01":
             html.append('<h2 id="company">Company · 40 reference pairs and six additional scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
         if scene=="inventory-01":
@@ -324,7 +324,7 @@ def review_index():
                 continue
             title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
             if scene in FIELD:
-                title = ["Witness testimony", "Warren tripwire", "Failed investigation", "Generated equipment", "Compare the prize", "Field consequences"][FIELD.index(scene)]
+                title = ["Witness testimony", "Warren tripwire", "Failed investigation", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force job"][FIELD.index(scene)]
             if scene in ADVANCED:
                 title = ["Level 20 attributes","Guardian capstone","Companion catch-up","Derrick Harness comparison","Mythic contract","Expedition abandonment"][ADVANCED.index(scene)]
             if scene in COMPANY:

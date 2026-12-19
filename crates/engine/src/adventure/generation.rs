@@ -318,12 +318,21 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
                 && dist[i] >= 2
         })
         .collect();
+    let situation = Director::new(book).situation(spec);
     let mut optional = vec![];
     for (chance, barrier, kind) in [
         (rules.gate, Barrier::Locked, Kind::Gate),
         (rules.secret, Barrier::Hidden, Kind::Lever),
     ] {
-        if topology.index(100) >= usize::from(chance) {
+        // A local guide opens the side paths. A containment crew keeps
+        // the route to the danger open, including normally locked leaves.
+        if spec.followup && situation.is_some()
+            || barrier == Barrier::Locked
+                && situation
+                    .as_ref()
+                    .is_some_and(|s| s.mission == Mission::Contain)
+            || topology.index(100) >= usize::from(chance)
+        {
             continue;
         }
         let Some(leaf) = choose(&mut leaves, &mut topology) else {
@@ -369,7 +378,20 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let mut guards: Vec<_> = (1..n)
         .filter(|i| *i != boss && !optional.contains(i))
         .collect();
-    if spec.case(book).is_some_and(|c| c.goal == Goal::Investigate) && guards.len() > 1 {
+    if situation
+        .as_ref()
+        .is_some_and(|s| s.proof == Proof::Testimony)
+        && guards.len() > 1
+    {
+        // Leave the entrance approaches open to the witness.
+        let distant: Vec<_> = guards.iter().copied().filter(|&i| dist[i] > 1).collect();
+        if !distant.is_empty() {
+            guards = distant;
+        }
+    } else if situation.is_none()
+        && spec.case(book).is_some_and(|c| c.goal == Goal::Investigate)
+        && guards.len() > 1
+    {
         // The first open neighbour in BFS order is the audit site.
         if let Some(&first) = graph[0].first() {
             guards.retain(|i| *i != first)

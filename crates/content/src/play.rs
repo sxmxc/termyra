@@ -83,6 +83,8 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         rooms: list!("rooms", Fragment),
         features: list!("features", Fragment),
     };
+    book.guide.as_mut().ok_or("missing field guide")?.director =
+        Some(read(&root.join("director.json"))?);
     book.guide
         .as_mut()
         .ok_or("missing field guide")?
@@ -141,7 +143,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 7
+        || r.version != 8
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

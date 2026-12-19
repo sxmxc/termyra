@@ -1,8 +1,13 @@
 //! Bounded combat records and compact feedback share authoritative facts.
 use super::*;
-pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record) -> Line<'static> {
-    let who = name(b, id);
-    let target = name(b, to);
+pub(super) fn result(
+    b: &Combat,
+    player: &str,
+    t: &Theme,
+    Record(round, id, to, event): Record,
+) -> Line<'static> {
+    let who = if id == 0 { player } else { name(b, id) };
+    let target = if to == 0 { player } else { name(b, to) };
     use Fact::*;
     let (s, c) = match event {
         Empowered => (format!("{who} queues Crush for {target}"), t.warning),
@@ -31,7 +36,7 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
         }
         Used(skill) => (
             format!(
-                "{who} use {}",
+                "{who} uses {}",
                 b.actions
                     .iter()
                     .find(|a| a.skill == skill)
@@ -66,7 +71,10 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
             format!("{who} > {target}  miss  {d} {m:+} vs AC {ac}"),
             t.muted,
         ),
-        Block => (format!("Guard blocks {who} / heavy strike"), t.success),
+        Block => (
+            format!("{target} Guard blocks {who} / heavy strike"),
+            t.success,
+        ),
         Absorb(n) => (format!("Ward absorbs {n} damage"), t.magic),
         Trait(el, v) => (format!("{target} / {v:?} to {el:?}"), t.warning),
         Heal(n) if id == to => (format!("{target} +{n} HP"), t.success),
@@ -111,7 +119,7 @@ pub(super) fn result(b: &Combat, t: &Theme, Record(round, id, to, event): Record
 pub(super) fn initiative(b: &Combat, width: usize) -> String {
     let build = |compact: bool| {
         let actor = |id: &u16| {
-            if *id == 0 {
+            if *id == 0 && b.party.is_empty() {
                 "You".into()
             } else if compact {
                 let label = short(b, *id);
@@ -157,6 +165,92 @@ pub(super) fn initiative(b: &Combat, width: usize) -> String {
     } else {
         line
     }
+}
+/// Preserve each initiating action when several hits share a turn.
+/// Expanded history keeps every roll in its original order.
+pub(super) fn compact(
+    b: &Combat,
+    player: &str,
+    t: &Theme,
+    height: usize,
+    width: usize,
+) -> Vec<Line<'static>> {
+    let mut groups: Vec<String> = vec![];
+    let mut source = None;
+    for &rec in &b.records {
+        let Record(round, actor, target, fact) = rec;
+        if matches!(fact, Fact::Initiative(_)) {
+            continue;
+        }
+        let label = |id| {
+            if id == 0 {
+                player.to_owned()
+            } else {
+                short(b, id)
+            }
+        };
+        let who = label(actor);
+        let to = label(target);
+        let starts = matches!(
+            fact,
+            Fact::Intent(_) | Fact::Used(_) | Fact::Ready | Fact::Save(_)
+        );
+        // A bounded log may begin mid-action. Never attribute a later strike
+        // to the last visible action from another actor or round.
+        let separate =
+            matches!(fact, Fact::Hit(..) | Fact::Miss(..)) && source != Some((round, actor));
+        if starts || separate || groups.is_empty() {
+            groups.push(if separate { who.clone() } else { String::new() });
+            source = Some((round, actor));
+        }
+        let Some(group) = groups.last_mut() else {
+            continue;
+        };
+        let part = match fact {
+            Fact::Hit(_, _, _, crit, hp) => format!("{to} -{hp}{}", if crit { "!" } else { "" }),
+            Fact::Miss(..) => format!("miss vs {to}"),
+            Fact::Heal(hp) => format!("{to} +{hp} HP"),
+            Fact::Points(n) => format!("{n:+} pts"),
+            Fact::Block => format!("{to} Guard blocks"),
+            Fact::Summon => format!("summons {to}"),
+            Fact::Defeated
+                if group
+                    .rsplit(" · ")
+                    .next()
+                    .is_some_and(|s| s.starts_with(&format!("{who} -"))) =>
+            {
+                group.push_str(" falls");
+                continue;
+            }
+            Fact::Defeated => format!("{who} falls"),
+            Fact::Intent(i) => format!("{who} {i:?}"),
+            Fact::Ready => format!("{who} ready"),
+            _ => result(b, player, t, rec)
+                .spans
+                .into_iter()
+                .skip(1)
+                .map(|s| s.content.into_owned())
+                .collect(),
+        };
+        if !group.is_empty() {
+            group.push_str(" · ")
+        }
+        group.push_str(&part);
+    }
+    let start = groups.len().saturating_sub(height);
+    groups
+        .into_iter()
+        .skip(start)
+        .map(|mut s| {
+            if s.width() > width {
+                while s.width() + 9 > width && !s.is_empty() {
+                    s.pop();
+                }
+                s.push_str("… [L] log");
+            }
+            Line::styled(s, t.ink)
+        })
+        .collect()
 }
 pub(super) fn feedback(b: &Combat, count: usize, width: usize) -> String {
     let mut notes = vec![];
@@ -209,6 +303,7 @@ pub(super) fn show(
     area: Rect,
     t: &Theme,
     b: &Combat,
+    player: &str,
     ui: &crate::accounts::play::battle::BattleUi,
 ) {
     let r = modal(f, area, t, 96, area.height.saturating_sub(3));
@@ -238,7 +333,7 @@ pub(super) fn show(
         if i == 0 || b.records[i - 1].0 != rec.0 {
             lines.push(Line::styled(format!("  Round {}", rec.0), t.title));
         }
-        lines.push(result(b, t, rec))
+        lines.push(result(b, player, t, rec))
     }
     let body = Paragraph::new(lines).wrap(Wrap { trim: false });
     let scroll = body

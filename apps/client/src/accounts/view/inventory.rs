@@ -154,7 +154,7 @@ impl Form {
         let title = if ui.data.shop.is_some() {
             wearer = format!(
                 "[W] Wearer: {}",
-                ui.data.member.as_ref().map_or("Founder", |m| &m.1)
+                ui.data.member.as_ref().map_or("Player", |m| &m.1)
             );
             &wearer
         } else if let Some((_, name)) = &ui.data.member {
@@ -395,7 +395,7 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
         f.render_widget(Line::styled(name, t.title), identity);
         f.render_widget(
             Paragraph::new(if b.shop.is_some() {
-                "Compare for member. Purchases go to founder."
+                "Compare for member. Purchases go to player."
             } else {
                 "Personal kit stays with this member. Loans return on removal."
             })
@@ -467,7 +467,7 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
     f.render_widget(
         pair(
             if b.shop.is_some() {
-                "Founder load"
+                "Player load"
             } else {
                 "Load"
             },

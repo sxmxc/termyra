@@ -387,7 +387,9 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
                             .as_ref()
                             .unwrap()
                             .contact(b, &r.spec, i)
-                            .is_some_and(|v| v.alias == "job")
+                            .is_some_and(|v| {
+                                v.alias == "job" && v.actions.contains(&Verb::Investigate)
+                            })
                 })
             })
             .map(|p| p.dir)

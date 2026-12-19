@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Guide {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub director: Option<Settings>,
     pub cases: Vec<Case>,
     hazards: Vec<HazardSite>,
     races: BTreeMap<String, Knack>,
@@ -47,7 +49,7 @@ pub struct Case {
     pub title: String,
     pub goal: Goal,
     pub target: String,
-    families: Vec<String>,
+    pub(super) families: Vec<String>,
     witness: String,
     testimony: String,
     evidence: String,
@@ -124,7 +126,7 @@ impl Guide {
     pub fn training(&self, build: &Build) -> [Option<String>; 2] {
         let list = |skills: &[String]| {
             (!skills.is_empty())
-                .then(|| format!("Field +2: {}", skills.join(", ").replace('_', " ")))
+                .then(|| format!("Field +2 (once): {}", skills.join(", ").replace('_', " ")))
         };
         [
             self.races.get(&build.race).and_then(|r| {
@@ -182,6 +184,9 @@ impl Guide {
             !s.is_empty() && s.len() <= n && s.trim() == s && !s.chars().any(char::is_control)
         };
         let family = |s: &String| families.iter().any(|f| f.id == *s);
+        if let Some(settings) = &self.director {
+            settings.validate(&self.attributes)?;
+        }
         let mut ids = BTreeSet::new();
         for c in &self.cases {
             if !valid(&c.id, 32)
@@ -201,7 +206,10 @@ impl Guide {
             }
         }
         for (i, h) in self.hazards.iter().enumerate() {
-            if self.hazards[..i].iter().any(|v| v.effect == h.effect) {
+            if self.hazards[..i]
+                .iter()
+                .any(|v| v.family == h.family && v.effect == h.effect)
+            {
                 return Err(format!("duplicate peril {}", h.name));
             }
             if !valid(&h.name, 20)
@@ -291,33 +299,6 @@ impl Board {
         offer.followup = true;
         Ok(())
     }
-
-    pub(super) fn assign(&mut self, b: &Book, recent: &[String]) {
-        let Some(g) = b.guide.as_ref().filter(|_| b.release.version >= 7) else {
-            return;
-        };
-        let mut goals = vec![];
-        for e in &mut self.entries {
-            let s = &mut e.spec;
-            let mut pool: Vec<_> = g
-                .cases
-                .iter()
-                .filter(|c| c.families.contains(&s.family))
-                .collect();
-            let mut rng = Stream::new(s.seed ^ 0xce83);
-            if !pool.is_empty() {
-                let n = rng.index(pool.len());
-                pool.rotate_left(n);
-            }
-            if let Some(c) = pool
-                .into_iter()
-                .min_by_key(|c| (recent.contains(&c.id), goals.contains(&c.goal)))
-            {
-                s.case = Some(c.id.clone());
-                goals.push(c.goal);
-            }
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -330,8 +311,8 @@ enum Disposition {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
-    witness: usize,
-    hazard: usize,
+    witness: Option<usize>,
+    hazard: Option<usize>,
     target: usize,
     peril: Peril,
     disposition: Disposition,
@@ -356,7 +337,12 @@ pub struct Contact {
     pub actions: Vec<Verb>,
 }
 impl Field {
-    pub(super) fn place(b: &Book, s: &Offer, rooms: &[Room]) -> Result<Option<Self>, Error> {
+    pub(super) fn place(
+        b: &Book,
+        s: &Offer,
+        rooms: &[Room],
+        situation: Option<Situation<'_>>,
+    ) -> Result<Option<Self>, Error> {
         if s.case.is_none() {
             return Ok(None);
         }
@@ -397,11 +383,16 @@ impl Field {
         if path.len() < 3 {
             return Err(Error::InvalidDefinition);
         }
-        let index = match c.goal {
-            Goal::Rescue | Goal::Contain => 2 + rng.index(path.len() - 2),
-            Goal::Recover => path.len() - 1,
-            Goal::Investigate => 1,
-            Goal::Negotiate | Goal::Prevent => path.len() / 2 + 1,
+        let index = if let Some(plan) = &situation {
+            let start = if plan.mission == Mission::Audit { 2 } else { 1 };
+            start + rng.index((path.len() - start).min(plan.placement))
+        } else {
+            match c.goal {
+                Goal::Rescue | Goal::Contain => 2 + rng.index(path.len() - 2),
+                Goal::Recover => path.len() - 1,
+                Goal::Investigate => 1,
+                Goal::Negotiate | Goal::Prevent => path.len() / 2 + 1,
+            }
         };
         let target = path.remove(index);
         let skip = usize::from(c.goal == Goal::Negotiate);
@@ -409,8 +400,14 @@ impl Field {
         let hazard = path[rng.index(path.len().min(4))];
         Ok(Some(Self {
             target,
-            witness,
-            hazard,
+            witness: situation
+                .as_ref()
+                .is_none_or(|v| v.witness)
+                .then_some(witness),
+            hazard: situation
+                .as_ref()
+                .is_none_or(|v| v.danger)
+                .then_some(hazard),
             peril,
             disposition: Disposition::Unknown,
             evidence: false,
@@ -422,9 +419,9 @@ impl Field {
         }))
     }
     fn site(&self, p: usize) -> Option<Site> {
-        if p == self.witness {
+        if Some(p) == self.witness {
             Some(Site::Witness)
-        } else if p == self.hazard {
+        } else if Some(p) == self.hazard {
             Some(Site::Hazard)
         } else if p == self.target {
             Some(Site::Target)
@@ -432,12 +429,12 @@ impl Field {
             None
         }
     }
-    fn hazard<'a>(&self, b: &'a Book) -> Option<&'a HazardSite> {
+    fn hazard<'a>(&self, b: &'a Book, s: &Offer) -> Option<&'a HazardSite> {
         b.guide
             .as_ref()?
             .hazards
             .iter()
-            .find(|h| h.effect == self.peril)
+            .find(|h| h.family == s.family && h.effect == self.peril)
     }
     pub fn note(&self) -> String {
         let mut notes = vec![];
@@ -464,24 +461,43 @@ impl Field {
     pub fn ally(&self) -> bool {
         self.disposition == Disposition::Friendly
     }
-    pub(super) fn pressure(&self, visited: usize) -> i16 {
+    pub(super) fn pressure(&self, b: &Book, visited: usize) -> i16 {
         if self.safe {
             -1
-        } else if self.alarm || visited >= 4 && !matches!(self.peril, Peril::Curse | Peril::Sleep) {
+        } else if self.alarm
+            || self.hazard.is_some()
+                && visited >= Director::new(b).alert_room()
+                && (b.release.version >= 8 || !matches!(self.peril, Peril::Curse | Peril::Sleep))
+        {
             1
         } else {
             0
         }
     }
+    fn automatic(&self, plan: Option<&Situation<'_>>) -> bool {
+        plan.is_some_and(|s| match s.mission {
+            Mission::Audit => self.evidence,
+            Mission::Contain => self.safe,
+            Mission::Direct => false,
+        })
+    }
     pub fn contact(&self, b: &Book, s: &Offer, p: usize) -> Option<Contact> {
         use Verb::*;
         let c = s.case(b)?;
-        let h = self.hazard(b)?;
+        let h = self.hazard(b, s)?;
+        let plan = Director::new(b).situation(s);
         let (name, alias, state, detail, mut actions) = match self.site(p)? {
             Site::Witness => {
                 let (label, actions) = match self.disposition {
                     Disposition::Unknown => ("waiting", vec![Talk]),
                     Disposition::Heard => ("needs help", vec![Help, Persuade, Threaten]),
+                    Disposition::Friendly
+                        if c.goal == Goal::Negotiate
+                            && !self.solved
+                            && plan.as_ref().is_none_or(|p| p.mission == Mission::Direct) =>
+                    {
+                        ("ally · can negotiate", vec![Persuade])
+                    }
                     Disposition::Friendly => ("ally", vec![]),
                     Disposition::Hostile => ("refuses you", vec![]),
                 };
@@ -514,17 +530,39 @@ impl Field {
                 if self.solved {
                     "resolved".into()
                 } else {
-                    format!("{} DC {}", c.skill.replace('_', " "), self.dc(s))
+                    if self.automatic(plan.as_ref()) {
+                        "resolve job · no roll".into()
+                    } else {
+                        format!(
+                            "{} DC {}",
+                            plan.as_ref()
+                                .filter(|p| p.mission != Mission::Direct)
+                                .map_or(&c.skill, |p| &p.cause.skill)
+                                .replace('_', " "),
+                            self.dc(s)
+                        )
+                    }
                 },
                 self.evidence.then(|| c.evidence.clone()),
                 if self.solved {
                     vec![]
                 } else {
-                    vec![Investigate, Resolve, Force]
+                    let mut v = vec![Resolve, Force];
+                    if plan.as_ref().is_none_or(|p| {
+                        !self.evidence
+                            && p.proof != Proof::Testimony
+                            && (p.proof != Proof::Contradiction
+                                || self.disposition != Disposition::Unknown)
+                    }) {
+                        v.insert(0, Investigate)
+                    }
+                    v
                 },
             ),
         };
-        actions.retain(|v| !self.tried.contains(&(p, *v)));
+        actions.retain(|v| {
+            !self.tried.contains(&(p, *v)) || *v == Resolve && self.automatic(plan.as_ref())
+        });
         if !self.tried.contains(&(p, Examine)) {
             actions.push(Examine)
         }
@@ -546,34 +584,85 @@ impl Expedition {
         self.field.as_ref()?.contact(b, &self.spec, self.position)
     }
     pub fn assignment(&self, b: &Book) -> Option<String> {
-        let c = self.spec.case(b)?;
+        let task = self.spec.task(b)?;
         let f = self.field.as_ref()?;
-        if self.alternative == Some(Alternative::Survey) && !self.boss_defeated && !f.solved {
-            let left = self.rooms.iter().filter(|r| !r.visited).count();
-            if self.complete() {
-                return Some("Survey ready · type return to settle".into());
-            }
-            if left <= 1 {
-                return Some("Survey mapped · walk back to E, then type return".into());
-            }
-            if left == 2 {
-                return Some("One more room · unknown exits may lead to the keeper".into());
-            }
+        if let Some(route) = self.route() {
+            let left = if route == Route::Job {
+                String::new()
+            } else {
+                format!(" / optional: {task}")
+            };
+            return Some(format!(
+                "{} · type return to settle {} g{left}",
+                route.label(),
+                self.spec.bounty
+            ));
         }
-        if self.can_parley(b) {
-            return Some("parley to spare keeper or continue the job".into());
-        }
-        if self.complete() {
-            return Some("Complete / return to secure finds".into());
-        }
+        let director = Director::new(b);
+        let plan = director.situation(&self.spec);
         let danger = if f.safe {
-            "foes -1 initiative"
-        } else if f.pressure(self.trail.len()) > 0 {
-            "foes +1 initiative"
+            "foes -1 initiative".into()
+        } else if f.pressure(b, self.trail.len()) > 0 {
+            if b.release.version >= 8 && self.spec.threat >= 2 {
+                if f.hazard.is_some() {
+                    "+1 init, armored patrols · secure danger".into()
+                } else {
+                    "+1 init, armored patrols".into()
+                }
+            } else {
+                "foes +1 initiative".into()
+            }
+        } else if f.hazard.is_some()
+            && b.release.version >= 8
+            && !plan.as_ref().is_some_and(|s| s.mission == Mission::Contain)
+        {
+            format!("secure danger before room {}", director.alert_room())
         } else {
-            "seek witnesses"
+            String::new()
         };
-        Some(format!("{:?} {} / {danger}", c.goal, c.target))
+        let goal = if f.tried.contains(&(f.target, Verb::Resolve)) && !f.automatic(plan.as_ref()) {
+            "Force job or take another route".into()
+        } else if self.can_parley(b) {
+            "parley or job".into()
+        } else if self.alternative == Some(Alternative::Survey)
+            && self.rooms.iter().filter(|r| !r.visited).count() <= 1
+        {
+            "survey: walk back to E".into()
+        } else if self.alternative == Some(Alternative::Survey)
+            && self.rooms.iter().filter(|r| !r.visited).count() == 2
+        {
+            "Survey one more room · beware keeper".into()
+        } else if let Some(s) = plan {
+            if f.automatic(Some(&s)) {
+                "resolve job without a roll".into()
+            } else if s.mission == Mission::Contain {
+                format!(
+                    "Stop danger for automatic resolution / alert room {}",
+                    director.alert_room()
+                )
+            } else if f.evidence {
+                "Proof ready · resolve job".into()
+            } else {
+                if f.tried.contains(&(f.target, Verb::Investigate))
+                    || s.proof == Proof::Testimony
+                        && f.witness
+                            .is_some_and(|w| f.tried.contains(&(w, Verb::Help)))
+                {
+                    "No proof · try resolve job".into()
+                } else {
+                    s.hint().into()
+                }
+            }
+        } else {
+            "resolve job".to_owned()
+        };
+        Some(
+            [task, goal, danger]
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(" / "),
+        )
     }
     pub(super) fn field_action(
         &mut self,
@@ -592,15 +681,25 @@ impl Expedition {
         let f = self.field.as_mut().ok_or(Error::Unavailable)?;
         let g = b.guide.as_ref().ok_or(Error::InvalidDefinition)?;
         let c = self.spec.case(b).ok_or(Error::InvalidDefinition)?;
-        let h = f.hazard(b).ok_or(Error::InvalidDefinition)?;
+        let h = f.hazard(b, &self.spec).ok_or(Error::InvalidDefinition)?;
         let site = f.site(p).ok_or(Error::Unavailable)?;
+        let plan = Director::new(b).situation(&self.spec);
+        let proof = plan.as_ref().map(|s| s.proof);
+        let direct = plan.as_ref().is_none_or(|s| s.mission == Mission::Direct);
+
         f.tried.push((p, v));
         let test = match v {
             Help => Some((c.aid.as_str(), 11)),
             Persuade => Some(("persuasion", if self.spec.followup { 8 } else { 13 })),
             Secure => Some((h.skill.as_str(), 12)),
             Investigate => Some(("investigation", 10)),
-            Resolve => Some((c.skill.as_str(), f.dc(&self.spec))),
+            Resolve if f.automatic(plan.as_ref()) => None,
+            Resolve => Some((
+                plan.as_ref()
+                    .filter(|_| !direct)
+                    .map_or(c.skill.as_str(), |s| s.cause.skill.as_str()),
+                f.dc(&self.spec),
+            )),
             _ => None,
         };
         let mut out = Outcome {
@@ -622,29 +721,52 @@ impl Expedition {
             let mut roll = edge.check(&mut self.checks, bonus, dc);
             if origin.luck && !f.luck_used && roll.kept + bonus < dc {
                 f.luck_used = true;
+                if let Some(other) = roll.second {
+                    out.text
+                        .push_str(&format!("Luck rerolls {}/{}. ", roll.first, other));
+                } else {
+                    out.text.push_str(&format!("Luck rerolls {}. ", roll.kept));
+                }
                 roll = edge.check(&mut self.checks, bonus, dc);
-                out.text.push_str("Luck reroll. ");
             }
             out.check = Some((
                 skill.into(),
                 hero.skills.get(skill).copied().unwrap_or(0),
                 roll,
             ));
-            if extra != 0 {
-                out.text.push_str(&format!("Field background {extra:+}. "))
+            let stat = crate::modifier(hero.attributes[attr]);
+            out.text.push_str(&format!("Stat {stat:+}. "));
+            let matches = origin.skills.iter().filter(|s| s.as_str() == skill).count();
+            let base = if matches > 0 { 2 } else { 0 };
+            let traits = extra - base;
+            if base > 0 {
+                out.text.push_str(if matches > 1 {
+                    "Origin +2 (overlap). "
+                } else {
+                    "Origin +2. "
+                })
+            }
+            if traits != 0 {
+                out.text.push_str(&format!("Traits {traits:+}. "))
+            }
+            if hero.health.exhausted {
+                out.text.push_str("Exhausted -1. ")
             }
             if roll.kept + bonus < dc {
-                out.text.push_str(match v {
+                let failure = match v {
                     Resolve => {
                         f.alarm = true;
                         "Noise alerts foes (+1 initiative unless secured). Force job at a cost."
                     }
                     Secure => "Force danger costs 1 HP and causes fever.",
                     Investigate => {
-                        "A torn scrap hints at a cover-up. Ask the witness or resolve job."
+                        out.text
+                            .push_str(&format!("{}: hint only, no proof. ", c.target));
+                        "Try resolve job."
                     }
                     _ => "Trust slips. Try another approach or proceed without help.",
-                });
+                };
+                out.text.push_str(failure);
                 return Ok(out);
             }
         }
@@ -654,15 +776,35 @@ impl Expedition {
                     "Talk to witness. Help or persuade for support, threaten for proof.".into()
                 }
                 Site::Target => {
-                    "Investigate for proof. Resolve for treasure or force for fever and 1 HP."
-                        .into()
+                    format!(
+                        "{}. Resolve job for treasure or force job at a cost.",
+                        plan.as_ref()
+                            .map_or("Investigate for proof", Situation::hint)
+                    )
                 }
                 Site::Hazard => h.warning.clone(),
             }),
             Talk => {
                 f.disposition = Disposition::Heard;
                 let aid = c.aid.replace('_', " ");
-                format!("{} Help ({aid} DC 11) or persuade.", c.testimony)
+                if self.spec.followup && plan.is_some()
+                    || plan
+                        .as_ref()
+                        .is_some_and(|s| origin.skills.contains(&s.cause.skill))
+                {
+                    f.evidence = true;
+                    format!(
+                        "{} {} earns proof. Resolve job.",
+                        c.evidence,
+                        if self.spec.followup {
+                            "Referral"
+                        } else {
+                            "Field training"
+                        }
+                    )
+                } else {
+                    format!("{} Help ({aid} DC 11) or persuade.", c.testimony)
+                }
             }
             Threaten => {
                 f.disposition = Disposition::Hostile;
@@ -676,19 +818,26 @@ impl Expedition {
             Help | Persuade => {
                 f.disposition = Disposition::Friendly;
                 out.discovery = true;
-                if c.goal == Goal::Negotiate && v == Persuade && !f.solved {
+                if v == Help && proof == Some(Proof::Testimony) {
+                    f.evidence = true;
+                    format!("{} Sworn proof. Resolve job.", c.evidence)
+                } else if direct && c.goal == Goal::Negotiate && v == Persuade && !f.solved {
                     f.solved = true;
                     "Terms signed without a fight. Return for pay.".into()
                 } else if f.solved || self.spec.followup {
-                    "An ally offers a local referral on completion.".into()
+                    "An ally may offer a referral on completion.".into()
                 } else {
-                    "A guide joins your cause. Job DC -3. Complete for a local referral.".into()
+                    "A guide joins your cause. Job DC -3. Possible referral on completion.".into()
                 }
             }
             Investigate => {
                 f.evidence = true;
                 out.discovery = true;
-                format!("{} Proof lowers job DC by 2.", c.evidence)
+                if f.automatic(plan.as_ref()) {
+                    format!("{} Proof ready. Resolve job without a roll.", c.evidence)
+                } else {
+                    format!("{} Proof lowers job DC by 2.", c.evidence)
+                }
             }
             Secure | Force if site == Site::Hazard => {
                 f.safe = true;
@@ -704,22 +853,38 @@ impl Expedition {
                 if v == Force {
                     out.damage = 1;
                     f.alarm = true;
-                    format!("{} Forced through. No prize.", c.result)
+                    format!(
+                        "Job completed. Forfeit prize and bonus gold. Alarm raised{}.",
+                        if f.safe {
+                            " (danger secured)"
+                        } else {
+                            " (+1 foe initiative)"
+                        }
+                    )
                 } else {
-                    match c.goal {
-                        Goal::Contain => f.safe = true,
-                        Goal::Rescue => f.disposition = Disposition::Friendly,
-                        Goal::Prevent => f.alarm = false,
-                        Goal::Investigate => f.evidence = true,
-                        Goal::Recover | Goal::Negotiate => {}
+                    if !direct {
+                        if plan.as_ref().is_some_and(|s| s.mission == Mission::Contain) {
+                            f.safe = true
+                        }
+                    } else {
+                        match c.goal {
+                            Goal::Contain => f.safe = true,
+                            Goal::Rescue => f.disposition = Disposition::Friendly,
+                            Goal::Prevent => f.alarm = false,
+                            Goal::Investigate => f.evidence = true,
+                            Goal::Recover | Goal::Negotiate => {}
+                        }
                     }
                     out.discovery = true;
-                    out.gold = if f.evidence || c.goal == Goal::Recover {
+                    out.gold = if f.evidence || direct && c.goal == Goal::Recover {
                         6
                     } else {
                         2
                     };
-                    format!("{} A prize lies here. Take all.", c.result)
+                    format!(
+                        "{} A prize lies here. Take all.",
+                        self.spec.ending(b).ok_or(Error::InvalidDefinition)?
+                    )
                 }
             }
             _ => return Err(Error::Unavailable),

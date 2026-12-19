@@ -30,6 +30,21 @@ impl Roster {
             archive: self.page.archive,
             after: self.after.clone(),
         };
+        if let Mode::Play(p) = &mut self.mode
+            && p.exploring()
+            && p.social.focus == super::social::Focus::Game
+            && !p.prompt.expanded
+            && p.pack.is_none()
+        {
+            let n = self.scroll.get();
+            match key {
+                KeyCode::PageUp => self.scroll.set(n.saturating_add(3)),
+                KeyCode::PageDown => self.scroll.set(n.saturating_sub(3)),
+                KeyCode::End if n > 0 => self.scroll.set(0),
+                _ => return p.input(key),
+            }
+            return None;
+        }
         let offset = self.scroll.get();
         if !matches!(self.mode, Mode::Create(_))
             && !matches!(&self.mode,Mode::Play(p) if p.combat().is_some())
@@ -185,6 +200,7 @@ pub(super) async fn load(
     let mut request = current.map_or(0, |r| r.serial);
     let mut saved = None;
     let mut roster_version = ROSTER_VERSION;
+    let mut fitting: Option<String> = None;
     let mut selected_sheet = None;
     let mut refreshed = None;
     let mut members = vec![];
@@ -382,7 +398,7 @@ pub(super) async fn load(
                     ui.tab = old.tab;
                     if old.cycle_wearer {
                         if old.data.member.is_none() && ui.data.member.is_none() {
-                            ui.message = "Founder only. Recruit companions at the inn.".into();
+                            ui.message = "Player only. Recruit companions at the inn.".into();
                         }
                     } else {
                         ui.message = "Inventory updated.".into();
@@ -402,6 +418,11 @@ pub(super) async fn load(
                         }
                         return Ok(next);
                     }
+                }
+                if let Some(name) = fitting.take() {
+                    ui.tab = 0;
+                    ui.resolve(&format!("equip {}", name.to_ascii_lowercase()));
+                    ui.message = format!("Bought {name}. Review before equipping.");
                 }
                 p.mode = play::ScreenMode::Inventory;
                 p.company = None;
@@ -503,9 +524,13 @@ pub(super) async fn load(
                 }
                 {
                     let mut play = play::Play::new(scene, sheet);
+                    if let Some(row) = old.filter(|row| row.id == id) {
+                        play.identify_player(&row.name);
+                    }
                     if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
                         play.social = old.social.clone();
                         play.prompt = old.prompt.clone();
+                        play.prompt.confirm = None;
                         play.archive(&old.scene);
                         play.resume_battle(old);
                         if old.company.is_some() {
@@ -514,8 +539,19 @@ pub(super) async fn load(
                             continue;
                         }
                         if old.pack.is_some() && play.combat().is_none() {
+                            use protocol::inventory::Trade;
+                            if let Some(pack) = &old.pack
+                                && matches!(
+                                    pack.dialog,
+                                    Some(play::pack::Dialog::Exchange(Trade::Buy | Trade::Buyback))
+                                )
+                                && let Some(row) = pack.selected().filter(|r| r.slot.is_some())
+                            {
+                                fitting = Some(row.name.clone());
+                            }
                             command = play.recipient_request(
-                                old.pack.as_ref().is_some_and(|p| p.data.shop.is_some()),
+                                fitting.is_none()
+                                    && old.pack.as_ref().is_some_and(|p| p.data.shop.is_some()),
                                 old.pack
                                     .as_ref()
                                     .and_then(|p| p.data.member.as_ref().map(|v| v.0)),

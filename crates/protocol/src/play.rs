@@ -1,9 +1,9 @@
-//! Gameplay v20 includes field actions and witness referrals.
+//! Gameplay v21 requires a field force preview.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 20;
+pub const PLAY_VERSION: u16 = 21;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -284,7 +284,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 20);
+        assert_eq!(PLAY_VERSION, 21);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -378,13 +378,30 @@ pub struct Check {
     pub skill: String,
     pub die: i16,
     pub modifier: i16,
-    pub training: i16,
+    /// Combined training, equipment and path contribution, included in modifier.
+    #[serde(alias = "training")]
+    pub skill_bonus: i16,
     pub target: i16,
     pub success: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ForcePreview {
+    pub slot: u8,
+    pub hp: i16,
+    pub effect: String,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Exploration {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recent: Vec<String>,
+    #[serde(default)]
+    pub withdrawal: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terms: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub force: Option<ForcePreview>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scouts: Vec<[i16; 4]>,
     #[serde(default)]
@@ -406,7 +423,19 @@ impl Exploration {
     fn valid(&self) -> bool {
         let safe = |s: &String| !s.is_empty() && s.len() <= 160 && !s.chars().any(char::is_control);
         let point = |p: &[i16; 2]| p.iter().all(|v| v.unsigned_abs() <= 22);
-        safe(&self.dungeon)
+        self.force.as_ref().is_none_or(|p| {
+            p.hp >= 0
+                && safe(&p.effect)
+                && self.objects.get(usize::from(p.slot)).is_some_and(|o| {
+                    o.actions.contains(&Verb::Force)
+                        && o.aliases
+                            .iter()
+                            .any(|a| matches!(a.as_str(), "job" | "danger"))
+                })
+        }) && self.recent.len() <= 4
+            && self.recent.iter().all(safe)
+            && self.terms.as_ref().is_none_or(safe)
+            && safe(&self.dungeon)
             && safe(&self.objective)
             && self
                 .rooms
@@ -437,7 +466,8 @@ impl Exploration {
                     safe(&c.skill)
                         && (1..=20).contains(&c.die)
                         && (-10..=30).contains(&c.modifier)
-                        && (0..=18).contains(&c.training)
+                        && (0..=18).contains(&c.skill_bonus)
+                        && c.success == (c.die + c.modifier >= c.target)
                         && (5..=30).contains(&c.target)
                 })
     }

@@ -92,7 +92,7 @@ impl Board {
             }),
             start,
         );
-        board.assign(book, &[]);
+        Director::new(book).issue(&mut board, &[]);
         board
     }
 }
@@ -132,9 +132,9 @@ impl Game {
                 && let Some(id) = &run.spec.case
             {
                 inv.recent.insert(0, id.clone());
-                inv.recent.truncate(4);
+                inv.recent.truncate(Director::new(book).memory());
             }
-            self.board.assign(book, &inv.recent);
+            Director::new(book).issue(&mut self.board, &inv.recent);
         }
         self.context = Context::Home;
         Ok(())

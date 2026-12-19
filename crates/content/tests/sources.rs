@@ -218,6 +218,13 @@ fn invalid_family_references_and_sizes() {
             "/0/objects/1/aliases",
             json!(["\u{1b}"]),
         ),
+        ("play/director.json", "/causes/0/skill", json!("missing")),
+        ("play/director.json", "/guard_limit", json!(4)),
+        (
+            "play/forge.json",
+            "/tuning/thresholds",
+            json!([35, 35, 112, 130]),
+        ),
         ("play/forge.json", "/materials/0/bases/0", json!("missing")),
         ("play/forge.json", "/modifiers/0/weight", json!(0)),
         (
@@ -236,6 +243,36 @@ fn invalid_family_references_and_sizes() {
             termyra_content::load_play(&tree.0, creation.data())
                 .unwrap_err()
                 .contains("play")
+        );
+    }
+}
+
+#[test]
+fn content_only_danger_toggle_changes_available_actions() {
+    use engine::{adventure::*, combat::Hero};
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    let build = data.recommend("human", "mage", None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    for chance in [0, 100] {
+        tree.edit("play/director.json", |v| {
+            v["danger_percent"] = json!(chance)
+        });
+        let book = termyra_content::load_play(&tree.0, data).unwrap();
+        let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let mut game = Game::new("tin_bell".into(), hero, 5, &book);
+        game.apply(&book, Command::Depart(0)).unwrap();
+        let Context::Dungeon(r) = game.context else {
+            panic!()
+        };
+        let field = r.field.as_ref().unwrap();
+        assert_eq!(
+            (0..r.rooms.len()).any(|i| field
+                .contact(&book, &r.spec, i)
+                .is_some_and(|c| c.actions.contains(&Verb::Secure))),
+            chance == 100
         );
     }
 }

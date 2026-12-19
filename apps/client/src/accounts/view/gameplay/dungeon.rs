@@ -386,9 +386,17 @@ impl Play {
             }
             let log = panel(f, history, t, "DUNGEON MASTER", false);
             let mut lines = vec![];
-            if let Some(text) = &self.prompt.feedback {
-                lines.push(Line::styled(text.clone(), t.title))
-            }
+            lines.extend(self.prompt.log.iter().map(|v| {
+                Line::styled(
+                    v.clone(),
+                    if v.starts_with("> ") {
+                        t.action
+                    } else {
+                        t.muted
+                    },
+                )
+            }));
+            lines.extend(e.recent.iter().map(|s| Line::styled(s.clone(), t.muted)));
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(Line::styled(
                     crate::accounts::play::check_text(c),
@@ -418,17 +426,39 @@ impl Play {
                     t.action,
                 ));
             }
-            lines.extend(self.prompt.log.iter().map(|v| {
-                Line::styled(
-                    v.clone(),
-                    if v.starts_with("> ") {
-                        t.action
-                    } else {
-                        t.muted
-                    },
-                )
-            }));
-            tavern::reading(f, log, lines, scroll, t);
+            lines.extend(
+                self.prompt
+                    .replies
+                    .iter()
+                    .map(|v| Line::styled(v.clone(), t.muted)),
+            );
+            if let Some(text) = &self.prompt.feedback {
+                lines.push(Line::styled(text.clone(), t.title))
+            }
+            let body = Paragraph::new(lines).wrap(Wrap { trim: true });
+            let total = body.line_count(log.width);
+            let (width, old) = self.prompt.measured.replace((log.width, total));
+            let added = if width == log.width && scroll.get() > 0 {
+                total.saturating_sub(old)
+            } else {
+                0
+            };
+            let overflow = total > usize::from(log.height) && log.height > 1;
+            let [feed, status] =
+                Layout::vertical([Fill(1), Length(u16::from(overflow))]).areas(log);
+            let max = total.saturating_sub(usize::from(feed.height));
+            let offset = scroll.get().saturating_add(added).min(max);
+            scroll.set(offset);
+            f.render_widget(body.scroll(((max - offset) as u16, 0)), feed);
+            if overflow {
+                let msg = if offset == 0 {
+                    "PgUp · earlier events".into()
+                } else {
+                    format!("{offset} newer · End latest")
+                };
+                f.render_widget(Line::styled(msg, t.muted), status);
+            }
+
             if s.hp == 0 {
                 f.render_widget(Line::styled("[Enter] Roll death save", t.danger), command);
                 if let PlayState::Expedition { details, .. } = &s.state {
@@ -488,15 +518,57 @@ impl Play {
             let [prefix, field] = Layout::horizontal([Length(2), Fill(1)]).areas(command);
             f.render_widget(Line::styled("> ", t.title), prefix);
             if let Some(action) = self.prompt.confirm {
-                let r = modal(f, area, t, 65, 13);
+                if let Move::Interact(slot, protocol::play::Verb::Force) = action {
+                    let Some(p) = e.force.as_ref().filter(|p| p.slot == slot) else {
+                        return;
+                    };
+                    let o = &e.objects[usize::from(slot)];
+                    let (name, hp) = e
+                        .party
+                        .iter()
+                        .find(|m| m.0 == e.lead)
+                        .map_or((row.name.as_str(), s.hp), |m| {
+                            (m.1.as_str(), m.4.unsigned_abs())
+                        });
+                    let r = modal(f, area, t, 70, 13);
+                    let inner = panel(
+                        f,
+                        r,
+                        t,
+                        if o.aliases.iter().any(|a| a == "job") {
+                            "FORCE JOB"
+                        } else {
+                            "FORCE DANGER"
+                        },
+                        true,
+                    );
+                    let risk = if p.hp == 0 {
+                        "DOWNED · Death saves can be fatal."
+                    } else {
+                        "Survives this action."
+                    };
+                    let text = format!(
+                        "Target: {}\nLead: {name} · HP {hp} → {}\n{risk}\n{}\n\n[Y] Force   [Esc] Cancel",
+                        o.name, p.hp, p.effect
+                    );
+                    f.render_widget(
+                        Paragraph::new(text)
+                            .style(t.warning)
+                            .wrap(Wrap { trim: true }),
+                        inner,
+                    );
+                    return;
+                }
+                let r = modal(f, area, t, 68, 16);
                 let inner = panel(
                     f,
                     r,
                     t,
-                    if action == Move::Parley {
-                        "OFFER AN ACCORD"
-                    } else {
-                        "LEAVE EXPEDITION"
+                    match action {
+                        Move::Parley => "OFFER AN ACCORD",
+                        Move::Abandon => "ABANDON EXPEDITION",
+                        Move::Extract if e.withdrawal => "WITHDRAW",
+                        _ => "RETURN",
                     },
                     true,
                 );

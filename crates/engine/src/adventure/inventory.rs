@@ -592,16 +592,8 @@ impl Game {
                 finds.len(),
                 if lost { "lost" } else { "secured" }
             );
-            if !lost
-                && !old.field.as_ref().is_some_and(|f| f.solved)
-                && old.complete()
-                && !old.boss_defeated
-                && let Some(goal) = old.alternative
-            {
-                summary.push_str(match goal {
-                    Alternative::Patrol => " / patrol cleared",
-                    Alternative::Survey => " / survey delivered",
-                });
+            if !lost && let Some(route @ (Route::Patrol | Route::Survey)) = old.route() {
+                summary.push_str(&format!(" / {}", route.label()));
             }
             if old.accord {
                 summary.push_str(" / keeper spared");
@@ -627,10 +619,18 @@ impl Game {
                 story = Some(format!(
                     "{} / {}{}",
                     case.title,
-                    if field.solved {
-                        case.result.as_str()
-                    } else {
-                        "Job unresolved."
+                    match old.route() {
+                        Some(Route::Job) => old
+                            .spec
+                            .ending(b)
+                            .ok_or(Error::InvalidDefinition)?
+                            .to_owned(),
+                        Some(route) if !lost => format!(
+                            "{} paid bounty. {} left undone.",
+                            route.label(),
+                            old.spec.task(b).ok_or(Error::InvalidDefinition)?
+                        ),
+                        _ => "Job unresolved.".into(),
                     },
                     if note.is_empty() {
                         String::new()
@@ -638,12 +638,20 @@ impl Game {
                         format!(" / {note}")
                     }
                 ));
-                if !lost && old.complete() && field.ally() {
+                if !lost
+                    && old.route().is_some()
+                    && field.ally()
+                    && Director::new(b).referral(&old.spec)
+                {
                     inv.account.referred = true;
                     self.board.refer(b, &old.spec.family, &case.id)?;
                     summary.push_str(" / referral");
                     if let Some(story) = &mut story {
-                        story.push_str(" / local lead, specials −1 g");
+                        story.push_str(if b.release.version >= 8 {
+                            " / Ally refers you. Talk for proof, no keeper."
+                        } else {
+                            " / local lead, specials −1 g"
+                        });
                     }
                 }
             }

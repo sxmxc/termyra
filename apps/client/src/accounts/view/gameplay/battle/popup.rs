@@ -7,11 +7,12 @@ impl Play {
         t: &Theme,
         b: &Combat,
         foe: &Opponent,
+        player: &str,
     ) {
         use Popup::*;
         let ui = &self.battle;
         if ui.popup == Some(History) {
-            return history::show(f, area, t, b, ui);
+            return history::show(f, area, t, b, player, ui);
         }
         let s = &self.scene;
         let vitals = format!(
@@ -220,7 +221,7 @@ impl Play {
                                 None => item.label.clone(),
                             })
                         }
-                        if !b.boss {
+                        if !b.boss || exploration.terms.is_some() {
                             lines.push(exploration.objective.clone());
                         }
                     }

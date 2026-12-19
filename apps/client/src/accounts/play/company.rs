@@ -24,6 +24,35 @@ pub struct CompanyUi {
     pub typing: bool,
     pub details: bool,
 }
+#[cfg(test)]
+#[test]
+fn reserve_preserves_gear_recipient() {
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../../tests/support/company.json")).unwrap();
+    let mut directory: Directory = serde_json::from_value(data["roster4"].clone()).unwrap();
+    let row = directory
+        .rows
+        .iter_mut()
+        .find(|r| r.position == Some(0))
+        .unwrap();
+    row.name = "Nell".into();
+    let id = row.key;
+    let mut ui = CompanyUi::new(directory.clone(), None);
+    ui.recruits = false;
+    ui.confirm = Some((Op::Rank(id), "old".into()));
+    directory
+        .rows
+        .iter_mut()
+        .find(|m| m.key == id)
+        .unwrap()
+        .position = None;
+    let refreshed = CompanyUi::new(directory.clone(), Some(&ui));
+    assert_eq!(refreshed.selected_member().unwrap().name, "Nell");
+    assert!(refreshed.confirm.is_none());
+    directory.rows.retain(|m| m.key != id);
+    let replaced = CompanyUi::new(directory, Some(&refreshed));
+    assert!(!replaced.message.is_empty());
+}
 impl CompanyUi {
     pub fn new(mut data: Directory, old: Option<&Self>) -> Self {
         data.rows.sort_by_key(|m| m.position.unwrap_or(3));
@@ -39,7 +68,23 @@ impl CompanyUi {
             typing: false,
             details: false,
         };
-        ui.selected = ui.selected.min(ui.rows().count().saturating_sub(1));
+        if let Some(member) = old.and_then(Self::selected_member) {
+            let found = ui.rows().position(|m| m.key == member.key);
+            ui.selected = found.unwrap_or(0);
+            if found.is_none() {
+                ui.message = ui.selected_member().map_or_else(
+                    || "Selection unavailable.".into(),
+                    |m| format!("Selection changed to {}.", m.name),
+                );
+            }
+        } else {
+            ui.selected = 0;
+        }
+        if let Some((id, _)) = old.and_then(|u| u.promotion)
+            && ui.growth(id).is_some_and(|(_, g)| !g.choices.is_empty())
+        {
+            ui.promotion = Some((id, 0));
+        }
         ui
     }
     pub fn rows(&self) -> impl Iterator<Item = &Member> {
@@ -53,7 +98,7 @@ impl CompanyUi {
     }
     pub fn growth(&self, id: u64) -> Option<(&str, &protocol::company::Growth)> {
         if id == 0 {
-            return Some(("Founder", &self.data.founder));
+            return Some(("Player", &self.data.founder));
         }
         self.data
             .rows
@@ -90,7 +135,7 @@ impl CompanyUi {
             self.confirm = Some((
                 Op::Rank(0),
                 format!(
-                    "Founder to the {} rank?",
+                    "Player to the {} rank?",
                     if self.data.back { "front" } else { "back" }
                 ),
             ));

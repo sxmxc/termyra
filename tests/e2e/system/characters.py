@@ -582,7 +582,11 @@ def expedition(page, term, character, capture, output):
     term.expect("CHOOSE TARGET", "Quick spent")
     os.write(term.master,b"\r")
     term.expect("ORDER", absent=("Waiting for realm","CHOOSE TARGET"))
-    assert " vs AC " in " ".join(term.screen.display) or "VICTORY" in " ".join(term.screen.display)
+    if "VICTORY" not in " ".join(term.screen.display):
+        os.write(term.master,b"l")
+        term.expect("HISTORY", " vs AC ")
+        os.write(term.master,b"\x1b")
+        term.expect("COMBAT LOG", absent=("HISTORY",))
     if any("VICTORY" in line for line in term.screen.display):
         os.write(term.master,b"\r")
         term.expect("Exits ")
@@ -694,6 +698,16 @@ def focused(stack, journey, restart):
         def command(line):
             page.get_by_label("Command",exact=True).fill(line)
             press(page,"Enter")
+        def dm(text):
+            # Wrapped lines share the screen with the map and party panels.
+            def message():
+                rows=page.locator("pre").text_content().split("DUNGEON MASTER")[-1].splitlines()
+                return " ".join(row.split("│")[1].strip() for row in rows if "│" in row)
+            for _ in range(100):
+                if text in message():
+                    return
+                page.wait_for_timeout(50)
+            raise AssertionError((text,message()))
         def trade(line):
             time.sleep(1.05)
             button(page,"Command").first.click()
@@ -701,7 +715,7 @@ def focused(stack, journey, restart):
             visible(page,line.split()[0].upper()+"?")
             press(page,"Enter")
             expect(page.locator("pre")).not_to_contain_text(line.split()[0].upper()+"?")
-            visible(page,"Inventory updated.")
+            visible(page,"COMPARE / HEAD" if line=="buyback helmet" else "Inventory updated.")
         button(page,"Ashenfall · Available").press("Enter")
         visible(page,"1/5 active")
         press(page,"Enter")
@@ -727,6 +741,10 @@ def focused(stack, journey, restart):
         trade("sell helmet")
         assert state()["inventory"]["account"]["sales"][0][0]==helmet
         trade("buyback helmet")
+        press(page,"Escape")
+        press(page,"Escape")
+        press(page,"m")
+        visible(page,"Orla Reed")
         assert helmet in state()["inventory"]["stacks"]
         trade("deposit helmet")
         trade("withdraw helmet")
@@ -744,14 +762,14 @@ def focused(stack, journey, restart):
         command("talk to apprentice")
         visible(page,"They blamed my tools")
         command("help witness")
-        visible(page,"local referral")
+        dm("Possible referral")
         command("east")
         visible(page,"guild fraud")
         command("investigate job")
-        visible(page,"torn scrap")
+        dm("hint only, no proof")
         time.sleep(1.05)
         command("resolve job")
-        visible(page,"A prize lies here")
+        dm("A prize lies here")
         assert any(s.get("roll") and " job " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
         command("return")
         visible(page,"Complete and return?")
@@ -767,7 +785,7 @@ def focused(stack, journey, restart):
         visible(page,"1/5 active")
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
-        issue(json.dumps(dict(lead_offer,**json.loads(spec),case="collapse")))
+        issue(json.dumps(dict(lead_offer,**dict(json.loads(spec),seed=7802),case="collapse")))
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"i")
@@ -779,9 +797,9 @@ def focused(stack, journey, restart):
         press(page,"l")
         visible(page,"LEVEL UP")
         press(page,"Enter")
-        visible(page,"Advance Founder to level 2? Permanent.")
+        visible(page,"Advance Player to level 2? Permanent.")
         press(page,"Enter")
-        visible(page,"Founder Lv 2")
+        visible(page,"Player Lv 2")
         assert state()["hero"]["level"]==2
         for fee,size in [(0,2),(8,3)]:
             press(page,"Enter")
@@ -799,7 +817,7 @@ def focused(stack, journey, restart):
         press(page,"m")
         visible(page,"Buyback")
         visible(page,"Compare for member")
-        for wearer in [state()["company"]["members"][1]["name"],"Founder",state()["company"]["members"][0]["name"]]:
+        for wearer in [state()["company"]["members"][1]["name"],"Player",state()["company"]["members"][0]["name"]]:
             time.sleep(1.05)
             press(page,"w")
             visible(page,"Wearer: "+wearer)
@@ -877,7 +895,7 @@ def focused(stack, journey, restart):
         onward()
         visible(page,"Salt altar")
         command("secure danger")
-        visible(page,"salvage four gold")
+        dm("salvage four gold")
         assert state()["context"]["Dungeon"]["field"]["safe"]
         time.sleep(1.05)
         command("pray altar")

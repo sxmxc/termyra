@@ -247,6 +247,16 @@ impl Encounter {
             b.foes[i].rally = true;
             b.apply(b.foes[i].id, b.foes[i].id, Condition::Armor, 4)?;
         }
+        if !boss && pressure > 0 && threat >= 2 && b.foes.len() > 1 {
+            for i in 0..crate::adventure::Director::new(book)
+                .guards()
+                .min(b.foes.len())
+            {
+                let id = b.foes[i].id;
+                b.foes[i].rally = true;
+                b.apply(id, id, Condition::Armor, 6)?;
+            }
+        }
         b.advance(hero, book, rng, team)?;
         Ok(b)
     }

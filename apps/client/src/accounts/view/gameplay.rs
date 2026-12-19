@@ -16,6 +16,19 @@ use protocol::{
 use std::cell::Cell;
 mod tavern;
 
+fn deployment(s: &Scene) -> String {
+    let count = match &s.state {
+        PlayState::Tavern(t) => t.party.len(),
+        PlayState::Expedition { exploration, .. } => exploration.party.len(),
+        PlayState::Combat(b) => b.party.len(),
+        PlayState::Memorial => 0,
+    };
+    if count > 1 {
+        format!("Party {count}")
+    } else {
+        "Solo".into()
+    }
+}
 fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
     p.text("CHARACTER", t.muted);
     p.text(&row.name, t.title);
@@ -41,7 +54,7 @@ fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
     );
     p.text(format!("AC {}    {} gold", s.armor, s.gold), t.warning);
 
-    p.text(format!("Solo    {} tonics", s.tonics), t.ink);
+    p.text(format!("{}   {} tonics", deployment(s), s.tonics), t.ink);
     p.title("Recovery");
     p.text(
         if s.hp == s.max_hp && matches!(&s.state,PlayState::Tavern(t) if s.points==t.rest_points) {

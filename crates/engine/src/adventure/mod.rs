@@ -6,6 +6,8 @@ mod recovery;
 pub use company::*;
 pub use progression::*;
 pub use recovery::Health;
+mod director;
+pub use director::*;
 mod field;
 pub use field::*;
 mod forge;
@@ -324,6 +326,27 @@ impl Game {
             .iter()
             .find(|t| t.id == *id && t.usable(&self.hero, class))
     }
+    /// Project only the current field contact. Use the same interaction,
+    /// fever and stabilization rules on a disposable copy.
+    pub fn preview_force(&self, book: &Book) -> Option<(u8, i16, String)> {
+        let Context::Dungeon(run) = &self.context else {
+            return None;
+        };
+        if run.encounter.is_some() || !run.contact(book)?.actions.contains(&Verb::Force) {
+            return None;
+        }
+        let slot = u8::try_from(run.rooms.get(run.position)?.objects.len()).ok()?;
+        let mut copy = self.clone();
+        let (Event::Interaction(out), _) = copy
+            .resolve(book, Command::Interact(slot, Verb::Force), book, false)
+            .ok()?
+        else {
+            return None;
+        };
+        let lead =
+            crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut()).ok()?;
+        Some((slot, lead.hp, out.text))
+    }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
         self.apply_with_next(book, command, book)
@@ -524,7 +547,7 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
-                    field: Field::place(book, &spec, &rooms)?,
+                    field: Director::new(book).place(&spec, &rooms)?,
                     alternative: if spec.followup {
                         None
                     } else {
@@ -824,7 +847,7 @@ impl Game {
                                 (
                                     run.field
                                         .as_ref()
-                                        .map_or(0, |f| f.pressure(run.trail.len())),
+                                        .map_or(0, |f| f.pressure(book, run.trail.len())),
                                     self.inventory.as_ref().map_or(0, |i| i.origin.initiative()),
                                 ),
                             )?;

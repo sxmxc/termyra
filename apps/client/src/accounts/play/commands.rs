@@ -10,6 +10,8 @@ pub struct Prompt {
     pub draft: TextArea<'static>,
     pub past: VecDeque<String>,
     pub log: VecDeque<String>,
+    pub replies: VecDeque<String>,
+    pub measured: std::cell::Cell<(u16, usize)>,
     pending: Option<String>,
     pub expanded: bool,
     pub cursor: usize,
@@ -303,18 +305,23 @@ impl Play {
         if old.location != self.scene.location {
             self.prompt.room_scroll.set(0)
         }
-        for text in old.log.iter().rev() {
-            self.prompt.log.push_front(text.clone())
+
+        if let PlayState::Expedition { exploration, .. } = &old.state {
+            self.prompt.log.extend(exploration.recent.iter().cloned());
         }
         if let PlayState::Expedition { exploration, .. } = &old.state
             && let Some(c) = exploration.outcome.as_ref().and_then(|o| o.check.as_ref())
         {
-            self.prompt.log.push_front(check_text(c))
+            self.prompt.log.push_back(check_text(c))
         }
+        self.prompt.log.extend(old.log.iter().cloned());
+        self.prompt.log.append(&mut self.prompt.replies);
         if let Some(line) = self.prompt.pending.take() {
-            self.prompt.log.push_front(format!("> {line}"))
+            self.prompt.log.push_back(format!("> {line}"))
         }
-        self.prompt.log.truncate(48);
+        while self.prompt.log.len() > 48 {
+            self.prompt.log.pop_front();
+        }
     }
     pub fn candidates(&self) -> Vec<String> {
         if let Some(ui) = self.pack.as_ref().filter(|u| u.data.shop.is_some()) {
@@ -458,9 +465,11 @@ impl Play {
             Enter => {
                 let line = normalize(p.line());
                 if let Some(text) = p.feedback.take() {
-                    p.log.push_front(text)
+                    p.replies.push_back(text)
                 }
-                p.log.truncate(48);
+                if p.replies.len() > 16 {
+                    p.replies.pop_front();
+                }
                 p.clear();
                 if line.is_empty() {
                     return None;
@@ -519,7 +528,14 @@ impl Play {
             let eligible = e
                 .party
                 .iter()
-                .filter(|m| m.4 > 0 && m.1.to_lowercase().starts_with(arg))
+                .filter(|m| {
+                    m.4 > 0
+                        && (if arg == "founder" {
+                            m.0 == 0
+                        } else {
+                            normalize(&m.1).starts_with(arg)
+                        })
+                })
                 .collect::<Vec<_>>();
             let [m] = eligible.as_slice() else {
                 return Err(format!(
@@ -546,6 +562,30 @@ impl Play {
             .filter(|(_, n)| n.parse::<usize>().is_ok())
             .map_or(arg, |(name, _)| name);
         let environmental = e.objects.iter().any(|o| matches_target(o, noun));
+        if matches!(verb, "help" | "?")
+            && !arg.is_empty()
+            && let Some(o) = e.objects.iter().find(|o| {
+                o.actions.iter().any(|v| verb_name(*v) == arg)
+                    || matches_target(o, arg) && !o.actions.contains(&Verb::Help)
+            })
+        {
+            self.prompt.feedback = Some(format!(
+                "{} · {}. {} {}",
+                o.name,
+                o.state,
+                prompts_for(o),
+                o.detail.as_deref().unwrap_or("")
+            ));
+            return Ok(None);
+        }
+        if arg.is_empty()
+            && !matches!(line, "map" | "loot" | "i" | "return" | "drink")
+            && e.objects.iter().any(|o| matches_target(o, line))
+        {
+            let o = &e.objects[target(&e.objects, line, Verb::Examine)?];
+            self.prompt.feedback = Some(format!("{} · {}. {}", o.name, o.state, prompts_for(o)));
+            return Ok(None);
+        }
         if verb == "use" && environmental {
             let o = &e.objects[target(&e.objects, arg, Verb::Examine)?];
             self.prompt.feedback = Some(format!("{} · {}. {}", o.name, o.state, prompts_for(o)));
@@ -576,7 +616,13 @@ impl Play {
                 return Ok(None);
             }
             "look" | "l" => Some(self.scene.description.clone()),
-            "objective" | "objectives" => Some(e.objective.clone()),
+            "objective" | "objectives" | "help objective" | "? objective" => {
+                Some(if let Some(terms) = &e.terms {
+                    format!("{} · {terms}", e.objective)
+                } else {
+                    e.objective.clone()
+                })
+            }
             "exits" => Some(
                 choices
                     .iter()
@@ -776,9 +822,12 @@ impl Play {
                 .iter()
                 .any(|a| matches!(a.as_str(), "job" | "danger"))
         {
-            self.prompt.confirm = Some(Move::Interact(i as u8, v));
-            self.prompt.feedback =
-                Some("Force for 1 HP and fever? Can be fatal. [Y] Yes  [Esc] Cancel".into());
+            let preview = e
+                .force
+                .as_ref()
+                .filter(|p| usize::from(p.slot) == i)
+                .ok_or("Force unavailable. Refresh the scene.")?;
+            self.prompt.confirm = Some(Move::Interact(preview.slot, v));
             return Ok(None);
         }
         Ok(Some(Move::Interact(i as u8, v)))
@@ -808,7 +857,7 @@ fn help(arg: &str) -> &'static str {
         "return" | "extract" => {
             "Return at entry after travelling to forfeit the bounty. After victory, collect it anywhere."
         }
-        "unlock" | "pick" | "force" | "use" => {
+        "unlock" | "pick" | "use" => {
             "Use key on gate, pick lock or force chest. Force can set off a trap."
         }
         "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
@@ -838,7 +887,14 @@ fn help(arg: &str) -> &'static str {
         "inventory" | "i" | "eq" | "equipment" | "character" | "score" | "status" => {
             "Use i for equipment and supplies or score for your character sheet."
         }
-        "objective" => "Defeat the keeper, then return for the bounty.",
+        "resolve" | "job" => {
+            "Check objective for proof options. Resolve job for a prize or force job at a cost."
+        }
+        "secure" | "danger" => "Secure danger to slow foes. Force danger costs HP and fever.",
+        "persuade" | "witness" => {
+            "Talk to witness then persuade witness for support or negotiated terms."
+        }
+        "force" => "Force job or force danger costs HP and fever. Force chest can trigger traps.",
         _ => {
             "N S E W · look · examine <object> · search · map · take all · drink · i · score · objective · return · / for chat. Tab lists actions."
         }
@@ -847,14 +903,14 @@ fn help(arg: &str) -> &'static str {
 
 pub fn check_text(c: &protocol::play::Check) -> String {
     format!(
-        "{} · d20 {} {:+} stat {:+} trained = {} vs DC {} · {}",
+        "{} · d20 {} {:+} = {} vs DC {} · {} (incl. skill/gear/path {:+})",
         c.skill,
         c.die,
         c.modifier,
-        c.training,
-        c.die + c.modifier + c.training,
+        c.die + c.modifier,
         c.target,
-        if c.success { "Success" } else { "Failure" }
+        if c.success { "Success" } else { "Failure" },
+        c.skill_bonus
     )
 }
 

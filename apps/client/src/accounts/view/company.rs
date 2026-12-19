@@ -148,7 +148,7 @@ impl Form {
             Paragraph::new(if ui.swap.is_some() {
                 "Select a swap partner and press Enter."
             } else if ui.recruits {
-                "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Founder rank"
+                "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Player rank"
             } else {
                 "[Enter] Deploy / reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [I] Info [S] Sheet"
             })
@@ -236,7 +236,7 @@ impl Form {
         } else {
             let text = if ui.message.is_empty() {
                 format!(
-                    "{} [L] Founder Lv {}  {}/{} XP  [A] Advance member",
+                    "{} [L] Player Lv {}  {}/{} XP  [A] Advance member",
                     if ui.data.founder.choices.is_empty() {
                         ""
                     } else {

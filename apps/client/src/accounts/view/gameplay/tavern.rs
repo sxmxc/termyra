@@ -182,7 +182,7 @@ impl Play {
                 ),
                 Line::styled(
                     if c.referral {
-                        "Witness lead / easier terms / no keeper".into()
+                        "Ally referral · job only / no keeper / easier terms".into()
                     } else {
                         format!("{} {}", d.objective, d.boss)
                     },
@@ -266,7 +266,7 @@ impl Play {
         }
         if self.mode == ScreenMode::Prepare {
             let extra = home.party.len() as u16 + u16::from(s.fatal.is_some());
-            let r = modal(f, area, t, 58, 15 + extra);
+            let r = modal(f, area, t, 68, 17 + extra);
             let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
             let [body, bars, notes, keys] =
                 Layout::vertical([Fill(1), Length(2), Length(4 + extra), Length(1)]).areas(inner);
@@ -286,7 +286,7 @@ impl Play {
                     if extra == 0 {
                         format!("{}  /  Solo", row.name)
                     } else {
-                        format!("{extra} adventurers / Normal")
+                        format!("{} adventurers / Normal", home.party.len().max(1))
                     },
                     t.muted,
                 )

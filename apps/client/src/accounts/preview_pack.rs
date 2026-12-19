@@ -183,6 +183,7 @@ mod tests {
         let u = p.pack.as_mut().unwrap();
         u.dialog = None;
         u.data.shop = Some(Shop {
+            equipped: vec![],
             fitting: None,
             name: "Orla".into(),
             slots: 30,

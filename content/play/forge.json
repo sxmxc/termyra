@@ -1,4 +1,14 @@
 {
+  "tuning": {
+    "patrol": 6,
+    "cache": 12,
+    "job": 12,
+    "keeper": 40,
+    "threat": 5,
+    "thresholds": [35, 85, 112, 130],
+    "unique": 90,
+    "relevance": 5
+  },
   "materials": [
     {
       "name": "Iron",

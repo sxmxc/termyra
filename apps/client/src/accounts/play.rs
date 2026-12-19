@@ -61,6 +61,32 @@ impl Play {
             targets: Default::default(),
         }
     }
+    /// The selected roster row owns the display name. Keep stable actor IDs.
+    pub(super) fn identify_player(&mut self, name: &str) {
+        let identify = |line: &mut String| {
+            if line == "Founder takes the lead." {
+                *line = format!("{name} takes the lead.")
+            }
+        };
+        self.scene.log.iter_mut().for_each(identify);
+        for line in &mut self.scene.ailments {
+            if let Some(rest) = line.strip_prefix("Founder / ") {
+                *line = format!("{name} / {rest}");
+            }
+        }
+        let party = match &mut self.scene.state {
+            PlayState::Tavern(t) => &mut t.party,
+            PlayState::Combat(b) => &mut b.party,
+            PlayState::Expedition { exploration, .. } => {
+                exploration.recent.iter_mut().for_each(identify);
+                &mut exploration.party
+            }
+            PlayState::Memorial => return,
+        };
+        if let Some(player) = party.iter_mut().find(|m| m.0 == 0) {
+            name.clone_into(&mut player.1);
+        }
+    }
     pub fn typing(&self) -> bool {
         self.company.as_ref().is_some_and(|u| u.typing)
             || self.pack.as_ref().is_some_and(|u| u.typing)
@@ -80,7 +106,7 @@ impl Play {
                 ("Enter", "Choose", false),
                 ("S", "Sheet", false),
                 ("G", "Gear", false),
-                ("F", "Founder", false),
+                ("F", "Player", false),
                 (":", "Command", false),
                 ("Esc", "Back", false),
             ]);

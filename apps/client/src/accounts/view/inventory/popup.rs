@@ -8,6 +8,19 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
     let slot = item
         .and_then(|x| x.worn.or(x.slot))
         .map_or(0, |s| if s == 7 && u.second { 8 } else { s as usize });
+    let current_item = b
+        .shop
+        .as_ref()
+        .map_or_else(
+            || u.worn(slot).map(|x| x.name.as_str()),
+            |shop| {
+                shop.equipped
+                    .iter()
+                    .find(|(i, _)| usize::from(*i) == slot)
+                    .map(|(_, name)| name.as_str())
+            },
+        )
+        .unwrap_or("Empty");
     let (title, width, height) = match d {
         Exchange(kind) => (format!("{kind:?}?").to_uppercase(), 62, 16),
         Actions => (name.to_uppercase(), 52, 14),
@@ -58,7 +71,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         let owner = b
             .member
             .as_ref()
-            .map_or("Founder", |(_, name)| name.as_str());
+            .map_or("Player", |(_, name)| name.as_str());
         lines.push(Line::styled(format!("{} / {owner}", shop.name), t.title));
         lines.push(t.divider(w.into()));
         if kind == Trade::Expand {
@@ -72,11 +85,15 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 && let Some(r) = item.filter(|r| r.slot.is_some())
             {
                 lines.push(Line::styled(
-                    format!("Wearer: {owner} / {}", fitting(r)),
+                    format!(
+                        "Compare for {owner} · {} · {} now: {current_item}",
+                        fitting(r),
+                        SLOTS[slot]
+                    ),
                     t.warning,
                 ));
                 lines.push(Line::styled(
-                    "Buying puts it in the founder's pack.",
+                    "Buying puts it in the player's pack.",
                     t.muted,
                 ));
             }
@@ -124,7 +141,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     t.warning,
                 ));
                 lines.push(pair(
-                    "Founder load",
+                    "Player load",
                     format!("{} > {load} / {}", b.load, b.capacity),
                     w,
                     t,
@@ -143,7 +160,16 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         }
         if let Some((n, page)) = &u.archive {
             lines.push(Line::styled(
-                format!("Receipt {} of {}", n + 1, b.archived),
+                format!(
+                    "{} · Receipt {} of {}",
+                    if *n == 0 && b.receipt.is_none() {
+                        "Latest"
+                    } else {
+                        "Prior"
+                    },
+                    n + 1,
+                    b.archived
+                ),
                 t.title,
             ));
             lines.extend(page.journal.iter().map(|s| Line::styled(s, t.ink)));
@@ -180,7 +206,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             if let Some(r) = &b.receipt {
                 lines.push(Line::styled(
                     format!(
-                        "LAST RETURN   {} g bounty / {} expired keys",
+                        "LATEST RECEIPT   {} g bounty / {} expired keys",
                         r.bounty, r.keys
                     ),
                     t.title,
@@ -221,6 +247,11 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
     } else if matches!(d, Extract | Receipt) {
         for issue in &p.scene.ailments {
             lines.push(Line::styled(issue, t.warning));
+        }
+        if d == Extract
+            && let PlayState::Expedition { exploration, .. } = &p.scene.state
+        {
+            lines.push(Line::styled(&exploration.objective, t.title));
         }
         let receipt = b.receipt.as_ref().filter(|_| d == Receipt);
         let lost = receipt.is_some_and(|r| r.lost);
@@ -463,6 +494,14 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 action = "Close"
             }
             Compare => {
+                let who = b
+                    .member
+                    .as_ref()
+                    .map_or("Player", |(_, name)| name.as_str());
+                lines.push(Line::styled(
+                    format!("Wearer: {who} · {} · Replaces: {current_item}", SLOTS[slot]),
+                    t.title,
+                ));
                 if let Some((_, name)) = &b.member {
                     let [load, capacity] = b
                         .shop
@@ -522,7 +561,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 lines.push(line("", "CURRENT", "PROPOSED", 0));
                 lines.push(line(
                     "Item",
-                    u.worn(slot).map_or("Empty", |x| &x.name),
+                    current_item,
                     if r.worn.is_some() { "Empty" } else { name },
                     0,
                 ));
@@ -604,7 +643,13 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     t.warning,
                 ));
                 if next.is_some() && !b.combat && !r.loose && b.shop.is_none() {
-                    action = if r.worn.is_some() { "Unequip" } else { "Equip" }
+                    action = if r.worn.is_some() {
+                        "Unequip"
+                    } else if b.member.is_some() {
+                        "Equip / loan"
+                    } else {
+                        "Equip"
+                    }
                 }
             }
             Take | Drop | Full | Drink => {

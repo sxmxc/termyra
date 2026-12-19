@@ -2,7 +2,7 @@ use super::*;
 mod history;
 pub(in crate::accounts::view) mod popup;
 use crate::accounts::play::battle::{Panel, Popup};
-use history::{feedback, initiative, result};
+use history::{feedback, initiative};
 use protocol::play::*;
 use ratatui::{
     Frame,
@@ -352,18 +352,8 @@ impl Play {
             order,
         );
         let inner = panel(f, log, t, "COMBAT LOG", false);
-        let end = b.records.len();
-        let begin = end.saturating_sub(inner.height.into());
-        f.render_widget(
-            Paragraph::new(
-                b.records[begin..end]
-                    .iter()
-                    .map(|r| result(b, t, *r))
-                    .collect::<Vec<_>>(),
-            ),
-            inner,
-        );
-
+        let compact = history::compact(b, &row.name, t, inner.height.into(), inner.width.into());
+        f.render_widget(Paragraph::new(compact), inner);
         let hint = if inactive {
             String::new()
         } else if ui.feedback > 0 {
@@ -462,7 +452,7 @@ impl Play {
 
         if ui.popup.is_some() || b.saves.is_some() {
             self.social.targets.borrow_mut().clear();
-            self.popup(f, area, t, b, foe)
+            self.popup(f, area, t, b, foe, &row.name)
         }
         f.render_widget(Line::styled(footer, t.title), foot);
         for (token, key) in [

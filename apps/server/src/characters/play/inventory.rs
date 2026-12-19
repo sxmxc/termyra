@@ -500,6 +500,17 @@ fn project_page(
         .map(|m| m.load(b).map(|v| [v, m.capacity()]))
         .transpose()
         .map_err(|_| Error::Unavailable)?;
+    let mut equipped = vec![];
+    if market {
+        for s in &kit.stacks {
+            if let Some(slot) = s.worn {
+                equipped.push((
+                    slot as u8,
+                    s.title(b.good(&s.item).map_err(|_| Error::Unavailable)?),
+                ));
+            }
+        }
+    }
     let carrier = recipient.filter(|_| !market);
     let page = Bag {
         archived: i.previous.len() as u8,
@@ -514,6 +525,7 @@ fn project_page(
         },
         member: member.map(|m| (m.key(), m.name.clone())),
         shop: merchant.map(|m| Shop {
+            equipped,
             fitting,
             name: m.name.clone(),
             used: i.account.storage.len() as u16,

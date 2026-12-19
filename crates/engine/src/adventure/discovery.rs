@@ -273,6 +273,25 @@ pub enum Alternative {
     Survey,
     Patrol,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    Job,
+    Keeper,
+    Accord,
+    Survey,
+    Patrol,
+}
+impl Route {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Job => "job done",
+            Self::Keeper => "keeper defeated",
+            Self::Accord => "accord signed",
+            Self::Survey => "survey delivered",
+            Self::Patrol => "patrol cleared",
+        }
+    }
+}
 impl Expedition {
     pub fn helped(&self, f: &Family) -> bool {
         f.relief.is_some()
@@ -334,20 +353,32 @@ impl Expedition {
         None
     }
     pub fn complete(&self) -> bool {
-        self.field.as_ref().is_some_and(|f| f.solved)
-            || self.boss_defeated
-            || self.accord
-            || match self.alternative {
-                // Survey enough distinct rooms to leave only the keeper's lair.
-                Some(Alternative::Survey) => {
-                    self.position == 0 && self.rooms.iter().filter(|r| !r.visited).count() <= 1
+        self.route().is_some()
+    }
+    pub fn route(&self) -> Option<Route> {
+        if self.field.as_ref().is_some_and(|f| f.solved) {
+            Some(Route::Job)
+        } else if self.boss_defeated {
+            Some(Route::Keeper)
+        } else if self.accord {
+            Some(Route::Accord)
+        } else {
+            match self.alternative {
+                Some(Alternative::Survey)
+                    if self.position == 0
+                        && self.rooms.iter().filter(|r| !r.visited).count() <= 1 =>
+                {
+                    Some(Route::Survey)
                 }
-                // Escaped rooms still carry enemies. The living keeper is the one exception.
-                Some(Alternative::Patrol) => {
-                    self.battles > 0 && self.rooms.iter().filter(|r| r.enemy.is_some()).count() == 1
+                Some(Alternative::Patrol)
+                    if self.battles > 0
+                        && self.rooms.iter().filter(|r| r.enemy.is_some()).count() == 1 =>
+                {
+                    Some(Route::Patrol)
                 }
-                None => false,
+                _ => None,
             }
+        }
     }
     pub fn writ_read(&self, f: &Family) -> bool {
         self.rooms.iter().flat_map(|r| &r.objects).any(|o| {

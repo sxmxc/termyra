@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 18;
+pub const VERSION: u16 = 19;
 pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +92,9 @@ pub struct Row {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shop {
+    /// Actual equipment of the fitting subject. Sale rows belong to the buyer.
+    #[serde(default)]
+    pub equipped: Vec<(u8, String)>,
     /// Optional fitting subject. Transaction capacity still belongs to the buyer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fitting: Option<[u16; 2]>,
@@ -141,6 +144,10 @@ impl Bag {
                 .is_none_or(|(id, name)| *id > 0 && safe(name) && self.carried.is_none())
             && self.shop.as_ref().is_none_or(|s| {
                 safe(&s.name)
+                    && s.equipped.len() <= 10
+                    && s.equipped.iter().enumerate().all(|(i, (slot, name))| {
+                        *slot < 10 && safe(name) && !s.equipped[..i].iter().any(|(n, _)| n == slot)
+                    })
                     && s.fitting.is_some() == self.member.is_some()
                     && s.used <= s.slots
                     && s.slots <= 90

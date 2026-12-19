@@ -44,7 +44,7 @@ fn strike(who: &str, s: &Strike) -> String {
         s.roll.kept, s.roll.bonus, s.roll.target, s.damage
     )
 }
-fn history(events: &[Event], hard: bool) -> Vec<String> {
+pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
@@ -224,12 +224,16 @@ pub fn project(
                         families.push(&f.id);
                         destinations.push(wire::Destination {
                             family: f.title.clone(),
-                            objective: match f.alternative {
-                                Some(Alternative::Survey) => {
-                                    "Map all but one and return or slay".into()
+                            objective: if e.spec.case(book).is_some() {
+                                e.spec.alternatives(book).ok_or(Error::Unavailable)?
+                            } else {
+                                match f.alternative {
+                                    Some(Alternative::Survey) => {
+                                        "Map all but one and return or slay".into()
+                                    }
+                                    Some(Alternative::Patrol) => "Clear patrols or slay".into(),
+                                    None => f.objective.clone(),
                                 }
-                                Some(Alternative::Patrol) => "Clear patrols or slay".into(),
-                                None => f.objective.clone(),
                             },
                             boss: book
                                 .enemies
@@ -270,13 +274,12 @@ pub fn project(
                 contracts.push(Contract {
                     referral: e.spec.followup,
                     destination,
-                    name: if let Some(c) = e.spec.case(book) {
-                        format!(
-                            "{}{:?} {}",
-                            if e.spec.followup { "Lead: " } else { "" },
-                            c.goal,
-                            c.target
-                        )
+                    name: if let Some(task) = e.spec.task(book) {
+                        if e.spec.followup {
+                            format!("Referral: {task}")
+                        } else {
+                            task
+                        }
                     } else if destination.is_some() {
                         e.spec.name.clone()
                     } else {
@@ -304,19 +307,26 @@ pub fn project(
             if book.market.is_some() {
                 services.push(PublicService::Merchant)
             }
+            let description = game
+                .board()
+                .and_then(|entries| entries.iter().find(|e| e.spec.followup))
+                .map_or_else(
+                    || home.description.clone(),
+                    |e| {
+                        let hint = if book.release.version >= 8 {
+                            "Talk for proof. "
+                        } else {
+                            ""
+                        };
+                        format!(
+                            "Ally referral to {}. {hint}No keeper. Orla takes 1 g off specials.",
+                            e.spec.name
+                        )
+                    },
+                );
             (
                 home.name.clone(),
-                game.board()
-                    .and_then(|entries| entries.iter().find(|e| e.spec.followup))
-                    .map_or_else(
-                        || home.description.clone(),
-                        |e| {
-                            format!(
-                                "A lead from {}. No keeper. Orla takes 1 g off specials.",
-                                e.spec.name
-                            )
-                        },
-                    ),
+                description,
                 PlayState::Tavern(Tavern {
                     load: [
                         game.load(book).map_err(|_| Error::Unavailable)?,
@@ -357,6 +367,9 @@ pub fn project(
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
             let mut exploration = known(book, run, events)?;
             exploration.party = party(game);
+            exploration.force = game
+                .preview_force(book)
+                .map(|(slot, hp, effect)| wire::ForcePreview { slot, hp, effect });
             if let Some(t) = &game.company
                 && !exploration.party.is_empty()
             {
@@ -634,7 +647,7 @@ pub fn project(
                     if run.complete() {
                         offer(Extract, "Complete and return".into())
                     } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
-                        offer(Extract, "Extract · forfeit bounty".into())
+                        offer(Extract, "Withdraw · forfeit bounty".into())
                     }
                 }
                 (
@@ -657,13 +670,39 @@ pub fn project(
         }
     };
     let mut log = history(events, hard);
+    if events.iter().any(|e| {
+        matches!(
+            e,
+            Event::Returned {
+                completed: true,
+                ..
+            }
+        )
+    }) && let Some(story) = game
+        .inventory
+        .as_ref()
+        .and_then(|i| i.receipt.as_ref())
+        .and_then(|r| r.story.as_ref())
+    {
+        // Show the settled outcome, even after the board has changed.
+        log.push(if story.len() <= 200 {
+            story.clone()
+        } else {
+            "See the field journal for the settled route and job outcome.".into()
+        });
+    }
     if matches!(events.first(), Some(Event::Departed))
         && let Context::Dungeon(r) = &game.context
         && let Some(case) = r.spec.case(book)
     {
+        let detail = Director::new(book).situation(&r.spec).map_or_else(
+            || "Examine dangers and resolve job.".into(),
+            |s| format!("{} · {}.", s.cause.name, s.hint()),
+        );
         log[0] = format!(
-            "{} / {:?} {}. Talk to witnesses, examine dangers and investigate the job. Tab lists actions.",
-            case.title, case.goal, case.target
+            "{} / {}. {detail} Tab lists actions.",
+            case.title,
+            r.spec.task(book).ok_or(Error::Unavailable)?
         );
     } else if matches!(events.first(), Some(Event::Departed))
         && let Context::Dungeon(r) = &game.context
@@ -1025,14 +1064,19 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                 gold: o.gold,
                 damage: o.damage,
                 check: o.check.as_ref().map(|(skill, training, r)| wire::Check {
-                    skill: if r.second.is_some() {
-                        format!("{} (assisted)", skill.replace('_', " "))
+                    skill: if let Some(other) = r.second {
+                        format!(
+                            "{} (assist {} / {})",
+                            skill.replace('_', " "),
+                            r.first,
+                            other
+                        )
                     } else {
                         skill.replace('_', " ")
                     },
                     die: r.kept,
-                    modifier: r.bonus - training,
-                    training: *training,
+                    modifier: r.bonus,
+                    skill_bonus: *training,
                     target: r.target,
                     success: r.kept + r.bonus >= r.target,
                 }),
@@ -1042,6 +1086,23 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         }
     });
     Ok(Exploration {
+        recent: vec![],
+        withdrawal: !run.complete(),
+        terms: run.spec.case(book).and_then(|_| {
+            if run.spec.followup {
+                Some(
+                    if book.release.version >= 8 {
+                        "Referral: talk to witness for proof. Job only, no keeper."
+                    } else {
+                        "Job only, no keeper."
+                    }
+                    .into(),
+                )
+            } else {
+                Some(format!("{} keeper", run.spec.alternatives(book)?))
+            }
+        }),
+        force: None,
         scouts: vec![],
         lead: run.lead,
         party: vec![],
