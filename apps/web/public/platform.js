@@ -31,6 +31,7 @@ async function http(path, method, body, remember, after) {
   if (after || path === "/api/v1/realms") {
     headers["X-After-Realm"] = after;
     headers["X-Directory-Version"] = "2";
+    headers["X-Termyra-Software"] = "1";
   }
   const signal = controller.signal;
   try {

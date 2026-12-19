@@ -15,6 +15,7 @@ from pathlib import Path
 
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
+STATES.append("version")
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
@@ -68,6 +69,7 @@ def check(scene, rows, width, height, reference):
     assert "More room needed" not in "".join(rows)
     text = "\n".join(rows)
     markers = {
+        "version": ["TERMYRA / VERSION", "Revision", "Target"],
         "tavern": ["ADVENTURERS", "SERVICES", "Free / 8h"],
         "pact": ["Pact charges"],
         "board": ["EXPEDITIONS", "READINESS", "CONTRACT"],

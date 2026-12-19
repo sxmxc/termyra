@@ -3,14 +3,31 @@ use protocol::RealmInfo;
 use url::Url;
 #[derive(Debug)]
 pub(super) enum Failure {
+    NewerRealm,
+    OlderRealm,
     Cancelled,
     Expired,
     Rejected,
     Offline,
 }
 impl Failure {
+    pub(super) fn entry(version: u16) -> Self {
+        if version > protocol::ENTRY_VERSION {
+            Self::NewerRealm
+        } else {
+            Self::OlderRealm
+        }
+    }
     pub(super) fn message(&self) -> &'static str {
         match self {
+            Self::NewerRealm => {
+                if cfg!(target_arch = "wasm32") {
+                    "Refresh Termyra. This realm needs a newer entry protocol."
+                } else {
+                    "Update Termyra. This realm needs a newer entry protocol."
+                }
+            }
+            Self::OlderRealm => "Realm update required. Choose another realm.",
             Self::Cancelled => "Cancelled.",
             Self::Expired => "Session ended. Log in again.",
             Self::Rejected => "Entry rejected or expired. Select again.",
@@ -38,6 +55,7 @@ pub(super) fn append(
                 || !seen.insert(r.id.clone())
                 || r.details.as_ref().is_some_and(|d| {
                     (d.status == protocol::Availability::Online) != r.available
+                        || d.software.as_ref().is_some_and(|s| !s.valid())
                         || d.players.is_some_and(|p| p > d.capacity.get())
                 })
                 || r.endpoint.len() > 240
@@ -54,4 +72,32 @@ pub(super) fn append(
     }
     entries.extend(page);
     Ok(())
+}
+
+pub(super) fn mismatch(name: &str, ours: u16, theirs: u16) -> Option<String> {
+    let advice = match ours.cmp(&theirs) {
+        std::cmp::Ordering::Equal => return None,
+        std::cmp::Ordering::Less if cfg!(target_arch = "wasm32") => {
+            "Client update required. Refresh Termyra."
+        }
+        std::cmp::Ordering::Less => "Client update required. Update Termyra.",
+        std::cmp::Ordering::Greater => "Realm update required. Choose another realm.",
+    };
+    Some(format!(
+        "{advice} {name} protocol {ours} here, {theirs} on realm."
+    ))
+}
+#[test]
+fn compare_protocols() {
+    assert!(mismatch("Gameplay", 11, 11).is_none());
+    assert!(
+        mismatch("Gameplay", 11, 12)
+            .unwrap()
+            .contains("Client update")
+    );
+    assert!(
+        mismatch("Gameplay", 12, 11)
+            .unwrap()
+            .contains("Realm update")
+    );
 }

@@ -60,6 +60,16 @@ pub fn identify() {
         };
         format!("{base}{marker}{metadata}")
     };
+    let key = format!(
+        "TERMYRA_{}_BUILD",
+        name.trim_start_matches("termyra-").to_uppercase()
+    );
+    println!("cargo:rerun-if-env-changed={key}");
+    if let Ok(label) = env::var(key)
+        && !label.is_empty()
+    {
+        assert_eq!(label, build, "image version does not match application");
+    }
     println!("cargo:rustc-env=APP_BUILD={build}");
     println!("cargo:rustc-env=APP_REVISION={revision}");
     println!(

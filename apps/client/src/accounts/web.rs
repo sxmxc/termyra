@@ -131,6 +131,7 @@ async fn join(form: &mut Form, index: usize) -> Result<(), Failure> {
     match serde_json::from_str::<Admission>(&raw) {
         Ok(Admission::Entered { realm: id, ruleset })
             if realm.id == id && realm.ruleset == ruleset => {}
+        Ok(Admission::Incompatible { version }) => return Err(Failure::entry(version)),
         Ok(Admission::Unavailable) => return Err(Failure::Offline),
         _ => return Err(Failure::Rejected),
     }

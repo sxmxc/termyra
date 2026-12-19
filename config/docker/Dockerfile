@@ -5,7 +5,12 @@ COPY crates crates
 COPY apps/accounts apps/accounts
 COPY apps/server apps/server
 COPY apps/client apps/client
+COPY apps/build_info.rs apps/build_info.rs
 COPY migrations migrations
+ARG TERMYRA_REVISION=unknown
+ARG TERMYRA_TAGS
+ARG TERMYRA_SERVER_BUILD
+ARG TERMYRA_ACCOUNTS_BUILD
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
     cargo build --locked --release -p termyra-server -p termyra-accounts && \
     cp target/release/termyra-server target/release/termyra-accounts /usr/local/bin/
@@ -17,9 +22,19 @@ COPY --from=rust /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificat
 USER 65534:65534
 STOPSIGNAL SIGINT
 FROM base AS accounts
+ARG TERMYRA_REVISION=unknown
+ARG TERMYRA_ACCOUNTS_BUILD=unknown
+LABEL org.opencontainers.image.title="termyra-accounts" \
+      org.opencontainers.image.version="$TERMYRA_ACCOUNTS_BUILD" \
+      org.opencontainers.image.revision="$TERMYRA_REVISION"
 COPY --from=rust /usr/local/bin/termyra-accounts /usr/local/bin/
 ENTRYPOINT ["termyra-accounts"]
 FROM base AS realm
+ARG TERMYRA_REVISION=unknown
+ARG TERMYRA_SERVER_BUILD=unknown
+LABEL org.opencontainers.image.title="termyra-server" \
+      org.opencontainers.image.version="$TERMYRA_SERVER_BUILD" \
+      org.opencontainers.image.revision="$TERMYRA_REVISION"
 COPY content content
 COPY --from=rust /usr/local/bin/termyra-server /usr/local/bin/
 ENTRYPOINT ["termyra-server"]

@@ -33,7 +33,7 @@ impl Roster {
         let offset = self.scroll.get();
         if !matches!(self.mode, Mode::Create(_))
             && !matches!(&self.mode,Mode::Play(p) if p.combat().is_some())
-            && (!matches!(&self.mode, Mode::Play(p) if p.exploring() || p.pack.is_some())
+            && (!matches!(&self.mode, Mode::Play(p) if p.exploring())
                 || matches!(key, KeyCode::PageUp | KeyCode::PageDown | KeyCode::Enter))
             && !matches!(&self.mode,Mode::Play(p) if p.pack.is_some())
             && selection::scroll(key, &self.scroll)
@@ -465,11 +465,23 @@ pub(super) async fn load(
                 {
                     p.battle.popup = Some(play::battle::Popup::Lost);
                 }
-                next.notice = if code == CharacterError::RateLimited {
+                next.notice = if code == CharacterError::Incompatible {
+                    if cfg!(target_arch = "wasm32") {
+                        "Protocol mismatch. Refresh or choose another realm."
+                    } else {
+                        "Protocol mismatch. Update Termyra or choose another realm."
+                    }
+                } else if code == CharacterError::RateLimited {
                     "Wait a moment and retry."
                 } else {
                     "Action unavailable. Esc to roster and reselect."
                 };
+                if let Mode::Play(p) = &mut next.mode
+                    && let Some(ui) = &mut p.pack
+                {
+                    ui.dialog = None;
+                    ui.message = next.notice.into();
+                }
                 return Ok(next);
             }
             (_, CharacterReply::Failed { request: n, code }) if n == request => {

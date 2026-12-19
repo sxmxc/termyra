@@ -48,10 +48,14 @@ impl Authority {
                 "{}/internal/instances/{}/{}",
                 self.address, r.realm, operation
             ))
+            .header(
+                "x-termyra-contracts",
+                serde_json::to_string(&protocol::CONTRACTS)?,
+            )
             .json(&serde_json::json!({
                 "instance": self.instance,
                 "population": self.capacity - self.players.available_permits(),
-                "version": env!("CARGO_PKG_VERSION"),
+                "version": env!("APP_BUILD"),
                 "protocol": protocol::ENTRY_VERSION,
                 "content": self.content,
                 "ruleset": r.ruleset.key(),

@@ -300,6 +300,14 @@ pub(super) fn fixture(name: &str) -> Form {
         available: true,
         ..Default::default()
     };
+    if name == "version" {
+        let mut f = fixture("tavern");
+        for c in "/version".chars() {
+            f.dispatch(KeyCode::Char(c));
+        }
+        f.dispatch(KeyCode::Enter);
+        return f;
+    }
     if name == "title" {
         return f;
     }
@@ -740,6 +748,71 @@ mod tests {
             .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n")
+    }
+    #[test]
+    fn compatibility_is_scoped_to_the_requested_operation() {
+        use KeyCode::*;
+        let mut f = fixture("roster");
+        let mut contracts = protocol::CONTRACTS;
+        contracts.gameplay += 1;
+        f.list.as_mut().unwrap()[0].details = Some(protocol::RealmStatus {
+            status: protocol::Availability::Online,
+            players: Some(1),
+            capacity: 64.try_into().unwrap(),
+            software: Some(protocol::Software {
+                accounts: "0.1.1".into(),
+                server: Some("0.3.0".into()),
+                content: Some(4),
+                contracts: Some(contracts),
+            }),
+        });
+        assert!(matches!(f.dispatch(Enter), Action::Stay));
+        assert!(f.info.as_ref().unwrap().contains("Client update"));
+        f.dispatch(Esc);
+        assert!(matches!(
+            f.dispatch(Char('i')),
+            Action::Send(CharacterCommand::Character { .. })
+        ));
+        let software = f.list.as_mut().unwrap()[0]
+            .details
+            .as_mut()
+            .unwrap()
+            .software
+            .as_mut()
+            .unwrap();
+        software.contracts = Some(protocol::CONTRACTS);
+        assert!(matches!(
+            f.dispatch(Enter),
+            Action::Send(CharacterCommand::Inspect { select: true, .. })
+        ));
+    }
+    #[test]
+    fn version_preserves_unsent_chat() {
+        use KeyCode::*;
+        let mut f = fixture("tavern");
+        f.play_mut().unwrap().social.draft().insert_str("unsent");
+        for key in "/version".chars().map(Char).chain([Enter, Esc]) {
+            assert!(matches!(f.dispatch(key), Action::Stay));
+        }
+        assert_eq!(f.play_mut().unwrap().social.draft().lines()[0], "unsent");
+    }
+    #[test]
+    fn version_is_local_and_restores_play() {
+        use KeyCode::*;
+        for scene in ["tavern", "exploration", "fight-02", "inventory-05"] {
+            let mut f = fixture(scene);
+            let before = render(&f, 80, 24);
+            if scene.starts_with("inventory") {
+                assert!(matches!(f.dispatch(Char('v')), Action::Stay));
+            } else {
+                for key in "/version".chars().map(Char).chain([Enter]) {
+                    assert!(matches!(f.dispatch(key), Action::Stay), "{scene}");
+                }
+            }
+            assert!(render(&f, 80, 24).contains("VERSION"), "{scene}");
+            assert!(matches!(f.dispatch(Esc), Action::Stay));
+            assert_eq!(render(&f, 80, 24), before, "{scene}");
+        }
     }
     #[test]
     fn sheet_modal_restores_callers_and_selection() {

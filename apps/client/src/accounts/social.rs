@@ -25,6 +25,10 @@ pub(super) struct History {
 }
 #[derive(Clone, Default)]
 pub(super) struct Social {
+    pub version: bool,
+    // Slash focuses chat without inserting a slash. Retain the prior draft
+    // so a local command typed over it cannot send or erase private text.
+    slash_focus: Option<(String, TextArea<'static>)>,
     pub focus: Focus,
     pub online: Option<u16>,
     pub players: Vec<Player>,
@@ -190,6 +194,8 @@ impl Social {
                     if !home && self.tab == 0 {
                         self.tab = 1
                     }
+                    self.slash_focus =
+                        (k == Char('/')).then(|| (self.key(self.tab), self.draft().clone()));
                     self.focus = if k == Tab { Tabs } else { Edit };
                 }
                 Char('p' | 'P') | BackTab if lobby => self.focus = Players,
@@ -289,6 +295,20 @@ impl Social {
                 }
                 (Edit, Enter) if self.tab != 3 => {
                     let body = self.draft().lines()[0].clone();
+                    let prior = self
+                        .slash_focus
+                        .take()
+                        .filter(|(key, _)| *key == self.key(self.tab));
+                    let local = prior.as_ref().is_some_and(|(_, draft)| {
+                        let mut expected = draft.clone();
+                        expected.insert_str("version");
+                        expected.lines()[0].eq_ignore_ascii_case(&body)
+                    });
+                    if local || body.trim().eq_ignore_ascii_case("/version") {
+                        *self.draft() = prior.map(|(_, draft)| draft).unwrap_or_default();
+                        self.focus = Game;
+                        return Some(self.slash("/version"));
+                    }
                     let channel = match self.tab {
                         0 if home => Channel::Tavern,
                         1 => Channel::Realm,
@@ -412,6 +432,10 @@ impl Social {
             .max_by_key(|p| p.name.len())
             .cloned();
         let channel = match verb.to_ascii_lowercase().as_str() {
+            "/version" => {
+                self.version = true;
+                return Action::Stay;
+            }
             "/" => {
                 self.focus = Focus::Edit;
                 self.tab = 1;

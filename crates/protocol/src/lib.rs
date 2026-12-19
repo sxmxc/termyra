@@ -166,6 +166,8 @@ pub struct RealmInfo {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RealmStatus {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub software: Option<Software>,
     pub status: Availability,
     pub players: Option<u16>,
     pub capacity: std::num::NonZeroU16,
@@ -215,3 +217,44 @@ pub fn valid_secret(value: &str) -> bool {
 
 #[cfg(test)]
 mod client_validation;
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Software {
+    pub accounts: String,
+    pub server: Option<String>,
+    pub content: Option<u32>,
+    pub contracts: Option<Contracts>,
+}
+impl Software {
+    pub fn valid(&self) -> bool {
+        std::iter::once(&self.accounts)
+            .chain(self.server.iter())
+            .all(|s| {
+                (1..=64).contains(&s.len())
+                    && s.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b".+-".contains(&c))
+            })
+    }
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Contracts {
+    pub base: u16,
+    pub entry: u16,
+    pub character: u16,
+    pub roster: u16,
+    pub gameplay: u16,
+    pub inspection: u16,
+    pub inventory: u16,
+}
+pub const CONTRACTS: Contracts = Contracts {
+    base: VERSION,
+    entry: ENTRY_VERSION,
+    character: creation::CHARACTER_VERSION,
+    roster: roster::ROSTER_VERSION,
+    gameplay: play::PLAY_VERSION,
+    inspection: inspection::VERSION,
+    inventory: inventory::VERSION,
+};

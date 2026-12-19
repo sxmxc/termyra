@@ -28,6 +28,7 @@ pub async fn report(
     State(app): State<Arc<App>>,
     ConnectInfo(Peer(peer)): ConnectInfo<Peer>,
     Path((id, operation)): Path<(String, String)>,
+    headers: axum::http::HeaderMap,
     Json(report): Json<Report>,
 ) -> Result<StatusCode, StatusCode> {
     let peer = peer.ok_or(DENIED)?;
@@ -43,6 +44,17 @@ pub async fn report(
     {
         return Err(StatusCode::BAD_REQUEST);
     }
+    let contracts = headers
+        .get("x-termyra-contracts")
+        .map(|value| {
+            let versions: protocol::Contracts =
+                serde_json::from_slice(value.as_bytes()).map_err(|_| StatusCode::BAD_REQUEST)?;
+            if versions.entry != report.protocol {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+            serde_json::to_string(&versions).map_err(|_| DOWN)
+        })
+        .transpose()?;
     let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
     let capacity: i32=sqlx::query_scalar("SELECT capacity FROM realm_registry WHERE id=$1 AND fingerprint=$2 AND ruleset=$3 AND slots=$4 AND status IN ('enabled','draining') FOR SHARE")
  .bind(&id).bind(peer.as_slice()).bind(&report.ruleset).bind(i16::from(report.slots)).fetch_optional(&mut *tx).await.map_err(|_|DOWN)?.ok_or(DENIED)?;
@@ -50,14 +62,14 @@ pub async fn report(
         return Err(DENIED);
     }
     let query=match operation.as_str(){
- "register"=>"INSERT INTO realm_instances AS i (realm,instance,population,version,protocol,content,ready,heartbeat,deadline)
- VALUES ($1,$2,$3,$4,$5,$6,$7,clock_timestamp(),clock_timestamp()+interval '60 seconds')
+ "register"=>"INSERT INTO realm_instances AS i (realm,instance,population,version,protocol,content,ready,heartbeat,deadline,contracts)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,clock_timestamp(),clock_timestamp()+interval '60 seconds',$8)
  ON CONFLICT(realm) DO UPDATE SET instance=excluded.instance,population=excluded.population,version=excluded.version,
- protocol=excluded.protocol,content=excluded.content,ready=excluded.ready,heartbeat=excluded.heartbeat,deadline=excluded.deadline,
+ contracts=excluded.contracts,protocol=excluded.protocol,content=excluded.content,ready=excluded.ready,heartbeat=excluded.heartbeat,deadline=excluded.deadline,
  generation=i.generation+1 WHERE i.deadline<=clock_timestamp()",
- "heartbeat"=>"UPDATE realm_instances SET population=$3,ready=$7,heartbeat=clock_timestamp(),deadline=clock_timestamp()+interval '60 seconds'
+ "heartbeat"=>"UPDATE realm_instances SET population=$3,ready=$7,contracts=$8,heartbeat=clock_timestamp(),deadline=clock_timestamp()+interval '60 seconds'
  WHERE realm=$1 AND instance=$2 AND version=$4 AND protocol=$5 AND content=$6 AND deadline>clock_timestamp()",
- "stop"=>"UPDATE realm_instances SET population=$3,ready=$7,deadline=clock_timestamp()
+ "stop"=>"UPDATE realm_instances SET population=$3,ready=$7,contracts=$8,deadline=clock_timestamp()
  WHERE realm=$1 AND instance=$2 AND version=$4 AND protocol=$5 AND content=$6 AND deadline>clock_timestamp()",
  _=>return Err(StatusCode::NOT_FOUND)
  };
@@ -69,6 +81,7 @@ pub async fn report(
         .bind(i32::from(report.protocol))
         .bind(i64::from(report.content))
         .bind(report.ready)
+        .bind(contracts)
         .execute(&mut *tx)
         .await
         .map_err(|_| DOWN)?;

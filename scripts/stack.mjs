@@ -1,3 +1,4 @@
+import { buildArgs, source, version } from "./lib/versions.mjs";
 import { workspace } from "./lib/workspace.mjs";
 import { bindings, prepare, runtimeEnv } from "./lib/runtime.mjs";
 import {
@@ -27,6 +28,7 @@ const usage = `Usage: node scripts/stack.mjs [--base] [--external] doctor|up|dow
 Manage development Compose on the selected Docker context and COMPOSE_PROJECT_NAME.
 Node 24+, Compose with reset support, .env from setup (except doctor and clean).
 up waits, down preserves volumes, --base omits development overrides, --external omits bundled Caddy, logs follows last 100.
+status lists container health, source versions and running image versions by service.
 build tags all application images. rebuild forces replacement of selected apps (default all) and verifies running images.
 db-backup writes private backups/ SQL. clean removes only Cargo incremental caches.
 Example: node scripts/stack.mjs rebuild realms`;
@@ -259,8 +261,10 @@ function backup() {
   console.log("Private cluster dump", path);
 }
 function build(core, targets) {
+  if (!targets.length) return;
+  const metadata = buildArgs();
   const apps = targets.filter((t) => t !== "realms");
-  if (apps.length) compose("build", ...apps);
+  if (apps.length) compose("build", ...metadata, ...apps);
   if (targets.includes("realms"))
     run(
       "docker",
@@ -269,10 +273,64 @@ function build(core, targets) {
       "config/docker/Dockerfile",
       "--target",
       "realm",
+      ...metadata,
       "-t",
       core + "-realm:infra",
       ".",
     );
+}
+function showVersions(core, records) {
+  console.log(
+    "\nSource",
+    source(),
+    "client",
+    version("client"),
+    "server",
+    version("server"),
+    "accounts",
+    version("accounts"),
+  );
+  console.log(
+    "Running applications".padEnd(32),
+    "Version".padEnd(40),
+    "Revision",
+  );
+  for (const [name, project, service] of [
+    ["Accounts", core, "accounts"],
+    ["Web client", core, "web"],
+    ...records.map((r) => [r.name, core + "-r-" + r.slug, "realm-" + r.slug]),
+  ]) {
+    const ids = read(
+      "ps",
+      "-q",
+      "--no-trunc",
+      "--filter",
+      "label=com.docker.compose.project=" + project,
+      "--filter",
+      "label=com.docker.compose.service=" + service,
+    );
+    // Container image IDs are immutable even if the development tag moved.
+    const labels = /^[a-f0-9]{64}$/.test(ids)
+      ? JSON.parse(
+          read(
+            "image",
+            "inspect",
+            "--format",
+            "{{json .Config.Labels}}",
+            read("inspect", "--format", "{{.Image}}", ids),
+          ),
+        )
+      : null;
+    const field = (key) => {
+      const value = labels?.["org.opencontainers.image." + key];
+      return /^[A-Za-z0-9.+-]{1,96}$/.test(value ?? "") ? value : "unknown";
+    };
+    console.log(
+      (name ?? service).padEnd(32),
+      field("version").padEnd(40),
+      field("revision"),
+    );
+  }
 }
 function imageId(tag) {
   return read("image", "inspect", "-f", "{{.Id}}", tag);
@@ -342,8 +400,25 @@ else if (action === "clean") {
       }
       break;
     case "status":
-      compose("ps", "--all", "--format", "table {{.Name}}\t{{.Status}}\t{{.Image}}\t{{.Ports}}");
-      for (const r of records) composeRealm(r, "ps", "--all", "--format", "table {{.Name}}\t{{.Status}}\t{{.Image}}");
+      compose(
+        "ps",
+        "--all",
+        "--format",
+        "table {{.Name}}\t{{.Status}}\t{{.Image}}\t{{.Ports}}",
+      );
+      for (const r of records)
+        run(
+          "docker",
+          "ps",
+          "--all",
+          "--filter",
+          "label=com.docker.compose.project=" + core + "-r-" + r.slug,
+          "--filter",
+          "label=com.docker.compose.service=realm-" + r.slug,
+          "--format",
+          "table {{.Names}}\t{{.Status}}\t{{.Image}}",
+        );
+      showVersions(core, records);
       break;
     case "logs":
       compose(

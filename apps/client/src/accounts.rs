@@ -67,6 +67,7 @@ enum Operation {
 }
 #[derive(Default)]
 struct Form {
+    info: Option<String>,
     profile_tab: usize,
     profile_scroll: [std::cell::Cell<usize>; 4],
     #[cfg(target_arch = "wasm32")]
@@ -202,7 +203,79 @@ enum Action {
     Send(protocol::roster::CharacterCommand),
 }
 impl Form {
+    fn realm(&self) -> Option<&protocol::RealmInfo> {
+        self.list
+            .as_ref()?
+            .get(self.inside.unwrap_or(self.selected))
+    }
+    fn software(&self) -> Option<&protocol::Software> {
+        self.realm()?.details.as_ref()?.software.as_ref()
+    }
     fn dispatch(&mut self, key: KeyCode) -> Action {
+        if self.info.is_some() {
+            if matches!(key, KeyCode::Esc | KeyCode::Enter) {
+                self.info = None;
+            }
+            return Action::Stay;
+        }
+        let shortcut = self.screen == Screen::Menu
+            || self.directory_open()
+            || self.roster.as_ref().is_some_and(|r| {
+                matches!(&r.mode, roster::Mode::Play(p)
+                    if !p.exploring() && !p.typing() && p.social.focus == social::Focus::Game)
+            });
+        if shortcut && matches!(key, KeyCode::Char('v' | 'V')) {
+            self.info = Some(String::new());
+            return Action::Stay;
+        }
+        let action = self.route(key);
+        if let Some(p) = self.play_mut()
+            && std::mem::take(&mut p.social.version)
+        {
+            self.info = Some(String::new());
+            return Action::Stay;
+        }
+        if let Some(remote) = self.software().and_then(|s| s.contracts) {
+            use protocol::{CONTRACTS as local, roster::CharacterCommand::*};
+            let check = match &action {
+                Action::Join(_) if local.base != remote.base => {
+                    Some(("Base", local.base, remote.base))
+                }
+                Action::Join(_) => Some(("Entry", local.entry, remote.entry)),
+                Action::Send(
+                    Bag { .. }
+                    | Play {
+                        action: Some(protocol::play::Move::Inventory(_)),
+                        ..
+                    },
+                ) => Some(("Inventory", local.inventory, remote.inventory)),
+                Action::Send(Play { .. } | Inspect { select: true, .. })
+                    if local.gameplay != remote.gameplay =>
+                {
+                    Some(("Gameplay", local.gameplay, remote.gameplay))
+                }
+                Action::Send(Character { .. }) => {
+                    Some(("Inspection", local.inspection, remote.inspection))
+                }
+                Action::Send(Play { .. }) => None,
+                Action::Send(command) if !command.supports_profile() => {
+                    Some(("Character", local.character, remote.character))
+                }
+                _ => None,
+            };
+            if let Some((name, ours, theirs)) = check
+                && let Some(message) = directory::mismatch(name, ours, theirs)
+            {
+                if let Some(p) = self.play_mut() {
+                    p.query.clear();
+                }
+                self.info = Some(message);
+                return Action::Stay;
+            }
+        }
+        action
+    }
+    fn route(&mut self, key: KeyCode) -> Action {
         use navigation::RealmAction;
         if self.screen != Screen::SignedIn {
             return if self.edit(key) {
@@ -237,7 +310,8 @@ impl Form {
                 return Action::Stay;
             }
             let home = matches!(p.scene.state, protocol::play::PlayState::Tavern(_));
-            if p.exploring()
+            if (p.exploring()
+                || p.typing() && p.prompt.line().trim().eq_ignore_ascii_case("/version"))
                 && !p.prompt.expanded
                 && !p.prompt.confirm
                 && p.social.focus == social::Focus::Game

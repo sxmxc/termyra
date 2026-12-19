@@ -32,14 +32,28 @@ pub async fn list(
     {
         return Err(StatusCode::BAD_REQUEST);
     }
-    let rows=sqlx::query_as::<_,(String,String,String,String,Option<String>,String,i32,Option<i32>)>(
- "SELECT id,slug,display_name,ruleset,public_url,availability,capacity,population FROM realm_directory WHERE id>$1 ORDER BY id LIMIT 7")
+    let metadata = headers.get("x-termyra-software").is_some_and(|v| v == "1");
+    let rows=sqlx::query_as::<_,(String,String,String,String,Option<String>,String,i32,Option<i32>,Option<String>,Option<i64>,Option<String>)>(
+ "SELECT id,slug,display_name,ruleset,public_url,availability,capacity,population,version,content,(SELECT contracts FROM realm_instances i WHERE i.realm=d.id) FROM realm_directory d WHERE id>$1 ORDER BY id LIMIT 7")
  .bind(after).fetch_all(&app.pool).await.map_err(|_|DOWN)?;
     let mut out = Vec::new();
     let mut response = HeaderMap::new();
     response.insert("x-account-username", username.parse().map_err(|_| DOWN)?);
-    for (id, slug, name, ruleset, endpoint, status, capacity, players) in rows {
-        if out.len() == 6 {
+    for (
+        id,
+        slug,
+        name,
+        ruleset,
+        endpoint,
+        status,
+        capacity,
+        players,
+        version,
+        content,
+        contracts,
+    ) in rows
+    {
+        if out.len() == if metadata { 4 } else { 6 } {
             response.insert("x-more-realms", axum::http::HeaderValue::from_static("1"));
             break;
         }
@@ -69,6 +83,20 @@ pub async fn list(
         };
         let details = if headers.get("x-directory-version").is_some_and(|v| v == "2") {
             Some(protocol::RealmStatus {
+                software: if metadata {
+                    Some(protocol::Software {
+                        accounts: env!("APP_BUILD").into(),
+                        server: version,
+                        content: content.map(u32::try_from).transpose().map_err(|_| DOWN)?,
+                        contracts: contracts
+                            .as_deref()
+                            .map(serde_json::from_str)
+                            .transpose()
+                            .map_err(|_| DOWN)?,
+                    })
+                } else {
+                    None
+                },
                 status: serde_json::from_value(status.clone().into()).map_err(|_| DOWN)?,
                 capacity: u16::try_from(capacity)
                     .ok()

@@ -257,6 +257,81 @@ impl Form {
         Ok(())
     }
     pub(super) fn render(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
+        self.background(frame, title, busy);
+        let Some(message) = &self.info else { return };
+        let area = frame.area();
+        if area.width < 32 || area.height < 14 {
+            return;
+        }
+        let t = Theme::detect();
+        let rect = modal(
+            frame,
+            area,
+            &t,
+            64,
+            if message.is_empty() && area.width >= 56 {
+                14
+            } else {
+                18
+            },
+        );
+        let inner = panel(frame, rect, &t, "TERMYRA / VERSION", true);
+        let software = self.software();
+        let realm = self.realm();
+        let unavailable = "Unknown";
+        let mut lines = vec![];
+        let mut row = |label: &str, value: &str| {
+            lines.push(Line::from(vec![
+                Span::styled(format!("{label:<12}"), t.muted),
+                Span::styled(value.to_string(), t.ink),
+            ]));
+        };
+        row("Client", env!("APP_BUILD"));
+        row(
+            "Server",
+            software
+                .and_then(|s| s.server.as_deref())
+                .unwrap_or(unavailable),
+        );
+        row(
+            "Accounts",
+            software.map_or(unavailable, |s| s.accounts.as_str()),
+        );
+        row("Realm", realm.map_or("Disconnected", |r| &r.name));
+        row(
+            "Gameplay",
+            &format!(
+                "{} local / {} realm",
+                protocol::play::PLAY_VERSION,
+                software
+                    .and_then(|s| s.contracts)
+                    .map_or_else(|| "?".into(), |c| c.gameplay.to_string())
+            ),
+        );
+        row(
+            "Content",
+            &software
+                .and_then(|s| s.content)
+                .map_or_else(|| unavailable.into(), |v| v.to_string()),
+        );
+        row("Revision", env!("APP_REVISION"));
+        row("Target", env!("APP_TARGET"));
+        if inner.height >= 12 && message.is_empty() {
+            lines.insert(3, t.divider(inner.width.into()));
+            lines.insert(7, t.divider(inner.width.into()));
+        }
+        if !message.is_empty() {
+            lines.insert(0, Line::styled(message.clone(), t.warning));
+        }
+        let [body, footer] = ratatui::layout::Layout::vertical([
+            ratatui::layout::Constraint::Fill(1),
+            ratatui::layout::Constraint::Length(1),
+        ])
+        .areas(inner);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
+        frame.render_widget(Line::styled("[Esc] Close", t.title), footer);
+    }
+    fn background(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
         let t = Theme::detect();
         let area = frame.area();
         #[cfg(target_arch = "wasm32")]
@@ -300,7 +375,21 @@ impl Form {
             ))
         }
         foot.push(t.divider(full));
-        foot.extend(self.commands(&t, full, busy));
+        let mut commands = self.commands(&t, full, busy);
+        if self.screen == Screen::Menu
+            && let Some(line) = commands.last_mut()
+        {
+            let version = format!("v{}", env!("CARGO_PKG_VERSION"));
+            if let Some(gap) = full.checked_sub(line.width() + version.len())
+                && gap >= 3
+            {
+                line.push_span(Span::styled(
+                    format!("{}{version}", " ".repeat(gap)),
+                    t.muted,
+                ));
+            }
+        }
+        foot.extend(commands);
         let foot = Paragraph::new(foot).wrap(Wrap { trim: false });
         let bottom =
             area.height

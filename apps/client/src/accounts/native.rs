@@ -207,6 +207,10 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         if key.kind == KeyEventKind::Release {
             continue;
         }
+        if form.info.is_some() {
+            form.dispatch(key.code);
+            continue;
+        }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
             || form.screen == Screen::Menu && matches!(key.code, KeyCode::Char('q' | 'Q'))
         {

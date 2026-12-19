@@ -166,6 +166,38 @@ impl Form {
         }
     }
     pub(super) fn controls(&self, lines: &[String], out: &mut Vec<Control>, width: usize) {
+        if self.info.is_some() {
+            if let Some((y, x)) = lines
+                .iter()
+                .enumerate()
+                .find_map(|(y, s)| s.find("[Esc] Close").map(|i| (y, s[..i].width())))
+            {
+                out.push(Control::button(
+                    "Close",
+                    x,
+                    y,
+                    11,
+                    Target::Key("Escape".into()),
+                    true,
+                ));
+            }
+            return;
+        }
+        if self.screen == Screen::Menu
+            && let Some((y, x)) = lines.iter().enumerate().find_map(|(y, s)| {
+                s.find(concat!("v", env!("CARGO_PKG_VERSION")))
+                    .map(|i| (y, s[..i].width()))
+            })
+        {
+            out.push(Control::button(
+                "Version",
+                x,
+                y,
+                env!("CARGO_PKG_VERSION").len() + 1,
+                Target::Key("v".into()),
+                false,
+            ));
+        }
         let live = self.roster.as_ref().and_then(|r| r.live.as_deref());
         if let Some(r) = &self.roster
             && live.is_none()

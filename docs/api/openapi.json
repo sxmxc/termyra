@@ -699,7 +699,15 @@
             "properties":{
               "status":{"type":"string","enum":["provisioning","starting","online","offline","disabled","draining","maintenance","stale","full"]},
               "players":{"type":["integer","null"],"minimum":0,"maximum":65535},
-              "capacity":{"type":"integer","minimum":1,"maximum":65535}
+              "capacity":{"type":"integer","minimum":1,"maximum":65535},
+              "software":{"type":"object","description":"Opt in with X-Termyra-Software 1 alongside directory version 2.","additionalProperties":false,
+                "required":["accounts","server","content","contracts"],
+                "properties":{
+                  "accounts":{"type":"string","maxLength":64},
+                  "server":{"type":["string","null"],"maxLength":48},
+                  "content":{"type":["integer","null"]},
+                  "contracts":{"type":["object","null"],"propertyNames":{"enum":["base","entry","character","roster","gameplay","inspection","inventory"]},"additionalProperties":{"type":"integer","minimum":0,"maximum":65535}}
+                }}
             }
           },
           "available": {

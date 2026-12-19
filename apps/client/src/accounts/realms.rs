@@ -48,6 +48,7 @@ pub(super) async fn directory(
             .client
             .get(format!("{}/api/v1/realms", api.origin))
             .header("x-directory-version", "2")
+            .header("x-termyra-software", "1")
             .header(
                 "x-after-realm",
                 entries.last().map_or("", |r| r.id.as_str()),
@@ -122,6 +123,7 @@ pub(super) async fn enter(api: &Api, cookie: &str, realm: &RealmInfo) -> Result<
         {
             Ok(socket)
         }
+        Ok(Admission::Incompatible { version }) => Err(Failure::entry(version)),
         Ok(Admission::Unavailable) => Err(Failure::Offline),
         _ => Err(Failure::Rejected),
     }

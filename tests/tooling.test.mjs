@@ -64,6 +64,7 @@ test("public help and invalid arguments work before setup and cannot run externa
       cpSync(file, join(dir, file), { recursive: true });
     for (const tool of [
       "setup",
+      "version",
       "dev",
       "stack",
       "web",
