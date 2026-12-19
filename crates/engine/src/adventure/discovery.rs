@@ -7,6 +7,9 @@ pub struct Family {
     pub title: String,
     pub passage: String,
     pub objective: String,
+    /// Two-floor contracts allow a documented accord at the lower shrine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accord: Option<String>,
     pub names: Vec<String>,
     pub entry: String,
     pub lair: String,
@@ -248,6 +251,35 @@ impl Room {
     }
 }
 impl Expedition {
+    pub fn complete(&self) -> bool {
+        self.boss_defeated || self.accord
+    }
+    pub fn writ_read(&self, f: &Family) -> bool {
+        self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
+            o.open
+                && f.objects
+                    .iter()
+                    .any(|d| d.id == o.id && d.kind == Kind::BookPage)
+        })
+    }
+    pub fn can_parley(&self, book: &Book) -> bool {
+        !self.complete()
+            && self.encounter.is_none()
+            && self.battle.is_none()
+            && self.spec.definition(book).is_some_and(|f| {
+                f.accord.is_some()
+                    && self.writ_read(f)
+                    && self.rooms.get(self.position).is_some_and(|r| {
+                        r.lower
+                            && r.objects.iter().any(|o| {
+                                f.objects
+                                    .iter()
+                                    .any(|d| d.id == o.id && d.kind == Kind::Shrine)
+                            })
+                    })
+            })
+    }
+
     pub(super) fn interact(
         &mut self,
         book: &Book,

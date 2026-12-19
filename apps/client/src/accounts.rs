@@ -5,6 +5,8 @@ mod play;
 #[cfg(feature = "preview")]
 pub(crate) mod preview;
 #[cfg(feature = "preview")]
+mod preview_company;
+#[cfg(feature = "preview")]
 mod preview_pack;
 #[cfg(not(target_arch = "wasm32"))]
 mod realms;

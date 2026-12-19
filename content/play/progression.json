@@ -1,4 +1,10 @@
 {
+  "difficulty": {
+    "keeper_hp": [0, 8, 20, 45],
+    "escort_hp": 6,
+    "attack": [0, 1, 3, 6],
+    "damage": [0, 1, 2, 4]
+  },
   "fatal_wounds": 3,
   "thresholds": [
     0,

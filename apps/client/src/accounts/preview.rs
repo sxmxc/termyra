@@ -290,6 +290,9 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     p
 }
 pub(super) fn fixture(name: &str) -> Form {
+    if let Some(n) = name.strip_prefix("company-").and_then(|s| s.parse().ok()) {
+        return preview_company::fixture(n);
+    }
     if let Some(n) = match name {
         "inventory" => Some(2),
         "equipment" => Some(7),

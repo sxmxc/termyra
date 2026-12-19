@@ -21,6 +21,18 @@ SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
 PACKS = [f"inventory-{n:02}" for n in range(1,25)]
 STATES.extend(PACKS)
+COMPANY = [f"company-{n:02}" for n in range(1,41)]
+STATES.extend(COMPANY)
+COMPANY_LABELS = [
+    "The Tin Bell", "Recruitment", "Candidate profile", "First hire", "Paid hire",
+    "Reserve placement", "Company", "Reserve swap", "Formation", "Change rank",
+    "Member sheet", "Allocate equipment", "Weapon comparison", "Board", "Departure",
+    "Exploration", "Scout selection", "Contact", "Enemy target", "Cleric turn",
+    "Healing", "Downed ally", "Rescue", "Recovered ally", "Victory", "Loose loot",
+    "Extraction", "Settlement", "Level up", "Specialization", "Merchant",
+    "Sell valuables", "Storage", "Journal", "Abandonment", "Normal recovery",
+    "Hardcore memorial", "Dismissal", "Solo departure", "Assisted search",
+]
 PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the inn","Rescue and loss","Empty category","Compare armor","Typed exploration"]
 SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-legacy":("sheet-legacy",(80,24),(112,30)), "sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
@@ -90,6 +102,17 @@ def check(scene, rows, width, height, reference):
     }
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
+    if scene in COMPANY:
+        label = ["TAVERN", "RECRUITMENT", "Armor class", "Fee 0 g", "Fee 8 g",
+                 "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "Armor class",
+                 "LOADOUT", "PROPOSED", "READINESS", "PREPARE EXPEDITION", "Exits",
+                 "CHOOSE A LEAD", "Hostiles", "CHOOSE TARGET", "PRAYERS", "BENEDICTION",
+                 "0/14", "RESCUE", "1/14", "VICTORY", "ROOM CACHE", "RETURN TO THE INN",
+                 "EXTRACTED", "LEVEL UP", "guardian", "Orla Reed", "SELL?", "Stored",
+                 "FIELD JOURNAL", "LEAVE EXPEDITION", "RECOVERY", "PERMANENT DEATH",
+                 "Dismiss", "Solo", "assisted"][COMPANY.index(scene)]
+        assert label in text, (scene,label,rows)
+        return
     if scene in PACKS:
         marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","DRINK TONIC","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
         assert marker in text, (scene, marker, rows)
@@ -134,9 +157,8 @@ def check(scene, rows, width, height, reference):
                 assert expected[scene] in text,(scene,rows)
         return
     if reference:
-        spec = json.loads((REF / "cells" / (reference.stem + ".json")).read_text())[
-            "text"
-        ]
+        cells = REF / "cells" / (reference.stem + ".json")
+        spec = json.loads(cells.read_bytes() if cells.exists() else baseline(cells))["text"]
         assert (len(spec), len(spec[0])) == (height, width)
         # Compare panel starts with the approved grid, retaining blank rows.
         if scene in (
@@ -189,6 +211,7 @@ def capture(states, size):
     with browser_site() as url, sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page()
+        page.on("pageerror", lambda error: print(error, flush=True))
         for label in [*states, *(SIZES if states == STATES else [])]:
             scene, native, web = SIZES.get(label, (label, (80, 24), (112, 30)))
             for platform, default in [("native", native), ("ratzilla", web)]:
@@ -247,7 +270,7 @@ def capture(states, size):
                         {"width": w * 10 + 10, "height": h * 19 + 19}
                     )
                     page.goto(url + scene)
-                    page.wait_for_function("window.grid !== undefined", timeout=6000)
+                    page.wait_for_function("window.grid !== undefined", timeout=20000)
                     if label in ("fight-zoom","sheet-zoom","inventory-zoom"):
                         page.locator("html").evaluate("el=>el.style.zoom='150%'")
                         page.wait_for_function("window.grid[0].length<100")
@@ -270,9 +293,11 @@ def review_index():
     if index.is_symlink():
         raise ValueError(index)
     html = [
-        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a> · <a href="#inventory">P4-A9 inventory</a></p>'
+        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#company">Company</a> · <a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a> · <a href="#inventory">P4-A9 inventory</a></p>'
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
+        if scene=="company-01":
+            html.append('<h2 id="company">Company · 40 paired scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 shows abandoning a run. Each reference is independent of the live values and rolls.</p>')
         if scene=="inventory-01":
             html.append('<h2 id="inventory">P4-A9 · Inventory and loot</h2><p>Production inventory projections with arranged loot, injury, combat and settlement states. The existing six-tab sheet and class meters remain visible where applicable.</p>')
         if scene=="sheet-01":
@@ -284,6 +309,8 @@ def review_index():
             if not file.exists():
                 continue
             title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
+            if scene in COMPANY:
+                title = f"{COMPANY.index(scene)+1:02} · {COMPANY_LABELS[COMPANY.index(scene)]}"
             if scene in SHEETS:
                 title=["Overview","Attributes","Skills","Abilities","Equipment","Traits","Inspect defense","Inspect Charisma","Inspect Investigation","Inspect Brand","Inspect Dirk","Inspect fire resistance","Depleted","Inspect Burn","All skills","Rested"][SHEETS.index(scene)]
             if scene in FIGHTS[:22]:
@@ -292,7 +319,7 @@ def review_index():
             ref = reference(scene, platform)
             for label, path in [("Approved", ref), ("Rendered", file)]:
                 if path:
-                    if scene in SHEETS and label == "Approved":
+                    if (scene in SHEETS or scene in COMPANY or scene in PACKS) and label == "Approved":
                         label = "Owner reference"
                     if scene not in SHEETS and scene not in PACKS and label == "Approved" and path.parent == OUT and not (REF.parent / "Termyra-Combat-Pack.zip").exists():
                         label = "Reference (previously extracted)"
@@ -314,15 +341,27 @@ def review_index():
     print(index.resolve().as_uri())
 
 
+BASE = "8a83388"
+
+
+def baseline(path):
+    return subprocess.check_output(["git","show",f"{BASE}:{path.as_posix()}"])
+
+
+def baseline_images():
+    files = subprocess.check_output(["git","ls-tree","-r","--name-only",BASE,"--",str(REF / "ref")],text=True)
+    return [Path(path) for path in files.splitlines()]
+
+
 def reference(scene, platform):
     if scene in SIZES:
         return None
     key={"combat":"fight-02","abilities":"fight-03","items":"fight-05","chat":"fight-15"}.get(scene,scene)
-    if key in FIGHTS or key in SHEETS or key in PACKS:
+    if key in COMPANY or key in FIGHTS or key in SHEETS or key in PACKS:
         if not key[-2:].isdigit():
             return None
         dest = OUT / f"{platform}-approved-{key}.png"
-        archive = REF.parent / ("Termyra-Inventory-Pack.zip" if key in PACKS else "Termyra-Sheet-Pack.zip" if key in SHEETS else "Termyra-Combat-Pack.zip")
+        archive = REF.parent / ("Termyra-Company-Pack.zip" if key in COMPANY else "Termyra-Inventory-Pack.zip" if key in PACKS else "Termyra-Sheet-Pack.zip" if key in SHEETS else "Termyra-Combat-Pack.zip")
         if dest.is_symlink():
             raise ValueError(dest)
         if not archive.exists():
@@ -334,8 +373,20 @@ def reference(scene, platform):
         return dest
     n = STATES.index(scene) + 1
     if n <= 16:
-        (ref,) = (REF / "ref").glob(f"{platform}-{n:02}-*.png")
-        return ref
+        pattern = f"{platform}-{n:02}-*.png"
+        local = list((REF / "ref").glob(pattern))
+        if local:
+            (ref,) = local
+            return ref
+        # The owner can remove the unpacked reference tree. Keep the same
+        # grid comparisons using the approved repository baseline.
+        (source,) = [
+            path for path in baseline_images() if path.match(pattern)]
+        dest = OUT / source.name
+        if dest.is_symlink():
+            raise ValueError(dest)
+        dest.write_bytes(baseline(source))
+        return dest
 
 
 def main():

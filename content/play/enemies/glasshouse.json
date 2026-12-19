@@ -1,0 +1,26 @@
+[
+  {
+    "id": "grafter",
+    "name": "The Grafter",
+    "hp": 22,
+    "ac": 11,
+    "dexterity": 8,
+    "attack": 2,
+    "damage": "d4",
+    "charge_every": null,
+    "weight": 1,
+    "pattern": [
+      "Brace",
+      "Attack",
+      "Prepare",
+      "Attack"
+    ],
+    "allies": [
+      "beetle",
+      "moth"
+    ],
+    "weak": "Cold",
+    "resist": null,
+    "summon": null
+  }
+]

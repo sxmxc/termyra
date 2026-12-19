@@ -52,5 +52,41 @@
       "cinderstaff",
       "reedbow"
     ]
+  },
+  {
+    "id": "archive",
+    "common": [
+      "silver",
+      "dirk",
+      "wax"
+    ],
+    "uncommon": [
+      "lens",
+      "ring",
+      "buckler"
+    ],
+    "rare": [
+      "tidebook",
+      "graveblade",
+      "harpoon"
+    ]
+  },
+  {
+    "id": "glasshouse",
+    "common": [
+      "iron",
+      "spear",
+      "wax"
+    ],
+    "uncommon": [
+      "pruners",
+      "boots",
+      "veil"
+    ],
+    "rare": [
+      "rose",
+      "reedbow",
+      "harpoon"
+    ]
   }
 ]

@@ -55,6 +55,13 @@ impl Foe {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Encounter {
+    /// Snapshotted on contact so an escape cannot reroll the opposition.
+    #[serde(default)]
+    keeper_bonus: i16,
+    #[serde(default)]
+    attack_bonus: i16,
+    #[serde(default)]
+    damage_bonus: i16,
     #[serde(default)]
     pub allies: Vec<Ally>,
     #[serde(default)]
@@ -118,6 +125,9 @@ impl Encounter {
     ) -> Result<Self, Error> {
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity);
         let mut b = Self {
+            keeper_bonus: 0,
+            attack_bonus: 0,
+            damage_bonus: 0,
             allies: vec![],
             focus: 0,
             founder_down: false,
@@ -140,6 +150,24 @@ impl Encounter {
         };
         b.record(0, 0, Fact::Initiative(initiative));
         b.spawn(lead, rng, 1)?;
+        if let Some(d) = book
+            .progression
+            .as_ref()
+            .and_then(|p| p.difficulty.as_ref())
+        {
+            let i = usize::from(threat);
+            b.attack_bonus = i16::from(*d.attack.get(i).ok_or(Error::InvalidDefinition)?);
+            b.damage_bonus = i16::from(d.damage[i]);
+            if boss {
+                let companions = team.as_ref().map_or(0, |t| t.company.active().len());
+                b.keeper_bonus =
+                    i16::from(d.keeper_hp[i]) + i16::from(d.escort_hp) * companions as i16;
+                b.foes[0].hp = b.foes[0]
+                    .hp
+                    .checked_add(b.keeper_bonus)
+                    .ok_or(Error::Limit)?;
+            }
+        }
         let count = if boss {
             usize::from(threat >= 2 || lead.pattern.contains(&Intent::Banner))
                 + usize::from(threat == 3)
@@ -158,6 +186,9 @@ impl Encounter {
         b.pending = b.order(1);
         b.advance(hero, book, rng, team)?;
         Ok(b)
+    }
+    pub fn maximum(&self, f: &Foe, enemy: &Enemy) -> i16 {
+        enemy.hp + if f.id == 1 { self.keeper_bonus } else { 0 }
     }
     pub fn living(&self) -> impl Iterator<Item = &Foe> {
         self.foes.iter().filter(|f| f.hp > 0)

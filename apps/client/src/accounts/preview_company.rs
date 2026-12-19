@@ -1,0 +1,137 @@
+//! Shared, service-free controller states over realm-exported projections.
+use super::*;
+use play::{
+    ScreenMode,
+    battle::{Panel, Popup},
+    company::CompanyUi,
+    pack::{Dialog, Pack},
+};
+use protocol::play::Skill;
+use serde_json::Value;
+pub(super) fn fixture(n: u8) -> Form {
+    use KeyCode::*;
+    let data: Value =
+        serde_json::from_str(include_str!("../../../../tests/support/company.json")).unwrap();
+    let mut f = preview::fixture("tavern");
+    let roster = f.roster.as_mut().unwrap();
+    let row = &mut roster.page.rows[0];
+    row.name = "Rowan Vale".into();
+    row.class = Some("Warrior".into());
+    let roster::Mode::Play(p) = &mut roster.mode else {
+        unreachable!()
+    };
+    let state = match n {
+        1..=4 | 39 => "solo",
+        5 => "home1",
+        6 => "home3",
+        7..=15 | 38 => "home4",
+        16 | 17 => "entry",
+        18 | 19 => "battle",
+        20 | 21 => "heal",
+        22 | 23 => "down",
+        24 => "aid",
+        25 => "victory",
+        26 => "victory",
+        27 | 35 => "return",
+        28 | 29 | 34 => "settled",
+        30 => "level",
+        31..=33 => "trade",
+        36 => "rescue",
+        37 => "memorial",
+        40 => "assist",
+        _ => unreachable!(),
+    };
+    p.scene = serde_json::from_value(data[state].clone()).unwrap();
+    row.level = Some(p.scene.level);
+    if matches!(n, 2..=11 | 29 | 30 | 38) {
+        let k = match n {
+            2..=4 => "free",
+            5 => "roster1",
+            6 => "roster3",
+            29 => "growth",
+            30 => "paths",
+            _ => "roster4",
+        };
+        let mut ui = CompanyUi::new(serde_json::from_value(data[k].clone()).unwrap(), None);
+        ui.recruits = n <= 6;
+        p.mode = ScreenMode::Inventory;
+        p.company = Some(ui);
+    }
+    if matches!(n, 3 | 11) {
+        let key = if n == 3 { "candidate" } else { "member" };
+        roster.live = Some(Box::new(inspection::Live::new(
+            serde_json::from_value(data[key].clone()).unwrap(),
+        )))
+    }
+    if matches!(n,12|13|26..=28|31..=34) {
+        let key = match n {
+            12 | 13 => "gear",
+            26 => "loot",
+            27 => "haul",
+            31..=33 => "market",
+            _ => "paid",
+        };
+        let mut pack = Pack::new(serde_json::from_value(data[key].clone()).unwrap());
+        match n {
+            12 | 13 => {
+                pack.rows[0] = pack.list().len() - 1;
+                if n == 13 {
+                    pack.dialog = Some(Dialog::Compare)
+                }
+            }
+            26 => pack.tab = 6,
+            27 => pack.dialog = Some(Dialog::Extract),
+            28 => pack.dialog = Some(Dialog::Receipt),
+            32 => pack.resolve("sell silver"),
+            33 => pack.tab = 3,
+            34 => pack.dialog = Some(Dialog::Journal),
+            _ => {}
+        }
+        p.mode = ScreenMode::Inventory;
+        p.pack = Some(pack)
+    }
+    let keys: &[KeyCode] = match n {
+        4..=6 => &[Enter],
+        8 => &[Char('x'), End, Enter],
+        9 => &[Down],
+        10 => &[Char('r')],
+        14 => &[Char('b')],
+        15 | 39 => &[Char('b'), Enter],
+        17 => {
+            p.prompt.replace("lead".into());
+            &[Enter, Down]
+        }
+        19 => &[Char('1')],
+        20 => &[Char('2'), Down, Down],
+        23 => &[Char('h')],
+        29 | 30 => &[Char('l')],
+        35 => {
+            p.prompt.replace("abandon".into());
+            &[Enter]
+        }
+        38 => &[Char('d')],
+        _ => &[],
+    };
+    for key in keys {
+        p.input(*key);
+    }
+    match n {
+        18 => p.battle.popup = Some(Popup::Contact),
+        21 => {
+            p.battle.panel = Panel::Enemies;
+            p.battle.action = Some(Skill::Ability(2));
+            p.battle.popup = Some(Popup::Confirm);
+            p.battle.ally = 1
+        }
+        24 => p.battle.feedback = 3,
+        25 | 36 | 37 => {
+            let mut old = p.clone();
+            old.scene =
+                serde_json::from_value(data[if n == 25 { "before" } else { "wipe" }].clone())
+                    .unwrap();
+            p.resume_battle(&old)
+        }
+        _ => {}
+    }
+    f
+}

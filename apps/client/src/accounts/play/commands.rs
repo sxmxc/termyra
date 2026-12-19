@@ -156,6 +156,7 @@ fn choice_name(m: Move) -> Option<&'static str> {
         Move::TakeGold => "take gold",
         Move::Drink => "drink",
         Move::Extract => "return",
+        Move::Parley => "parley",
         Move::Abandon => "abandon",
         _ => return None,
     })
@@ -572,6 +573,7 @@ impl Play {
             }
             "take all" | "get all" => Some(Move::Take),
             "return" | "extract" => Some(Move::Extract),
+            "parley" => Some(Move::Parley),
             "abandon" => Some(Move::Abandon),
             _ => None,
         };

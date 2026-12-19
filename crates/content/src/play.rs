@@ -200,7 +200,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 && id.len() <= 40
                 && id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
         };
-        if !label(&f.title)
+        if f.accord.as_ref().is_some_and(|a| !label(a) || a.len() > 96)
+            || !label(&f.title)
             || !label(&f.passage)
             || f.passage.len() > 80
             || !label(&f.objective)

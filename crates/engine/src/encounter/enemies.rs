@@ -21,7 +21,7 @@ impl Encounter {
             Intent::Mend => {
                 let mut best = None;
                 for a in allies() {
-                    let max = enemy(book, &a.kind)?.hp;
+                    let max = self.maximum(a, enemy(book, &a.kind)?);
                     let missing = max - a.hp;
                     let score = (missing.min(4), missing, max, std::cmp::Reverse(a.id));
                     if missing > 0 && best.is_none_or(|old| score > old) {
@@ -120,7 +120,8 @@ impl Encounter {
                     Banner | Rally | Mend => {
                         if let Ok(j) = self.index(target) {
                             if intent == Mend {
-                                let max = enemy(book, &self.foes[j].kind)?.hp;
+                                let max =
+                                    self.maximum(&self.foes[j], enemy(book, &self.foes[j].kind)?);
                                 let n = (max - self.foes[j].hp).min(4);
                                 self.foes[j].hp += n;
                                 self.record(
@@ -183,13 +184,14 @@ impl Encounter {
             advantage: false,
             disadvantage: guard || veil || weak,
         };
-        let roll = edge.check(rng, e.attack, h.ac);
+        let attack = e.attack + self.attack_bonus;
+        let roll = edge.check(rng, attack, h.ac);
         if guard && intent.heavy() {
             self.record(id, 0, Fact::Block);
             return Ok(());
         }
         if !roll.hits() {
-            self.record(id, 0, Fact::Miss(roll.kept, e.attack, h.ac));
+            self.record(id, 0, Fact::Miss(roll.kept, attack, h.ac));
             return Ok(());
         }
         let critical = roll.kept == 20;
@@ -199,7 +201,8 @@ impl Encounter {
             .map_err(|_| Error::InvalidDefinition)?
             .roll(rng, critical)
             .max(1)
-            * if intent.heavy() { 2 } else { 1 };
+            * if intent.heavy() { 2 } else { 1 }
+            + self.damage_bonus;
         let ward = self.effects.take(Ward);
         let absorbed = raw.min(i16::from(ward));
         if absorbed > 0 {
@@ -208,11 +211,7 @@ impl Encounter {
         }
         let damage = raw - absorbed;
         h.hp = (h.hp - damage).max(0);
-        self.record(
-            id,
-            0,
-            Fact::Hit(roll.kept, e.attack, h.ac, critical, damage),
-        );
+        self.record(id, 0, Fact::Hit(roll.kept, attack, h.ac, critical, damage));
         if h.hp > 0 && self.effects.take(Counter) > 0 {
             self.record(0, id, Fact::Damage(2));
             self.hurt(i, 2);

@@ -120,6 +120,8 @@ pub struct Expedition {
     #[serde(default)]
     pub knowledge: Knowledge,
     pub gold: u32,
+    #[serde(default)]
+    pub accord: bool,
     pub boss_defeated: bool,
     pub saves: [u8; 2],
     packed_at_home: usize,
@@ -152,6 +154,7 @@ pub struct Game {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Command {
+    Parley,
     Lead(u16),
     Company(CompanyAction),
     Inventory(InventoryAction),
@@ -170,6 +173,7 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    Accord(String),
     Leading(String),
     Company(CompanyAction),
     Inventory(InventoryAction),
@@ -515,6 +519,7 @@ impl Game {
                     escaped: vec![],
                     knowledge: vec![],
                     gold: 0,
+                    accord: false,
                     boss_defeated: false,
                     saves: [0; 2],
                     packed_at_home: self.pack.len(),
@@ -584,6 +589,7 @@ impl Game {
                         .ok_or(Error::Unavailable)?;
                     run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
                     run.boss_defeated |= lead == run.spec.boss(book);
+                    run.rooms[run.position].cleared = Some(lead);
                     if let Some(p) = &book.progression {
                         run.earned = run
                             .earned
@@ -634,6 +640,32 @@ impl Game {
                     run.battle = None;
                 }
                 Ok((Event::Fought(turn), 6))
+            }
+            (Context::Dungeon(run), Command::Parley) if run.can_parley(book) => {
+                let text = run
+                    .spec
+                    .definition(book)
+                    .and_then(|f| f.accord.clone())
+                    .ok_or(Error::InvalidDefinition)?;
+                let boss = run.spec.boss(book);
+                let index = run
+                    .rooms
+                    .iter()
+                    .position(|r| r.enemy.as_deref() == Some(boss))
+                    .ok_or(Error::InvalidDefinition)?;
+                let room = &mut run.rooms[index];
+                room.enemy = None;
+                room.gold = 0;
+                room.tonic = None;
+                run.escaped.retain(|b| usize::from(b.room) != index);
+                run.accord = true;
+                if let Some(p) = &book.progression {
+                    run.earned = run
+                        .earned
+                        .checked_add(u32::from(p.encounter))
+                        .ok_or(Error::Limit)?;
+                }
+                Ok((Event::Accord(text), 60))
             }
             (Context::Dungeon(run), Command::Lead(id))
                 if run.encounter.is_none() && run.battle.is_none() =>
@@ -879,10 +911,10 @@ impl Game {
             (Context::Dungeon(run), Command::Extract)
                 if run.battle.is_none()
                     && run.encounter.is_none()
-                    && (run.boss_defeated
+                    && (run.complete()
                         || (run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited))) =>
             {
-                let completed = run.boss_defeated;
+                let completed = run.complete();
                 let bounty = if completed {
                     u32::from(run.spec.bounty)
                 } else {

@@ -135,7 +135,7 @@ Tab and Shift+Tab move between services, channels and adventurers. Press P to se
 
 In exploration type `/` and press Enter to open chat. Elsewhere press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
 
-The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. Press / to chat in battle and Esc twice to resume your selection. All expeditions are solo.
+The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. Press / to chat in battle and Esc twice to resume your selection. Your expedition remains private even while you chat.
 
 ## Display and navigation
 
@@ -158,3 +158,7 @@ Ember tea costs eight gold and restores up to two HP and two points of the drink
 A member still down at victory or escape stabilizes at 1 HP with one wound. A rescued party also carries wounds. Each wound costs one point on saves, up to two. Fleeing causes exhaustion (−1 on checks). Damage from trapped objects causes fever (−1 on attacks). Rest at the inn treats the whole roster. Rescue an ally before battle ends to prevent a wound.
 
 **On Hardcore, three untreated wounds kill a companion at settlement.** Their personal kit leaves with them. Loans return to the founder, even if this requires unloading before the next departure. The journal records the death. A founder who fails three death saves on Hardcore loses the entire company permanently.
+
+### Keeper contracts
+
+Compare the threat with your suggested tier at the board. The estimate uses founder level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Read the writ on B1, find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.

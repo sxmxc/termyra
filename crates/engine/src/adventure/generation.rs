@@ -179,6 +179,8 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
                 .clone()
         };
         rooms.push(Room {
+            cleared: None,
+            lower: f.accord.is_some() && dist[i] >= dist[boss].div_ceil(2),
             at,
             links: Some(links),
             archetype,
@@ -191,6 +193,30 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             visited: i == 0,
             hazard: false,
         });
+    }
+    // Place the writ and the witness across a stair on a shortest
+    // entrance-to-lair path. Neither can be behind an optional barrier.
+    let mut witness = None;
+    if f.accord.is_some() {
+        let mut i = boss;
+        loop {
+            let j = *graph[i]
+                .iter()
+                .find(|&&j| dist[j] + 1 == dist[i])
+                .ok_or(Error::InvalidDefinition)?;
+            if !rooms[j].lower {
+                rooms[j].objects.push(Object {
+                    key: Some(rules.key),
+                    ..feature(f, Kind::BookPage, &mut flavor, None)?
+                });
+                rooms[i]
+                    .objects
+                    .push(feature(f, Kind::Shrine, &mut flavor, None)?);
+                witness = Some(i);
+                break;
+            }
+            i = j;
+        }
     }
     let mut leaves: Vec<_> = (1..n)
         .filter(|&i| i != boss && graph[i].len() == 1 && dist[i] >= 2)
@@ -207,6 +233,9 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             continue;
         };
         let parent = graph[leaf][0];
+        if rooms[parent].objects.len() >= 2 {
+            continue;
+        }
         for (a, b) in [(leaf, parent), (parent, leaf)] {
             let at = places[a];
             let edge = rooms[a]
@@ -227,8 +256,9 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         .filter(|i| *i != boss && !optional.contains(i) && rooms[*i].objects.len() < 2)
         .collect();
     let locked = rooms.iter().any(|r| r.objects.iter().any(|o| o.locked));
-    let mut key = false;
-    if (locked || loot.index(2) == 0)
+    let mut key = witness.is_some();
+    if !key
+        && (locked || loot.index(2) == 0)
         && let Some(i) = choose(&mut open, &mut loot)
     {
         let mut book = feature(f, Kind::BookPage, &mut flavor, None)?;
@@ -249,6 +279,9 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         rooms[i].enemy = Some(inhabitant(book, f, &mut encounters)?);
     }
     let mut specials = vec![Kind::Clue, Kind::Rubble, Kind::Shrine];
+    if witness.is_some() {
+        specials.pop();
+    }
     let mut ordinary: Vec<_> = (1..n)
         .filter(|i| *i != boss && !optional.contains(i) && rooms[*i].objects.len() < 2)
         .collect();
@@ -259,7 +292,8 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             if flavor.index(4) == 0 {
                 continue;
             }
-            [Kind::Rubble, Kind::Chest, Kind::Shrine][flavor.index(3)]
+            [Kind::Rubble, Kind::Chest, Kind::Shrine]
+                [flavor.index(if witness.is_some() { 2 } else { 3 })]
         };
         let mut obj = feature(f, kind, &mut flavor, None)?;
         if kind == Kind::Chest && key && loot.index(2) == 0 {

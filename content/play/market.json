@@ -176,6 +176,31 @@
       "item": "ore",
       "price": 4,
       "stock": "Valuable"
+    },
+    {
+      "item": "lens",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "pruners",
+      "price": 16,
+      "stock": "Special"
+    },
+    {
+      "item": "tidebook",
+      "price": 26,
+      "stock": "Special"
+    },
+    {
+      "item": "rose",
+      "price": 26,
+      "stock": "Special"
+    },
+    {
+      "item": "harpoon",
+      "price": 26,
+      "stock": "Special"
     }
   ]
 }

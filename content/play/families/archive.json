@@ -1,0 +1,167 @@
+[
+  {
+    "id": "archive",
+    "title": "Drowned Archive",
+    "names": [
+      "Nine Locks",
+      "The Sunk Registry",
+      "Tide Library"
+    ],
+    "boss": "notary",
+    "inhabitants": [
+      "rat",
+      "sentry"
+    ],
+    "objects": [
+      {
+        "id": "debt_writ",
+        "kind": "Book",
+        "name": "Debt writ",
+        "aliases": [
+          "writ"
+        ],
+        "detail": "The accounts are forged. At the lower altar, parley to free the drowned."
+      },
+      {
+        "id": "roller_lever",
+        "kind": "Lever",
+        "name": "Roller lever",
+        "aliases": [
+          "lever"
+        ],
+        "detail": "A cable vanishes behind the rack."
+      },
+      {
+        "id": "iron_gate",
+        "kind": "Gate",
+        "name": "Iron gate",
+        "aliases": [
+          "door"
+        ],
+        "detail": "The lock takes an iron key."
+      },
+      {
+        "id": "travel_chest",
+        "kind": "Chest",
+        "name": "Travel chest",
+        "aliases": [
+          "box"
+        ],
+        "detail": "A merchant left in haste."
+      },
+      {
+        "id": "wage_box",
+        "kind": "Chest",
+        "name": "Wage box",
+        "aliases": [
+          "safe"
+        ],
+        "detail": "A seal of red wax has split."
+      },
+      {
+        "id": "tide_altar",
+        "kind": "Shrine",
+        "name": "Tide altar",
+        "aliases": [
+          "altar"
+        ],
+        "detail": "The Notary hears appeals here. Read the writ above, then parley."
+      },
+      {
+        "id": "broken_racks",
+        "kind": "Rubble",
+        "name": "Broken racks",
+        "aliases": [
+          "debris"
+        ],
+        "detail": "A purse hangs just beyond your reach.",
+        "technique": {
+          "verb": "Brace",
+          "skill": "engineering",
+          "dc": 15,
+          "success": "You brace the shelves and reach the purse.",
+          "failure": "The hiding place shifts. You can still move the obstacle."
+        }
+      },
+      {
+        "id": "exhaust_wheel",
+        "kind": "Clue",
+        "name": "Exhaust wheel",
+        "aliases": [
+          "wheel",
+          "vent"
+        ],
+        "detail": "The vanes direct stale air outside.",
+        "technique": {
+          "verb": "Vent",
+          "skill": "engineering",
+          "dc": 10,
+          "success": "The fans spin. Clean air pours through the vents.",
+          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "neutralizes": "Choke gas"
+        }
+      }
+    ],
+    "rooms": [
+      {
+        "id": "sluice",
+        "name": "Sluice",
+        "description": "Water beads on the docket of the missing."
+      },
+      {
+        "id": "tide_desk",
+        "name": "Tide desk",
+        "description": "A thin line of salt marks high water."
+      },
+      {
+        "id": "bindery",
+        "name": "Bindery",
+        "description": "An eel slips between the presses."
+      },
+      {
+        "id": "map_stacks",
+        "name": "Map stacks",
+        "description": "Blue ink runs down a coastline."
+      },
+      {
+        "id": "dry_dock",
+        "name": "Dry dock",
+        "description": "An empty skiff waits under a lamp."
+      },
+      {
+        "id": "court_of_debts",
+        "name": "Court of debts",
+        "description": "A quill scratches out another name."
+      }
+    ],
+    "entry": "sluice",
+    "lair": "court_of_debts",
+    "passage": "A rack swings back on iron rollers.",
+    "objective": "Stop or spare",
+    "exploration": {
+      "loops": 37,
+      "secret": 63,
+      "gate": 35,
+      "key": "Iron",
+      "cache_gold": [
+        2,
+        7
+      ],
+      "traps": [
+        {
+          "name": "Rusty hooks",
+          "damage": 3,
+          "notice": 13,
+          "disarm": 15
+        },
+        {
+          "name": "Choke gas",
+          "damage": 1,
+          "notice": 11,
+          "disarm": 10
+        }
+      ]
+    },
+    "accord": "The Notary strikes the debt from the register. The drowned sweep out to sea."
+  }
+]

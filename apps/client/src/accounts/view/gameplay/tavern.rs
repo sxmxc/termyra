@@ -207,8 +207,20 @@ impl Play {
         } else {
             "Fully rested"
         };
+        let band = match c.threat.cmp(&home.suggested_tier) {
+            std::cmp::Ordering::Less => "Easier",
+            std::cmp::Ordering::Equal => "Matched",
+            std::cmp::Ordering::Greater => "Stretch",
+        };
         let mut readiness = vec![
-            Line::styled(format!("{} tonics  /  AC {}", s.tonics, s.armor), t.ink),
+            Line::styled(
+                format!(
+                    "{} tonics AC {}  {}/{} wt",
+                    s.tonics, s.armor, home.load[0], home.load[1]
+                ),
+                t.ink,
+            ),
+            Line::styled(format!("Lv {} / {band}", s.level), t.title),
             Line::styled(warning, t.warning),
         ];
         for m in &home.party {
@@ -241,10 +253,10 @@ impl Play {
         }
         if self.mode == ScreenMode::Prepare {
             let extra = home.party.len() as u16 + u16::from(s.fatal.is_some());
-            let r = modal(f, area, t, 58, 14 + extra);
+            let r = modal(f, area, t, 58, 15 + extra);
             let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
             let [body, bars, notes, keys] =
-                Layout::vertical([Fill(1), Length(2), Length(3 + extra), Length(1)]).areas(inner);
+                Layout::vertical([Fill(1), Length(2), Length(4 + extra), Length(1)]).areas(inner);
             f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }), body);
             social::meters(f, bars, t, s);
             let mut notes_text = readiness;

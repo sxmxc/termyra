@@ -91,7 +91,7 @@ fn stats(h: &Hero, off: String, b: &Book) -> Stats {
 pub fn bag(g: &Game, b: &Book, revision: &str, offset: usize, market: bool) -> Result<Bag, Error> {
     project_bag(g, b, revision, offset, market, None)
 }
-fn project_bag(
+pub fn project_bag(
     g: &Game,
     b: &Book,
     revision: &str,
@@ -360,7 +360,7 @@ fn project_bag(
             journal.push(format!(
                 "{} / {} / {} XP earned / {} doses used",
                 r.spec.name,
-                if r.boss_defeated { "Complete" } else { "Open" },
+                if r.complete() { "Complete" } else { "Open" },
                 r.earned,
                 r.used
             ));
@@ -405,7 +405,7 @@ fn project_bag(
         current: stats(hero, off, b),
         gold: g.gold,
         carried: run.map(|r| r.gold),
-        bounty: run.filter(|r| r.boss_defeated).map_or(0, |r| r.spec.bounty),
+        bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty),
         combat: run.is_some_and(|r| r.encounter.is_some() || r.battle.is_some()),
         spent: run.is_some_and(|r| {
             r.battle.is_some() || r.encounter.as_ref().is_some_and(|e| e.quick_spent)
@@ -413,7 +413,7 @@ fn project_bag(
         exit: run.is_some_and(|r| {
             r.encounter.is_none()
                 && r.battle.is_none()
-                && (r.boss_defeated || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
+                && (r.complete() || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
         }),
         receipt: i.receipt.as_ref().map(|r| Settlement {
             abandoned: r.abandoned,
@@ -511,94 +511,102 @@ impl Session<'_> {
         revision: &str,
         offset: u8,
     ) -> Result<protocol::company::Directory, Error> {
-        use protocol::company::{Directory, Member};
         let (g, prior) = self.private_state(w, id, revision).await?;
         let b = prior.as_ref().unwrap_or(&w.book);
-        let team = g
-            .company
-            .as_ref()
-            .filter(|t| t.company.founder() == id && matches!(g.context, Context::Home))
-            .ok_or(Error::Unavailable)?;
-        let growth =
-            |h: &engine::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
-                let policy = b.progression.as_ref();
-                Ok(protocol::company::Growth {
-                    level: h.level,
-                    path: h.path.clone(),
-                    next: policy.and_then(|p| p.next(h)),
-                    choices: policy
-                        .map(|p| p.choices(h, xp, b))
-                        .transpose()
-                        .map_err(|_| Error::Unavailable)?
-                        .unwrap_or_default(),
-                })
-            };
-        let mut page = Directory {
-            founder: growth(&g.hero, g.xp)?,
-            revision: revision.into(),
-            fee: team.fee(b).map_err(|_| Error::Unavailable)?,
-            back: team.founder_back,
-            more: false,
-            rows: vec![],
-        };
-        for (n, m) in team
-            .candidates
-            .iter()
-            .chain(&team.members)
-            .enumerate()
-            .skip(offset.into())
-        {
-            let h = &m.hero;
-            let class = b
-                .classes
-                .iter()
-                .find(|c| c.id == h.class)
-                .ok_or(Error::Unavailable)?;
-            page.rows.push(Member {
-                growth: growth(h, m.xp)?,
-                key: m.key(),
-                name: m.name.clone(),
-                race: m.race.clone(),
-                class: h.class.clone(),
-                personality: m.temperament.clone(),
-                background: m.background.clone(),
-                candidate: n < team.candidates.len(),
-                position: team
-                    .company
-                    .active()
-                    .iter()
-                    .position(|v| *v == m.id)
-                    .map(|i| i as u8),
-                back: m.back,
-                scores: h.attributes,
-                hp: h.hp,
-                max: h.max_hp,
-                ac: h.ac,
-                points: h.points,
-                resource: format!("{:?}", class.resource),
-                skills: h.skills.iter().map(|(k, v)| (k.clone(), *v)).collect(),
-                kit: m
-                    .kit
-                    .stacks
-                    .iter()
-                    .map(|s| {
-                        b.good(&s.item)
-                            .map(|d| d.name.clone())
-                            .map_err(|_| Error::Unavailable)
-                    })
-                    .collect::<Result<_, _>>()?,
-                xp: m.xp,
-            });
-            if serde_json::to_vec(&page)
-                .map_err(|_| Error::Unavailable)?
-                .len()
-                > protocol::LIMIT - 100
-            {
-                page.rows.pop();
-                page.more = true;
-                break;
-            }
-        }
-        Ok(page)
+        project_company(&g, b, id, revision, offset)
     }
+}
+pub fn project_company(
+    g: &Game,
+    b: &Book,
+    id: CharacterId,
+    revision: &str,
+    offset: u8,
+) -> Result<protocol::company::Directory, Error> {
+    use protocol::company::{Directory, Member};
+    let team = g
+        .company
+        .as_ref()
+        .filter(|t| t.company.founder() == id && matches!(g.context, Context::Home))
+        .ok_or(Error::Unavailable)?;
+    let growth = |h: &engine::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
+        let policy = b.progression.as_ref();
+        Ok(protocol::company::Growth {
+            level: h.level,
+            path: h.path.clone(),
+            next: policy.and_then(|p| p.next(h)),
+            choices: policy
+                .map(|p| p.choices(h, xp, b))
+                .transpose()
+                .map_err(|_| Error::Unavailable)?
+                .unwrap_or_default(),
+        })
+    };
+    let mut page = Directory {
+        founder: growth(&g.hero, g.xp)?,
+        revision: revision.into(),
+        fee: team.fee(b).map_err(|_| Error::Unavailable)?,
+        back: team.founder_back,
+        more: false,
+        rows: vec![],
+    };
+    for (n, m) in team
+        .candidates
+        .iter()
+        .chain(&team.members)
+        .enumerate()
+        .skip(offset.into())
+    {
+        let h = &m.hero;
+        let class = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::Unavailable)?;
+        page.rows.push(Member {
+            growth: growth(h, m.xp)?,
+            key: m.key(),
+            name: m.name.clone(),
+            race: m.race.clone(),
+            class: h.class.clone(),
+            personality: m.temperament.clone(),
+            background: m.background.clone(),
+            candidate: n < team.candidates.len(),
+            position: team
+                .company
+                .active()
+                .iter()
+                .position(|v| *v == m.id)
+                .map(|i| i as u8),
+            back: m.back,
+            scores: h.attributes,
+            hp: h.hp,
+            max: h.max_hp,
+            ac: h.ac,
+            points: h.points,
+            resource: format!("{:?}", class.resource),
+            skills: h.skills.iter().map(|(k, v)| (k.clone(), *v)).collect(),
+            kit: m
+                .kit
+                .stacks
+                .iter()
+                .map(|s| {
+                    b.good(&s.item)
+                        .map(|d| d.name.clone())
+                        .map_err(|_| Error::Unavailable)
+                })
+                .collect::<Result<_, _>>()?,
+            xp: m.xp,
+        });
+        if serde_json::to_vec(&page)
+            .map_err(|_| Error::Unavailable)?
+            .len()
+            > protocol::LIMIT - 100
+        {
+            page.rows.pop();
+            page.more = true;
+            break;
+        }
+    }
+    Ok(page)
 }

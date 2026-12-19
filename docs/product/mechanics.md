@@ -33,3 +33,9 @@ At safety, advance one level at a time. Class training improves weapon, ability,
 ## Recovery
 
 The initial [recovery rules](../playing.md#recovery) make party stabilization, retreat and trap damage carry consequences. The fatal companion threshold is pinned with the play policy. Apply it only to Hardcore at settlement. Permanent founder death archives the company intact. A Normal rescue revives incapacitated members before another departure.
+
+### Keeper contracts
+
+The board compares each fixed threat against one tier per four founder levels beyond first plus one per two deployed companions, capped at three. The suggested tier changes advice only. Threat adds 0/1/3/6 to enemy attacks, 0/1/2/4 to damage and 0/8/20/45 HP to the keeper. Each companion adds six keeper HP. These values are fixed at contact and survive escape.
+
+In Glass Garden and Drowned Archive the optional writ is above a stair to the lower altar. Read it and parley there to resolve the objective for encounter XP and eligibility for the completion payment. The keeper departs with its loot. Killing the keeper instead preserves the rare drop. Cleared rooms retain the fallen enemy identity. See [controls](../playing.md#keeper-contracts).

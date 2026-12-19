@@ -38,7 +38,41 @@ impl Form {
         };
         let list = panel(f, left, t, ui.title(), true);
         let detail = panel(f, right, t, "MEMBER", false);
-        let [table, help] = Layout::vertical([Fill(1), Length(2)]).areas(list);
+        let ranks = if !ui.recruits && list.height >= 10 {
+            4
+        } else {
+            0
+        };
+        let [formation, table, help] =
+            Layout::vertical([Length(ranks), Fill(1), Length(2)]).areas(list);
+        if ranks > 0 {
+            let mut lines = vec![Line::styled("FORMATION", t.title)];
+            for back in [false, true] {
+                let mut names = vec![];
+                if ui.data.back == back {
+                    names.push("You")
+                }
+                names.extend(
+                    ui.rows()
+                        .filter(|m| m.position.is_some() && m.back == back)
+                        .map(|m| m.name.split_whitespace().next().unwrap_or(&m.name)),
+                );
+                lines.push(Line::styled(
+                    format!(
+                        "{:6} {}",
+                        if back { "Back" } else { "Front" },
+                        if names.is_empty() {
+                            "—".into()
+                        } else {
+                            names.join(" / ")
+                        }
+                    ),
+                    t.ink,
+                ));
+            }
+            lines.push(t.divider(formation.width.into()));
+            f.render_widget(Paragraph::new(lines), formation)
+        }
         let rows = ui.rows().collect::<Vec<_>>();
         let mut state = ListState::default().with_selected(Some(ui.selected));
         let items = rows.iter().map(|m| {
@@ -65,7 +99,7 @@ impl Form {
             table,
             &mut state,
         );
-        if ui.confirm.is_none() && !ui.typing {
+        if ui.confirm.is_none() && ui.promotion.is_none() && !ui.typing {
             for (n, m) in rows
                 .iter()
                 .enumerate()
@@ -200,10 +234,7 @@ impl Form {
                     },
                     ui.data.founder.level,
                     p.scene.xp,
-                    ui.data
-                        .founder
-                        .next
-                        .map_or("cap".into(), |n| n.to_string() + " "),
+                    ui.data.founder.next.map_or("cap".into(), |n| n.to_string()),
                 )
             } else {
                 ui.message.clone()
@@ -221,8 +252,12 @@ impl Form {
                 format!("{name}   {}/{}", n + 1, growth.choices.len()),
                 t.title,
             )];
-            if let Some((_, label)) = growth.choices.get(n) {
-                lines.push(Line::styled(label.clone(), t.ink))
+            for (i, (_, label)) in growth.choices.iter().enumerate() {
+                let selected = i == n;
+                lines.push(Line::styled(
+                    format!("{} {label}", if selected { ">" } else { " " }),
+                    if selected { t.selected } else { t.ink.into() },
+                ));
             }
             f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
             f.render_widget(

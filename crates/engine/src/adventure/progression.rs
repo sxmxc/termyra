@@ -5,7 +5,17 @@ use crate::{content::Definitions, modifier, resolution::proficiency};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Difficulty {
+    pub keeper_hp: [u8; 4],
+    pub escort_hp: u8,
+    pub attack: [u8; 4],
+    pub damage: [u8; 4],
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Progression {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub difficulty: Option<Difficulty>,
     pub fatal_wounds: u8,
     thresholds: [u32; 20],
     pub(super) encounter: u16,
@@ -48,7 +58,15 @@ impl Feature {
 }
 impl Progression {
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
-        if !(2..=9).contains(&self.fatal_wounds)
+        if self.difficulty.as_ref().is_some_and(|d| {
+            d.escort_hp > 10
+                || d.keeper_hp[3] > 60
+                || d.attack[3] > 10
+                || d.damage[3] > 6
+                || !d.keeper_hp.is_sorted()
+                || !d.attack.is_sorted()
+                || !d.damage.is_sorted()
+        }) || !(2..=9).contains(&self.fatal_wounds)
             || self.thresholds[0] != 0
             || self.thresholds.windows(2).any(|v| v[0] >= v[1])
             || self.completion.contains(&0)
@@ -182,9 +200,10 @@ impl Progression {
             };
             h.path = Some(p.id.clone());
             labels.push(format!(
-                "{} / {} +2 / at 10 {}",
+                "{} / {} +2 / now {} / Lv 10 {}",
                 p.id,
                 p.skill,
+                p.first.label(),
                 p.late.label()
             ));
             features.push(p.first)
@@ -213,7 +232,9 @@ impl Progression {
             if matches!(f, Feature::Vitality) {
                 gain += 4
             }
-            labels.push(f.label().to_string());
+            if level != 5 {
+                labels.push(f.label().to_string());
+            }
         }
         h.proficiency = proficiency(level).ok_or(Error::Limit)?;
         h.max_hp = h.max_hp.checked_add(gain).ok_or(Error::Limit)?;
@@ -261,7 +282,7 @@ impl Game {
 
 impl Expedition {
     pub fn return_xp(&self, b: &Book) -> Result<u32, Error> {
-        if !self.boss_defeated {
+        if !self.complete() {
             return Ok(self.earned);
         }
         if let Some(p) = &b.progression

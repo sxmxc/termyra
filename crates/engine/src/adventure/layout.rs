@@ -24,6 +24,10 @@ impl Place {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Room {
+    #[serde(default)]
+    pub lower: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cleared: Option<String>,
     pub at: Place,
     #[serde(default)]
     pub links: Option<Vec<Passage>>,
@@ -133,6 +137,8 @@ pub fn construct(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room
             None
         };
         result.push(Room {
+            cleared: None,
+            lower: false,
             at,
             links: None,
             objects: vec![],
@@ -440,6 +446,8 @@ fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Er
             add(kind, false, kind == Chest || kind == Rubble, &mut flavor)?
         }
         rooms.push(Room {
+            cleared: None,
+            lower: false,
             at: places[i],
             archetype,
             feature: String::new(),

@@ -1,6 +1,6 @@
 # Locations, companies and private adventures
 
-The [current runtime](../architecture/system.md) implements the first solo expedition. Later capabilities below remain planned. The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
+The [current runtime](../architecture/system.md) supports private solo and company expeditions. P4 remains in development. The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
 
 ## Entering play
 
@@ -42,13 +42,13 @@ Additional taverns, settlements, guild halls, temples, shops or camps illustrate
 | Equipment, inventory, currency, storage | Character-owned. Allocating gear to a companion cannot change the founder’s ownership boundary. |
 | Journal, adventure instance, combat, rewards and progression | Private character/company state. Only specifically approved public ranking data can leave this boundary. |
 
-The founder is the ownership root. Future decisions include where to record company-wide versus individual knowledge, conditions, reward credit and item custody. These choices cannot introduce an account stash, player trades or cross-realm effects. No cooperative adventures, real-time multiplayer combat or player interference.
+The founder is the ownership root. A run shares discoveries. Members retain their own health, equipment, training and experience. These choices cannot introduce an account stash, player trades or cross-realm effects. No cooperative adventures, real-time multiplayer combat or player interference.
 
 ## Companions
 
-Characters start alone and can continue solo. Recruit individually generated, persistent NPCs through the tavern. Manage active and reserve companions privately. Composition should affect preparation, exploration and combat. The player controls every active member. Integrate individual equipment, progression, conditions and recovery when their systems arrive. Preserve the company on archival under the character rules.
+Characters start alone and can continue solo. Recruit individually generated, persistent NPCs through the tavern. Manage active and reserve companions privately. Composition should affect preparation, exploration and combat. The player controls every active member. Each recruit keeps individual equipment, progression, conditions and recovery. Preserve the company on archival under the character rules.
 
-Five private candidates persist through rest and reconnect. A completed expedition refreshes the board. The first hire per founder is free, later hires debit gold once and there are no wages. Recruit up to twelve and deploy up to three alongside the founder. Overflow hires join reserves. Rearrange at safety and return allocated company gear on dismissal. Active members earn full eligible XP and reserves half. Normal companions can recover. Confirmed Hardcore companion death is permanent.
+Five private candidates persist through rest and reconnect. Settlement replaces the board. Successful completion also refreshes candidates and specialty stock. The first hire per founder is free, later hires debit gold once and there are no wages. Recruit up to twelve and deploy up to three alongside the founder. Overflow hires join reserves. Rearrange at safety and return allocated company gear on dismissal. Active members earn full eligible XP and reserves half. Normal companions can recover. Confirmed Hardcore companion death is permanent.
 
 ## Offers and adventure lifecycle
 
@@ -66,7 +66,7 @@ The board presents multiple distinct private choices. Vary objectives, risks, en
 | Apply consequences | Commit final state, history, company changes, rewards, progression, applicable death and slot changes exactly once. Logical resolution and settlement must never expose a partially applied outcome. |
 | Continue | Restore the permitted safe location, recovery state or archive. Show a durable journal result and updated opportunities when eligible. |
 
-Completion may advance objectives and progression. Partial completion preserves the actual objective record. A voluntary withdrawal records abandonment where terminal. Failure records the failed outcome. Incapacitation may require further resolution before the run is terminal. Apply companion consequences only under approved rules. Normal permits recovery. Final Hardcore character death permanently archives character and company, preserves a memorial and history, releases the slot and enforces the [name reservation](requirements.md#characters-and-ownership). Never route a deceased Hardcore character back to play. A session interruption is suspension, never automatic withdrawal or failure.
+Completion may advance objectives and progression. Partial completion preserves the actual objective record. Withdrawal at the entrance secures collected loot. Abandoning elsewhere forfeits field loot. Both forfeit the bounty. Failure records the failed outcome. Incapacitation may require further resolution before the run is terminal. Apply companion consequences only under approved rules. Normal permits recovery. Final Hardcore character death permanently archives character and company, preserves a memorial and history, releases the slot and enforces the [name reservation](requirements.md#characters-and-ownership). Never route a deceased Hardcore character back to play. A session interruption is suspension, never automatic withdrawal or failure.
 
 ## Game master and content
 

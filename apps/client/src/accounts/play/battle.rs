@@ -343,6 +343,11 @@ impl Play {
             return None;
         }
         if self.battle.previous.is_some() {
+            if k == Char('i') && self.battle.popup == Some(Popup::Result(BattleResult::Victory)) {
+                self.battle = BattleUi::default();
+                self.query = "loot".into();
+                return Some(self.bag_request());
+            }
             if matches!(k, KeyCode::Enter | KeyCode::Esc) {
                 self.battle = BattleUi::default()
             }

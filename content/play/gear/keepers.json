@@ -1,0 +1,12 @@
+[
+  {
+    "id": "harpoon",
+    "effect": {
+      "Weapon": {
+        "style": "Melee",
+        "die": "D6"
+      }
+    },
+    "element": "Piercing"
+  }
+]

@@ -46,3 +46,7 @@ required-features = ["preview"]
 [[example]]
 name = "inventory"
 required-features = ["preview"]
+
+[[example]]
+name = "company"
+required-features = ["preview"]

@@ -531,7 +531,7 @@ impl Game {
                     room: None,
                 })
             }
-            if !lost && old.boss_defeated {
+            if !lost && old.complete() {
                 inv.account.sold_out.clear();
             }
             let abandoned = matches!(c, Command::Abandon);
@@ -539,7 +539,7 @@ impl Game {
                 "Abandoned"
             } else if lost {
                 "Defeat"
-            } else if old.boss_defeated {
+            } else if old.complete() {
                 "Complete"
             } else {
                 "Withdrew"
@@ -550,7 +550,7 @@ impl Game {
                 old.spec.name,
                 if lost { "lost " } else { "+" },
                 old.gold
-                    + if old.boss_defeated && !lost {
+                    + if old.complete() && !lost {
                         u32::from(old.spec.bounty)
                     } else {
                         0
@@ -568,7 +568,7 @@ impl Game {
                 xp,
                 lost,
                 gold: old.gold,
-                bounty: if !lost && old.boss_defeated {
+                bounty: if !lost && old.complete() {
                     old.spec.bounty
                 } else {
                     0

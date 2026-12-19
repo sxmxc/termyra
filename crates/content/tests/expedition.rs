@@ -428,7 +428,7 @@ fn discover_backtrack_and_unlock_once() {
     use Verb::*;
     let (book, hero) = setup();
     let mut coverage = BTreeSet::new();
-    for seed in 0..128 {
+    for seed in 0..512 {
         let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
         let offers = game.board().unwrap();
         assert_eq!(
@@ -547,7 +547,7 @@ fn discover_backtrack_and_unlock_once() {
             }
         }
     }
-    assert_eq!(coverage.len(), 36);
+    assert_eq!(coverage.len(), book.families.len() * 4 * 3);
 }
 
 #[test]
@@ -1788,4 +1788,181 @@ fn untreated_wounds_follow_rules_and_loans_survive() {
     let recovered = &g.company.as_ref().unwrap().members[0].hero;
     assert!(recovered.health.clear());
     assert_eq!(before, recovered.attack_bonus());
+}
+
+#[test]
+fn peaceful_contracts_require_a_reachable_writ_and_pay_once() {
+    let (book, hero) = setup();
+    let mut solved = BTreeSet::new();
+    for seed in 0..256 {
+        let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        g.apply(&book, Command::Depart(0)).unwrap();
+        let r = dungeon(&g);
+        let f = r.spec.definition(&book).unwrap();
+        if f.accord.is_none() || solved.contains(&f.id) {
+            continue;
+        }
+        let locate = |kind| {
+            r.rooms
+                .iter()
+                .find_map(|room| {
+                    room.objects
+                        .iter()
+                        .position(|o| f.objects.iter().any(|d| d.id == o.id && d.kind == kind))
+                        .map(|n| (room, n as u8))
+                })
+                .unwrap()
+        };
+        let (writ, n) = locate(Kind::BookPage);
+        let (altar, _) = locate(Kind::Shrine);
+        assert!(!writ.lower && altar.lower);
+        let path = route(&r.rooms, r.rooms[0].at, writ.at);
+        let stairs = route(&r.rooms, writ.at, altar.at);
+        assert_eq!(stairs.len(), 1);
+        let boss = r
+            .rooms
+            .iter()
+            .position(|r| r.enemy.as_ref() == Some(&f.boss))
+            .unwrap();
+        let bounty = r.spec.bounty;
+        for d in path {
+            g.apply(&book, Command::Walk(d)).unwrap();
+            if dungeon(&g).encounter.is_some() {
+                break;
+            }
+        }
+        if dungeon(&g).encounter.is_some() {
+            continue;
+        }
+        let mut missing = g.clone();
+        missing.apply(&book, Command::Walk(stairs[0])).unwrap();
+        if dungeon(&missing).encounter.is_some() {
+            continue;
+        }
+        rejected(&mut missing, &book, Command::Parley);
+        g.apply(&book, Command::Interact(n, Verb::Read)).unwrap();
+        rejected(&mut g, &book, Command::Parley);
+        g.apply(&book, Command::Walk(stairs[0])).unwrap();
+        let earned = dungeon(&g).earned;
+        g.apply(&book, Command::Parley).unwrap();
+        g = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        rejected(&mut g, &book, Command::Parley);
+        let r = dungeon(&g);
+        assert!(r.complete() && !r.boss_defeated);
+        assert_eq!(r.earned, earned + 12);
+        assert_eq!(
+            (
+                &r.rooms[boss].enemy,
+                r.rooms[boss].gold,
+                &r.rooms[boss].tonic
+            ),
+            (&None, 0, &None)
+        );
+        let xp = r.return_xp(&book).unwrap();
+        g.apply(&book, Command::Extract).unwrap();
+        assert_eq!((g.gold, g.xp), (u64::from(bounty), u64::from(xp)));
+        rejected(&mut g, &book, Command::Extract);
+        solved.insert(f.id.clone());
+    }
+    assert_eq!(solved.len(), 2);
+}
+
+#[test]
+fn starter_boss_pacing_by_class_and_party() {
+    use engine::encounter::Choice;
+    let creation = termyra_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let book = termyra_content::load_play(ROOT, data).unwrap();
+    for size in [1, 2, 4] {
+        for depleted in [false, true] {
+            let mut rounds = vec![];
+            let mut wins = [0; 9];
+            let mut longest = (0, "", 0);
+            for (index, class) in book.classes.iter().enumerate() {
+                let build = data.recommend("human", &class.id, None).unwrap();
+                let (actor, grants) = data.resolve(&build).unwrap();
+                let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+                for seed in 1..=6 {
+                    let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+                    g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                        .unwrap();
+                    g.gold = 30;
+                    for _ in 1..size {
+                        let t = g.company.as_ref().unwrap();
+                        g.apply(
+                            &book,
+                            Command::Company(CompanyAction::Hire(
+                                t.candidates[0].key(),
+                                t.fee(&book).unwrap(),
+                            )),
+                        )
+                        .unwrap();
+                    }
+                    if depleted {
+                        g.hero.points = 0;
+                        for m in &mut g.company.as_mut().unwrap().members {
+                            m.hero.points = 0;
+                        }
+                    }
+                    g.apply(&book, Command::Depart(0)).unwrap();
+                    let Context::Dungeon(r) = &mut g.context else {
+                        panic!()
+                    };
+                    let dir = r
+                        .passages(0)
+                        .into_iter()
+                        .find(|p| r.can_walk(p.dir))
+                        .unwrap()
+                        .dir;
+                    let at = r.rooms[0].at.step(dir);
+                    let boss = r.spec.boss(&book).to_string();
+                    r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
+                    g.apply(&book, Command::Walk(dir)).unwrap();
+                    // Target the weakest living foe with the strongest available
+                    // single-target hit. No tonics, guards or tactical healing.
+                    loop {
+                        let b = dungeon(&g).encounter.as_ref().unwrap();
+                        assert!(b.round <= 48, "{} {seed} stalled", class.id);
+                        if b.wiped() {
+                            break;
+                        }
+                        let target = b.living().min_by_key(|v| v.hp).unwrap();
+                        let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
+                        let rules = book.classes.iter().find(|c| c.id == h.class).unwrap();
+                        let choices = Choice::list(h, rules, &book, &[]).unwrap();
+                        let a = choices
+                            .iter()
+                            .filter(|a| {
+                                a.aim == Aim::One
+                                    && a.dice.is_some()
+                                    && a.reason(b, h).is_none()
+                                    && !(target.kind == "echo" && a.element == Some(Element::Void))
+                            })
+                            .max_by_key(|a| a.dice.as_ref().unwrap().range()[1] + a.modifier)
+                            .unwrap();
+                        let action = Decision {
+                            encounter: b.room,
+                            skill: a.skill,
+                            targets: [target.id, 0],
+                        };
+                        let events = g.apply(&book, Command::Decide(action)).unwrap();
+                        if let Event::Victory(end) = &events[0] {
+                            wins[index] += 1;
+                            rounds.push(end.round);
+                            if end.round > longest.0 {
+                                longest = (end.round, &class.id, seed)
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            rounds.sort();
+            println!(
+                "size {size} depleted {depleted} wins {wins:?} of 6 each / median {} longest {longest:?}",
+                rounds[rounds.len() / 2]
+            );
+            assert!(wins.iter().all(|n| *n > 0));
+        }
+    }
 }

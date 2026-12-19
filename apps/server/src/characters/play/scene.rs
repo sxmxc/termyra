@@ -8,6 +8,7 @@ use protocol::play::{
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
+        Parley => Command::Parley,
         Lead(id) => Command::Lead(id),
         Company(op) => Command::Company(op),
         Inventory(op) => Command::Inventory(op),
@@ -49,6 +50,7 @@ fn history(events: &[Event], hard: bool) -> Vec<String> {
         match event {
             Event::LostMember(name) => log.push(format!("{name} died of wounds. Loans returned.")),
             Event::Abandoned(xp) => log.push(format!("Abandoned / +{xp} XP. Field loot lost.")),
+            Event::Accord(text) => log.push(text.clone()),
             Event::Leading(name) => log.push(format!("{name} takes the lead.")),
             Event::Company(_) => log.push("Company updated.".into()),
             Event::Inventory(_) => log.push("Inventory updated.".into()),
@@ -275,6 +277,16 @@ pub fn project(
                 home.name.clone(),
                 home.description.clone(),
                 PlayState::Tavern(Tavern {
+                    load: [
+                        game.load(book).map_err(|_| Error::Unavailable)?,
+                        game.capacity(),
+                    ],
+                    suggested_tier: ((hero.level - 1) / 4
+                        + game
+                            .company
+                            .as_ref()
+                            .map_or(0, |t| t.active().count() as u8 / 2))
+                    .min(3),
                     party: party(game),
                     services,
                     board: DungeonBoard {
@@ -339,7 +351,23 @@ pub fn project(
                     .iter()
                     .find(|r| r.id == room.archetype)
                     .ok_or(Error::Unavailable)?;
-                (r.name.clone(), r.description.clone())
+                if f.accord.is_some() {
+                    let floor = if room.lower { "B2" } else { "B1" };
+                    let mut desc = r.description.clone();
+                    for p in run.passages(run.position) {
+                        if p.barrier == Barrier::Open
+                            && run
+                                .rooms
+                                .iter()
+                                .any(|v| v.at == room.at.step(p.dir) && v.lower != room.lower)
+                        {
+                            desc.push_str(&format!(" Stairs {:?}.", p.dir));
+                        }
+                    }
+                    (format!("{floor} {}", r.name), desc)
+                } else {
+                    (r.name.clone(), r.description.clone())
+                }
             } else {
                 let text = |pool: &[Fragment], id: &str| {
                     pool.iter()
@@ -351,6 +379,22 @@ pub fn project(
                     text(&book.rooms, &room.archetype)?,
                     text(&book.features, &room.feature)?,
                 )
+            };
+            let description = if let Some(foe) = room
+                .cleared
+                .as_ref()
+                .and_then(|id| book.enemies.iter().find(|e| e.id == *id))
+            {
+                format!("{} lies defeated. {description}", foe.name)
+            } else if run.accord
+                && run
+                    .spec
+                    .definition(book)
+                    .is_some_and(|f| room.archetype == f.lair)
+            {
+                "The keeper has gone. The seal of the accord hangs above the door.".into()
+            } else {
+                description
             };
             if let Some(b) = &run.encounter {
                 (
@@ -507,7 +551,10 @@ pub fn project(
                     if game.inventory.is_some() && run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(Abandon, "Abandon and lose field loot".into())
                     }
-                    if run.boss_defeated {
+                    if run.can_parley(book) {
+                        offer(Parley, "Parley · spare keeper, forgo boss loot".into())
+                    }
+                    if run.complete() {
                         offer(Extract, "Complete and return".into())
                     } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(Extract, "Extract · forfeit bounty".into())
@@ -533,6 +580,13 @@ pub fn project(
         }
     };
     let mut log = history(events, hard);
+    if matches!(events.first(), Some(Event::Departed))
+        && let Context::Dungeon(r) = &game.context
+        && r.spec.definition(book).is_some_and(|f| f.accord.is_some())
+    {
+        log[0] =
+            "Find the writ upstairs and parley at the lower altar, or fight the keeper.".into();
+    }
     if let [Event::Arrived { revisit, .. }, ..] = events {
         if *revisit {
             log[0] = format!("Back at {location}.")
@@ -887,7 +941,21 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         } else {
             run.spec.name.clone()
         },
-        objective: if run.boss_defeated {
+        objective: if run.accord {
+            "Accord sealed · return for bounty".into()
+        } else if run.can_parley(book) {
+            "parley to spare keeper (no boss loot)".into()
+        } else if !run.complete()
+            && let Some(f) = family
+            && f.accord.is_some()
+        {
+            if run.writ_read(f) {
+                "Find B2 altar or defeat keeper"
+            } else {
+                "Read B1 writ or defeat keeper"
+            }
+            .into()
+        } else if run.complete() {
             "Boss slain · return for bounty".into()
         } else {
             format!(
@@ -938,7 +1006,7 @@ fn combat(
             id: f.id,
             name,
             hp: f.hp,
-            max: e.hp,
+            max: b.maximum(f, e),
             ac: f.ac(e),
             intent: f.intent,
             target: f.target,

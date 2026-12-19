@@ -1,0 +1,53 @@
+[
+  {
+    "id": "lens",
+    "name": "Survey Lens",
+    "slot": "Head",
+    "weight": 1,
+    "description": "A brass scale measures angles in the glass.",
+    "quality": "Uncommon",
+    "skill": "engineering"
+  },
+  {
+    "id": "pruners",
+    "name": "Vine Gloves",
+    "slot": "Hands",
+    "weight": 2,
+    "description": "Silver thread tingles near a hidden catch.",
+    "quality": "Uncommon",
+    "skill": "perception"
+  },
+  {
+    "id": "tidebook",
+    "name": "Tide Grimoire",
+    "slot": "Back",
+    "weight": 4,
+    "description": "Each tide writes a new rune in salt.",
+    "quality": "Rare",
+    "skill": "arcana",
+    "magic": 1
+  },
+  {
+    "id": "rose",
+    "name": "Rose Reliquary",
+    "slot": "Back",
+    "weight": 3,
+    "description": "A thorn draws blood from profane hands.",
+    "quality": "Rare",
+    "skill": "religion",
+    "defense": 1
+  },
+  {
+    "id": "harpoon",
+    "name": "Debt Collector",
+    "slot": "Main",
+    "weight": 3,
+    "description": "Its hook bears a list of unpaid debts.",
+    "quality": "Rare",
+    "power": 1,
+    "bane": [
+      "grafter",
+      "notary"
+    ]
+  }
+]

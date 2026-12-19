@@ -1,0 +1,25 @@
+[
+  {
+    "id": "notary",
+    "name": "The Notary",
+    "hp": 18,
+    "ac": 12,
+    "dexterity": 8,
+    "attack": 2,
+    "damage": "d4",
+    "charge_every": null,
+    "weight": 1,
+    "pattern": [
+      "Sing",
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "rat",
+      "sentry"
+    ],
+    "weak": "Radiant",
+    "resist": null,
+    "summon": null
+  }
+]

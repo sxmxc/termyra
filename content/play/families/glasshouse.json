@@ -1,0 +1,167 @@
+[
+  {
+    "id": "glasshouse",
+    "title": "Glass Garden",
+    "names": [
+      "Lemon Court",
+      "Red Winter",
+      "The Night Orchard"
+    ],
+    "boss": "grafter",
+    "inhabitants": [
+      "beetle",
+      "moth"
+    ],
+    "objects": [
+      {
+        "id": "royal_writ",
+        "kind": "Book",
+        "name": "Royal writ",
+        "aliases": [
+          "writ"
+        ],
+        "detail": "A pardon for the gardeners. At the lower altar, parley to free them."
+      },
+      {
+        "id": "roller_lever",
+        "kind": "Lever",
+        "name": "Roller lever",
+        "aliases": [
+          "lever"
+        ],
+        "detail": "A cable vanishes behind the rack."
+      },
+      {
+        "id": "iron_gate",
+        "kind": "Gate",
+        "name": "Iron gate",
+        "aliases": [
+          "door"
+        ],
+        "detail": "The lock takes an iron key."
+      },
+      {
+        "id": "travel_chest",
+        "kind": "Chest",
+        "name": "Travel chest",
+        "aliases": [
+          "box"
+        ],
+        "detail": "A merchant left in haste."
+      },
+      {
+        "id": "wage_box",
+        "kind": "Chest",
+        "name": "Wage box",
+        "aliases": [
+          "safe"
+        ],
+        "detail": "A seal of red wax has split."
+      },
+      {
+        "id": "thorn_altar",
+        "kind": "Shrine",
+        "name": "Thorn altar",
+        "aliases": [
+          "altar"
+        ],
+        "detail": "The Grafter awaits a writ of pardon. Parley here to spare the keeper."
+      },
+      {
+        "id": "broken_racks",
+        "kind": "Rubble",
+        "name": "Broken racks",
+        "aliases": [
+          "debris"
+        ],
+        "detail": "A purse hangs just beyond your reach.",
+        "technique": {
+          "verb": "Brace",
+          "skill": "engineering",
+          "dc": 15,
+          "success": "You brace the shelves and reach the purse.",
+          "failure": "The hiding place shifts. You can still move the obstacle."
+        }
+      },
+      {
+        "id": "exhaust_wheel",
+        "kind": "Clue",
+        "name": "Exhaust wheel",
+        "aliases": [
+          "wheel",
+          "vent"
+        ],
+        "detail": "The vanes direct stale air outside.",
+        "technique": {
+          "verb": "Vent",
+          "skill": "engineering",
+          "dc": 10,
+          "success": "The fans spin. Clean air pours through the vents.",
+          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "neutralizes": "Choke gas"
+        }
+      }
+    ],
+    "rooms": [
+      {
+        "id": "seed_vault",
+        "name": "Seed vault",
+        "description": "Seeds rattle in a hundred copper jars."
+      },
+      {
+        "id": "graft_bench",
+        "name": "Graft bench",
+        "description": "A line of knives reflects one red star."
+      },
+      {
+        "id": "pear_walk",
+        "name": "Pear walk",
+        "description": "Pear skins lie coiled like sleeping snakes."
+      },
+      {
+        "id": "orchid_bath",
+        "name": "Orchid bath",
+        "description": "A white bloom opens at your approach."
+      },
+      {
+        "id": "cold_frame",
+        "name": "Cold frame",
+        "description": "Ice feathers the edge of every pane."
+      },
+      {
+        "id": "pruning_court",
+        "name": "Pruning court",
+        "description": "Black sap drips from a crown of thorns."
+      }
+    ],
+    "entry": "seed_vault",
+    "lair": "pruning_court",
+    "passage": "A rack swings back on iron rollers.",
+    "objective": "Stop or spare",
+    "exploration": {
+      "loops": 37,
+      "secret": 63,
+      "gate": 35,
+      "key": "Iron",
+      "cache_gold": [
+        2,
+        7
+      ],
+      "traps": [
+        {
+          "name": "Thorns",
+          "damage": 3,
+          "notice": 13,
+          "disarm": 15
+        },
+        {
+          "name": "Choke gas",
+          "damage": 1,
+          "notice": 11,
+          "disarm": 10
+        }
+      ]
+    },
+    "accord": "The Grafter reads the pardon. The thorn hedge parts and the gardeners walk free."
+  }
+]

@@ -3,10 +3,11 @@ fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 17;
+pub const PLAY_VERSION: u16 = 18;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Parley,
     Lead(u16),
     Company(tactics::CompanyAction),
     Inventory(tactics::InventoryAction),
@@ -63,6 +64,10 @@ pub struct DungeonBoard {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tavern {
+    #[serde(default)]
+    pub load: [u16; 2],
+    #[serde(default)]
+    pub suggested_tier: u8,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub party: Vec<PartyMember>,
     pub services: Vec<Service>,
@@ -207,6 +212,7 @@ impl Scene {
                 PlayState::Tavern(t) => {
                     let board = &t.board;
                     self.hp > 0
+                        && t.suggested_tier <= 3
                         && party_valid(&t.party)
                         && label(&board.theme)
                         && label(&board.boss)
@@ -276,7 +282,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 17);
+        assert_eq!(PLAY_VERSION, 18);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#

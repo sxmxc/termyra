@@ -324,7 +324,8 @@ impl Play {
             f.render_widget(body.scroll((offset as u16, 0)), narrative);
             f.render_widget(footer, base);
             if right.width > 0 {
-                let [chart, stats] = Layout::vertical([Fill(1), Length(6)]).areas(right);
+                let allies = e.party.iter().filter(|m| m.0 != 0).count() as u16;
+                let [chart, stats] = Layout::vertical([Fill(1), Length(6 + allies)]).areas(right);
                 let inner = panel(f, chart, t, "DISCOVERED MAP", false);
                 let [grid, key] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
                 f.render_widget(
@@ -338,7 +339,27 @@ impl Play {
                 );
                 f.render_widget(Line::styled("@ You  E Entry  ? Fog", t.muted), key);
                 let inner = panel(f, stats, t, &row.name, false);
-                let [bars, pack] = Layout::vertical([Length(2), Fill(1)]).areas(inner);
+                let [bars, team, pack] =
+                    Layout::vertical([Length(2), Length(allies), Fill(1)]).areas(inner);
+                let rows = e
+                    .party
+                    .iter()
+                    .filter(|m| m.0 != 0)
+                    .map(|m| {
+                        Line::styled(
+                            format!(
+                                "{} {:10.10} {}/{}  {}p",
+                                if m.3 { "B" } else { "F" },
+                                m.1.split_whitespace().next().unwrap_or(&m.1),
+                                m.4,
+                                m.5,
+                                m.6
+                            ),
+                            if m.0 == e.lead { t.title } else { t.ink },
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                f.render_widget(Paragraph::new(rows), team);
                 meters(f, bars, t, s);
                 f.render_widget(
                     Paragraph::new(format!(

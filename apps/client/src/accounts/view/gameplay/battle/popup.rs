@@ -207,7 +207,11 @@ impl Play {
                         "Carried    {} gold / unsettled",
                         exploration.carried
                     ));
+                    for m in exploration.party.iter().skip(1) {
+                        lines.push(format!("{}  {}/{} HP  {} points", m.1, m.4, m.5, m.6))
+                    }
                     if r == BattleResult::Victory {
+                        lines.push(format!("+{} XP pending / [I] Inspect room cache", s.earned));
                         if let Some(item) = choices.iter().find(|c| c.action == Move::Take) {
                             lines.push(format!(
                                 "Loose      {}",
@@ -230,7 +234,14 @@ impl Play {
                     }
                     .into(),
                 );
-                (format!("{r:?}").to_uppercase(), lines)
+                (
+                    if b.boss && r == BattleResult::Victory {
+                        "BOSS VICTORY".into()
+                    } else {
+                        format!("{r:?}").to_uppercase()
+                    },
+                    lines,
+                )
             }
             Some(Defeat) => {
                 let mut lines = saves();

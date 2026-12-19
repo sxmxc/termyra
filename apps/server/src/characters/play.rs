@@ -3,7 +3,7 @@
 mod inspection;
 mod inventory;
 #[cfg(feature = "preview")]
-pub use inventory::bag;
+pub use inventory::{bag, project_bag, project_company};
 mod scene;
 use super::*;
 use engine::{adventure::*, combat::Hero};

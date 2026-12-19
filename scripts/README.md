@@ -380,3 +380,7 @@ Refresh the starting scenes after content or projection changes with `cargo run 
 ### Inventory previews
 
 Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory`. Numbered states inventory-01 through inventory-24 correspond to the owner pack in `just review`. See [fixture generation](../docs/development.md#inventory-review).
+
+### Company previews
+
+Use `just preview company-02`, `just capture company-23` or `just review` and open artifacts/review/index.html#company. The gallery reads 40 pairs from the local Termyra-Company-Pack.zip. It uses Git revision 8a83388 for earlier cell grids when the original extracted studies are absent. Refresh the development fixture with `cargo run --locked -q -p termyra-server --features preview --example company > tests/support/company.json` and inspect the diff. The exporter uses realm projections with arranged injuries, gear, XP and combat states.
