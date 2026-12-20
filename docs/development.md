@@ -121,7 +121,7 @@ just up
 just status
 ```
 
-Check the running versions and every realm before reopening access. Preserve the project name. For incompatible changes restore the matching pre-upgrade state and application images together. See [recovery](deployment.md#database-migrations).
+Check the running versions and every realm before reopening access. Preserve the project name. For incompatible pre-stable gameplay data, [reset selected source databases](deployment.md#fresh-initialization-for-incompatible-development-builds) only if their loss is acceptable. Otherwise restore the matching pre-upgrade state and application images together. See [recovery](deployment.md#database-migrations).
 
 ## Application versions
 

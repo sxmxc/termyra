@@ -4,7 +4,7 @@ The owner accepted the opening P6 mechanics at 38cab74. Corrections and focused 
 
 ## Compatibility
 
-Pair native and browser client 0.9.0 with realm 0.8.0 for gameplay 23, inspection 15 and inventory 21. Accounts remains 0.3.0. Creation 1, play 11 and save 3 require a [fresh installation](deployment.md#fresh-initialization-for-incompatible-development-builds) for earlier realm builds. Keep matching backups and software together. The published native installer still targets 0.7.0.
+Pair native and browser client 0.9.0 with realm 0.8.0 for gameplay 23, inspection 15 and inventory 21. Accounts remains 0.3.0. Creation 1, play 11 and save 3 require [fresh realm databases](deployment.md#fresh-initialization-for-incompatible-development-builds) for earlier realm builds. Keep matching backups and software together.
 
 ## Next work
 

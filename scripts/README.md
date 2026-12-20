@@ -118,7 +118,7 @@ Build and tag all application images in the configured Docker context. Realms sh
 
 ## Database
 
-These commands target persistent installation data. Start the configured database first.
+These commands target persistent installation data. Start the configured database first except for reset.
 
 ### just db-status
 
@@ -127,6 +127,10 @@ Query PostgreSQL connection counts by database without changing records.
 ### just db-backup
 
 Use the verified running database to write a private cluster dump under `backups/<timestamp>.sql`. Only successful nonempty dumps receive the final name. Run before setup even if application settings are incomplete.
+
+### just db-reset
+
+Source only. Run without a target for usage and local slugs. Select a slug for one realm, `realms` for all gameplay or `all` to also delete Accounts. Requires stopped targets, current images, typed confirmation and an automatic private backup. Follow [reset and recovery](../docs/deployment.md#fresh-initialization-for-incompatible-development-builds).
 
 ### just db-migrate
 
@@ -200,6 +204,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/version.mjs · developer | version, bump | Read source or stage release increments with Cargo and pinned cargo-edit. |
 | scripts/lib/versions.mjs | internal | Read manifests, source metadata and validated component build arguments. |
 | scripts/realm.mjs · operator | realm | Manage configured realm identities and their independent containers. |
+| scripts/db-reset.mjs · source operator | db-reset [SLUG or realms or all] | Yes. Starts PostgreSQL if necessary, backs up and recreates selected databases. |
 | scripts/stack.mjs · operator | doctor, up, down, restart, status, logs, build, rebuild, db-status, db-backup, clean | Yes. Node and configured Compose except doctor and clean. Explicit operator changes and data exports described below. |
 | scripts/dev.mjs · developer | dev, dev-web, dev-accounts, dev-realm, cli, ca, db-migrate | Yes. Native Cargo processes, private HTTPS static preview, host Caddy or Docker CA copy. Startup may migrate and register bindings. |
 | scripts/check.mjs · developer and CI | check, test, verify, check-full, test-integration, test-deployment | Yes. Node dispatches static checks or owns disposable Docker fixtures. No running game needed. |

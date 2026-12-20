@@ -98,6 +98,11 @@ db-status:
 db-backup:
     node scripts/stack.mjs db-backup
 
+# Reset selected source installation databases after confirmation and backup
+[group('database')]
+db-reset target='':
+    node scripts/db-reset.mjs {{quote(target)}}
+
 # Apply embedded migrations with native Cargo tools and loopback database access
 [group('database')]
 db-migrate:

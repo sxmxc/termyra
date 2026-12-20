@@ -22,30 +22,39 @@ just status
 just realm list
 ```
 
-Use the local defaults for loopback, the LAN example in .env.example for private HTTPS, the public domain example for direct Caddy ACME, or [trusted upstream settings](#one-upstream-behind-a-public-proxy). Set DB_PORT=off when native database access is unnecessary. The application images in release.json are pinned by digest. They carry migrations, historical content, services and browser assets. No source checkout, host compiler or official account is needed. For internal TLS run `just ca` and verify the public root fingerprint independently before distributing it.
+Use the local defaults for loopback, the LAN example in .env.example for private HTTPS, the public domain example for direct Caddy ACME, or [trusted upstream settings](#one-upstream-behind-a-public-proxy). Set DB_PORT=off when native database access is unnecessary. The application images in release.json are pinned by digest. They carry migrations, current content, services and browser assets. No source checkout, host compiler or official account is needed. For internal TLS run `just ca` and verify the public root fingerprint independently before distributing it.
 
 Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` and `just up`. Run `just account invite` and send the one-use code privately. Use `just account revoke 42` with its numeric ID. See [private email and recovery](configuration.md#account-email). Add a realm with `just realm create west normal_v1`. Use `just pki status`, `just logs accounts` and `just realm status west` for maintenance.
 
 ### Fresh initialization for incompatible development builds
 
-Termyra is pre-stable. Realm 0.8.0 changes the realm schema and requires fresh initialization for installations from earlier releases. The SQLx checksums changed. Setup and startup never reset data. A compatible backup requires its matching software, trust material and configuration.
+Realm 0.8.0 changed the pre-stable schema and SQLx checksums. Setup and startup never erase incompatible data. To keep playing older saves, restore matching software and backups. The following destructive option is for source checkouts only.
 
-Keep the existing installation intact. Back it up with `just db-backup` and preserve its private files and CA separately. From the source checkout containing the new commits, use a new directory, an unused project name and free ports. This example creates an independent loopback installation with new accounts and realms.
+Run `just db-reset` to list local targets. Choose **one** scope.
+
+| Command | Permanent deletion |
+| --- | --- |
+| `just db-reset normal` | Characters, companions, inventory, progression, expeditions and history in Normal. Substitute any bound realm slug. |
+| `just db-reset realms` | The same gameplay data across all configured realms. Accounts, credentials, invitations and registration state survive. |
+| `just db-reset all` | All gameplay **and all account identities, passwords, sessions and invitations**. Recreates an empty Accounts database and enrolls the local realm definitions as enabled. |
+
+All scopes keep database roles, installation credentials, .env, .runtime, realm definitions, certificates, both authorities, volumes, proxy settings and previous backups. Close access and avoid concurrent maintenance. For running realms check `just realm list`, drain each affected realm with `just realm drain normal` and wait for zero players. Use `just realm stop normal` for one or `just down` for the installation. Stop native writers too. Wait for outstanding leases to expire.
+
+For incompatible gameplay data with Accounts retained, run these steps from the same clean checkout and project. Stop on any error.
 
 ```sh
-git clone --no-local . ../termyra-p6
-cd ../termyra-p6
-export COMPOSE_PROJECT_NAME=termyrap6
-sed -e 's/localhost:8443/localhost:9443/' -e 's/^HTTPS_PORT=.*/HTTPS_PORT=9443/' \
-    -e 's/^HTTP_PORT=.*/HTTP_PORT=9088/' -e 's/^DB_PORT=.*/DB_PORT=55433/' \
-    -e 's/^MAIL_SMTP_PORT=.*/MAIL_SMTP_PORT=2025/' -e 's/^MAIL_UI_PORT=.*/MAIL_UI_PORT=9025/' \
-    .env.example > .env
+just build
+just db-reset realms
 just setup
 just up
 just status
+just realm list
+just cli
 ```
 
-Keep that shell project name for every command in the new directory. Use `just ca` to export its new public root. Recreate profiles and sign in again. To return to the previous installation, run `just down` in the new directory and return to the original directory and project settings.
+The reset checks local image revisions, starts only PostgreSQL if needed and requires the displayed phrase (for example `RESET realms`). It checks bindings, ownership and connections, backs up before deletion and applies current embedded migrations. Re-enable any previously enabled realms you drained with `just realm enable normal` before login.
+
+A single realm produces a private `backups/SLUG-TIMESTAMP.dump` checked by reading it with pg_restore. Group resets produce one `backups/TIMESTAMP.sql` checked for successful completion and the cluster trailer. Both require a private backups directory (0700 on Unix). Keep the printed file with matching software and trust material. Database drops are **not atomic**. On interruption keep access closed and check the reported drops. Recover a single custom dump with pg_restore into an empty database owned by the original role, or restore the cluster SQL with psql into an isolated matching cluster with the bootstrap role. Verify ownership, identities and records before [cutover](#database-migrations).
 
 ### Packaged upgrades
 
@@ -75,7 +84,7 @@ Install just, Node 24+, OpenSSL 3 and Docker Compose with Linux containers and `
 
 For direct access leave EDGE_TRUSTED_PROXIES empty. For private HTTPS trust the verified public root from `just ca`. For public ACME use a reachable domain, the contact email in TLS_ISSUER and suitable ports. SMTP_MODE defaults to Mailpit. For authenticated delivery set SMTP_MODE=starttls and the [relay settings](configuration.md#account-email). DB_PORT=off disables loopback database publication independently of mail.
 
-After settings changes use `just setup` and `just up`. Keep the same Docker context and project. Startup reconciles published ports, Caddy, Accounts, web and every managed realm. `just restart` keeps current settings and images. `just down` preserves volumes. Inspect `just logs` and `just status` even with invalid pending configuration. For coordinated updates use the [upgrade sequence](development.md#coordinated-update-and-rollback).
+For compatible source updates run `just build` before setup when installed images contain older code or migrators. After settings changes use `just setup` and `just up`. Keep the same Docker context and project. Startup reconciles published ports, Caddy, Accounts, web and every managed realm. `just restart` keeps current settings and images. `just down` preserves volumes. Inspect `just logs` and `just status` even with invalid pending configuration. For coordinated updates use the [upgrade sequence](development.md#coordinated-update-and-rollback).
 
 ### Independent updates
 
@@ -164,7 +173,7 @@ See [operator configuration and adding realms](configuration.md) and [daily work
 
 Compose defaults to `termyra` regardless of checkout name. Explicit COMPOSE_PROJECT_NAME overrides still apply. Default volumes are `termyra_data` and `termyra_ca`. Generated projects use `termyra-r-<slug>`. Fresh PostgreSQL roles and databases use `termyra_accounts` and `termyra_<slug>` with dashes normalized to underscores. Preserve .env, .runtime, both trust domains and backups together.
 
-Use a fresh installation for incompatible releases. Restore backups only with matching software, identifiers and trust material.
+For incompatible development schemas see [fresh initialization](#fresh-initialization-for-incompatible-development-builds). Restore backups only with matching software, identifiers and trust material.
 
 ## Image identity
 

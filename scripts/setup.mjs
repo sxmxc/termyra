@@ -1,6 +1,6 @@
 import { bindings, prepare } from "./lib/runtime.mjs";
 import { composeFiles, externalMail, reconcile } from "./lib/environment.mjs";
-import { checkRunningRealms, composeRealm, register } from "./lib/realm.mjs";
+import { checkRunningRealms, migrateDatabase, register } from "./lib/realm.mjs";
 import { container, project, provision } from "./lib/provision.mjs";
 import { buildImages, run } from "./lib/run.mjs";
 
@@ -37,13 +37,11 @@ if (!check) {
     ...(externalMail(values) ? [] : ["mailpit"]),
   );
   container({ refresh: true });
-  function migrateDatabase(record) {
-    const name = record.slug;
-    const args = ["run", "--rm", "--no-deps", "-T"];
-    if (name === "accounts")
-      run("docker", ...composeFiles(values), ...args, name, "migrate");
-    else composeRealm(record, ...args, "realm-" + name, "migrate");
+  try {
+    provision(migrate ? migrateDatabase : undefined);
+  } catch (error) {
+    console.error("Check image versions and database bindings. For incompatible schemas see recovery options in docs/deployment.md.");
+    throw error;
   }
-  provision(migrate ? migrateDatabase : undefined);
   if (migrate) for (const r of records) register(r);
 }

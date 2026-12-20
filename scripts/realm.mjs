@@ -62,6 +62,7 @@ if (action === "logs") {
 }
 checkAuthority();
 if (action === "create") {
+  if (["all", "realms"].includes(slug)) throw Error("Reserved reset target");
   if (realms.some((r) => r.service === slug || r.realm === slug))
     throw Error("Reserved migration identity");
   const r = provisionFiles(slug, ruleset);

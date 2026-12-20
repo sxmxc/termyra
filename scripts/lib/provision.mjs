@@ -12,6 +12,7 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  readSync,
   realpathSync,
   unlinkSync,
 } from "node:fs";
@@ -74,21 +75,28 @@ export function container({ refresh = false } = {}) {
   if (
     !dir ||
     realpathSync(dir) !== realpathSync(".") ||
-    volume !== core + "_data" ||
+    volume !== core + "_data"
+  )
+    throw Error(
+      "Database ownership mismatch. Check the checkout, Docker project and data volume.",
+    );
+  requireVolume(core);
+  databaseContainer = id;
+  return id;
+}
+
+export function requireVolume(core) {
+  if (
     docker(
       "volume",
       "inspect",
       "--format",
       '{{index .Labels "com.docker.compose.project"}}/{{index .Labels "com.docker.compose.volume"}}',
-      volume,
+      core + "_data",
     ) !==
-      core + "/data"
+    core + "/data"
   )
-    throw Error(
-      "Database ownership mismatch. Check the checkout, Docker project and data volume.",
-    );
-  databaseContainer = id;
-  return id;
+    throw Error("Expected the existing project data volume");
 }
 
 export function backup(realm) {
@@ -120,12 +128,33 @@ export function backup(realm) {
     } finally {
       closeSync(fd);
     }
+    const input = openSync(temp, "r");
+    try {
+      if (realm) {
+        execFileSync("docker", ["exec", "-i", id, "pg_restore", "--file=-"], {
+          stdio: [input, "ignore", "inherit"],
+        });
+      } else {
+        const size = fstatSync(input).size;
+        const tail = Buffer.alloc(Math.min(size, 1024));
+        readSync(input, tail, 0, tail.length, size - tail.length);
+        if (
+          !tail
+            .toString()
+            .includes("-- PostgreSQL database cluster dump complete")
+        )
+          throw Error("Incomplete PostgreSQL cluster dump");
+      }
+    } finally {
+      closeSync(input);
+    }
     // Publish only a complete file. Never overwrite an earlier backup.
     linkSync(temp, path);
   } finally {
     unlinkSync(temp);
   }
   console.log(realm ? "Protected backup" : "Private cluster dump", path);
+  return path;
 }
 
 export function sql(database, input) {
@@ -159,16 +188,17 @@ export function verifier(password) {
   return `SCRAM-SHA-256$4096:${salt.toString("base64")}$${stored}:${derive("Server Key").toString("base64")}`;
 }
 
+export function passwordFor({ slug }) {
+  return slug === "accounts"
+    ? config().ACCOUNTS_DB_PASSWORD
+    : readFileSync(".runtime/realms/" + slug + "/password", "utf8");
+}
+
 export function provision(migrate) {
-  const saved = config();
   const records = [{ slug: "accounts", db: "termyra_accounts" }, ...bindings()];
   for (const record of records) {
     const { slug: name, db, id, ruleset } = record;
-    const password =
-      name === "accounts"
-        ? saved.ACCOUNTS_DB_PASSWORD
-        : readFileSync(".runtime/realms/" + name + "/password", "utf8");
-    provisionDatabase(db, password);
+    provisionDatabase(db, passwordFor(record));
     if (!migrate) continue;
     migrate(record);
     if (name !== "accounts") {
@@ -220,6 +250,10 @@ export function provisionDatabase(db, password) {
     )
   )
     sql("game", `REVOKE CONNECT ON DATABASE ${db} FROM PUBLIC`);
+  verifyRole(db, password);
+}
+
+export function verifyRole(db, password) {
   // Force TCP (not socket trust) and pass the password only through stdin.
   execFileSync(
     "docker",

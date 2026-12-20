@@ -5,6 +5,7 @@ import { devNull } from "node:os";
 import { resolve, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { sql, provisionDatabase, project } from "./provision.mjs";
+import { composeFiles } from "./environment.mjs";
 import { config } from "./config.mjs";
 import { selectIdentity, realmPath } from "./runtime.mjs";
 const quote = (s) => "'" + s.replaceAll("'", "''") + "'";
@@ -44,12 +45,11 @@ export function state(slug, status) {
   )
     throw Error("Unknown realm");
 }
-export function manifest(r, core) {
+function realmService(r, core) {
   const service = "realm-" + r.slug;
   const dir = resolve(realmPath(r.slug));
   const origin = config().PUBLIC_ORIGIN;
-  const file = join(dir, "compose.json");
-  const data = {
+  return {
     services: {
       [service]: {
         image: image(core, "realm"),
@@ -92,7 +92,13 @@ export function manifest(r, core) {
     },
     networks: { default: { external: true, name: core + "_default" } },
   };
-  writeFileSync(file, JSON.stringify(data, null, 2), { mode: 0o600 });
+}
+
+export function manifest(r, core) {
+  const file = join(realmPath(r.slug), "compose.json");
+  writeFileSync(file, JSON.stringify(realmService(r, core), null, 2), {
+    mode: 0o600,
+  });
   return file;
 }
 export function composeRealm(r, ...args) {
@@ -102,9 +108,12 @@ export function composeRealm(r, ...args) {
   const existing = ["down", "stop", "logs", "restart", "start"].includes(
     args[0],
   );
-  const file = existing
-    ? join(realmPath(r.slug), "compose.json")
-    : manifest(r, core);
+  const transient = args[0] === "run";
+  const file = transient
+    ? "-"
+    : existing
+      ? join(realmPath(r.slug), "compose.json")
+      : manifest(r, core);
   if (existing && !existsSync(file) && args[0] !== "logs") return;
   const env = {
     ...process.env,
@@ -125,10 +134,20 @@ export function composeRealm(r, ...args) {
     ],
     {
       env,
-      stdio: "inherit",
+      stdio: transient ? ["pipe", "inherit", "inherit"] : "inherit",
+      input: transient ? JSON.stringify(realmService(r, core)) : undefined,
     },
   );
 }
+export function migrateDatabase(record) {
+  const args = ["run", "--rm", "--no-deps", "-T"];
+  if (record.slug === "accounts")
+    docker([...composeFiles(config()), ...args, "accounts", "migrate"], {
+      stdio: "inherit",
+    });
+  else composeRealm(record, ...args, "realm-" + record.slug, "migrate");
+}
+
 export function checkRunningRealms(core, records) {
   for (const r of records) {
     if (
