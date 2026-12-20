@@ -2,19 +2,26 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Code } from '@astrojs/starlight/components';
 
-// Update only after checking both installers on the published native release.
-const publishedClient = '0.7.0';
-const tag = 'termyra-client-v' + publishedClient;
+const sourceClient = import.meta.env.SOURCE_CLIENT;
+
+const published = process.env.PAGES_CLIENT;
+const client = published ?? sourceClient;
+const tag = 'termyra-client-v' + client;
 const releases = 'https://github.com/sxmxc/termyra/releases';
+const download = client ? releases + '/tag/' + tag : releases;
 const installer = releases + '/download/' + tag + '/termyra-client-installer';
 const base = import.meta.env.BASE_URL;
 ---
 <StarlightPage frontmatter={{ title: 'Install Termyra' }}>
   <p>The native client runs in your terminal. You don’t need development tools or a local server.</p>
-  <p><strong>Check your server first.</strong> The published client is <a href={releases + '/tag/' + tag}>{publishedClient}</a>.
-    This guide tracks main, which has newer gameplay and requires a newer client.
-    For a realm running that code, open its browser client or get a matching build from the operator.</p>
+  {published === undefined ?
+    <p>Local preview for source {sourceClient}. Check <a href={releases}>GitHub Releases</a> for both installers before using these commands.</p> :
+    <p>Source version {sourceClient}. {published && <>Verified native download <a href={download}>{published}</a>.</>}</p>}
+  {published !== undefined && published !== sourceClient &&
+    <p>Installers for this source version could not be verified. Check <a href={releases}>native client releases</a>
+      for a version your server supports or use its browser client.</p>}
 
+  {client && <>
   <h2>Install the native client</h2>
   <p>These commands download and run the official installer. You can inspect the
     <a href={installer + '.sh'}>shell script</a> or <a href={installer + '.ps1'}>PowerShell script</a> first.</p>
@@ -23,6 +30,7 @@ const base = import.meta.env.BASE_URL;
   <h3>Windows PowerShell</h3>
   <Code lang="powershell" code={`powershell -ExecutionPolicy Bypass -c "irm ${installer}.ps1 | iex"`} />
 
+  </>}
   <h2>Launch Termyra</h2>
   <p>Open a new terminal and run</p>
   <Code lang="bash" code="termyra" />
@@ -40,7 +48,7 @@ const base = import.meta.env.BASE_URL;
     Accounts, realms and the client release independently.</p>
 
   <h2>Manual download and checksum</h2>
-  <p>From the <a href={releases + '/tag/' + tag}>native release assets</a>, download the archive for your system
+  <p>From the <a href={download}>native release assets</a>, download the archive for your system
     and its matching <code>.sha256</code>. Linux GNU and macOS support x86_64 and aarch64 (Apple silicon on Mac)
     in <code>.tar.xz</code> archives. Windows x86_64 uses a <code>.zip</code>.</p>
   <p>Run <code>sha256sum FILE</code> on Linux, <code>shasum -a 256 FILE</code> on macOS or

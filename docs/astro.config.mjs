@@ -1,3 +1,4 @@
+import { sourceClient } from './src/lib/client-release.mjs';
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
@@ -38,6 +39,7 @@ const topic = (label, id) => ({ label, link: '/playing/#' + id });
 const ref = (label, slug) => link(label, 'reference/' + slug);
 
 export default defineConfig({
+  vite: { define: { 'import.meta.env.SOURCE_CLIENT': JSON.stringify(sourceClient) } },
   site: 'https://sxmxc.github.io',
   base,
   trailingSlash: 'always',

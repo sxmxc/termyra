@@ -5,11 +5,16 @@ on:
     paths: &inputs
       - 'docs/**'
       - 'content/**'
+      - 'apps/client/Cargo.toml'
+      - 'scripts/lib/versions.mjs'
       - 'scripts/README.md'
       - '.github/workflows/docs.yml'
   pull_request:
     paths: *inputs
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
 
 permissions:
   contents: read
@@ -20,11 +25,33 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.path == '.github/workflows/termyra-client-release.yml' &&
+       startsWith(github.event.workflow_run.head_branch, 'termyra-client-v'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.sha }}
+      - name: Resolve public client installers
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          client=''
+          if pages=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100"); then
+            client=$(node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              import { availableClient } from "./docs/src/lib/client-release.mjs";
+              console.log(availableClient(JSON.parse(readFileSync(0)).flat()) ?? "");
+            ' <<< "$pages")
+          fi
+          echo "PAGES_CLIENT=$client" >> "$GITHUB_ENV"
       - uses: withastro/action@v6
         with:
           path: docs

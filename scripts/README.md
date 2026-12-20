@@ -58,7 +58,7 @@ List running and stopped containers, published ports and health. Compare the che
 
 ### just docs
 
-Install optional website dependencies with `npm --prefix docs ci`. Start the live guide at [localhost](http://localhost:4321/termyra/) using `just docs`. Restart after external game content edits.
+Install optional website dependencies with `npm --prefix docs ci`. Start the live guide at [localhost](http://localhost:4321/termyra/) using `just docs` or `just docs-dev`. Restart after external game content edits.
 
 ### just docs-build
 

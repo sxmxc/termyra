@@ -85,3 +85,26 @@ test("binding tool and browser ABI match the Cargo lock", () => {
   assert.equal(docker?.[1], version);
   assert.equal(packager?.[1], version);
 });
+
+test("Pages prefers matching installers and falls back only to stable native pairs", async () => {
+  const { availableClient, sourceClient } = await import("../docs/src/lib/client-release.mjs");
+  const pair = {
+    tag_name: "termyra-client-v0.0.1",
+    published_at: "2025-01-01",
+    assets: ["sh", "ps1"].map(ext => ({
+      name: "termyra-client-installer." + ext,
+      state: "uploaded",
+      size: 100,
+    })),
+  };
+  const current = { ...pair, tag_name: "termyra-client-v" + sourceClient };
+  const unavailable = [
+    { ...current, assets: pair.assets.slice(1) },
+    { ...current, prerelease: true },
+    { ...current, draft: true },
+    { ...current, tag_name: "termyra-server-v1.0.0" },
+  ];
+  assert.equal(availableClient(unavailable), undefined);
+  assert.equal(availableClient([...unavailable, pair]), "0.0.1");
+  assert.equal(availableClient([pair, current]), sourceClient);
+});

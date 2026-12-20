@@ -235,3 +235,7 @@ docs:
 [group('documentation')]
 docs-build:
     npm --prefix docs run build
+
+# Start the live documentation site
+[group('documentation')]
+docs-dev: docs
