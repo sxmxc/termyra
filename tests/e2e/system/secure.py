@@ -522,7 +522,7 @@ def inspect_directory(name,password,last):
         screenshot(page, path=OUT/"dense.png")
         page.set_viewport_size({"width":320,"height":640})
         # The same realm buttons exist before the asynchronous resize repaint.
-        page.wait_for_function("document.querySelector('canvas').clientWidth === innerWidth")
+        expect(page.locator("canvas")).to_have_js_property("clientWidth", 320)
         press(page,"9")
         selected = button(page,last+" · Offline")
         expect(selected).to_be_focused()
