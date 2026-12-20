@@ -31,8 +31,9 @@ impl Form {
     ) -> Option<(usize, usize)> {
         let mut cursor = None;
         let compact = w < 43;
-        for i in self.screen.range() {
+        for i in self.range() {
             let label = match (self.screen, i) {
+                (Screen::Register, 3) => "Invitation",
                 (Screen::Login, 1) => "Username or email",
                 (Screen::Reset, 2) => "New password",
                 _ => ["Username", "Email", "Password", "Email code"][i],

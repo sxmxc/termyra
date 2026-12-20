@@ -150,12 +150,12 @@ async fn main() -> Result<()> {
     if std::env::args().nth(1).as_deref() == Some("--preview") {
         return accounts::preview::run();
     }
-    if let Some(api) = preferences::connection()? {
+    if let Some(profile) = preferences::connection()? {
         let mut term = ratatui::init();
         use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};
         let result = async {
             crossterm::execute!(std::io::stdout(), EnableBracketedPaste)?;
-            accounts::menu(&mut term, api).await
+            accounts::menu(&mut term, profile).await
         }
         .await;
         let disable = crossterm::execute!(std::io::stdout(), DisableBracketedPaste);

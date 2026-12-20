@@ -115,6 +115,8 @@ test("archive builds and clean component tags identify only the selected applica
     assert.equal(identify(), "0.2.0-dev+g123456789abc");
     env.TERMYRA_TAGS = "client-v0.2.0";
     assert.equal(identify(), "0.2.0");
+    env.TERMYRA_TAGS = "termyra-client-v0.2.0";
+    assert.equal(identify(), "0.2.0");
     env.TERMYRA_REVISION += "-dirty";
     assert.equal(identify(), "0.2.0-dev+g123456789abc-dirty");
   } finally {

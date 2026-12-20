@@ -6,7 +6,8 @@ use std::{env, fs};
 pub struct Api {
     pub(super) client: Client,
     pub(super) origin: String,
-    pub(super) ca: Option<std::path::PathBuf>,
+    pub(super) ca: Option<Vec<u8>>,
+    vault_key: String,
 }
 impl Api {
     pub fn load(origin: String, ca: Option<std::path::PathBuf>) -> Result<Self> {
@@ -19,11 +20,20 @@ impl Api {
             .https_only(true)
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(18));
-        if let Some(file) = &ca {
-            builder = builder.tls_certs_merge([Certificate::from_pem(&fs::read(file)?)?]);
+        use sha2::{Digest, Sha256};
+        let ca = ca.map(fs::read).transpose()?;
+        let mut vault_key = origin.clone();
+        if let Some(bytes) = &ca {
+            builder = builder.tls_certs_merge([Certificate::from_pem(bytes)?]);
+            use std::fmt::Write;
+            vault_key.push_str("#ca=");
+            for b in Sha256::digest(bytes) {
+                write!(vault_key, "{b:02x}")?;
+            }
         }
         Ok(Self {
             client: builder.build()?,
+            vault_key,
             ca,
             origin,
         })
@@ -58,51 +68,106 @@ impl Api {
         }
     }
 }
-pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
+pub async fn menu(
+    term: &mut DefaultTerminal,
+    profile: crate::preferences::Connection,
+) -> Result<()> {
     let title = env::var("GAME_TITLE").unwrap_or_else(|_| "Termyra".into());
     ensure!(protocol::valid_label(&title), "Invalid title");
     crossterm::execute!(std::io::stdout(), crossterm::terminal::SetTitle(&title))?;
     let mut input = EventStream::new();
-    let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
+    let mut next = match profile.connect() {
+        Ok(api) => Some(api),
+        Err(_) => {
+            view::servers::choose(
+                term,
+                &mut input,
+                &profile.server,
+                "Check server and CA file.",
+            )
+            .await?
+        }
+    };
+    while let Some(api) = next {
+        next = visit(term, &mut input, &title, api).await?;
+    }
+    Ok(())
+}
+
+// Dropping the entire visit discards the previous cookie, socket, drafts and trust.
+async fn visit(
+    term: &mut DefaultTerminal,
+    input: &mut EventStream,
+    title: &str,
+    api: Api,
+) -> Result<Option<Api>> {
+    let abbreviation = protocol::abbreviation(title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
     let mut form = Form {
         abbreviation,
+        server: crate::preferences::label(&api.origin, api.ca.is_some()),
         ..Default::default()
     };
-    let lease = Lease::select(&api.origin).await;
+    let lease = Lease::select(&api.vault_key).await;
     let backend = lease.as_ref().map(|l| l.backend);
     form.available = backend.is_some();
     form.local = backend == Some(Backend::File);
     if let Some(lease) = lease
         && let Some(value) = &lease.saved
     {
-        let result = api
+        form.status = "Restoring session... [Esc] Cancel";
+        form.draw(term, title, false)?;
+        let refresh = api
             .client
             .post(format!("{}/api/v1/auth/refresh", api.origin))
             .header("x-account-request", "1")
             .header("cookie", format!("__Host-remember={value}"))
-            .send()
-            .await;
-        match result.as_ref().ok().map(|r| r.status().as_u16()) {
-            Some(401) => {
-                form.status = if lease.replace(None).await.is_ok() {
-                    "Session ended. Log in again."
-                } else {
-                    "Session ended. Could not remove saved login."
+            .send();
+        tokio::pin!(refresh);
+        let result = loop {
+            tokio::select! {
+                response=&mut refresh=>break Some(response),
+                event=input.next()=>match event.transpose()?{
+                    None=>return Ok(None),
+                    Some(Event::Key(k)) if k.kind==KeyEventKind::Press=>match k.code {
+                        KeyCode::Esc=>break None,
+                        KeyCode::Char('q'|'Q')=>return Ok(None),
+                        KeyCode::Char('s'|'S')=>{
+                            if let Some(next)=view::servers::choose(term,input,&api.origin,"").await? {return Ok(Some(next))}
+                            break None
+                        }
+                        _=>()
+                    },
+                    _=>()
                 }
             }
-            Some(204) => {
-                form.screen = Screen::Login;
-                form.remember = true;
-                finish(&api, &mut form, result, backend, Some(lease)).await;
+        };
+        form.status = "";
+        if let Some(result) = result {
+            match result.as_ref().ok().map(|r| r.status().as_u16()) {
+                Some(401) => {
+                    form.status = if lease.replace(None).await.is_ok() {
+                        "Session ended. Log in again."
+                    } else {
+                        "Session ended. Could not remove saved login."
+                    }
+                }
+                Some(204) => {
+                    form.screen = Screen::Login;
+                    form.remember = true;
+                    finish(&api, &mut form, result, backend, Some(lease)).await;
+                }
+                _ => form.status = "Cannot restore session. Check connection.",
             }
-            _ => form.status = "Cannot restore session. Check connection.",
         }
     }
-    let probe = api.ready();
+    let probe = api
+        .client
+        .get(format!("{}/api/v1/ready", api.origin))
+        .send();
     tokio::pin!(probe);
-    let mut checking = form.screen == Screen::Menu && form.status.is_empty();
-    if checking {
+    let mut checking = true;
+    if form.screen == Screen::Menu && form.status.is_empty() {
         form.status = "Connecting...";
     }
     let mut socket: Option<Socket> = None;
@@ -112,9 +177,9 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         if form.screen == Screen::SignedIn && form.list.is_none() {
             let result = wait_realm(
                 term,
-                &mut input,
+                input,
                 &form,
-                &title,
+                title,
                 realms::directory(&api, &form.cookie),
             )
             .await?;
@@ -126,7 +191,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                     }
                     form.failure(failure)
                 }
-                None => return Ok(()),
+                None => return Ok(None),
             }
         }
         if let Some(p) = form.play_mut()
@@ -141,7 +206,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                 p.battle.feedback = 0;
             }
         }
-        form.draw(term, &title, false)?;
+        form.draw(term, title, false)?;
         let event = tokio::select! {
             _=tokio::time::sleep_until(emphasis.unwrap_or_else(tokio::time::Instant::now)),if emphasis.is_some()=>{
                 if let Some(p)=form.play_mut(){p.battle.feedback=0;}
@@ -149,12 +214,15 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             }
             response=&mut probe,if checking=>{
               checking=false;
+              if let Ok(r)=&response {
+                  form.registration=Registration::from_header(r.headers().get("x-registration-mode").and_then(|v|v.to_str().ok()));
+              }
               let online=response.is_ok_and(|r|r.status()==204);
               form.online=Some(online);
-              form.status=if online{""}else{"Unavailable - check connection and certificate"};
+              if form.status=="Connecting..." {form.status=if online{""}else{"Unavailable - check connection and certificate"};}
               continue
             }
-            event=input.next()=>match event.transpose()?{Some(event)=>event,None=>return Ok(())},
+            event=input.next()=>match event.transpose()?{Some(event)=>event,None=>return Ok(None)},
             message=async{socket.as_mut()?.next().await},if socket.is_some()=>{
                 match message{
                     Some(Ok(Message::Ping(_)|Message::Pong(_)))=>continue,
@@ -173,7 +241,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             }
             if text.len() <= 1024
                 && !text.chars().any(char::is_control)
-                && form.screen.range().contains(&form.field)
+                && form.range().contains(&form.field)
             {
                 for c in text.chars() {
                     form.edit(KeyCode::Char(c));
@@ -214,7 +282,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
             || form.screen == Screen::Menu && matches!(key.code, KeyCode::Char('q' | 'Q'))
         {
-            return Ok(());
+            return Ok(None);
         }
         if key.kind == KeyEventKind::Repeat && key.code != KeyCode::Backspace {
             continue;
@@ -234,16 +302,22 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             }
             continue;
         }
-        if checking
-            && matches!(
-                key.code,
-                KeyCode::Enter | KeyCode::Char('c' | 'C' | 'l' | 'L')
-            )
-        {
-            checking = false;
+        if form.screen == Screen::Menu {
+            if matches!(key.code, KeyCode::Char('s' | 'S')) {
+                if let Some(next) = view::servers::choose(term, input, &api.origin, "").await? {
+                    return Ok(Some(next));
+                }
+                continue;
+            }
+            if checking
+                && (matches!(key.code, KeyCode::Char('c' | 'C'))
+                    || key.code == KeyCode::Enter && form.field == 1)
+            {
+                continue;
+            }
         }
         if form.screen == Screen::Menu && form.field == 2 && key.code == KeyCode::Enter {
-            return Ok(());
+            return Ok(None);
         }
         let action = form.dispatch(key.code);
         if form.inside.is_none()
@@ -276,9 +350,9 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                 };
                 let result = wait_realm(
                     term,
-                    &mut input,
+                    input,
                     &form,
-                    &title,
+                    title,
                     roster::load(ws, form.roster.as_ref(), command),
                 )
                 .await?;
@@ -293,7 +367,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                         form.roster = None;
                         form.failure(failure)
                     }
-                    None => return Ok(()),
+                    None => return Ok(None),
                 }
                 continue;
             }
@@ -301,7 +375,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                 let Some(realm) = form.list.as_ref().and_then(|list| list.get(index)) else {
                     continue;
                 };
-                let result = wait_realm(term, &mut input, &form, &title, async {
+                let result = wait_realm(term, input, &form, title, async {
                     let mut ws = realms::enter(&api, &form.cookie, realm).await?;
                     let roster = roster::load(
                         &mut ws,
@@ -323,7 +397,7 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
                         form.status = "";
                     }
                     Some(Err(failure)) => form.failure(failure),
-                    None => return Ok(()),
+                    None => return Ok(None),
                 }
 
                 continue;
@@ -333,14 +407,14 @@ pub async fn menu(term: &mut DefaultTerminal, api: Api) -> Result<()> {
             let pending = api.submit(&form);
             tokio::pin!(pending);
             loop {
-                form.draw(term, &title, true)?;
+                form.draw(term, title, true)?;
                 tokio::select! {
                 response=&mut pending=>break Some(response),
                 event=input.next()=>match event.transpose()?{
-                None=>return Ok(()),
+                None=>return Ok(None),
                 Some(Event::Key(key)) if key.kind==KeyEventKind::Press=>match key.code{
                 KeyCode::Esc=>break None,
-                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL)=>return Ok(()),
+                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL)=>return Ok(None),
                 _=>{}
                 },
                 _=>{}
@@ -389,7 +463,7 @@ async fn finish(
         if let Some(value) = change {
             let store = match lease {
                 Some(l) => Ok(l),
-                None => backend.acquire(&api.origin).await,
+                None => backend.acquire(&api.vault_key).await,
             };
             failed |= match store {
                 Ok(l) => l.replace(value).await.is_err(),

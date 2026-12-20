@@ -83,7 +83,9 @@ def exercise(hardcore):
             term.expect("[L] Log in")
             term.expect("Account online")
             term.quit()
-        assert set(json.loads(Path(profile,"sud/connection.json").read_text()))=={"server","ca"}
+        directory=json.loads(Path(profile,"sud/connection.json").read_text())
+        assert set(directory)=={"entries","selected"}
+        assert directory["entries"][directory["selected"]]=={"server":ORIGIN,"name":"","ca":str(Path(CA).resolve())}
     for realm in ["normal", "hardcore"]:
         from websockets.exceptions import InvalidStatus
         try:
@@ -209,11 +211,11 @@ def exercise(hardcore):
                     assert term.child.wait(5)==0
                     saved = None
                     if "XDG_STATE_HOME" in storage:
-                        saved = Path(storage["XDG_STATE_HOME"],"termyra/credentials",hashlib.sha256(ORIGIN.encode()).hexdigest())
+                        saved = Path(storage["XDG_STATE_HOME"],"termyra/credentials",hashlib.sha256((ORIGIN+"#ca="+hashlib.sha256(Path(CA).read_bytes()).hexdigest()).encode()).hexdigest())
                         assert saved.stat().st_mode & 0o777 == 0o600
                         before = saved.read_bytes()
                         untrusted = Terminal(stack,None,args=("--server",ORIGIN),**storage)
-                        untrusted.expect("Cannot restore session")
+                        untrusted.expect("Account offline", absent=("Cannot restore session","Choose a realm"))
                         untrusted.quit()
                         assert saved.read_bytes() == before
                     term=Terminal(stack,"127.0.0.1:8080",**storage)

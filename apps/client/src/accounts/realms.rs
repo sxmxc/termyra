@@ -8,7 +8,7 @@ fn tls(api: &Api) -> Result<Connector> {
     let mut roots =
         rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     if let Some(file) = &api.ca {
-        roots.add(CertificateDer::from_pem_file(file)?)?;
+        roots.add(CertificateDer::from_pem_slice(file)?)?;
     }
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::aws_lc_rs::default_provider(),

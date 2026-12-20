@@ -18,6 +18,8 @@ use unicode_width::UnicodeWidthStr;
 
 mod fields;
 mod header;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod servers;
 mod theme;
 use theme::Theme;
 mod directory;
@@ -162,7 +164,7 @@ impl Form {
             if self.screen == Screen::Login && self.field == 3 {
                 commands.push(("Space", "Toggle", false))
             } else {
-                let label = if self.field + 1 < self.screen.range().end {
+                let label = if self.field + 1 < self.range().end {
                     "Next"
                 } else if self.field <= self.submit_index() {
                     "Submit"
@@ -215,7 +217,18 @@ impl Form {
                 ("Log out everywhere", ""),
             ]
         } else {
-            [("Log in", "L"), ("Create account", "C"), ("Quit", "Q")]
+            [
+                ("Log in", "L"),
+                (
+                    match self.registration {
+                        Registration::Open => "Create account",
+                        Registration::Closed => "Registration closed",
+                        Registration::Invite => "Create with invite",
+                    },
+                    "C",
+                ),
+                ("Quit", "Q"),
+            ]
         };
         for (i, (label, key)) in items.into_iter().enumerate() {
             if cfg!(target_arch = "wasm32") && key == "Q" {
@@ -374,6 +387,14 @@ impl Form {
                     t.feedback(self.status)
                 },
             ))
+        }
+        if !self.server.is_empty() && self.screen != Screen::SignedIn {
+            let prefix = if self.screen == Screen::Menu {
+                "[S] Change server   "
+            } else {
+                "Server  "
+            };
+            foot.push(Line::styled(format!("{prefix}{}", self.server), t.title));
         }
         foot.push(t.divider(full));
         let mut commands = self.commands(&t, full, busy);

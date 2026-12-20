@@ -11,6 +11,7 @@
           "200": {
             "description": "Public runtime game title",
             "headers": {
+              "X-Registration-Mode": { "schema": { "type": "string", "enum": ["open", "invite", "closed"] } },
               "X-Game-Abbr": { "schema": { "type": "string", "pattern": "^[A-Z0-9]{0,6}$" } }
             },
             "content": {
@@ -26,6 +27,7 @@
       "get": {
         "responses": {
           "204": {
+            "headers": { "X-Registration-Mode": { "schema": { "type": "string", "enum": ["open", "invite", "closed"] } } },
             "description": "Account store reachable. Grants no access."
           },
           "403": {
@@ -61,7 +63,7 @@
             "description": "Malformed request"
           },
           "403": {
-            "description": "Unexpected origin or query"
+            "description": "Registration closed or unexpected origin or query"
           },
           "409": {
             "description": "Identifiers unavailable"
@@ -78,6 +80,7 @@
                   "enum": [
                     "username",
                     "email",
+                    "invitation",
                     "password"
                   ]
                 }
@@ -567,6 +570,7 @@
             "type": "string",
             "writeOnly": true
           },
+          "invitation": { "type": "string", "writeOnly": true },
           "password": {
             "type": "string",
             "writeOnly": true

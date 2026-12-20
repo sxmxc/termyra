@@ -15,6 +15,52 @@ use axum::{
 use protocol::account::{Register, Resend, Verify};
 use std::sync::Arc;
 
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Mode {
+    Open,
+    Invite,
+    Closed,
+}
+impl Mode {
+    pub fn load() -> anyhow::Result<Self> {
+        match std::env::var("REGISTRATION_MODE").as_deref() {
+            Ok("open") | Err(std::env::VarError::NotPresent) => Ok(Self::Open),
+            Ok("invite") => Ok(Self::Invite),
+            Ok("closed") => Ok(Self::Closed),
+            _ => anyhow::bail!("Invalid REGISTRATION_MODE"),
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Invite => "invite",
+            Self::Closed => "closed",
+        }
+    }
+}
+
+pub(super) async fn admin(pool: &sqlx::PgPool, revoke: Option<&String>) -> anyhow::Result<()> {
+    use anyhow::Context;
+    if let Some(id) = revoke {
+        let result = sqlx::query("DELETE FROM invitations WHERE id=$1")
+            .bind(id.parse::<i64>()?)
+            .execute(pool)
+            .await
+            .ok()
+            .context("Cannot revoke invitation")?;
+        anyhow::ensure!(
+            result.rows_affected() == 1,
+            "No outstanding invitation with that ID"
+        );
+        return Ok(());
+    }
+    let secret = token().ok().context("Cannot generate invitation")?;
+    let id:i64=sqlx::query_scalar("INSERT INTO invitations(digest,expires_at) VALUES ($1,clock_timestamp()+interval '48 hours') RETURNING id")
+        .bind(digest(&secret)).fetch_one(pool).await.ok().context("Cannot issue invitation")?;
+    println!("Invitation {id} (48 hours, one use): {secret}");
+    Ok(())
+}
+
 type Reply = axum::response::Result<StatusCode>;
 const DOWN: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
 pub(super) fn invalid(field: &'static str) -> Response {
@@ -47,6 +93,9 @@ pub async fn register(
     State(app): State<Arc<App>>,
     data: Result<Json<Register>, JsonRejection>,
 ) -> Reply {
+    if app.registration == Mode::Closed {
+        return Err(StatusCode::FORBIDDEN.into());
+    }
     let input = payload(data)?;
     let name = Username::parse(&input.username).map_err(|_| invalid("username"))?;
     let email = Email::parse(&input.email).map_err(|_| invalid("email"))?;
@@ -55,9 +104,29 @@ pub async fn register(
     }
     app.limits
         .admit("register", &input.email.to_lowercase(), 5)?;
+    if app.registration == Mode::Invite
+        && !input
+            .invitation
+            .as_deref()
+            .is_some_and(protocol::valid_secret)
+    {
+        return Err(invalid("invitation").into());
+    }
     let hash = app.passwords.create(input.password).await?;
     let code = token()?;
     let mut tx = app.pool.begin().await.map_err(|_| DOWN)?;
+    // DELETE locks the row. A conflict or any later error rolls redemption back.
+    if app.registration == Mode::Invite {
+        let result =
+            sqlx::query("DELETE FROM invitations WHERE digest=$1 AND expires_at>clock_timestamp()")
+                .bind(digest(input.invitation.as_deref().unwrap_or_default()))
+                .execute(&mut *tx)
+                .await
+                .map_err(|_| DOWN)?;
+        if result.rows_affected() != 1 {
+            return Err(invalid("invitation").into());
+        }
+    }
     let id = identity::insert(&mut tx, &name, &email)
         .await
         .map_err(|e| match e {

@@ -33,6 +33,7 @@ struct Response {
     body: String,
     invalid: Option<String>,
     username: Option<String>,
+    registration: Option<String>,
     abbr: Option<String>,
     more: bool,
 }
@@ -212,6 +213,7 @@ impl Client {
             && r.status == 200
             && protocol::valid_label(&r.body)
         {
+            self.form.registration = Registration::from_header(r.registration.as_deref());
             self.form.abbreviation =
                 protocol::abbreviation(&r.body, r.abbr.as_deref()).unwrap_or_default();
             self.title = r.body;

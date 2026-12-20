@@ -21,14 +21,14 @@ for (const [path, { post }] of Object.entries(doc.paths)) {
   );
   const schema = doc.components.schemas[name];
   const fields = Object.keys(schema.properties);
-  assert.deepEqual(schema.required, fields);
+  assert.deepEqual(schema.required, fields.filter((field) => !(name === "Register" && field === "invitation")));
   assert.equal(schema.additionalProperties, false);
   for (const field of fields)
     assert.deepEqual(schema.properties[field], {
       type: "string",
       writeOnly: true,
     });
-  rust += `#[derive(serde::Deserialize, serde::Serialize)]\n#[serde(deny_unknown_fields)]\npub struct ${name} {\n${fields.map((f) => "    pub " + f + ": String,\n").join("")}}\nimpl ${name} {\n    pub const PATH: &'static str = "${path}";\n}\n`;
+  rust += `#[derive(serde::Deserialize, serde::Serialize)]\n#[serde(deny_unknown_fields)]\npub struct ${name} {\n${fields.map((f) => schema.required.includes(f) ? "    pub " + f + ": String,\n" : '    #[serde(skip_serializing_if = "Option::is_none")]\n    pub ' + f + ': Option<String>,\n').join("")}}\nimpl ${name} {\n    pub const PATH: &'static str = "${path}";\n}\n`;
 }
 for (const [file, source] of [
   ["crates/protocol/src/account.rs", rust],

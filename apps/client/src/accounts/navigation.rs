@@ -13,7 +13,7 @@ impl Form {
         }
     }
     pub(super) fn submit_index(&self) -> usize {
-        self.screen.range().end + usize::from(self.screen == Screen::Login)
+        self.range().end + usize::from(self.screen == Screen::Login)
     }
     fn back(&mut self) {
         let next = match self.screen {
@@ -70,7 +70,7 @@ impl Form {
             }
             return false;
         }
-        let range = self.screen.range();
+        let range = self.range();
         let submit = self.submit_index();
         let input = range.contains(&self.field);
         if input {
@@ -129,7 +129,7 @@ impl Form {
         self.focus(key)
     }
     fn focus(&mut self, key: KeyCode) -> bool {
-        let start = self.screen.range().start;
+        let start = self.range().start;
         let count = self.submit_index() + 2 + self.links().len() - start;
         let mut i = self.field - start;
         if navigate(key, &mut i, count) {

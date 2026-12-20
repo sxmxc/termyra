@@ -23,6 +23,7 @@ use std::{env, net::SocketAddrV4, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 struct App {
+    registration: registration::Mode,
     bridge: bool,
     public: String,
     title: String,
@@ -96,15 +97,19 @@ async fn protect(State(app): State<Arc<App>>, req: Request, next: Next) -> Respo
     response
 }
 
-async fn ready(State(app): State<Arc<App>>) -> StatusCode {
+async fn ready(State(app): State<Arc<App>>) -> Response {
     if sqlx::query("SELECT id FROM accounts LIMIT 0")
         .execute(&app.pool)
         .await
         .is_ok()
     {
-        StatusCode::NO_CONTENT
+        (
+            StatusCode::NO_CONTENT,
+            [("x-registration-mode", app.registration.name())],
+        )
+            .into_response()
     } else {
-        StatusCode::SERVICE_UNAVAILABLE
+        StatusCode::SERVICE_UNAVAILABLE.into_response()
     }
 }
 
@@ -114,7 +119,10 @@ fn router(app: Arc<App>) -> Router {
             "/api/v1/title",
             get(|State(app): State<Arc<App>>| async move {
                 (
-                    [("x-game-abbr", app.abbreviation.clone())],
+                    [
+                        ("x-game-abbr", app.abbreviation.clone()),
+                        ("x-registration-mode", app.registration.name().to_owned()),
+                    ],
                     app.title.clone(),
                 )
             }),
@@ -187,8 +195,11 @@ async fn main() -> Result<()> {
     }
     let args = env::args().skip(1).collect::<Vec<_>>();
     ensure!(
-        args.is_empty() || args == ["migrate"],
-        "Expected optional migrate"
+        args.is_empty()
+            || args == ["migrate"]
+            || args == ["invite"]
+            || matches!(args.as_slice(),[op,id] if op=="revoke" && id.parse::<i64>().is_ok()),
+        "Expected migrate, invite or revoke ID"
     );
     let database = env::var("ACCOUNT_DATABASE_URL")
         .ok()
@@ -212,6 +223,9 @@ async fn main() -> Result<()> {
         separate,
         "Requires dedicated account database and limited role"
     );
+    if matches!(args.first().map(String::as_str), Some("invite" | "revoke")) {
+        return registration::admin(&pool, args.get(1)).await;
+    }
     crate::identity::migrate(&pool)
         .await
         .ok()
@@ -241,6 +255,7 @@ async fn main() -> Result<()> {
     let abbreviation = protocol::abbreviation(&title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
     let app = Arc::new(App {
+        registration: registration::Mode::load()?,
         bridge: !address.ip().is_loopback(),
         title,
         abbreviation,

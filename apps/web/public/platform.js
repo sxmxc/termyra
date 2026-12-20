@@ -68,6 +68,7 @@ async function http(path, method, body, remember, after) {
       ),
       invalid: get("x-invalid-field"),
       username: get("x-account-username"),
+      registration: get("x-registration-mode"),
       abbr: get("x-game-abbr"),
       more: get("x-more-realms") === "1",
     });

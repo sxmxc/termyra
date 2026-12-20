@@ -47,7 +47,9 @@ pub fn identify() {
     };
     let released = revision != "unknown"
         && !revision.ends_with("-dirty")
-        && tags.split_whitespace().any(|t| t == tag);
+        && tags
+            .split_whitespace()
+            .any(|t| t == tag || t.strip_prefix("termyra-") == Some(&tag));
     let build = if released {
         version
     } else {

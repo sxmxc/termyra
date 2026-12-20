@@ -158,6 +158,10 @@ export function plan(text) {
         !isIPv4(origin.hostname)),
     "TLS_ISSUER requires internal or a contact email and public domain",
   );
+  requireSetting(
+    ["open", "invite", "closed"].includes(values.REGISTRATION_MODE ?? "open"),
+    "Invalid REGISTRATION_MODE",
+  );
   if ("GAME_ABBR" in values)
     requireSetting(
       /^[A-Za-z0-9]{1,6}$/.test(values.GAME_ABBR),
@@ -230,6 +234,7 @@ export function plan(text) {
     "HTTP_PORT",
     "EDGE_BIND",
     "TLS_ISSUER",
+    "REGISTRATION_MODE",
     "GAME_TITLE",
     "GAME_ABBR",
     "DB_PORT",

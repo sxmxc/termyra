@@ -67,8 +67,41 @@ enum Operation {
     Logout,
     Revoke,
 }
+#[test]
+fn registration_policy_controls_payload() {
+    let mut form = Form::default();
+    form.open(Screen::Register);
+    assert!(form.request().body.unwrap().get("invitation").is_none());
+    form.registration = Registration::Invite;
+    assert_eq!(form.range(), 0..4);
+    form.values[3] = "sample".into();
+    assert_eq!(form.request().body.unwrap()["invitation"], "sample");
+    form.open(Screen::Menu);
+    form.registration = Registration::Closed;
+    form.open(Screen::Register);
+    assert!(form.screen == Screen::Menu && form.values[3].is_empty());
+}
+
+#[derive(Default, Clone, Copy, PartialEq)]
+enum Registration {
+    #[default]
+    Open,
+    Invite,
+    Closed,
+}
+impl Registration {
+    fn from_header(value: Option<&str>) -> Self {
+        match value {
+            Some("invite") => Self::Invite,
+            None | Some("open") => Self::Open,
+            _ => Self::Closed,
+        }
+    }
+}
 #[derive(Default)]
 struct Form {
+    registration: Registration,
+    server: String,
     info: Option<String>,
     profile_tab: usize,
     profile_scroll: [std::cell::Cell<usize>; 4],
@@ -124,8 +157,21 @@ impl Form {
         self.status = failure.message();
     }
 
+    fn range(&self) -> std::ops::Range<usize> {
+        if self.screen == Screen::Register && self.registration == Registration::Invite {
+            0..4
+        } else {
+            self.screen.range()
+        }
+    }
     fn open(&mut self, screen: Screen) {
+        if screen == Screen::Register && self.registration == Registration::Closed {
+            self.status = "Registration closed. Existing accounts can log in.";
+            return;
+        }
         *self = Self {
+            registration: self.registration,
+            server: std::mem::take(&mut self.server),
             online: self.online,
             abbreviation: std::mem::take(&mut self.abbreviation),
             available: self.available,
@@ -173,7 +219,9 @@ impl Form {
                     "Check your inbox. Use the newest code within 30 minutes."
                 }
             },
+            403 if self.screen == Screen::Register => "Registration closed or request denied.",
             422 => match invalid {
+                Some("invitation") => "Invalid or expired invitation. Check the code or reconnect.",
                 Some("username") => {
                     "Use 3-24 ASCII letters, digits or underscores. Start with a letter. Avoid reserved names, double or final underscores."
                 }
@@ -425,6 +473,7 @@ impl Form {
             Screen::Register => (
                 Register::PATH,
                 json!(Register {
+                    invitation: (self.registration == Registration::Invite).then_some(code),
                     username,
                     email,
                     password

@@ -123,7 +123,7 @@ impl Form {
             }
             e.fields[i] = value;
         } else {
-            if !self.screen.range().contains(&i) || value.len() > 1024 {
+            if !self.range().contains(&i) || value.len() > 1024 {
                 return false;
             }
             if focus || self.field == i {
@@ -421,14 +421,15 @@ impl Form {
                 n += 1;
             }
         } else {
-            let mut j = self.screen.range().start;
+            let mut j = self.range().start;
             for (i, line) in body.iter().enumerate().skip(1) {
-                if self.screen.range().contains(&j) {
+                if self.range().contains(&j) {
                     let prefix = if w < 43 { 3 } else { 21 };
                     if line.as_bytes().get(prefix - 1) != Some(&b'[') {
                         continue;
                     }
                     let (label, kind, autocomplete) = match (self.screen, j) {
+                        (Screen::Register, 3) => ("Invitation", "password", "one-time-code"),
                         (_, 0) => ("Username", "text", "username"),
                         (Screen::Login, 1) => ("Username or email", "text", "username"),
                         (_, 1) => ("Email", "email", "email"),
