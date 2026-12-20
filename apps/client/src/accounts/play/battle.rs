@@ -13,7 +13,6 @@ pub enum Panel {
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Popup {
-    Contact,
     Inspect,
     Conditions,
     Confirm,
@@ -26,6 +25,7 @@ pub enum Popup {
 pub struct BattleUi {
     pub panel: Panel,
     pub popup: Option<Popup>,
+    pub last_skill: Vec<(u16, Skill)>,
     pub category: usize,
     pub row: usize,
     pub foe: usize,
@@ -59,7 +59,7 @@ impl BattleUi {
         let skill = self.action.unwrap_or(Skill::Weapon);
         b.actions.iter().find(|a| a.skill == skill)
     }
-    fn category(&mut self, i: usize) {
+    fn category(&mut self, i: usize, b: &Combat) {
         self.category = i;
         self.selected.clear();
         self.row = 0;
@@ -69,7 +69,21 @@ impl BattleUi {
                 self.action = Some(Skill::Weapon);
                 Panel::Targets
             }
-            1 => Panel::Skills,
+            1 => {
+                if let Some((_, skill)) = self
+                    .last_skill
+                    .iter()
+                    .find(|(id, _)| Some(id) == b.order.first())
+                {
+                    self.row = b
+                        .actions
+                        .iter()
+                        .filter(|a| matches!(a.skill, Skill::Ability(_)))
+                        .position(|a| a.skill == *skill)
+                        .unwrap_or(0);
+                }
+                Panel::Skills
+            }
             2 => Panel::Items,
             3 => {
                 self.action = Some(Skill::Defend);
@@ -169,7 +183,7 @@ impl BattleUi {
             Char('i') => self.popup = Some(Inspect),
             Char('c') => self.popup = Some(Conditions),
 
-            Char(n @ '1'..='5') => self.category(n as usize - '1' as usize),
+            Char(n @ '1'..='5') => self.category(n as usize - '1' as usize, b),
             Left | Right => {
                 self.category = (self.category + if k == Left { 4 } else { 1 }) % 5;
                 self.panel = Enemies;
@@ -193,7 +207,7 @@ impl BattleUi {
                     }
                 }
             }
-            Enter if self.panel == Enemies => self.category(self.category),
+            Enter if self.panel == Enemies => self.category(self.category, b),
             Enter if self.panel == More => {
                 self.popup = Some(match self.row {
                     0 => Inspect,
@@ -210,6 +224,17 @@ impl BattleUi {
                 if a.reason.is_none() {
                     self.ally = 0;
                     self.action = Some(a.skill);
+                    if a.aim == Aim::Pair {
+                        let living = b
+                            .foes
+                            .iter()
+                            .filter(|f| f.hp > 0)
+                            .map(|f| f.id)
+                            .collect::<Vec<_>>();
+                        if living.len() == 2 {
+                            self.selected = living;
+                        }
+                    }
                     if a.aim == Aim::SelfOnly {
                         self.popup = Some(Confirm)
                     } else {
@@ -245,6 +270,13 @@ impl Play {
     pub fn resume_battle(&mut self, old: &Play) {
         if let PlayState::Combat(b) = &mut self.scene.state {
             if let Some(prior) = old.combat() {
+                self.battle.last_skill.clone_from(&old.battle.last_skill);
+                if let Some(&actor) = prior.order.first()
+                    && let Some(skill @ Skill::Ability(_)) = old.battle.action
+                {
+                    self.battle.last_skill.retain(|v| v.0 != actor);
+                    self.battle.last_skill.push((actor, skill));
+                }
                 let added = b.serial.saturating_sub(prior.serial) as usize;
                 if added <= b.records.len() {
                     let mut log = prior.records.clone();
@@ -275,8 +307,6 @@ impl Play {
                 {
                     self.battle.foe = i
                 }
-            } else if b.saves.is_none() {
-                self.battle.popup = Some(Popup::Contact)
             }
         } else if let Some(b) = old.combat() {
             let mut last = b.clone();
@@ -321,6 +351,9 @@ impl Play {
                 self.battle.unread = (old.battle.unread + added).min(self.battle.offset);
             }
             last.records.drain(..last.records.len().saturating_sub(48));
+            if let PlayState::Expedition { exploration, .. } = &self.scene.state {
+                last.party.clone_from(&exploration.party);
+            }
             last.quick = false;
             last.order.clear();
             last.next.clear();
@@ -329,9 +362,7 @@ impl Play {
     }
     pub fn battle_input(&mut self, k: KeyCode) -> Option<CharacterCommand> {
         use KeyCode::*;
-        if std::mem::take(&mut self.battle.feedback) > 0 && matches!(k, Enter | Char(' ')) {
-            return None;
-        }
+
         if self.battle.popup == Some(Popup::History) {
             let max = self.combat()?.records.len().saturating_sub(1);
             let ui = &mut self.battle;
@@ -386,5 +417,55 @@ impl Play {
             revision: Some(self.scene.revision.clone()),
             action: Some(action),
         })
+    }
+}
+
+pub(in crate::accounts) fn effect(e: Effect) -> &'static str {
+    use Effect::*;
+    match e {
+        None => "",
+        Interrupt => "Interrupt channel",
+        Expose => "Expose: -2 AC next attack",
+        Iron => "Ward 5, counter 2",
+        Sanctuary => "Ward 4 until next turn",
+        Weaken => "Disadvantage next attack",
+        Root => "Stop next Crush or Surface",
+        Mark => "+2 next hit",
+        Cleanse => "Remove Burn",
+        Entangle => "Root + Weaken",
+        Regrowth => "+2 HP next 3 turns",
+        Veil => "Hinder next attack",
+        Curse => "+1 hit damage, 2 foe turns",
+        Leech => "On hit regain 3 HP, or 5 against a cursed target",
+        Slow => "Act last next round",
+        Ward => "Absorb 5 until next turn",
+    }
+}
+pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> &'static str {
+    use protocol::play::Rider::*;
+    match r {
+        Aegis => "Ward all allies for 3, rising to 6 at level 20.",
+        Ambush => "+5 damage in round one or against half-health targets.",
+        Attune => "+4 damage before elemental weakness.",
+        Bind => "Curse surviving targets on hit.",
+        Bulwark => "Guard yourself. Ward all for 3, or 6 with Shield Wall.",
+        Cadence => "Add positive weapon power to damage or guard on parry.",
+        Chorus => "Grant two turns of regrowth to the party.",
+        Decoy => "Hinder the next attack against each ally.",
+        Dread => "Slow surviving targets on hit.",
+        Feint => "Hinder the next attack against you.",
+        Fury => "+6 damage at half HP or lower.",
+        Hound => "Command the hound to mark survivors on hit.",
+        Parry => "Counter the next hit for 2.",
+        Pilfer => "Recover a point on interrupt against a surviving foe.",
+        Quarry => "+5 against marks. Mark surviving targets on hit.",
+        Reap => "+4 damage against foes at half HP or lower.",
+        Remnants => "+5 damage after a foe falls in this encounter.",
+        Sacrifice => "Spend up to 3 HP, leaving at least 1.",
+        Sentence => "Mark surviving targets on hit.",
+        Shift => "Bear guards until your turn. Wolf counters the next hit.",
+        Snipe => "+4 damage from behind a living front rank.",
+        Storm => "+4 damage against slowed foes.",
+        Study => "Reveal the target’s elemental weakness before rolling.",
     }
 }

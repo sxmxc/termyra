@@ -4,10 +4,12 @@ pub(super) fn result(
     b: &Combat,
     player: &str,
     t: &Theme,
+    resource: &str,
     Record(round, id, to, event): Record,
 ) -> Line<'static> {
     let who = if id == 0 { player } else { name(b, id) };
     let target = if to == 0 { player } else { name(b, to) };
+    let resource = pool(b, id, resource);
     use Fact::*;
     let (s, c) = match event {
         Empowered => (format!("{who} queues Crush for {target}"), t.warning),
@@ -32,7 +34,7 @@ pub(super) fn result(
                 .iter()
                 .find(|(i, _)| *i == index)
                 .map_or("tonic", |(_, name)| name.as_str());
-            (format!("{who} drank {item}"), t.title)
+            (format!("{who} drinks {item}"), t.title)
         }
         Used(skill) => (
             format!(
@@ -58,8 +60,8 @@ pub(super) fn result(
         ),
         Hit(d, m, ac, crit, n) => (
             format!(
-                "{who} > {target}  {}  {d} {m:+} vs AC {ac}   -{n} HP",
-                if crit { "CRITICAL" } else { "hit" }
+                "{who} hits {target}{} · {d} {m:+} vs AC {ac} · -{n} HP",
+                if crit { " (critical)" } else { "" }
             ),
             if to == 0 || b.party.iter().any(|m| m.0 == to) {
                 t.danger
@@ -68,31 +70,28 @@ pub(super) fn result(
             },
         ),
         Miss(d, m, ac) => (
-            format!("{who} > {target}  miss  {d} {m:+} vs AC {ac}"),
+            format!("{who} misses {target} · {d} {m:+} vs AC {ac}"),
             t.muted,
         ),
-        Block => (
-            format!("{target} Guard blocks {who} / heavy strike"),
-            t.success,
-        ),
-        Absorb(n) => (format!("{target} Ward absorbs {n} damage"), t.magic),
+        Block => (format!("{target} blocks {who}’s heavy strike."), t.success),
+        Absorb(n) => (format!("{target}’s Ward absorbs {n} damage."), t.magic),
         Trait(el, v) => (format!("{target} / {v:?} to {el:?}"), t.warning),
         Heal(n) if id == to => (format!("{target} +{n} HP"), t.success),
         Heal(n) => (format!("{who} heals {target} +{n} HP"), t.success),
         Points(n) => (
             format!(
-                "{who} {} {} points",
-                if n < 0 { "spend" } else { "recover" },
+                "{who} {} {} {resource}",
+                if n < 0 { "spends" } else { "recovers" },
                 n.unsigned_abs()
             ),
             t.magic,
         ),
         Applied(e, n) => (
-            format!("{who} > {target} / {e:?} · {}", duration(e, n)),
+            format!("{target} gains {e:?} · {}", duration(e, n)),
             t.magic,
         ),
-        Expired(e) => (format!("{target} / {e:?} ends"), t.muted),
-        Intent(i) => (format!("{who} / {i:?}"), t.warning),
+        Expired(e) => (format!("{target} loses {e:?}"), t.muted),
+        Intent(i) => (format!("{who} prepares {i:?}"), t.warning),
         Interrupted => (format!("{target} interrupted"), t.title),
         Fizzle => (format!("{who} / action fizzles"), t.muted),
         Summon => (format!("{who} summons {target}"), t.warning),
@@ -109,7 +108,7 @@ pub(super) fn result(
             if b.party.is_empty() {
                 "Your turn.   Main ready".into()
             } else {
-                format!("{who} ready")
+                format!("{who}’s turn")
             },
             t.success,
         ),
@@ -169,137 +168,96 @@ pub(super) fn initiative(b: &Combat, width: usize) -> String {
         line
     }
 }
-/// Preserve each initiating action when several hits share a turn.
-/// Expanded history keeps every roll in its original order.
+// Class names here label historical records, including a different actor's
+// expenditure after initiative passes to the next member.
+fn pool<'a>(b: &Combat, id: u16, fallback: &'a str) -> &'a str {
+    match b.party.iter().find(|m| m.0 == id).map(|m| m.2.as_str()) {
+        Some("warrior") => "Rage",
+        Some("paladin") => "Conviction",
+        Some("ranger") => "Focus",
+        Some("rogue") => "Energy",
+        Some("bard") => "Inspiration",
+        Some("warlock") => "Pact Charges",
+        Some("mage" | "cleric" | "druid") => "Mana",
+        _ => resource(fallback),
+    }
+}
 pub(super) fn compact(
     b: &Combat,
     player: &str,
+    pool_name: &str,
+    settings: settings::Settings,
     t: &Theme,
     height: usize,
     width: usize,
 ) -> Vec<Line<'static>> {
-    let mut groups: Vec<String> = vec![];
-    let mut source = None;
-    for &rec in &b.records {
-        let Record(round, actor, target, fact) = rec;
-        if matches!(fact, Fact::Initiative(_)) {
-            continue;
-        }
-        let label = |id| {
-            if id == 0 {
-                player.to_owned()
-            } else {
-                short(b, id)
-            }
-        };
-        let who = label(actor);
-        let to = label(target);
-        let starts = matches!(
-            fact,
-            Fact::Intent(_) | Fact::Used(_) | Fact::Ready | Fact::Save(_)
-        );
-        // A bounded log may begin mid-action. Never attribute a later strike
-        // to the last visible action from another actor or round.
-        let separate =
-            matches!(fact, Fact::Hit(..) | Fact::Miss(..)) && source != Some((round, actor));
-        if starts || separate || groups.is_empty() {
-            groups.push(if separate { who.clone() } else { String::new() });
-            source = Some((round, actor));
-        }
-        let Some(group) = groups.last_mut() else {
-            continue;
-        };
-        let part = match fact {
-            Fact::Hit(_, _, _, crit, hp) => format!("{to} -{hp}{}", if crit { "!" } else { "" }),
-            Fact::Miss(..) => format!("miss vs {to}"),
-            Fact::Heal(hp) => format!("{to} +{hp} HP"),
-            Fact::Points(n) => format!("{n:+} pts"),
-            Fact::Block => format!("{to} Guard blocks"),
-            Fact::Summon => format!("summons {to}"),
-            Fact::Defeated
-                if group
-                    .rsplit(" · ")
-                    .next()
-                    .is_some_and(|s| s.starts_with(&format!("{who} -"))) =>
+    let mut lines: Vec<Line<'static>> = vec![];
+    for (i, &r) in b.records.iter().enumerate() {
+        let Record(_, actor, to, fact) = r;
+        let label = |id| if id == 0 { player } else { name(b, id) };
+        let previous = i.checked_sub(1).and_then(|j| b.records.get(j));
+        let text = match fact {
+            Fact::Initiative(_) | Fact::Points(0) | Fact::Heal(0) | Fact::Damage(0) => continue,
+            Fact::Applied(..) if previous == Some(&r) => continue,
+            Fact::Points(n)
+                if n < 0
+                    && previous.is_some_and(|v| v.1 == actor && matches!(v.3, Fact::Used(_)))
+                    && let Some(line) = lines.last_mut() =>
             {
-                group.push_str(" falls");
+                line.spans.push(Span::styled(
+                    format!(" ({n} {})", pool(b, actor, pool_name)),
+                    t.magic,
+                ));
                 continue;
             }
-            Fact::Defeated => format!("{who} falls"),
-            Fact::Intent(i) => format!("{who} {i:?}"),
-            Fact::Ready => format!("{who} ready"),
-            _ => result(b, player, t, rec)
-                .spans
-                .into_iter()
-                .skip(1)
-                .map(|s| s.content.into_owned())
-                .collect(),
-        };
-        if !group.is_empty() {
-            group.push_str(" · ")
-        }
-        group.push_str(&part);
-    }
-    let start = groups.len().saturating_sub(height);
-    groups
-        .into_iter()
-        .skip(start)
-        .map(|mut s| {
-            if s.width() > width {
-                while s.width() + 9 > width && !s.is_empty() {
-                    s.pop();
-                }
-                s.push_str("… [L] log");
+            Fact::Applied(c, _) if settings.combat_detail == settings::Detail::Compact => {
+                format!("{} gains {c:?}.", label(to))
             }
-            Line::styled(s, t.ink)
-        })
-        .collect()
-}
-pub(super) fn feedback(b: &Combat, count: usize, width: usize) -> String {
-    let mut notes = vec![];
-    let mut round = None;
-    for &Record(r, actor, target, fact) in &b.records[b.records.len().saturating_sub(count)..] {
-        if round.replace(r).is_some_and(|old| old != r) {
-            notes.push(format!("R{r}"))
-        }
-        let who = short(b, target);
-        notes.push(match fact {
-            Fact::Points(n) => format!("{n:+} pts"),
-            Fact::Hit(_, _, _, _, 0) => format!("{who} 0"),
-            Fact::Hit(_, _, _, crit, n) => format!(
-                "{}>{who} {}-{n}",
-                short(b, actor),
-                if crit { "CRIT " } else { "" }
+            Fact::Miss(..) | Fact::Hit(_, _, _, _, 1..) if settings.detailed_rolls => {
+                let mut line = result(b, player, t, pool_name, r);
+                line.spans.remove(0);
+                lines.push(line);
+                continue;
+            }
+            Fact::Save(n) if !settings.detailed_rolls => format!(
+                "{} {} a death save.",
+                label(actor),
+                if n >= 10 { "passes" } else { "fails" }
             ),
-            Fact::Heal(n) => format!("{who} +{n}"),
-            Fact::Miss(..) => format!("{} miss", short(b, actor)),
-            Fact::Trait(_, aff) => format!("{aff:?}"),
-            Fact::Block => "Blocked".into(),
-            Fact::Absorb(n) => format!("Ward blocks {n}"),
-            Fact::Summon => format!("+{who}"),
-            Fact::Defeated => format!("{who} falls"),
-            Fact::Interrupted => format!("{who} stopped"),
-            Fact::Applied(c, _) => format!("{who} {c:?}"),
-            Fact::Expired(c) => format!("{c:?} ends"),
-            Fact::Damage(n) => format!("{who} -{n}"),
-            Fact::Empowered => format!("{who} empowered"),
-            Fact::Fizzle => format!("{} fizzles", short(b, actor)),
-            _ => continue,
-        });
+            Fact::Escape(_, _, _, ok) if !settings.detailed_rolls => format!(
+                "{} {}",
+                label(actor),
+                if ok { "escapes." } else { "fails to escape." }
+            ),
+            Fact::Miss(..) => format!("{} misses {}.", label(actor), label(to)),
+            Fact::Hit(_, _, _, crit, n) if n > 0 => format!(
+                "{} hits {} for {n} HP{}",
+                label(actor),
+                label(to),
+                if crit { " (critical)" } else { "" }
+            ),
+            Fact::Ready => format!("{}’s turn.", label(actor)),
+            _ => {
+                let mut line = result(b, player, t, pool_name, r);
+                line.spans.remove(0);
+                lines.push(line);
+                continue;
+            }
+        };
+        lines.push(Line::styled(text, t.ink));
     }
-    let full = notes.join("  ");
-    if full.width() <= width {
-        return full;
-    }
-    let mut line = String::new();
-    for note in notes {
-        if line.width() + note.width() + 10 > width {
+    // Keep a complete newest line visible even when a narrow grid wraps it.
+    let mut used = 0;
+    let mut start = lines.len();
+    for line in lines.iter().rev() {
+        used += line.width().div_ceil(width.max(1));
+        if used > height && start < lines.len() {
             break;
         }
-        line.push_str(&note);
-        line.push_str("  ");
+        start -= 1;
     }
-    line + "[L] More"
+    lines.drain(..start);
+    lines
 }
 pub(super) fn show(
     f: &mut Frame<'_>,
@@ -307,6 +265,7 @@ pub(super) fn show(
     t: &Theme,
     b: &Combat,
     player: &str,
+    resource: &str,
     ui: &crate::accounts::play::battle::BattleUi,
 ) {
     let r = modal(f, area, t, 96, area.height.saturating_sub(3));
@@ -336,7 +295,7 @@ pub(super) fn show(
         if i == 0 || b.records[i - 1].0 != rec.0 {
             lines.push(Line::styled(format!("  Round {}", rec.0), t.title));
         }
-        lines.push(result(b, player, t, rec))
+        lines.push(result(b, player, t, resource, rec))
     }
     let body = Paragraph::new(lines).wrap(Wrap { trim: false });
     let scroll = body

@@ -40,6 +40,14 @@ fn state(r: &Item) -> &'static str {
             _ => {}
         }
     }
+    if let Some(c) = r.custody {
+        use protocol::inventory::Custody;
+        return match c {
+            Custody::Personal => "Personal",
+            Custody::Loan => "Loan",
+            Custody::Pack => "Your pack",
+        };
+    }
     match (r.worn, r.risk, r.category) {
         (_, _, 4) => "Run only",
         (Some(_), 0, _) => "Equipped",
@@ -153,8 +161,13 @@ impl Form {
         let wearer;
         let title = if ui.data.shop.is_some() {
             wearer = format!(
-                "[W] Wearer: {}",
-                ui.data.member.as_ref().map_or("Player", |m| &m.1)
+                "{} · [W] Compare for {}",
+                if ui.tab == 1 {
+                    format!("{}’s pack", row.name)
+                } else {
+                    "Merchant".into()
+                },
+                ui.data.member.as_ref().map_or(&row.name, |m| &m.1)
             );
             &wearer
         } else if let Some((_, name)) = &ui.data.member {
@@ -171,9 +184,10 @@ impl Form {
         } else {
             format!("{} {}", list.len(), if loose { "loose" } else { "stacks" })
         };
-        let block = outline(t, title, true)
-            .title(Line::styled(format!(" {count}  "), t.title).right_aligned())
-            .style(t.panel);
+        let mut block = outline(t, title, true).style(t.panel);
+        if title.chars().count() + count.len() + 8 <= usize::from(main.width) {
+            block = block.title(Line::styled(format!(" {count}  "), t.title).right_aligned());
+        }
         let inside = block.inner(main);
         f.render_widget(block, main);
         let [_, table, details, notice] = Layout::vertical([
@@ -395,9 +409,12 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
         f.render_widget(Line::styled(name, t.title), identity);
         f.render_widget(
             Paragraph::new(if b.shop.is_some() {
-                "Compare for member. Purchases go to player."
+                format!("Compare for {name}. Purchases go to {}’s pack.", row.name)
             } else {
-                "Personal kit stays with this member. Loans return on removal."
+                format!(
+                    "{name} keeps personal kit. Loans return to {}’s pack.",
+                    row.name
+                )
             })
             .wrap(Wrap { trim: true })
             .style(t.muted),
@@ -467,7 +484,7 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
     f.render_widget(
         pair(
             if b.shop.is_some() {
-                "Player load"
+                "Your load"
             } else {
                 "Load"
             },

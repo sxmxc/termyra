@@ -293,6 +293,9 @@ pub(super) async fn load(
                     ui.selected = n;
                 }
                 p.company = Some(ui);
+                if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
+                    p.present_menu(old);
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 for event in events {
                     p.social.receive(event, &id)
@@ -373,15 +376,23 @@ pub(super) async fn load(
                 let mut ui = play::pack::Pack::new(*data);
                 if let Some(old) = previous {
                     ui.rows = old.rows;
-                    ui.offsets = old.offsets;
                     for tab in 0..7 {
                         ui.tab = tab;
                         ui.rows[tab] = ui.rows[tab].min(ui.list().len().saturating_sub(1))
                     }
                     ui.tab = old.tab;
+                    if let Some(item) = old.selected().filter(|item| item.key != 0)
+                        && let Some(index) = ui
+                            .list()
+                            .iter()
+                            .position(|r| r.is_some_and(|r| r.key == item.key))
+                    {
+                        ui.rows[ui.tab] = index;
+                    }
+                    ui.offsets = old.offsets;
                     if old.cycle_wearer {
                         if old.data.member.is_none() && ui.data.member.is_none() {
-                            ui.message = "Player only. Recruit companions at the inn.".into();
+                            ui.message = "Player only. Recruit companions at the tavern.".into();
                         }
                     } else {
                         ui.message = "Inventory updated.".into();
@@ -410,6 +421,9 @@ pub(super) async fn load(
                 p.mode = play::ScreenMode::Inventory;
                 p.company = None;
                 p.pack = Some(ui);
+                if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
+                    p.present_menu(old);
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 for event in events {
                     p.social.receive(event, &id)
@@ -500,6 +514,8 @@ pub(super) async fn load(
                         play.identify_player(&row.name);
                     }
                     if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
+                        play.settings = old.settings;
+                        play.reduced = old.reduced;
                         play.social = old.social.clone();
                         play.prompt = old.prompt.clone();
                         play.prompt.confirm = None;
@@ -531,6 +547,7 @@ pub(super) async fn load(
                             refreshed = Some(Box::new(play));
                             continue;
                         }
+                        play.present(old);
                     }
                     if !matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
                         && play.social.tab == 0

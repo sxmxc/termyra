@@ -104,6 +104,7 @@ async fn visit(
     let abbreviation = protocol::abbreviation(title, env::var("GAME_ABBR").ok().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Invalid GAME_ABBR"))?;
     let mut form = Form {
+        preferences: settings::Preferences::load(),
         abbreviation,
         server: crate::preferences::label(&api.origin, api.ca.is_some()),
         ..Default::default()
@@ -172,7 +173,7 @@ async fn visit(
     }
     let mut socket: Option<Socket> = None;
     let mut emphasis = None;
-    let reduced = env::var_os("TERMYRA_REDUCED_MOTION").is_some();
+
     loop {
         if form.screen == Screen::SignedIn && form.list.is_none() {
             let result = wait_realm(
@@ -194,22 +195,18 @@ async fn visit(
                 None => return Ok(None),
             }
         }
-        if let Some(p) = form.play_mut()
-            && p.battle.feedback > 0
-            && !reduced
-        {
-            emphasis
-                .get_or_insert_with(|| tokio::time::Instant::now() + Duration::from_millis(850));
+        let delay = form.sync_settings(false);
+        if delay > 0 {
+            let deadline = tokio::time::Instant::now() + Duration::from_millis(delay.into());
+            emphasis =
+                Some(emphasis.map_or(deadline, |old: tokio::time::Instant| old.min(deadline)));
         } else {
-            emphasis = None;
-            if let Some(p) = form.play_mut() {
-                p.battle.feedback = 0;
-            }
+            emphasis = None
         }
         form.draw(term, title, false)?;
         let event = tokio::select! {
             _=tokio::time::sleep_until(emphasis.unwrap_or_else(tokio::time::Instant::now)),if emphasis.is_some()=>{
-                if let Some(p)=form.play_mut(){p.battle.feedback=0;}
+                emphasis=None;if let Some(p)=form.play_mut(){p.advance_frame();}
                 continue
             }
             response=&mut probe,if checking=>{
@@ -275,7 +272,10 @@ async fn visit(
         if key.kind == KeyEventKind::Release {
             continue;
         }
-        if form.info.is_some() {
+        if form.info.is_some() || form.preferences.draft.is_some() {
+            if key.kind != KeyEventKind::Press {
+                continue;
+            }
             form.dispatch(key.code);
             continue;
         }

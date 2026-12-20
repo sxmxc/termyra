@@ -187,23 +187,41 @@ impl Directory {
         self.save()
     }
     pub fn save(&self) -> Result<()> {
-        let file = path().context("Missing configuration directory")?;
-        fs::create_dir_all(file.parent().context("Missing parent")?)?;
-        let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
-        use std::io::Write;
-        let mut out = fs::File::create_new(&tmp)?;
-        let result = (|| -> Result<()> {
-            out.write_all(&serde_json::to_vec_pretty(self)?)?;
-            out.sync_all()?;
-            drop(out);
-            fs::rename(&tmp, file)?;
-            Ok(())
-        })();
-        if result.is_err() {
-            let _ = fs::remove_file(tmp);
-        }
-        result
+        save_local(
+            path().context("Missing configuration directory")?,
+            &serde_json::to_vec_pretty(self)?,
+        )
     }
+}
+pub fn load_settings() -> Result<Option<String>, ()> {
+    let file = path().ok_or(())?.with_file_name("settings.json");
+    match fs::symlink_metadata(&file) {
+        Ok(meta) if meta.is_file() && meta.len() <= 4096 => {
+            fs::read_to_string(file).map(Some).map_err(|_| ())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        _ => Err(()),
+    }
+}
+pub fn save_settings(value: &str) -> bool {
+    path().is_some_and(|p| save_local(p.with_file_name("settings.json"), value.as_bytes()).is_ok())
+}
+fn save_local(file: PathBuf, bytes: &[u8]) -> Result<()> {
+    fs::create_dir_all(file.parent().context("Missing parent")?)?;
+    let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
+    use std::io::Write;
+    let mut out = fs::File::create_new(&tmp)?;
+    let result = (|| -> Result<()> {
+        out.write_all(bytes)?;
+        out.sync_all()?;
+        drop(out);
+        fs::rename(&tmp, file)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
 }
 
 #[test]

@@ -257,12 +257,12 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
             c.xp
         ),
         format!(
-            "{} / {} saved gold / {} tonics. {}",
+            "{} / {} saved gold / {}. {}",
             c.dungeon
                 .as_ref()
                 .map_or_else(|| c.location.clone(), |d| format!("{d} / {}", c.location)),
             c.gold,
-            c.tonics,
+            crate::accounts::view::tonics(c.tonics),
             journey(c)
         ),
     ));

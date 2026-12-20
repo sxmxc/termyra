@@ -603,6 +603,30 @@ impl Play {
             .filter(|(_, n)| n.parse::<usize>().is_ok())
             .map_or(arg, |(name, _)| name);
         let environmental = e.objects.iter().any(|o| matches_target(o, noun));
+        if verb == "sneak" && matches!(arg, "west" | "north" | "east" | "south") {
+            return Err(format!(
+                "You can’t sneak through an exit. Check exits, then type {arg} to move."
+            ));
+        }
+        let subject = noun.rsplit_once(" on ").map_or(noun, |(_, target)| target);
+        if matches!(
+            verb,
+            "use" | "pay" | "open" | "look" | "examine" | "inspect" | "x" | "read"
+        ) && !subject.is_empty()
+            && !e.objects.iter().any(|o| matches_target(o, subject))
+        {
+            let mentioned = |text: &str| {
+                text.split(|c: char| !c.is_alphanumeric()).any(|word| {
+                    word.eq_ignore_ascii_case(subject)
+                        || word.trim_end_matches('s').eq_ignore_ascii_case(subject)
+                })
+            };
+            if mentioned(&self.scene.description) || mentioned(&self.scene.location) {
+                return Err(format!(
+                    "The {subject} is scenery. Tab lists available actions."
+                ));
+            }
+        }
         if matches!(verb, "help" | "?")
             && !arg.is_empty()
             && let Some(o) = e.objects.iter().find(|o| {
@@ -757,10 +781,12 @@ impl Play {
                     Move::Extract if e.markers.contains(&([0, 0], 'E')) => {
                         "Explore beyond the entrance before withdrawing."
                     }
-                    Move::Extract => {
-                        "Walk back to E to withdraw, or finish the objective. Type objective."
+                    Move::Extract => &e.objective,
+                    Move::Parley if !e.withdrawal => "Contract complete. Type return for payment.",
+                    Move::Parley => &e.objective,
+                    Move::Take => {
+                        "Nothing accessible fits. Check loot, pack space and closed containers."
                     }
-                    Move::Parley => "Check your objective and stand at the lower altar.",
                     _ => "Unavailable here. Check exits and supplies.",
                 })?;
             if matches!(m, Move::Extract | Move::Abandon | Move::Parley) {
@@ -908,7 +934,7 @@ fn help(arg: &str) -> &'static str {
     match arg {
         "abandon" => "Leave now. Lose field loot and bounty. Keep earned XP.",
         "return" | "extract" => {
-            "Return at entry after travelling to forfeit the bounty. After victory, collect it anywhere."
+            "Return to settle a completed route. Withdraw at the entrance without a bounty if incomplete."
         }
         "unlock" | "pick" | "use" => {
             "Use key on gate, pick lock or force chest. Force can set off a trap."
@@ -924,7 +950,9 @@ fn help(arg: &str) -> &'static str {
         "open" | "close" | "loot" => {
             "Open chest, loot chest or close chest. Use open chest 2 if needed."
         }
-        "take" | "get" => "Take key or take all loose supplies. Loot an open chest separately.",
+        "take" | "get" => {
+            "Take all collects loose items and safe open containers. Loot chest takes only its contents."
+        }
         "go" | "exits" | "map" => {
             "Type north, south, east or west. + locked, ? unexplored, : secret. Type map for more."
         }

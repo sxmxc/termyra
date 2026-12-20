@@ -90,7 +90,7 @@ impl Play {
         let mut labels = vec!["Rooms", "Threat", "Bounty"];
         if !compact {
             widths.insert(0, Percentage(43));
-            labels.insert(0, "Dungeon")
+            labels.insert(0, "Contract")
         }
         let header = Row::new(labels).style(t.muted);
         let rows = board.contracts.iter().map(|c| {
@@ -106,7 +106,23 @@ impl Play {
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
             ];
             if !compact {
-                cells.insert(0, TableCell::from(c.name.as_str()))
+                cells.insert(
+                    0,
+                    TableCell::from({
+                        use unicode_segmentation::UnicodeSegmentation;
+                        let limit = usize::from(table.width.saturating_sub(6)) * 43 / 100;
+                        let mut name = c.name.as_str();
+                        if name.width() > limit {
+                            while name.width() >= limit.max(1) {
+                                name = &name
+                                    [..name.grapheme_indices(true).next_back().map_or(0, |v| v.0)];
+                            }
+                            format!("{name}…")
+                        } else {
+                            name.to_owned()
+                        }
+                    }),
+                )
             }
             Row::new(cells).style(t.ink)
         });
@@ -194,8 +210,11 @@ impl Play {
         let mut readiness = vec![
             Line::styled(
                 format!(
-                    "{} tonics AC {}  {}/{} wt",
-                    s.tonics, s.armor, home.load[0], home.load[1]
+                    "{} AC {}  {}/{} wt",
+                    crate::accounts::view::tonics(s.tonics),
+                    s.armor,
+                    home.load[0],
+                    home.load[1]
                 ),
                 t.ink,
             ),

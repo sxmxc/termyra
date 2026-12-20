@@ -12,7 +12,7 @@ impl Play {
         use Popup::*;
         let ui = &self.battle;
         if ui.popup == Some(History) {
-            return history::show(f, area, t, b, player, ui);
+            return history::show(f, area, t, b, player, &self.scene.resource, ui);
         }
         let s = &self.scene;
         let vitals = format!(
@@ -46,27 +46,6 @@ impl Play {
             lines
         };
         let (title, lines) = match ui.popup {
-            Some(Contact) => (
-                self.scene.location.to_uppercase(),
-                vec![
-                    format!("Hostiles blocking your path: {}", b.foes.len()),
-                    b.records
-                        .iter()
-                        .find_map(|r| match r {
-                            Record(_, 0, _, Fact::Initiative(n)) => {
-                                Some(format!("Your initiative {n}"))
-                            }
-                            _ => None,
-                        })
-                        .unwrap_or_default(),
-                    b.foes
-                        .iter()
-                        .map(|v| format!("{} {}", short(b, v.id), v.initiative))
-                        .collect::<Vec<_>>()
-                        .join("  "),
-                    "Your turn. Choose your action.".into(),
-                ],
-            ),
             Some(Inspect) => (
                 format!("INSPECT / {}", foe.name),
                 vec![
@@ -175,7 +154,7 @@ impl Play {
                         a.name.to_uppercase(),
                         vec![
                             "Target   Self".into(),
-                            preview(a, foe),
+                            preview(a, foe, &self.scene.resource),
                             a.tonic.clone().unwrap_or_else(|| effect(a.effect).into()),
                         ],
                     ),
@@ -247,7 +226,7 @@ impl Play {
                 );
                 (
                     if b.boss && r == BattleResult::Victory {
-                        "BOSS VICTORY".into()
+                        "KEEPER VICTORY".into()
                     } else {
                         format!("{r:?}").to_uppercase()
                     },
@@ -264,7 +243,7 @@ impl Play {
                 } else {
                     lines.push(format!("{}  /  {vitals}", s.location));
                     lines.push("Field loot lost. Secured belongings kept.".into());
-                    lines.push("Rest at the inn before the next contract.".into());
+                    lines.push("Choose Rest upstairs at the tavern before departing again.".into());
                 }
                 (
                     if matches!(s.state, PlayState::Memorial) {
@@ -354,9 +333,11 @@ pub(in crate::accounts::view) fn explain(c: Condition) -> &'static str {
         Curse => "+1 damage per hit",
         Regrowth => "Heal 2 at start of each turn",
         Armor => "AC bonus until next action",
-        Fever => "Attack rolls -1. Treat with Pearl brine (even at full HP) or inn rest.",
-        Exhaustion => "Skill checks -1 until inn rest",
-        Wounds => "Saves -1 each (max -2). Rest at inn",
+        Fever => {
+            "Attack rolls -1. Treat with Pearl brine (even at full HP) or rest upstairs at the tavern."
+        }
+        Exhaustion => "Skill checks -1 until you rest at the tavern",
+        Wounds => "Saves -1 each (max -2). Rest at the tavern",
         Downed => "Cannot act. Rescue while allies stand, otherwise death saves",
     }
 }

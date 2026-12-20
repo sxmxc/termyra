@@ -278,6 +278,10 @@ pub(super) fn fixture(name: &str) -> Form {
         f.dispatch(KeyCode::Enter);
         return f;
     }
+    if name == "settings" {
+        f.dispatch(KeyCode::Char('p'));
+        return f;
+    }
     if name == "title" {
         return f;
     }
@@ -605,7 +609,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
     let mut p = Play::new(Box::new(s), sheet);
     p.battle.foe = if key == "combat" { 2 } else { 0 };
     p.battle.popup = match name {
-        "fight-01" => Some(Contact),
+        "fight-01" => None,
         "fight-07" => Some(Inspect),
         "fight-14" => Some(History),
 
@@ -910,7 +914,7 @@ mod tests {
             }
         }
         let text = render(&f, 80, 24);
-        assert!(text.contains("drank Ember tea") && !text.contains("drank Ember tea +2 Focus"));
+        assert!(text.contains("drinks Ember tea") && !text.contains("drinks Ember tea +2 Focus"));
     }
     #[test]
     fn explicit_combat_selection_and_cancel() {
@@ -1006,8 +1010,47 @@ mod tests {
             assert_eq!(render(&f, 80, 24), view);
         }
         let mut f = fixture("fight-08");
+        let p = f.play_mut().unwrap();
+        let old = p.clone();
+        p.scene.revision = "531".into();
+        let PlayState::Combat(b) = &mut p.scene.state else {
+            panic!()
+        };
+        b.serial += 3;
+        b.records.extend([
+            Record(1, 0, 1, Fact::Used(Skill::Weapon)),
+            Record(1, 0, 1, Fact::Hit(15, 2, 10, false, 2)),
+            Record(2, 0, 0, Fact::Ready),
+        ]);
+        let hp = b.foes[0].hp;
+        b.foes[0].hp -= 2;
+        p.present(&old);
+        assert_eq!(p.delay(), 550);
+        let reconnect = play::Play::new(p.scene.clone(), p.sheet.clone());
+        assert!(reconnect.playback.is_none());
+        f.dispatch(Char('l'));
+        assert_eq!(f.play_mut().unwrap().delay(), 0);
+        f.dispatch(Esc);
+        f.dispatch(Char('p'));
+        assert!(render(&f, 80, 24).contains("Event speed"));
+        f.dispatch(Right);
+        f.dispatch(Esc);
+        assert_eq!(f.preferences.saved, settings::Settings::default());
+        let p = f.play_mut().unwrap();
+        assert_eq!(p.delay(), 550);
+        assert_eq!(p.combat().unwrap().foes[0].hp, hp);
         assert!(matches!(f.dispatch(Enter), Action::Stay));
         assert!(!render(&f, 80, 24).contains("CHOOSE TARGET"));
+        f.dispatch(Char(' '));
+        let p = f.play_mut().unwrap();
+        assert_eq!(p.combat().unwrap().foes[0].hp, hp - 2);
+        assert!(p.delay() < 250);
+        assert!(p.input(Char('x')).is_none());
+        assert_eq!(p.delay(), 0);
+        assert_eq!(p.combat().unwrap().round, old.combat().unwrap().round);
+        p.settings.event_speed = settings::Speed::Instant;
+        p.present(&old);
+        assert!(p.playback.is_none());
     }
     #[test]
     fn named_tabs_show_the_selected_section_on_first_draw() {
@@ -1114,7 +1157,7 @@ mod tests {
                     assert!(!text.contains("More room needed"), "{name} {w}");
                 }
                 if name == "pact" && w >= 80 {
-                    assert!(text.contains("Pact charges"));
+                    assert!(text.contains("Pact Charges"));
                 }
             }
         }
@@ -1224,7 +1267,13 @@ mod exploration_tests {
             })
         ));
         assert!(enter(p, "return").is_none());
-        assert!(p.prompt.feedback.as_ref().unwrap().contains("back to E"));
+        let PlayState::Expedition { exploration, .. } = &p.scene.state else {
+            panic!()
+        };
+        assert_eq!(
+            p.prompt.feedback.as_deref(),
+            Some(exploration.objective.as_str())
+        );
     }
     #[test]
     fn commands_require_exact_visible_targets() {

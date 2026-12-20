@@ -65,14 +65,14 @@ impl Play {
             if narrow {
                 f.render_widget(
                     Paragraph::new(format!(
-                        "HP {}/{}  {} {}/{}\n{} g  {} tonics +{} XP  {}",
+                        "HP {}/{}  {} {}/{}\n{} g  {} +{} XP  {}",
                         s.hp,
                         s.max_hp,
                         s.resource,
                         s.points,
                         s.capacity,
                         e.carried,
-                        s.tonics,
+                        crate::accounts::view::tonics(s.tonics),
                         s.earned,
                         e.keys.join(" / ")
                     ))
@@ -155,7 +155,7 @@ impl Play {
             let [room, history] = Layout::vertical([Length(height), Fill(1)]).areas(left);
             let overflow = needed + fixed + 2 > height;
             let title = if overflow {
-                format!("{}   [ ] scroll", s.location)
+                format!("{}   [ and ] scroll room", s.location)
             } else {
                 s.location.clone()
             };
@@ -209,9 +209,9 @@ impl Play {
                 meters(f, bars, t, s);
                 f.render_widget(
                     Paragraph::new(format!(
-                        "{} g · {} tonics · +{} XP\n{}",
+                        "{} g · {} · +{} XP\n{}",
                         e.carried,
-                        s.tonics,
+                        crate::accounts::view::tonics(s.tonics),
                         s.earned,
                         e.keys.join(" / ")
                     ))
@@ -234,7 +234,15 @@ impl Play {
             lines.extend(e.recent.iter().map(|s| Line::styled(s.clone(), t.muted)));
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(Line::styled(
-                    crate::accounts::play::check_text(c),
+                    if self.settings.detailed_rolls {
+                        crate::accounts::play::check_text(c)
+                    } else {
+                        format!(
+                            "{} · {}",
+                            c.skill,
+                            if c.success { "Success" } else { "Failure" }
+                        )
+                    },
                     if c.success { t.success } else { t.danger },
                 ))
             }
@@ -339,7 +347,9 @@ impl Play {
                 return;
             }
             let candidates = self.candidates();
-            let help = if self.prompt.line().is_empty() {
+            let help = if self.playback.is_some() {
+                "[Space] Fast [X] Skip [P] Settings".into()
+            } else if self.prompt.line().is_empty() {
                 if choices.iter().any(|c| c.action == Move::Extract) {
                     "return · help · ~ map · / chat"
                 } else {
@@ -409,13 +419,17 @@ impl Play {
                 );
                 let warning = s.ailments.join(", ");
                 let text = format!(
-                    "{warning}\n{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {} keys expire\n{}\n\n{}",
+                    "{warning}\n{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {}\n{}\n\n{}",
                     e.dungeon,
                     e.rooms.len(),
                     e.objective,
                     s.earned,
                     e.carried,
-                    e.keys.len(),
+                    if e.keys.len() == 1 {
+                        "1 key expires".to_owned()
+                    } else {
+                        format!("{} keys expire", e.keys.len())
+                    },
                     if action == Move::Parley {
                         "The keeper leaves with its treasure. Explore or return later."
                     } else if action == Move::Abandon {
@@ -435,6 +449,10 @@ impl Play {
             }
             if self.social.focus != crate::accounts::social::Focus::Game {
                 f.render_widget(Line::styled(self.prompt.line(), t.muted), field);
+                return;
+            }
+            if self.playback.is_some() {
+                f.render_widget(Line::styled("Playback", t.action), field);
                 return;
             }
             let mut draft = self.prompt.draft.clone();

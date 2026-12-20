@@ -20,7 +20,7 @@ fn regions(area: Rect) -> [Rect; 4] {
 }
 pub(in crate::accounts::view) fn resource(s: &str) -> &str {
     match s {
-        "PactCharges" | "pact_charges" => "Pact charges",
+        "PactCharges" | "pact_charges" => "Pact Charges",
         other => other,
     }
 }
@@ -42,7 +42,7 @@ pub(in crate::accounts::view) fn draw_meters(
 ) {
     let label = resource(pool.0);
     let label = match (label, area.width) {
-        ("Pact charges", 0..=21) => "Pact",
+        ("Pact Charges", 0..=21) => "Pact",
         ("Inspiration", 0..=21) => "Insp.",
         _ => label,
     };
@@ -185,7 +185,11 @@ impl Play {
         if !home.party.is_empty() {
             let info = panel(f, hero, t, "COMPANY", false);
             let mut lines = vec![Line::styled(
-                format!("{} gold  /  {} tonics", s.gold, s.tonics),
+                format!(
+                    "{} gold  /  {}",
+                    s.gold,
+                    crate::accounts::view::tonics(s.tonics)
+                ),
                 t.warning,
             )];
             lines.push(Line::styled(
@@ -223,7 +227,14 @@ impl Play {
             f.render_widget(
                 Paragraph::new(vec![
                     Line::styled(format!("AC {}     {} gold", s.armor, s.gold), t.warning),
-                    Line::styled(format!("{}   {} tonics", deployment(s), s.tonics), t.muted),
+                    Line::styled(
+                        format!(
+                            "{}   {}",
+                            deployment(s),
+                            crate::accounts::view::tonics(s.tonics)
+                        ),
+                        t.muted,
+                    ),
                 ]),
                 stats,
             );

@@ -187,7 +187,7 @@ impl<'a> Pane<'a> {
             self.group("Traits", &b.traits)
         }
         if !b.pending.is_empty() {
-            self.title("Active checks · origin bonuses do not stack");
+            self.title("Race and background together give at most +2 per check");
             self.text(
                 "Matching field skills can reveal proof when talking to witnesses.",
                 self.t.muted,

@@ -148,7 +148,7 @@ impl Form {
             Paragraph::new(if ui.swap.is_some() {
                 "Select a swap partner and press Enter."
             } else if ui.recruits {
-                "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Player rank"
+                "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Your rank"
             } else {
                 "[Enter] Deploy / reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [I] Info [S] Sheet"
             })
@@ -236,12 +236,13 @@ impl Form {
         } else {
             let text = if ui.message.is_empty() {
                 format!(
-                    "{} [L] Player Lv {}  {}/{} XP  [A] Advance member",
+                    "{} [L] {} Lv {}  {}/{} XP  [A] Advance member",
                     if ui.data.founder.choices.is_empty() {
                         ""
                     } else {
                         "LEVEL UP"
                     },
+                    p.player,
                     ui.data.founder.level,
                     p.scene.xp,
                     ui.data.founder.next.map_or("cap".into(), |n| n.to_string()),
@@ -326,6 +327,7 @@ impl Form {
             && ui.confirm.is_none()
             && let Some((name, growth)) = ui.growth(id)
         {
+            let name = if id == 0 { &p.player } else { name };
             let Some(step) = growth.choices.get(n) else {
                 return;
             };
@@ -377,7 +379,10 @@ impl Form {
             ));
             for (i, v) in growth.choices.iter().enumerate() {
                 let selected = i == n;
-                let label = if v.4.is_empty() {
+                let batch = format!("Through level {} · {}", v.1, v.4);
+                let label = if v.1 > growth.level + 1 {
+                    &batch
+                } else if v.4.is_empty() {
                     "Continue training"
                 } else {
                     &v.4

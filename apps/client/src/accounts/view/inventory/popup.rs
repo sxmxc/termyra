@@ -3,6 +3,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
     use Dialog::*;
     use protocol::{inventory::Trade, play::PlayState};
     let b = &u.data;
+    let owner = p.player.as_str();
     let item = u.selected();
     let name = item.map_or("", |x| x.name.as_str());
     let slot = item
@@ -31,7 +32,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         Drink => ("DRINK TONIC?".into(), 56, 14),
         Full => ("PACK FULL".into(), 56, 13),
         Choose => ("WHICH ITEM?".into(), 52, 13),
-        Extract => ("RETURN TO THE INN?".into(), 70, 18),
+        Extract => ("RETURN TO THE TAVERN?".into(), 70, 18),
         Journal => ("FIELD JOURNAL".into(), 74, 20),
         Receipt => (
             if b.receipt.as_ref().is_some_and(|r| r.abandoned) {
@@ -71,8 +72,11 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
         let owner = b
             .member
             .as_ref()
-            .map_or("Player", |(_, name)| name.as_str());
-        lines.push(Line::styled(format!("{} / {owner}", shop.name), t.title));
+            .map_or(p.player.as_str(), |(_, name)| name.as_str());
+        lines.push(Line::styled(
+            format!("{} / {}’s pack", shop.name, p.player),
+            t.title,
+        ));
         lines.push(t.divider(w.into()));
         if kind == Trade::Expand {
             lines.push(Line::styled(
@@ -93,7 +97,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     t.warning,
                 ));
                 lines.push(Line::styled(
-                    "Buying puts it in the player's pack.",
+                    format!("Purchase goes to {}’s pack.", p.player),
                     t.muted,
                 ));
             }
@@ -141,7 +145,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     t.warning,
                 ));
                 lines.push(pair(
-                    "Player load",
+                    "Your load",
                     format!("{} > {load} / {}", b.load, b.capacity),
                     w,
                     t,
@@ -367,7 +371,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 }) {
                     "Training ready / Company > Level up"
                 } else {
-                    "Review the journal or prepare at the inn."
+                    "Review the journal or prepare at the tavern."
                 },
                 t.title,
             ),
@@ -497,12 +501,43 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 let who = b
                     .member
                     .as_ref()
-                    .map_or("Player", |(_, name)| name.as_str());
+                    .map_or(p.player.as_str(), |(_, name)| name.as_str());
                 lines.push(Line::styled(
-                    format!("Wearer: {who} · {} · Replaces: {current_item}", SLOTS[slot]),
+                    format!(
+                        "Wearer: {who} · {} · Replaces: {current_item}{}",
+                        SLOTS[slot],
+                        if r.two && r.worn.is_none() && b.current.off != "Empty" {
+                            format!(" and {} (both hands)", b.current.off)
+                        } else {
+                            String::new()
+                        }
+                    ),
                     t.title,
                 ));
                 if let Some((_, name)) = &b.member {
+                    use protocol::inventory::Custody;
+                    let source = match r.custody {
+                        Some(Custody::Personal) => format!("{name}’s personal kit"),
+                        Some(Custody::Loan) => format!("Loan from {owner}"),
+                        Some(Custody::Pack) => format!("Loan from {owner}’s pack"),
+                        None => format!("Purchase goes to {owner}’s pack"),
+                    };
+                    lines.push(Line::styled(source, t.title));
+                    if b.shop.is_none() {
+                        for n in [Some(slot), (r.two && r.worn.is_none()).then_some(1)]
+                            .into_iter()
+                            .flatten()
+                        {
+                            if let Some(old) = u.worn(n) {
+                                let dest = if old.custody == Some(Custody::Loan) {
+                                    format!("{owner}’s pack")
+                                } else {
+                                    format!("{name}’s personal kit")
+                                };
+                                lines.push(Line::styled(format!("{} → {dest}", old.name), t.ink))
+                            }
+                        }
+                    }
                     let [load, capacity] = b
                         .shop
                         .as_ref()
@@ -645,8 +680,8 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                 if next.is_some() && !b.combat && !r.loose && b.shop.is_none() {
                     action = if r.worn.is_some() {
                         "Unequip"
-                    } else if b.member.is_some() {
-                        "Equip / loan"
+                    } else if r.custody == Some(protocol::inventory::Custody::Pack) {
+                        "Lend and equip"
                     } else {
                         "Equip"
                     }

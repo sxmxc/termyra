@@ -189,7 +189,7 @@ pub(super) fn fixture(n: u8) -> Form {
         p.input(*key);
     }
     match n {
-        18 => p.battle.popup = Some(Popup::Contact),
+        18 => p.battle.popup = None,
         21 => {
             p.battle.panel = Panel::Enemies;
             p.battle.action = Some(Skill::Ability(2));

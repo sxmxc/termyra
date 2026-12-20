@@ -149,6 +149,7 @@ impl Form {
             commands.push(("R", "Refresh", self.field == list.len()));
             commands.push(("A/Esc", "Account", self.field == list.len() + 1));
         } else if self.screen == Screen::Menu || self.screen == Screen::SignedIn {
+            commands.push(("P", "Settings", false));
             if self.inside.is_none() {
                 commands.push(("Up/Down", "Navigate", false));
             }
@@ -271,13 +272,16 @@ impl Form {
         Ok(())
     }
     pub(super) fn render(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
+        if let Some(draft) = self.preferences.draft {
+            return self.draw_settings(frame, draft);
+        }
         self.background(frame, title, busy);
         let Some(message) = &self.info else { return };
         let area = frame.area();
         if area.width < 32 || area.height < 14 {
             return;
         }
-        let t = Theme::detect();
+        let t = Theme::configured(self.preferences.saved);
         let rect = modal(
             frame,
             area,
@@ -342,11 +346,69 @@ impl Form {
             ratatui::layout::Constraint::Length(1),
         ])
         .areas(inner);
-        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
         frame.render_widget(Line::styled("[Esc] Close", t.title), footer);
     }
+    fn draw_settings(&self, frame: &mut ratatui::Frame<'_>, draft: settings::Settings) {
+        let t = Theme::configured(draft);
+        let area = frame.area();
+        frame.render_widget(ratatui::widgets::Block::default().style(t.base), area);
+        if area.width < 32 || area.height < 14 {
+            frame.render_widget(
+                Paragraph::new("Settings · enlarge to 32×14 or Esc to cancel"),
+                area,
+            );
+            return;
+        }
+        let r = modal(frame, area, &t, 62, 21);
+        let inner = panel(frame, r, &t, "SETTINGS", true);
+        let rows = draft.rows();
+        let selected = self.preferences.row;
+        let mut lines = vec![];
+        let wide = inner.width >= 51;
+        for (i, (name, value, _)) in rows.iter().enumerate() {
+            if inner.height >= 14 && (i == 0 || *name == "Event speed") {
+                if i != 0 && inner.height >= 16 {
+                    lines.push(Line::default())
+                }
+                lines.push(Line::styled(
+                    if i == 0 { "DISPLAY" } else { "GAMEPLAY" },
+                    t.title,
+                ))
+            }
+            lines.push(t.row(
+                format!(
+                    "{name:<width$} <{value}>",
+                    width = if wide { 24 } else { 14 }
+                ),
+                i == selected,
+            ))
+        }
+        if inner.height >= 16 {
+            lines.push(t.divider(inner.width.into()))
+        }
+        lines.push(Line::styled(rows[selected].2, t.ink));
+        if !self.preferences.warning.is_empty() {
+            lines.push(Line::styled(self.preferences.warning, t.warning))
+        }
+        let actions = if wide {
+            "[Up/Down] Select   [Left/Right] Change
+[R] Restore defaults   [Enter] Apply   [Esc] Cancel"
+        } else {
+            "↑↓ Select  ←→ Change
+[R] Defaults
+[Enter] Apply  [Esc] Cancel"
+        };
+        let [body, footer] = ratatui::layout::Layout::vertical([
+            ratatui::layout::Constraint::Fill(1),
+            ratatui::layout::Constraint::Length(if wide { 2 } else { 3 }),
+        ])
+        .areas(inner);
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
+        frame.render_widget(Paragraph::new(actions).style(t.title), footer);
+    }
     fn background(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
-        let t = Theme::detect();
+        let t = Theme::configured(self.preferences.saved);
         let area = frame.area();
         #[cfg(target_arch = "wasm32")]
         self.body.set(Rect::default());
@@ -476,6 +538,28 @@ impl Form {
         {
             let area = Rect::new(inset, top, width, bottom.saturating_sub(top));
             play.social.targets.borrow_mut().clear();
+            if play.playback.is_some() && (play.company.is_some() || play.pack.is_some()) {
+                let r = modal(frame, area, &t, 68, 14);
+                let body = panel(
+                    frame,
+                    r,
+                    &t,
+                    if play.company.is_some() {
+                        "COMPANY"
+                    } else {
+                        "INVENTORY"
+                    },
+                    true,
+                );
+                let lines = Paragraph::new(play.scene.log.join("\n"))
+                    .style(t.ink)
+                    .wrap(Wrap { trim: true });
+                let scroll = lines
+                    .line_count(body.width)
+                    .saturating_sub(body.height.into());
+                frame.render_widget(lines.scroll((scroll as u16, 0)), body);
+                return;
+            }
             if let Some(ui) = &play.company {
                 return self.company(frame, area, &t, play, ui);
             }
@@ -637,7 +721,7 @@ impl Form {
             if body.width < 42 {
                 lines.retain(|l| !l.spans.is_empty());
             }
-            frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
+            frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
         } else if !busy && let Some((cx, cy)) = cursor {
             frame.set_cursor_position((x + cx as u16, y + cy as u16))
         }
@@ -677,4 +761,8 @@ fn scrollbar(f: &mut ratatui::Frame<'_>, r: Rect, total: usize, position: usize,
         r,
         &mut ScrollbarState::new(total - usize::from(r.height) + 1).position(position),
     );
+}
+
+fn tonics(count: u8) -> String {
+    format!("{count} tonic{}", if count == 1 { "" } else { "s" })
 }

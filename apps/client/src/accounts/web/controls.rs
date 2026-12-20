@@ -8,6 +8,7 @@ use unicode_width::UnicodeWidthStr;
 
 pub(super) enum Target {
     Key(String),
+    Setting(usize),
     Row(usize),
     Contract(usize),
     Service(usize),
@@ -44,7 +45,7 @@ impl Control {
             selected,
             selectable: matches!(
                 target,
-                Target::Row(_) | Target::Contract(_) | Target::Service(_)
+                Target::Setting(_) | Target::Row(_) | Target::Contract(_) | Target::Service(_)
             ),
             target,
             kind: "button",
@@ -175,6 +176,46 @@ impl Form {
         }
     }
     pub(super) fn controls(&self, lines: &[String], out: &mut Vec<Control>, width: usize) {
+        if let Some(draft) = self.preferences.draft {
+            for (i, (name, value, _)) in draft.rows().iter().enumerate() {
+                if let Some((y, line)) = lines
+                    .iter()
+                    .enumerate()
+                    .find(|(_, line)| line.contains(name) && line.contains('<'))
+                {
+                    let x = line.split_once(name).map_or(0, |(p, _)| p.width());
+                    out.push(Control::button(
+                        &format!("{name} {value}"),
+                        x,
+                        y,
+                        line.width().saturating_sub(x + 1),
+                        Target::Setting(i),
+                        i == self.preferences.row,
+                    ))
+                }
+            }
+            for (token, label, key) in [
+                ("[R]", "Restore defaults", "r"),
+                ("[Enter]", "Apply", "Enter"),
+                ("[Esc]", "Cancel", "Escape"),
+            ] {
+                if let Some((y, x)) = lines
+                    .iter()
+                    .enumerate()
+                    .find_map(|(y, l)| l.split_once(token).map(|(s, _)| (y, s.width())))
+                {
+                    out.push(Control::button(
+                        label,
+                        x,
+                        y,
+                        token.len() + 1 + label.len().min(8),
+                        Target::Key(key.into()),
+                        false,
+                    ))
+                }
+            }
+            return;
+        }
         if self.info.is_some() {
             if let Some((y, x)) = lines
                 .iter()
@@ -212,6 +253,28 @@ impl Form {
             && live.is_none()
             && let Mode::Play(p) = &r.mode
         {
+            if p.playback.is_some() && p.combat().is_none() && p.social.focus == social::Focus::Game
+            {
+                for (token, key, label) in [
+                    ("[Space]", "Space", "Speed up"),
+                    ("[X]", "x", "Skip"),
+                    ("[P]", "p", "Settings"),
+                ] {
+                    if let Some((y, x)) = lines.iter().enumerate().rev().find_map(|(y, line)| {
+                        line.split_once(token).map(|(left, _)| (y, left.width()))
+                    }) {
+                        out.push(Control::button(
+                            label,
+                            x,
+                            y,
+                            token.len(),
+                            Target::Key(key.into()),
+                            false,
+                        ))
+                    }
+                }
+                return;
+            }
             if p.pack.is_none() || !p.social.targets.borrow().is_empty() {
                 p.controls(lines, out);
                 if p.typing() {

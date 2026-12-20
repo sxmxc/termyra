@@ -25,21 +25,23 @@ pub(super) struct Theme {
     pub(super) rule: &'static str,
 }
 impl Theme {
+    #[cfg(any(test, not(target_arch = "wasm32")))]
     pub(super) fn detect() -> Self {
+        Self::configured(Default::default())
+    }
+    pub(super) fn configured(settings: settings::Settings) -> Self {
+        use settings::{ColorDepth, Palette};
+        let settings = settings.effective();
         let term = env::var("TERM").unwrap_or_default();
-        let theme = env::var("TERMYRA_THEME");
-        let depth = if cfg!(target_arch = "wasm32") {
-            Depth::Rgb
-        } else if theme.as_deref() == Ok("monochrome")
-            || env::var_os("NO_COLOR").is_some_and(|s| !s.is_empty())
-        {
+        let depth = if settings.theme == Palette::Monochrome {
             Depth::Mono
+        } else if cfg!(target_arch = "wasm32") {
+            Depth::Rgb
         } else {
-            match env::var("TERMYRA_COLOR").as_deref() {
-                Ok("mono") => Depth::Mono,
-                Ok("ansi") => Depth::Basic,
-                Ok("256") => Depth::Indexed,
-                Ok("truecolor") => Depth::Rgb,
+            match settings.color_depth {
+                ColorDepth::Ansi => Depth::Basic,
+                ColorDepth::Indexed => Depth::Indexed,
+                ColorDepth::TrueColor => Depth::Rgb,
                 _ if term == "dumb" => Depth::Mono,
                 _ if matches!(env::var("COLORTERM").as_deref(), Ok("truecolor" | "24bit")) => {
                     Depth::Rgb
@@ -54,8 +56,7 @@ impl Theme {
             Depth::Indexed => Color::Indexed(index),
             Depth::Rgb => Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         };
-        let dark = (cfg!(target_arch = "wasm32") || theme.as_deref() == Ok("termyra"))
-            && !matches!(depth, Depth::Mono);
+        let dark = settings.theme == Palette::Termyra && !matches!(depth, Depth::Mono);
         let base = if dark {
             Style::new()
                 .fg(color(0xe3edf7, 253, Color::White))

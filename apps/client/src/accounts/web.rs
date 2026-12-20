@@ -22,6 +22,10 @@ extern "C" {
     async fn message(text: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_namespace=platform)]
     fn disconnect();
+    #[wasm_bindgen(catch,js_namespace=platform,js_name=loadSettings)]
+    pub(super) fn load_settings() -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(js_namespace=platform,js_name=saveSettings)]
+    pub(super) fn save_settings(value: &str) -> bool;
     #[wasm_bindgen(js_namespace=platform)]
     pub(super) async fn pause(ms: u32);
     #[wasm_bindgen(js_namespace=platform)]
@@ -166,6 +170,7 @@ impl Client {
         Self {
             title: "Termyra".into(),
             form: Form {
+                preferences: settings::Preferences::load(),
                 available: true,
                 ..Form::default()
             },
@@ -237,14 +242,21 @@ impl Client {
     pub fn social(&mut self, raw: &str) -> bool {
         self.form.social_event(raw)
     }
-    pub fn feedback(&mut self, clear: bool) -> bool {
-        let Some(p) = self.form.play_mut() else {
-            return false;
-        };
-        if clear {
-            p.battle.feedback = 0;
+    pub fn feedback(&mut self, reduced: bool) -> u32 {
+        self.form.sync_settings(reduced)
+    }
+    pub fn advance_frame(&mut self) {
+        if let Some(p) = self.form.play_mut() {
+            p.advance_frame()
         }
-        p.battle.feedback > 0
+    }
+    pub fn intercept_activation(&self) -> bool {
+        self.form.preferences.draft.is_some()
+            && self
+                .controls
+                .iter()
+                .any(|c| c.selected && matches!(c.target, Target::Setting(_)))
+            || matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if p.playback.is_some() && p.social.focus == social::Focus::Game && self.form.preferences.draft.is_none())
     }
     pub fn battle_navigation(&self) -> bool {
         if self.form.roster.as_ref().is_some_and(|r| r.live.is_some()) {
@@ -397,6 +409,12 @@ impl Client {
         Ok(frame.to_string())
     }
     pub fn key(&mut self, key: &str) -> bool {
+        if self.form.preferences.draft.is_some() {
+            if let Some(k) = controls::key(key) {
+                self.form.dispatch(k);
+            }
+            return false;
+        }
         if let Some(l) = self.form.roster.as_mut().and_then(|r| r.live.as_mut()) {
             if !l.popup
                 && let Some(i) = key
@@ -436,6 +454,7 @@ impl Client {
                 .strip_prefix("foe:")
                 .and_then(|v| v.parse::<usize>().ok())
                 && let protocol::play::PlayState::Combat(b) = &p.scene.state
+                && p.playback.is_none()
                 && p.battle.popup.is_none()
                 && p.social.focus == social::Focus::Game
             {
@@ -498,6 +517,7 @@ impl Client {
             return false;
         };
         match control.target {
+            Target::Setting(i) => self.form.preferences.row = i,
             Target::Row(i) => self.form.select_row(i),
             Target::Service(i) | Target::Contract(i) => {
                 let Some(roster::Roster {
@@ -525,6 +545,9 @@ impl Client {
         };
         if let Target::Key(key) = &control.target {
             return self.key(&key.clone());
+        }
+        if matches!(control.target, Target::Setting(_)) {
+            return self.focus(index) && self.key("ArrowRight");
         }
         let preview = !control.selected
             && (matches!(control.target, Target::Contract(_))

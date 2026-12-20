@@ -14,6 +14,7 @@ mod social;
 use directory::Failure;
 mod roster;
 mod selection;
+mod settings;
 mod view;
 use super::*;
 use std::env;
@@ -100,6 +101,7 @@ impl Registration {
 }
 #[derive(Default)]
 struct Form {
+    preferences: settings::Preferences,
     registration: Registration,
     server: String,
     info: Option<String>,
@@ -170,6 +172,7 @@ impl Form {
             return;
         }
         *self = Self {
+            preferences: std::mem::take(&mut self.preferences),
             registration: self.registration,
             server: std::mem::take(&mut self.server),
             online: self.online,
@@ -266,6 +269,9 @@ impl Form {
             if matches!(key, KeyCode::Esc | KeyCode::Enter) {
                 self.info = None;
             }
+            return Action::Stay;
+        }
+        if self.settings_input(key) {
             return Action::Stay;
         }
         let shortcut = self.screen == Screen::Menu
@@ -366,7 +372,8 @@ impl Form {
                 p.prompt.clear();
                 return p.social.slash(&line);
             }
-            if !(p.exploring()
+            if !(p.playback.is_none()
+                && p.exploring()
                 && p.social.focus == social::Focus::Game
                 && key == KeyCode::Char('/'))
                 && matches!(p.mode, play::ScreenMode::Main | play::ScreenMode::Board)

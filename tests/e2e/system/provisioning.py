@@ -72,10 +72,6 @@ def seek_battle(page):
     stack = []
     for _ in range(45):
         frame = page.locator("pre").text_content()
-        if "CONTACT" in frame:
-            press(page, "Enter")
-            visible(page, "ROUND 01")
-            return
         if "ROUND 01" in frame:
             return
         exit = re.search(r"Exits\s+.*?(North|South|East|West)\?",frame)

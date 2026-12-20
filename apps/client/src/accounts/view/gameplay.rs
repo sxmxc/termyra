@@ -24,7 +24,7 @@ fn deployment(s: &Scene) -> String {
         PlayState::Memorial => 0,
     };
     if count > 1 {
-        format!("Party {count}")
+        format!("Company {count}")
     } else {
         "Solo".into()
     }
@@ -54,7 +54,14 @@ fn status(p: &mut Pane<'_>, t: &Theme, row: &CharacterRow, s: &Scene) {
     );
     p.text(format!("AC {}    {} gold", s.armor, s.gold), t.warning);
 
-    p.text(format!("{}   {} tonics", deployment(s), s.tonics), t.ink);
+    p.text(
+        format!(
+            "{}   {}",
+            deployment(s),
+            crate::accounts::view::tonics(s.tonics)
+        ),
+        t.ink,
+    );
     p.title("Recovery");
     p.text(
         if s.hp == s.max_hp && matches!(&s.state,PlayState::Tavern(t) if s.points==t.rest_points) {
@@ -133,6 +140,7 @@ impl Play {
         match (self.mode, &s.state) {
             (Menu, _) => {
                 a.text("Game menu", t.title);
+                a.title("[P] Settings");
                 a.title("[L] Return to character roster");
                 a.text("Release control and keep the saved adventure.", t.ink);
                 a.title("[Esc] Resume");

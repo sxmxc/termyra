@@ -4,6 +4,7 @@ pub(super) mod battle;
 mod commands;
 pub(super) mod company;
 pub(super) mod pack;
+mod playback;
 pub(super) use commands::{check_text, prompts_for};
 use protocol::{
     play::{Move, PlayState, Scene, Service},
@@ -22,6 +23,10 @@ pub(super) enum ScreenMode {
 }
 #[derive(Clone)]
 pub(super) struct Play {
+    pub playback: Option<Box<playback::Playback>>,
+    pub player: String,
+    pub settings: settings::Settings,
+    pub reduced: bool,
     pub company: Option<company::CompanyUi>,
     pub pack: Option<pack::Pack>,
     pub query: String,
@@ -44,6 +49,10 @@ impl Play {
             battle.foe = b.foes.iter().position(|f| f.hp > 0).unwrap_or(0);
         }
         Self {
+            playback: None,
+            player: "Player".into(),
+            settings: Default::default(),
+            reduced: false,
             company: None,
             pack: None,
             query: String::new(),
@@ -62,7 +71,11 @@ impl Play {
     }
     /// The selected roster row owns the display name. Keep stable actor IDs.
     pub(super) fn identify_player(&mut self, name: &str) {
+        name.clone_into(&mut self.player);
         let identify = |line: &mut String| {
+            if let Some(rest) = line.strip_prefix("Player ") {
+                *line = format!("{name} {rest}");
+            }
             if line == "Founder takes the lead." || line == "Player takes the lead." {
                 *line = format!("{name} takes the lead.")
             }
@@ -96,6 +109,16 @@ impl Play {
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
         use ScreenMode::*;
         use social::Focus;
+        if self.playback.is_some()
+            && self.social.focus == Focus::Game
+            && self.battle.popup.is_none()
+        {
+            return out.extend([
+                ("Space", "Speed up", false),
+                ("X", "Skip", false),
+                ("P", "Settings", false),
+            ]);
+        }
         if let Some(u) = &self.company {
             if u.typing {
                 return out.extend([("Enter", "Submit", false), ("Esc", "Cancel", false)]);
@@ -108,7 +131,7 @@ impl Play {
                 ("Enter", "Choose", false),
                 ("S", "Sheet", false),
                 ("G", "Gear", false),
-                ("F", "Player", false),
+                ("F", "Your rank", false),
                 (":", "Command", false),
                 ("Esc", "Back", false),
             ]);
@@ -125,7 +148,7 @@ impl Play {
             out.push(("Enter", "Actions", false));
             if p.data.shop.is_some() {
                 out.extend([
-                    ("W", "Wearer", false),
+                    ("W", "Compare for", false),
                     ("Left/Right", "Tabs / Qty", false),
                     ("U", "Upgrade", false),
                     (":", "Command", false),
@@ -242,7 +265,11 @@ impl Play {
                 ("Esc", "Board", false),
             ]),
             Rest => out.extend([("R", "Rest", false), ("Esc", "Cancel", false)]),
-            Menu => out.extend([("L", "Return to roster", false), ("Esc", "Resume", false)]),
+            Menu => out.extend([
+                ("P", "Settings", false),
+                ("L", "Return to roster", false),
+                ("Esc", "Resume", false),
+            ]),
             _ => out.push(("Esc", "Back", false)),
         }
     }
@@ -258,6 +285,10 @@ impl Play {
         }
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        if self.playback.is_some() {
+            self.playback_input(key);
+            return None;
+        }
         if self.company.is_some() {
             return self.company_input(key);
         }

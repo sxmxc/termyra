@@ -154,7 +154,13 @@ function message(text) {
   });
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-globalThis.platform = { chat, http, connect, message, disconnect, pause };
+globalThis.platform = { chat, http, connect, message, disconnect, pause,
+  loadSettings() { return localStorage.getItem("termyra.settings"); },
+  saveSettings(value) {
+    try { localStorage.setItem("termyra.settings", value); return true; }
+    catch { return false; }
+  }
+};
 
 function layout() {
   if (busy) {
@@ -202,17 +208,23 @@ function flush() {
   for (const el of form.querySelectorAll("input:not([type=checkbox])"))
     sync(el, el === document.activeElement);
 }
-let feedbackTimer;
+let feedbackTimer, feedbackDelay;
 function paint() {
   if (disposed) return;
-  if (!busy && !client.preview && client.feedback(matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+  const delay = !busy && !client.preview && client.feedback(matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (delay) {
+    if (delay !== feedbackDelay) {
+      clearTimeout(feedbackTimer);
+      feedbackTimer = undefined;
+      feedbackDelay = delay;
+    }
     feedbackTimer ??= setTimeout(() => {
       feedbackTimer = undefined;
       if (!disposed && !busy) {
-        client.feedback(true);
+        client.advance_frame();
         paint();
       }
-    }, 850);
+    }, delay);
   } else {
     clearTimeout(feedbackTimer);
     feedbackTimer = undefined;
@@ -360,7 +372,8 @@ function keydown(e) {
   if (
     !editable &&
     ["Enter", " "].includes(e.key) &&
-    e.target.matches("button,input")
+    e.target.matches("button,input") &&
+    !(client.intercept_activation() && (e.target.ariaPressed === "true" || feedbackTimer))
   )
     return;
   if (e.key === "Tab" && !editable && (!client.playing() || client.battle_navigation())) return;

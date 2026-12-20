@@ -5,6 +5,7 @@ from playwright.sync_api import expect
 
 def ready(page):
     expect(page.locator("form")).to_have_attribute("aria-busy", "false", timeout=15000)
+    expect(page.locator("pre")).not_to_contain_text("[X] Skip", timeout=30000)
 
 
 def screen(page, text):

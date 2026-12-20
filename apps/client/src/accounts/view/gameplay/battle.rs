@@ -2,7 +2,7 @@ use super::*;
 mod history;
 pub(in crate::accounts::view) mod popup;
 use crate::accounts::play::battle::{Panel, Popup};
-use history::{feedback, initiative};
+use history::initiative;
 use protocol::play::*;
 use ratatui::{
     Frame,
@@ -56,27 +56,7 @@ fn short(b: &Combat, id: u16) -> String {
         s.split_whitespace().last().unwrap_or(s).into()
     }
 }
-pub(in crate::accounts::view) fn effect(e: Effect) -> &'static str {
-    use Effect::*;
-    match e {
-        None => "",
-        Interrupt => "Interrupt channel",
-        Expose => "Expose: -2 AC next attack",
-        Iron => "Ward 5, counter 2",
-        Sanctuary => "Ward 4 until next turn",
-        Weaken => "Disadvantage next attack",
-        Root => "Stop next Crush or Surface",
-        Mark => "+2 next hit",
-        Cleanse => "Remove Burn",
-        Entangle => "Root + Weaken",
-        Regrowth => "+2 HP next 3 turns",
-        Veil => "Hinder next attack",
-        Curse => "+1 hit damage, 2 foe turns",
-        Leech => "Heal 3 on hit, 5 cursed",
-        Slow => "Act last next round",
-        Ward => "Absorb 5 until next turn",
-    }
-}
+pub(in crate::accounts::view) use crate::accounts::play::battle::{effect, rider};
 fn intent(b: &Combat, f: &Opponent) -> String {
     use Intent::*;
     let target = short(b, f.target);
@@ -114,7 +94,7 @@ fn cost(a: &OptionView) -> String {
         format!("{} pts", a.cost)
     }
 }
-fn preview(a: &OptionView, f: &Opponent) -> String {
+fn preview(a: &OptionView, f: &Opponent, pool: &str) -> String {
     let mut text = format!("{} / {}", a.name, if a.quick { "Quick" } else { "Main" });
     if a.aim != Aim::SelfOnly {
         text += &format!(" / {}", f.name)
@@ -140,7 +120,11 @@ fn preview(a: &OptionView, f: &Opponent) -> String {
     if a.heal > 0 {
         text += &format!(" / +{} HP", a.heal)
     }
-    text += &format!(" / {}", cost(a));
+    if a.cost > 0 {
+        text += &format!(" / {} {}", a.cost, resource(pool));
+    } else {
+        text += &format!(" / {}", cost(a));
+    }
     if a.reason.is_some() {
         text += &format!(" / {}", reason(a))
     }
@@ -176,8 +160,14 @@ impl Play {
             }),
             Length(if area.height >= 22 { 2 } else { 1 }),
             Fill(1),
-            Length(if narrow { 2 } else { 1 }),
-            Length(1),
+            Length(if self.playback.is_some() {
+                0
+            } else if narrow {
+                2
+            } else {
+                1
+            }),
+            Length(u16::from(self.playback.is_none())),
             Length(u16::from(area.height >= 20)),
             Length(1),
         ])
@@ -187,9 +177,16 @@ impl Play {
             .first()
             .and_then(|id| b.party.iter().find(|m| m.0 == *id))
             .map_or(row.name.as_str(), |m| m.1.as_str());
+        let current = if self.playback.is_some() {
+            b.records
+                .last()
+                .map_or(acting, |r| if r.1 == 0 { &row.name } else { name(b, r.1) })
+        } else {
+            acting
+        };
         let phase = match ui.popup {
             Some(Popup::History) => "HISTORY",
-            Some(Popup::Contact) => "CONTACT",
+            _ if self.playback.is_some() => "PLAYBACK",
             Some(Popup::Lost) => "CONTROL LOST",
             Some(Popup::Defeat) => "OUTCOME",
             Some(Popup::Result(BattleResult::Victory)) => "VICTORY",
@@ -202,7 +199,7 @@ impl Play {
             Line::styled(
                 format!(
                     "{}  /  ROUND {:02}",
-                    if b.boss { "BOSS" } else { "COMBAT" },
+                    if b.boss { "KEEPER" } else { "COMBAT" },
                     b.round
                 ),
                 t.title,
@@ -215,10 +212,10 @@ impl Play {
                     if b.party.is_empty() {
                         phase.into()
                     } else {
-                        acting.into()
+                        current.into()
                     }
                 } else {
-                    format!("{acting}  /  {phase}")
+                    format!("{current}  /  {phase}")
                 },
                 t.success,
             )
@@ -261,7 +258,7 @@ impl Play {
             )
         } else {
             if !b.party.is_empty() {
-                let inner = panel(f, right, t, "PARTY", false);
+                let inner = panel(f, right, t, "COMPANY", false);
                 let mut lines = vec![
                     Line::styled(format!("{acting} / AC {}", s.armor), t.title),
                     Line::styled(
@@ -270,7 +267,11 @@ impl Play {
                     ),
                 ];
                 for m in &b.party {
-                    let selected = b.order.first() == Some(&m.0);
+                    let selected = if self.playback.is_some() {
+                        b.records.last().is_some_and(|r| r.1 == m.0)
+                    } else {
+                        b.order.first() == Some(&m.0)
+                    };
                     let label = m.1.split_whitespace().next().unwrap_or(&m.1);
                     lines.push(Line::styled(
                         format!(
@@ -312,7 +313,12 @@ impl Play {
                     bio,
                 );
                 social::meters(f, gauges, t, s);
-                for r in b.records.iter().rev().take(ui.feedback) {
+                for r in b
+                    .records
+                    .iter()
+                    .rev()
+                    .take(if self.reduced { 0 } else { ui.feedback })
+                {
                     if r.2 == 0
                         && matches!(
                             r.3,
@@ -328,7 +334,10 @@ impl Play {
                 }
                 let mut lines = vec![
                     Line::styled(
-                        format!("Quick {quick}  /  {} tonics", s.tonics),
+                        format!(
+                            "Quick {quick}  /  {}",
+                            crate::accounts::view::tonics(s.tonics)
+                        ),
                         if b.quick { t.success } else { t.warning },
                     ),
                     Line::styled(
@@ -354,7 +363,22 @@ impl Play {
             }
         }
         let hint = self.battle_list(f, left, t, b, foe);
-        let sequence = if inactive {
+        let sequence = if self.playback.is_some()
+            && let Some(record) = b.records.last()
+        {
+            if record.1 == record.2 {
+                format!("ACTING  {current}")
+            } else {
+                format!(
+                    "ACTING  {current} > {}",
+                    if record.2 == 0 {
+                        &row.name
+                    } else {
+                        name(b, record.2)
+                    }
+                )
+            }
+        } else if inactive {
             "ORDER   Suspended".into()
         } else {
             initiative(b, order.width.into())
@@ -371,12 +395,22 @@ impl Play {
             order,
         );
         let inner = panel(f, log, t, "COMBAT LOG", false);
-        let compact = history::compact(b, &row.name, t, inner.height.into(), inner.width.into());
-        f.render_widget(Paragraph::new(compact), inner);
-        let hint = if inactive {
+        let compact = history::compact(
+            b,
+            &row.name,
+            &s.resource,
+            self.settings,
+            t,
+            inner.height.into(),
+            inner.width.into(),
+        );
+        let lines = Paragraph::new(compact).wrap(Wrap { trim: true });
+        let scroll = lines
+            .line_count(inner.width)
+            .saturating_sub(inner.height.into());
+        f.render_widget(lines.scroll((scroll as u16, 0)), inner);
+        let hint = if inactive || self.playback.is_some() {
             String::new()
-        } else if ui.feedback > 0 {
-            feedback(b, ui.feedback, detail.width.into())
         } else {
             hint
         };
@@ -391,7 +425,7 @@ impl Play {
             .iter()
             .enumerate()
         {
-            if inactive {
+            if inactive || self.playback.is_some() {
                 break;
             }
             let label = if narrow {
@@ -435,8 +469,12 @@ impl Play {
             }
         } else if ended {
             "[Enter] Continue    [L] History"
-        } else if ui.feedback > 0 {
-            "[Space] Skip   [L] History   [1-5] Choose"
+        } else if self.playback.is_some() {
+            if narrow {
+                "[Space] Fast [X] Skip [P] [L]"
+            } else {
+                "[Space] Speed up  [X] Skip  [P] Settings  [L] History"
+            }
         } else if ui.popup == Some(Popup::Confirm) {
             if ui.choice(b).is_some_and(|a| a.reason.is_some()) {
                 "[Esc] Back"
@@ -486,6 +524,8 @@ impl Play {
             ("[C]", "c"),
             ("[S]", "s"),
             ("[Space]", "Space"),
+            ("[X]", "x"),
+            ("[P]", "p"),
         ] {
             if let Some(i) = footer.find(token) {
                 let r =
@@ -554,7 +594,7 @@ impl Play {
                     };
                     let intent = if v.hp == 0 {
                         "Down".into()
-                    } else if inactive {
+                    } else if inactive || self.playback.is_some() {
                         "-".into()
                     } else if v.intent == Intent::Interrupted {
                         "Stopped".into()
@@ -608,12 +648,12 @@ impl Play {
                     hint = if a.reason.is_some() {
                         format!("{} / {} / {}", a.name, reason(a), cost(a))
                     } else {
-                        preview(a, foe)
+                        preview(a, foe, &self.scene.resource)
                     }
                 } else {
                     summary = if b.delayed.contains(&foe.id) && !inactive {
                         "* Delayed to last next round".into()
-                    } else if inactive {
+                    } else if inactive || self.playback.is_some() {
                         String::new()
                     } else {
                         intent(b, foe)
@@ -652,7 +692,10 @@ impl Play {
                         "Quick / self"
                     };
                     summary = format!("{target} / {}", reason(a));
-                    hint = a.tonic.clone().unwrap_or_else(|| preview(a, foe));
+                    hint = a
+                        .tonic
+                        .clone()
+                        .unwrap_or_else(|| preview(a, foe, &self.scene.resource));
                 } else {
                     hint = "No combat tonics in your pack".into();
                 }
@@ -675,7 +718,7 @@ impl Play {
                     hint = if a.reason.is_some() {
                         format!("{} / {} / {}", a.name, reason(a), cost(a))
                     } else {
-                        preview(a, foe)
+                        preview(a, foe, &self.scene.resource)
                     }
                 } else {
                     hint = "No class actions available".into()
@@ -710,13 +753,20 @@ impl Play {
         let items = rows.iter().enumerate().map(|(i, (s, c))| {
             let hit = matches!(ui.panel, Enemies | Targets)
                 && b.foes.get(i).is_some_and(|v| {
-                    b.records.iter().rev().take(ui.feedback).any(|r| {
-                        r.2 == v.id
-                            && matches!(
-                                r.3,
-                                Fact::Hit(..) | Fact::Heal(_) | Fact::Interrupted | Fact::Defeated
-                            )
-                    })
+                    b.records
+                        .iter()
+                        .rev()
+                        .take(if self.reduced { 0 } else { ui.feedback })
+                        .any(|r| {
+                            r.2 == v.id
+                                && matches!(
+                                    r.3,
+                                    Fact::Hit(..)
+                                        | Fact::Heal(_)
+                                        | Fact::Interrupted
+                                        | Fact::Defeated
+                                )
+                        })
                 });
             let mut lines = vec![Line::styled(
                 format!(
@@ -764,33 +814,4 @@ fn conditions(list: &[(Condition, u8)]) -> String {
         .map(|(e, n)| format!("{e:?} {n}"))
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-pub(in crate::accounts::view) fn rider(r: protocol::play::Rider) -> &'static str {
-    use protocol::play::Rider::*;
-    match r {
-        Aegis => "Ward all allies for 3, rising to 6 at level 20.",
-        Ambush => "+5 damage in round one or against half-health targets.",
-        Attune => "+4 damage before elemental weakness.",
-        Bind => "Curse surviving targets on hit.",
-        Bulwark => "Guard yourself. Ward all for 3, or 6 with Shield Wall.",
-        Cadence => "Add positive weapon power to damage or guard on parry.",
-        Chorus => "Grant two turns of regrowth to the party.",
-        Decoy => "Hinder the next attack against each ally.",
-        Dread => "Slow surviving targets on hit.",
-        Feint => "Hinder the next attack against you.",
-        Fury => "+6 damage at half HP or lower.",
-        Hound => "Command the hound to mark survivors on hit.",
-        Parry => "Counter the next hit for 2.",
-        Pilfer => "Recover a point on interrupt against a surviving foe.",
-        Quarry => "+5 against marks. Mark surviving targets on hit.",
-        Reap => "+4 damage against foes at half HP or lower.",
-        Remnants => "+5 damage after a foe falls in this encounter.",
-        Sacrifice => "Spend up to 3 HP, leaving at least 1.",
-        Sentence => "Mark surviving targets on hit.",
-        Shift => "Bear guards until your turn. Wolf counters the next hit.",
-        Snipe => "+4 damage from behind a living front rank.",
-        Storm => "+4 damage against slowed foes.",
-        Study => "Reveal the target’s elemental weakness before rolling.",
-    }
 }

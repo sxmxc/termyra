@@ -135,7 +135,7 @@ impl CompanyUi {
             self.confirm = Some((
                 Op::Rank(0),
                 format!(
-                    "Player to the {} rank?",
+                    "Move to the {} rank?",
                     if self.data.back { "front" } else { "back" }
                 ),
             ));
@@ -169,7 +169,11 @@ impl CompanyUi {
                 Op::Hire(id, fee),
                 format!(
                     "Hire {name} into {}?\nFee {fee} g   Gold {gold} > {}\nPersonal gear stays with the recruit.",
-                    if active < 3 { "the party" } else { "reserve" },
+                    if active < 3 {
+                        "your deployed company"
+                    } else {
+                        "reserve"
+                    },
                     gold - u64::from(fee)
                 ),
             )
@@ -222,7 +226,7 @@ impl CompanyUi {
                 }
                 Enter if active < 3 => (Op::Deploy(id), format!("Deploy {name} from reserve?")),
                 Enter => {
-                    self.message = "Party full. Use X to exchange.".into();
+                    self.message = "Deployment full. Use X to exchange.".into();
                     return;
                 }
                 _ => return,
@@ -307,7 +311,13 @@ impl Play {
             return None;
         }
         if key == Esc {
-            if ui.confirm.take().is_none() && ui.swap.take().is_none() {
+            if ui.confirm.take().is_some() {
+                if let Some((id, _)) = ui.promotion
+                    && ui.growth(id).is_some_and(|(_, g)| g.choices.len() == 1)
+                {
+                    ui.promotion = None
+                }
+            } else if ui.swap.take().is_none() {
                 self.company = None;
                 self.mode = ScreenMode::Main
             }
@@ -322,6 +332,7 @@ impl Play {
         }
         if let Some((id, mut selected)) = ui.promotion {
             let (name, growth) = ui.growth(id)?;
+            let name = if id == 0 { &self.player } else { name };
             if key == Enter {
                 let step = growth.choices.get(selected)?;
                 ui.confirm = Some((
@@ -338,12 +349,14 @@ impl Play {
                             .iter()
                             .filter(|a| a.level <= step.1)
                             .map(|a| format!(
-                                "L{} {} / {} {} / {}",
+                                "L{} {} / {} {} / {} {} {}",
                                 a.level,
                                 a.name,
                                 a.cost,
                                 a.resource,
-                                target_label(a.aim)
+                                target_label(a.aim),
+                                battle::effect(a.effect),
+                                a.rider.map_or("", battle::rider)
                             ))
                             .collect::<Vec<_>>()
                             .join("\n")
@@ -367,7 +380,11 @@ impl Play {
                     .next
                     .map_or("Level cap".into(), |n| format!("Next level at {n} XP."));
             } else {
-                ui.promotion = Some((id, 0))
+                let fixed = growth.choices.len() == 1;
+                ui.promotion = Some((id, 0));
+                if fixed {
+                    return self.company_input(Enter);
+                }
             }
             return None;
         }

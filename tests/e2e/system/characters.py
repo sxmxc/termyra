@@ -541,8 +541,7 @@ def expedition(page, term, character, capture, output):
       AND c.creation->'draft'->>'name'='{character}' RETURNING 1""",normal=True)=="1"
     second = unexplored()
     command(second)
-    visible(page, "CONTACT")
-    press(page,"Enter")
+    visible(page, "YOUR TURN")
     visible(page,"ROUND 01")
     press(page,"2")
     visible(page,"COST")
@@ -581,7 +580,7 @@ def expedition(page, term, character, capture, output):
     os.write(term.master, b"1")
     term.expect("CHOOSE TARGET", "Quick spent")
     os.write(term.master,b"\r")
-    term.expect("ORDER", absent=("Waiting for realm","CHOOSE TARGET"))
+    term.expect("ORDER", absent=("Waiting for realm","CHOOSE TARGET","PLAYBACK"))
     if "VICTORY" not in " ".join(term.screen.display):
         os.write(term.master,b"l")
         term.expect("HISTORY", " vs AC ")
@@ -610,7 +609,7 @@ def expedition(page, term, character, capture, output):
             screenshot(page, path=output / "settled.png")
             break
         view = frame()
-        if any(label in view for label in ("Roll death save","CONTACT","VICTORY","RECOVERY")):
+        if any(label in view for label in ("Roll death save","VICTORY","RECOVERY")):
             press(page, "Enter")
         elif "YOUR TURN" in view:
             if any(("Surface" in line or "Crush" in line) for line in view.split("ORDER")[0].splitlines()):
@@ -623,9 +622,9 @@ def expedition(page, term, character, capture, output):
                 press(page,"Enter")
                 visible(page,"CHOOSE TARGET")
             press(page,"Enter")
-        elif "Boss slain" in view and not re.search(r"Take \d+ gold", view):
+        elif "Keeper slain" in view and not re.search(r"Take \d+ gold", view):
             command("return")
-            visible(page, "Complete and return?")
+            visible(page, "Return for 10 gold?")
             press(page, "y")
         elif re.search(r"Take \d+ gold", view):
             command("take all")
@@ -763,19 +762,19 @@ def focused(stack, journey, restart):
         press(page,"d")
         visible(page,"apprentice")
         command("talk to apprentice")
-        visible(page,"They blamed my tools")
+        visible(page,"They say I stamped")
         command("help witness")
         dm("Possible referral")
         command("east")
         visible(page,"guild fraud")
         command("investigate job")
-        dm("hint only, no proof")
+        dm("found a lead")
         time.sleep(1.05)
         command("resolve job")
         dm("A prize lies here")
         assert any(s.get("roll") and " job " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
         command("return")
-        visible(page,"Complete and return?")
+        visible(page,"Return for 10 gold?")
         press(page,"y")
         visible(page,"Complete")
         lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"]["followup"])
@@ -798,11 +797,10 @@ def focused(stack, journey, restart):
         press(page,"g")
         visible(page,"RECRUITMENT")
         press(page,"l")
-        visible(page,"LEVEL UP")
+        founder=sql("SELECT creation->'draft'->>'name' FROM characters",normal=True)
+        visible(page,f"Advance {founder} to level 2? Permanent.")
         press(page,"Enter")
-        visible(page,"Advance Player to level 2? Permanent.")
-        press(page,"Enter")
-        visible(page,"Player Lv 2")
+        visible(page,f"{founder} reached level 2")
         assert state()["hero"]["level"]==2
         for fee,size in [(0,2),(8,3)]:
             press(page,"Enter")
@@ -819,11 +817,11 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         press(page,"m")
         visible(page,"Buyback")
-        visible(page,"Compare for member")
-        for wearer in [state()["company"]["members"][1]["name"],"Player",state()["company"]["members"][0]["name"]]:
+        visible(page,"Compare for "+state()["company"]["members"][0]["name"])
+        for wearer in [state()["company"]["members"][1]["name"],founder,state()["company"]["members"][0]["name"]]:
             time.sleep(1.05)
             press(page,"w")
-            visible(page,"Wearer: "+wearer)
+            visible(page,"Compare for "+wearer)
         press(page,"Escape")
         visible(page,"[G] Gear")
         time.sleep(1.05)
@@ -931,8 +929,7 @@ def focused(stack, journey, restart):
         command("pray altar")
         visible(page,"vs DC")
         onward()
-        visible(page,"CONTACT")
-        press(page,"Enter")
+        visible(page,"YOUR TURN")
         press(page,"c")
         visible(page,"Wounds")
         press(page,"Escape")
@@ -968,13 +965,13 @@ def focused(stack, journey, restart):
         visible(page,"ROOM CACHE")
         press(page,"Escape")
         command("take all")
-        visible(page,"Packed")
+        visible(page,"Took")
         for direction in reversed(back):
             before_move=state()["context"]["Dungeon"]["position"]
             command(direction)
             assert state()["context"]["Dungeon"]["position"]!=before_move
         command("return")
-        visible(page,"forfeit bounty")
+        visible(page,"forfeit 10 gold bounty")
         press(page,"y")
         visible(page,"Extracted")
         assert state()["inventory"]["receipt"]["bounty"]==0

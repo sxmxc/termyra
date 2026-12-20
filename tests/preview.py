@@ -15,7 +15,7 @@ from pathlib import Path
 
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
-STATES.extend(["version", "sheet-fever", "sheet-initiative"])
+STATES.extend(["settings","version", "sheet-fever", "sheet-initiative"])
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
@@ -31,13 +31,13 @@ COMPANY_LABELS = [
     "The Tin Bell", "Recruitment", "Candidate profile", "First hire", "Paid hire",
     "Reserve placement", "Company", "Reserve swap", "Formation", "Change rank",
     "Member sheet", "Allocate equipment", "Weapon comparison", "Board", "Departure",
-    "Exploration", "Scout selection", "Contact", "Enemy target", "Cleric turn",
+    "Exploration", "Scout selection", "Opening turn", "Enemy target", "Cleric turn",
     "Healing", "Downed ally", "Rescue", "Recovered ally", "Victory", "Loose loot",
     "Extraction", "Settlement", "Level up", "Specialization", "Merchant",
     "Sell valuables", "Storage", "Journal", "Combat retreat", "Normal recovery",
     "Hardcore memorial", "Dismissal", "Solo departure", "Assisted search",
 ]
-PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the inn","Rescue and loss","Empty category","Compare armor","Typed exploration"]
+PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the tavern","Rescue and loss","Empty category","Compare armor","Typed exploration"]
 SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
@@ -85,6 +85,10 @@ def browser_site():
 
 def check(scene, rows, width, height, reference):
     assert len(rows) == height and all(len(row) <= width for row in rows), (scene, rows)
+    if scene == "settings":
+        for marker in ["SETTINGS", "Event speed", "Detailed rolls", "[Enter] Apply", "[Esc] Cancel", "[R] Restore defaults"]:
+            assert marker in "\n".join(rows), (scene, marker, rows)
+        return
     assert "TERMYRA" in rows[0] and "[" in "".join(rows[-4:]), (scene, rows)
     assert "More room needed" not in "".join(rows)
     text = "\n".join(rows)
@@ -122,8 +126,8 @@ def check(scene, rows, width, height, reference):
         label = ["TAVERN", "RECRUITMENT", "Review hire", "Fee 0 g", "Fee 8 g",
                  "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "MANAGE COMPANION",
                  "LOADOUT", "PROPOSED", "READINESS", "PREPARE EXPEDITION", "Exits",
-                 "CHOOSE A LEAD", "Hostiles", "CHOOSE TARGET", "PRAYERS", "BENEDICTION",
-                 "0/14", "RESCUE", "1/14", "VICTORY", "ROOM CACHE", "RETURN TO THE INN",
+                 "CHOOSE A LEAD", "YOUR TURN", "CHOOSE TARGET", "PRAYERS", "BENEDICTION",
+                 "0/14", "RESCUE", "1/14", "VICTORY", "ROOM CACHE", "RETURN TO THE TAVERN",
                  "EXTRACTED", "LEVEL UP", "guardian", "Orla Reed", "SELL?", "Stored",
                  "FIELD JOURNAL", "FLEE TO", "RECOVERY", "PERMANENT DEATH",
                  "Dismiss", "Solo", "assisted"][COMPANY.index(scene)]
@@ -166,7 +170,7 @@ def check(scene, rows, width, height, reference):
                 return
             assert ("CONDITIONS" in text if scene=="fight-19" else "COMBAT L" in text if scene in ("chat","fight-15") else "COMBAT LOG" in text) and "[1] Attack" in text, (scene,rows)
             assert "HERO" in rows[4] and "ORDER" in rows[12 if height==24 else 15], (scene,rows)
-            expected={"fight-01":"CONTACT","fight-03":"SPELLBOOK","fight-04":"CHOOSE TARGET",
+            expected={"fight-01":"YOUR TURN","fight-03":"SPELLBOOK","fight-04":"CHOOSE TARGET",
                       "fight-05":"QUICK ITEMS","fight-06":"Quick spent","fight-07":"INSPECT",
                       "fight-08":"miss","fight-09":"Depleted","fight-10":"DEFEND",
                       "fight-11":"MORE","fight-12":"FLEE TO","fight-13":"Toll",
@@ -253,7 +257,7 @@ def capture(states, size):
                         NO_COLOR="",
                         TERM="xterm-256color",
                     )
-                    if label in ("fight-default","sheet-default"):
+                    if label in ("fight-default","sheet-default","settings"):
                         env.pop("TERMYRA_THEME")
                     if label in ("fight-mono","sheet-mono","inventory-mono"):
                         env["NO_COLOR"]="1"
@@ -327,7 +331,7 @@ def review_index():
         if scene=="sheet-01":
             html.append('<h2 id="sheet">P4-A8 · Live character sheet</h2><p>Azra Oathscar · Warlock. Actual room, package, chosen training, pronouns and packed tonic replace sample details. Outside combat the sheet reports affordability. Native images reconstruct PTY cells. Inspect the additional Warrior, depleted Mage, compact and theme captures below.</p>')
         if scene == "fight-01":
-            html.append('<h2 id="combat">Tactical combat</h2><p>Release 4 names, rolls, resources and legal actions replace sample values. Enemy turns resolve immediately and appear in history. Outcome panels use the resolved battlefield. L opens the final history. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
+            html.append('<h2 id="combat">Tactical combat</h2><p>The realm resolves each exchange. The clients present actions in order and retain the rolls in history. Outcome panels use the resolved battlefield. L opens the final history. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
         for platform in ["native", "ratzilla"]:
             file = OUT / f"{platform}-{scene}.png"
             if not file.exists():
@@ -342,7 +346,7 @@ def review_index():
             if scene in SHEETS:
                 title=["Overview","Attributes","Skills","Abilities","Equipment","Traits","Inspect defense","Inspect Charisma","Inspect Investigation","Inspect Brand","Inspect Dirk","Inspect fire resistance","Depleted","Inspect Burn","All skills","Rested"][SHEETS.index(scene)]
             if scene in FIGHTS[:22]:
-                title = ["Contact","Your turn","Spellbook","Choose target","Quick item","Tonic used","Inspect enemy","Enemy response","Zero mana","Defend","More","Flee","Boss encounter","Combat history","Realm chat","Victory","Death saves","Interrupted turn","Conditions","Escape successful","Defeat","Ward ready"][FIGHTS.index(scene)]
+                title = ["Opening turn","Your turn","Spellbook","Choose target","Quick item","Tonic used","Inspect enemy","Enemy response","Zero mana","Defend","More","Flee","Boss encounter","Combat history","Realm chat","Victory","Death saves","Interrupted turn","Conditions","Escape successful","Defeat","Ward ready"][FIGHTS.index(scene)]
             html.append(f'<h2 id="{platform}-{scene}">{title} · {platform}</h2><section>')
             ref = reference(scene, platform)
             for label, path in [("Approved", ref), ("Rendered", file)]:

@@ -166,8 +166,7 @@ def exercise(stack):
         press(page,"Enter")
         if direction == "East":
             wait("Salt altar")
-    wait("CONTACT")
-    both("Enter")
+    wait("YOUR TURN")
     pair(11,"COMBAT LOG")
     both("2")
     pair(12,"COST")
