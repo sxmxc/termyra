@@ -96,7 +96,7 @@ Configuration tests in tests/config.test.mjs use temporary files to verify migra
 
 ## Character creation and storage
 
-Use `just test content` for definitions, compatibility, combinations and equipment, and `just test engine` for point buy, names and party constraints. The [SQLx tests](../../apps/server/tests/characters.rs) upgrade populated schemas, reopen older releases, inject a constraint failure and race requests, slots, names and session replacement.
+Use `just test content` for definitions, compatibility, combinations and equipment, and `just test engine` for point buy, names and party constraints. The [SQLx tests](../../apps/server/tests/characters.rs) initialize current schemas, resume saved expeditions, reject mismatched definitions, inject a constraint failure and race requests, slots, names and session replacement.
 
 ### Private expeditions
 

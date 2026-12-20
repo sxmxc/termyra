@@ -208,6 +208,11 @@ function bestiary(data, { add, ref, refs, matching }) {
     add(path('families', f.id), f.title, '', [
       ['Possible names', f.names], ['Inhabitants', refs('enemies', f.inhabitants)],
       ['Keeper', ref('enemies', f.boss)],
+      ['Trap saves', f.exploration.traps.map(({ name, save, consequence }) => {
+        const effect = typeof consequence === 'string' ? consequence :
+          consequence.Damage ? 'lose ' + consequence.Damage + ' HP' : 'lose up to ' + consequence.Drain + ' class points';
+        return name + ' · ' + label(save) + ' DC 10 · on failure, ' + effect;
+      })],
       ['Field hazards', field.hazards.filter(h => h.family === f.id).map(h => label(h.name))],
     ]);
   }

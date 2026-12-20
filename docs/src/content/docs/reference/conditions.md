@@ -7,9 +7,9 @@ Type `effects` while exploring, press **C** in combat or select a condition on t
 
 **Subtract 1 from weapon and ability attack rolls until treated.** Fever never stacks. Damage rolls, skill checks and saving throws are unaffected.
 
-Forcing a job or danger costs 1 HP and causes Fever. A trap deals its damage first. A DC 10 saving throw can prevent the infection on current contracts. Older traps can infect you without a save.
+Forcing a job or danger costs 1 HP and causes Fever. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns.
 
-Rest at the inn or drink [Pearl brine](https://sxmxc.github.io/termyra/reference/equipment/brine/) on a current contract, even at full HP. In battle it treats the acting member and uses their quick action. Between fights it treats your character. Finishing a fight leaves Fever in place.
+Rest at the inn or take [Pearl brine](https://sxmxc.github.io/termyra/reference/equipment/brine/). It restores up to 3 HP and cures Fever even at full HP. In battle it treats the acting member and uses their quick action. Between fights select a conscious deployed companion with **Left/Right** or type `use pearl brine on Nim` with their name. Successfully securing a gas pump or pollen sac cures Fever. Forcing it leaves the lead feverish. Finishing a fight leaves Fever in place.
 
 ![Fever inspection on the character sheet showing the attack penalty and treatment](../../../../public/fever.png)
 

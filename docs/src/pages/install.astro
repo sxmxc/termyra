@@ -1,0 +1,50 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+
+// Update only after checking both installers on the published native release.
+const publishedClient = '0.7.0';
+const tag = 'termyra-client-v' + publishedClient;
+const releases = 'https://github.com/sxmxc/termyra/releases';
+const installer = releases + '/download/' + tag + '/termyra-client-installer';
+const base = import.meta.env.BASE_URL;
+---
+<StarlightPage frontmatter={{ title: 'Install Termyra' }}>
+  <p>The native client runs in your terminal. You don’t need development tools or a local server.</p>
+  <p><strong>Check your server first.</strong> The published client is <a href={releases + '/tag/' + tag}>{publishedClient}</a>.
+    This guide tracks main, which has newer gameplay and requires a newer client.
+    For a realm running that code, open its browser client or get a matching build from the operator.</p>
+
+  <h2>Install the native client</h2>
+  <p>These commands download and run the official installer. You can inspect the
+    <a href={installer + '.sh'}>shell script</a> or <a href={installer + '.ps1'}>PowerShell script</a> first.</p>
+  <h3>Linux and macOS</h3>
+  <Code lang="bash" code={`curl --proto '=https' --tlsv1.2 -LsSf ${installer}.sh | sh`} />
+  <h3>Windows PowerShell</h3>
+  <Code lang="powershell" code={`powershell -ExecutionPolicy Bypass -c "irm ${installer}.ps1 | iex"`} />
+
+  <h2>Launch Termyra</h2>
+  <p>Open a new terminal and run</p>
+  <Code lang="bash" code="termyra" />
+  <p>If the command is missing, add the directory printed by the installer to your user PATH and reopen the terminal.
+    Check which copy runs with <code>command -v termyra</code> or <code>Get-Command termyra</code> in PowerShell.</p>
+  <p>Before signing in, press <strong>S</strong> to pick a server with the arrows and Enter.
+    For a private installation, press <strong>A</strong> and enter a name, the operator’s HTTPS address and, if required,
+    the path to their verified public CA certificate. Keep that file available.
+    <a href={base + 'playing/#connecting-to-a-server'}>Check the certificate and connection settings</a>
+    before entering your password. Then <a href={base + 'start/'}>create your account and choose a realm</a>.</p>
+
+  <h2>Update</h2>
+  <p>Check <code>termyra --version</code> against the version recommended by your server.
+    Close the client and repeat the installation when the matching native release is available.
+    Accounts, realms and the client release independently.</p>
+
+  <h2>Manual download and checksum</h2>
+  <p>From the <a href={releases + '/tag/' + tag}>native release assets</a>, download the archive for your system
+    and its matching <code>.sha256</code>. Linux GNU and macOS support x86_64 and aarch64 (Apple silicon on Mac)
+    in <code>.tar.xz</code> archives. Windows x86_64 uses a <code>.zip</code>.</p>
+  <p>Run <code>sha256sum FILE</code> on Linux, <code>shasum -a 256 FILE</code> on macOS or
+    <code>Get-FileHash FILE -Algorithm SHA256</code> in PowerShell, replacing FILE with the archive name.
+    Only extract if the digest matches. In the extracted directory, run <code>./termyra</code> or
+    <code>.\termyra.exe</code> from a terminal.</p>
+</StarlightPage>

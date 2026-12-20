@@ -34,6 +34,7 @@ function guideLinks() {
 }
 
 const link = (label, slug) => ({ label, link: '/' + slug + '/' });
+const topic = (label, id) => ({ label, link: '/playing/#' + id });
 const ref = (label, slug) => link(label, 'reference/' + slug);
 
 export default defineConfig({
@@ -47,7 +48,14 @@ export default defineConfig({
     customCss: ['./src/styles/custom.css'],
     sidebar: [
       { label: 'Player Guide', items: [
-        link('Getting started', 'start'), link('Playing on either client', 'playing'),
+        link('Getting started', 'start'), link('Install the native client', 'install'),
+        topic('Connecting to a server', 'connecting-to-a-server'),
+        topic('Accounts and realms', 'account-and-realm-access'),
+        topic('Character creation', 'create-and-manage-characters'),
+        topic('First expedition', 'first-expedition'), topic('Exploration', 'exploration-commands'),
+        topic('Combat', 'tactical-combat'), topic('Companions', 'company'),
+        topic('Inventory and equipment', 'inventory-and-loot'),
+        topic('Recovery and conditions', 'recovery'), topic('Controls', 'display-and-navigation'),
       ] },
       { label: 'Game Reference', items: [
         link('Reference index', 'reference'), ref('Rules and rolls', 'rules'),

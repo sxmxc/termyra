@@ -4,10 +4,8 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P6 — Living campaign and RPG depth
 
-- [~] Review mechanical completeness on both clients. Check condition inspection, support at full health, trap saves, equipment comparisons, company checks and recovery on a pinned expedition and its replacement board.
-- [ ] After review, agree on a first campaign consequence. Extend the Director with a recurring witness or faction response tied to a settled choice. Preserve private history and deterministic replay. Verify a different decision on the next offer, including across reconnects.
-- [ ] Develop companion identity, temperament, personal opportunities, competing factions, lasting local changes, tavern interactions and sustainable spending.
-- [ ] Review expertise, retraining and deeper specialization choices. Evaluate independent summons and persistent forms separately.
+- [ ] Agree on [campaign design](docs/roadmap.md#p6--living-campaign-and-rpg-depth) before implementation. Cover setting, story, structure, recurring characters, consequential choices, companions and the role of procedural adventures.
+- [ ] Consider expertise, retraining, companion relationships, deeper specializations, independent summons, persistent forms, campaign economics and long-term balance in future design.
 
 ## P7 — Community, challenges and history
 
@@ -18,10 +16,6 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 - [ ] Expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
 
-## Documentation publication
-
-- [ ] Owner to enable [GitHub Pages](docs/src/content/docs/website.md#publication) and verify the first hosted build, search and deep links.
-
 ## Release prerequisites
 
 - [ ] OPS-01 Before public release, exercise the installed termyra client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.
@@ -31,5 +25,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 - [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify macOS and Linux ARM64 native builds and both image platforms, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
 
 ## Closed work
+
+The owner accepted the opening P6 mechanics at 38cab74. The corrections and focused checks satisfy the owner’s conditions for mechanical closure. P6 remains open for campaign design. GitHub Pages is published.
 
 P0–P3 and the engineering consolidation are complete. The owner accepted the interface checkpoints through 927463b and the integrated RPG at 72f5f5b. Dynamic adventures and itemization closed under conditional authorization at b537d23. Distribution engineering is complete. The owner confirmed Windows and Linux operation without specifying architecture or install method. Publication still requires separate approval.

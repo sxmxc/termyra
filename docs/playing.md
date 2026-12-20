@@ -2,9 +2,9 @@
 
 ## Install the native client
 
-Once published, open [Termyra releases](https://github.com/sxmxc/termyra/releases) and choose a **termyra-client-v** release. Linux GNU and macOS support x86_64 and aarch64 (Apple silicon on Mac). Windows supports x86_64 MSVC. Download the matching .tar.xz or .zip and its .sha256. Compare the hash using `sha256sum`, `shasum -a 256` or PowerShell `Get-FileHash`, extract and run `./termyra` or `.\termyra.exe` from a terminal. No checkout or development tools are needed.
+[Install Termyra](https://sxmxc.github.io/termyra/install/) and run `termyra`. Choose a client compatible with your installation.
 
-Alternatively download and inspect the generated installer from that same release. Run `sh termyra-client-installer.sh` on Linux or macOS, or `.\termyra-client-installer.ps1` in PowerShell if permitted. Reopen your terminal with the install directory on PATH. Run `termyra`. To update, repeat for the desired release.
+## Connecting to a server
 
 The initial address is [Official Termyra](https://termyra.voidmoose.net). A server is an installation with its own accounts. Realms are separate worlds inside that server. Press **S** before login, even offline. Use arrows and Enter to select and remember a server. **A** adds, **E** edits, **D** then **Y** removes and **Esc** cancels. Enter moves through name, HTTPS origin and optional CA path, then saves and connects. Check the actual address and trust label before typing secrets. Anyone can choose a similar name. Browsers always use the hosting site.
 
@@ -24,7 +24,7 @@ Remembering is off by default and lasts at most 30 days. Tab to Remember me and 
 
 Set `TERMYRA_CREDENTIAL_STORE` in your shell before launching. `auto` prefers a system login, then a previously approved Linux file. It offers file storage if system storage is unavailable. `system` uses only the platform store, `file` uses only Linux files with confirmation, and `disabled` skips saved logins. If locked, unlock the system store and restart to restore that login. Changing stores does not transfer tokens. Sign out everywhere to revoke other logins.
 
-Files live in `$XDG_STATE_HOME/termyra/credentials/` (default `~/.local/state/termyra/credentials/`). Termyra directories use 0700 and files use 0600. Each HTTPS origin has its own token. Older system entries migrate automatically within the system store. A connection or certificate failure leaves a saved login intact. A rejected refresh clears it. If saving fails, check the warning before exiting and sign in again if necessary.
+Files live in `$XDG_STATE_HOME/termyra/credentials/` (default `~/.local/state/termyra/credentials/`). Termyra directories use 0700 and files use 0600. Each HTTPS origin has its own token. A connection or certificate failure leaves a saved login intact. A rejected refresh clears it. If saving fails, check the warning before exiting and sign in again if necessary.
 
 Use arrows to inspect realms, then Enter or **Join**. Escape returns from a realm. Refresh with **Refresh** or R. Use **Account** to sign out here or everywhere. Ctrl+C exits the terminal. See the [interface guide](../docs/engineering/interface.md) for terminal color, background and ASCII overrides.
 
@@ -91,7 +91,7 @@ Tab and Shift+Tab cycle completions. Up and Down recall commands. Use Left, Righ
 
 Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. Esc returns without moving. Use [ and ] to scroll a long room description.
 
-On new contracts, examine an object for clues before investigating. Search relies on Perception. Investigation benefits from examination. Use Tab at an empty prompt for local actions. Try the commands shown after examining a feature. Reading can reveal a loose key. Use `take key` to carry it. Try `use iron key on gate` when you have the matching key. `take all` collects exposed keys, loose gold and a tonic if there is space. Open and loot containers separately.
+Examine an object for clues before investigating. Search relies on Perception. Investigation benefits from examination. Use Tab at an empty prompt for local actions. Try the commands shown after examining a feature. Reading can reveal a loose key. Use `take key` to carry it. Try `use iron key on gate` when you have the matching key. `take all` collects exposed keys, loose gold and a tonic if there is space. Open and loot containers separately.
 
 In a crypt, try `consecrate seal` or `interpret statue`. In the warrens, `silence line` can stop spring blades and `sneak barricade` can reveal supplies. In a mine, `vent wheel` can clear gas. Use Tab to find what you can brace. These features vary by expedition.
 
@@ -103,7 +103,7 @@ Read the bounty terms before accepting. A listed survey, patrol clearance, accor
 
 - Try `talk witness`, then `help witness` or `persuade witness`. Winning trust closes other approaches except that helping can leave direct negotiation open. Successful negotiation by persuasion skips the prize. Threats give proof but raise the alarm. Some leads recognize the cause and earn proof just by talking.
 - Follow the evidence hint. Help can earn sworn testimony. For contradictions, talk before using `investigate job`. A hint alone gives no proof. You can attempt `resolve job` without proof once. If it fails, use `objective` to find another route. Check `look` for local actions. An audit with proof or a cordon with the danger stopped resolves without another roll.
-- Try `examine danger` and `secure danger`. On new boards an unchecked danger alerts foes at the fourth distinct room. An alarm can bring this forward. Look for armor and Crush in tougher patrols. Guard the target or interrupt. Securing danger slows new enemies.
+- Try `examine danger` and `secure danger`. An unchecked danger alerts foes at the fourth distinct room. An alarm can bring this forward. Look for armor and Crush in tougher patrols. Guard the target or interrupt. Securing danger slows new enemies.
 - Review the named lead and HP before confirming `force job` or `force danger`. Both cost one HP and cause fever. The former raises alarm and loses the job prize and bonus gold. The latter stops the hazard. Esc cancels.
 - Use `take all` before leaving. A friendly witness may refer you on completion. Check **J** in the pack for the outcome. Talk to the next guide for proof. A new board replaces an unused referral.
 
@@ -149,7 +149,7 @@ Open **I** at the inn or from a controlled sheet. In exploration type `inventory
 - Type `loot` to check the current room. Inspect a find before taking it. Try `inspect gravebound blade`, `compare warhammer`, `get sword`, `take 2 iron`, `drop 2 iron`, `drink rowan` or `use healing tonic`. Partial names work. Choose between matches with arrows and Enter. Use Left/Right on take and drop confirmations to adjust the quantity. Drop only unworn items in a dungeon. Return to the room to retrieve them.
 - Use **C** to compare equipment. Try `wield sword`, `wear mail coat`, `equip ring`, `remove main hand` or `unequip shield`. A comparison of worn gear previews removal. Enter confirms the proposed change. Two-handed weapons return the shield to your pack. Choose Ring I or II with Left/Right. A blocked comparison explains missing training or an occupied hand. Equipment requirements follow your class training.
 - Weight includes worn items once. Your limit is 20 plus twice your Strength score. Each tonic weighs one. Materials and valuables share a tab with personal possessions. Keys weigh nothing. **Take all** takes available gold and collects what fits in saved room order, including parts of stacks. Manage your pack and retry for leftovers.
-- In tactical combat press **B** during a decision to inspect the pack. Gear changes and drops are locked. Use **3** for combat items or choose Drink in the pack. A tonic costs one quick action and targets you. When a stack is mixed, drinking or dropping uses finds of that type first. Reconnecting keeps the action spent.
+- In tactical combat press **B** during a decision to inspect the pack. Gear changes and drops are locked. Use **3** for combat items or choose Drink in the pack. A tonic costs one quick action and targets the acting member. When a stack is mixed, drinking or dropping uses finds of that type first. Reconnecting keeps the action spent.
 - Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. You can earn the bounty by defeating the keeper or negotiating an available accord. A party wipe followed by rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the inn use **I** then **R** for the last receipt before departing again.
 
 ## Merchant and storage
@@ -172,12 +172,14 @@ During exploration type `effects`, `conditions` or `effects Nim` with a deployed
 
 | Condition | Consequence | What to do |
 | --- | --- | --- |
-| Fever | −1 to weapon and ability attack rolls | Rest at the inn. On current contracts drink Pearl brine, even at full HP. In combat the acting member drinks. Outside combat you drink. |
+| Fever | −1 to weapon and ability attack rolls | Rest at the inn. Drink Pearl brine, even at full HP. In combat the acting member drinks. Outside combat you drink. |
 | Exhaustion | −1 on skill checks after escape | Rest at the inn. |
 | Wounds | −1 to saves per wound, up to −2 | Rescue fallen allies with H before victory or escape. Anyone still down rallies with 1 HP and a wound. Rest before leaving again. |
 | Downed | Cannot act | Rescue while allies stand. When nobody can act, roll death saves with Enter. Three successes stabilize the party. Three failures mean defeat. |
 
-Forcing a job or danger costs 1 HP and causes Fever. A triggered trap deals its listed damage. On current contracts a saving throw against 10 can prevent Fever. Inn rest treats everyone, including reserves.
+Forcing a job or danger costs 1 HP and causes Fever. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Inn rest treats everyone, including reserves.
+
+Pearl brine restores up to 3 HP and cures Fever even at full HP. Type `drink pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack choose Drink, use **Left/Right** to select a conscious deployed recipient, review the changes and press **Enter** to consume or **Esc** to cancel. In combat only the acting member can drink. Securing a gas pump or pollen sac cures the lead’s Fever. Forcing it leaves them feverish.
 
 Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
 
@@ -212,7 +214,3 @@ Browser buttons follow the terminal layout. Click a service to open it. Click an
 **Why did my attack miss?** Press **L** to compare the die and attack bonus with armor class. A natural 1 misses. Check Fever, rank and disadvantage with **C** and the sheet.
 
 **Why can’t I try again?** A failed approach stays spent even if you change the lead. Examine the site for alternatives. Proof or safety can resolve some jobs without another roll.
-
-**Why are the supplies different on my old board?** Offers keep the rules they were issued under. Rest and reconnect preserve the board. Finish or leave the expedition for a compatible new board.
-
-**Why are my offers or controls different?** Older expeditions can use the original duel controls. Resting or reconnecting preserves the issued board. Finish or leave an expedition to receive a new board with compatible rules.

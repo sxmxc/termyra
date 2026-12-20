@@ -2,7 +2,7 @@
 
 Termyra is a keyboard-first online RPG for terminals and browsers. Meet other players in the tavern, recruit companions and explore private dungeons in turn-based expeditions.
 
-[Play in the browser](https://termyra.voidmoose.net) · [Native releases](https://github.com/sxmxc/termyra/releases) · [Documentation](https://sxmxc.github.io/termyra/) · [Game reference](https://sxmxc.github.io/termyra/reference/)
+[Play in the browser](https://termyra.voidmoose.net) · [Install the native client](https://sxmxc.github.io/termyra/install/) · [Documentation](https://sxmxc.github.io/termyra/) · [Game reference](https://sxmxc.github.io/termyra/reference/)
 
 ## Status
 
@@ -18,7 +18,7 @@ Termyra is a keyboard-first online RPG for terminals and browsers. Meet other pl
 
 ## Play
 
-When a matching native release is available, [verify its checksum](docs/playing.md#install-the-native-client), extract the archive and run `termyra`. Press **S** before login to choose another server or run `termyra --server https://game.example.org`. In a browser, open that server’s HTTPS site. One account spans the realms on a server. Each realm has its own characters and rules.
+[Install the native client](https://sxmxc.github.io/termyra/install/) for a compatible realm and run `termyra`. Press **S** before login to choose another server or run `termyra --server https://game.example.org`. In a browser, open that server’s HTTPS site. One account spans the realms on a server. Each realm has its own characters and rules.
 
 [Player guide](docs/playing.md) · [First expedition](docs/playing.md#first-expedition) · [Game rules](docs/product/mechanics.md)
 

@@ -23,6 +23,6 @@ The reference route reads the current creation manifest and play release during 
 
 ## Publication
 
-In GitHub **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. After the workflow reaches main, run **Actions → Documentation → Run workflow** on main if the push has not already published it. Pull requests only build. The [project site](https://sxmxc.github.io/termyra/) follows main independently of application releases.
+GitHub Actions publishes the documentation to GitHub Pages. Pull requests only build. Verify both installer assets before updating `publishedClient` in `docs/src/pages/install.astro`. The [project site](https://sxmxc.github.io/termyra/) follows main independently of application releases.
 
 For a future custom domain, verify ownership with GitHub, set the Pages custom domain to `docs.termyra.voidmoose.net` and point its DNS CNAME to `sxmxc.github.io`. Set Astro’s site to `https://docs.termyra.voidmoose.net` and base to the empty string in the configuration so guide links start at the root. Update public links, rebuild, verify search and direct links, then enforce HTTPS when the certificate is ready.

@@ -12,7 +12,7 @@ const base = import.meta.env.BASE_URL;
     tagline: 'A turn-based RPG for terminals and browsers. Meet other players at the tavern, recruit companions and lead your company through private dungeons.',
     actions: [
       { text: 'Play in the browser', link: 'https://termyra.voidmoose.net', icon: 'external' },
-      { text: 'Native client releases', link: 'https://github.com/sxmxc/termyra/releases', variant: 'secondary', icon: 'download' },
+      { text: 'Install the native client', link: base + 'install/', variant: 'secondary', icon: 'download' },
     ],
   },
 }}>
@@ -22,5 +22,5 @@ const base = import.meta.env.BASE_URL;
     <LinkCard title="Self-Hosting" href={base+'self-hosting/'} description="Install a server, manage realms and protect your backups." />
     <LinkCard title="Development" href={base+'contributing/'} description="Build the clients, author content and run focused checks." />
   </CardGrid>
-  <p><a href={base+'playing/#install-the-native-client'}>Download and verify the native client</a> when a matching release is available. <a href="https://github.com/sxmxc/termyra">View Termyra on GitHub</a>.</p>
+  <p><a href={base+'install/'}>Download and verify the native client</a>. <a href="https://github.com/sxmxc/termyra">View Termyra on GitHub</a>.</p>
 </StarlightPage>

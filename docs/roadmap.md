@@ -11,7 +11,7 @@
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | Accepted |
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
-| P6 | Living campaign and RPG depth | Mechanics under review |
+| P6 | Living campaign and RPG depth | Campaign design next |
 | P7 | Community, challenges and history | P10-01, P12-01 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
@@ -21,13 +21,13 @@ Older task references map P10-01 to community, P12-01 to challenges and P13-01 t
 
 For every player-facing increment the realm derives owner, realm, current lease and controlling epoch from trusted state. Persist authorized changes atomically with deduplication before acknowledgment. Recover after lost replies and restart. Reject stale, cross-owner and invalid commands without changing state or RNG. Keep the headless engine deterministic and independent of transport, accounts, storage, rendering and clocks.
 
-Use bounded versioned semantic requests and events, stable errors and safe retries. Verify compatibility, account request generation and the shared decoder on both targets for wire changes. The CLI must expose actions and feedback by keyboard in narrow and normal terminals. The browser must provide semantic controls, focus, zoom and safe text rendering. Both restore context, distinguish unavailable actions and preserve unrelated drafts. Exercise success, interruption, rejection and retry at the affected boundary, including concurrent writes and restart where applicable. Maintain content authoring instructions and compatibility for pinned releases. Apply [impact tiers](testing/checks.md), security, observability, backup, portability and independent deployment throughout.
+Use bounded versioned semantic requests and events, stable errors and safe retries. Verify compatibility, account request generation and the shared decoder on both targets for wire changes. The CLI must expose actions and feedback by keyboard in narrow and normal terminals. The browser must provide semantic controls, focus, zoom and safe text rendering. Both restore context, distinguish unavailable actions and preserve unrelated drafts. Exercise success, interruption, rejection and retry at the affected boundary, including concurrent writes and restart where applicable. Maintain authoring instructions and verify current saves against their pinned content. Apply [impact tiers](testing/checks.md), security, observability, backup, portability and independent deployment throughout.
 
 ## P6 · Living campaign and RPG depth
 
-Start with mechanical completeness. Players should be able to explain a roll, inspect an effect and choose a treatment, helper or equipment change from the information on screen. Review those decisions in both clients.
+The owner accepted the opening P6 mechanics at 38cab74. The corrections and focused checks satisfy the owner’s conditions for mechanical closure. P6 remains open for campaign design. Players can inspect a roll, compare equipment and choose a treatment or helper in both clients.
 
-Campaign development follows review. Build on private referrals and the existing Director. Let a settled decision change who returns, what they want and which opportunities appear. Then deepen companion identity, faction interests, local consequences and spending. Campaign work remains pending.
+Design the campaign next. Define the world and setting, central narrative, structure, named recurring characters, important decisions, companion involvement and persistent consequences. Establish how authored story and procedural adventures fit together. The Director remains responsible for procedural contracts.
 
 ## P7 · Community, challenges and history
 

@@ -206,7 +206,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/lib/account-types.mjs · API maintainer | generate | Yes. Node compares or writes Rust requests used on both targets from OpenAPI. |
 | scripts/web.mjs · developer and CI | build-web | Install or validate WASM tooling and package the static site. |
 | scripts/lib/config.mjs · launchers | internal | Import only. Loads directory and bindings, parses .env, constructs scoped URLs and strips credentials. |
-| scripts/lib/environment.mjs · setup and doctor | internal | Import only. Validates settings, checks volume ownership and reconciles legacy files. |
+| scripts/lib/environment.mjs · setup and doctor | internal | Import only. Validates settings, checks volume ownership and fills missing current settings. |
 | scripts/lib/provision.mjs · setup | internal | Import only. Uses Docker psql for SCRAM roles, ownership, connectivity and isolation. Runs embedded migrations through service containers during setup. |
 | scripts/lib/run.mjs · Node entry points | internal | Import only. Foreground command exit handling and optimized application image builds. |
 | scripts/lib/native.mjs | internal | Derive private listeners and routes for native development. |
@@ -233,7 +233,7 @@ See [daily operations](../docs/development.md) for stack examples.
 | Path under tests | Caller and role |
 | --- | --- |
 | static.test.mjs | Links, recipe references, template and browser ABI |
-| config.test.mjs, tooling.test.mjs, pki.test.mjs | Temporary config migration, help, argument, ownership and trust tests |
+| config.test.mjs, tooling.test.mjs, pki.test.mjs | Temporary config validation, help, argument, ownership and trust tests |
 | support/isolation.mjs | check.mjs only, validates Docker targets, creates private database/mail fixture and removes it in finally |
 | e2e/system/lifecycle.py | --e2e diagnostic peer, PTY, Chromium, probe timings and cleanup |
 | e2e/system/__main__.py | --e2e authenticated listeners and temporary CA |
@@ -400,4 +400,4 @@ Use `just preview inventory`, `just preview equipment browser`, `just preview co
 
 ### Company previews
 
-Use `just preview company-02`, `just capture company-23` or `just review` and open artifacts/review/index.html#company. The gallery reads 40 pairs from the local Termyra-Company-Pack.zip. Additional company-41 through company-46 pairs show veteran attributes, capstone, catch-up, harness, Mythic board and abandonment without reference images. Field scenes company-47 through company-54 show a witness, danger, failed investigation, loot, comparison, journal and both Force confirmations at #field. Run gallery capture separately from non-preview native builds because both use target/debug/termyra. The gallery uses Git revision 8a83388 for earlier cell grids when the original extracted studies are absent. Refresh the development fixture with `cargo run --locked -q -p termyra-server --features preview --example company > tests/support/company.json` and inspect the diff. The exporter uses realm projections with arranged injuries, gear, XP and combat states.
+Use `just preview company-02`, `just capture company-23` or `just review` and open artifacts/review/index.html#company. The gallery reads 40 pairs from the local Termyra-Company-Pack.zip. Additional company-41 through company-46 pairs show veteran attributes, capstone, catch-up, harness, Mythic board and abandonment without reference images. Field scenes company-47 through company-56 show a witness, danger, failed investigation, loot, comparison, journal and both Force confirmations, companion treatment and a trap save at #field. Run gallery capture separately from non-preview native builds because both use target/debug/termyra. The gallery uses Git revision 8a83388 for earlier cell grids when the original extracted studies are absent. Refresh the development fixture with `cargo run --locked -q -p termyra-server --features preview --example company > tests/support/company.json` and inspect the diff. The exporter uses realm projections with arranged injuries, gear, XP and combat states.

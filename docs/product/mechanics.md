@@ -8,7 +8,7 @@ Spend 27 points on six scores from 8 to 15. Add +2 and +1 to different scores. T
 
 An active check rolls d20 + attribute modifier + training + equipment + path + applicable origin and trait modifiers − exhaustion. Meet the difficulty to succeed. Margins of ten distinguish exceptional success and severe failure. Advantage keeps the higher of two dice. Disadvantage keeps the lower. They cancel each other. Only a conscious deployed ally with training in the skill grants assistance.
 
-A saving throw reacts to danger. Add the attribute modifier and class save proficiency where applicable, then subtract up to two wounds. Triggering a trap deals its damage first. A DC 10 save resists Fever. Hooks and loose shale test Strength, needles and blades Dexterity, gas Constitution, grave fog Intelligence, whispering thorns Wisdom and a grave curse Charisma. Old traps without a save still cause Fever on damage. Death saves use a separate unmodified roll against 10.
+A saving throw reacts to danger. Add the attribute modifier and class save proficiency where applicable, then subtract up to two wounds. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Death saves use a separate unmodified roll against 10.
 
 ## Character identity
 
@@ -61,7 +61,7 @@ At safety, advance manually or, after path selection, review a recommended batch
 
 ## Recovery
 
-Fever subtracts one from weapon and ability attack rolls. Pearl brine heals up to 3 HP and cures the drinker’s Fever, even at full HP. Escape exhausts the active party (−1 on skill checks). Anyone still down at victory or escape recovers with 1 HP and another wound. Each wound costs one on saves, capped at two. Rest clears all three conditions across the roster.
+Fever subtracts one from weapon and ability attack rolls. Pearl brine heals up to 3 HP and cures the drinker’s Fever, even at full HP. Outside combat you can treat a conscious deployed companion. Forcing a gas or spore hazard clears the air but causes or preserves Fever. Securing it successfully cures Fever. Escape exhausts the active party (−1 on skill checks). Anyone still down at victory or escape recovers with 1 HP and another wound. Each wound costs one on saves, capped at two. Rest clears all three conditions across the roster.
 
 Three death save successes stabilize a wiped company. Three failures mean defeat. Normal recovery costs expedition spoils. Permanent Hardcore death archives the company. On Hardcore a companion with at least three untreated wounds dies at settlement and returns loaned items. See [recovery](../playing.md#recovery).
 

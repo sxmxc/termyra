@@ -1,17 +1,15 @@
 # Engineering handoff
 
-Client 0.8.0 and realm 0.7.0 contain the opening P6 mechanics under review. Campaign work has not started. [Closed work](../TODO.md#closed-work) records prior approvals. Preserve the independent P4 and P5 evaluations and the owner reference packs.
+The owner accepted the opening P6 mechanics at 38cab74. Corrections and focused verification close the mechanical portion under that authorization. P6 remains open. Preserve the [prior approvals](../TODO.md#closed-work), independent P4 and P5 evaluations and owner reference packs.
 
 ## Compatibility
 
-Deploy the native and browser clients with matching realms for gameplay 22, inspection 14 and inventory 20. Accounts remains 0.3.0. Keep creation 1, save 2 and all historical play books. Issued adventures retain their definitions through settlement. Play 10 introduces item skill bonuses, trap saves and Fever treatment. Preserve a matching backup and image set for rollback.
+Pair native and browser client 0.9.0 with realm 0.8.0 for gameplay 23, inspection 15 and inventory 21. Accounts remains 0.3.0. Creation 1, play 11 and save 3 require a [fresh installation](deployment.md#fresh-initialization-for-incompatible-development-builds) for earlier realm builds. Keep matching backups and software together. The published native installer still targets 0.7.0.
 
 ## Next work
 
-Review [conditions and recovery](playing.md#recovery) on both clients. Before campaign development, agree how an existing referral should change the next witness or faction response. Expertise needs a persistent choice and a policy for veteran characters and recommended promotions. Keep it separate from specialization bonuses.
+Agree on [campaign design](roadmap.md#p6--living-campaign-and-rpg-depth) before implementation. Define the setting, central narrative, structure, named recurring characters, important decisions, companion involvement and lasting consequences. Decide how the authored story connects with procedural adventures and the Director.
 
 ## Open verification
 
-[Documentation publication](src/content/docs/website.md#publication) awaits owner activation. The Linux Pagefind 1.6.0 binary needs CPU emulation on this Xeon E5-2650 v2. Recheck the transitive css-what advisories when updating Astro.
-
-The isolated gameplay journey covered both clients, a restart and recovery. The legacy upgrade SQL test passed before the wrapper was interrupted. Its disposable project was cleaned up separately. The nine-realm authentication journey passed locally after synchronizing with the browser resize. Hosted CI, owner gameplay and visual acceptance remain open. Keep the [external release checks](../TODO.md#release-prerequisites) separate. The local server-package rehearsal archive depends on removed test images and cannot establish public availability.
+The isolated journeys covered both clients, restart, recovery and the nine-realm browser resize. The hosted CI rerun and personal gameplay and visual review remain open. GitHub Pages is active. The new installation page awaits publication. The Linux Pagefind 1.6.0 binary needs CPU emulation on this Xeon E5-2650 v2. Recheck the transitive css-what advisories when updating Astro. Keep [external release checks](../TODO.md#release-prerequisites) separate.

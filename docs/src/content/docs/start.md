@@ -1,7 +1,7 @@
 ---
 title: Your first contract
 ---
-Open [Termyra in your browser](https://termyra.voidmoose.net) or use the native client. Both connect to the same adventures when you choose the same server and realm.
+Open [Termyra in your browser](https://termyra.voidmoose.net) or [install the native client](https://sxmxc.github.io/termyra/install/). Both connect to the same adventures when you choose the same server and realm.
 
 1. **Verify your account.** Choose Create account and use the latest code from your email. Sign in and select a realm. Choose Normal for a first expedition. On Hardcore, defeat can permanently end your character’s story.
 2. **Choose Quick creation.** Pick a race and a class. Try a [Mage](https://sxmxc.github.io/termyra/reference/classes/mage/) for Arcane Bolt or a Warrior for Pommel Strike. Both attacks can interrupt a channel. Review your equipment and confirm with **Y**.

@@ -2,11 +2,11 @@
 
 Accepted under P4-INFRA. Supersedes the static directory, fixed ingress routes and private HTTP assumptions of [ADR 003](003-accounts.md) and [ADR 005](005-deployment.md) at migration. Preserve their account isolation, public origin, admission and image boundaries.
 
-## Migration inventory
+## Initial directory
 
-The original deployment binds Ashenfall to local-normal, normal_v1, termyra_normal and /realms/normal/ws. Blackmarsh uses local-hardcore, hardcore_v1, termyra_hardcore and /realms/hardcore/ws. Preserve these values, both five-slot limits, the original database owners and credentials, the cluster and the public CA. The normal and hardcore slugs preserve old links. New slugs are stable DNS labels independent of display names and rulesets.
+Ashenfall uses local-normal, normal_v1, termyra_normal and /realms/normal/ws. Blackmarsh uses local-hardcore, hardcore_v1, termyra_hardcore and /realms/hardcore/ws. Both start with five slots. Slugs are stable DNS labels independent of display names and rulesets.
 
-The old directory, fixed proxy routes, environment credentials and nine-realm limit describe historical migration inputs. Keep existing identities on upgrade. The current [deployment workflow](../deployment.md) uses registration and leases.
+Keep identities, database owners, credentials and the public CA with compatible backups. The [deployment workflow](../deployment.md) uses registration and leases.
 
 ## Target and ordering
 

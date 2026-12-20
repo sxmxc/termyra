@@ -26,9 +26,30 @@ Use the local defaults for loopback, the LAN example in .env.example for private
 
 Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` and `just up`. Run `just account invite` and send the one-use code privately. Use `just account revoke 42` with its numeric ID. See [private email and recovery](configuration.md#account-email). Add a realm with `just realm create west normal_v1`. Use `just pki status`, `just logs accounts` and `just realm status west` for maintenance.
 
+### Fresh initialization for incompatible development builds
+
+Termyra is pre-stable. Realm 0.8.0 changes the realm schema and requires fresh initialization for installations from earlier releases. The SQLx checksums changed. Setup and startup never reset data. A compatible backup requires its matching software, trust material and configuration.
+
+Keep the existing installation intact. Back it up with `just db-backup` and preserve its private files and CA separately. From the source checkout containing the new commits, use a new directory, an unused project name and free ports. This example creates an independent loopback installation with new accounts and realms.
+
+```sh
+git clone --no-local . ../termyra-p6
+cd ../termyra-p6
+export COMPOSE_PROJECT_NAME=termyrap6
+sed -e 's/localhost:8443/localhost:9443/' -e 's/^HTTPS_PORT=.*/HTTPS_PORT=9443/' \
+    -e 's/^HTTP_PORT=.*/HTTP_PORT=9088/' -e 's/^DB_PORT=.*/DB_PORT=55433/' \
+    -e 's/^MAIL_SMTP_PORT=.*/MAIL_SMTP_PORT=2025/' -e 's/^MAIL_UI_PORT=.*/MAIL_UI_PORT=9025/' \
+    .env.example > .env
+just setup
+just up
+just status
+```
+
+Keep that shell project name for every command in the new directory. Use `just ca` to export its new public root. Recreate profiles and sign in again. To return to the previous installation, run `just down` in the new directory and return to the original directory and project settings.
+
 ### Packaged upgrades
 
-Check the next release notes and verify the new checksum before stopping services. Keep traffic closed during the change. Drain enabled realms where needed, wait for zero players and record which realms to re-enable. Preserve the previous archive, image digests, .env, .runtime, backups and both Docker volumes. From the existing termyra-server directory, with the next file in its parent, run each step only after the preceding step succeeds.
+For compatible releases only, check the next release notes and verify the new checksum before stopping services. Keep traffic closed during the change. Drain enabled realms where needed, wait for zero players and record which realms to re-enable. Preserve the previous archive, image digests, .env, .runtime, backups and both Docker volumes. From the existing termyra-server directory, with the next file in its parent, run each step only after the preceding step succeeds.
 
 ```sh
 archive=termyra-server-REVISION-HASH.tar.gz
@@ -120,7 +141,7 @@ For remote players use a resolvable public hostname and matching certificate. Ke
 
 For a schema migration or recovery rehearsal, inventory its Compose project, volumes, registry identifiers and credentials. Schedule downtime, stop writers and stop PostgreSQL cleanly. Archive both data and ca volumes offline using read-only mounts that preserve ownership, together with private configuration, previous binaries and the operator directory. Protect, checksum and test these archives. Restore copies into a distinct project with separate ports, private image tags and no external delivery. Run setup and up there. Compare account, credential, character, item and save counts and row digests, all realm IDs and rulesets, and the original public root fingerprint. Restore a second copy with the previous version to rehearse rollback.
 
-Keep the original project name for cutover. Use the coordinated update above. The bootstrap imports the old Normal and Hardcore credentials and IDs once. Repeated startup uses the local bindings and the account registry. Embedded SQLx migrations run before serving. Keep traffic closed until health and identity checks pass. To roll back, stop all new writers, preserve the failed state, restore the synchronized archives into separate volumes with the previous configuration and binaries, verify the fingerprints and records, then switch traffic back. Reconcile writes before rollback if any users were admitted. Never reset an existing database or replace a missing CA to unblock startup.
+Keep the original project name for cutover. Use the coordinated update above. Startup uses the local bindings and the account registry. Embedded SQLx migrations run before serving. Keep traffic closed until health and identity checks pass. To roll back, stop all new writers, preserve the failed state, restore the synchronized archives into separate volumes with the previous configuration and binaries, verify the fingerprints and records, then switch traffic back. Reconcile writes before rollback if any users were admitted. Never reset an existing database or replace a missing CA to unblock startup.
 
 ## Troubleshooting
 
