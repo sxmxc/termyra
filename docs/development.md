@@ -129,7 +129,7 @@ The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/) ve
 
 1. Run `just version`, identify affected applications, verify changes and obtain required approvals. Preview with `just bump client,server minor --dry-run`. The first invocation installs the pinned [bump tool](../scripts/README.md#just-bump-client-patch) outside the repository. Even previews run against a temporary Cargo workspace.
 2. During authorized release preparation choose one increment, for example `just bump client patch`, `just bump client,server minor`, `just bump accounts patch` or `just bump all patch`. Review `git diff -- apps/*/Cargo.toml Cargo.lock` for selected versions only. Run `cargo metadata --locked --no-deps --format-version=1`. Commit the reviewed release preparation separately. The disposable tool checks run with `node --test tests/versions.test.mjs`.
-3. Require a clean, reviewed main revision with matching versions and passing checks. Clean matching tags identify releases. Untagged builds report development versions with Git metadata when available. Historical short tags remain readable. Use the namespaced tags below for all new publications.
+3. Require a clean, reviewed main revision with matching versions and passing checks. Clean matching tags identify releases in release-derived Cargo profiles (including dist) and explicit image metadata. Local debug builds stay development versions. Embedded Git status refreshes when package inputs or watched Git references change. Use `just version` or `just status` for live status. Historical short tags remain readable. Use the namespaced tags below for all new publications.
 
 ### Distribution and publication
 
