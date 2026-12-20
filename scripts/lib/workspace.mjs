@@ -34,13 +34,17 @@ function reviewIssues() {
 // The shell installer is the only exception to the scratch script rule.
 function distributionIssues(root, found) {
   const client = /^termyra-client-((aarch64|x86_64)-(apple-darwin|unknown-linux-gnu)|x86_64-pc-windows-msvc)$/;
+  const files = new Set([
+    "README.md", "LICENSE", "LICENSING.md", "LICENSE-CC-BY-SA-4.0.txt",
+    "termyra", "termyra.exe",
+  ]);
   if (!stat(root)?.isDirectory()) return found.push(root);
   for (const name of entries(root)) {
     const path = join(root, name);
     if (client.test(name) && stat(path)?.isDirectory()) {
       for (const child of entries(path)) {
         const file = join(path, child);
-        if (!stat(file)?.isFile() || !/^(README\.md|termyra(\.exe)?)$/.test(child))
+        if (!stat(file)?.isFile() || !files.has(child))
           found.push(file);
       }
     } else if (

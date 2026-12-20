@@ -180,6 +180,8 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     const dist = join(dir, "target/distrib");
     const client = "termyra-client-x86_64-unknown-linux-gnu";
     mkdirSync(join(dist, client), { recursive: true });
+    for (const notice of ["LICENSE", "LICENSING.md", "LICENSE-CC-BY-SA-4.0.txt"])
+      writeFileSync(join(dist, client, notice), "notice");
     for (const name of [client + ".tar.xz.sha256", "termyra-client-installer.sh", client + "/termyra"])
       writeFileSync(join(dist, name), "build");
     assert.equal(invoke("hygiene").status, 0);
