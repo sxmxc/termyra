@@ -174,6 +174,22 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     for (const name of ["native-01-Title.png", "ratzilla-03-Realms.png", "native-company-45.png"])
       writeFileSync(join(dir, "artifacts/review", name), "generated");
     assert.equal(invoke("hygiene").status, 0);
+    mkdirSync(join(dir, "target/dist/build"), { recursive: true });
+    const dist = join(dir, "target/distrib");
+    const client = "termyra-client-x86_64-unknown-linux-gnu";
+    mkdirSync(join(dist, client), { recursive: true });
+    for (const name of [client + ".tar.xz.sha256", "termyra-client-installer.sh", client + "/termyra"])
+      writeFileSync(join(dist, name), "build");
+    assert.equal(invoke("hygiene").status, 0);
+    const unexpected = join(dist, "notes.sh");
+    writeFileSync(unexpected, "keep");
+    assert.equal(invoke("clean-build").status, 1);
+    assert.equal(source(unexpected), "keep");
+    rmSync(unexpected);
+    const readme = join(dist, client, "README.md");
+    symlinkSync(join(dir, ".runtime/ca"), readme);
+    assert.equal(invoke("hygiene").status, 1);
+    rmSync(readme);
     writeFileSync(join(dir, "target/debug/test3.log"), "inspect");
     assert.equal(invoke("hygiene").status, 1);
     assert.equal(invoke("clean-build").status, 1);

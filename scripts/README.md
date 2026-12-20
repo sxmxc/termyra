@@ -356,7 +356,7 @@ Reports generated directory sizes and the largest build categories in MiB withou
 
 ### just hygiene
 
-Inspects Cargo output for unexpected files and copied projects, checks generated review files including numbered mixed-case reference images, recognizes the independent playtest report and altar, brace and wheel screenshots and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
+Recognizes the dist profile, client bundles, installers, source archive and checksums under target/distrib. Inspects Cargo output for unexpected files and copied projects, checks generated review files including numbered mixed-case reference images, recognizes the independent playtest report and altar, brace and wheel screenshots and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
 
 ### just preview
 
