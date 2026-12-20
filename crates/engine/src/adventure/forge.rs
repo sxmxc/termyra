@@ -315,7 +315,26 @@ impl Forge {
         let mut item = Workmanship {
             quality: "Common".into(),
             name: format!("{} {}", m.name, d.name),
-            origin: format!("{} {site} T{}", spec.family, spec.threat),
+            origin: format!(
+                "{} · {}",
+                if keeper {
+                    book.enemies
+                        .iter()
+                        .find(|e| Some(e.id.as_str()) == spec.boss(book))?
+                        .name
+                        .clone()
+                } else {
+                    format!("{} {site}", spec.definition(book)?.title)
+                },
+                match spec.threat {
+                    0 => "Low",
+                    1 => "Standard",
+                    2 => "Hard",
+                    3 => "Deadly",
+                    4 => "Dire",
+                    _ => "Mythic",
+                }
+            ),
             weight: d.weight.saturating_add_signed(m.weight).max(1),
             premium: m.value.into(),
             effects: vec![],

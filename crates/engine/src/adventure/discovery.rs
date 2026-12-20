@@ -171,6 +171,9 @@ pub struct Outcome {
     pub participants: Option<(String, Option<String>)>,
     pub verb: Verb,
     pub text: String,
+    /// Subsequent observations in order, including saves and consequences.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub followup: Vec<String>,
     pub check: Option<(String, i16, Roll)>,
     pub damage: u8,
     pub gold: u8,
@@ -223,6 +226,13 @@ impl Object {
 }
 
 impl Object {
+    pub fn safe_loot(&self, def: &FeatureDefinition, keys: &[Key]) -> bool {
+        self.open
+            && !self.locked
+            && !self.collected
+            && self.hazard.is_none()
+            && self.available(def, keys).contains(&Verb::Loot)
+    }
     pub fn available(&self, def: &FeatureDefinition, keys: &[Key]) -> Vec<Verb> {
         use Verb::*;
         let mut actions = self.actions(def.kind, keys);
@@ -284,7 +294,7 @@ pub enum Route {
 impl Route {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Job => "job done",
+            Self::Job => "Job complete",
             Self::Keeper => "keeper defeated",
             Self::Accord => "accord signed",
             Self::Survey => "survey delivered",
@@ -418,6 +428,7 @@ impl Expedition {
         use Verb::*;
         let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
 
+        let completed = self.complete();
         let obj = self
             .rooms
             .get_mut(self.position)
@@ -478,6 +489,7 @@ impl Expedition {
             matches!(r.degree(false), Degree::Success | Degree::Exceptional)
         });
         let mut out = Outcome {
+            followup: vec![],
             verb,
             text: String::new(),
             participants: None,
@@ -497,7 +509,11 @@ impl Expedition {
             match verb {
                 Examine => {
                     obj.examined = true;
-                    def.detail.clone()
+                    if kind == Kind::Shrine && completed {
+                        "Your contract is complete. Return for payment.".into()
+                    } else {
+                        def.detail.clone()
+                    }
                 }
                 Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
                     let t = technique.ok_or(Error::InvalidDefinition)?;
@@ -561,7 +577,7 @@ impl Expedition {
                     if obj.collected {
                         "The chest is empty.".into()
                     } else {
-                        "Coins shine inside. Loot the chest.".into()
+                        "Coins inside. Type loot chest or take all.".into()
                     }
                 }
                 Close => {
@@ -581,7 +597,11 @@ impl Expedition {
                 Pray => {
                     obj.open = true;
                     let healed = hero.heal(2);
-                    format!("Warm light fades. Recovered {healed} HP.")
+                    if healed == 0 {
+                        "The light fades. Already at full health.".into()
+                    } else {
+                        format!("The shrine restores {healed} HP.")
+                    }
                 }
                 Talk | Help | Threaten | Persuade | Secure | Resolve | Pull | Read
                 | Investigate => {
@@ -627,10 +647,13 @@ impl Expedition {
                     "Exhaustion (checks -1)".into()
                 }
             };
-            out.text.push_str(&format!(
-                " {trap} · {stat:?} save {} {bonus:+} vs 10 · {effect}.",
-                roll.kept
+            out.followup.push(format!("{trap} triggers!"));
+            out.followup.push(format!(
+                "{stat:?} save {} {bonus:+} vs 10 · {}",
+                roll.kept,
+                if resisted { "Success" } else { "Failure" }
             ));
+            out.followup.push(format!("{effect}."));
         }
         self.gold = self
             .gold

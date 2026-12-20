@@ -80,7 +80,7 @@
           "skill": "acrobatics",
           "dc": 15,
           "success": "You slip past the rattling tins to the supply cache.",
-          "failure": "The hiding place shifts. You can still move the obstacle."
+          "failure": "The tins fall. You can still move the barricade."
         }
       },
       {
@@ -97,7 +97,7 @@
           "skill": "stealth",
           "dc": 10,
           "success": "You cut the alarm line. The spring blades fall slack.",
-          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "failure": "The alarm line snaps out of reach.",
           "neutralizes": "Spring blade"
         }
       }

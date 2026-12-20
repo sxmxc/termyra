@@ -48,7 +48,7 @@ enum Feature {
 impl Feature {
     fn label(self) -> &'static str {
         match self {
-            Self::Strike => "+1 weapon attack/damage",
+            Self::Strike => "+1 weapon attack and damage",
             Self::Guard => "+1 AC",
             Self::Spell => "+1 ability attack/damage",
             Self::Vitality => "+4 HP",
@@ -271,8 +271,8 @@ impl Progression {
             h.path = Some(p.id.clone());
             labels.push(format!(
                 "{} / {} +2 / now {} / Lv 10 {}",
-                p.id,
-                p.skill,
+                p.id.replace('_', " "),
+                p.skill.replace('_', " "),
                 p.first.label(),
                 p.late.label()
             ));

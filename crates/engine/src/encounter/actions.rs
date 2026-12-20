@@ -346,7 +346,10 @@ impl Encounter {
             }
             Skill::Defend => self.apply(0, 0, Guard, 1)?,
             Skill::Ability(_) | Skill::Weapon => {
-                if a.aim == Aim::SelfOnly {
+                // Feint grants the stronger Veil in technique below.
+                if a.aim == Aim::SelfOnly
+                    && !(a.effect == Effect::Veil && a.rider == Some(Rider::Feint))
+                {
                     self.support(a.effect, self.focus)?
                 }
                 self.technique(&a, ctx.hero)?;

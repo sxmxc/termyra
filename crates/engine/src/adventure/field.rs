@@ -472,10 +472,7 @@ impl Field {
             notes.push("danger stopped")
         }
         if self.alarm && !self.safe {
-            notes.push("alarm")
-        }
-        if self.solved {
-            notes.push("job done")
+            notes.push("alarm raised")
         }
         notes.join(", ")
     }
@@ -552,7 +549,7 @@ impl Field {
                     "resolved".into()
                 } else {
                     if self.automatic(plan.as_ref()) {
-                        "resolve job · no roll".into()
+                        "resolve job · no roll needed".into()
                     } else {
                         format!(
                             "{} DC {}",
@@ -609,17 +606,24 @@ impl Field {
                 }
             }
             Site::Witness if actions.contains(&Talk) => {
-                detail = Some("Talk to witness for leads.".into());
+                detail = Some("Type “talk witness” for leads.".into());
             }
             Site::Hazard if self.safe => detail = Some("No intervention needed.".into()),
             Site::Hazard if !actions.contains(&Secure) => {
-                state = "Secure failed · Force costs 1 HP and fever".into();
+                state = "Secure failed · Force · lose 1 HP and gain Fever".into();
             }
             Site::Target if self.solved => detail = self.ending(b, s),
             Site::Target if !actions.contains(&Resolve) => {
-                state = "Resolve failed · Force costs 1 HP, fever and prize".into();
+                state = "Resolve failed · Force · lose 1 HP, gain Fever, forfeit prize and bonus"
+                    .into();
             }
             _ => {}
+        }
+        if site == Site::Target && !self.solved && self.automatic(plan.as_ref()) {
+            actions.sort_by_key(|v| *v != Resolve);
+            if actions.contains(&Investigate) {
+                state.push_str(" · investigation optional")
+            }
         }
         if !self.tried.contains(&(p, Examine)) {
             actions.push(Examine)
@@ -636,7 +640,7 @@ impl Field {
         let c = s.case(b)?;
         if self.tried.contains(&(self.target, Verb::Force)) {
             return Some(format!(
-                "Forced completion of “{}” without a prize.",
+                "You forced a solution to “{}” and gave up the prize.",
                 s.task(b)?
             ));
         }
@@ -647,7 +651,11 @@ impl Field {
                 } else {
                     &c.audit
                 };
-                format!("You filed a report on {subject}.")
+                if self.evidence {
+                    format!("You reported on {subject}. {}", c.evidence)
+                } else {
+                    format!("You filed a report on {subject}.")
+                }
             }
             Some(Mission::Contain) => {
                 let site = if c.perimeter.is_empty() {
@@ -677,21 +685,21 @@ impl Field {
         let resolve = available(self.target, Resolve);
         if let Some(plan) = plan {
             if plan.mission == Mission::Contain {
-                return "Stop danger for no-roll resolution.";
+                return "Stop the danger to skip the job roll.";
             }
             if !self.evidence && (resolve || plan.mission == Mission::Audit) {
                 if available(self.target, Investigate) {
-                    return "Investigate job for proof.";
+                    return "Try “investigate job” for proof.";
                 }
                 if let Some(w) = self.witness {
                     if available(w, Talk) {
-                        return "Talk to witness for leads.";
+                        return "Type “talk witness” for leads.";
                     }
                     if plan.proof == Proof::Testimony && available(w, Help) {
-                        return "Help witness for sworn proof.";
+                        return "“Help witness” can secure proof.";
                     }
                     if plan.mission == Mission::Audit && available(w, Threaten) {
-                        return "Threaten witness for proof + alarm.";
+                        return "Threaten witness · proof but alarm.";
                     }
                 }
             }
@@ -700,7 +708,7 @@ impl Field {
             if self.evidence {
                 "Resolve job with proof."
             } else {
-                "Try resolve job."
+                "Try “resolve job”."
             }
         } else if s.followup {
             "Force job at a cost or withdraw at E."
@@ -727,7 +735,7 @@ impl Expedition {
                 format!(" / optional: {task}")
             };
             return Some(format!(
-                "{} · type return to settle {} g{left}",
+                "{} · type return for {} gold{left}",
                 route.label(),
                 self.spec.bounty
             ));
@@ -758,14 +766,18 @@ impl Expedition {
                 },
             );
         }
+        if self.alternative == Some(Alternative::Survey)
+            && self.rooms.iter().filter(|r| !r.visited).count() <= 1
+        {
+            return Some(format!(
+                "Survey ready · walk back to E, then type return for {} gold",
+                self.spec.bounty
+            ));
+        }
         let goal = if f.automatic(plan.as_ref()) {
             f.next_job(b, &self.spec)
         } else if self.can_parley(b) {
             "parley or job"
-        } else if self.alternative == Some(Alternative::Survey)
-            && self.rooms.iter().filter(|r| !r.visited).count() <= 1
-        {
-            "survey: walk back to E"
         } else if self.alternative == Some(Alternative::Survey)
             && self.rooms.iter().filter(|r| !r.visited).count() == 2
         {
@@ -821,6 +833,7 @@ impl Expedition {
             _ => None,
         };
         let mut out = Outcome {
+            followup: vec![],
             verb: v,
             text: String::new(),
             participants: None,
@@ -881,9 +894,9 @@ impl Expedition {
                             "Alarm! Foes +1 initiative."
                         }
                     }
-                    Secure => "Secure failed. Force danger costs 1 HP and fever.",
-                    Investigate => "Investigation failed: hint only, no proof.",
-                    _ => "Trust slips. Check witness options.",
+                    Secure => "Secure failed. Force danger to lose 1 HP and gain Fever.",
+                    Investigate => "You found a lead, but it proves nothing yet.",
+                    _ => "The witness hesitates. Examine witness for other approaches.",
                 };
                 out.text.push_str(failure);
                 if v != Secure {
@@ -912,40 +925,47 @@ impl Expedition {
                         .is_some_and(|s| origin.skills.contains(&s.cause.skill))
                 {
                     f.evidence = true;
-                    format!(
-                        "{} {} earns proof. {}",
-                        c.evidence,
+                    out.followup.push(format!(
+                        "{} secured proof. {}",
                         if self.spec.followup {
-                            "Referral"
+                            "Your referral"
                         } else {
-                            "Field training"
+                            "Your field training"
                         },
                         f.next_job(b, &self.spec)
-                    )
+                    ));
+                    format!("The {} confirms it. {}", c.witness, c.evidence)
                 } else {
-                    format!(
-                        "{} Help ({aid} DC 11) or persuade. {}",
-                        c.testimony,
-                        f.next_job(b, &self.spec)
-                    )
+                    out.followup
+                        .push(format!("Help witness ({aid} DC 11) or persuade witness."));
+                    format!("“{}”", c.testimony)
                 }
             }
             Threaten => {
                 f.disposition = Disposition::Hostile;
                 f.alarm = true;
                 f.evidence = true;
-                format!(
-                    "{} Alarm (+1 foe initiative unless safe). {}",
-                    c.evidence,
+                out.followup.push(format!(
+                    "{} {}",
+                    if f.safe {
+                        "The alarm has no effect here."
+                    } else {
+                        "Alarm! Enemies gain +1 initiative."
+                    },
                     f.next_job(b, &self.spec)
-                )
+                ));
+                format!("The {} gives in. {}", c.witness, c.evidence)
             }
             Help | Persuade => {
                 f.disposition = Disposition::Friendly;
                 out.discovery = true;
                 if v == Help && proof == Some(Proof::Testimony) {
                     f.evidence = true;
-                    format!("{} Sworn proof. {}", c.evidence, f.next_job(b, &self.spec))
+                    {
+                        out.followup
+                            .push(format!("Sworn proof. {}", f.next_job(b, &self.spec)));
+                        format!("The {} testifies. {}", c.witness, c.evidence)
+                    }
                 } else if direct && c.goal == Goal::Negotiate && v == Persuade && !f.solved {
                     f.solved = true;
                     format!("Terms signed. {} Return for pay.", c.result)
@@ -961,7 +981,10 @@ impl Expedition {
             Investigate => {
                 f.evidence = true;
                 out.discovery = true;
-                format!("{} {}", c.evidence, f.next_job(b, &self.spec))
+                {
+                    out.followup.push(f.next_job(b, &self.spec).into());
+                    c.evidence.clone()
+                }
             }
             Secure | Force if site == Site::Hazard => {
                 f.safe = true;
@@ -987,11 +1010,11 @@ impl Expedition {
                     out.damage = 1;
                     f.alarm = true;
                     format!(
-                        "Job completed. Forfeit prize and bonus gold. Alarm raised{}.",
+                        "Force completes the job without prize or bonus gold. Alarm{}.",
                         if f.safe {
-                            " (danger secured)"
+                            " has no effect here"
                         } else {
-                            " (+1 foe initiative)"
+                            " gives enemies +1 initiative"
                         }
                     )
                 } else {

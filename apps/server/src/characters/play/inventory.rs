@@ -213,6 +213,16 @@ fn project_page(
             0
         };
         rows.push(Row {
+            custody: member.filter(|_| !market && !receipt).map(|_| {
+                use protocol::inventory::Custody;
+                if s.key >= TONIC_KEY {
+                    Custody::Personal
+                } else if s.worn.is_some() {
+                    Custody::Loan
+                } else {
+                    Custody::Pack
+                }
+            }),
             recipient_load: member.and_then(|m| loan(m, false).ok().map(|v| v.1)),
             quote: merchant.map(|m| {
                 let (kind, unit) = source.unwrap_or_else(|| (Trade::Sell, s.sale(m).unwrap_or(0)));
@@ -238,7 +248,7 @@ fn project_page(
             name: s.title(d),
             description: if let Some(r) = &s.roll {
                 format!(
-                    "{} / sells {} g",
+                    "{} / Sell for {} gold",
                     r.details(d),
                     s.sale(&b.market).unwrap_or(0)
                 )
@@ -413,6 +423,7 @@ fn project_page(
                 continue;
             }
             rows.push(Row {
+                custody: None,
                 recipient_load: None,
                 quote: None,
                 key: 0,
@@ -442,14 +453,7 @@ fn project_page(
     if let Some(r) = history {
         journal.extend(r.story.iter().cloned());
         journal.push(r.summary.replace(" finds,", " discoveries,"));
-        journal.push(format!(
-            "First visits / {}",
-            r.trail
-                .iter()
-                .map(|n| (n + 1).to_string())
-                .collect::<Vec<_>>()
-                .join(" > ")
-        ));
+        journal.push(format!("{} rooms visited", r.trail.len()));
     } else if !market && member.is_none() {
         if let Some(r) = run {
             journal.push(format!(
@@ -492,14 +496,24 @@ fn project_page(
                     None => format!("Defeat the keeper of {}.", f.title),
                 });
             }
-            journal.push(format!(
-                "First visits by room / {}",
-                r.trail
+            let family = r.spec.definition(b).ok_or(Error::Unavailable)?;
+            let mut visits = String::from("First visits");
+            for &index in &r.trail {
+                let room = r.rooms.get(index).ok_or(Error::Unavailable)?;
+                let name = &family
+                    .rooms
                     .iter()
-                    .map(|n| (n + 1).to_string())
-                    .collect::<Vec<_>>()
-                    .join(" > ")
-            ));
+                    .find(|v| v.id == room.archetype)
+                    .ok_or(Error::Unavailable)?
+                    .name;
+                if visits.len() + name.len() + 5 > 250 {
+                    visits.push_str(" …");
+                    break;
+                }
+                visits.push_str(" → ");
+                visits.push_str(name)
+            }
+            journal.push(visits);
         }
         if let Some(r) = &i.receipt
             && !r.summary.is_empty()

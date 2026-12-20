@@ -1,7 +1,14 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 21;
+pub const VERSION: u16 = 22;
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Custody {
+    Personal,
+    Loan,
+    Pack,
+}
 pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,6 +85,9 @@ impl Treatment {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
+    /// Custody is independent of expedition loss risk.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custody: Option<Custody>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub treatments: Vec<Treatment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -174,6 +184,16 @@ impl Bag {
             && stats(&self.current)
             && self.rows.iter().all(|r| {
                 r.quantity > 0
+                    && r.custody.is_none_or(|c| {
+                        self.member.is_some()
+                            && self.shop.is_none()
+                            && !r.receipt
+                            && match c {
+                                Custody::Personal => true,
+                                Custody::Loan => r.worn.is_some(),
+                                Custody::Pack => r.worn.is_none(),
+                            }
+                    })
                     && (r.treatments.is_empty() || r.tonic.is_some())
                     && r.treatments.len() <= if self.combat { 1 } else { 4 }
                     && r.treatments.iter().enumerate().all(|(i, t)| {

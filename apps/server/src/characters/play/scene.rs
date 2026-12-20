@@ -91,6 +91,7 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                     });
                 }
                 log.push(out.text.clone());
+                log.extend(out.followup.iter().cloned());
             }
             Event::Arrived { revisit, noticed } => {
                 if *revisit {
@@ -113,20 +114,36 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                 gold,
                 units,
                 remaining,
-            } => log.push(format!(
-                "Packed {units} item(s) and {gold} gold.{}",
-                if *remaining {
-                    " Too heavy for more. Use loot to review."
-                } else {
-                    ""
+            } => {
+                if *units > 0 {
+                    log.push(format!(
+                        "Took {units} item{}.",
+                        if *units == 1 { "" } else { "s" }
+                    ))
                 }
-            )),
-            Event::Taken(n, tonic) => log.push(format!(
-                "Packed {n} gold{}.",
-                if tonic.is_some() { " and a tonic" } else { "" }
-            )),
-            Event::Restored(hp, n) => log.push(format!("Recovered {hp} HP and {n} resource.")),
-            Event::Drank(n) => log.push(format!("Recovered {n} HP.")),
+                if *gold > 0 {
+                    log.push(format!("Took {gold} gold."))
+                }
+                if *remaining {
+                    log.push("Pack full. Type loot to inspect what remains.".into())
+                }
+            }
+            Event::Taken(n, tonic) => {
+                if *n > 0 {
+                    log.push(format!("Took {n} gold."))
+                }
+                if tonic.is_some() {
+                    log.push("Took a tonic.".into())
+                }
+            }
+            Event::Restored(hp, n) => {
+                if *hp > 0 {
+                    log.push(format!("Recovered {hp} HP."));
+                }
+                log.push(format!("Recovered {n} class points."));
+            }
+            Event::Drank(n) if *n > 0 => log.push(format!("Recovered {n} HP.")),
+            Event::Drank(_) => {}
             Event::Rested => {}
             Event::Downed => log.push(
                 "Incapacitated. Three saves stabilize you. Three failures mean death.".into(),
@@ -484,7 +501,19 @@ pub fn project(
                         .stacks
                         .iter()
                         .any(|x| x.room == Some(run.position));
-                    if loose {
+                    let open = run.spec.definition(book).is_some_and(|f| {
+                        room.objects.iter().any(|o| {
+                            f.objects
+                                .iter()
+                                .any(|d| d.id == o.id && o.safe_loot(d, &run.keys))
+                        })
+                    });
+                    if open {
+                        offer(
+                            Take,
+                            "Take loose supplies and open containers’ contents".into(),
+                        )
+                    } else if loose {
                         offer(
                             Take,
                             if room.gold > 0 {
@@ -499,11 +528,19 @@ pub fn project(
                         .find(|t| room.tonic.as_ref() == Some(&t.id))
                         && game.load(book).is_ok_and(|n| n < game.capacity())
                     {
-                        offer(Take, format!("Take {} gold + {}", room.gold, t.name))
+                        offer(
+                            Take,
+                            if room.gold == 0 {
+                                format!("Take {}", t.name)
+                            } else {
+                                format!("Take {} gold + {}", room.gold, t.name)
+                            },
+                        )
                     } else if room.gold > 0 {
                         offer(Take, format!("Take {} gold", room.gold))
                     }
-                    if !loose
+                    if !open
+                        && !loose
                         && exploration
                             .objects
                             .iter()
@@ -524,9 +561,12 @@ pub fn project(
                         offer(Parley, "Parley · spare keeper, forgo boss loot".into())
                     }
                     if run.complete() {
-                        offer(Extract, "Complete and return".into())
+                        offer(Extract, format!("Return for {} gold", run.spec.bounty))
                     } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
-                        offer(Extract, "Withdraw · forfeit bounty".into())
+                        offer(
+                            Extract,
+                            format!("Withdraw · forfeit {} gold bounty", run.spec.bounty),
+                        )
                     }
                 }
                 (
@@ -690,7 +730,7 @@ pub fn project(
         hp: hero.hp.try_into().map_err(|_| Error::Unavailable)?,
         max_hp: hero.max_hp.try_into().map_err(|_| Error::Unavailable)?,
         armor: hero.ac.try_into().map_err(|_| Error::Unavailable)?,
-        resource: format!("{:?}", class.resource),
+        resource: format!("{:?}", class.resource).replace("PactCharges", "Pact Charges"),
         points: hero.points,
         capacity: class.capacity,
         gold: game.gold.to_string(),
@@ -885,7 +925,13 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             name: d.name.clone(),
             aliases,
             state,
-            detail: o.examined.then(|| d.detail.clone()),
+            detail: o.examined.then(|| {
+                if d.kind == Kind::Shrine && run.complete() {
+                    "Contract complete. Return for payment.".into()
+                } else {
+                    d.detail.clone()
+                }
+            }),
             actions: available.into_iter().map(public).collect(),
         });
     }
@@ -968,15 +1014,20 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         {
             match goal {
                 Alternative::Survey if run.complete() => {
-                    "Survey ready · type return to settle".into()
+                    format!("Survey ready · type return for {} gold", run.spec.bounty)
                 }
                 Alternative::Survey if run.rooms.iter().filter(|r| !r.visited).count() <= 1 => {
-                    "Survey mapped · walk back to E, then type return".into()
+                    format!(
+                        "Survey ready · walk back to E, then type return for {} gold",
+                        run.spec.bounty
+                    )
                 }
                 Alternative::Survey if run.trail.len() + 2 == run.rooms.len() => {
                     "One more room · unknown exits may lead to the keeper".into()
                 }
-                Alternative::Patrol if run.complete() => "Patrol cleared · extract".into(),
+                Alternative::Patrol if run.complete() => {
+                    format!("Patrol cleared · type return for {} gold", run.spec.bounty)
+                }
                 Alternative::Survey => format!(
                     "Map {}/{} then return or slay keeper",
                     run.trail.len(),
@@ -1011,7 +1062,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                 None => format!("Find {goal} or fight keeper"),
             }
         } else if run.complete() {
-            "Boss slain · return for bounty".into()
+            "Keeper slain · return for bounty".into()
         } else {
             format!(
                 "{} {}",
@@ -1514,7 +1565,10 @@ mod tests {
                 assert!(objective(&survey).contains("walk back to E"));
                 survey.position = 0;
                 assert!(survey.complete());
-                assert!(objective(&survey).contains("type return to settle"));
+                assert!(
+                    objective(&survey)
+                        .contains(&format!("type return for {} gold", survey.spec.bounty))
+                );
             }
             for i in 0..n {
                 let Context::Dungeon(run) = &mut game.context else {

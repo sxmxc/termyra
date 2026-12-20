@@ -20,7 +20,7 @@
         "aliases": [
           "writ"
         ],
-        "detail": "A pardon for the gardeners. Parley at the lower altar to end the hunt."
+        "detail": "A royal pardon names each gardener in a different ink."
       },
       {
         "id": "roller_lever",
@@ -65,7 +65,7 @@
         "aliases": [
           "altar"
         ],
-        "detail": "The Grafter hears a writ or witness testimony. Parley here."
+        "detail": "A thorn pins a scrap of royal parchment to the stone."
       },
       {
         "id": "broken_racks",
@@ -80,7 +80,7 @@
           "skill": "nature",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
-          "failure": "The hiding place shifts. You can still move the obstacle."
+          "failure": "The shelves tip. You can still move the racks."
         }
       },
       {
@@ -99,7 +99,7 @@
           "skill": "medicine",
           "dc": 10,
           "success": "Clean air fills the beds. The gardeners stagger outside.",
-          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "failure": "The exhaust wheel jams. The fumes linger.",
           "neutralizes": "Choke gas"
         }
       }
@@ -108,7 +108,7 @@
       {
         "id": "seed_vault",
         "name": "Seed vault",
-        "description": "Seeds rattle in a hundred copper jars."
+        "description": "Seeds rattle in a hundred copper jars sealed behind glass."
       },
       {
         "id": "graft_bench",

@@ -387,6 +387,23 @@ fn discover_backtrack_and_unlock_once() {
                         sample.apply(&book, act(Unlock)).unwrap();
                     }
                     sample.apply(&book, act(Open)).unwrap();
+                    let mut all = sample.clone();
+                    let Context::Dungeon(run) = &mut all.context else {
+                        unreachable!()
+                    };
+                    let room = &mut run.rooms[i];
+                    let opened = &mut room.objects[usize::from(slot)];
+                    opened.reward = 5;
+                    let mut closed = opened.clone();
+                    closed.open = false;
+                    closed.locked = true;
+                    room.objects.push(closed.clone());
+                    let minimum = run.gold + u32::from(room.gold) + 5;
+                    all.apply(&book, Command::Take).unwrap();
+                    let after = dungeon(&all);
+                    assert!(after.gold >= minimum);
+                    assert_eq!(after.rooms[i].objects.last(), Some(&closed));
+                    rejected(&mut all, &book, act(Loot));
                     sample.apply(&book, act(Loot)).unwrap();
                     sample.apply(&book, act(Close)).unwrap();
                     sample.apply(&book, act(Open)).unwrap();
@@ -2073,7 +2090,7 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         let receipt = game.inventory.receipt.as_ref().unwrap();
         assert_eq!(receipt.bounty, bounty);
         let story = receipt.story.as_ref().unwrap();
-        assert!(story.contains(label) && story.contains("left undone"));
+        assert!(story.contains(label) && story.contains("Unfinished job"));
         rejected(&mut game, &book, Command::Extract);
     }
 }
@@ -2307,14 +2324,16 @@ fn composed_contracts_and_force_replay() {
                 let (slot, hp, text) = copy.preview_force(&b).unwrap();
                 assert_eq!(before, copy);
                 assert_eq!(hp, 0);
-                assert_eq!(text.contains("Forfeit"), alias == "job");
+                assert_eq!(text.contains("without prize"), alias == "job");
                 let cmd = Command::Interact(slot, Verb::Force);
                 let mut resumed: Game =
                     serde_json::from_slice(&serde_json::to_vec(&copy).unwrap()).unwrap();
                 let events = copy.apply(&b, cmd).unwrap();
                 assert_eq!(events, resumed.apply(&b, cmd).unwrap());
                 assert_eq!(copy, resumed);
-                assert!(matches!(&events[0],Event::Interaction(o) if o.text==text));
+                assert!(
+                    matches!(&events[0],Event::Interaction(o) if format!("{} {} Fever acquired. Attacks -1.",o.text,o.followup.join(" ")) == text)
+                );
                 assert_eq!(copy.hero.hp, hp);
                 assert!(text.contains("Fever acquired"));
                 assert!(copy.hero.health.sick);
@@ -2442,12 +2461,12 @@ fn exhausted_field_guidance_tracks_legal_actions() {
                 .actions
                 .contains(&Verb::Resolve)
             {
-                assert!(result.text.contains("without a roll"));
+                assert!(result.followup.iter().any(|s| s.contains("without a roll")));
                 let events = game.apply(&book, resolve).unwrap();
                 assert!(matches!(&events[0],Event::Interaction(o) if o.check.is_none()));
                 reopened = true;
             } else if !result.discovery {
-                assert!(!result.text.to_lowercase().contains("try resolve"));
+                assert!(!result.text.to_lowercase().contains("resolve job"));
                 rejected(&mut game, &book, resolve);
                 exhausted = true;
             }
@@ -2490,7 +2509,7 @@ fn twice_buried_changes_resolution() {
         if site == "witness" {
             // The widow declines this roll. A history check is still available
             // at the base difficulty without credit for testimony or support.
-            assert!(matches!(&events[0],Event::Interaction(o) if o.text.contains("Trust slips")));
+            assert!(matches!(&events[0],Event::Interaction(o) if o.text.contains("hesitates")));
             assert!(!dungeon(&g).field.as_ref().unwrap().note().contains("proof"));
         }
         let job = field_site(&mut g, &book, "job").unwrap();
@@ -2848,7 +2867,9 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                 let (_, after, preview) = run.preview_force(&b).unwrap();
                 assert_eq!(run, before);
                 let events = run.apply(&b, Command::Interact(slot, Verb::Force)).unwrap();
-                assert!(matches!(&events[0],Event::Interaction(o) if o.text == preview));
+                assert!(
+                    matches!(&events[0],Event::Interaction(o) if format!("{} {}{}",o.text,o.followup.join(" "), if !sick {" Fever acquired. Attacks -1."} else {""}) == preview)
+                );
                 assert_eq!(after, hp - 1);
                 assert!(preview.contains(if sick {
                     "Fever persists"
@@ -2914,7 +2935,8 @@ fn trap_saves_resolve_only_the_authored_consequence() {
                 panic!()
             };
             assert!(
-                out.text.contains(&hazard.name) && out.text.contains(&format!("{:?}", hazard.save))
+                out.followup[0].contains(&hazard.name)
+                    && out.followup[1].contains(&format!("{:?}", hazard.save))
             );
             let mut expected = game.hero.clone();
             let failed = g.hero != expected;

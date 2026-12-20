@@ -330,6 +330,10 @@ impl Game {
         }
         let slot = u8::try_from(run.rooms.get(run.position)?.objects.len()).ok()?;
         let mut copy = self.clone();
+        let sick = crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut())
+            .ok()?
+            .health
+            .sick;
         let (Event::Interaction(out), _) = copy
             .resolve(book, Command::Interact(slot, Verb::Force), false)
             .ok()?
@@ -338,7 +342,11 @@ impl Game {
         };
         let lead =
             crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut()).ok()?;
-        Some((slot, lead.hp, out.text))
+        let mut preview = format!("{} {}", out.text, out.followup.join(" "));
+        if !sick {
+            preview.push_str(" Fever acquired. Attacks -1.")
+        }
+        Some((slot, lead.hp, preview))
     }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
@@ -362,11 +370,28 @@ impl Game {
             && let Some(room) = run.rooms.get_mut(run.position)
         {
             for o in &mut room.objects {
+                let def = f
+                    .objects
+                    .iter()
+                    .find(|d| d.id == o.id)
+                    .ok_or(Error::InvalidDefinition)?;
+                if o.safe_loot(def, &run.keys) {
+                    room.gold = room
+                        .gold
+                        .checked_add(u16::from(o.reward))
+                        .ok_or(Error::Limit)?;
+                    if let Some(key) = o.key.take() {
+                        run.keys.push(key);
+                        events.push(Event::Pocketed(key))
+                    }
+                    o.collected = true;
+                    o.tried.push(Verb::Loot);
+                }
                 if o.open
                     && !o.collected
-                    && f.objects
-                        .iter()
-                        .any(|d| d.id == o.id && d.kind == Kind::BookPage)
+                    && def.kind == Kind::BookPage
+                    && !o.locked
+                    && o.hazard.is_none()
                 {
                     let key = o.key.take().ok_or(Error::InvalidDefinition)?;
                     run.keys.push(key);
@@ -880,11 +905,12 @@ impl Game {
                 }
                 if field && outcome.damage > 0 {
                     lead.health.sick = true;
-                    let change = if sick { "persists" } else { "acquired" };
-                    outcome.text.push_str(&format!(
-                        " -{} HP. Fever {change}. Attacks -1.",
-                        outcome.damage
-                    ));
+                    outcome
+                        .followup
+                        .push(format!("Lost {} HP.", outcome.damage));
+                    if sick {
+                        outcome.followup.push("Fever persists. Attacks -1.".into())
+                    }
                 }
                 if let Some((skill, _, _)) = &outcome.check {
                     if !field {
@@ -930,6 +956,8 @@ impl Game {
                 if let Some(id) = &tonic {
                     self.pack.push(id.clone())
                 }
+                let remaining =
+                    remaining || room.tonic.is_some() && matches!(command, Command::Take);
                 if units > 0 || remaining {
                     return Ok((
                         Event::Packed {

@@ -20,7 +20,7 @@
         "aliases": [
           "writ"
         ],
-        "detail": "The accounts are forged. At the lower altar, parley to free the drowned."
+        "detail": "Two sets of figures show through the scraped vellum. The accounts are forged."
       },
       {
         "id": "roller_lever",
@@ -29,7 +29,7 @@
         "aliases": [
           "lever"
         ],
-        "detail": "A cable vanishes behind the rack."
+        "detail": "A thin cable runs from the handle to a submerged pulley."
       },
       {
         "id": "iron_gate",
@@ -47,7 +47,7 @@
         "aliases": [
           "box"
         ],
-        "detail": "A merchant left in haste."
+        "detail": "A shipping label curls away from the damp leather."
       },
       {
         "id": "wage_box",
@@ -65,7 +65,7 @@
         "aliases": [
           "altar"
         ],
-        "detail": "The Notary hears appeals here. Bring the writ or witnesses, then parley."
+        "detail": "A groove in the altar fits a folded writ. Salt crusts the edges."
       },
       {
         "id": "broken_racks",
@@ -80,7 +80,7 @@
           "skill": "arcana",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
-          "failure": "The hiding place shifts. You can still move the obstacle."
+          "failure": "The racks buckle. You can still move them."
         }
       },
       {
@@ -96,7 +96,7 @@
           "skill": "performance",
           "dc": 10,
           "success": "The bell sounds. Lanterns approach through the thinning fog.",
-          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "failure": "The bell cracks. No sound carries across the water.",
           "neutralizes": "Grave fog"
         }
       }
@@ -140,7 +140,7 @@
       {
         "id": "oath_room",
         "name": "Oath room",
-        "description": "A brass hand waits palm up beside a ring of wax."
+        "description": "A brass hand and a ring of wax lie under the glass floor."
       },
       {
         "id": "appeal_desk",

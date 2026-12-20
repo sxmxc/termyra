@@ -80,7 +80,7 @@
           "skill": "history",
           "dc": 15,
           "success": "The epitaph names the stone that hides the reliquary.",
-          "failure": "The hiding place shifts. You can still move the obstacle."
+          "failure": "The marks are too worn to read. You can still move the plinth."
         }
       },
       {
@@ -97,7 +97,7 @@
           "skill": "religion",
           "dc": 10,
           "success": "The funeral rite stills the curses throughout the crypt.",
-          "failure": "Your approach fails. The mechanism resists further attempts.",
+          "failure": "The seal crumbles before you finish the rite.",
           "neutralizes": "Grave curse"
         }
       }
