@@ -78,12 +78,14 @@ def seek_battle(page):
             return
         if "ROUND 01" in frame:
             return
-        exit = re.search(r"(North|South|East|West)\?",frame)
+        exit = re.search(r"Exits\s+.*?(North|South|East|West)\?",frame)
         if exit:
             direction = exit[1]
             stack.append(back[direction])
-        else:
+        elif stack:
             direction = stack.pop()
+        else:
+            raise AssertionError("No unexplored exit or return path before battle")
         page.get_by_label("Command",exact=True).fill(direction)
         press(page,"Enter")
     raise AssertionError("No battle found")
@@ -135,8 +137,11 @@ def exercise(tool, snapshot, root):
             visible(page,"The Tin Bell")
             page.keyboard.press("b")
             press(page,"Enter")
-            page.keyboard.press("d")
-            visible(page,"Find and defeat")
+            visible(page, "PREPARE EXPEDITION")
+            press(page, "d")
+            # The live board can offer different objectives on each run.
+            visible(page, "DISCOVERED MAP")
+            visible(page, re.compile(r"Exits\s+.*?(North|South|East|West)\?"))
             seek_battle(page)
             visible(page,"ROUND 01")
             print("Browser tavern, board and active battle")

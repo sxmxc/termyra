@@ -71,9 +71,6 @@ MAIL_UI_PORT={ui}
         files = [] if base else ["-f","compose.mailpit.yaml","-f","compose.db.yaml"]
         return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.http.yaml",*args,cwd=tmp,**kwargs)
 
-    def up(*names):
-        compose("up","-d","--wait","--wait-timeout","90","--no-build",*names)
-
     ca = tmp/".runtime/caddy-root.crt"
     network = project+"-client"
     os.environ["XDG_CONFIG_HOME"]=str(tmp)
@@ -150,10 +147,15 @@ MAIL_UI_PORT={ui}
         assert registration.post("verify-email",email=email,password=password,code=registration.mail_code(email))==204
         from .sessions import login
 
+        def start_accounts():
+            # The stack supplies the UID that can read the private TLS identity.
+            # A bare Compose up would revert to the image's fallback user.
+            tool("stack", "start", "accounts")
+
         def policy(mode):
             lines=[s for s in settings.read_text().splitlines() if not s.startswith("REGISTRATION_MODE=")]
             settings.write_text("\n".join([*lines, "REGISTRATION_MODE="+mode, ""]))
-            up("--no-deps","accounts")
+            start_accounts()
 
         def issue():
             result=tool("stack","invite")
@@ -174,7 +176,9 @@ MAIL_UI_PORT={ui}
             login(name,password)
         finally:
             settings.write_bytes(baseline)
-            up("--no-deps","accounts")
+        # On failure the outer cleanup tears down the disposable project.
+        # Do not replace the failed container and mask the original error.
+        start_accounts()
 
         from urllib.request import Request, urlopen
         from websockets.sync.client import connect
@@ -289,7 +293,8 @@ MAIL_UI_PORT={ui}
             if service=="accounts":compose("stop",service)
             else:run("docker","stop",project+"-r-"+service+"-realm-"+service+"-1")
             if service=="normal":
-                up("--force-recreate","caddy")
+                compose("rm", "-s", "-f", "caddy")
+                tool("stack", "start", "caddy")
                 attach()
             probe(service)
             if service=="accounts":tool("stack","start",service)
