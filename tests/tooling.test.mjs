@@ -43,7 +43,7 @@ test("cleanup eligibility requires private project, mounts, tags and volumes", (
     services: {},
   };
   validate(model, name, ".");
-  assert.throws(() => validate(model, "sud", "."));
+  assert.throws(() => validate(model, "another", "."));
   for (const service of [
     { container_name: "db" },
     { build: {}, image: "termyra-realm:local" },

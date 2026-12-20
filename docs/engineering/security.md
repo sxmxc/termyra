@@ -15,8 +15,8 @@ Keep secrets out of tracked fixtures, process arguments, screenshots and test lo
 
 ## Schema changes
 
-1. Add an ordered migration. Never rewrite an applied file to evade checksum validation. Consider current readers, older writers, locks, backfill cost and a recovery path before changing constraints.
-2. Test a fresh database and a disposable copy with representative prior rows. Apply migrations again and verify data, constraints and application startup. Exercise conflicting IDs and unsupported rule versions. Preserve developer volumes.
+1. Add an ordered migration. Never rewrite an applied file to evade checksum validation. Consider current readers and writers, locks, backfill cost and a recovery path before changing constraints.
+2. Test a fresh database and a populated current database. Apply migrations again and verify data, constraints and application startup. Exercise conflicting IDs and unsupported rule versions. Preserve developer volumes.
 3. Bind SQL values. Use keys, foreign keys, unique and check constraints for invariants. Keep realm identifiers in realm-local references and queries. A character ID alone cannot authorize access.
 4. For incompatible changes document sequencing, backup and restore verification before rollout. Do not silently drop data on migration or configuration failure.
 

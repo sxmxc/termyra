@@ -82,41 +82,7 @@ mod system {
         (read(&entry)?.as_deref() == value).then_some(()).ok_or(())
     }
     pub fn load(origin: &str) -> Result<Option<String>, ()> {
-        let saved = read(&current(origin)?)?;
-        let legacy = Entry::new("sud.account", origin).map_err(|_| ())?;
-        migrate(
-            saved,
-            || read(&legacy),
-            |value| replace(origin, Some(value)),
-            || delete(&legacy),
-        )
-    }
-    fn migrate(
-        current: Option<String>,
-        legacy: impl FnOnce() -> Result<Option<String>, ()>,
-        persist: impl FnOnce(&str) -> Result<(), ()>,
-        remove: impl FnOnce() -> Result<(), ()>,
-    ) -> Result<Option<String>, ()> {
-        if current.is_some() {
-            // Finish cleanup after an interruption, without reading old secrets.
-            remove()?;
-            return Ok(current);
-        }
-        let old = legacy()?;
-        if let Some(s) = &old {
-            persist(s)?;
-            remove()?;
-        }
-        Ok(old)
-    }
-    #[test]
-    fn migration_requires_verified_storage() {
-        let old = || Ok(Some("a".repeat(32)));
-        assert!(migrate(None, old, |_| Err(()), || panic!()).is_err());
-        assert!(migrate(None, old, |_| Ok(()), || Err(())).is_err());
-        let newer = Some("b".repeat(32));
-        assert!(migrate(newer.clone(), || panic!(), |_| panic!(), || Ok(())).unwrap() == newer);
-        assert!(migrate(None, old, |_| Ok(()), || Ok(())).unwrap() == old().unwrap());
+        read(&current(origin)?)
     }
 }
 

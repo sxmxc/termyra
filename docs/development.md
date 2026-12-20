@@ -1,5 +1,7 @@
 # Daily development
 
+Termyra is in pre-stable development. Breaking changes are permitted. Replace obsolete implementations directly. Backward compatibility, historical data migrations, deprecated aliases and compatibility adapters require an explicit product requirement or owner request. Current-version persistence, security, integrity and recovery remain mandatory. The owner will establish a supported migration and compatibility policy before stable release.
+
 From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24+, rustup, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
 
 ## Container workflow
@@ -50,7 +52,7 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 | Character JSON | test content then restart realms | rebuild realms | validate tree and pinned releases per [authoring](../content/README.md) |
 | New realm | provision a binding, then restart the native proxy | realm create SLUG RULESET | check registry, verified upgrade and both clients |
 | Existing identity | restore the original binding or plan an explicit migration | drain and back up before changes | verify account registry, database ownership and saved ruleset |
-| Ordered migrations | db-backup then db-migrate, restart owner | rebuild owner after upgrade rehearsal | test-integration on disposable prior and clean schemas |
+| Ordered migrations | db-backup then db-migrate, restart owner | rebuild owner after upgrade rehearsal | test-integration on clean and current schemas |
 | Caddyfile or edge.sh | restart native proxy for Caddyfile | just up | status, TLS and WSS |
 | .env | setup --check via Node, relaunch consumers | up recreates changed environment | doctor and relevant origin or credential checks |
 | Dockerfile | no native update | rebuild affected scope | status, image check and relevant deployment probes |
@@ -108,7 +110,7 @@ See [inventory previews](../scripts/README.md#inventory-previews) for fixture ex
 
 ## Coordinated update and rollback
 
-Schedule maintenance and confirm every realm is vacant. Preserve .env, .runtime, Caddy data, previous images and historical content alongside the database backup. Keep traffic closed during a protocol change.
+Schedule maintenance and confirm every realm is vacant. Preserve .env, .runtime, Caddy data, previous images and matching content alongside the database backup. Keep traffic closed during a protocol change.
 
 ```sh
 just realm list
@@ -148,7 +150,7 @@ git push origin refs/tags/termyra-client-v0.8.0
 
 The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-v0.7.0` to preview the exact manifest match, Dockerfile and image. For prereleases prepare and lock the exact Cargo prerelease version, for example 0.7.1-rc.1, then use that full suffix in the tag. The numeric bump command only handles major, minor and patch. Do not add build metadata to registry tags.
 
-Wait for successful jobs. Link all packages to sxmxc/termyra, grant this repository Actions access and set each package public for anonymous pulls. Confirm both Linux architectures, source revision, labels and client checksums. Check compatibility including protocol versions, database migrations and historical content before selecting a bundle revision. Never reuse a tag for different bits. Retry only failed jobs on the original revision after transient failures. If an artifact exists, compare its digest and identity before proceeding. For any correction requiring different published contents, prepare a new affected version. Withhold the bundle until all components are available.
+Wait for successful jobs. Link all packages to sxmxc/termyra, grant this repository Actions access and set each package public for anonymous pulls. Confirm both Linux architectures, source revision, labels and client checksums. Check compatibility including protocol versions, database migrations and matching content before selecting a bundle revision. Never reuse a tag for different bits. Retry only failed jobs on the original revision after transient failures. If an artifact exists, compare its digest and identity before proceeding. For any correction requiring different published contents, prepare a new affected version. Withhold the bundle until all components are available.
 
 For a local preflight on clean main with all release tags fetched, Node 24+, just, GNU tar and skopeo, run `node scripts/distribution.mjs package`. It checks the image index, architecture-specific labels and tag commits, then writes target/server-package/termyra-server-REVISION-HASH.tar.gz and its .sha256. Each ID uses 12 hex digits of the Git revision and 12 of the archive checksum. For isolated rehearsal only, `package --local PREFIX` uses locally built PREFIX-accounts:trial, PREFIX-realm:trial and PREFIX-web:trial with the same OCI metadata. These archives require those local IDs and must never be published.
 

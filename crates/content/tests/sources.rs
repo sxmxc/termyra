@@ -24,7 +24,7 @@ impl Tree {
             }
         }
         let dir = std::env::temp_dir().join(format!(
-            "sud-content-{}-{}",
+            "termyra-content-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));

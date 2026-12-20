@@ -62,7 +62,7 @@ def session(cookie, method="GET", csrf=True):
 
 def expire(name, assignment):
     assert re.fullmatch("Test[0-9a-f]{12}", name)
-    subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
+    subprocess.run(["docker","exec","-i",os.environ["TERMYRA_TEST_DB"],"psql","-U","game","-d",
                     "termyra_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
                    input=f"""UPDATE sessions SET {assignment}
                    WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
@@ -109,7 +109,7 @@ def exercise():
         assert post("forgot-password",email=identity()[1])==post("forgot-password",email=email.lower())==204
         old=mail_code(email,subject="Reset your password")
         assert re.fullmatch("Test[0-9a-f]{12}", name)
-        subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
+        subprocess.run(["docker","exec","-i",os.environ["TERMYRA_TEST_DB"],"psql","-U","game","-d",
                         "termyra_accounts","-v","ON_ERROR_STOP=1"],check=True,text=True,
                        input=f"""UPDATE credentials SET reset_expires=now()
                        WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")
@@ -191,7 +191,7 @@ def realm_checks(cookie):
     token=ticket()
     import hashlib
     digest=hashlib.sha256(token.encode()).hexdigest()
-    subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d","termyra_accounts","-v","ON_ERROR_STOP=1"],
+    subprocess.run(["docker","exec","-i",os.environ["TERMYRA_TEST_DB"],"psql","-U","game","-d","termyra_accounts","-v","ON_ERROR_STOP=1"],
                    check=True,text=True,input=f"UPDATE realm_grants SET expires_at=now() WHERE digest=decode('{digest}','hex');")
     assert enter("normal",token)=="rejected"
     # Disconnect after entry. A fresh ticket is required even after an unclean close.

@@ -1,5 +1,7 @@
 # Termyra engineering guide
 
+Termyra is in pre-stable development. Breaking changes are permitted. Replace obsolete implementations directly. Backward compatibility, historical data migrations, deprecated aliases and compatibility adapters require an explicit product requirement or owner request. Current-version persistence, security, integrity and recovery remain mandatory. The owner will establish a supported migration and compatibility policy before stable release.
+
 ## Environment Independence
 
 The development environment must accommodate the application architecture. The application architecture must not be constrained by the agent's development environment.
@@ -58,7 +60,7 @@ Start with cohesive modules. Split when responsibilities change independently or
 
 ## Configuration ownership
 
-Treat configuration as an operator interface. Keep .env.example accurate and migrate existing configuration when its schema evolves. Preserve secrets, backups, user choices and deployment data. Verify read-only validation and repeated setup. Keep private implementation details out of operator settings. Keep realm identities independent of gameplay rulesets. Adding realms must require configuration only, without application source changes.
+Treat configuration as an operator interface. Keep .env.example accurate and document current settings. Preserve secrets, backups, user choices and deployment data. Verify read-only validation and repeated setup. Keep private implementation details out of operator settings. Keep realm identities independent of gameplay rulesets. Adding realms must require configuration only, without application source changes.
 
 ## Workspace hygiene
 
@@ -85,7 +87,7 @@ Follow [ADR 008](docs/decisions/008-unified-client.md), [interface conventions](
 Read [security and persistence](docs/engineering/security.md) when changing trust boundaries, configuration, storage or logging.
 
 - **Network boundaries.** Treat network data as hostile. Validate type, length, state and origin. Bound rates and resources. Reject terminal controls and unsafe HTML. Return safe errors. Never commit or log credentials, tokens or raw private messages. Limit host publication of unauthenticated development services to loopback. Use explicit private listeners within trusted service networks.
-- **Realm rules.** Persist stable identity and a named version. Normal supports recovery. Hardcore death is permanent with memorial archival and slot release. Reject unknown versions and contradictory flags. Require explicit migration for incompatible changes. Pin each adventure to its ruleset version.
+- **Realm rules.** Persist stable identity and a named version. Normal supports recovery. Hardcore death is permanent with memorial archival and slot release. Reject unknown versions and contradictory flags. Reject incompatible data without modifying it. Pin each adventure to its ruleset version.
 - **Storage.** Use versioned migrations, parameterized SQL, constraints and disposable test databases. Preserve existing data. Never discard a volume or reset a schema to bypass migration failures.
 - **With accounts and gameplay.** Require protected transport, established password hashing, session expiry and revocation. Authorize every operation by realm and owner. Serialize concurrent mutations, reject replay and apply progression, rewards and history exactly once in a transaction. Commit before acknowledging durability.
 
@@ -145,7 +147,7 @@ Treat violations of established invariants as correctness defects.
 
 Just recipes are the supported operator interface. Resolve one installation from .env and preserve setup, startup, upgrades and targeted rebuilds. Validate only prerequisites for the requested action. Backups and diagnostics must work during unrelated configuration failures. Keep internal steps automatic. Require explicit justification and owner approval for new deployment architecture or operator credentials. Verify changed paths proportionately.
 
-Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/007-realm-provisioning.md). Keep services independently replaceable, private TLS verified, database names checked and credentials scoped. Separate enrollment from instance and player leases, permanent IDs from slugs and operator signing state from services. Preserve both trust domains, populated databases, backups and .env choices. Rehearse migrations and rollback in isolation. Notify the owner before interrupting a working installation.
+Follow [ADR 005](docs/decisions/005-deployment.md) and [ADR 007](docs/decisions/007-realm-provisioning.md). Keep services independently replaceable, private TLS verified, database names checked and credentials scoped. Separate enrollment from instance and player leases, permanent IDs from slugs and operator signing state from services. Preserve both trust domains, populated databases, backups and .env choices. Verify fresh initialization and compatible restoration in isolation. Notify the owner before interrupting a working installation.
 
 ## Verification matrix
 

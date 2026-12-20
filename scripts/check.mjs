@@ -153,7 +153,7 @@ if (full || journey || mode === "--integration") {
           : ["--workspace", "--features", "termyra-client/preview"]),
       );
     if (journey) {
-      env.SUD_CAPTURE = mode === "--review" ? "1" : "0";
+      env.TERMYRA_CAPTURE = mode === "--review" ? "1" : "0";
       env.TERMYRA_JOURNEY = mode.slice(2);
       if (!focused.includes(mode))
         await execute("python3", "tests/e2e/system/lifecycle.py");
@@ -168,7 +168,7 @@ if (mode === "--ci") {
     PYTHONPATH: "tests",
     PYTHONDONTWRITEBYTECODE: "1",
     TERMYRA_JOURNEY: "social",
-    SUD_CAPTURE: "0",
+    TERMYRA_CAPTURE: "0",
     DBUS_SESSION_BUS_ADDRESS: "unix:path=/nonexistent",
   });
   await isolated(social, async (execute) => {

@@ -10,7 +10,7 @@ The initial address is [Official Termyra](https://termyra.voidmoose.net). A serv
 
 `termyra --server https://game.example.org` overrides ACCOUNT_ORIGIN, which overrides the saved preference. Add `--save-server` to remember it. For private TLS, ask the administrator for the public root from `just ca`. Compare `openssl x509 -in root.crt -noout -fingerprint -sha256` over a separate trusted channel. Use `termyra --server https://game.lan:9443 --ca root.crt --save-server` or set ACCOUNT_CA with ACCOUNT_ORIGIN. Keep this file available. If verification fails, check the name, clock and certificate with the operator. Never bypass verification.
 
-Names, origins and CA paths live in sud/connection.json under APPDATA or XDG_CONFIG_HOME (default ~/.config). Legacy preferences are read on launch and converted on save. Remembered logins are separate for each normalized origin and custom CA file digest. After changing a CA or upgrading an older private profile, sign in again. Removing a profile leaves vault entries in place. Sign out before removal or revoke all sessions through Account. If a realm reports incompatibility, check `termyra --version` and use the client release recommended by that installation, or reload its browser client.
+Names, origins and CA paths live in termyra/connection.json under APPDATA or XDG_CONFIG_HOME (default ~/.config). Remembered logins are separate for each normalized origin and custom CA file digest. After changing a CA, sign in again. Removing a profile leaves vault entries in place. Sign out before removal or revoke all sessions through Account. If a realm reports incompatibility, check `termyra --version` and use the client release recommended by that installation, or reload its browser client.
 
 ## Account and realm access
 

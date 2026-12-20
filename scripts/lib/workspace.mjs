@@ -6,7 +6,7 @@ const entries = (path) => (stat(path)?.isDirectory() ? readdirSync(path) : []);
 const profiles =
   /^(debug|release|browser|tmp|doc|package|tests|criterion|nextest|flycheck\d+|rust-analyzer|\.rustc_info.json|CACHEDIR.TAG|[\w_]+-(unknown|pc|apple|linux)-[\w-]+)$/;
 const scratch =
-  /\.(py|sh|mjs|deb|log\d*|out|env)$|^(?:sud|termyra)test|^(?:usr|etc|apps|crates|venv|Cargo.toml|sg\d+)$/;
+  /\.(py|sh|mjs|deb|log\d*|out|env)$|^termyratest|^(?:usr|etc|apps|crates|venv|Cargo.toml|sg\d+)$/;
 function reviewIssues() {
   const root = "artifacts/review";
   const parent = stat("artifacts");

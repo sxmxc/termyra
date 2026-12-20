@@ -53,5 +53,5 @@ def terminal_html(screen, light=False):
 def screenshot(page, **options):
     import os
 
-    if os.environ["SUD_CAPTURE"] == "1":
+    if os.environ["TERMYRA_CAPTURE"] == "1":
         page.screenshot(**options)

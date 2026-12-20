@@ -5,7 +5,6 @@ use std::{env, fs, path::PathBuf};
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Connection {
-    #[serde(default)]
     pub name: String,
     pub server: String,
     pub ca: Option<PathBuf>,
@@ -19,7 +18,7 @@ fn path() -> Option<PathBuf> {
             .map(PathBuf::from)
             .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
     };
-    root.map(|p| p.join("sud").join("connection.json"))
+    root.map(|p| p.join("termyra").join("connection.json"))
 }
 
 pub fn connection() -> Result<Option<Connection>> {
@@ -138,19 +137,6 @@ impl Directory {
         }
     }
     fn decode(bytes: &[u8]) -> Result<Self> {
-        if let Ok(old) = serde_json::from_slice::<Connection>(bytes) {
-            let mut list = Self::initial();
-            let mut entry = Connection::new(&old.name, &old.server, None)?;
-            entry.ca = old.ca;
-            ensure!(
-                entry.ca.as_ref().is_none_or(
-                    |p| p.is_absolute() && !p.to_string_lossy().chars().any(char::is_control)
-                ),
-                "Invalid saved CA path"
-            );
-            list.upsert(entry);
-            return Ok(list);
-        }
         let list: Self = serde_json::from_slice(bytes)?;
         ensure!(
             list.selected < list.entries.len()
@@ -221,8 +207,9 @@ impl Directory {
 }
 
 #[test]
-fn legacy_and_origin_boundaries() {
-    let list = Directory::decode(br#"{"server":"https://EXAMPLE.org:443/","ca":null}"#).unwrap();
+fn directory_and_origin_boundaries() {
+    let mut list = Directory::initial();
+    list.upsert(Connection::new("Test", "https://EXAMPLE.org:443/", None).unwrap());
     assert_eq!(list.entries[list.selected].server, "https://example.org");
     assert_eq!(
         Directory::decode(&serde_json::to_vec(&list).unwrap())

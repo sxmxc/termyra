@@ -260,7 +260,7 @@ MAIL_UI_PORT={ui}
             os.write(term.master,b"\x03")
             assert term.child.wait(5)==0
         print("Native admission and WSS continuity across web IP replacement passed",flush=True)
-        os.environ["SUD_CAPTURE"]="0"
+        os.environ["TERMYRA_CAPTURE"]="0"
         from . import provisioning
         def snapshot():
             names=[project+"-"+service+"-1" for service in ("accounts","db","web","caddy","mailpit")]

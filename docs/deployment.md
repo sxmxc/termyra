@@ -106,7 +106,7 @@ termyra --server https://game.example.org --save-server
 termyra
 ```
 
-For a private CA use `termyra --server https://game.lan:9443 --ca caddy-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores the selected profile index and names, HTTPS origins and optional absolute CA paths under sud in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p termyra-client -- --server https://game.example.org`.
+For a private CA use `termyra --server https://game.lan:9443 --ca caddy-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores the selected profile index and names, HTTPS origins and optional absolute CA paths under termyra in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p termyra-client -- --server https://game.example.org`.
 
 ### Remote deployment
 
@@ -143,7 +143,7 @@ See [operator configuration and adding realms](configuration.md) and [daily work
 
 Compose defaults to `termyra` regardless of checkout name. Explicit COMPOSE_PROJECT_NAME overrides still apply. Default volumes are `termyra_data` and `termyra_ca`. Generated projects use `termyra-r-<slug>`. Fresh PostgreSQL roles and databases use `termyra_accounts` and `termyra_<slug>` with dashes normalized to underscores. Preserve .env, .runtime, both trust domains and backups together.
 
-These names target fresh installations. Do not apply setup to an older populated SUD installation. A project override alone cannot migrate role names, verified database bindings or trust. Restore historical backups with matching software and identifiers in isolation before planning a migration. The native connection path `sud/connection.json` retains saved endpoints. Native system credentials migrate to `termyra.account`.
+Use a fresh installation for incompatible releases. Restore backups only with matching software, identifiers and trust material.
 
 ## Image identity
 

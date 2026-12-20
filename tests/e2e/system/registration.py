@@ -66,7 +66,7 @@ def exercise():
         assert post("verify-email", code=old, **account) == 401
         # Expire only this run's synthetic record in the dedicated Compose database.
         assert re.fullmatch("Test[0-9a-f]{12}", name)
-        subprocess.run(["docker","exec","-i",os.environ["SUD_TEST_DB"],"psql","-U","game","-d",
+        subprocess.run(["docker","exec","-i",os.environ["TERMYRA_TEST_DB"],"psql","-U","game","-d",
                         "termyra_accounts","-v","ON_ERROR_STOP=1"], check=True, text=True,
                        input=f"""UPDATE credentials SET verification_expires=now()
                        WHERE account_id=(SELECT id FROM accounts WHERE username='{name}');""")

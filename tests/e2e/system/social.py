@@ -24,7 +24,7 @@ def exercise(stack):
     stack.callback(browser.close)
     page = browser.new_page(viewport={"width":1130,"height":589})
     page.on("pageerror",lambda e:print("browser error",e,flush=True))
-    term = Terminal(stack,"127.0.0.1:8080",TERMYRA_THEME="termyra",SUD_COLOR="truecolor",SUD_ASCII="1",NO_COLOR="")
+    term = Terminal(stack,"127.0.0.1:8080",TERMYRA_THEME="termyra",TERMYRA_COLOR="truecolor",TERMYRA_ASCII="1",NO_COLOR="")
     term.resize(24,80)
     page.goto(ORIGIN)
     def native(data):

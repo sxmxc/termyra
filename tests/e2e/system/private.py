@@ -30,7 +30,7 @@ def sql(query, *, normal=False):
             "docker",
             "exec",
             "-i",
-            os.environ["SUD_TEST_DB"],
+            os.environ["TERMYRA_TEST_DB"],
             "psql",
             "-XqAt",
             "-U",

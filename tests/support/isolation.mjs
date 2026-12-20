@@ -214,7 +214,7 @@ export async function isolated(env, work) {
     const id = read(...compose, "ps", "-q", "db");
     if (!/^[a-f0-9]{64}$/.test(id)) throw Error("Missing disposable database");
     Object.assign(env, {
-      SUD_TEST_DB: id,
+      TERMYRA_TEST_DB: id,
       INTERNAL_CA: join(dir, ".runtime/pki/trust/ca.crt"),
       MAIL_SMTP_PORT: values.MAIL_SMTP_PORT,
       MAIL_UI_PORT: values.MAIL_UI_PORT,

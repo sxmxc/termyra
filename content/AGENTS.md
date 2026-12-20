@@ -4,4 +4,4 @@ Keep one authored source per definition. Use one file per race, name pool, backg
 
 Preserve stable category-local IDs across moves and display edits. Reference IDs, never file paths, labels or list offsets. Use explicit field names, named attribute values and documented units. Keep narrative, pending designs, grants, restrictions and references separate. Use existing validated capabilities. Never branch on individual content IDs in game logic, execute prose or invent unapproved balance. Label future effects explicitly.
 
-Validate the whole tree with cargo test --locked -p termyra-content. Verify affected creation combinations, compatibility with pinned releases and failure diagnostics. Document schema changes and migrations. Preserve old snapshots and owned items. Never reissue grants on load. See README.md for authoring examples.
+Validate the whole tree with cargo test --locked -p termyra-content. Verify affected creation combinations, current release validation and failure diagnostics. Document schema changes. Preserve current owned items. Never reissue grants on load. See README.md for authoring examples.

@@ -23,7 +23,7 @@ CA = os.environ["ACCOUNT_CA"]
 os.environ["ACCOUNT_ORIGIN"] = ORIGIN
 
 OUT=Path("artifacts/review/journey")
-if os.environ["SUD_CAPTURE"] == "1":
+if os.environ["TERMYRA_CAPTURE"] == "1":
     OUT.mkdir(parents=True,exist_ok=True)
 
 def capture(term,name,*labels):
@@ -31,16 +31,16 @@ def capture(term,name,*labels):
     while select.select([term.master],[],[],.08)[0]:
         term.read()
     term.expect(*labels)
-    if os.environ["SUD_CAPTURE"] == "1":
+    if os.environ["TERMYRA_CAPTURE"] == "1":
         (OUT/(name+".html")).write_text(terminal_html(term.screen, light=name in ("mono","light")))
 
 def capabilities():
     for name, rows, cols, settings in (
-        ("ansi",24,80,dict(SUD_COLOR="ansi",SUD_ASCII="1")),
-        ("light",24,80,dict(SUD_COLOR="truecolor",SUD_BACKGROUND="light")),
-        ("mono",30,100,dict(NO_COLOR="1",SUD_ASCII="1")),
-        ("wide",40,120,dict(SUD_COLOR="256")),
-        ("long",50,160,dict(SUD_COLOR="truecolor",SUD_BACKGROUND="dark",GAME_TITLE="A"*48)),
+        ("ansi",24,80,dict(TERMYRA_COLOR="ansi",TERMYRA_ASCII="1")),
+        ("light",24,80,dict(TERMYRA_COLOR="truecolor",TERMYRA_BACKGROUND="light")),
+        ("mono",30,100,dict(NO_COLOR="1",TERMYRA_ASCII="1")),
+        ("wide",40,120,dict(TERMYRA_COLOR="256")),
+        ("long",50,160,dict(TERMYRA_COLOR="truecolor",TERMYRA_BACKGROUND="dark",GAME_TITLE="A"*48)),
     ):
         with ExitStack() as stack:
             term=Terminal(stack,"127.0.0.1:8080",**settings)
@@ -57,7 +57,7 @@ def capabilities():
                 assert cell.reverse and cell.fg==cell.bg=="default"
             elif not os.getenv("NO_COLOR"):
                 assert not cell.reverse and cell.bg!="default" and cell.fg!="default"
-            if "SUD_ASCII" in settings:
+            if "TERMYRA_ASCII" in settings:
                 assert all(line.isascii() for line in term.screen.display)
             os.write(term.master,b"\x1b[A\r")
             term.expect("Username or email")
@@ -84,7 +84,7 @@ def exercise(hardcore):
             term.expect("[L] Log in")
             term.expect("Account online")
             term.quit()
-        directory=json.loads(Path(profile,"sud/connection.json").read_text())
+        directory=json.loads(Path(profile,"termyra/connection.json").read_text())
         assert set(directory)=={"entries","selected"}
         assert directory["entries"][directory["selected"]]=={"server":ORIGIN,"name":"","ca":str(Path(CA).resolve())}
     for realm in ["normal", "hardcore"]:
@@ -109,7 +109,7 @@ def exercise(hardcore):
                            XDG_STATE_HOME=stack.enter_context(tempfile.TemporaryDirectory()))
             if os.getenv("TEST_KEYRING"):
                 storage = dict(TERMYRA_CREDENTIAL_STORE="system")
-            term = Terminal(stack, "127.0.0.1:8080", **storage, SUD_COLOR="truecolor", SUD_BACKGROUND="dark")
+            term = Terminal(stack, "127.0.0.1:8080", **storage, TERMYRA_COLOR="truecolor", TERMYRA_BACKGROUND="dark")
             if not trusted:
                 capture(term,"failure","Unavailable")
             if trusted:
@@ -475,7 +475,7 @@ def exercise(hardcore):
                 screenshot(page, path=OUT/"expired.png")
                 print("Shared browser and terminal identity, reset and logout everywhere passed")
             browser.close()
-    if os.environ["SUD_CAPTURE"] == "1":
+    if os.environ["TERMYRA_CAPTURE"] == "1":
         from preview import review_index
         review_index()
     print("HTTPS, untrusted CA rejection and both WSS routes passed")
@@ -491,7 +491,7 @@ def trust_local_ca(home):
 def inspect_directory(name,password,last):
     """Navigate a real nine-entry directory, including the longest legal label."""
     with ExitStack() as stack:
-        term=Terminal(stack,None,args=("--server",ORIGIN,"--ca",CA),SUD_BACKGROUND="dark")
+        term=Terminal(stack,None,args=("--server",ORIGIN,"--ca",CA),TERMYRA_BACKGROUND="dark")
         term.expect("[L] Log in")
         os.write(term.master,f"l{name}\r{password}\r".encode())
         term.expect("Ashenfall","East")
