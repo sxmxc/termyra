@@ -3151,3 +3151,169 @@ fn proof_and_referral_survive_handoff() {
     }
     assert!(penalty && referred);
 }
+
+#[test]
+fn treatment_tools_and_training_are_distinct() {
+    let data = termyra_content::load(ROOT).unwrap();
+    let d = data.data();
+    let book = termyra_content::load_play(ROOT, d).unwrap();
+    let mut build = d.recommend("human", "mage", Some("scholar")).unwrap();
+    build.traits = vec!["iron_memory".into(), "restless".into()];
+    let origin = book.guide.as_ref().unwrap().background(&build);
+    assert_eq!(origin.initiative(), 1);
+    let (actor, grants) = d.resolve(&build).unwrap();
+    let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+    let mut g = Game::new("tin_bell".into(), hero, 37, &book);
+    g.initialize_inventory(
+        &book,
+        &["spellbook", "field_journal", "lockpick"].map(String::from),
+        &actor,
+    )
+    .unwrap();
+    let kit = g.inventory.as_ref().unwrap();
+    assert!(!kit.trained("sleight_of_hand"));
+    assert_eq!(g.hero.skills["sleight_of_hand"], 1);
+    assert_eq!(kit.base_skills(&book).unwrap()["investigation"], 1);
+    assert_eq!(
+        origin.check(&g.hero, "investigation", g.hero.attributes[3], 1),
+        g.hero.check_bonus("investigation", g.hero.attributes[3]) + 2
+    );
+    let remove = InventoryAction::Remove(1);
+    let proposed = g.comparison(&book, remove).unwrap();
+    assert_eq!(proposed.skills["arcana"] + 1, g.hero.skills["arcana"]);
+    g.apply(&book, Command::Inventory(remove)).unwrap();
+    assert_eq!(g.hero, proposed);
+    let attack = g.hero.attack_bonus();
+    let ability = g.hero.ability_bonus();
+    g.hero.health.sick = true;
+    assert_eq!(
+        (g.hero.attack_bonus(), g.hero.ability_bonus()),
+        (attack - 1, ability - 1)
+    );
+    g.pack.push("brine".into());
+    g.apply(&book, Command::Depart(0)).unwrap();
+    g.apply(&book, Command::Drink).unwrap();
+    assert!(g.hero.health.clear() && g.pack.is_empty());
+    assert_eq!(g.hero.attack_bonus(), attack);
+}
+
+#[test]
+fn root_waits_for_heavy_strike_across_company_actions() {
+    let (book, h) = setup();
+    let mut game = Game::new("tin_bell".into(), h, 37, &book);
+    game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
+        .unwrap();
+    let team = game.company.as_ref().unwrap();
+    game.apply(
+        &book,
+        Command::Company(CompanyAction::Hire(
+            team.candidates[0].key(),
+            team.fee(&book).unwrap(),
+        )),
+    )
+    .unwrap();
+    game.apply(&book, Command::Depart(0)).unwrap();
+    enter_guard(&mut game, &book);
+    let Context::Dungeon(run) = &mut game.context else {
+        panic!()
+    };
+    let b = run.encounter.as_mut().unwrap();
+    let other = if b.actor() == 0 { b.allies[0].id } else { 0 };
+    let foe = &mut b.foes[0];
+    foe.effects.0 = vec![
+        (Condition::Root, 2),
+        (Condition::Mark, 2),
+        (Condition::Expose, 2),
+        (Condition::Weaken, 2),
+    ];
+    foe.intent = Intent::Crush;
+    let id = foe.id;
+    b.pending = [b.actor(), other, id].into();
+    let defend = Command::Decide(Decision {
+        encounter: b.room,
+        skill: Skill::Defend,
+        targets: [0; 2],
+    });
+    game.apply(&book, defend).unwrap();
+    game.apply(&book, defend).unwrap();
+    let b = dungeon(&game).encounter.as_ref().unwrap();
+    assert!(b.log.iter().any(|r| r.1 == id && r.3 == Fact::Interrupted));
+    assert_eq!(b.foes[0].effects.get(Condition::Root), 0);
+    for c in [Condition::Mark, Condition::Expose] {
+        assert!(b.foes[0].effects.get(c) > 0);
+    }
+}
+
+#[test]
+fn full_health_support_has_real_targets() {
+    let (book, mut h) = setup();
+    for name in ["Hallow", "Beacon"] {
+        let c = book
+            .classes
+            .iter()
+            .find(|c| c.skills.iter().any(|a| a.name == name))
+            .unwrap();
+        h.level = 5;
+        h.path = c
+            .skills
+            .iter()
+            .find(|a| a.name == name)
+            .unwrap()
+            .path
+            .clone();
+        h.class = c.id.clone();
+        h.points = c.capacity;
+        let choice = engine::encounter::Choice::list(&h, c, &book, &[])
+            .unwrap()
+            .into_iter()
+            .find(|a| a.name == name)
+            .unwrap();
+        assert!(choice.availability(None, &h).is_none());
+        let mut game = Game::new("tin_bell".into(), h.clone(), 37, &book);
+        game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
+            .unwrap();
+        let t = game.company.as_ref().unwrap();
+        game.apply(
+            &book,
+            Command::Company(CompanyAction::Hire(
+                t.candidates[0].key(),
+                t.fee(&book).unwrap(),
+            )),
+        )
+        .unwrap();
+        game.apply(&book, Command::Depart(0)).unwrap();
+        enter_guard(&mut game, &book);
+        let b = dungeon(&game).encounter.as_ref().unwrap();
+        assert_eq!(
+            b.ally_choices(&choice, &game.hero, game.company.as_ref())
+                .len(),
+            2
+        );
+        let mut battle = b.founder_view().unwrap();
+        let ally = battle.allies[0].id;
+        battle.pending = [0, ally].into();
+        let room = battle.room;
+        let Context::Dungeon(run) = &mut game.context else {
+            panic!()
+        };
+        run.encounter = Some(Box::new(battle));
+        let before = game.hero.points;
+        game.apply(
+            &book,
+            Command::Decide(Decision {
+                encounter: room,
+                skill: choice.skill,
+                targets: [0, 1],
+            }),
+        )
+        .unwrap();
+        let b = dungeon(&game).encounter.as_ref().unwrap();
+        assert_eq!(game.hero.points, before - choice.cost);
+        assert_eq!(
+            b.effects_for(0).unwrap().get(Condition::Ward),
+            if name == "Beacon" { 4 } else { 5 }
+        );
+        assert_eq!(b.actor(), ally);
+    }
+}

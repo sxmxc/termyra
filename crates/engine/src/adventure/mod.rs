@@ -57,6 +57,8 @@ pub struct Fragment {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tonic {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub remedy: bool,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub restore: u8,
     pub id: String,
@@ -194,6 +196,7 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    HealthChanged(String, Health, Health),
     Accord(String),
     Leading(String),
     Company(CompanyAction),
@@ -249,7 +252,7 @@ impl Tonic {
         self.restore.min(class.capacity.saturating_sub(h.points))
     }
     pub fn usable(&self, h: &Hero, c: &Discipline) -> bool {
-        h.hp > 0 && (h.hp < h.max_hp || self.recovery(h, c) > 0)
+        h.hp > 0 && (h.hp < h.max_hp || self.remedy && h.health.sick || self.recovery(h, c) > 0)
     }
 }
 impl Game {
@@ -272,6 +275,9 @@ impl Game {
             .ok_or(Error::InvalidDefinition)?;
         if !t.usable(&self.hero, c) {
             return Err(Error::Unavailable);
+        }
+        if t.remedy {
+            self.hero.health.sick = false;
         }
         let points = t.recovery(&self.hero, c);
         self.hero.recover(c, points);
@@ -419,6 +425,26 @@ impl Game {
             && !matches!(&candidate.context,Context::Dungeon(r) if r.encounter.as_ref().is_some_and(|b|!b.wiped()))
         {
             events.push(Event::Downed)
+        }
+        if self.hero.health != candidate.hero.health {
+            events.push(Event::HealthChanged(
+                "Player".into(),
+                self.hero.health,
+                candidate.hero.health,
+            ));
+        }
+        if let (Some(before), Some(after)) = (&self.company, &candidate.company) {
+            for m in &after.members {
+                if let Some(old) = before.members.iter().find(|x| x.id == m.id)
+                    && old.hero.health != m.hero.health
+                {
+                    events.push(Event::HealthChanged(
+                        m.name.clone(),
+                        old.hero.health,
+                        m.hero.health,
+                    ));
+                }
+            }
         }
         if matches!(self.context, Context::Dungeon(_))
             && !matches!(candidate.context, Context::Dungeon(_))
@@ -731,7 +757,7 @@ impl Game {
                     return Err(Error::Unavailable);
                 }
                 let name = if id == 0 {
-                    "Founder".into()
+                    "Player".into()
                 } else {
                     let n = id
                         .checked_sub(crate::encounter::FIRST_ALLY)
@@ -891,20 +917,29 @@ impl Game {
                     })
                     .and_then(|build| book.guide.as_ref().map(|g| g.background(build)))
                     .unwrap_or_default();
-                let mut help = std::collections::BTreeSet::new();
+                let mut help = std::collections::BTreeMap::new();
+                let mut leader = None;
                 if let Some(team) = &self.company {
-                    for (id, h) in std::iter::once((0, &self.hero)).chain(
-                        team.active()
-                            .enumerate()
-                            .map(|(n, m)| (crate::encounter::FIRST_ALLY + n as u16, &m.hero)),
-                    ) {
-                        if id != run.lead && h.hp > 0 {
-                            help.extend(
-                                h.skills
-                                    .iter()
-                                    .filter(|(_, v)| **v >= h.proficiency)
-                                    .map(|(k, _)| k.clone()),
-                            )
+                    for (id, name, h, kit) in
+                        std::iter::once((0, "Player", &self.hero, self.inventory.as_ref())).chain(
+                            team.active().enumerate().map(|(n, m)| {
+                                (
+                                    crate::encounter::FIRST_ALLY + n as u16,
+                                    m.name.as_str(),
+                                    &m.hero,
+                                    Some(&m.kit),
+                                )
+                            }),
+                        )
+                    {
+                        if id == run.lead {
+                            leader = Some(name.to_owned());
+                        } else if h.hp > 0
+                            && let Some(kit) = kit
+                        {
+                            for skill in h.skills.keys().filter(|k| kit.trained(k)) {
+                                help.entry(skill.clone()).or_insert_with(|| name.to_owned());
+                            }
                         }
                     }
                 }
@@ -914,18 +949,20 @@ impl Game {
                     .is_some_and(|t| t.active().any(|m| m.hero.hp > 0));
                 let lead =
                     crate::encounter::actor_mut(run.lead, &mut self.hero, self.company.as_mut())?;
-                let mut outcome = if usize::from(slot) == run.rooms[run.position].objects.len() {
-                    let origin = if run.lead == 0 {
-                        self.inventory
-                            .as_ref()
-                            .map(|i| i.origin.clone())
-                            .unwrap_or_default()
-                    } else {
-                        member_origin
-                    };
+
+                let origin = if run.lead == 0 {
+                    self.inventory
+                        .as_ref()
+                        .map(|i| i.origin.clone())
+                        .unwrap_or_default()
+                } else {
+                    member_origin
+                };
+                let field = usize::from(slot) == run.rooms[run.position].objects.len();
+                let mut outcome = if field {
                     run.field_action(book, lead, verb, &help, &origin)?
                 } else {
-                    run.interact(book, lead, slot, verb, &help)?
+                    run.interact(book, lead, slot, verb, &help, &origin)?
                 };
                 if let Some(p) = &book.progression
                     && (outcome.discovery
@@ -940,11 +977,22 @@ impl Game {
                         .checked_add(u32::from(p.discovery))
                         .ok_or(Error::Limit)?;
                 }
-                if book.progression.is_some() && outcome.damage > 0 {
+                if field && book.progression.is_some() && outcome.damage > 0 {
                     lead.health.sick = true;
-                    outcome
-                        .text
-                        .push_str(" Fever (-1 attacks). Rest at the inn.");
+                }
+                if let Some((skill, _, _)) = &outcome.check {
+                    if !field {
+                        let extra = origin.adjustment(skill, run.trail.len());
+                        if extra != 0 {
+                            outcome.text.push_str(&format!(" Origin/traits {extra:+}."));
+                        }
+                        if lead.health.exhausted {
+                            outcome.text.push_str(" Exhaustion -1.");
+                        }
+                    }
+                    if supported {
+                        outcome.participants = leader.map(|name| (name, help.get(skill).cloned()));
+                    }
                 }
                 if lead.hp == 0 && supported {
                     lead.hp = 1;

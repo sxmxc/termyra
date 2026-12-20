@@ -3,7 +3,7 @@ fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 21;
+pub const PLAY_VERSION: u16 = 22;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -176,9 +176,11 @@ impl Scene {
                 foes,
                 records,
                 result,
+                effects,
                 ..
             }) => {
                 *round > 0
+                    && valid_effects(effects)
                     && (1..=4).contains(&foes.len())
                     && records.len() <= 48
                     && *result != BattleResult::Downed
@@ -247,6 +249,9 @@ impl Scene {
                 } => {
                     party_valid(&exploration.party)
                         && exploration.scouts.len() == exploration.party.len()
+                        && (exploration.members.is_empty()
+                            || exploration.members.len() + 1 == exploration.party.len()
+                                && exploration.members.iter().all(|k| *k > 0))
                         && (exploration.lead == 0
                             || exploration.party.iter().any(|m| m.0 == exploration.lead))
                         && exploration.valid()
@@ -284,7 +289,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 21);
+        assert_eq!(PLAY_VERSION, 22);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -404,6 +409,9 @@ pub struct Exploration {
     pub force: Option<ForcePreview>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scouts: Vec<[i16; 4]>,
+    /// Owned companion keys in deployed order, excluding the player.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<u64>,
     #[serde(default)]
     pub lead: u16,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -575,6 +583,9 @@ fn party_valid(p: &[PartyMember]) -> bool {
                         .all(|s| !s.is_empty() && s.len() <= 64 && !s.chars().any(char::is_control))
             })
 }
+fn valid_effects(effects: &[(Condition, u8)]) -> bool {
+    effects.len() <= 16 && effects.iter().all(|(_, n)| *n > 0)
+}
 impl Combat {
     pub fn recipients(&self, skill: Skill) -> &[(u16, u8)] {
         self.assists
@@ -604,12 +615,12 @@ impl Combat {
                 .casts
                 .iter()
                 .all(|(id, _, name)| safe(name) && self.party.iter().any(|m| m.0 == *id))
+            && valid_effects(&self.effects)
             && self.conditions.len() <= 4
-            && self.conditions.iter().all(|(id, e)| {
-                self.party.iter().any(|m| m.0 == *id)
-                    && e.len() <= 16
-                    && e.iter().all(|(_, n)| *n > 0)
-            })
+            && self
+                .conditions
+                .iter()
+                .all(|(id, e)| self.party.iter().any(|m| m.0 == *id) && valid_effects(e))
             && party_valid(&self.party)
             && self
                 .party
@@ -639,6 +650,7 @@ impl Combat {
             && self.foes.iter().enumerate().all(|(i, f)| {
                 f.id != 0
                     && safe(&f.name)
+                    && valid_effects(&f.effects)
                     && f.max > 0
                     && (0..=f.max).contains(&f.hp)
                     && (1..=32).contains(&f.ac)

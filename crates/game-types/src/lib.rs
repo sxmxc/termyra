@@ -110,6 +110,10 @@ pub enum Condition {
     Regrowth,
     Veil,
     Armor,
+    Fever,
+    Exhaustion,
+    Wounds,
+    Downed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

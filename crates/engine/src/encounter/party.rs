@@ -54,7 +54,7 @@ impl Encounter {
             self.founder_back = t.founder_back;
             for (n, m) in t.active().enumerate() {
                 let dex = m.hero.dexterity;
-                let initiative = rng.roll(Die::D20) + modifier(dex);
+                let initiative = rng.roll(Die::D20) + modifier(dex) + m.kit.origin.initiative();
                 let id = FIRST_ALLY + n as u16;
                 self.allies.push(Ally {
                     id,
@@ -156,6 +156,19 @@ impl Encounter {
         {
             return vec![];
         }
+        let caster = if self.focus == 0 {
+            founder
+        } else {
+            let Some(member) = self
+                .focus
+                .checked_sub(FIRST_ALLY)
+                .and_then(|n| t.active().nth(usize::from(n)))
+            else {
+                return vec![];
+            };
+            &member.hero
+        };
+        let group_benefit = a.improves_party(self, caster.level);
         std::iter::once((0, founder))
             .chain(
                 t.active()
@@ -166,13 +179,10 @@ impl Encounter {
                 let amount = i16::from(a.healing).min(h.max_hp - h.hp).max(0) as u8;
                 let eligible = match a.skill {
                     Skill::Aid => h.hp == 0,
-                    _ if a.effect == Effect::Cleanse => {
-                        amount > 0
-                            || self
-                                .effects_for(id)
-                                .is_some_and(|e| e.get(Condition::Burn) > 0)
+                    _ => {
+                        h.hp > 0
+                            && (amount > 0 || a.benefits(self.effects_for(id)) || group_benefit)
                     }
-                    _ => h.hp > 0,
                 };
                 eligible.then_some((id, amount))
             })
@@ -228,7 +238,7 @@ impl Encounter {
             self.record_actors(from, to, Fact::Heal(actual));
         }
         if a.skill != Skill::Aid {
-            self.support(a.effect)?
+            self.support(a.effect, from)?
         }
         self.mark_down(to, recipient.hp == 0);
         self.select(from)?;

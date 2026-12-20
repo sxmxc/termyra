@@ -230,12 +230,14 @@
       "traps": [
         {
           "name": "Loose shale",
+          "save": "strength",
           "damage": 3,
           "notice": 13,
           "disarm": 15
         },
         {
           "name": "Choke gas",
+          "save": "constitution",
           "damage": 1,
           "notice": 11,
           "disarm": 10

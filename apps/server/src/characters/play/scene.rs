@@ -48,6 +48,40 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
+            Event::HealthChanged(name, old, new) => {
+                if old.sick != new.sick {
+                    log.push(format!(
+                        "{name} {}",
+                        if new.sick {
+                            "contracts Fever. Attack rolls -1."
+                        } else {
+                            "recovers from Fever."
+                        }
+                    ));
+                }
+                if old.exhausted != new.exhausted {
+                    log.push(format!(
+                        "{name} {}",
+                        if new.exhausted {
+                            "is exhausted. Checks -1."
+                        } else {
+                            "recovers from exhaustion."
+                        }
+                    ));
+                }
+                if old.wounds != new.wounds {
+                    log.push(if new.wounds == 0 {
+                        format!("{name} heals all wounds.")
+                    } else {
+                        format!(
+                            "{name} / {} wound{}. Saves -{}.",
+                            new.wounds,
+                            if new.wounds == 1 { "" } else { "s" },
+                            new.wounds.min(2)
+                        )
+                    });
+                }
+            }
             Event::LostMember(name) => log.push(format!("{name} died of wounds. Loans returned.")),
             Event::Abandoned(xp) => log.push(format!("Abandoned / +{xp} XP. Field loot lost.")),
             Event::Accord(text) => log.push(text.clone()),
@@ -66,7 +100,15 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                 }
                 _ => {}
             },
-            Event::Interaction(out) => log.push(out.text.clone()),
+            Event::Interaction(out) => {
+                if let Some((leader, helper)) = &out.participants {
+                    log.push(match helper {
+                        Some(name) => format!("{leader} leads. {name} assists (advantage)."),
+                        None => format!("{leader} leads."),
+                    });
+                }
+                log.push(out.text.clone());
+            }
             Event::Arrived {
                 opening,
                 save,
@@ -167,7 +209,7 @@ fn party(game: &Game) -> Vec<wire::PartyMember> {
     let member = |id, name: String, back, h: &Hero| {
         wire::PartyMember(id, name, h.class.clone(), back, h.hp, h.max_hp, h.points)
     };
-    std::iter::once(member(0, "Founder".into(), team.founder_back, &game.hero))
+    std::iter::once(member(0, "Player".into(), team.founder_back, &game.hero))
         .chain(team.active().enumerate().map(|(i, m)| {
             member(
                 engine::encounter::FIRST_ALLY + i as u16,
@@ -359,7 +401,7 @@ pub fn project(
                     rest_seconds: Game::REST_SECONDS,
                     rest_gold: 0,
                     rest_points: Hero::rest_points(class),
-                    rested: matches!(events, [Event::Rested]),
+                    rested: matches!(events.first(), Some(Event::Rested)),
                 }),
             )
         }
@@ -373,18 +415,25 @@ pub fn project(
             if let Some(t) = &game.company
                 && !exploration.party.is_empty()
             {
-                exploration.scouts = std::iter::once(&game.hero)
-                    .chain(t.active().map(|m| &m.hero))
-                    .map(|h| {
-                        [
-                            ("perception", 4),
-                            ("investigation", 3),
-                            ("athletics", 0),
-                            ("sleight_of_hand", 1),
-                        ]
-                        .map(|(k, i)| h.check_bonus(k, h.attributes[i]))
-                    })
-                    .collect()
+                exploration.members = t.active().map(Member::key).collect();
+                exploration.scouts =
+                    std::iter::once((&game.hero, game.inventory.as_ref().map(|i| &i.origin)))
+                        .chain(t.active().map(|m| (&m.hero, Some(&m.kit.origin))))
+                        .map(|(h, origin)| {
+                            [
+                                ("perception", 4),
+                                ("investigation", 3),
+                                ("athletics", 0),
+                                ("sleight_of_hand", 1),
+                            ]
+                            .map(|(k, i)| {
+                                origin.map_or_else(
+                                    || h.check_bonus(k, h.attributes[i]),
+                                    |o| o.check(h, k, h.attributes[i], run.trail.len()),
+                                )
+                            })
+                        })
+                        .collect()
             }
             if hero.hp == 0 || run.battle.is_some() {
                 exploration.objects.clear()
@@ -781,7 +830,7 @@ pub fn project(
         if !h.health.clear() {
             ailments.push(
                 if hard
-                    && name != "Founder"
+                    && name != "Player"
                     && book
                         .progression
                         .as_ref()
@@ -794,7 +843,7 @@ pub fn project(
             )
         }
     };
-    show("Founder", &game.hero);
+    show("Player", &game.hero);
     if let Some(t) = &game.company {
         for m in t.active() {
             show(&m.name, &m.hero)
@@ -1112,6 +1161,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             }
         }),
         force: None,
+        members: vec![],
         scouts: vec![],
         lead: run.lead,
         party: vec![],
@@ -1264,7 +1314,9 @@ fn combat(
             stock: a.stock,
             effect: a.effect,
             heal: a.healing.min((h.max_hp - h.hp) as u8),
-            name: if a.restore > 0 {
+            name: if a.remedy {
+                format!("{} / cure Fever", a.name)
+            } else if a.restore > 0 {
                 format!("{} +{} {:?}", a.name, a.restore, class.resource)
             } else {
                 a.name
@@ -1291,10 +1343,24 @@ fn combat(
         if member.0 == b.actor() {
             continue;
         }
-        if let Some(e) = b.effects_for(member.0)
-            && !e.0.is_empty()
-        {
-            conditions.push((member.0, e.0.clone()));
+        let subject = if member.0 == 0 {
+            &game.hero
+        } else {
+            &game
+                .company
+                .as_ref()
+                .and_then(|t| {
+                    t.active().nth(usize::from(
+                        member.0.checked_sub(engine::encounter::FIRST_ALLY)?,
+                    ))
+                })
+                .ok_or(Error::Unavailable)?
+                .hero
+        };
+        let mut effects = b.effects_for(member.0).ok_or(Error::Unavailable)?.0.clone();
+        effects.extend(subject.health.effects(subject.hp));
+        if !effects.is_empty() {
+            conditions.push((member.0, effects));
         }
         let c = book
             .classes
@@ -1349,7 +1415,13 @@ fn combat(
             .map(|(id, kind)| Ok((*id, format!("{} #{id}", definition(kind)?.name))))
             .collect::<Result<_, Error>>()?,
         foes,
-        effects: b.effects.0.clone(),
+        effects: b
+            .effects
+            .0
+            .iter()
+            .copied()
+            .chain(h.health.effects(h.hp))
+            .collect(),
         actions,
         records: b.log.iter().copied().collect(),
         escape: (exit.name.clone(), bonus, dc, chance),

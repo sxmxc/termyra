@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 19;
+pub const VERSION: u16 = 20;
 pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -62,6 +62,8 @@ pub struct Stats {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cures_fever: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restore: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -159,6 +161,7 @@ impl Bag {
             && stats(&self.current)
             && self.rows.iter().all(|r| {
                 r.quantity > 0
+                    && (!r.cures_fever || r.tonic.is_some())
                     && match (&self.shop, &r.quote) {
                         (None, None) => true,
                         (Some(_), Some(q)) => {

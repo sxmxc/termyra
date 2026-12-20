@@ -98,11 +98,14 @@ impl Background {
             0
         }
     }
-    pub(super) fn initiative(&self) -> i16 {
+    pub fn initiative(&self) -> i16 {
         i16::from(self.traits.contains(&Tradeoff::Watch))
             - i16::from(self.traits.contains(&Tradeoff::Dreamer))
     }
-    fn adjustment(&self, skill: &str, travel: usize) -> i16 {
+    pub fn check(&self, hero: &Hero, skill: &str, score: u8, travel: usize) -> i16 {
+        hero.check_bonus(skill, score) + self.adjustment(skill, travel)
+    }
+    pub fn adjustment(&self, skill: &str, travel: usize) -> i16 {
         let mut n = if self.skills.iter().any(|s| s == skill) {
             2
         } else {
@@ -129,8 +132,12 @@ impl Guide {
     /// Old creation snapshots may describe deferred powers. Use the active play rules.
     pub fn training(&self, build: &Build) -> [Option<String>; 2] {
         let list = |skills: &[String]| {
-            (!skills.is_empty())
-                .then(|| format!("Field +2 (once): {}", skills.join(", ").replace('_', " ")))
+            (!skills.is_empty()).then(|| {
+                format!(
+                    "Active checks +2 (no overlap): {}",
+                    skills.join(", ").replace('_', " ")
+                )
+            })
         };
         [
             self.races.get(&build.race).and_then(|r| {
@@ -795,7 +802,7 @@ impl Expedition {
         b: &Book,
         hero: &mut Hero,
         v: Verb,
-        help: &BTreeSet<String>,
+        help: &std::collections::BTreeMap<String, String>,
         origin: &Background,
     ) -> Result<Outcome, Error> {
         use Verb::*;
@@ -831,6 +838,7 @@ impl Expedition {
         let mut out = Outcome {
             verb: v,
             text: String::new(),
+            participants: None,
             check: None,
             damage: 0,
             gold: 0,
@@ -840,10 +848,10 @@ impl Expedition {
             let attr = *g.attributes.get(skill).ok_or(Error::InvalidDefinition)?;
             let extra = origin.adjustment(skill, self.trail.len());
             let edge = Edge {
-                advantage: help.contains(skill),
+                advantage: help.contains_key(skill),
                 disadvantage: false,
             };
-            let bonus = hero.check_bonus(skill, hero.attributes[attr]) + extra;
+            let bonus = origin.check(hero, skill, hero.attributes[attr], self.trail.len());
             let mut roll = edge.check(&mut self.checks, bonus, dc);
             if origin.luck && !f.luck_used && roll.kept + bonus < dc {
                 f.luck_used = true;

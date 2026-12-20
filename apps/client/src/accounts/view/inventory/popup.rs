@@ -676,6 +676,9 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     action = "Open pack"
                 } else if d == Drink {
                     let hp = r.healed.unwrap_or_default();
+                    if r.cures_fever {
+                        lines.push(Line::styled("Cures Fever", t.success))
+                    }
                     if let Some(n) = r.restore {
                         lines.push(pair(&p.scene.resource, format!("+{n}"), w, t, t.magic))
                     }
@@ -708,7 +711,10 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         Line::styled(
                             if b.spent {
                                 "Quick action spent."
-                            } else if hp as u16 == p.scene.hp && r.restore.is_none() {
+                            } else if hp as u16 == p.scene.hp
+                                && r.restore.is_none()
+                                && !r.cures_fever
+                            {
                                 "Already at full health."
                             } else if b.combat {
                                 "Self / One quick action."
@@ -718,7 +724,8 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                             t.title,
                         ),
                     ]);
-                    if !b.spent && (hp as u16 != p.scene.hp || r.restore.is_some()) {
+                    if !b.spent && (hp as u16 != p.scene.hp || r.restore.is_some() || r.cures_fever)
+                    {
                         action = "Drink"
                     }
                 } else {

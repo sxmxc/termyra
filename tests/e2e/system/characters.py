@@ -845,14 +845,21 @@ def focused(stack, journey, restart):
         visible(page,"PREPARE EXPEDITION")
         # Arrange two injured actors to exercise prayer and rescue. Rolls,
         # targets and the battle outcome are still decided by the engine.
-        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{hero,hp}','1'),
-            '{company,members,0,hero,hp}','1') RETURNING 1""",normal=True)=="1"
+        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(jsonb_set(state,'{hero,hp}','1'),
+            '{company,members,0,hero,hp}','1'),'{company,members,0,hero,health}','{"wounds":1,"sick":false,"exhausted":false}') RETURNING 1""",normal=True)=="1"
         press(page,"d")
         visible(page,"trapped crew")
         assert state()["context"]["Dungeon"]["spec"]["followup"]
         lead=sql("SELECT state#>>'{company,members,0,name}' FROM play_states",normal=True)
         assert lead
         field=page.get_by_label("Command",exact=True)
+        field.fill("effects "+lead)
+        press(page,"Enter")
+        visible(page,"Wounds")
+        press(page,"Enter")
+        visible(page,"Saves -1 each")
+        press(page,"Escape")
+        press(page,"Escape")
         field.fill("lead "+lead)
         press(page,"Enter")
         visible(page,"takes the lead")
@@ -906,6 +913,9 @@ def focused(stack, journey, restart):
         onward()
         visible(page,"CONTACT")
         press(page,"Enter")
+        press(page,"c")
+        visible(page,"Wounds")
+        press(page,"Escape")
         assert state()["context"]["Dungeon"]["encounter"]["pressure"]==-1
         print("Referred mine, shored up the cut and slowed the patrol",flush=True)
         seen=set()
@@ -958,6 +968,7 @@ def focused(stack, journey, restart):
         visible(page,"Restore full HP")
         press(page,"r")
         visible(page,"Rest complete")
+        assert "health" not in state()["company"]["members"][0]["hero"]
         press(page,"b")
         visible(page,"DUNGEON BOARD")
         press(page,"ArrowDown")

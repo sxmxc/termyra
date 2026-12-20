@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 13;
+pub const VERSION: u16 = 14;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
@@ -60,6 +60,15 @@ pub enum Gear {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Statistics {
+    #[serde(default)]
+    pub initiative: i16,
+    /// AC beyond armor, DEX and shield, weapon and ability adjustments beyond their attributes.
+    #[serde(default)]
+    pub adjustments: [i16; 3],
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub situational: Vec<(u8, i16)>,
+    #[serde(default)]
+    pub passive: i16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health: Option<String>,
     pub release: u32,
@@ -153,7 +162,15 @@ impl Report {
                     && c.capacity > 0
                     && c.tonics <= 60
                     && c.proficiency == 2 + i16::from((self.level - 1) / 4)
+                    && c.adjustments.iter().all(|v| (-64..=64).contains(v))
+                    && (-32..=32).contains(&c.initiative)
+                    && (-32..=64).contains(&c.passive)
                     && c.effects.len() <= 16
+                    && c.effects.iter().all(|(_, n)| *n > 0)
+                    && c.situational.len() <= self.skills.len()
+                    && c.situational
+                        .iter()
+                        .all(|(i, n)| usize::from(*i) < self.skills.len() && (-6..=6).contains(n))
                     && c.actions.len() <= 16
                     && c.actions.iter().all(|a| {
                         safe(&a.0.name)
@@ -184,7 +201,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":13,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":14,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         wire["command"]["action"] = json!("rest");
         assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());

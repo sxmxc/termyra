@@ -231,13 +231,15 @@
       ],
       "traps": [
         {
-          "name": "Thorns",
+          "name": "Whispering thorns",
+          "save": "wisdom",
           "damage": 3,
           "notice": 13,
           "disarm": 15
         },
         {
           "name": "Choke gas",
+          "save": "constitution",
           "damage": 1,
           "notice": 11,
           "disarm": 10

@@ -85,11 +85,21 @@ impl Roster<'_> {
             .as_ref()
             .and_then(Game::acting_companion)
             .map(Member::key);
+        let mut player = None;
         if let Some(key) = member.or_else(|| session.and(acting)) {
             let g = game
                 .as_mut()
                 .filter(|g| {
-                    (matches!(g.context, Context::Home) || acting == Some(key)) && session.is_some()
+                    let exploring = matches!(&g.context,Context::Dungeon(run)
+                        if run.encounter.is_none() && run.battle.is_none());
+                    let deployed = g
+                        .company
+                        .as_ref()
+                        .is_some_and(|t| t.active().any(|m| m.key() == key));
+                    session.is_some()
+                        && (matches!(g.context, Context::Home)
+                            || acting == Some(key)
+                            || exploring && deployed)
                 })
                 .ok_or(Error::Unavailable)?;
             let m = g
@@ -121,7 +131,7 @@ impl Roster<'_> {
             snapshot.actor = m.actor.clone();
             snapshot.level = 1;
             g.inventory = Some(m.kit.clone());
-            g.hero = m.hero.clone();
+            player = Some(std::mem::replace(&mut g.hero, m.hero.clone()));
             g.xp = m.xp;
             if acting.is_none() {
                 g.pack.clear();
@@ -132,7 +142,7 @@ impl Roster<'_> {
             defs,
             old.as_ref().unwrap_or(&world.book),
             game.as_ref(),
-            session.is_some() && acting.is_some(),
+            player.as_ref(),
         )?;
         data.revision = rev;
         Ok(data)
@@ -146,14 +156,14 @@ pub fn report(
     book: &Book,
     game: Option<&Game>,
 ) -> Result<Report, Error> {
-    subject_report(s, d, book, game, false)
+    subject_report(s, d, book, game, None)
 }
 fn subject_report(
     s: &Inspection,
     d: Option<&Definitions>,
     book: &Book,
     game: Option<&Game>,
-    companion_turn: bool,
+    player: Option<&Hero>,
 ) -> Result<Report, Error> {
     let build = &s.draft.build;
     let class = book
@@ -161,7 +171,8 @@ fn subject_report(
         .iter()
         .find(|c| c.id == build.class)
         .ok_or(Error::Unavailable)?;
-    let initial;
+    let mut initial;
+    let mut starting = None;
     let hero = if let Some(g) = game {
         if g.version != 2 || g.release != book.release.version || g.hero.class != class.id {
             return Err(Error::Unavailable);
@@ -170,6 +181,13 @@ fn subject_report(
     } else {
         initial = Hero::initialize(&s.actor, &s.grants, s.level, class, &book.gear)
             .map_err(|_| Error::Unavailable)?;
+        if book.release.version >= 10 && !s.inventory.is_empty() {
+            let kit = Inventory::starting(book, &s.inventory, &s.actor, false, initial.proficiency)
+                .map_err(|_| Error::Unavailable)?;
+            kit.apply(book, &mut initial)
+                .map_err(|_| Error::Unavailable)?;
+            starting = Some(kit);
+        }
         &initial
     };
     let scores = if hero.attributes == [0; 6] {
@@ -275,16 +293,13 @@ fn subject_report(
         }
         r.skills.sort_by(|a, b| a.1.cmp(&b.1));
     }
-    if let Some(inv) = game.and_then(|g| g.inventory.as_ref()) {
+    let inventory = game
+        .and_then(|g| g.inventory.as_ref())
+        .or(starting.as_ref());
+    if let Some(inv) = inventory {
+        let base = inv.base_skills(book).map_err(|_| Error::Unavailable)?;
         for (n, skill) in r.skills.iter().enumerate() {
-            let gear =
-                inv.stacks
-                    .iter()
-                    .filter(|x| x.worn.is_some())
-                    .try_fold(0u8, |total, x| {
-                        let good = book.good(&x.item).map_err(|_| Error::Unavailable)?;
-                        Ok::<_, Error>(total + u8::from(good.skill.as_ref() == Some(&skill.0)))
-                    })?;
+            let gear = base.get(&skill.0).copied().unwrap_or_default();
             let gear = gear
                 + inv
                     .stacks
@@ -311,7 +326,6 @@ fn subject_report(
     }
     let mut owned = s.inventory.clone();
     let mut weapon_stat = 0;
-    let inventory = game.and_then(|g| g.inventory.as_ref());
     let mut ids = vec![];
     if let Some(i) = inventory {
         owned.clear();
@@ -415,14 +429,43 @@ fn subject_report(
             ));
         }
     }
-    r.combat = Some(statistics(
-        hero,
-        class,
-        book,
-        game,
-        weapon_stat,
-        companion_turn,
-    )?);
+    let origin = book
+        .guide
+        .as_ref()
+        .map(|g| g.background(build))
+        .unwrap_or_default();
+    let travel = game
+        .and_then(|g| match &g.context {
+            Context::Dungeon(r) => Some(r.trail.len()),
+            _ => None,
+        })
+        .unwrap_or_default();
+    let mut stats = statistics(hero, class, book, game, weapon_stat, player)?;
+    stats.initiative = modifier(scores[1]) + origin.initiative();
+    let mut armor = 10 + modifier(scores[1]);
+    let mut shield = 0;
+    for item in &r.items {
+        match &item.4 {
+            Some(Gear::Armor(_, base, dex)) => armor = base + dex,
+            Some(Gear::Shield(n)) => shield = *n,
+            _ => {}
+        }
+    }
+    stats.adjustments = [
+        stats.ac - armor - shield,
+        hero.weapon_modifier - modifier(scores[weapon_stat as usize]),
+        hero.ability_modifier - modifier(scores[class.attribute as usize]),
+    ];
+    stats.situational = r
+        .skills
+        .iter()
+        .enumerate()
+        .filter_map(|(i, k)| {
+            let extra = origin.adjustment(&k.0, travel);
+            (extra != 0).then_some((i as u8, extra))
+        })
+        .collect();
+    r.combat = Some(stats);
     if inventory.is_some()
         && (r.items.len() > 64
             || serde_json::to_vec(&r)
@@ -475,7 +518,7 @@ fn statistics(
     book: &Book,
     game: Option<&Game>,
     weapon_stat: u8,
-    companion_turn: bool,
+    player: Option<&Hero>,
 ) -> Result<Statistics, Error> {
     let run = game.and_then(|g| match &g.context {
         Context::Dungeon(r) => Some(r),
@@ -484,7 +527,7 @@ fn statistics(
     let battle = run.and_then(|r| r.encounter.as_deref());
     let founder;
     let battle = match battle {
-        Some(b) if b.actor() != 0 && !companion_turn => {
+        Some(b) if b.actor() != 0 && player.is_none() => {
             founder = b.founder_view().map_err(|_| Error::Unavailable)?;
             Some(&founder)
         }
@@ -519,7 +562,17 @@ fn statistics(
             OptionView {
                 rider: a.rider,
                 skill: a.skill,
-                reason: a.availability(battle, h),
+                reason: a.availability(battle, h).filter(|reason| {
+                    *reason != protocol::play::Reason::Full
+                        || !battle.is_some_and(|b| {
+                            !b.ally_choices(
+                                &a,
+                                player.unwrap_or(h),
+                                game.and_then(|g| g.company.as_ref()),
+                            )
+                            .is_empty()
+                        })
+                }),
                 aim: a.aim,
                 quick: a.quick,
                 cost: a.cost,
@@ -534,6 +587,10 @@ fn statistics(
         ));
     }
     Ok(Statistics {
+        initiative: 0,
+        adjustments: [0; 3],
+        situational: vec![],
+        passive: 10 + h.check_bonus("perception", h.attributes[4]),
         health: if let Some(g) = game.filter(|g| matches!(g.context, Context::Fallen)) {
             let count = g.company.as_ref().map_or(0, |t| t.members.len());
             Some(format!("Deceased / {count} companions archived"))
@@ -571,7 +628,15 @@ fn statistics(
             c.menu.clone()
         },
         actions,
-        effects: battle.map_or_else(Vec::new, |b| b.effects.0.clone()),
+        effects: battle
+            .into_iter()
+            .flat_map(|b| b.effects.0.iter().copied())
+            .chain(
+                h.health
+                    .effects(h.hp)
+                    .filter(|_| !game.is_some_and(|g| matches!(g.context, Context::Fallen))),
+            )
+            .collect(),
         fighting: battle.is_some() || run.is_some_and(|r| r.battle.is_some()),
         reclaimed: battle.is_some_and(|b| b.reclaimed()),
     })
@@ -649,6 +714,22 @@ mod tests {
                 r.revision = Some(i64::MAX.to_string());
                 let c = r.combat.as_mut().unwrap();
                 assert_eq!(c.ac, game.hero.ac);
+                assert_eq!(c.initiative, r.attributes[1].2 + 1);
+                let mut hurt = game.clone();
+                hurt.hero.health = Health {
+                    sick: true,
+                    exhausted: true,
+                    wounds: 3,
+                };
+                let sick = report(&s, Some(d), &book, Some(&hurt)).unwrap();
+                let stats = sick.combat.unwrap();
+                assert_eq!(stats.attack, c.attack - 1);
+                assert_eq!(stats.ability_attack, c.ability_attack - 1);
+                assert_eq!(stats.passive, c.passive - 1);
+                assert_eq!(stats.effects.len(), 3);
+                for (before, after) in r.attributes.iter().zip(sick.attributes) {
+                    assert_eq!(after.3, before.3 - 2);
+                }
                 assert_eq!(c.attack, game.hero.attack_bonus());
                 assert_eq!(c.actions.len(), 5);
                 for a in &c.actions[1..] {

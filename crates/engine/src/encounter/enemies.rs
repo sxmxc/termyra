@@ -113,7 +113,10 @@ impl Encounter {
                 let n = self.effects.take(Regrowth);
                 if n > 0 {
                     self.heal(h, 2);
-                    self.effects.set(Regrowth, n - 1)
+                    self.effects.set(Regrowth, n - 1);
+                    if n == 1 {
+                        self.record(0, 0, Fact::Expired(Regrowth))
+                    }
                 }
                 self.quick_spent = false;
                 self.record(0, 0, Fact::Ready);
@@ -125,10 +128,25 @@ impl Encounter {
             let intent = self.foes[i].intent;
             let target = self.foes[i].target;
             self.record(id, target, Fact::Intent(intent));
-            self.foes[i].effects.take(Armor);
+            if self.foes[i].effects.take(Armor) > 0 {
+                self.record(id, id, Fact::Expired(Armor));
+            }
+            if self.foes[i].delayed.is_some_and(|r| r <= self.round) {
+                self.foes[i].delayed = None;
+                if self.foes[i].effects.take(Slow) > 0 {
+                    self.record(id, id, Fact::Expired(Slow))
+                }
+            }
+            let curse = self.foes[i].effects.take(Curse);
+            if curse > 1 {
+                self.foes[i].effects.set(Curse, curse - 1)
+            } else if curse == 1 {
+                self.record(id, id, Fact::Expired(Curse))
+            }
             self.foes[i].step = (self.foes[i].step + 1) % e.pattern.len();
             self.foes[i].intent = Intent::Prepare;
             if intent.heavy() && self.foes[i].effects.take(Root) > 0 {
+                self.record(id, id, Fact::Expired(Root));
                 self.record(id, id, Fact::Interrupted);
             } else {
                 use Intent::*;
@@ -205,6 +223,12 @@ impl Encounter {
             advantage: false,
             disadvantage: guard || veil || weak,
         };
+        if weak {
+            self.record(id, id, Fact::Expired(Weaken))
+        }
+        if veil {
+            self.record(id, 0, Fact::Expired(Veil))
+        }
         let attack = e.attack + self.attack_bonus;
         let roll = edge.check(rng, attack, h.ac);
         if guard && intent.heavy() {
@@ -228,12 +252,16 @@ impl Encounter {
         let absorbed = raw.min(i16::from(ward));
         if absorbed > 0 {
             self.effects.set(Ward, ward - absorbed as u8);
-            self.record(id, 0, Fact::Absorb(absorbed))
+            self.record(id, 0, Fact::Absorb(absorbed));
+            if absorbed == i16::from(ward) {
+                self.record(id, 0, Fact::Expired(Ward))
+            }
         }
         let damage = raw - absorbed;
         h.hp = (h.hp - damage).max(0);
         self.record(id, 0, Fact::Hit(roll.kept, attack, h.ac, critical, damage));
         if h.hp > 0 && self.effects.take(Counter) > 0 {
+            self.record(0, 0, Fact::Expired(Counter));
             self.record(0, id, Fact::Damage(2));
             self.hurt(i, 2);
         }

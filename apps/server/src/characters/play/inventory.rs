@@ -299,6 +299,7 @@ fn project_page(
                 None
             },
             tonic: tonic.map(|n| n as u8),
+            cures_fever: tonic.is_some_and(|n| b.tonics[n].remedy && hero.health.sick),
             restore: tonic
                 .map(|n| b.tonics[n].recovery(hero, class))
                 .filter(|n| *n > 0),
@@ -412,6 +413,7 @@ fn project_page(
                 proposed: None,
                 second: None,
                 tonic: None,
+                cures_fever: false,
                 restore: None,
                 healed: None,
                 receipt: false,
@@ -615,7 +617,15 @@ pub(super) fn properties(b: &Book, d: &Good) -> String {
         details.push(format!("{:+} AC", d.defense));
     }
     if let Some(skill) = &d.skill {
-        details.push(format!("+1 {skill}"));
+        details.push(format!(
+            "+1 {} {}",
+            skill.replace('_', " "),
+            if d.slot.is_some() {
+                "worn"
+            } else {
+                "carried (once)"
+            }
+        ));
     }
     if !d.bane.is_empty() {
         let targets = d

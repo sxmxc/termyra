@@ -15,6 +15,7 @@ pub struct Choice {
     pub dice: Option<Dice>,
     pub modifier: i16,
     pub stock: u8,
+    pub remedy: bool,
 }
 fn dice(s: &str) -> Result<Dice, Error> {
     s.parse().map_err(|_| Error::InvalidDefinition)
@@ -58,6 +59,7 @@ impl Choice {
             dice: None,
             modifier: 0,
             stock: 0,
+            remedy: false,
             rider: None,
         };
         let mut list = vec![
@@ -101,6 +103,7 @@ impl Choice {
                 dice: a.damage.as_deref().map(dice).transpose()?,
                 modifier: h.ability_modifier,
                 stock: 0,
+                remedy: false,
                 rider: a.rider,
             })
         }
@@ -109,6 +112,7 @@ impl Choice {
             if stock > 0 {
                 list.push(Self {
                     restore: t.recovery(h, c),
+                    remedy: t.remedy && h.health.sick,
                     healing: t.healing,
                     quick: true,
                     stock,
@@ -119,6 +123,18 @@ impl Choice {
         list.push(basic(Skill::Defend, "Defend"));
         list.push(basic(Skill::Flee, "Flee"));
         Ok(list)
+    }
+    pub(super) fn benefits(&self, effects: Option<&Effects>) -> bool {
+        let value = |c| effects.map_or(0, |e| e.get(c));
+        match self.effect {
+            Effect::Iron => value(Ward) < 5 || value(Counter) == 0,
+            Effect::Veil => value(Veil) == 0,
+            Effect::Cleanse => value(Burn) > 0,
+            Effect::Ward => value(Ward) < 5,
+            Effect::Sanctuary => value(Ward) < 4,
+            Effect::Regrowth => value(Regrowth) < 3,
+            _ => false,
+        }
     }
     pub fn reason(&self, b: &Encounter, h: &Hero) -> Option<Reason> {
         self.availability(Some(b), h)
@@ -132,9 +148,17 @@ impl Choice {
             Some(Reason::NeedPair)
         } else if self.aim == Aim::SelfOnly
             && self.restore == 0
-            && self.healing > 0
-            && h.hp == h.max_hp
-            && (self.effect != Effect::Cleanse || b.is_none_or(|b| b.effects.get(Burn) == 0))
+            && !self.remedy
+            && matches!(self.skill, Skill::Ability(_) | Skill::Drink(_))
+            && (self.healing == 0 || h.hp == h.max_hp)
+            && !self.benefits(b.map(|b| &b.effects))
+            && !b.is_some_and(|battle| {
+                self.improves_party(battle, h.level)
+                    || matches!(
+                        self.rider,
+                        Some(Rider::Bulwark | Rider::Shift | Rider::Cadence)
+                    ) && battle.effects.get(Guard) == 0
+            })
         {
             Some(Reason::Full)
         } else if self.skill == Skill::Flee && b.is_some_and(|b| b.exit == usize::from(b.room)) {
@@ -235,6 +259,7 @@ impl Encounter {
                 dice: None,
                 modifier: 0,
                 stock: 0,
+                remedy: false,
                 rider: None,
             });
         }
@@ -308,6 +333,10 @@ impl Encounter {
                     .rposition(|id| *id == tonic.id)
                     .ok_or(Error::Unavailable)?;
                 ctx.pack.remove(slot);
+                if a.remedy {
+                    ctx.hero.health.sick = false;
+                    self.record(0, 0, Fact::Expired(Fever));
+                }
                 self.recover(&mut ctx, a.restore);
                 if slot < *ctx.packed {
                     *ctx.packed -= 1;
@@ -322,7 +351,7 @@ impl Encounter {
             Skill::Defend => self.apply(0, 0, Guard, 1)?,
             Skill::Ability(_) | Skill::Weapon => {
                 if a.aim == Aim::SelfOnly {
-                    self.support(a.effect)?
+                    self.support(a.effect, self.focus)?
                 }
                 self.technique(&a, ctx.hero)?;
                 // One attack can roll against several foes. Keep the same
@@ -370,24 +399,30 @@ impl Encounter {
         ctx.hero.recover(ctx.class, amount);
         self.points(before, ctx.hero.points);
     }
-    pub(super) fn support(&mut self, e: Effect) -> Result<(), Error> {
+    pub(super) fn support(&mut self, e: Effect, source: u16) -> Result<(), Error> {
+        let mut grant = |c, n| {
+            if self.effects.get(c) < n {
+                self.effects.set(c, n);
+                self.record_actors(source, self.focus, Fact::Applied(c, n));
+            }
+        };
         match e {
             Effect::Iron => {
-                self.apply(0, 0, Counter, 2)?;
-                self.apply(0, 0, Ward, 5)
+                grant(Counter, 2);
+                grant(Ward, 5);
             }
-            Effect::Ward => self.apply(0, 0, Ward, 5),
-            Effect::Sanctuary => self.apply(0, 0, Ward, 4),
+            Effect::Ward => grant(Ward, 5),
+            Effect::Sanctuary => grant(Ward, 4),
             Effect::Cleanse => {
                 if self.effects.take(Burn) > 0 {
-                    self.record(0, 0, Fact::Expired(Burn))
+                    self.record_actors(source, self.focus, Fact::Expired(Burn))
                 }
-                Ok(())
             }
-            Effect::Regrowth => self.apply(0, 0, Regrowth, 3),
-            Effect::Veil => self.apply(0, 0, Veil, 2),
-            _ => Err(Error::InvalidDefinition),
+            Effect::Regrowth => grant(Regrowth, 3),
+            Effect::Veil => grant(Veil, 1),
+            _ => return Err(Error::InvalidDefinition),
         }
+        Ok(())
     }
     fn attack(&mut self, i: usize, a: &Choice, ctx: &mut TurnContext<'_>) -> Result<(), Error> {
         let id = self.foes[i].id;
@@ -402,8 +437,11 @@ impl Encounter {
             }
         }
         if a.effect == Effect::Curse {
-            for f in &mut self.foes {
-                f.effects.take(Curse);
+            for index in 0..self.foes.len() {
+                let previous = self.foes[index].id;
+                if self.foes[index].effects.take(Curse) > 0 && previous != id {
+                    self.record(0, previous, Fact::Expired(Curse));
+                }
             }
             return self.apply(0, id, Curse, 2);
         }
@@ -451,7 +489,9 @@ impl Encounter {
                 affinity,
             );
         let n = adjust(raw, affinity);
-        self.foes[i].effects.take(Mark);
+        if self.foes[i].effects.take(Mark) > 0 {
+            self.record(0, id, Fact::Expired(Mark));
+        }
         self.record(0, id, Fact::Hit(roll.kept, bonus, ac, crit, n));
         let cursed = self.foes[i].effects.get(Curse) > 0;
         if a.effect == Effect::Leech {
@@ -499,30 +539,16 @@ impl Encounter {
         self.apply(0, self.foes[i].id, Slow, 2)
     }
     pub(super) fn end_turn(&mut self, h: &mut Hero) {
-        for i in 0..self.foes.len() {
-            for c in [Expose, Root, Mark, Weaken, Curse, Slow] {
-                let f = &mut self.foes[i];
-                let n = f.effects.take(c);
-                if n > 1 {
-                    f.effects.set(c, n - 1)
-                } else if n == 1 {
-                    let id = f.id;
-                    self.record(0, id, Fact::Expired(c))
-                }
-            }
-        }
-        for c in [Burn, Veil, Weaken] {
-            let n = self.effects.take(c);
-            if n > 0 {
-                if c == Burn {
-                    h.hp = (h.hp - 1).max(0);
-                    self.record(0, 0, Fact::Damage(1))
-                }
-                if n == 1 {
-                    self.record(0, 0, Fact::Expired(c))
-                } else {
-                    self.effects.set(c, n - 1)
-                }
+        // Only periodic damage ticks on a main action. Other effects
+        // belong to a particular attack, hit, enemy turn or round.
+        let n = self.effects.take(Burn);
+        if n > 0 {
+            h.hp = (h.hp - 1).max(0);
+            self.record(0, 0, Fact::Damage(1));
+            if n == 1 {
+                self.record(0, 0, Fact::Expired(Burn))
+            } else {
+                self.effects.set(Burn, n - 1)
             }
         }
     }

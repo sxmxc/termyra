@@ -117,7 +117,26 @@ impl Book {
     }
 }
 impl Inventory {
-    pub(super) fn starting(
+    /// Training alone qualifies an assistant, regardless of equipment or path.
+    pub fn trained(&self, skill: &str) -> bool {
+        self.skills.get(skill).is_some_and(|n| *n > 0)
+    }
+    /// Bonuses from base items. Duplicate carried tools never stack.
+    pub fn base_skills(&self, b: &Book) -> Result<BTreeMap<String, u8>, Error> {
+        let mut bonuses = BTreeMap::new();
+        let mut tools = std::collections::BTreeSet::new();
+        for s in self.stacks.iter().filter(|s| s.room.is_none()) {
+            let d = b.good(&s.item)?;
+            if let Some(k) = &d.skill
+                && (s.worn.is_some() || d.slot.is_none() && tools.insert(k))
+            {
+                *bonuses.entry(k.clone()).or_default() += 1;
+            }
+        }
+        Ok(bonuses)
+    }
+    /// Build the same starting loadout for roster inspection and first entry.
+    pub fn starting(
         b: &Book,
         owned: &[String],
         actor: &crate::creation::Actor,
@@ -262,9 +281,9 @@ impl Inventory {
             }
             defense += d.defense;
             h.ability_modifier += d.magic;
-            if let Some(k) = &d.skill {
-                *h.skills.entry(k.clone()).or_default() += 1
-            }
+        }
+        for (skill, n) in self.base_skills(b)? {
+            *h.skills.entry(skill).or_default() += i16::from(n);
         }
         h.ac += defense;
         bonuses.apply(h);
@@ -516,6 +535,12 @@ impl Game {
                     return Err(Error::Limit);
                 }
             }
+        }
+        if matches!(op, Drop(..) | Collect(..) | Trade(..)) {
+            self.inventory
+                .as_ref()
+                .ok_or(Error::Unavailable)?
+                .apply(b, &mut self.hero)?;
         }
         Ok((Event::Inventory(op), 0))
     }

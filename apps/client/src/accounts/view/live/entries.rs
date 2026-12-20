@@ -84,6 +84,7 @@ fn armor(d: &Report, c: &Statistics) -> Entry {
     } else {
         body += " No shield equipped."
     }
+    base += &adjustment(c.adjustments[0]);
     Entry::new(
         ["Armor class", &c.ac.to_string(), "Defense"],
         base,
@@ -91,6 +92,20 @@ fn armor(d: &Report, c: &Statistics) -> Entry {
         body,
         "Incoming attacks compare their roll against your armor class.",
     )
+}
+fn adjustment(n: i16) -> String {
+    if n == 0 {
+        String::new()
+    } else {
+        format!(" / gear and training {n:+}")
+    }
+}
+fn fever(c: &Statistics) -> &'static str {
+    if c.effects.iter().any(|(e, _)| *e == Condition::Fever) {
+        " / Fever -1"
+    } else {
+        ""
+    }
 }
 fn weapon(d: &Report, c: &Statistics) -> Entry {
     let item = d
@@ -129,26 +144,32 @@ fn weapon(d: &Report, c: &Statistics) -> Entry {
             &element,
         ],
         format!("{element} / {style}"),
-        format!("Attack {:+} / Proficiency {:+}", c.attack, c.proficiency),
-        format!("{damage} Uses {stat} for this build."),
+        format!(
+            "Attack {:+} / Proficiency {:+}{}",
+            c.attack,
+            c.proficiency,
+            fever(c)
+        ),
+        format!(
+            "{damage} {stat} {:+}{}",
+            d.attributes[c.weapon_stat as usize].2,
+            adjustment(c.adjustments[1])
+        ),
         choice,
     )
 }
-pub(super) fn duration(effect: Condition, n: u8) -> String {
-    match effect {
-        Condition::Ward => format!("{n} absorption"),
-        Condition::Counter | Condition::Guard => "Until next turn".into(),
-        _ if n == 1 => "1 turn".into(),
-        _ => format!("{n} turns"),
-    }
-}
+pub(super) use gameplay::battle::duration;
 fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
     let stat = ATTRS[c.ability_stat as usize];
     let mut rows = vec![
         armor(d, c),
         Entry::new(
-            ["Initiative", &format!("{:+}", d.attributes[1].2), "DEX"],
-            format!("d20 {:+} DEX", d.attributes[1].2),
+            ["Initiative", &format!("{:+}", c.initiative), "DEX"],
+            format!(
+                "d20 {:+} DEX {:+} traits",
+                d.attributes[1].2,
+                i32::from(c.initiative) - i32::from(d.attributes[1].2)
+            ),
             "Turn order",
             "Roll at contact to determine when you act.",
             "Opening this sheet never advances initiative.",
@@ -157,11 +178,17 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
         Entry::new(
             ["Class attack", &format!("{:+}", c.ability_attack), stat],
             format!(
-                "{} {:+} / proficiency {:+}",
-                stat, d.attributes[c.ability_stat as usize].2, c.proficiency
+                "{} {:+} / proficiency {:+}{}",
+                stat,
+                d.attributes[c.ability_stat as usize].2,
+                c.proficiency,
+                fever(c)
             ),
             &c.menu,
-            "Used for class attacks that require a hit roll.",
+            format!(
+                "Class attacks that require a hit roll{}",
+                adjustment(c.adjustments[2])
+            ),
             "Inspect Abilities for costs, targets and effects.",
         ),
         Entry::new(
@@ -176,7 +203,7 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
             format!("Play release {}", c.release),
         ),
     ];
-    if c.effects.is_empty() {
+    if c.effects.is_empty() && c.health.is_none() {
         rows.push(Entry::new(
             ["Conditions", "None", ""],
             "No active conditions",
@@ -190,15 +217,30 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
         rows.push(Entry::new(
             [&format!("{e:?}"), &n.to_string(), "Condition"],
             amount,
-            "Active condition",
+            &d.name,
             explain(e),
-            if e == Condition::Burn {
-                "Damage occurs at the end of your main action."
-            } else {
-                "Inspect conditions in combat with C."
+            match e {
+                Condition::Fever if c.release >= 10 => {
+                    "Pearl brine also treats the drinker, even at full HP."
+                }
+                Condition::Fever => "Rest at the inn after returning.",
+                Condition::Wounds => "Hardcore companions can die at settlement with 3 wounds.",
+                Condition::Exhaustion => "Escape exhausts the active company.",
+                Condition::Downed => {
+                    "Three successful death saves stabilize. Three failures mean defeat."
+                }
+                _ => "Temporary combat effect.",
             },
         ))
     }
+    rows.rotate_right(c.effects.len());
+    rows.push(Entry::new(
+        ["Passive perception", &c.passive.to_string(), "Notice"],
+        "10 + Perception",
+        &d.name,
+        "The best conscious scout checks for traps on entry.",
+        "Active check bonuses do not apply.",
+    ));
     rows.push(Entry::new(
         ["Status", &format!("Lv {}", d.level), "Identity"],
         format!("{} / {}", d.name, d.pronouns.as_deref().unwrap_or("")),
@@ -268,6 +310,20 @@ fn attributes(d: &Report) -> Vec<Entry> {
                 if c.weapon_stat as usize == i {
                     uses += " / weapon"
                 }
+            }
+            if let Some(c) = &d.combat
+                && c.effects.iter().any(|(e, _)| *e == Condition::Wounds)
+            {
+                uses += &format!(
+                    " / Wounds {:+} to saves",
+                    i32::from(*save)
+                        - i32::from(*m)
+                        - if *trained {
+                            i32::from(c.proficiency)
+                        } else {
+                            0
+                        }
+                );
             }
             let save = format!("{save:+}");
             Entry::new(
@@ -350,12 +406,25 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                     "performance" => "Sound the ferry bell in the archive.",
                     "acrobatics" => "Slip past the warren barricade.",
                     "stealth" => "Sneak past or silence a hazard.",
-                    _ => "No dedicated exploration action uses this skill yet.",
+                    "insight" => "Read motives on investigative jobs.",
+                    "animal_handling" => "Help witnesses with animals.",
+                    "persuasion" => "Persuade a witness to cooperate.",
+                    "deception" => "Bluff through a job or help a witness.",
+                    "intimidation" => "Apply pressure on jobs that call for Intimidation.",
+                    _ => "Check job and witness approaches.",
                 };
                 Entry::new(
                     [name, ATTRS[i], &format!("{total:+}"), label],
                     format!("{parts} = {total:+}"),
-                    format!("{origin} {grant} {}", if *chosen { "choice" } else { "" }),
+                    format!(
+                        "{origin} {grant} {}",
+                        d.combat
+                            .as_ref()
+                            .and_then(|c| c.situational.iter().find(|(i, _)| usize::from(*i) == n))
+                            .map_or_else(String::new, |(_, v)| format!(
+                                " / active checks {v:+} origin & traits"
+                            ))
+                    ),
                     usage,
                     if key == "investigation" {
                         "Try examine chest, then investigate chest."
@@ -437,17 +506,17 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
             a.effect,
             Effect::Root | Effect::Entangle | Effect::Expose | Effect::Weaken
         ) {
-            body += "On hit for 2 turns. "
+            body += "On hit. "
         }
         body += match a.effect {
             Effect::Curse => {
-                "Curse one foe for 2 turns. Hits deal +1. Moving the curse removes the previous one. Soul Leech heals 5 on a cursed hit."
+                "Curse one foe for 2 of its turns. Hits deal +1. Moving the curse removes the previous one. Soul Leech heals 5 on a cursed hit."
             }
             Effect::Leech => "Heal 3 HP on hit, or 5 against a cursed foe.",
             Effect::Interrupt => "On hit, interrupt a channeled intent.",
-            Effect::Mark => "Mark for 2 turns. The next hit deals +2.",
+            Effect::Mark => "The next hit deals +2.",
             Effect::Iron => "Ward 5 and counter the first hit for 2 until your next turn.",
-            Effect::Veil => "Hinder the next incoming attack within 2 turns.",
+            Effect::Veil => "Hinder the next incoming attack.",
 
             _ => effect(a.effect),
         };
@@ -541,8 +610,8 @@ fn traits(d: &Report) -> Vec<Entry> {
         entries.push(Entry::new(
             [name, origin, "Field"],
             origin,
-            "Field work / release 7+",
-            "Applies when leading witness, hazard and job checks.",
+            "Origin specialty",
+            "Applies to active checks as lead. Luck rerolls only field checks.",
             "Origin +2 applies once. Matching field training can uncover proof in conversation.",
         ))
     }
@@ -550,7 +619,7 @@ fn traits(d: &Report) -> Vec<Entry> {
         entries.push(Entry::new(
             [name, "Chosen", "Field"],
             "Chosen trait",
-            "Field contracts / release 7+",
+            "Trade-off",
             format!("Benefit {benefit}"),
             format!("Drawback {drawback}"),
         ))

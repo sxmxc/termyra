@@ -231,12 +231,14 @@
       "traps": [
         {
           "name": "Bone needles",
+          "save": "dexterity",
           "damage": 2,
           "notice": 14,
           "disarm": 15
         },
         {
           "name": "Grave curse",
+          "save": "charisma",
           "damage": 3,
           "notice": 12,
           "disarm": 10

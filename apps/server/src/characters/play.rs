@@ -73,7 +73,7 @@ fn compatible(
     next: &Book,
     record: &super::read::CreationRecord,
 ) -> Option<Hero> {
-    if !(game.release..=9).contains(&next.release.version)
+    if !(game.release..=10).contains(&next.release.version)
         || next.release.creation_version != record.version
         || game.hero.class != record.draft.build.class
         || !next.locations.iter().any(|l| l.id == game.home)
@@ -99,7 +99,13 @@ fn compatible(
                     a.resource != b.resource || a.hit_die != b.hit_die || m.hero.points > b.capacity
                 }) || m.kit.stacks.iter().any(|s| next.good(&s.item).is_err())
                     || m.kit.apply(next, &mut projected).is_err()
-                    || projected != m.hero
+                    || {
+                        let mut prior = m.hero.clone();
+                        if game.release < 10 && next.release.version == 10 {
+                            prior.skills.clone_from(&projected.skills);
+                        }
+                        projected != prior
+                    }
             }))
     {
         return None;
@@ -152,7 +158,7 @@ fn compatible(
     if saved.attributes == [0; 6] {
         saved.attributes = expected.attributes
     }
-    if saved.skills.is_empty() {
+    if saved.skills.is_empty() || game.release < 10 && next.release.version == 10 {
         saved.skills.clone_from(&expected.skills)
     }
     if game.release < 4 {
@@ -294,6 +300,16 @@ impl Session<'_> {
                     if let Some(i) = &game.inventory {
                         i.apply(next, &mut game.hero)
                             .map_err(|_| Error::Unavailable)?
+                    }
+                    if let Some(team) = &mut game.company {
+                        for m in team.members.iter_mut().chain(&mut team.candidates) {
+                            if let (Some(g), Some(build)) = (&next.guide, &m.build) {
+                                m.kit.origin = g.background(build);
+                            }
+                            m.kit
+                                .apply(next, &mut m.hero)
+                                .map_err(|_| Error::Unavailable)?;
+                        }
                     }
                     book = next;
                 }

@@ -119,6 +119,8 @@ const INFO: &[&str] = &[
     "remove",
     "character",
     "status",
+    "effects",
+    "conditions",
     "objective",
 ];
 fn verb_name(v: Verb) -> &'static str {
@@ -230,7 +232,9 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         )
         .collect();
     for member in &e.party {
-        words.push(format!("lead {}", member.1.to_lowercase()))
+        for verb in ["lead", "effects", "conditions"] {
+            words.push(format!("{verb} {}", member.1.to_lowercase()))
+        }
     }
     if choices.iter().any(|c| c.action == Move::Take) {
         words.push("take".into())
@@ -370,11 +374,48 @@ impl Play {
         }
         vec![]
     }
-    pub(super) fn sheet_command(&self, key: KeyCode) -> bool {
-        key == KeyCode::Enter
-            && !self.prompt.expanded
-            && self.prompt.confirm.is_none()
-            && is_sheet(&normalize(self.prompt.line()))
+    fn subject(&self, arg: &str) -> Result<Option<u64>, String> {
+        if arg.is_empty() || matches!(arg, "founder" | "player" | "me") {
+            return Ok(None);
+        }
+        let PlayState::Expedition { exploration: e, .. } = &self.scene.state else {
+            return Err("No expedition.".into());
+        };
+        let mut matching = e
+            .party
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| normalize(&m.1).starts_with(arg));
+        match (matching.next(), matching.next()) {
+            (Some((0, _)), None) => Ok(None),
+            (Some((i, _)), None) => e
+                .members
+                .get(i - 1)
+                .copied()
+                .map(Some)
+                .ok_or_else(|| "Member unavailable.".into()),
+            _ => Err("Which character? Tab lists your company.".into()),
+        }
+    }
+    pub(super) fn sheet_command(&self, key: KeyCode) -> Option<CharacterCommand> {
+        if key != KeyCode::Enter
+            || self.prompt.expanded
+            || self.prompt.confirm.is_some()
+            || self.prompt.scout.is_some()
+        {
+            return None;
+        }
+        let line = normalize(self.prompt.line());
+        if !is_sheet(&line) {
+            return None;
+        }
+        let mut cmd = self.inspect();
+        if let Some((_, arg)) = line.split_once(' ')
+            && let CharacterCommand::Character { member, .. } = &mut cmd
+        {
+            *member = self.subject(arg).ok()?;
+        }
+        Some(cmd)
     }
     pub(super) fn command(&mut self, key: KeyCode) -> Option<Move> {
         use KeyCode::*;
@@ -530,7 +571,7 @@ impl Play {
                 .iter()
                 .filter(|m| {
                     m.4 > 0
-                        && (if arg == "founder" {
+                        && (if matches!(arg, "founder" | "player") {
                             m.0 == 0
                         } else {
                             normalize(&m.1).starts_with(arg)
@@ -613,6 +654,7 @@ impl Play {
                 return Ok(None);
             }
             s if is_sheet(s) => {
+                self.subject(arg)?;
                 return Ok(None);
             }
             "look" | "l" => {
@@ -894,7 +936,10 @@ fn help(arg: &str) -> &'static str {
         "pull" | "push" => "Pull lever to operate a mechanism.",
         "move" => "Move debris with Athletics. Check for traps first.",
         "pray" => "Pray at an altar when hurt. One Religion check may restore 2 HP.",
-        "drink" => "Drink the last packed tonic while wounded.",
+        "drink" => "Drink the last packed tonic if it helps. Open inventory to choose one.",
+        "effects" | "conditions" => {
+            "Inspect conditions with effects or effects <name>. Enter for treatment."
+        }
         "inventory" | "i" | "eq" | "equipment" | "character" | "score" | "status" => {
             "Use i for equipment and supplies or score for your character sheet."
         }
@@ -909,7 +954,7 @@ fn help(arg: &str) -> &'static str {
         }
         "force" => "Force job or force danger costs HP and fever. Force chest can trigger traps.",
         _ => {
-            "N S E W · look · examine <object> · search · map · take all · drink · i · score · objective · return · / for chat. Tab lists actions."
+            "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab lists actions."
         }
     }
 }
@@ -928,5 +973,9 @@ pub fn check_text(c: &protocol::play::Check) -> String {
 }
 
 fn is_sheet(line: &str) -> bool {
-    matches!(line, "character" | "score" | "status")
+    matches!(
+        line,
+        "character" | "score" | "status" | "effects" | "conditions"
+    ) || line.starts_with("effects ")
+        || line.starts_with("conditions ")
 }

@@ -64,13 +64,16 @@ impl Play {
     /// The selected roster row owns the display name. Keep stable actor IDs.
     pub(super) fn identify_player(&mut self, name: &str) {
         let identify = |line: &mut String| {
-            if line == "Founder takes the lead." {
+            if line == "Founder takes the lead." || line == "Player takes the lead." {
                 *line = format!("{name} takes the lead.")
             }
         };
         self.scene.log.iter_mut().for_each(identify);
         for line in &mut self.scene.ailments {
-            if let Some(rest) = line.strip_prefix("Founder / ") {
+            if let Some(rest) = line
+                .strip_prefix("Founder / ")
+                .or_else(|| line.strip_prefix("Player / "))
+            {
                 *line = format!("{name} / {rest}");
             }
         }
@@ -295,8 +298,8 @@ impl Play {
                 if let Some(message) = self.prompt.feedback.take() {
                     pack.message = message;
                 }
-                if sheet {
-                    return Some(self.inspect());
+                if sheet.is_some() {
+                    return sheet;
                 }
                 if self.prompt.expanded
                     || self.prompt.confirm.is_some()
@@ -379,7 +382,9 @@ impl Play {
                 }
             }
             if pack.dialog == Some(pack::Dialog::Drink)
-                && pack.selected().is_none_or(|r| r.restore.is_none())
+                && pack
+                    .selected()
+                    .is_none_or(|r| r.restore.is_none() && !r.cures_fever)
                 && self.scene.hp == self.scene.max_hp
                 && key == KeyCode::Enter
             {
@@ -414,8 +419,8 @@ impl Play {
             if !self.query.is_empty() {
                 return Some(self.bag_request());
             }
-            if inspect {
-                return Some(self.inspect());
+            if inspect.is_some() {
+                return inspect;
             }
             let action = action?;
             return Some(CharacterCommand::Play {

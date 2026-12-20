@@ -37,13 +37,14 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             id: t.id.clone(),
             name: t.name.clone(),
             description: format!(
-                "Restores up to {} HP{}. Quick action in combat.",
+                "Restores up to {} HP{}.{} Quick action in combat.",
                 t.healing,
                 if t.restore > 0 {
                     format!(" and {} resource", t.restore)
                 } else {
                     String::new()
-                }
+                },
+                if t.remedy { " Cures Fever." } else { "" }
             ),
             weight: 1,
             slot: None,
@@ -143,7 +144,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
                 || tiers.iter().any(|t| *t > 3)
         })
-        || r.version != 9
+        || r.version != 10
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

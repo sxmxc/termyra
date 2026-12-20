@@ -229,12 +229,14 @@
       "traps": [
         {
           "name": "Rusty hooks",
+          "save": "strength",
           "damage": 3,
           "notice": 13,
           "disarm": 15
         },
         {
           "name": "Grave fog",
+          "save": "intelligence",
           "damage": 1,
           "notice": 11,
           "disarm": 10

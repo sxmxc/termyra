@@ -169,6 +169,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             (Move::Take, "Take supplies"),
         ];
         let mut exploration = Exploration {
+            members: vec![],
             recent: vec![],
             terms: None,
             withdrawal: false,
@@ -358,6 +359,22 @@ pub(super) fn fixture(name: &str) -> Form {
             _ => "sheet",
         };
         let mut l = inspection::Live::new(data.remove(key).unwrap());
+        if let Some(c) = &mut l.data.combat {
+            c.initiative = l.data.attributes[1].2;
+            c.passive = 10
+                + l.data
+                    .skills
+                    .iter()
+                    .find(|s| s.0 == "perception")
+                    .map_or(0, |s| s.4);
+            if name == "sheet-fever" {
+                c.release = 10;
+                c.health = Some("Fever".into());
+                c.effects.insert(0, (protocol::play::Condition::Fever, 1));
+                c.attack -= 1;
+                c.ability_attack -= 1;
+            }
+        }
         assert!(l.data.valid());
         l.tab = match n {
             1..=12 => (n - 1) % 6,
@@ -365,14 +382,7 @@ pub(super) fn fixture(name: &str) -> Form {
             15 => 2,
             _ => 0,
         };
-        l.rows = [
-            if n == 14 { 5 } else { 0 },
-            5,
-            3,
-            if n == 13 { 3 } else { 2 },
-            0,
-            2,
-        ];
+        l.rows = [0, 5, 3, if n == 13 { 3 } else { 2 }, 0, 2];
         if name == "sheet-mage" {
             l.tab = 3;
             l.rows[3] = 0;
@@ -383,7 +393,7 @@ pub(super) fn fixture(name: &str) -> Form {
         if n == 15 {
             l.input(KeyCode::Char('f'));
         }
-        l.popup = matches!(n, 7..=12 | 14);
+        l.popup = name == "sheet-fever" || matches!(n, 7..=12 | 14);
         Some(Box::new(l))
     } else {
         None
@@ -637,7 +647,11 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         s.hp = 0
     }
     if name == "fight-19" {
-        b.effects = vec![(Condition::Ward, 3), (Condition::Burn, 1)]
+        b.effects = vec![
+            (Condition::Ward, 3),
+            (Condition::Burn, 1),
+            (Condition::Exhaustion, 1),
+        ]
     }
     if name == "fight-08" {
         b.records

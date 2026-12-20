@@ -101,19 +101,27 @@ impl Play {
             ),
             Some(Conditions) => {
                 let mut lines = vec![];
-                let acting = b.order.first().map_or("You", |&id| name(b, id));
+                let acting = b
+                    .order
+                    .first()
+                    .filter(|_| b.saves.is_none())
+                    .map_or("You", |&id| name(b, id));
                 for (who, list) in std::iter::once((acting, &b.effects))
                     .chain(b.conditions.iter().map(|(id, e)| (name(b, *id), e)))
                     .chain(b.foes.iter().map(|v| (v.name.as_str(), &v.effects)))
                 {
                     for &(e, n) in list {
-                        lines.push(format!("{who} / {e:?} {n}  {}", explain(e)))
+                        lines.push(format!(
+                            "{who} / {e:?} · {} · {}",
+                            duration(e, n),
+                            explain(e)
+                        ))
                     }
                 }
                 if lines.is_empty() {
                     lines.push("No active conditions.".into())
                 }
-                ("CONDITIONS".into(), lines)
+                ("CONDITIONS · Up/Down".into(), lines)
             }
             Some(Confirm) => {
                 let Some(a) = ui.choice(b) else { return };
@@ -250,7 +258,7 @@ impl Play {
                 let mut lines = saves();
                 lines.extend(s.log.clone());
                 if matches!(s.state, PlayState::Memorial) {
-                    lines.push("The company is archived with its founder.".into());
+                    lines.push("The company is archived with the player.".into());
                     lines.push("No revival. The active character slot is free.".into());
                     lines.push("Return to the roster to visit the memorial.".into());
                 } else {
@@ -318,23 +326,37 @@ impl Play {
         if padding > 0 {
             body = body.block(Block::default().padding(ratatui::widgets::Padding::vertical(1)))
         }
+        if ui.popup == Some(Conditions) {
+            let rows = body.line_count(inner.width) as u16;
+            let offset = ui
+                .condition_scroll
+                .get()
+                .min(rows.saturating_sub(inner.height));
+            ui.condition_scroll.set(offset);
+            body = body.scroll((offset, 0));
+        }
         f.render_widget(body, inner)
     }
 }
 pub(in crate::accounts::view) fn explain(c: Condition) -> &'static str {
     use Condition::*;
     match c {
-        Guard => "Block heavy blows until next turn",
-        Ward => "Absorb damage until next turn",
-        Counter => "Retaliate on first melee hit",
-        Weaken | Veil => "Next attack at disadvantage",
-        Expose => "-2 AC on next attack",
-        Root => "Cancel next charge",
-        Mark => "+2 on next hit",
-        Burn => "Lose 1 HP each turn",
-        Slow => "Last next round",
-        Curse => "+1 on hits",
-        Regrowth => "Recover 2 HP per turn",
+        Guard => "Disadvantage and heavy block",
+        Ward => "Until spent or next turn",
+        Counter => "Return 2 on first surviving hit before next turn",
+        Weaken => "Disadvantage",
+        Veil => "Incoming disadvantage",
+        Expose => "-2 AC",
+        Root => "Cancel Crush or Surface",
+        Mark => "+2 damage",
+        Burn => "Lose 1 HP after each main action. Cleanse removes it",
+        Slow => "Act last in the delayed round",
+        Curse => "+1 damage per hit",
+        Regrowth => "Heal 2 at start of each turn",
         Armor => "AC bonus until next action",
+        Fever => "Attack rolls -1. Rest at inn",
+        Exhaustion => "Skill checks -1 until inn rest",
+        Wounds => "Saves -1 each (max -2). Rest at inn",
+        Downed => "Cannot act. Rescue while allies stand, otherwise death saves",
     }
 }

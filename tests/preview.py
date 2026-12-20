@@ -15,7 +15,7 @@ from pathlib import Path
 
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
-STATES.append("version")
+STATES.extend(["version", "sheet-fever"])
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
@@ -44,6 +44,10 @@ SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("in
          "fight-wide": ("fight-04",(132,40),(125,36)),
          "fight-compact": ("fight-03",(100,30),(48,26)),"explore-map-wide": ("explore-map", (132, 40), (125, 36)),
          "explore-success-compact": ("explore-success", (100, 30), (80, 24))}
+SIZES.update({
+    "fever-responsive": ("sheet-fever", (100,30), (56,24)),
+    "fever-zoom": ("sheet-fever", None, (112,30)),
+})
 OUT = Path("artifacts/review")
 REF = Path("docs/design/gameplay/references/termyra")
 BIN = "target/debug/termyra" + (".exe" if os.name == "nt" else "")
@@ -128,6 +132,9 @@ def check(scene, rows, width, height, reference):
     if scene in PACKS:
         marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","DRINK TONIC","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
         assert marker in text, (scene, marker, rows)
+        return
+    if scene=="sheet-fever":
+        assert "FEVER" in text and "Pearl brine" in text,(scene,rows)
         return
     if scene.startswith("sheet"):
         if scene in SHEETS:
@@ -283,13 +290,13 @@ def capture(states, size):
                     )
                     page.goto(url + scene)
                     page.wait_for_function("window.grid !== undefined", timeout=20000)
-                    if label in ("fight-zoom","sheet-zoom","inventory-zoom"):
+                    if label in ("fight-zoom","sheet-zoom","inventory-zoom","fever-zoom"):
                         page.locator("html").evaluate("el=>el.style.zoom='150%'")
                         page.wait_for_function("window.grid[0].length<100")
                     rows = page.evaluate("window.grid")
-                page.screenshot(path=file, full_page=label in ("fight-zoom","sheet-zoom","inventory-zoom"))
-                if label in ("fight-zoom","sheet-zoom","inventory-zoom"):
-                    assert ("CHOOSE TARGET" if label=="fight-zoom" else "PROPOSED" if label=="inventory-zoom" else "Depleted") in "".join(rows)
+                page.screenshot(path=file, full_page=label in ("fight-zoom","sheet-zoom","inventory-zoom","fever-zoom"))
+                if label in ("fight-zoom","sheet-zoom","inventory-zoom","fever-zoom"):
+                    assert ("FEVER" if label=="fever-zoom" else "CHOOSE TARGET" if label=="fight-zoom" else "PROPOSED" if label=="inventory-zoom" else "Depleted") in "".join(rows)
                 elif label in SIZES and label.startswith("sheet-"):
                     marker = {"sheet-legacy":"Unarmed", "sheet-wide":"Warrior", "sheet-compact":"Investigation", "sheet-default":"Armor class", "sheet-mono":"CHARISMA"}[label]
                     assert marker in "".join(rows), (label,rows)

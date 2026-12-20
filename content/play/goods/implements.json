@@ -2,49 +2,57 @@
   {
     "id": "spellbook",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "arcana"
   },
   {
     "id": "glass_focus",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "investigation"
   },
   {
     "id": "sun_icon",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "religion"
   },
   {
     "id": "thorn_focus",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "nature"
   },
   {
     "id": "bone_focus",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "medicine"
   },
   {
     "id": "pact_scroll",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "deception"
   },
   {
     "id": "travel_lute",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "performance"
   },
   {
     "id": "bone_flute",
     "weight": 1,
-    "description": "A keepsake of your training.",
-    "slot": "Back"
+    "description": "Training implement. Wear on your back.",
+    "slot": "Back",
+    "skill": "animal_handling"
   }
 ]

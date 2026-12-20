@@ -23,12 +23,14 @@
   {
     "id": "lockpick",
     "weight": 1,
-    "description": "Personal possession from your early travels."
+    "description": "Passive tool. Keep in your pack for its bonus.",
+    "skill": "sleight_of_hand"
   },
   {
     "id": "field_journal",
     "weight": 1,
-    "description": "Personal possession from your early travels."
+    "description": "Passive tool. Keep in your pack for its bonus.",
+    "skill": "investigation"
   },
   {
     "id": "inkpot",
@@ -48,7 +50,8 @@
   {
     "id": "herb_pouch",
     "weight": 1,
-    "description": "Personal possession from your early travels."
+    "description": "Passive tool. Keep in your pack for its bonus.",
+    "skill": "medicine"
   },
   {
     "id": "wool_blanket",

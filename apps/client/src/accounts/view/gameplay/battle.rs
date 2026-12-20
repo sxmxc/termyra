@@ -12,6 +12,22 @@ use ratatui::{
     },
     widgets::{List, ListItem, ListState},
 };
+pub(in crate::accounts::view) fn duration(c: Condition, n: u8) -> String {
+    use Condition::*;
+    match c {
+        Ward => format!("Absorb {n}"),
+        Armor => format!("+{n} AC"),
+        Burn | Regrowth | Curse => format!("{n} turn{}", if n == 1 { "" } else { "s" }),
+        Guard | Counter => "Until next turn".into(),
+        Wounds => format!("{n} untreated"),
+        Fever | Exhaustion => "Until treated".into(),
+        Downed => "At zero HP".into(),
+        Slow => "Through delayed action".into(),
+        Expose | Weaken | Veil => "Next attack".into(),
+        Mark => "Next hit".into(),
+        Root => "Next heavy strike".into(),
+    }
+}
 fn name(b: &Combat, id: u16) -> &str {
     if let Some(m) = b.party.iter().find(|m| m.0 == id) {
         &m.1
@@ -46,13 +62,13 @@ pub(in crate::accounts::view) fn effect(e: Effect) -> &'static str {
         Iron => "Ward 5, counter 2",
         Sanctuary => "Ward 4 until next turn",
         Weaken => "Disadvantage next attack",
-        Root => "Stop next charge",
+        Root => "Stop next Crush or Surface",
         Mark => "+2 next hit",
         Cleanse => "Remove Burn",
         Entangle => "Root + Weaken",
         Regrowth => "+2 HP next 3 turns",
         Veil => "Hinder next attack",
-        Curse => "+1 on hits for 2 turns",
+        Curse => "+1 hit damage, 2 foe turns",
         Leech => "Heal 3 on hit, 5 cursed",
         Slow => "Act last next round",
         Ward => "Absorb 5 until next turn",
@@ -80,7 +96,7 @@ pub(in crate::accounts::view) fn reason(a: &OptionView) -> &'static str {
     match a.reason {
         None => "Ready",
         Some(Reason::Depleted) => "Depleted",
-        Some(Reason::Full) => "Full HP",
+        Some(Reason::Full) => "No benefit",
         Some(Reason::Spent) => "Quick spent",
         Some(Reason::NeedPair) => "Need 2 foes",
         Some(Reason::Trapped) => "No safe exit",
@@ -757,9 +773,9 @@ pub(in crate::accounts::view) fn rider(r: protocol::play::Rider) -> &'static str
         Bulwark => "Guard yourself. Ward all for 3, or 6 with Shield Wall.",
         Cadence => "Add positive weapon power to damage or guard on parry.",
         Chorus => "Grant two turns of regrowth to the party.",
-        Decoy => "Shield the party with a one-turn veil.",
+        Decoy => "Hinder the next attack against each ally.",
         Dread => "Slow surviving targets on hit.",
-        Feint => "Veil yourself for two turns.",
+        Feint => "Hinder the next attack against you.",
         Fury => "+6 damage at half HP or lower.",
         Hound => "Command the hound to mark survivors on hit.",
         Parry => "Counter the next hit for 2.",

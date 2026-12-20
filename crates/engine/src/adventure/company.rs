@@ -168,6 +168,9 @@ impl Household {
                     }
                 }
             }
+            if let (Some(g), Some(build)) = (&b.guide, &t.build) {
+                kit.origin = g.background(build);
+            }
             kit.apply(b, &mut hero)?;
             let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
             self.next = self.next.checked_add(1).ok_or(Error::Limit)?;

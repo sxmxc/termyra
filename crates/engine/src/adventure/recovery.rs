@@ -9,6 +9,16 @@ pub struct Health {
     pub sick: bool,
 }
 impl Health {
+    pub fn effects(self, hp: i16) -> impl Iterator<Item = (Condition, u8)> {
+        [
+            (Condition::Fever, u8::from(self.sick)),
+            (Condition::Wounds, self.wounds),
+            (Condition::Exhaustion, u8::from(self.exhausted)),
+            (Condition::Downed, u8::from(hp == 0)),
+        ]
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+    }
     pub fn clear(&self) -> bool {
         *self == Self::default()
     }

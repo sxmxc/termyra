@@ -67,6 +67,8 @@ pub struct Environment {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Hazard {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save: Option<crate::Attribute>,
     pub name: String,
     pub damage: u8,
     pub notice: i16,
@@ -167,6 +169,8 @@ pub struct Object {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Outcome {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub participants: Option<(String, Option<String>)>,
     pub verb: Verb,
     pub text: String,
     pub check: Option<(String, i16, Roll)>,
@@ -413,7 +417,8 @@ impl Expedition {
         hero: &mut Hero,
         slot: u8,
         verb: Verb,
-        help: &std::collections::BTreeSet<String>,
+        help: &std::collections::BTreeMap<String, String>,
+        origin: &Background,
     ) -> Result<Outcome, Error> {
         use Verb::*;
         let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
@@ -467,12 +472,12 @@ impl Expedition {
         let check = skill.map(|(skill, index, dc)| {
             let training = hero.skills.get(skill).copied().unwrap_or(0);
             let roll = Edge {
-                advantage: help.contains(skill),
+                advantage: help.contains_key(skill),
                 disadvantage: false,
             }
             .check(
                 &mut self.checks,
-                hero.check_bonus(skill, hero.attributes[index]),
+                origin.check(hero, skill, hero.attributes[index], self.trail.len()),
                 dc,
             );
             (skill.to_owned(), training, roll)
@@ -483,6 +488,7 @@ impl Expedition {
         let mut out = Outcome {
             verb,
             text: String::new(),
+            participants: None,
             check,
             damage: 0,
             gold: 0,
@@ -615,14 +621,34 @@ impl Expedition {
         if (matches!(verb, Open | Force | Move) || verb == Disarm && !success)
             && let Some(trap) = obj.hazard.take()
         {
-            out.damage = f
+            let hazard = f
                 .exploration
                 .as_ref()
-                .and_then(|r| r.traps.iter().find(|h| h.name == trap))
-                .map_or(1, |h| h.damage);
+                .and_then(|r| r.traps.iter().find(|h| h.name == trap));
+            out.damage = hazard.map_or(1, |h| h.damage);
             hero.hp = (hero.hp - i16::from(out.damage)).max(0);
             out.text
                 .push_str(&format!(" {trap} · {} damage.", out.damage));
+            if let Some(stat) = hazard.and_then(|h| h.save) {
+                let class = book
+                    .classes
+                    .iter()
+                    .find(|c| c.id == hero.class)
+                    .ok_or(Error::InvalidDefinition)?;
+                let bonus = hero.save_bonus(class, stat, hero.attributes[stat as usize]);
+                let roll = Edge::default().check(&mut self.checks, bonus, 10);
+                let resisted = roll.kept + bonus >= 10;
+                if !resisted {
+                    hero.health.sick = true;
+                }
+                out.text.push_str(&format!(
+                    " {stat:?} save {} {bonus:+} vs 10 · {}.",
+                    roll.kept,
+                    if resisted { "resisted Fever" } else { "failed" }
+                ));
+            } else if book.progression.is_some() {
+                hero.health.sick = true;
+            }
         }
         self.gold = self
             .gold

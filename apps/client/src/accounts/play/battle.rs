@@ -32,6 +32,7 @@ pub struct BattleUi {
     pub ally: usize,
     pub selected: Vec<u16>,
     pub action: Option<Skill>,
+    pub condition_scroll: std::cell::Cell<u16>,
     pub offset: usize,
     pub unread: usize,
     pub feedback: usize,
@@ -116,6 +117,15 @@ impl BattleUi {
         if let Some(p) = self.popup {
             match (p, k) {
                 (Lost, _) => {}
+                (Conditions, Up | Down) => {
+                    let row = self.condition_scroll.get();
+                    self.condition_scroll.set(if k == Up {
+                        row.saturating_sub(1)
+                    } else {
+                        row.saturating_add(1)
+                    });
+                }
+
                 (Confirm, Up | Down) => {
                     let len = b.recipients(self.choice(b)?.skill).len();
                     if len > 0 {
@@ -124,6 +134,7 @@ impl BattleUi {
                 }
                 (Confirm, Enter) => return self.decide(b),
                 (_, Esc | Enter) => {
+                    self.condition_scroll.set(0);
                     self.popup = None;
                     self.previous = None;
                     if self.panel == Enemies {

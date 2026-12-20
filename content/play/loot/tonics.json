@@ -7,7 +7,8 @@
   {
     "id": "brine",
     "name": "Pearl brine",
-    "healing": 3
+    "healing": 3,
+    "remedy": true
   },
   {
     "id": "ember",
