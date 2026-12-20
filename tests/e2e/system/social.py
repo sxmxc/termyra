@@ -128,7 +128,11 @@ def exercise(stack):
     press(page,"Enter")
     screen(page,"Muted")
     native(b"/Hidden from Rowan\r")
-    term.expect("Hidden from Rowan")
+    # Match the realm echo, not the draft. This is Arlen's third send.
+    term.expect("Arlen  Hidden from Rowan")
+    # Keep Arlen muted for one full chat window before sending again.
+    time.sleep(1.05)
+    assert "Hidden from Rowan" not in page.locator("pre").text_content()
     press(page,"Enter")
     screen(page,"Unmute")
     press(page,"ArrowDown")
@@ -136,6 +140,7 @@ def exercise(stack):
     press(page,"Enter")
     press(page,"Escape")
     native(b"Visible after unmute\r")
+    term.expect("Arlen  Visible after unmute")
     screen(page,"Visible after unmute")
     assert "Hidden from Rowan" not in page.locator("pre").text_content()
     native(b"\x1b")
