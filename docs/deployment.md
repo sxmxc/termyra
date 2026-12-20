@@ -1,5 +1,7 @@
 # Deployment and operations
 
+For a source checkout start at [Secure local stack](#secure-local-stack). For a packaged installation verify the archive below. Both use [the same settings](configuration.md). Back up the installation before changing versions.
+
 ## Self-hosting archive
 
 After publication, download the matching `termyra-server-<revision>-<hash>.tar.gz` and `.sha256` from [GitHub Releases](https://github.com/sxmxc/termyra/releases). Check the release owner, revision and version combination. The checksum detects corruption. Obtain it through a trusted channel. Linux amd64 and arm64 require just, Node 24+, OpenSSL 3, GNU tar, sha256sum and Docker Engine with Compose supporting !reset and platform inspection. Allow anonymous pulls from GHCR and Docker Hub. Use a private directory and a dedicated Docker project. Check for an existing project named termyra first. Set a unique shell COMPOSE_PROJECT_NAME consistently for a second installation.

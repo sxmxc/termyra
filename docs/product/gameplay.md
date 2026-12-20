@@ -1,12 +1,12 @@
 # Locations, companies and private adventures
 
-The [current runtime](../architecture/system.md) supports private solo and company expeditions. The owner accepted P4 at 72f5f5b. See the current [training schedule and path effects](mechanics.md#release-5-techniques) and [campaign evidence](../handoff.md). The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
+The [current runtime](../architecture/system.md) supports private solo and company expeditions. See the current [training schedule and path effects](mechanics.md#class-techniques). The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
 
 ## Entering play
 
 Launch either terminal, authenticate or restore a session, choose an authorized realm, then create or select a character. Selection should open play directly after the server grants control. Keep inspection separate. Do not add a second connection or confirmation screen. Creation still requires its existing review.
 
-A new character begins at that realm’s designated starting tavern. On return restore the authorized context, including preparations or an unfinished private adventure. A missing definition or incompatible save requires explicit recovery. Never silently relocate, reroll or overwrite. Existing P3 characters receive a home on the first successful gameplay read under exclusive control.
+A new character begins at that realm’s designated starting tavern. On return restore the authorized context, including preparations or an unfinished private adventure. A missing definition or incompatible save requires explicit recovery. Never silently relocate, reroll or overwrite. Legacy characters receive a home on the first successful gameplay read under exclusive control.
 
 At the tavern, inspect the company, gather information, review offers and prepare. Choose an opportunity, arrange companions and equipment, then embark. Explore, interact, make consequential decisions and fight where applicable. Resolve the outcome, return to safety if allowed, inspect changes and history, recover and prepare again.
 
@@ -16,15 +16,7 @@ Each realm initially designates one tavern. Configure a stable location key inde
 
 The terminal remains compact and keyboard-first. Use short descriptions, changing opportunities, rumors and useful NPC exchanges to convey activity. Show only implemented interactions. Explain an unavailable action when a real rule prevents it. Preserve draft, focus, scroll and context on both clients.
 
-| Service | Player outcome | First dependency |
-| --- | --- | --- |
-| Character sheet | Inspect attributes, grants, abilities and progression | P4 |
-| Recruitment and party | Meet private NPC candidates, recruit individuals, switch active and reserve members | P4 |
-| Inventory and storage | Manage equipment and carried items. | P4 |
-| Merchant and rooms | Buy and sell supplies and equipment, choose rest and eligible condition recovery | P4 |
-| Barkeep and board | Ask about rumors, obtain leads, compare and accept adventures | P4 |
-| Journal | Resume active objectives and review completed, failed or abandoned runs | P4 |
-| Chat and presence | Opt into local conversation and see participating players | P4, extensions in P7 |
+The [tavern](../playing.md#tavern) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Rumors and richer conversations belong to future campaign work.
 
 Additional taverns, settlements, guild halls, temples, shops or camps illustrate future uses only. No travel network, continuous simulation, scripting language or plugin system is implied.
 
@@ -84,7 +76,7 @@ Authenticate subscriptions and sends. Validate membership, message type, size, c
 
 ## P5 — Dynamic adventures and itemization
 
-P5 closed under owner authorization after the focused corrective replay. DIST-01 is in progress. P6 is unstarted. The sections below give design intent and examples. See [current mechanics](mechanics.md#release-9-contracts) and [Director guide](dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
+See [current mechanics](mechanics.md#contracts-and-settlement) and [Director guide](dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
 ### Adventure composition
 
@@ -128,6 +120,6 @@ Provisional estimates are 10–15 situations, 6–8 primary objectives, 25–35 
 
 Play three adventures in one family and demonstrate materially different decisions and resolutions, including a keeper alternative. Identify each family's mechanics, coherent surprises, opportunities from character identity and equipment, and a prior choice that changes a later fight and a subsequent opportunity. Show responsive enemies with reliable intentions and a generated item that changes a build or approach. Trace custody, interrupt play and recover generated content, items, facts and consequences intact. Exercise existing characters and expeditions and equivalent play in both clients.
 
-The independent P5 evaluation at fcdaa63 also scored 6/10 across 15 starts. Five extra outings probed specific issues. The [seven-start corrective replay](../handoff.md#corrective-replay) supported closure. It was shorter, used arranged progression and received no score. Preserve the comparison against the P4 baseline in artifacts/playtest/report.md (6/10 across 15 starts). Compare observed repetition, narrative coherence, discovery and willingness to replay through actual decisions and outcomes. Seed counts and catalogue size alone cannot establish improvement.
+The independent P5 evaluation at fcdaa63 also scored 6/10 across 15 starts. Five extra outings probed specific issues. The seven-start corrective replay supported closure. It was shorter, used arranged progression and received no score. Preserve the comparison against the P4 baseline in artifacts/playtest/report.md (6/10 across 15 starts). Compare observed repetition, narrative coherence, discovery and willingness to replay through actual decisions and outcomes. Seed counts and catalogue size alone cannot establish improvement.
 
 Keep crafting, enchanting, durability and repair, player trading, open-world travel, continuous simulation, extensive diplomacy, romance, general dialogue trees, independent persistent summons and persistent alternate forms outside initial scope. Exclude runtime generative AI, new infrastructure, clients or frontend frameworks and general scripting. Differentiate all five families before considering another.

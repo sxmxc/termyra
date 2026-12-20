@@ -7,7 +7,7 @@
 | Document | Responsibility |
 | --- | --- |
 | [Product requirements](product/requirements.md) | Approved player experience and constraints |
-| [P4 owner decisions](product/mechanics.md) | Implemented rules, active specialization schedules and provisional tuning |
+| [Game mechanics](product/mechanics.md) | Implemented rules, active specialization schedules and provisional tuning |
 | [System architecture](architecture/system.md) | Runtime behavior and planned boundaries |
 | [Shared Rust client](decisions/008-unified-client.md) | Ratatui targets, platform adapters and [evaluation findings](ratzilla.md) |
 | [Foundation decision](decisions/001-foundation.md) | Rationale for the local architecture |
@@ -18,4 +18,4 @@
 | [Backlog](../TODO.md) | Task IDs, dependencies and acceptance criteria |
 | [Handoff](handoff.md) | Verified state, limitations and next objective |
 
-For future gameplay read [locations and private adventures](product/gameplay.md), [ADR 006](decisions/006-location-and-time.md) and the [P4 owner decision register](product/mechanics.md).
+For future gameplay read [locations and private adventures](product/gameplay.md), [ADR 006](decisions/006-location-and-time.md) and the [rules reference](product/mechanics.md).

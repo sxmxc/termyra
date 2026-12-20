@@ -6,10 +6,9 @@ Use the [change matrix](../../AGENTS.md#verification-matrix) to choose checks. R
 
 Use `just check` for cheap static checks and `just test` for service-free Rust behavior. Select `just test cli exploration_tests`, `just test content discover` or another package and filter when possible. Use `just verify tools` for Node behavior and PKI. `just test accounts` covers the executable. `just test-integration accounts` covers database and email.
 
-`just verify gameplay` uses a disposable account and one seeded mine contract. It checks starting equipment, map focus, browser zoom, loot, drop and retrieval, comparison against sheet armor, native handoff, combat tonic use and equipment after settlement. Use `just verify characters` for roster and creation, `just verify auth` for account and session services, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. CI adds the independent social and deployment runs. Use `just review` for the canonical service-free gallery.
+`just verify gameplay` uses a disposable account and one seeded mine contract. It checks starting equipment, map focus, browser zoom, loot, drop and retrieval, comparison against sheet armor, native handoff, combat tonic use and equipment after settlement. Use `just verify characters` for roster and creation, `just verify auth` for account services, session lifecycle and the nine-realm directory at 320px, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. CI adds the independent social and deployment runs. Use `just review` for the canonical service-free gallery.
 
-For tactical changes run `cargo test --locked -p termyra-content --test expedition`, `cargo test --locked -p termyra-server combat_wire_budget` and `just test-integration server expedition_resume` as applicable. The last checks rollback, concurrent tonic use and handoff within a turn. The gameplay journey also exercises a generated helmet through buyback and loans, a failed investigation followed by resolution and a local referral. The gameplay journey arranges an injury and inventory on its disposable character, cancels targeting and spends a quick action before switching clients. See [preview commands](../../scripts/README.md#combat-previews).
-
+For tactical changes run `cargo test --locked -p termyra-content --test expedition`, `cargo test --locked -p termyra-server combat_wire_budget` and `just test-integration server expedition_resume` as applicable. The last checks rollback, concurrent tonic use and handoff within a turn. See [preview commands](../../scripts/README.md#combat-previews).
 
 | Tier | Change and smallest evidence | Warm aim |
 | --- | --- | --- |
@@ -25,7 +24,7 @@ Install WASM prerequisites once with `node scripts/web.mjs setup`. Local routine
 
 Never run raw SQLx suites against an existing stack. Use `node scripts/check.mjs --integration accounts mailpit` or substitute server and a test filter. Local Docker with Compose reset support is required. Unset database and Compose selectors and Docker host/context overrides. The harness checks a random project, selects private loopback ports and fresh credentials, addresses the exact DB container for expiration tests, and tears down only its fixtures. After a hard kill inspect labels and establish ownership before manual cleanup. Never prune. Explicit operator shutdown is separate.
 
-P3 incident review found no down operation in the original workspace path. It accepted inherited database settings, default Compose targets and fixed mail ports. Retained events show disposable P3 cleanup but do not establish why working containers disappeared. Do not infer a cause or reproduce on live data.
+Never reproduce a suspected cleanup failure on live data. Reject inherited database targets, shared mail ports and default Compose projects.
 
 | Command | Evidence |
 | --- | --- |
@@ -64,9 +63,9 @@ An installed Chromium can be selected with CHROMIUM_PATH. The check uses ephemer
 | Invalid configuration | Unit-test rejected values and confirm the persisted binding survives conflicting registration in PostgreSQL | Only parsing a valid example |
 | Protocol compatibility | Compare serialized JSON and the shared decoder on both targets, then exchange real frames with the server, including wrong versions | A Rust round trip or generated file check alone |
 | CLI or browser lifecycle | Drive a pseudo-terminal and a real browser end to end. Observe cancellation, focus, retry and cleanup | Mocking the connection being tested or only compiling |
-| Concurrent gameplay, when introduced | Race real database transactions and check final owner, outcome and reward count | Checking one successful response |
-| Dice and simulation, when introduced | Property-test bounds, overflow and invalid syntax. Replay fixed transcripts with a save boundary and compare events, state and next draw | Matching only a final score |
-| Procedural generation, when introduced | Validate reachable objectives and alternate paths over a seed corpus. Save failing seeds as regressions | Inspecting one attractive map |
+| Concurrent gameplay | Race real database transactions and check final owner, outcome and reward count | Checking one successful response |
+| Dice and simulation | Property-test bounds, overflow and invalid syntax. Replay fixed transcripts with a save boundary and compare events, state and next draw | Matching only a final score |
+| Procedural generation | Validate reachable objectives and alternate paths over a seed corpus. Save failing seeds as regressions | Inspecting one attractive map |
 | Network performance | Measure representative load, latency, saturation, memory and recovery against a recorded baseline | Timing a single local handshake |
 
 For defects reproduce the original failure, add a regression test where practical and verify the fix. Preserve existing integration coverage. Use fakes only for surrounding dependencies. Describe unavailable checks and their impact separately from successful results.
@@ -83,7 +82,7 @@ For defects reproduce the original failure, add a regression test where practica
 
 Run `node scripts/check.mjs --unit` for database-free checks, `--integration` for the Rust workspace with SQLx and Mailpit, or omit the flag for both. Run `--e2e` on Linux with Caddy 2.11, NSS certutil and the Python environment above. The suite owns ephemeral listeners and a private CA. It deliberately expires only generated records in termyra_accounts and removes test data with the project. It covers SMTP failure, retries, restarts, registration, verification, recovery, races, invalid login, CSRF, revocation and both clients.
 
-Keep Rust tests close to services and browser journeys in tests/e2e/system. Python remains limited to cross-process checks. Its Linux PTY, termios, pyte and Playwright support terminal restoration, browser focus and real services in one process tree. Windows lacks these PTY APIs. Maintain pinned test dependencies in tests/requirements.txt together. Replacing this harness with separate browser and terminal frameworks would duplicate process and failure cleanup.
+Keep service tests with the Rust components. Linux journeys in tests/e2e/system supervise both clients and services together using PTYs, pyte and Playwright. Maintain pins in tests/requirements.txt. Windows needs separate native verification.
 
 ## Environment independence and deployment
 
@@ -97,13 +96,13 @@ Configuration tests in tests/config.test.mjs use temporary files to verify migra
 
 ## Character creation and storage
 
-Run `cargo test --locked -p termyra-content` for source discovery, malformed content, compatibility, combinations and equipment without database prerequisites. Run `cargo test --locked -p termyra-engine` for point buy, names and party constraints. The full check includes both and the SQLx suite in apps/server/tests/characters.rs. It upgrades a populated P2 schema, reopens storage, verifies a prior release, injects an item constraint failure and races duplicate requests, slots, names and session replacement. All database mutations in these tests use disposable databases. The HTTPS journey continues through [character management](../../tests/e2e/system/characters.py). It exercises both clients across empty, populated and full rosters. Walk all races and classes, including the additional page for Warrior. Check allocation, skill replacement, conflicting traits, package contents, reserved-name retry, keyboard review, cancellation and narrow draft preservation. Verify the saved notification and compare identity, review, inspection and lifecycle actions in the [gallery workflow](../engineering/interface.md#visual-review). The Hardcore interruption runs against the isolated test realm. Do not target an operator process. Socket checks cover invalid commands, replay, cross-connection confirmation rejection, selection and revocation. Recovery runs in another supervised account process to separate the combined journeys from the per-source request window. The deployment suite checks creation during web downtime, realm isolation and selection after a realm restart. Run deployment separately from browser automation because Docker network changes can interrupt Chromium.
+Use `just test content` for definitions, compatibility, combinations and equipment, and `just test engine` for point buy, names and party constraints. The [SQLx tests](../../apps/server/tests/characters.rs) upgrade populated schemas, reopen older releases, inject a constraint failure and race requests, slots, names and session replacement.
 
 ### Private expeditions
 
-For layout changes use [scene previews](../development.md#scene-previews). Use `node scripts/check.mjs --gameplay` for the isolated shared character journey. This covers solo handoff, settlement, storage, supply purchase, advancement, recruitment, allocation, another departure, active company restart, private history, a companion check, rescue, victory, withdrawal, resale and a higher-tier departure. The journey fixes a public mine offer and arranges injuries in the disposable database.
+Use [scene previews](../development.md#scene-previews) for layouts including company-53 and company-54. The gameplay journey arranges a mine offer and injuries on disposable data, checks companion inspection and treatment and reconnects after a restart. For broader coverage use `just verify e2e` to switch clients during combat and return to roster management. Check 80×24 and 360px.
 
-See the [P5 replay](../handoff.md#focused-replay--2026-12-19-utc) and compare company-53 and company-54 on both clients. Use `cargo test --locked -p termyra-content --test expedition` for procedural construction, every starting kit and command replay. Use `node scripts/check.mjs --integration server expedition` for disposable SQLx checks of first entry, rejection, fencing, recovery, rollback and terminal settlement. The shared character journey in `just verify e2e` moves a live encounter from Chromium to the terminal and back. Check the battle at 80×24 and 360px, then confirm the returned roster and management flow. Keep rehearsal characters on isolated realms.
+Use `cargo test --locked -p termyra-content --test expedition` for procedural construction, starting kits and replay. Run `just test-integration server expedition` for first entry, rejection, fencing, recovery, rollback and settlement.
 
 Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite creates temporary authorities and ephemeral listeners and never consumes operator credentials.
 

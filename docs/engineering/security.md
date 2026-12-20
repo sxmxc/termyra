@@ -1,6 +1,6 @@
 # Security and data review
 
-Use these checks for changes to trust boundaries. The first section applies to the local connectivity slice. The later sections define acceptance conditions for future work.
+Review these boundaries when changing listeners, credentials, storage or logs.
 
 ## Local server and clients
 
@@ -26,7 +26,7 @@ Define the TLS boundary, trusted origins and session storage for each client. Us
 
 Authenticate before realm selection. Validate intended realm, account and grant lifetime on entry. Verify ownership again on protected operations. Test wrong-owner, wrong-realm, expired, revoked and replayed grants independently of client navigation.
 
-## Before durable gameplay
+## Durable gameplay
 
 Derive the authorized realm, character and adventure from trusted state. Reject stale or illegal transitions. Use a transaction with locking or a checked revision to serialize writes. Scope deduplication to the authorized operation and reject reuse with different input. Atomically record the result, RNG state, history, progression, rewards and any death or slot change that applies.
 

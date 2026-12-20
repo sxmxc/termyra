@@ -4,6 +4,8 @@ From the root run `just` for discovery and `just --show rebuild` to inspect a re
 
 ## Container workflow
 
+Configure `.env`, then run `just setup`, `just up` and `just status`. Start a native session with `just cli` or open the configured HTTPS origin.
+
 1. Configure `.env` using [.env.example](../.env.example) or accept defaults. Use `just setup` initially and after settings changes. It preserves identities, provisions databases and starts the selected local dependencies. Use `just doctor` to diagnose configuration and prerequisites.
 2. After a reboot run `just doctor`, `just up`, `just status`. Up waits for container health, builds absent application images and reconciles configuration. Use `just ca` to obtain the public trust root and `just cli` for native play. Use [player instructions](playing.md) for browser and mail.
 3. Use `just logs accounts` or `just realm logs normal`. Omit the service for core services. Ctrl+C stops following. Check db health with `just db-status`. Fix the first failing service. Restore a protected configuration backup on validation failure and resolve port conflicts before retrying. Never rotate passwords by editing .env alone.
@@ -90,9 +92,7 @@ just review
 
 Open artifacts/review/index.html. Run `python3 tests/preview.py --help` for scene names. Default pairs use native 80×24 and Ratzilla 112×30. Review replaces named captures. Reference images remain linked in docs/design.
 
-Use `just preview sheet` or `just preview sheet browser` to navigate the live sheet locally. Run `just capture sheet-10` for Brand and `just review` for the full gallery. The optional owner ZIP under docs/design/gameplay/references supplies the comparison images. Generate the fixture from the repository root with `cargo run --locked -q -p termyra-server --features preview --example sheet` and compare its output to tests/support/sheet.json.
-
-Use `just preview exploration`, `just preview exploration browser` or `just capture exploration`. Additional selectors include explore-entry, explore-secret, explore-map, explore-success, explore-failure, explore-hazard, explore-treasure, explore-back, explore-complete, explore-ambiguous and explore-chat. Use combat for the manual battle transition.
+Use the [preview selectors](../scripts/README.md#character-sheet-previews) for sheets, combat, equipment and company scenes. For example, `just capture sheet-fever` renders treatment details and `just capture fight-19` renders combat effects.
 
 ## Generated output
 
@@ -102,7 +102,7 @@ Use private system temporary directories for transient work. For interrupted iso
 
 ### Inventory review
 
-Use `just preview inventory`, `just preview equipment browser`, `just preview compare` or `just capture inventory-08`. The [preview exporter](../apps/server/examples/inventory.rs) uses the realm projection. Run `cargo run --locked -p termyra-server --features preview --example inventory` and compare its stdout with tests/support/inventory.json. The gallery pairs inventory-01 through inventory-24 with owner references from the unchanged ZIP or previously extracted images. See [controls](playing.md#inventory-and-loot).
+See [inventory previews](../scripts/README.md#inventory-previews) for fixture export and comparisons.
 
 ## Coordinated update and rollback
 
@@ -129,7 +129,7 @@ The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/) ve
 
 ### Distribution and publication
 
-Install the pinned cargo-dist 0.34.0. Only the client is distributed by dist. Use `dist generate` after config changes, repeat to verify stability, then `dist generate --check`, `dist plan` and `dist plan --tag termyra-client-v0.7.0`. Use `dist build --artifacts=local --target=x86_64-unknown-linux-gnu` on Linux x86_64. Preserve existing target/distrib outputs first. The generated termyra-client-release.yml belongs to dist. Keep tag-namespace set to termyra-client and review generated triggers on upgrades. Precise builds compile the client package. The optional workspace source tarball is disabled to exclude deployment inputs and owner artwork. GitHub can provide its own source snapshots.
+Install the pinned cargo-dist 0.34.0. Only the client is distributed by dist. Use `dist generate` after config changes, repeat to verify stability, then `dist generate --check`, `dist plan` and `dist plan --tag termyra-client-v0.8.0`. Use `dist build --artifacts=local --target=x86_64-unknown-linux-gnu` on Linux x86_64. Preserve existing target/distrib outputs first. The generated termyra-client-release.yml belongs to dist. Keep tag-namespace set to termyra-client and review generated triggers on upgrades. Precise builds compile the client package. The optional workspace source tarball is disabled to exclude deployment inputs and owner artwork. GitHub can provide its own source snapshots.
 
 Before any public release confirm code and asset distribution rights, dependency notices, repository access, runner availability for all targets and permission for Actions to write Releases and GHCR packages with GITHUB_TOKEN. Protect main, workflow edits and release tag patterns. Review [GitHub package access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) and [multi-platform builds](https://docs.docker.com/build/ci/github-actions/multi-platform/). Check the selected revision is on origin/main. No publication occurs from bumping a version.
 
@@ -138,13 +138,13 @@ Before any public release confirm code and asset distribution rights, dependency
 ```sh
 git tag -a termyra-accounts-v0.3.0 -m "Termyra Accounts 0.3.0"
 git push origin refs/tags/termyra-accounts-v0.3.0
-git tag -a termyra-server-v0.6.1 -m "Termyra Server 0.6.1"
-git push origin refs/tags/termyra-server-v0.6.1
-git tag -a termyra-client-v0.7.0 -m "Termyra Client 0.7.0"
-git push origin refs/tags/termyra-client-v0.7.0
+git tag -a termyra-server-v0.7.0 -m "Termyra Server 0.7.0"
+git push origin refs/tags/termyra-server-v0.7.0
+git tag -a termyra-client-v0.8.0 -m "Termyra Client 0.8.0"
+git push origin refs/tags/termyra-client-v0.8.0
 ```
 
-The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-v0.6.1` to preview the exact manifest match, Dockerfile and image. For prereleases prepare and lock the exact Cargo prerelease version, for example 0.7.1-rc.1, then use that full suffix in the tag. The numeric bump command only handles major, minor and patch. Do not add build metadata to registry tags.
+The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-v0.7.0` to preview the exact manifest match, Dockerfile and image. For prereleases prepare and lock the exact Cargo prerelease version, for example 0.7.1-rc.1, then use that full suffix in the tag. The numeric bump command only handles major, minor and patch. Do not add build metadata to registry tags.
 
 Wait for successful jobs. Link all packages to sxmxc/termyra, grant this repository Actions access and set each package public for anonymous pulls. Confirm both Linux architectures, source revision, labels and client checksums. Check compatibility including protocol versions, database migrations and historical content before selecting a bundle revision. Never reuse a tag for different bits. Retry only failed jobs on the original revision after transient failures. If an artifact exists, compare its digest and identity before proceeding. For any correction requiring different published contents, prepare a new affected version. Withhold the bundle until all components are available.
 

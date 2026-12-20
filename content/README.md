@@ -1,4 +1,4 @@
-# Authoring character creation
+# Authoring characters and adventures
 
 Edit the source files here. From the repository root run `cargo test --locked -p termyra-content`. This validates the entire collection and exercises the production creation rules without a server, database or network. The workspace and unit checks include it. Restart native realms after successful validation. Rebuild realm images for Docker.
 
@@ -23,7 +23,7 @@ The loader sorts paths for diagnostics and definitions by ID, except for explici
 
 The engine resolves fixed skills from race, class and background in that order. A repeated grant earns an alternative pick for that source. Resolve the class option first, then overlap replacements, then additional racial choices. If all class options are taken the pick opens to remaining skills. Both creation modes use the same point buy, bonuses, training, restrictions and item grants. The realm persists a distinct instance for each grant at confirmation.
 
-Narrative text never executes. Keep the creation v1 pending field names for compatibility. Describe implemented rules in those fields and mirror them in the typed release 7 field guide. Lore and hooks remain narrative. Specializations already grant [active techniques and passives](../docs/product/mechanics.md#release-5-techniques) through play progression. The pinned play gear defines the weapon, armor and shield contributions. Other possessions carry no implicit combat bonus. There is no recursive effect or inheritance system.
+Narrative text never executes. Keep the creation v1 pending field names for compatibility. Describe implemented rules in those fields and mirror them in the typed field guide. Lore and hooks remain narrative. Specializations already grant [active techniques and passives](../docs/product/mechanics.md#class-techniques) through play progression. The pinned play gear defines the weapon, armor and shield contributions. Other possessions carry no implicit combat bonus. There is no recursive effect or inheritance system.
 
 ## Balance review and compatibility
 
@@ -31,9 +31,11 @@ The current primary scores favor Strength for Warrior and Paladin, Dexterity for
 
 The realm saves a canonical registry per release in PostgreSQL and pins the digest on each character with its resolved build and grants. This stored release is derived data. Never edit it as source. The prior flat JSON release remains attached to prior characters. No character rewrite or item regrant is needed for this source migration. Keep IDs stable. For incompatible changes introduce explicit version support and test a migration against populated databases before changing the manifest. Never reinterpret existing characters using current defaults.
 
-## Solo expedition content
+## Expedition content
 
-[play/release.json](play/release.json) pins play release 9 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+Use the [Director guide](../docs/product/dungeon-master.md) for case selection, objectives, proof, witness placement, danger, pressure and referrals. Family JSON owns rooms, routes and traps. The play release owns board tiers. Keep identifiers stable and increment the release when changing behavior.
+
+[play/release.json](play/release.json) pins play release 10 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [Locations](play/locations/taverns.json) define taverns. Select a default in the release or override it per realm with starting_location.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at 5 and 20 for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](../docs/playing.md#tactical-combat). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. Legacy snapshots lacking one can strike unarmed for d4. No item is granted on load.
@@ -53,6 +55,8 @@ The optional board_tiers list in [play/release.json](play/release.json) creates 
 
 ## Inventory and treasure
 
+A good with `"skill": "arcana"` adds one while worn. Without a slot it works while carried, once per skill. Omit skill for ordinary possessions. In [tonics](play/loot/tonics.json), `"remedy": true` also clears Fever. A family trap’s `save` names an attribute such as `"constitution"`. The save protects against Fever after damage. Older definitions omit the field and retain automatic Fever.
+
 [Goods](play/goods/) extend creation IDs with unit weight, description, optional slot and hand use. Creation owns starting display names and proficiency keys. New discoveries supply those fields directly. [Gear](play/gear/) defines weapon style, die, damage type, armor and shields. Main-hand power adds to attack and damage. A bane list grants two extra weapon damage against the named enemy IDs only. Magic modifies class attacks and damage. Defense adds armor class. Skill equipment adds one to that check. Personal goods have no active effects. Materials stack to 20 per provenance and location.
 
 [Family tables](play/treasures/families.json) contain common, uncommon and rare pools. The seed, room and reward source determine the draw independently of combat. Threat, encounters and revealed caches favor better pools. Boss drops draw from rare. First visits to unguarded rooms, cleared enemies and opened caches leave actual items for collection. Preserve IDs in released definitions. Run the content tests and export the [inventory fixtures](../apps/server/examples/inventory.rs) when changing the catalogue.
@@ -61,13 +65,13 @@ The optional board_tiers list in [play/release.json](play/release.json) creates 
 
 [Recruitment](play/recruitment.json) groups classes into five draws. Include each base class once. The loader validates each recommended build against creation definitions and pins possible names and equipment with gameplay content. The fee is in gold. Personality labels are narrative.
 
-An optional family `accord` supplies the keeper’s response. Provide an upper BookPage and lower Shrine with clear clues. Release 6 selects reachable sites independently, including a separate upper Clue for relief. Write an accord that works with either testimony or a writ and avoids repeating the rescue. The server adds the outcome of attempted aid. Match aliases and instructions to executable verbs and keep purely decorative details clear. Omission preserves single-floor generation. Optional progression `difficulty` arrays hold six nondecreasing tier bonuses to keeper HP, attack and damage. `escort_hp` adds keeper HP per deployed companion. Omission keeps historical encounter values. Old saves default to no accord and no contact bonuses. Keep the original pinned catalogue through settlement.
+An optional family `accord` supplies the keeper’s response. Provide an upper BookPage and lower Shrine with clear clues. The generator selects reachable sites independently, including a separate upper Clue for relief. Write an accord that works with either testimony or a writ and avoids repeating the rescue. The server adds the outcome of attempted aid. Match aliases and instructions to executable verbs and keep purely decorative details clear. Omission preserves single-floor generation. Optional progression `difficulty` arrays hold six nondecreasing tier bonuses to keeper HP, attack and damage. `escort_hp` adds keeper HP per deployed companion. Omission keeps historical encounter values. Old saves default to no accord and no contact bonuses. Keep the original pinned catalogue through settlement.
 
 Optional family `relief` places the Clue at the entrance. Give its `group` a short label (up to 18 bytes) and set `bonus` to 1–50 XP. Success on the clue technique qualifies the company for that bonus and a remembered favor at successful settlement. See [Glass Garden](play/families/glasshouse.json). Keep each family ID stable across releases.
 
 ### Advanced play
 
-See [techniques and tier policy](../docs/product/mechanics.md#release-5-techniques). Keep all six tier entries for keeper health, attack, damage and completion XP. Optional advanced treasure pools join rare rolls from threat 3. Optional resale must be positive and below the listing price. Preserve the previous books and use a new play release for future changes.
+See [techniques and tier policy](../docs/product/mechanics.md#class-techniques). Keep all six tier entries for keeper health, attack, damage and completion XP. Optional advanced treasure pools join rare rolls from threat 3. Optional resale must be positive and below the listing price. Preserve the previous books and use a new play release for future changes.
 
 ### Field and equipment authoring
 

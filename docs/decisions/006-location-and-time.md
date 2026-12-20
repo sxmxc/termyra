@@ -16,4 +16,4 @@ Only accepted gameplay actions can change simulation time. Operational timers fe
 
 ## Consequences
 
-A persistent context costs validation and compatibility work, including transition of existing P3 characters. It enables direct resume without deriving gameplay from a socket, running background ticks or depending on other players. Test two owners at one place, identical presets with different starting places, concurrent admission, interrupted commits, restart replay and social outages. Defer schemas, travel, algorithms, clock units and social topology until required.
+A persistent context costs validation and compatibility work, including transition of existing characters. It enables direct resume without deriving gameplay from a socket, running background ticks or depending on other players. Test two owners at one place, identical presets with different starting places, concurrent admission, interrupted commits, restart replay and social outages. Defer schemas, travel, algorithms, clock units and social topology until required.

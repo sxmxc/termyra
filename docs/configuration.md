@@ -1,5 +1,7 @@
 # Configuration
 
+Configure the installation in `.env`. Run `just setup` after changes, then `just up` and `just status`. See [deployment](deployment.md) for first installation, proxies and recovery.
+
 ### Environment variables
 
 [.env.example](../.env.example) lists Compose settings. Keep only one ignored root .env. Quote literal passwords containing URL punctuation or dollar signs with single quotes. Compose passes PGPASSWORD separately. Native tooling encodes credentials into the connection URL. Avoid printing resolved Compose configurations.

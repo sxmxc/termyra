@@ -1,14 +1,12 @@
-# P4-A gameplay interface
+# Gameplay interface
 
-**Approved direction and corrective implementation.** This is the canonical design for controlled play in both clients. The audit at revision 7e30445 describes the starting point. The [player guide](../../playing.md) describes the installed controls. The owner authorized the sequence below. Resolve substantive gameplay decisions before changing rules. Preserve authentication, realm choice, creation and roster management except for necessary entry and return integration.
+Use the [player guide](../../playing.md) for current controls. Resolve gameplay decisions with the owner before changing rules. Preserve account, creation and roster workflows when changing play.
 
 ## Reference set
 
 Use the owner-supplied Termyra-Company-Pack.zip for composition and the earlier Termyra, combat, sheet and inventory studies for detailed interactions. The paired PNGs and cell grids govern both sizes. Use one shared Rust implementation. Keep the study and its sample data outside release artifacts.
 
-## Earlier P4-A design notes
-
-The Termyra reference set takes precedence over these historical studies for all screens. One player controls the whole private company. The former overviews showed four scenes. In the rendered study, changing the board selection updates contract detail in place. Changing targets changes the attack preview. Opening spells replaces the action workspace while retaining tactical context. These transitions matter as much as the static frames. Names, counts, statistics, reward amounts and example abilities illustrate presentation only. Follow [approved gameplay](../../product/gameplay.md) and the pinned rules for actual play.
+The Termyra reference set takes precedence over earlier studies. Changing a selection updates the contract or attack preview in place. Spells replace the action workspace while retaining tactical context. Sample values illustrate layout. [Gameplay rules](../../product/mechanics.md) govern the outcome.
 
 ## Shared language and input
 
@@ -43,7 +41,7 @@ Enter or Prepare opens review. A distinct **Depart** submits the selected offer 
 
 ### Exploration
 
-P4-A6 supersedes the old exploration selection model. Keep the dungeon and room, description, visible objects, exits and objective above a separate scrolling Dungeon Master history. Pair the discovered graph with hero meters, carried gold, tonics and expedition keys. Pin the editable prompt and hints below. At narrow widths use the map command and character or inventory views for secondary information.
+Keep the dungeon and room, description, visible objects, exits and objective above a separate scrolling Dungeon Master history. Pair the discovered graph with hero meters, carried gold, tonics and expedition keys. Pin the editable prompt and hints below. At narrow widths use the map command and character or inventory views for secondary information.
 
 Draw only disclosed edges. Show unknown endpoints without disclosing the total, lock or secret state until known. A movement command follows a cardinal edge. Discovery can change available commands and edges. Enter submits one command. Tab cycles visible completions and Up recalls recent commands. Keep slash chat separate. Combat suspends editing until control returns. See the [command reference](../../playing.md#exploration-commands).
 
@@ -53,7 +51,7 @@ The [tui-nodes 0.10 manifest](https://docs.rs/crate/tui-nodes/0.10.0/source/Carg
 
 ### Combat
 
-P4-A7 uses the owner-supplied Termyra Combat Pack for the tactical screen. Compare the 80×24 native and 112×30 Ratzilla pairs in artifacts/review/index.html. The [controls and class menus](../../playing.md#tactical-combat) follow the pinned discipline. At small widths shorten actor labels and retain duplicate numbers. Keep full names in inspection. Enemy responses appear immediately in history. There is no extra acknowledgment turn. Outcome panels dim the resolved battlefield, hide stale actions and let L open final history. Split initiative at the round boundary and mark delayed actors with an asterisk. Emphasize changes together for 850 ms using shared Ratatui styles and one timer per exchange. Reduced motion skips the emphasis. Keep the record available in both modes.
+Combat uses the owner-supplied Termyra Combat Pack for the tactical screen. Compare the 80×24 native and 112×30 Ratzilla pairs in artifacts/review/index.html. The [controls and class menus](../../playing.md#tactical-combat) follow the pinned discipline. At small widths shorten actor labels and retain duplicate numbers. Keep full names in inspection. Enemy responses appear immediately in history. There is no extra acknowledgment turn. Outcome panels dim the resolved battlefield, hide stale actions and let L open final history. Split initiative at the round boundary and mark delayed actors with an asterisk. Emphasize changes together for 850 ms using shared Ratatui styles and one timer per exchange. Reduced motion skips the emphasis. Keep the record available in both modes.
 
 Keep a dedicated tactical screen even for one hero and one enemy. Lead with round, active actor and room. Upper left shows enemy rows with target marker, HP, known defenses and disclosed intent. Show the selected action, legal target, authoritative hit chance, damage and cost where known. Upper right keeps party resources and ordered initiative with the active actor marked in text. Separate target, acting combatant and keyboard focus visually.
 
@@ -63,7 +61,7 @@ Opening spells replaces the upper-left list with ability, cost and effect rows. 
 
 ## Additional layouts
 
-The owner authorized these interfaces together at checkpoint 5. No supplied frame defines them. Each needs its own controller, return path and subsequent rendered review. Proposed layouts follow.
+Each needs its own controller, return path and subsequent rendered review. Proposed layouts follow.
 
 | Scene | Primary workspace | Supporting information and return |
 | --- | --- | --- |
@@ -80,53 +78,24 @@ The owner authorized these interfaces together at checkpoint 5. No supplied fram
 
 **Browser.** Preserve the same composition with Ratzilla, named controls, keyboard and pointer selection, accessible text and a visible focus outline. Check zoom, resize and high-density scaling.
 
-## Changes by subsystem
+## Interaction boundaries
 
-| Boundary | Current constraint and proposed correction |
-| --- | --- |
-| Engine and content | Separate home services from the four-slot offer array. Give opportunities, features, exits, actors and actions stable identities. Derive legal choices, requirements and previews from the same rules as execution. Track discovered topology durably. Expose per-actor initiative, committed intent, known traits and structured outcomes for each encounter. Keep narrative content separate from mechanical fields. |
-| Realm and storage | Replace formatting in apps/server/src/characters/play/scene.rs with authorized, visibility-filtered projections. Derive owner, realm and control epoch from trusted state. Supply bounded read-only history and receipts. Revalidate identity, target, cost and revision on submission. Keep atomic state, RNG, history, progression and settlement, deduplicated retries and acknowledgment after commit. |
-| Protocol | Keep explicit play v11 compatibility checks in crates/protocol/src/play.rs. Replace generic Scene strings, 8 details, 6 log entries, 9 choices and Depart0–3 with typed scene variants, stable action and subject IDs, optional disclosed facts and structured event pages. Retain message byte limits through bounded paging tied to revisions. Validate the shared decoder on both targets, errors and retry behavior. |
-| Native client | Move play out of accounts/roster.rs and accounts/view/roster.rs. Route controlled state to independent scene controllers and cell layouts. Reuse shell, focus, gauge and scrolling primitives. Keep roster acquisition and return separate. |
-| Web client | Share all Ratatui controllers and rendering. Project focus, text input and accessible pointer targets through the browser adapter. |
-| Compatibility | Retain legacy readers, pinned content and rules, seed, algorithm, draw state, ordered command history and release-specific behavior. Adapt existing saves without rerolls. Keep absent historical facts unknown. Prove old tavern, dungeon, mid-turn, completed and fallen saves across resume and retry. Never silently repin or rewrite history. |
+Keep scene controllers separate from the roster. Show only authorized, discovered facts. Provide a bounded inspection path for costs, requirements, effects and legal targets. The realm revalidates every action. Follow the [runtime contracts](../../architecture/system.md#private-company-play) for compatibility and [test procedures](../../testing/checks.md) for resume, retry and cross-client handoff.
 
-## Decisions and scope
-
-- **Controls.** Checkpoint 2 uses C for sheet and I for inventory at home. Enter prepares and D departs. The existing installation retains its original controls. Review the corrected interaction with both layouts.
-- **Board and discovery.** The current Bell Crypt family has four fixed threat and reward bands and generates five through eight rooms at departure. Keep world difficulty fixed and assess readiness separately. Resolve new modifiers, frontier disclosure and missing discovery history when needed. Separate a configurable content range from the current construction restriction.
-- **Interactions.** Existing pickups and hazards support a limited interaction list. Descriptive features do not implement the study's chalk inspection, skill checks or locks. Approve any new effects, failure alternatives, objectives and costs before adding them.
-- **Tactics and balance.** Current duels have two initiative values, one paid class ability, basic attack, defense and quick tonic. The study's multiple enemies, companions, intent examples, free Fire Bolt and spell values confer no new rules. Decide depleted Mage options, zero-damage hits, odds and intent disclosure, log depth and timing of expanded targeting. Keep existing manual play and defer later party systems to their authorized phase.
-- **Progression and releases.** Decide when existing characters pinned even at home may opt into new content, how to handle incompatible saves and which secondary scenes can ship with existing mechanics. Review the six designs together. Preserve current rules until a compatible transition is approved.
+Keep difficulty independent of readiness. Reference art grants no authority to add mechanics, new failure consequences or balance changes. Seek owner approval for those choices and for visual acceptance.
 
 ## Private character inspection
 
-Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Compare all 16 pairs per platform under P4-A8 in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
+Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
 
 ## Corrective sequence and acceptance
 
-Use Termyra-Company-Pack.zip for the integrated journey. Preserve the complete A6 editor, A7 actions, A8 six-tab sheet and A9 inventory. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review. P4-INFRA is complete.
+Use Termyra-Company-Pack.zip for the integrated journey. Preserve the exploration editor, combat actions, six-tab sheet and inventory. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review. P4-INFRA is complete.
 
-Checkpoints 1–4 are accepted through 927463b. The owner accepted A9 through P4. P5 extends the same board, room, comparison and journal views. Review company-47 through company-52 on both clients. Check cache command entry, duplicate equipment, conditional effects and return selection. Compare all 24 native and browser pairs under inventory in artifacts/review/index.html. Preserve the six-tab sheet for inspection, with a separate confirmed operation for any change. For each remaining review, provide the following evidence together.
+Preserve the six-tab sheet for inspection. Confirm changes separately. Review affected scenes on both clients with the following evidence.
 
 1. Identify the approved frame or approved additional design, revision, state or fixture, dimensions, display mode and client.
 2. Capture actual production CLI output and browser rendering using real play or deterministic fixtures through production presentation code. Label reconstructed PTY cells. Exclude credentials. A study rendering or independent mock cannot establish acceptance.
 3. Pair each client capture side by side with its own reference at comparable scale. Include meaningful alternate selections and constrained states. Explain deviations, interaction results, remaining limitations and unverified cases.
 4. Check CLI at 80×24, 100×30, 120×40 and 160×50, ASCII, ANSI, monochrome and below-baseline shrink and recovery. Check browser desktop, narrow and zoomed views, keyboard, pointer, focus, independent scrolling and text selection. Exercise long, empty, unavailable and interrupted states where relevant.
 5. Record the owner's decision and any required revisions. Use focused checks while iterating. Reserve wider isolated journeys for meaningful integration boundaries. Passing automation alone cannot close a visual checkpoint.
-
-## Audit traceability
-
-The baseline is the implementation audit at revision 7e30445. Evidence below covers a72586a and native layout revisions 962153b and 786dd45. The owner approved checkpoint 2 at c77aa1b. No additional deferrals have been approved.
-
-| Finding | Correction and evidence | Remaining work |
-| --- | --- | --- |
-| Tavern tied to four offers, numbered departures | Home, services and private board separated. Six-offer engine test reorders IDs. Both clients select the second row and submit ID 17 only after review. | Checkpoint 2 approved. Current release still authors four offers for one theme. |
-| Pinning, migration and durable retries | v1 home and mid-turn adapters, v2 writes. Disposable PostgreSQL checks preserve pinned board and RNG through rejected departure and duplicate rest, session replacement, rollback and settlement. | Rehearse archived outcome and legacy history playback across versions before rollout. Content upgrade policy remains open. |
-| Roster rendering and generic wire state | Dedicated native and web gameplay controllers, typed v5 tavern, board and rest projections. Strict decoder and generated declaration checks. | Replace formatted expedition details, actions and latest event strings during checkpoints 3–5. |
-| Threat and variety | Display fixed world tier separately from current HP, resource totals, supplies and recovery. Rest preview tested across kits. | Progression-aware opportunity selection and wider objective variety remain open. No silent scaling. |
-| Decorative features, room limits and map | Explicit family graphs, optional leaves, deterministic discovery and guaranteed boss. | Approved at 927463b. |
-| Duel, single paid ability, incomplete feedback | Legacy duels retained for pinned runs. | Tactical combat approved at 927463b. |
-| Live data and outcome presentation | A8 private reads and A9 paged inventory replace fixed package assumptions. Controlled changes use the saved revision and the same gear calculation as comparisons. | Review A9, then later outcome milestones. |
-
-Use the [Ratatui 0.30.2 layout API](https://docs.rs/ratatui/0.30.2/ratatui/layout/struct.Layout.html) and [widgets](https://docs.rs/ratatui/0.30.2/ratatui/widgets/) as in the native tavern. Keep list selection and table viewport separate from simulation. For exploration and combat reserve stable regions for the current decision and resources, let history or map detail scroll independently and use an overlay only when it preserves essential context. Preserve numeric gauges and ASCII focus markers across color modes.

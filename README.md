@@ -1,25 +1,26 @@
 # Termyra
 
+Termyra is a keyboard-first online RPG for terminals and browsers. Recruit companions, explore private dungeons in turn-based expeditions and meet other players in the tavern.
+
 ## Status
 
-[![Release](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml/badge.svg?branch=main)](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml)
-[![Application images](https://github.com/sxmxc/termyra/actions/workflows/images.yml/badge.svg?branch=main)](https://github.com/sxmxc/termyra/actions/workflows/images.yml)
-[![Self-hosting archive](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml/badge.svg?branch=main)](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml)
+[![Release](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml)
+[![Application images](https://github.com/sxmxc/termyra/actions/workflows/images.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/images.yml)
+[![Self-hosting archive](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml)
+[![CI Checks](https://github.com/sxmxc/termyra/actions/workflows/check.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/check.yml)
 
 ## Powered by
 ![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
 ![Ratatui badge](https://img.shields.io/badge/Ratatui-000?logo=ratatui&logoColor=fff)
 [![Powered by Ratzilla](https://img.shields.io/badge/Ratzilla-000000?logo=ratatui&logoColor=white)](https://github.com/ratatui/ratzilla)
 
-
-
-Play a keyboard-first online RPG in a native terminal or a browser. One account works across independent realms, each with its own characters and rules.
-
 ## Play
 
-[Open Termyra](https://termyra.voidmoose.net) in a browser, or run `termyra` from a [native release](https://github.com/sxmxc/termyra/releases) once published. Press **S** on the native title screen to choose a server. [Install and connect](docs/playing.md#install-the-native-client) · [First expedition](docs/playing.md#first-expedition) · [Player guide](docs/playing.md)
+[Play in a browser](https://termyra.voidmoose.net) or [install the native client](docs/playing.md#install-the-native-client) when a matching [release](https://github.com/sxmxc/termyra/releases) is available. Verify the archive checksum, extract it and run `termyra` in a terminal.
 
-Explore private dungeons, recruit companions and meet other players at the tavern. Play content 9 brings varied field jobs and equipment. P4 was accepted at 72f5f5b and [P5 closed](docs/roadmap.md) at b537d23.
+To join another installation, open its HTTPS site or press **S** on the native title screen. You can also run `termyra --server https://game.example.org`. Accounts belong to one installation. Each realm has its own characters and rules.
+
+[First expedition](docs/playing.md#first-expedition) · [Player guide](docs/playing.md) · [Game rules](docs/product/mechanics.md)
 
 ## Self-host
 

@@ -1,6 +1,6 @@
 # ADR 003 · Account and realm isolation
 
-Browser implementation and binding generation superseded by [ADR 008](008-unified-client.md).
+[ADR 007](007-realm-provisioning.md) supersedes the static directory and private HTTP design. [ADR 008](008-unified-client.md) supersedes browser bindings.
 
 Accepted for P2. Supersedes the shared database assumption of ADR 001 for accounts and gameplay. The [requirements](../product/requirements.md) govern player behavior.
 

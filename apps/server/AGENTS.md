@@ -8,7 +8,7 @@ Read [security and persistence](../../docs/engineering/security.md) before chang
 
 - Keep parsing and validation in Realm::parse. Check both example configurations and reject unknown fields, unsupported versions and invalid labels. A new option must have a real consumer.
 - Startup validates configuration and runs embedded migrations. The migrate argument exits before registration or serving. Keep build.rs watching the migration directory. Test the actual startup path for binding changes.
-- Preserve the transactional insert and locked comparison in Realm::register. A concurrent startup must never overwrite the winning ruleset. Keep the configured realm in every realm query, including uniqueness checks and future joins.
+- Preserve the transactional insert and locked comparison in Realm::register. A concurrent startup must never overwrite the winning ruleset. Scope all queries, joins and uniqueness checks to the configured realm.
 - Keep global authentication and realm authorization distinct. No v1 message establishes identity. Do not accept a client-supplied owner, realm grant or ruleset.
 
 ## HTTP and socket lifecycle

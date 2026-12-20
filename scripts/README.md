@@ -140,7 +140,7 @@ Run service-free Rust behavior tests including shared preview tests. Choose a pa
 
 Use `just verify --help` for modes. Choose tools for Node configuration, PKI and safety tests or wasm for adapter syntax and WASM Clippy. Use build-web for optimized packaging. Neither lint nor packaging launches Chromium.
 
-For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account and session checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures. The ci selection also runs tooling, migration, workspace, browser build, social and deployment checks.
+For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures. The ci selection also runs tooling, migration, workspace, browser build, social and deployment checks.
 
 ### just test-integration
 
@@ -375,6 +375,8 @@ Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies,
 Use `just preview login-file` and `just preview login-consent` for the native file option and its confirmation. Both also support `just capture` and appear in the gallery.
 
 ### Character sheet previews
+
+Use `just capture sheet-fever` to inspect Fever and its treatment. Use `just capture fight-19` for combat conditions. The full review also checks the Fever inspector at 100×30, narrow browser width and 150% browser zoom.
 
 Use `just preview sheet`, `just preview sheet browser` or `just capture sheet`. Use sheet-01 through sheet-06 for tabs, sheet-07 through sheet-12 for dialogs and sheet-13 through sheet-16 for depletion, Burn, all skills and rest. The canonical `just review` gallery pairs these with Termyra-Sheet-Pack.zip and adds size, theme, Warrior and Mage checks.
 

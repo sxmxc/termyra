@@ -1,6 +1,6 @@
 # Roadmap
 
-[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. P0–P3 are complete. P4 status is **Complete and owner accepted at 72f5f5b**.
+[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. See [closed work](../TODO.md#closed-work) for approvals.
 
 | Milestone | Player or engineering outcome | Stable tasks |
 | --- | --- | --- |
@@ -8,16 +8,14 @@
 | P1 | Connectivity, protocol compatibility and resilient clients | P1-01–04 |
 | P2 | Global accounts, protected authentication and authorized realm choice | P2-01–10 |
 | P3 | Headless creation rules, content, persistent character, founder, starting equipment and both management clients | P3-01–13 including lettered increments |
-| P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | [P4 backlog](../TODO.md#p4--complete-playable-rpg) |
-| P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | [P5 work packages](../TODO.md#p5--dynamic-adventures-and-itemization) |
+| P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | Accepted |
+| P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
-| P6 | Living campaign and RPG depth | Unstarted |
+| P6 | Living campaign and RPG depth | Mechanics under review |
 | P7 | Community, challenges and history | P10-01, P12-01 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
-Former P5–P11 work remains in P4. Former P12 and P13 now share P7. Former P14 remains P8. The IDs in the last column retain their original meanings. P5 closed under owner authorization after the focused corrective replay. DIST-01 engineering is complete. Publication and external platform checks remain separate. P6 is next and unstarted. P7 and P8 are planned.
-
-DEP-01 and UI-01–03 preceded P3 client delivery. TEST-01 and DX-01 cover subsequent verification and tooling. DX-02 tracks remaining developer portability separately. Preserve their evidence. Task numbers are historical. The milestone in each row controls sequence.
+Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
 
 ## Acceptance across milestones
 
@@ -27,7 +25,9 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 ## P6 · Living campaign and RPG depth
 
-P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Extend racial capabilities and background opportunities, tools and implements, expertise and saving throws, specialization choices and appropriate retraining. Develop companion identity, temperament and personal opportunities, competing faction interests, lasting local consequences, tavern interactions and sustainable spending. Add reusable situations and consequences through the existing Director. Defer deeper summons and forms for separate evaluation.
+Start with mechanical completeness. Players should be able to explain a roll, inspect an effect and choose a treatment, helper or equipment change from the information on screen. Review those decisions in both clients.
+
+Campaign development follows review. Build on private referrals and the existing Director. Let a settled decision change who returns, what they want and which opportunities appear. Then deepen companion identity, faction interests, local consequences and spending. Campaign work remains pending.
 
 ## P7 · Community, challenges and history
 

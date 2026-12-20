@@ -1,4 +1,4 @@
-# Engineering guide for the terminal RPG
+# Termyra engineering guide
 
 ## Environment Independence
 
@@ -155,6 +155,10 @@ Never verify against a working installation. Use owned disposable projects for m
 
 Run broad checks once when justified. Record revision, timing and limitations. Rerun only failed or invalidated evidence. Investigate flakes. Preserve CI, security, persistence, isolation and deployment coverage. Exercise real boundaries. Never weaken assertions, mock the subject or claim runtime evidence from a build.
 
+## Documentation maintenance
+
+Update the document that owns the behavior. Describe player-visible rules and operational consequences there. Link from other guides. Keep implementation history in Git, completed work out of the active backlog and only current decisions, compatibility limits, meaningful verification gaps and next work in the handoff. Avoid per-assignment reports. Preserve approvals and unique evidence.
+
 ## Completion
 
-Review architecture, environment independence, security, data integrity, client parity, maintainability and failure recovery. Inspect the full diff, staged changes, new files and ignored outputs. Remove task-owned scratch. Update command help, [script reference](scripts/README.md), setup, development, deployment, configuration, design and player documentation with affected behavior. Run just check for links, formatting and recipe coverage. Keep TODO states honest and replace the handoff with current evidence, inherited results, limitations and next work. Report unverified requirements explicitly. Respect branch and commit instructions. Never push or deploy without authorization.
+Review architecture, environment independence, security, data integrity, client parity, maintainability and failure recovery. Inspect the full diff, staged changes, new files and ignored outputs. Remove task-owned scratch. Update command help, [script reference](scripts/README.md), setup, development, deployment, configuration, design and player documentation with affected behavior. Run just check for links, formatting and recipe coverage. Update TODO and handoff under the documentation rule above. Report unverified requirements explicitly. Respect branch and commit instructions. Never push or deploy without authorization.

@@ -1,6 +1,6 @@
 # ADR 002 · Shared adventure construction
 
-Accepted for P3 character content and adventure construction (historical P8, previously planned from the original P5, now integrated in P4). The development agent builds systems and original game content under the owner’s creative direction. Provide documented data formats, diagnostics and tools for independent owner edits and additions without engine changes where existing mechanics suffice. Keep neutral fixtures confined to tests. No runtime AI.
+Accepted for character content and adventure construction. The development agent builds systems and original game content under the owner’s creative direction. Provide documented data formats, diagnostics and tools for independent owner edits and additions without engine changes where existing mechanics suffice. Keep neutral fixtures confined to tests. No runtime AI.
 
 1. Authors define immutable, versioned content with stable IDs, references, variation, weights and constraints. Loading validates shapes, bounds and references before exposing a read-only registry.
 2. Explicit layouts supply placement choices. Procedural generation makes choices from the same registry using bounded constraints, weights and a recorded seed and generator version. Both use the same construction operations.
