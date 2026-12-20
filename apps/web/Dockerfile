@@ -25,6 +25,8 @@ ARG TERMYRA_CLIENT_BUILD=unknown
 LABEL org.opencontainers.image.title="termyra-client" \
       org.opencontainers.image.version="$TERMYRA_CLIENT_BUILD" \
       org.opencontainers.image.revision="$TERMYRA_REVISION"
+COPY LICENSE LICENSING.md LICENSE-CC-BY-SA-4.0.txt /srv/web/
+RUN printf "https://github.com/sxmxc/termyra/tree/%s\n" "$TERMYRA_REVISION" > /srv/web/SOURCE.txt
 COPY apps/web/nginx.conf /etc/nginx/nginx.conf
 COPY --from=rust /src/apps/web/dist /srv/web
 USER nginx

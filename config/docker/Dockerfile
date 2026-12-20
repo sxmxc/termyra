@@ -21,6 +21,7 @@ WORKDIR /srv
 COPY --from=rust /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 USER 65534:65534
 STOPSIGNAL SIGINT
+COPY LICENSE LICENSING.md LICENSE-CC-BY-SA-4.0.txt /usr/share/doc/termyra/
 FROM base AS accounts
 ARG TERMYRA_REVISION=unknown
 ARG TERMYRA_ACCOUNTS_BUILD=unknown

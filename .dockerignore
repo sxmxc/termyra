@@ -25,3 +25,6 @@
 **/.venv/
 **/artifacts/
 **/backups/
+!LICENSE
+!LICENSING.md
+!LICENSE-CC-BY-SA-4.0.txt

@@ -19,3 +19,4 @@ tag-namespace = "termyra-client"
 # Keep the player release independent of services and repository-only assets.
 precise-builds = true
 source-tarball = false
+include = ["LICENSING.md"]

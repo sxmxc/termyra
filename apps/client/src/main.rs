@@ -139,12 +139,16 @@ async fn run(term: &mut DefaultTerminal, url: &str) -> Result<()> {
 #[tokio::main]
 async fn main() -> Result<()> {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--version")) {
+        let revision = env!("APP_REVISION");
         println!(
-            "Termyra Client {}\nRevision: {}\nTarget: {}",
+            "Termyra Client {}\nRevision: {revision}\nTarget: {}\nAGPL-3.0-only",
             env!("APP_BUILD"),
-            env!("APP_REVISION"),
             env!("APP_TARGET")
         );
+        if revision != "unknown" && !revision.ends_with("-dirty") {
+            println!("Source: https://github.com/sxmxc/termyra/tree/{revision}");
+            println!("License: https://github.com/sxmxc/termyra/blob/{revision}/LICENSE");
+        }
         return Ok(());
     }
     #[cfg(feature = "preview")]

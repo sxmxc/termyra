@@ -112,6 +112,9 @@ function resolveImage(app, local) {
 }
 
 const files = [
+  "LICENSE",
+  "LICENSING.md",
+  "LICENSE-CC-BY-SA-4.0.txt",
   ".env.example",
   "Caddyfile",
   "compose.yaml",
@@ -215,6 +218,10 @@ function assemble(local) {
       } else put(file, readFileSync(file));
     }
     put("justfile", recipes());
+    put("SOURCE.txt", [
+      "Operator files " + repository + "/tree/" + revision,
+      ...Object.entries(images).map(([name, info]) => name + " " + repository + "/tree/" + info.revision),
+    ].join("\n") + "\n");
     put("release.json", JSON.stringify(manifest, null, 2) + "\n");
     execFileSync("just", ["--summary"], { cwd: root });
     const archive = execFileSync("tar", [
