@@ -48,7 +48,7 @@ Use `just bump client,server minor --dry-run` to preview, then omit the flag to 
 
 ### just status
 
-List running and stopped containers, published ports and health. Compare the checkout with immutable running image versions and revisions per application and realm. Missing labels or absent containers show unknown. This is a read-only inspection of the configured project.
+List running and stopped containers, published ports and health. Compare the checkout or package with version and revision labels recorded on each running application and realm container. Missing labels or absent containers show unknown. This is a read-only inspection of the configured project.
 
 ### just logs
 

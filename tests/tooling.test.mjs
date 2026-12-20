@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { verifyRealmImage } from "../scripts/lib/realm.mjs";
+import { runningBuild, verifyRealmImage } from "../scripts/lib/realm.mjs";
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -239,6 +239,26 @@ test("workspace checks preserve unexpected files, trust state and symlink target
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("status reads running container labels without resolving a rebuilt image", () => {
+  const row = '["0.7.0-dev+gfee23e94a390","fee23e94a390"]';
+  function report(output) {
+    return runningBuild("custom", "web", (args) => {
+      assert.equal(args[0], "ps");
+      assert.ok(args.includes("label=com.docker.compose.project=custom"));
+      assert.ok(args.includes("label=com.docker.compose.service=web"));
+      assert.match(args.at(-1), /image\.version.*image\.revision/);
+      return output;
+    });
+  }
+  assert.deepEqual(report(row + "\n"), {
+    version: "0.7.0-dev+gfee23e94a390",
+    revision: "fee23e94a390",
+  });
+  for (const value of ["", row + "\n" + row, '["",""]', '["unsafe!","?"]'])
+    assert.deepEqual(report(value), { version: "unknown", revision: "unknown" });
+  assert.equal(report('["0.6.1",""]').version, "0.6.1");
 });
 
 test("realm verification checks the running platform when only the image index changes", () => {

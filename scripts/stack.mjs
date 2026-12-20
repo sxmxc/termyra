@@ -4,6 +4,7 @@ import { workspace } from "./lib/workspace.mjs";
 import { bindings, checkSlug, prepare, runtimeEnv } from "./lib/runtime.mjs";
 import {
   checkRunningRealms,
+  runningBuild,
   verifyImage,
   composeRealm,
   start,
@@ -348,35 +349,11 @@ function showVersions(core, records) {
     ["Web client", core, "web"],
     ...records.map((r) => [r.name, core + "-r-" + r.slug, "realm-" + r.slug]),
   ]) {
-    const ids = read(
-      "ps",
-      "-q",
-      "--no-trunc",
-      "--filter",
-      "label=com.docker.compose.project=" + project,
-      "--filter",
-      "label=com.docker.compose.service=" + service,
-    );
-    // Container image IDs are immutable even if the application tag moved.
-    const labels = /^[a-f0-9]{64}$/.test(ids)
-      ? JSON.parse(
-          read(
-            "image",
-            "inspect",
-            "--format",
-            "{{json .Config.Labels}}",
-            read("inspect", "--format", "{{.Image}}", ids),
-          ),
-        )
-      : null;
-    const field = (key) => {
-      const value = labels?.["org.opencontainers.image." + key];
-      return /^[A-Za-z0-9.+-]{1,96}$/.test(value ?? "") ? value : "unknown";
-    };
+    const build = runningBuild(project, service);
     console.log(
       (name ?? service).padEnd(32),
-      field("version").padEnd(40),
-      field("revision"),
+      build.version.padEnd(40),
+      build.revision,
     );
   }
 }

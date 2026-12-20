@@ -159,15 +159,38 @@ export function verifyRealmImage(core, slug, inspect = docker) {
     inspect,
   );
 }
+function serviceFilters(project, service) {
+  return [
+    "--filter",
+    "label=com.docker.compose.project=" + project,
+    "--filter",
+    "label=com.docker.compose.service=" + service,
+  ];
+}
+
+export function runningBuild(project, service, inspect = docker) {
+  // Containers retain their creation labels even when Docker no longer
+  // resolves the original image index. Read both fields in one snapshot.
+  const row = inspect([
+    "ps",
+    ...serviceFilters(project, service),
+    "--format",
+    '[{{json (.Label "org.opencontainers.image.version")}},{{json (.Label "org.opencontainers.image.revision")}}]',
+  ]).trim();
+  const [version, revision] = row && !row.includes("\n") ? JSON.parse(row) : [];
+  const field = (value) =>
+    typeof value === "string" && /^[A-Za-z0-9.+-]{1,96}$/.test(value)
+      ? value
+      : "unknown";
+  return { version: field(version), revision: field(revision) };
+}
+
 export function verifyImage(project, service, tag, inspect = docker) {
   const id = inspect([
     "ps",
     "-q",
     "--no-trunc",
-    "--filter",
-    "label=com.docker.compose.project=" + project,
-    "--filter",
-    "label=com.docker.compose.service=" + service,
+    ...serviceFilters(project, service),
   ]).trim();
   if (!/^[0-9a-f]{64}$/.test(id))
     throw Error("Expected exactly one running container for " + service);
