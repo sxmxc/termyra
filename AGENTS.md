@@ -89,6 +89,12 @@ Read [security and persistence](docs/engineering/security.md) when changing trus
 - **Storage.** Use versioned migrations, parameterized SQL, constraints and disposable test databases. Preserve existing data. Never discard a volume or reset a schema to bypass migration failures.
 - **With accounts and gameplay.** Require protected transport, established password hashing, session expiry and revocation. Authorize every operation by realm and owner. Serialize concurrent mutations, reject replay and apply progression, rewards and history exactly once in a transaction. Commit before acknowledging durability.
 
+## Commit messages
+
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for every new commit. Write a short subject in the form `type: description` or `type(scope): description`. Use `feat` for features, `fix` for bug fixes and a suitable type such as `docs`, `test`, `ci` or `refactor` for other changes. For example, `test(e2e): pace automated expedition turns`.
+
+Mark breaking changes with `!` before the colon or a `BREAKING CHANGE: description` footer. Separate optional bodies and footers with a blank line. Keep application version decisions and release authorization separate from commit formatting.
+
 ## Application releases
 
 After authorized changes identify all affected applications, including effects from internal libraries. Assess [SemVer impact](docs/development.md#application-versions), verify focused paths and obtain required owner approval. Use `just version` and preview `just bump` before applying authorized increments at release preparation or milestone closure. Commit selected manifests with Cargo.lock. Avoid per-checkpoint bumps. Client and browser share one version. Accounts and realms advance independently. Preserve protocol, content, migration and save identities unless each independently needs change. The A9 baseline already includes this milestone. Require separate authorization for 1.0, tagging, publication and deployment.
