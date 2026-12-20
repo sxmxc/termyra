@@ -4,10 +4,11 @@ On 2026-12-20 UTC, after P5 closure at b537d23, the authorized minor increments 
 
 ## Distribution evidence
 
+- The owner tested the distributions on Windows and Linux and confirmed that both worked as expected. The report did not specify CPU architectures or installation methods.
 - Cargo-dist 0.34.0 generated stable client-only CI. Checked generation, plan, version mismatch refusal and the Linux x86_64 archive with simulated release metadata and checksum. Ran the extracted binary outside the checkout. Verified offline first launch, profile editing and selection, CA isolation, session restoration and rotation, 80×24 and larger screens and resizing.
 - Verified native and WASM builds, focused Clippy, protocol and Accounts tests, tooling, PKI and versions. The native vault rotation test rejected the host /tmp/.git marker and passed with the same binary in an offline container with a clean temporary directory. Integrated `just check` and `just hygiene` passed with the account recipe documented.
 - Rehearsed [installation and upgrade](deployment.md#self-hosting-archive) outside the checkout on Linux amd64 with two local image sets, from a pre-bump rehearsal build to ec780ff. Verified open, invite and closed modes with Mailpit, invalid, expired, revoked, concurrent and replayed invites, rollback after failed signup and existing access. Chromium created a character and the native archive entered an expedition. Verified restart, backup, third realm provisioning and upgrade with matching CA roots, realm bindings and resumed play. Removed disposable services, volumes and trial images. The local archive in target/server-package is rehearsal-only and depends on those removed images.
-- No live changes or publication. No fresh VM, public registry, GitHub-hosted release, ARM, macOS or Windows execution. Follow the [owner release procedure](development.md#application-versions) after rights and permissions review. Verify native artifacts and anonymous multi-platform pulls before approving a bundle.
+- The local rehearsal did not change a live installation, publish artifacts or exercise a fresh VM, public registry or GitHub-hosted release. macOS and ARM execution remain unconfirmed. Follow the [owner release procedure](development.md#application-versions) after rights and permissions review. Verify native artifacts and anonymous multi-platform pulls before approving a bundle.
 
 ---
 

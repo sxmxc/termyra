@@ -118,7 +118,8 @@ Complete at f250147 under owner authorization following the focused replay. Clie
 ## DIST-01 — Distribution and Self-Hosting
 
 - [x] Engineering complete. Verified the Linux client archive, server profiles, private registration and an isolated installation and upgrade using prebuilt images. The [handoff](docs/handoff.md) records evidence and limits.
-- [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify remaining native targets and both image platforms, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
+- [x] The owner tested the Windows and Linux distributions and confirmed both worked as expected.
+- [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify macOS and Linux ARM64 native builds and both image platforms, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
 
 ## P6 — Living campaign and RPG depth
 
