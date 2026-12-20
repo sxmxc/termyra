@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities follow the [private reporting guidance](https://github.com/sxmxc/termyra/security/policy).
+        Never post credentials, tokens, private configuration, database dumps or sensitive logs.
+  - type: textarea
+    attributes:
+      label: "Problem or unmet need"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Proposed improvement"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Alternatives considered"

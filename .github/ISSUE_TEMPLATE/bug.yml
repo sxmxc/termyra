@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a problem you can reproduce.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities follow the [private reporting guidance](https://github.com/sxmxc/termyra/security/policy).
+        Never post credentials, tokens, private configuration, database dumps or sensitive logs.
+  - type: textarea
+    attributes:
+      label: "Brief description"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Steps to reproduce"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Expected behavior"
+  - type: textarea
+    attributes:
+      label: "Actual behavior"
+  - type: textarea
+    attributes:
+      label: "Client and server versions"
+  - type: dropdown
+    attributes:
+      label: Client
+      options:
+        - Native terminal
+        - Browser
+        - Both
+        - Server or tooling
+  - type: textarea
+    attributes:
+      label: "Operating system and terminal or browser"
+  - type: textarea
+    attributes:
+      label: "Sanitized logs or screenshots"

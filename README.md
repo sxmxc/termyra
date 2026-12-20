@@ -51,3 +51,9 @@ With stable Rust, Cargo and a linker, run `just cli` from the repository root. I
 Run `just check` and the [smallest relevant tests](docs/development.md#change-impact). For website work only, run `npm --prefix docs ci` and `just docs`.
 
 [Development](https://sxmxc.github.io/termyra/contributing/) · [Daily workflow](docs/development.md) · [Commands](scripts/README.md) · [Repository documentation](docs/README.md) · [CI](https://github.com/sxmxc/termyra/actions)
+
+## Community and licensing
+
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Licensing and source](LICENSING.md)
+
+Original software and functional definitions use [AGPL-3.0-only](LICENSE). Original documentation uses [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0.txt). Creative material and branding remain reserved. Separate permission for complete installations containing reserved material is pending.

@@ -1,0 +1,27 @@
+name: Gameplay feedback
+description: Describe a particular encounter or choice.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities follow the [private reporting guidance](https://github.com/sxmxc/termyra/security/policy).
+        Never post credentials, tokens, private configuration, database dumps or sensitive logs.
+  - type: textarea
+    attributes:
+      label: "Gameplay system"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "What happened?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "Class, level and company composition"
+  - type: textarea
+    attributes:
+      label: "Contract, dungeon family and threat"
+  - type: textarea
+    attributes:
+      label: "What felt confusing, repetitive, too easy or too difficult?"
