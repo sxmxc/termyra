@@ -1,6 +1,5 @@
 #![cfg(target_arch = "wasm32")]
 use anyhow::Result;
-use protocol::LIMIT;
 use ratatui::{
     style::Stylize,
     text::Line,

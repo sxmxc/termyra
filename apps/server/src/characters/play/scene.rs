@@ -1,7 +1,6 @@
 //! Only discovered facts cross this boundary.
 use super::*;
-use engine::combat::{Action, Strike};
-use engine::resolution::Edge;
+
 use protocol::play::{
     ChoiceView, Contract, DungeonBoard, PlayState, Service as PublicService, Tavern,
 };
@@ -19,9 +18,6 @@ pub(super) fn command(action: Move) -> Command {
         East => Command::Walk(Direction::East),
         West => Command::Walk(Direction::West),
         Decide(d) => Command::Decide(d),
-        Attack => Command::Fight(Action::Attack),
-        Ability => Command::Fight(Action::Ability),
-        Defend => Command::Fight(Action::Defend),
         Take => Command::Take,
         TakeGold => Command::TakeGold,
         Drink => Command::Drink,
@@ -30,19 +26,6 @@ pub(super) fn command(action: Move) -> Command {
         Rest => Command::Rest,
         DeathSave => Command::DeathSave,
     }
-}
-fn strike(who: &str, s: &Strike) -> String {
-    let result = if s.roll.kept == 20 {
-        "critical"
-    } else if s.roll.hits() {
-        "hit"
-    } else {
-        "miss"
-    };
-    format!(
-        "{who} · {} {:+} vs {} · {result} · {} damage",
-        s.roll.kept, s.roll.bonus, s.roll.target, s.damage
-    )
 }
 pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
     let mut log = vec![];
@@ -109,47 +92,12 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                 }
                 log.push(out.text.clone());
             }
-            Event::Arrived {
-                opening,
-                save,
-                revisit,
-                noticed,
-            } => {
+            Event::Arrived { revisit, noticed } => {
                 if *revisit {
                     log.push("You retrace your steps.".into())
                 }
                 if *noticed {
                     log.push("You notice a trap before touching the mechanism.".into())
-                }
-                if let Some(roll) = save {
-                    log.push(format!(
-                        "Falling stone · DEX {} {:+} vs 10 · {}",
-                        roll.kept,
-                        roll.bonus,
-                        if roll.kept + roll.bonus >= 10 {
-                            "avoided"
-                        } else {
-                            "1 damage"
-                        }
-                    ))
-                }
-                if let Some(hit) = opening {
-                    log.push(strike("Enemy", hit))
-                }
-            }
-            Event::Fought(turn) => {
-                log.push(
-                    turn.player
-                        .as_ref()
-                        .map_or_else(|| "You defend.".into(), |s| strike("You", s)),
-                );
-                if turn.healed > 0 {
-                    log.push(format!("Recovered {} HP.", turn.healed))
-                }
-                if let Some(hit) = &turn.enemy {
-                    log.push(strike("Enemy", hit))
-                } else {
-                    log.push("Enemy defeated.".into())
                 }
             }
             Event::Returned {
@@ -250,16 +198,12 @@ pub fn project(
                 .iter()
                 .find(|l| l.id == game.home)
                 .ok_or(Error::Unavailable)?;
-            let boss = book
-                .enemies
-                .iter()
-                .find(|e| e.id == book.release.boss)
-                .ok_or(Error::Unavailable)?;
             let mut families = Vec::new();
             let mut destinations = vec![];
             let mut contracts = vec![];
             for e in game.board().ok_or(Error::Unavailable)? {
-                let destination = if let Some(f) = e.spec.definition(book) {
+                let destination = {
+                    let f = e.spec.definition(book).ok_or(Error::Unavailable)?;
                     let index = if let Some(index) = families.iter().position(|id| *id == &f.id) {
                         index
                     } else {
@@ -285,12 +229,8 @@ pub fn project(
                                 .name
                                 .clone(),
                             warning: if let Some(side) = &f.relief {
-                                let standing = game
-                                    .inventory
-                                    .as_ref()
-                                    .and_then(|i| i.favors.get(&f.id))
-                                    .copied()
-                                    .unwrap_or(0);
+                                let standing =
+                                    game.inventory.favors.get(&f.id).copied().unwrap_or(0);
                                 format!(
                                     "{} / {} favor {standing} / aid +{} XP",
                                     f.warnings(),
@@ -303,9 +243,7 @@ pub fn project(
                         });
                         destinations.len() - 1
                     };
-                    Some(u8::try_from(index).map_err(|_| Error::Unavailable)?)
-                } else {
-                    None
+                    u8::try_from(index).map_err(|_| Error::Unavailable)?
                 };
                 let rooms = book
                     .release
@@ -322,10 +260,8 @@ pub fn project(
                         } else {
                             task
                         }
-                    } else if destination.is_some() {
-                        e.spec.name.clone()
                     } else {
-                        String::new()
+                        e.spec.name.clone()
                     },
                     id: e.id,
                     rooms,
@@ -346,20 +282,14 @@ pub fn project(
             if game.company.is_some() {
                 services.push(PublicService::Company)
             }
-            if book.market.is_some() {
-                services.push(PublicService::Merchant)
-            }
+            services.push(PublicService::Merchant);
             let description = game
                 .board()
                 .and_then(|entries| entries.iter().find(|e| e.spec.followup))
                 .map_or_else(
                     || home.description.clone(),
                     |e| {
-                        let hint = if book.release.version >= 8 {
-                            "Talk for proof. "
-                        } else {
-                            ""
-                        };
+                        let hint = "Talk for proof. ";
                         format!(
                             "Ally referral to {}. {hint}No keeper. Orla takes 1 g off specials.",
                             e.spec.name
@@ -379,22 +309,11 @@ pub fn project(
                             .company
                             .as_ref()
                             .map_or(0, |t| t.active().count() as u8 / 2))
-                    .min(if book.release.version >= 5 { 5 } else { 3 }),
+                    .min(5),
                     party: party(game),
                     services,
                     board: DungeonBoard {
                         destinations,
-                        theme: book.release.theme.clone(),
-                        boss: boss.name.clone(),
-                        // Authored possibilities only. No layout or encounter draws.
-                        inhabitants: book
-                            .release
-                            .inhabitants
-                            .iter()
-                            .filter_map(|id| book.enemies.iter().find(|e| e.id == *id))
-                            .take(3)
-                            .map(|e| e.name.clone())
-                            .collect(),
                         contracts,
                     },
                     hardcore: hard,
@@ -416,26 +335,20 @@ pub fn project(
                 && !exploration.party.is_empty()
             {
                 exploration.members = t.active().map(Member::key).collect();
-                exploration.scouts =
-                    std::iter::once((&game.hero, game.inventory.as_ref().map(|i| &i.origin)))
-                        .chain(t.active().map(|m| (&m.hero, Some(&m.kit.origin))))
-                        .map(|(h, origin)| {
-                            [
-                                ("perception", 4),
-                                ("investigation", 3),
-                                ("athletics", 0),
-                                ("sleight_of_hand", 1),
-                            ]
-                            .map(|(k, i)| {
-                                origin.map_or_else(
-                                    || h.check_bonus(k, h.attributes[i]),
-                                    |o| o.check(h, k, h.attributes[i], run.trail.len()),
-                                )
-                            })
-                        })
-                        .collect()
+                exploration.scouts = std::iter::once((&game.hero, &game.inventory.origin))
+                    .chain(t.active().map(|m| (&m.hero, &m.kit.origin)))
+                    .map(|(h, origin)| {
+                        [
+                            ("perception", 4),
+                            ("investigation", 3),
+                            ("athletics", 0),
+                            ("sleight_of_hand", 1),
+                        ]
+                        .map(|(k, i)| origin.check(h, k, h.attributes[i], run.trail.len()))
+                    })
+                    .collect()
             }
-            if hero.hp == 0 || run.battle.is_some() {
+            if hero.hp == 0 {
                 exploration.objects.clear()
             }
             let lead_full = exploration
@@ -448,7 +361,8 @@ pub fn project(
                     o.actions.retain(|v| *v != wire::Verb::Pray)
                 }
             }
-            let (name, description) = if let Some(f) = run.spec.definition(book) {
+            let (name, description) = {
+                let f = run.spec.definition(book).ok_or(Error::Unavailable)?;
                 let r = f
                     .rooms
                     .iter()
@@ -471,17 +385,6 @@ pub fn project(
                 } else {
                     (r.name.clone(), r.description.clone())
                 }
-            } else {
-                let text = |pool: &[Fragment], id: &str| {
-                    pool.iter()
-                        .find(|r| r.id == id)
-                        .map(|r| r.text.clone())
-                        .ok_or(Error::Unavailable)
-                };
-                (
-                    text(&book.rooms, &room.archetype)?,
-                    text(&book.features, &room.feature)?,
-                )
             };
             let description = if let Some(foe) = room
                 .cleared
@@ -518,11 +421,7 @@ pub fn project(
                         .and_then(|d| d.technique.as_ref())
                         .ok_or(Error::Unavailable)?
                         .verb;
-                    let greeting = if game
-                        .inventory
-                        .as_ref()
-                        .is_some_and(|i| i.favors.contains_key(&f.id))
-                    {
+                    let greeting = if game.inventory.favors.contains_key(&f.id) {
                         "Friends call out!"
                     } else {
                         "A cry for help!"
@@ -546,73 +445,13 @@ pub fn project(
                     "{} · {} gold carried · {}",
                     exploration.dungeon, run.gold, exploration.objective
                 ));
-                let mut battle = None;
+
                 if hero.hp == 0 {
                     details.push(format!(
                         "{} saves · {} failures",
                         run.saves[1], run.saves[0]
                     ));
                     offer(DeathSave, "Roll death save".into());
-                } else if let Some(b) = &run.battle {
-                    let e = book
-                        .enemies
-                        .iter()
-                        .find(|e| e.id == b.enemy)
-                        .ok_or(Error::Unavailable)?;
-                    battle = Some(Box::new(protocol::play::Battle {
-                        enemy: e.name.clone(),
-                        hp: b.hp as u16,
-                        maximum: e.hp as u16,
-                        defense: e.ac as u16,
-                        round: b.round,
-                        charged: b.charging(e),
-                        enemy_first: b.enemy_first,
-                        initiative: b.initiative,
-                        ability: class.ability.clone(),
-                        cost: class.cost,
-                        effect: format!(
-                            "{} {:+} damage · heal {}",
-                            class.damage, hero.ability_modifier, class.healing
-                        ),
-                    }));
-                    offer(
-                        Attack,
-                        format!(
-                            "Attack · {:?} {:+} · {}%",
-                            hero.weapon,
-                            hero.weapon_modifier,
-                            Edge::default().attack_chance(hero.attack_bonus(), e.ac) / 100
-                        ),
-                    );
-                    if hero.points >= class.cost {
-                        let healing = if class.healing > 0 {
-                            format!(" · heal {}", class.healing)
-                        } else {
-                            String::new()
-                        };
-                        details.push(format!(
-                            "{} · {} {:+} damage{healing}",
-                            class.ability, class.damage, hero.ability_modifier
-                        ));
-                        offer(
-                            Ability,
-                            format!(
-                                "{} · {}% · costs {}",
-                                class.ability,
-                                Edge::default().attack_chance(hero.ability_bonus(), e.ac) / 100,
-                                class.cost
-                            ),
-                        )
-                    }
-                    offer(Defend, "Defend · hinder attacks".into());
-                    if b.quick_spent {
-                        details.push("Quick action spent · main action ready".into())
-                    } else if let Some(t) = game.available_tonic(book) {
-                        offer(
-                            Drink,
-                            format!("Quick · Drink {} · +{} HP", t.name, t.healing),
-                        )
-                    }
                 } else {
                     for (action, direction) in [
                         (North, Direction::North),
@@ -642,8 +481,9 @@ pub fn project(
                     }
                     let loose = game
                         .inventory
-                        .as_ref()
-                        .is_some_and(|i| i.stacks.iter().any(|x| x.room == Some(run.position)));
+                        .stacks
+                        .iter()
+                        .any(|x| x.room == Some(run.position));
                     if loose {
                         offer(
                             Take,
@@ -664,7 +504,6 @@ pub fn project(
                         offer(Take, format!("Take {} gold", room.gold))
                     }
                     if !loose
-                        && book.release.version >= 3
                         && exploration
                             .objects
                             .iter()
@@ -676,18 +515,9 @@ pub fn project(
                         offer(Take, "Take key".into())
                     }
                     if let Some(t) = game.available_tonic(book) {
-                        offer(
-                            Drink,
-                            format!(
-                                "Drink {} · +{} HP +{} {:?}",
-                                t.name,
-                                t.healing,
-                                t.recovery(hero, class),
-                                class.resource
-                            ),
-                        )
+                        offer(Drink, format!("Drink {} · {}", t.name, t.description()))
                     }
-                    if game.inventory.is_some() && run.rooms.iter().skip(1).any(|r| r.visited) {
+                    if run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(Abandon, "Abandon and lose field loot".into())
                     }
                     if run.can_parley(book) {
@@ -706,7 +536,7 @@ pub fn project(
                         exploration: Box::new(exploration),
                         details,
                         choices,
-                        battle,
+
                         map: run
                             .rooms
                             .iter()
@@ -729,8 +559,8 @@ pub fn project(
         )
     }) && let Some(story) = game
         .inventory
+        .receipt
         .as_ref()
-        .and_then(|i| i.receipt.as_ref())
         .and_then(|r| r.story.as_ref())
     {
         // Show the settled outcome, even after the board has changed.
@@ -764,11 +594,7 @@ pub fn project(
         && let Context::Dungeon(r) = &game.context
         && r.spec.definition(book).is_some_and(|f| f.accord.is_some())
     {
-        log[0] = if book.release.version >= 6 {
-            "Read the writ or aid witnesses upstairs. Parley at the lower altar or fight the keeper.".into()
-        } else {
-            "Find the writ upstairs and parley at the lower altar, or fight the keeper.".into()
-        };
+        log[0]="Read the writ or aid witnesses upstairs. Parley at the lower altar or fight the keeper.".into();
     }
     if let [Event::Arrived { revisit, .. }, ..] = events {
         if *revisit {
@@ -829,13 +655,7 @@ pub fn project(
     let mut show = |name: &str, h: &Hero| {
         if !h.health.clear() {
             ailments.push(
-                if hard
-                    && name != "Player"
-                    && book
-                        .progression
-                        .as_ref()
-                        .is_some_and(|p| h.health.wounds >= p.fatal_wounds)
-                {
+                if hard && name != "Player" && h.health.wounds >= book.progression.fatal_wounds {
                     format!("{name} / fatal wounds, dies on return")
                 } else {
                     format!("{name} / {}", h.health.description())
@@ -849,15 +669,15 @@ pub fn project(
             show(&m.name, &m.hero)
         }
     }
-    let mut scene = Scene {
+    let scene = Scene {
         ailments,
         fatal: if hard {
-            book.progression.as_ref().map(|p| p.fatal_wounds)
+            Some(book.progression.fatal_wounds)
         } else {
             None
         },
         level: game.hero.level,
-        next: book.progression.as_ref().and_then(|p| p.next(&game.hero)),
+        next: book.progression.next(&game.hero),
         earned: if let Context::Dungeon(run) = &game.context {
             run.earned
         } else {
@@ -879,28 +699,6 @@ pub fn project(
         tonics: game.pack.len().try_into().map_err(|_| Error::Unavailable)?,
         log,
     };
-    // Bound the recent window using actual encoded lengths, reserving the
-    // same envelope margin as the transaction guard.
-    let len = json(&scene)?.len();
-    let mut excess = len.saturating_sub(protocol::LIMIT - 100);
-    let records = match &mut scene.state {
-        PlayState::Combat(b) => Some(&mut b.records),
-        _ => match &mut scene.result {
-            Some(wire::Ending::Battle { records, .. }) => Some(records),
-            _ => None,
-        },
-    };
-    if let Some(v) = records {
-        let mut skip = 0;
-        for r in v.iter() {
-            if excess == 0 {
-                break;
-            }
-            excess = excess.saturating_sub(json(r)?.len());
-            skip += 1
-        }
-        v.drain(..skip);
-    }
     Ok(scene)
 }
 
@@ -956,12 +754,6 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                     .iter()
                     .find(|v| v.id == r.archetype)
                     .map(|v| &v.name)
-            })
-            .or_else(|| {
-                book.rooms
-                    .iter()
-                    .find(|v| v.id == r.archetype)
-                    .map(|v| &v.text)
             })
             .ok_or(Error::Unavailable)?;
         let hint = family.and_then(|f| {
@@ -1045,8 +837,8 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                     aliases.push(key.into());
                     key
                 }
-                Kind::Clue if f.exploration.is_some() => "spent",
-                Kind::Clue | Kind::Rubble => {
+                Kind::Clue => "spent",
+                Kind::Rubble => {
                     aliases.push("compartment".into());
                     "compartment"
                 }
@@ -1069,7 +861,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             aliases.push("trap".into());
             state.push_str(&format!(" · {h}"))
         }
-        let available = o.available(d, f, &run.keys);
+        let available = o.available(d, &run.keys);
         if let Some(check) = &d.technique
             && available.contains(&check.verb)
         {
@@ -1110,7 +902,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
     let boss = book
         .enemies
         .iter()
-        .find(|e| e.id == run.spec.boss(book))
+        .find(|e| Some(e.id.as_str()) == run.spec.boss(book))
         .ok_or(Error::Unavailable)?;
     let outcome = events.iter().find_map(|e| {
         if let Event::Interaction(o) = e {
@@ -1147,9 +939,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         terms: run.spec.case(book).and_then(|_| {
             if run.spec.followup {
                 Some(
-                    if book.release.version >= 8
-                        && run.field.as_ref().is_some_and(Field::awaiting_talk)
-                    {
+                    if run.field.as_ref().is_some_and(Field::awaiting_talk) {
                         "Referral: talk to witness for proof. Job only, no keeper."
                     } else {
                         "Job only, no keeper."
@@ -1168,8 +958,6 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         rooms,
         dungeon: if let Some(case) = run.spec.case(book) {
             case.title.clone()
-        } else if run.spec.name.is_empty() {
-            book.release.theme.clone()
         } else {
             run.spec.name.clone()
         },
@@ -1211,7 +999,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             && let Some(f) = family
             && f.accord.is_some()
         {
-            let ready = run.writ_read(f) || book.release.version >= 6 && run.helped(f);
+            let ready = run.writ_read(f) || run.helped(f);
             let (kind, goal) = if ready {
                 (Kind::Shrine, "B2 altar")
             } else {
@@ -1304,6 +1092,15 @@ fn combat(
             }
         }
         actions.push(wire::OptionView {
+            tonic: match a.skill {
+                wire::Skill::Drink(n) => Some(
+                    book.tonics
+                        .get(usize::from(n))
+                        .ok_or(Error::Unavailable)?
+                        .description(),
+                ),
+                _ => None,
+            },
             rider: a.rider,
             skill: a.skill,
             reason,
@@ -1492,13 +1289,13 @@ mod tests {
             assert_eq!(view.next.last(), Some(&1));
             assert_eq!(view.delayed, [1]);
             assert_eq!(view.retired[0].1, "Shroud Moth #7");
-            assert!(view.records.len() >= 8);
+            assert_eq!(view.records.len(), 48);
             let bytes = serde_json::to_vec(&CharacterReply::Playing {
                 request: u32::MAX,
                 scene: Box::new(scene),
             })
             .unwrap();
-            assert!(bytes.len() <= protocol::LIMIT);
+            assert!(bytes.len() <= protocol::MAX_SERVER_MESSAGE_BYTES);
             assert!(serde_json::from_slice::<CharacterReply>(&bytes).is_ok());
             largest = largest.max(bytes.len());
             // A veteran has two more class actions and two path actions.
@@ -1520,7 +1317,7 @@ mod tests {
                 );
                 let size = json(&view).unwrap().len();
                 assert!(
-                    size <= protocol::LIMIT - 100,
+                    size <= protocol::MAX_SERVER_MESSAGE_BYTES,
                     "{} {:?} {size}",
                     class.id,
                     skill.path
@@ -1556,7 +1353,10 @@ mod tests {
                     continue;
                 }
                 let view = project(&book, &attempt, i64::MAX, &events, false).unwrap();
-                assert!(view.valid() && json(&view).unwrap().len() <= protocol::LIMIT - 100);
+                assert!(
+                    view.valid()
+                        && json(&view).unwrap().len() <= protocol::MAX_SERVER_MESSAGE_BYTES
+                );
                 let Some(wire::Ending::Battle { foes, records, .. }) = &view.result else {
                     panic!()
                 };
@@ -1584,7 +1384,7 @@ mod tests {
             .unwrap()
             .dir;
         let at = run.rooms[0].at.step(dir);
-        let boss = run.spec.boss(book).to_string();
+        let boss = run.spec.boss(book).unwrap().to_string();
         run.rooms.iter_mut().find(|r| r.at == at).unwrap().enemy = Some(boss);
         game.apply(book, Command::Walk(dir)).unwrap();
         let Context::Dungeon(run) = &mut game.context else {
@@ -1599,6 +1399,11 @@ mod tests {
             let b = run.encounter.as_mut().unwrap();
             let class = book.classes.iter().find(|c| c.id == actor.2).unwrap();
             for index in std::iter::once(0).chain(class.skills.iter().map(|s| s.id)) {
+                // Match the engine's retained history when arranging a full party.
+                if b.log.len() == 48 {
+                    b.log.pop_front();
+                }
+                b.sequence += 1;
                 b.log
                     .push_back(Record(1, actor.0, 1, Fact::Used(Skill::Ability(index))));
             }
@@ -1606,7 +1411,7 @@ mod tests {
         let view = project(book, &game, i64::MAX, &[], false).unwrap();
         let bytes = json(&view).unwrap().len();
         assert!(
-            view.valid() && bytes <= protocol::LIMIT - 100,
+            view.valid() && bytes <= protocol::MAX_SERVER_MESSAGE_BYTES,
             "company battle {bytes}"
         );
     }
@@ -1616,7 +1421,7 @@ mod tests {
         let creation = game_content::load("../../content").unwrap();
         let data = creation.data();
         let mut book = game_content::load_play("../../content", data).unwrap();
-        book.release.board_tiers = Some(vec![3; Release::MAX_OFFERS as usize]);
+        book.release.board_tiers = vec![3; Release::MAX_OFFERS as usize];
         let class = &book.classes[0];
         let player = data
             .review(Draft {
@@ -1653,7 +1458,7 @@ mod tests {
             let home = project(&book, &game, 0, &[], false).unwrap();
             assert!(home.valid());
             let size = serde_json::to_vec(&home).unwrap().len();
-            assert!(size <= protocol::LIMIT - 100, "board {size}");
+            assert!(size <= protocol::MAX_SERVER_MESSAGE_BYTES, "board {size}");
             let id = game
                 .board()
                 .unwrap()
@@ -1722,6 +1527,6 @@ mod tests {
             }
         }
         println!("Largest discovered scene {largest} bytes");
-        assert!(largest <= protocol::LIMIT - 100);
+        assert!(largest <= protocol::MAX_SERVER_MESSAGE_BYTES);
     }
 }

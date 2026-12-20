@@ -4,6 +4,7 @@ CREATE TABLE play_releases (
     digest bytea NOT NULL,
     definitions jsonb NOT NULL,
     PRIMARY KEY (realm, digest),
+    UNIQUE (realm),
     CHECK (digest = sha256(convert_to(definitions::text, 'UTF8')))
 );
 CREATE TABLE play_states (
@@ -12,7 +13,11 @@ CREATE TABLE play_states (
     character_id bigint NOT NULL,
     release bytea NOT NULL,
     revision bigint NOT NULL CHECK (revision >= 0),
-    state jsonb NOT NULL,
+    state jsonb NOT NULL CHECK (
+        state->>'version' IS NOT DISTINCT FROM '3' AND
+        jsonb_typeof(state->'inventory') IS NOT DISTINCT FROM 'object' AND
+        jsonb_typeof(state->'company') IS NOT DISTINCT FROM 'object'
+    ),
     events jsonb NOT NULL,
     PRIMARY KEY (realm, character_id),
     FOREIGN KEY (realm, owner, character_id) REFERENCES characters(realm, owner, id),

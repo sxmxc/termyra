@@ -7,7 +7,6 @@
     "dexterity": 13,
     "attack": 2,
     "damage": "d4-2",
-    "charge_every": null,
     "weight": 3,
     "pattern": [
       "Attack",
@@ -31,7 +30,6 @@
     "dexterity": 9,
     "attack": 1,
     "damage": "d4-1",
-    "charge_every": null,
     "weight": 2,
     "pattern": [
       "Rally",
@@ -54,7 +52,6 @@
     "dexterity": 11,
     "attack": 2,
     "damage": "d4-1",
-    "charge_every": null,
     "weight": 1,
     "pattern": [
       "Banner",

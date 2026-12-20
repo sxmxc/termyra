@@ -291,7 +291,7 @@ impl Forge {
         let slot = d.slot?;
         let weight = |a: &Affix| {
             let relevant = matches!(&a.effect,Effect::Skill(k) if spec.case(book).is_some_and(|c| c.skill == *k))
-                || matches!(&a.effect,Effect::Hunt(k) if k == spec.boss(book));
+                || matches!(&a.effect,Effect::Hunt(k) if Some(k.as_str()) == spec.boss(book));
             usize::from(a.weight)
                 * if relevant {
                     usize::from(self.tuning.relevance)
@@ -398,7 +398,7 @@ impl Forge {
                 ["Common", "Uncommon", "Rare", "Epic", "Legendary"][item.effects.len()].into();
             if item.effects.len() == 4 {
                 // Legendary armor and tools can grant the family bane too.
-                let boss = spec.boss(book);
+                let boss = spec.boss(book)?;
                 let bane = Effect::Hunt(boss.to_owned());
                 if !d.bane.iter().any(|k| k == boss)
                     && !item.effects.iter().any(|(e, _)| *e == bane)

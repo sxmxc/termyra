@@ -131,7 +131,7 @@ impl Authority {
 async fn reply(socket: &mut WebSocket, message: Admission) -> Result<()> {
     timeout(
         Duration::from_secs(3),
-        socket.send(Message::Text(serde_json::to_string(&message)?.into())),
+        socket.send(transport::frame(serde_json::to_string(&message)?)?),
     )
     .await??;
     Ok(())
@@ -197,14 +197,14 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                 let Some(events)=events else{return Ok(())};
                 tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(5)),async{
                 connection.current(app).await?;
-                for event in events{socket.send(Message::Text(serde_json::to_string(&event)?.into())).await?;}
+                for event in events{socket.send(transport::frame(serde_json::to_string(&event)?)?).await?;}
                 Ok::<_,anyhow::Error>(())
                 }).await??;
                 continue
             }
             msg = socket.recv() => match msg.transpose()? {
                 Some(Message::Ping(_) | Message::Pong(_)) => continue,
-                Some(Message::Text(raw)) if raw.len()<=LIMIT=>raw,
+                Some(Message::Text(raw)) if raw.len()<=MAX_CLIENT_MESSAGE_BYTES=>raw,
                 _=>return Ok(())
             },
         };
@@ -229,12 +229,9 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                     connection.current(app).await?;
                     if chats > 3 || !member.route(chat) {
                         socket
-                            .send(Message::Text(
-                                serde_json::to_string(&protocol::social::Event::Failed {
-                                    request,
-                                })?
-                                .into(),
-                            ))
+                            .send(transport::frame(serde_json::to_string(
+                                &protocol::social::Event::Failed { request },
+                            )?)?)
                             .await?;
                     }
                     Ok::<_, anyhow::Error>(())
@@ -254,7 +251,7 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
             let response =
                 crate::management::handle(app, &mut connection, owner, input, requests > 16)
                     .await?;
-            socket.send(Message::Text(response.into())).await?;
+            socket.send(transport::frame(response)?).await?;
             Ok::<_, anyhow::Error>(())
         };
         tokio::time::timeout_at(

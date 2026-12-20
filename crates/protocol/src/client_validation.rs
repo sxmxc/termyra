@@ -97,8 +97,8 @@ fn character_choices_and_equipment() {
 fn unsafe_and_ambiguous_scenes() {
     let scene: Value =
         serde_json::from_str(include_str!("../../../tests/support/tavern.json")).unwrap();
-    let action = json!({"label":"Attack","action":"attack"});
-    let trip = json!({"kind":"expedition","exploration":{"dungeon":"Test","objective":"Win","keys":[],"objects":[],"carried":0,"links":[],"rooms":[["Test",null]],"markers":[],"outcome":null},"map":[[0,0]],"battle":null,"details":[],"choices":[action]});
+    let action = json!({"label":"North","action":"north"});
+    let trip = json!({"kind":"expedition","exploration":{"dungeon":"Test","objective":"Win","keys":[],"objects":[],"carried":0,"links":[],"rooms":[["Test",null]],"markers":[],"outcome":null},"map":[[0,0]],"details":[],"choices":[action]});
     let mut view = scene.clone();
     view["state"] = trip;
     assert!(
@@ -133,7 +133,7 @@ fn unsafe_and_ambiguous_scenes() {
         &[
             ("/state/services", json!(["board", "board"])),
             ("/state/services", json!(["reroll"])),
-            ("/state/board/boss", json!("\x1b")),
+            ("/state/board/destinations/0/boss", json!("\x1b")),
             ("/state/board/contracts/0/seed", json!(123)),
         ],
     );

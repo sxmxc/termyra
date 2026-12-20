@@ -25,7 +25,7 @@ fn main() {
         r.rooms[1].visited = true;
         r.keys.push(Key::Brass)
     }
-    let i = g.inventory.as_mut().unwrap();
+    let i = &mut g.inventory;
     for (j, item) in [
         "graveblade",
         "warhammer",
@@ -86,13 +86,11 @@ fn main() {
         actor,
         inventory: ids.to_vec(),
         grants,
-        release: None,
-        current_release: true,
     };
-    let sheet = report(&s, Some(d), &b, Some(&g)).unwrap();
+    let sheet = report(&s, d, &b, Some(&g)).unwrap();
     // An earlier, secured copy must never inherit the found blade's effect.
     let mut duplicate = g.clone();
-    let inv = duplicate.inventory.as_mut().unwrap();
+    let inv = &mut duplicate.inventory;
     let mut spare = inv.worn(Slot::Main).unwrap().clone();
     spare.key = 300;
     spare.found = false;
@@ -106,7 +104,7 @@ fn main() {
         }
         let resumed: Game =
             serde_json::from_slice(&serde_json::to_vec(&duplicate).unwrap()).unwrap();
-        let inspected = report(&s, Some(d), &b, Some(&resumed)).unwrap();
+        let inspected = report(&s, d, &b, Some(&resumed)).unwrap();
         let blades: Vec<_> = inspected
             .items
             .iter()
@@ -123,10 +121,10 @@ fn main() {
     let mut resumed: Game =
         serde_json::from_slice(&serde_json::to_vec(&duplicate).unwrap()).unwrap();
     resumed.apply(&b, Command::Extract).unwrap();
-    let inventory = resumed.inventory.as_ref().unwrap();
+    let inventory = &resumed.inventory;
     assert_eq!(inventory.worn(Slot::Main).unwrap().key, 300);
     assert!(!inventory.stacks.iter().any(|stack| stack.key == 100));
-    let settled = report(&s, Some(d), &b, Some(&resumed)).unwrap();
+    let settled = report(&s, d, &b, Some(&resumed)).unwrap();
     let blades: Vec<_> = settled
         .items
         .iter()
@@ -148,7 +146,7 @@ fn main() {
     let mut crowded = g.clone();
     crowded.pack.clear();
     let limit = crowded.capacity();
-    let inv = crowded.inventory.as_mut().unwrap();
+    let inv = &mut crowded.inventory;
     let receipts = inv.receipt.as_ref().unwrap().finds.len();
     inv.stacks = (1..=limit)
         .map(|n| Stack {
@@ -185,6 +183,9 @@ fn measure(page: protocol::inventory::Bag) -> usize {
     })
     .unwrap()
     .len();
-    assert!(bytes <= protocol::LIMIT, "{bytes} byte inventory reply");
+    assert!(
+        bytes <= protocol::MAX_SERVER_MESSAGE_BYTES,
+        "{bytes} byte inventory reply"
+    );
     bytes
 }

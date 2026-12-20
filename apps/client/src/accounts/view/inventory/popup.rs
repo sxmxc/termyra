@@ -675,57 +675,61 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     ]);
                     action = "Open pack"
                 } else if d == Drink {
-                    let hp = r.healed.unwrap_or_default();
-                    if r.cures_fever {
-                        lines.push(Line::styled("Cures Fever", t.success))
+                    let Some(target) = r.treatments.get(u.choice) else {
+                        return;
+                    };
+                    lines.push(pair(
+                        if r.treatments.len() > 1 {
+                            "Recipient [←/→]"
+                        } else {
+                            "Recipient"
+                        },
+                        &target.name,
+                        w,
+                        t,
+                        t.title,
+                    ));
+                    lines.push(pair(
+                        "Health",
+                        format!("{} > {}", target.hp, target.after),
+                        w,
+                        t,
+                        t.success,
+                    ));
+                    if target.cure {
+                        lines.push(Line::styled("Cures Fever", t.success));
                     }
-                    if let Some(n) = r.restore {
-                        lines.push(pair(&p.scene.resource, format!("+{n}"), w, t, t.magic))
+                    if target.points > 0 {
+                        lines.push(pair(
+                            &target.resource,
+                            format!("+{}", target.points),
+                            w,
+                            t,
+                            t.magic,
+                        ));
                     }
-                    lines.extend([
-                        pair(
-                            "Health",
-                            format!(
-                                "{}/{} > {hp}/{}",
-                                p.scene.hp, p.scene.max_hp, p.scene.max_hp
-                            ),
-                            w,
-                            t,
-                            t.success,
-                        ),
-                        pair(
-                            "Remaining",
-                            format!("{} > {}", r.quantity, r.quantity - 1),
-                            w,
-                            t,
-                            t.ink,
-                        ),
-                        pair(
-                            "Load",
-                            format!("{} > {}", b.load, b.load.saturating_sub(1)),
-                            w,
-                            t,
-                            t.ink,
-                        ),
-                        Line::default(),
-                        Line::styled(
-                            if b.spent {
-                                "Quick action spent."
-                            } else if hp as u16 == p.scene.hp
-                                && r.restore.is_none()
-                                && !r.cures_fever
-                            {
-                                "Already at full health."
-                            } else if b.combat {
-                                "Self / One quick action."
-                            } else {
-                                "Use one from the stack. Finds first."
-                            },
-                            t.title,
-                        ),
-                    ]);
-                    if !b.spent && (hp as u16 != p.scene.hp || r.restore.is_some() || r.cures_fever)
-                    {
+                    lines.push(pair(
+                        "Remaining",
+                        format!("{} > {}", r.quantity, r.quantity - 1),
+                        w,
+                        t,
+                        t.ink,
+                    ));
+                    lines.push(Line::styled(
+                        if b.spent {
+                            "Quick action spent."
+                        } else if target.hp == 0 {
+                            "Cannot revive."
+                        } else if !target.useful() {
+                            "No benefit for this recipient."
+                        } else if b.combat {
+                            "Self / One quick action."
+                        } else {
+                            "Use one from the stack. Finds first."
+                        },
+                        t.title,
+                    ));
+                    if !b.spent && target.useful() {
                         action = "Drink"
                     }
                 } else {

@@ -144,9 +144,8 @@ impl Encounter {
         previous: &[String],
         (pressure, alertness): (i16, i16),
     ) -> Result<Self, Error> {
-        let reinforced = book.release.version >= 6
-            && threat >= 2
-            && team.as_ref().is_some_and(|t| t.company.active().len() >= 2);
+        let reinforced =
+            threat >= 2 && team.as_ref().is_some_and(|t| t.company.active().len() >= 2);
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity) + alertness;
         let mut b = Self {
             pressure,
@@ -178,23 +177,18 @@ impl Encounter {
         };
         b.record(0, 0, Fact::Initiative(initiative));
         b.spawn(lead, rng, 1)?;
-        if let Some(d) = book
-            .progression
-            .as_ref()
-            .and_then(|p| p.difficulty.as_ref())
-        {
-            let i = usize::from(threat);
-            b.attack_bonus = i16::from(*d.attack.get(i).ok_or(Error::InvalidDefinition)?);
-            b.damage_bonus = i16::from(*d.damage.get(i).ok_or(Error::InvalidDefinition)?);
-            if boss {
-                let companions = team.as_ref().map_or(0, |t| t.company.active().len());
-                b.keeper_bonus = i16::from(*d.keeper_hp.get(i).ok_or(Error::InvalidDefinition)?)
-                    + i16::from(d.escort_hp) * companions as i16;
-                b.foes[0].hp = b.foes[0]
-                    .hp
-                    .checked_add(b.keeper_bonus)
-                    .ok_or(Error::Limit)?;
-            }
+        let d = &book.progression.difficulty;
+        let i = usize::from(threat);
+        b.attack_bonus = i16::from(*d.attack.get(i).ok_or(Error::InvalidDefinition)?);
+        b.damage_bonus = i16::from(*d.damage.get(i).ok_or(Error::InvalidDefinition)?);
+        if boss {
+            let companions = team.as_ref().map_or(0, |t| t.company.active().len());
+            b.keeper_bonus = i16::from(*d.keeper_hp.get(i).ok_or(Error::InvalidDefinition)?)
+                + i16::from(d.escort_hp) * companions as i16;
+            b.foes[0].hp = b.foes[0]
+                .hp
+                .checked_add(b.keeper_bonus)
+                .ok_or(Error::Limit)?;
         }
         let count = if boss {
             usize::from(threat >= 2 || lead.pattern.contains(&Intent::Banner))
@@ -207,7 +201,7 @@ impl Encounter {
                 _ => 1 + rng.index(2),
             }
         };
-        let escorts = if book.release.version >= 5 && boss {
+        let escorts = if boss {
             team.as_ref()
                 .map_or(0, |t| t.company.active().len().div_ceil(2))
         } else {
@@ -215,7 +209,7 @@ impl Encounter {
         };
         let count = (count + escorts + usize::from(threat >= 4)).min(b.cap - 1);
         let mut pool = lead.allies.iter().collect::<Vec<_>>();
-        if book.release.version >= 6 && count > 0 && pool.len() > 1 {
+        if count > 0 && pool.len() > 1 {
             let offset = rng.index(pool.len());
             pool.rotate_left(offset);
             if !boss && previous.len() == count + 1 {

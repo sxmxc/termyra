@@ -84,6 +84,14 @@ async fn receive(socket: &mut WebSocket, limit: Duration) -> Result<Option<Messa
     }
 }
 
+pub(super) fn frame(text: String) -> Result<Message> {
+    ensure!(
+        text.len() <= protocol::MAX_SERVER_MESSAGE_BYTES,
+        "oversized realm response"
+    );
+    Ok(Message::Text(text.into()))
+}
+
 pub(super) async fn session(socket: &mut WebSocket, app: &App) -> Result<()> {
     let realm = &app.realm;
     let idle = app.idle;
@@ -115,11 +123,7 @@ pub(super) async fn session(socket: &mut WebSocket, app: &App) -> Result<()> {
     } else {
         Server::Incompatible { version: VERSION }
     };
-    timeout(
-        IO,
-        socket.send(Message::Text(serde_json::to_string(&reply)?.into())),
-    )
-    .await??;
+    timeout(IO, socket.send(frame(serde_json::to_string(&reply)?)?)).await??;
     tracing::info!(version, compatible = version == VERSION, "handshake");
     if version == VERSION {
         match receive(socket, idle).await? {

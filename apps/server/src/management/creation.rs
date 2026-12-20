@@ -224,18 +224,7 @@ pub(super) fn options(
         if !choice.valid() {
             return Err(Fault::Unavailable);
         }
-        if choices.len() == 8
-            || serde_json::to_vec(&choices)
-                .map_err(|_| Fault::Unavailable)?
-                .len()
-                + serde_json::to_vec(&choice)
-                    .map_err(|_| Fault::Unavailable)?
-                    .len()
-                > protocol::LIMIT - 100
-        {
-            if choices.is_empty() {
-                return Err(Fault::Unavailable);
-            }
+        if choices.len() == 8 {
             return Ok(Reply::Options {
                 request,
                 choices,
@@ -474,7 +463,10 @@ mod tests {
                         let page =
                             options(d, Some(&base), category, offset, u32::MAX, Some(0), None)
                                 .unwrap();
-                        assert!(serde_json::to_vec(&page).unwrap().len() <= protocol::LIMIT);
+                        assert!(
+                            serde_json::to_vec(&page).unwrap().len()
+                                <= protocol::MAX_SERVER_MESSAGE_BYTES
+                        );
                         let Reply::Options { choices, more, .. } = page else {
                             panic!("expected choices")
                         };
@@ -494,7 +486,7 @@ mod tests {
                                 })
                                 .unwrap()
                                 .len()
-                                    <= protocol::LIMIT
+                                    <= protocol::MAX_SERVER_MESSAGE_BYTES
                             )
                         }
                         if !more {

@@ -180,7 +180,8 @@ pub enum InventoryAction {
     Remove(u32),
     Collect(u32, u8),
     Drop(u32, u8),
-    Drink(u8),
+    /// Tonic index and deployed companion key, or None for the acting character.
+    Drink(u8, Option<u64>),
 }
 
 /// The key identifies a listing within the locked revision. The realm
@@ -208,7 +209,7 @@ pub enum CompanyAction {
     Dismiss(u64),
 }
 
-/// Additional resolution for a trained technique. Absent in historical books.
+/// Additional resolution for a trained technique.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Rider {
     Aegis,

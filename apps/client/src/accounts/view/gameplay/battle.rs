@@ -17,8 +17,11 @@ pub(in crate::accounts::view) fn duration(c: Condition, n: u8) -> String {
     match c {
         Ward => format!("Absorb {n}"),
         Armor => format!("+{n} AC"),
-        Burn | Regrowth | Curse => format!("{n} turn{}", if n == 1 { "" } else { "s" }),
-        Guard | Counter => "Until next turn".into(),
+        Burn => format!("{n} main actions"),
+        Regrowth => format!("{n} turn starts"),
+        Curse => format!("{n} turn{}", if n == 1 { "" } else { "s" }),
+        Counter => "Survived hit or next turn".into(),
+        Guard => "Until next turn".into(),
         Wounds => format!("{n} untreated"),
         Fever | Exhaustion => "Until treated".into(),
         Downed => "At zero HP".into(),
@@ -649,7 +652,7 @@ impl Play {
                         "Quick / self"
                     };
                     summary = format!("{target} / {}", reason(a));
-                    hint = preview(a, foe);
+                    hint = a.tonic.clone().unwrap_or_else(|| preview(a, foe));
                 } else {
                     hint = "No combat tonics in your pack".into();
                 }

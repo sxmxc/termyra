@@ -84,10 +84,8 @@ impl Play {
         row: &CharacterRow,
         scroll: &Cell<usize>,
     ) {
-        if matches!(
-            self.mode,
-            ScreenMode::Main | ScreenMode::Ability | ScreenMode::Item
-        ) && matches!(self.scene.state, PlayState::Expedition { .. })
+        if matches!(self.mode, ScreenMode::Main)
+            && matches!(self.scene.state, PlayState::Expedition { .. })
             && (self.exploring() || area.width >= 64 && area.height >= 17)
         {
             return self.dungeon(frame, area, t, row, scroll);
@@ -152,37 +150,9 @@ impl Play {
                 a.text(format!("{} gold   {} XP", s.gold, s.xp), t.muted);
                 a.text(&s.description, t.ink);
                 if let PlayState::Expedition {
-                    details,
-                    choices,
-                    battle,
-                    ..
+                    details, choices, ..
                 } = state
                 {
-                    if let Some(enemy) = battle {
-                        a.title(format!("Round {} · Your turn", enemy.round));
-                        a.text(
-                            format!(
-                                "{} {}/{} HP · AC {}",
-                                enemy.enemy, enemy.hp, enemy.maximum, enemy.defense
-                            ),
-                            t.ink,
-                        );
-                        a.text(
-                            if enemy.charged {
-                                "Charged blow · Defend to block"
-                            } else {
-                                "Intent · Attack"
-                            },
-                            t.warning,
-                        );
-                        if self.mode == Ability {
-                            a.title(format!("{} · {} {}", enemy.ability, enemy.cost, s.resource));
-                            a.text(&enemy.effect, t.magic)
-                        }
-                        if self.mode == Item {
-                            a.title(format!("{} tonics", s.tonics));
-                        }
-                    }
                     for v in details {
                         a.text(v, t.title)
                     }

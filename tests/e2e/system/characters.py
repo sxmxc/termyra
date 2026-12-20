@@ -847,8 +847,28 @@ def focused(stack, journey, restart):
         # targets and the battle outcome are still decided by the engine.
         assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(jsonb_set(state,'{hero,hp}','1'),
             '{company,members,0,hero,hp}','1'),'{company,members,0,hero,health}','{"wounds":1,"sick":false,"exhausted":false}') RETURNING 1""",normal=True)=="1"
+        # A second dose and a full-health, feverish companion leave the
+        # encounter setup unchanged after treatment.
+        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{pack}',(state->'pack') || '["brine"]'::jsonb),
+            '{company,members,1,hero,health}','{"wounds":0,"sick":true,"exhausted":false}') RETURNING 1""",normal=True)=="1"
         press(page,"d")
         visible(page,"trapped crew")
+        before=state()
+        recipient=before["company"]["members"][1]
+        assert recipient["hero"]["hp"]==recipient["hero"]["max_hp"]
+        time.sleep(1.05)
+        command("use pearl brine on "+recipient["name"])
+        visible(page,"Cures Fever")
+        visible(page,recipient["name"])
+        assert state()==before
+        press(page,"Enter")
+        visible(page,"Inventory updated.")
+        after=state()
+        assert after["pack"].count("brine")==before["pack"].count("brine")-1
+        assert "health" not in after["company"]["members"][1]["hero"]
+        assert after["hero"]==before["hero"]
+        press(page,"Escape")
+        time.sleep(1.05)
         assert state()["context"]["Dungeon"]["spec"]["followup"]
         lead=sql("SELECT state#>>'{company,members,0,name}' FROM play_states",normal=True)
         assert lead

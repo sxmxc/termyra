@@ -25,7 +25,8 @@ pub(super) fn fixture(n: u8) -> Form {
         5 => "home1",
         6 => "home3",
         7..=15 | 38 => "home4",
-        16 | 17 => "entry",
+        16 | 17 | 55 => "entry",
+        56 => "trap",
         18 | 19 | 35 => "battle",
         20 | 21 => "heal",
         22 | 23 => "down",
@@ -51,6 +52,13 @@ pub(super) fn fixture(n: u8) -> Form {
     p.scene = serde_json::from_value(data[state].clone()).unwrap();
     p.identify_player(&row.name);
     row.level = Some(p.scene.level);
+    if n == 55 {
+        let mut pack = Pack::new(serde_json::from_value(data["treatment"].clone()).unwrap());
+        pack.resolve("drink pearl brine");
+        pack.input(Right);
+        p.mode = ScreenMode::Inventory;
+        p.pack = Some(pack);
+    }
     if matches!(n, 50..=52) {
         let mut pack = Pack::new(
             serde_json::from_value(data[if n == 52 { "field_record" } else { "finds" }].clone())

@@ -8,7 +8,6 @@ use ratatui::{
         Constraint::{Fill, Length, Percentage},
         Layout,
     },
-    widgets::{List, ListState},
 };
 impl Play {
     pub(super) fn dungeon(
@@ -24,7 +23,6 @@ impl Play {
             exploration: e,
             choices,
             map: seen,
-            battle,
             ..
         } = &s.state
         else {
@@ -54,170 +52,7 @@ impl Play {
             f.render_widget(chart, grid);
             return;
         }
-        let [heading, body] = Layout::vertical([Length(2), Fill(1)]).areas(area);
-        let options = choices
-            .iter()
-            .enumerate()
-            .map(|(i, c)| Line::styled(format!("[{}] {}", i + 1, c.label), t.action));
-        if let Some(b) = battle {
-            f.render_widget(
-                Line::styled(
-                    format!("COMBAT   /   Round {} · Your turn", b.round),
-                    t.title,
-                ),
-                heading,
-            );
-            let actors_height = if body.height >= 22 { 8 } else { 6 };
-            let [actors, order, log, actions] = Layout::vertical([
-                Length(actors_height),
-                Length(1),
-                Fill(1),
-                Length(choices.len() as u16 + 2),
-            ])
-            .areas(body);
-            let [enemy, hero] = Layout::horizontal([Fill(1), Percentage(38)])
-                .spacing(1)
-                .areas(actors);
-            let left = panel(f, enemy, t, "ENEMIES", true);
-            let intent = if b.charged {
-                "Charged blow · Defend to block"
-            } else {
-                "Attack"
-            };
-            f.render_widget(
-                Paragraph::new(vec![
-                    Line::styled("TARGET          HP       DEFENSE", t.muted),
-                    Line::styled(
-                        format!("> {}   {}/{}    AC {}", b.enemy, b.hp, b.maximum, b.defense),
-                        t.selected,
-                    ),
-                    Line::styled(format!("Intent   {intent}"), t.warning),
-                ]),
-                left,
-            );
-            let right = panel(f, hero, t, "HERO", false);
-            let [who, hp] = Layout::vertical([Length(1), Fill(1)]).areas(right);
-            f.render_widget(
-                Line::styled(format!("{}  AC {}", row.name, s.armor), t.success),
-                who,
-            );
-            meters(f, hp, t, s);
-            let mut turns = [
-                format!("You ({})", b.initiative[0]),
-                format!("{} ({})", b.enemy, b.initiative[1]),
-            ];
-            if b.enemy_first {
-                turns.reverse()
-            }
-            f.render_widget(
-                Line::styled(
-                    format!(
-                        "Initiative   {}    /   {} tonics",
-                        turns.join(" > "),
-                        s.tonics
-                    ),
-                    t.muted,
-                ),
-                order,
-            );
-            let log = panel(f, log, t, "COMBAT LOG", false);
-            let mut events = s
-                .log
-                .iter()
-                .map(|v| {
-                    let style = if v.contains("miss") {
-                        t.muted
-                    } else if v.contains("damage") || v.contains("hit") {
-                        t.danger
-                    } else if v.contains("heal") {
-                        t.success
-                    } else {
-                        t.ink
-                    };
-                    Line::styled(v.clone(), style)
-                })
-                .collect::<Vec<_>>();
-            if events.is_empty() {
-                events.push(Line::styled(
-                    format!("Round {} · {} is ready.", b.round, row.name),
-                    t.success,
-                ))
-            }
-            tavern::reading(f, log, events, scroll, t);
-            let [list, context] = Layout::horizontal([Percentage(50), Fill(1)])
-                .spacing(1)
-                .areas(actions);
-            let list = panel(f, list, t, "ACTIONS", true);
-            let mut state = ListState::default().with_selected(Some(self.action));
-            f.render_stateful_widget(
-                List::new(options)
-                    .highlight_symbol("> ")
-                    .highlight_style(t.selected),
-                list,
-                &mut state,
-            );
-            let detail = choices
-                .get(self.action)
-                .map(|choice| match choice.action {
-                    Move::Ability => format!(
-                        "{} · {} {}\n{}\nTarget   {}",
-                        b.ability,
-                        b.cost,
-                        social::resource(&s.resource),
-                        b.effect,
-                        b.enemy
-                    ),
-                    Move::Drink => format!("{} tonics   /   Target   {}", s.tonics, row.name),
-                    Move::Defend => "Defend against the next attack".into(),
-                    Move::Attack => format!("Attack {}   /   AC {}", b.enemy, b.defense),
-                    _ => choice.label.clone(),
-                })
-                .unwrap_or_default();
-            let context = panel(f, context, t, "DETAIL", false);
-            f.render_widget(Paragraph::new(detail).wrap(Wrap { trim: true }), context);
-            if matches!(self.mode, ScreenMode::Ability | ScreenMode::Item) {
-                let ability = self.mode == ScreenMode::Ability;
-                let selected = if ability { Move::Ability } else { Move::Drink };
-                let r = modal(f, area, t, 46, 11);
-                let inner = panel(
-                    f,
-                    r,
-                    t,
-                    if ability { "CLASS ABILITY" } else { "ITEMS" },
-                    true,
-                );
-                let label = choices
-                    .iter()
-                    .find(|c| c.action == selected)
-                    .map(|c| c.label.clone())
-                    .unwrap_or_else(|| "Unavailable this turn".into());
-                let description = if ability {
-                    format!(
-                        "{} · {} {}\n{}\nTarget   {}",
-                        b.ability,
-                        b.cost,
-                        social::resource(&s.resource),
-                        b.effect,
-                        b.enemy
-                    )
-                } else {
-                    format!("{} tonics   /   Target   {}", s.tonics, row.name)
-                };
-                f.render_widget(
-                    Paragraph::new(
-                        vec![
-                            Line::styled(format!("> {label}"), t.selected),
-                            Line::default(),
-                        ]
-                        .into_iter()
-                        .chain(description.lines().map(|l| Line::styled(l, t.ink)))
-                        .collect::<Vec<_>>(),
-                    )
-                    .wrap(Wrap { trim: true }),
-                    inner,
-                )
-            }
-        } else {
+        {
             let [main, hint, command] =
                 Layout::vertical([Fill(1), Length(1), Length(1)]).areas(area);
             let [left, right] =

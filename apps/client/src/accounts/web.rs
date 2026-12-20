@@ -69,14 +69,10 @@ impl Response {
 }
 pub(super) struct Socket;
 pub(super) async fn exchange(_: &mut Socket, text: String) -> Result<String, Failure> {
-    if text.len() > LIMIT {
-        return Err(Failure::Rejected);
-    }
     message(&text)
         .await
         .map_err(failure)?
         .as_string()
-        .filter(|s| s.len() <= LIMIT)
         .ok_or(Failure::Rejected)
 }
 async fn directory(form: &mut Form) -> Result<(), Failure> {
@@ -205,8 +201,14 @@ impl Client {
         })
         .map_err(error)
     }
-    pub fn limit(&self) -> usize {
-        LIMIT
+    pub fn account_limit(&self) -> usize {
+        protocol::MAX_ACCOUNT_RESPONSE_BYTES
+    }
+    pub fn client_limit(&self) -> usize {
+        protocol::MAX_CLIENT_MESSAGE_BYTES
+    }
+    pub fn server_limit(&self) -> usize {
+        protocol::MAX_SERVER_MESSAGE_BYTES
     }
     pub async fn start(&mut self) {
         if let Ok(r) = fetch("/api/v1/title", "GET", "", false, "").await

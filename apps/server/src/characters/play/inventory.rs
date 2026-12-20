@@ -11,14 +11,8 @@ impl Session<'_> {
         offset: u16,
         market: bool,
     ) -> Result<Bag, Error> {
-        let (g, prior) = self.private_state(w, id, revision).await?;
-        bag(
-            &g,
-            prior.as_ref().unwrap_or(&w.book),
-            revision,
-            usize::from(offset),
-            market,
-        )
+        let g = self.private_state(w, id, revision).await?;
+        bag(&g, &w.book, revision, usize::from(offset), market)
     }
     /// Read only the requested receipt from a private snapshot. The page
     /// never supplies a replacement inventory or an actionable item key.
@@ -30,15 +24,15 @@ impl Session<'_> {
         offset: u16,
         index: u8,
     ) -> Result<Bag, Error> {
-        let (g, prior) = self.private_state(w, id, revision).await?;
+        let g = self.private_state(w, id, revision).await?;
         let receipt = g
             .inventory
-            .as_ref()
-            .and_then(|i| i.previous.get(usize::from(index)))
+            .previous
+            .get(usize::from(index))
             .ok_or(Error::Unavailable)?;
         project_page(
             &g,
-            prior.as_ref().unwrap_or(&w.book),
+            &w.book,
             revision,
             usize::from(offset),
             false,
@@ -55,7 +49,7 @@ impl Session<'_> {
         key: u64,
         market: bool,
     ) -> Result<Bag, Error> {
-        let (g, prior) = self.private_state(w, id, revision).await?;
+        let g = self.private_state(w, id, revision).await?;
         let member = g
             .company
             .as_ref()
@@ -64,7 +58,7 @@ impl Session<'_> {
             .ok_or(Error::Unavailable)?;
         project_bag(
             &g,
-            prior.as_ref().unwrap_or(&w.book),
+            &w.book,
             revision,
             usize::from(offset),
             market,
@@ -76,30 +70,21 @@ impl Session<'_> {
         w: &World,
         id: CharacterId,
         revision: &str,
-    ) -> Result<(Game, Option<Book>), Error> {
+    ) -> Result<Game, Error> {
         if self.roster.store.realm != w.realm || character_id(self.id)? != id {
             return Err(Error::Unavailable);
         }
         let mut tx = self.roster.store.pool.begin().await?;
         self.lock(&mut tx).await?;
-        let (rev,state,old):(i64,String,Option<String>)=sqlx::query_as("SELECT revision,state::text,CASE WHEN release<>$4 THEN definitions::text END FROM play_states s JOIN play_releases r ON r.realm=s.realm AND r.digest=s.release WHERE s.realm=$1 AND owner=$2 AND character_id=$3").bind(&w.realm).bind(self.roster.owner).bind(self.id).bind(&w.digest).fetch_one(&mut *tx).await?;
+        let (rev,state,release):(i64,String,Vec<u8>)=sqlx::query_as("SELECT revision,state::text,release FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3").bind(&w.realm).bind(self.roster.owner).bind(self.id).fetch_one(&mut *tx).await?;
         if rev.to_string() != revision {
             return Err(Error::RequestConflict);
         }
-        let mut g: Game = decode(&state)?;
-        let mut prior = old.as_deref().map(decode::<Book>).transpose()?;
-        extend_catalogue(prior.as_mut())?;
-        let b = prior.as_ref().unwrap_or(&w.book);
-        if g.inventory.is_none() || g.hero.attributes == [0; 6] {
-            let s = self.roster.snapshot(id, &mut tx).await?;
-            g.initialize_inventory(b, &s.inventory, &s.actor)
-                .map_err(|_| Error::Unavailable)?
-        }
         tx.commit().await?;
-        Ok((g, prior))
+        w.resume(&state, &release)
     }
 }
-fn stats(h: &Hero, off: String, b: &Book, current: &Hero) -> Stats {
+fn stats(h: &Hero, off: String, current: &Hero) -> Stats {
     let changes = current
         .skills
         .keys()
@@ -119,7 +104,7 @@ fn stats(h: &Hero, off: String, b: &Book, current: &Hero) -> Stats {
         ac: h.ac,
         die: h.weapon as u8,
         bonus: h.weapon_modifier,
-        range: h.weapon_damage(b.release.version < 4),
+        range: h.weapon_damage(),
         skills: ["athletics", "stealth", "perception"]
             .map(|k| h.skills.get(k).copied().unwrap_or_default()),
         ability: h.ability_bonus(),
@@ -151,22 +136,17 @@ fn project_page(
     member: Option<&Member>,
     history: Option<&Receipt>,
 ) -> Result<Bag, Error> {
-    let founder = g.inventory.as_ref().ok_or(Error::Unavailable)?;
+    let founder = &g.inventory;
     let acting = g.acting_companion();
     let recipient = member.or(acting);
     let kit = recipient.map_or(founder, |m| &m.kit);
     let i = if market { founder } else { kit };
     let hero = recipient.map_or(&g.hero, |m| &m.hero);
-    let class = b
-        .classes
-        .iter()
-        .find(|c| c.id == hero.class)
-        .ok_or(Error::Unavailable)?;
     let merchant = if market {
         if !matches!(g.context, Context::Home) {
             return Err(Error::Unavailable);
         }
-        Some(b.market.as_ref().ok_or(Error::Unavailable)?)
+        Some(&b.market)
     } else {
         None
     };
@@ -219,7 +199,7 @@ fn project_page(
             } else {
                 off.clone()
             };
-            fit(op, false).ok().map(|h| stats(&h, hand, b, hero))
+            fit(op, false).ok().map(|h| stats(&h, hand, hero))
         });
         let risk = if s.found {
             s.count
@@ -260,7 +240,7 @@ fn project_page(
                 format!(
                     "{} / sells {} g",
                     r.details(d),
-                    b.market.as_ref().and_then(|m| s.sale(m)).unwrap_or(0)
+                    s.sale(&b.market).unwrap_or(0)
                 )
             } else if d.description.starts_with("Channel your class") {
                 "Class keepsake.".into()
@@ -294,16 +274,57 @@ fn project_page(
             second: if d.slot == Some(Slot::Ring) && !removing && !receipt {
                 fit(Equip(s.key, true), true)
                     .ok()
-                    .map(|h| stats(&h, off.clone(), b, hero))
+                    .map(|h| stats(&h, off.clone(), hero))
             } else {
                 None
             },
             tonic: tonic.map(|n| n as u8),
-            cures_fever: tonic.is_some_and(|n| b.tonics[n].remedy && hero.health.sick),
-            restore: tonic
-                .map(|n| b.tonics[n].recovery(hero, class))
-                .filter(|n| *n > 0),
-            healed: tonic.map(|n| (hero.hp + i16::from(b.tonics[n].healing)).min(hero.max_hp)),
+            treatments: if let Some(n) = tonic
+                && !market
+                && !receipt
+                && s.room.is_none()
+            {
+                let tonic = &b.tonics[n];
+                let project = |id, name: String, h: &Hero| -> Result<Treatment, Error> {
+                    let class = b
+                        .classes
+                        .iter()
+                        .find(|c| c.id == h.class)
+                        .ok_or(Error::Unavailable)?;
+                    Ok(Treatment {
+                        id,
+                        name,
+                        hp: h.hp,
+                        after: if h.hp == 0 {
+                            0
+                        } else {
+                            (h.hp + i16::from(tonic.healing)).min(h.max_hp)
+                        },
+                        cure: h.hp > 0 && tonic.remedy && h.health.sick,
+                        points: if h.hp == 0 {
+                            0
+                        } else {
+                            tonic.recovery(h, class)
+                        },
+                        resource: format!("{:?}", class.resource),
+                    })
+                };
+                let mut options = vec![project(
+                    None,
+                    acting.map_or_else(|| "Player".into(), |m| m.name.clone()),
+                    hero,
+                )?];
+                if run.is_none_or(|r| r.encounter.is_none())
+                    && let Some(team) = &g.company
+                {
+                    for m in team.active() {
+                        options.push(project(Some(m.key()), m.name.clone(), &m.hero)?);
+                    }
+                }
+                options
+            } else {
+                vec![]
+            },
             receipt,
         });
         Ok(())
@@ -311,9 +332,7 @@ fn project_page(
     if history.is_none() {
         for s in &i.stacks {
             if s.room.is_none()
-                || run.is_some_and(|r| {
-                    s.room == Some(r.position) && r.encounter.is_none() && r.battle.is_none()
-                })
+                || run.is_some_and(|r| s.room == Some(r.position) && r.encounter.is_none())
             {
                 add(s, false, None)?
             }
@@ -413,9 +432,7 @@ fn project_page(
                 proposed: None,
                 second: None,
                 tonic: None,
-                cures_fever: false,
-                restore: None,
-                healed: None,
+                treatments: vec![],
                 receipt: false,
             })
         }
@@ -463,12 +480,10 @@ fn project_page(
                         "Clear every patrol or defeat the keeper. Escaped enemies still count."
                             .into()
                     }
-                    None if f.accord.is_some()
-                        && (r.writ_read(f) || b.release.version >= 6 && r.helped(f)) =>
-                    {
+                    None if f.accord.is_some() && (r.writ_read(f) || r.helped(f)) => {
                         "Evidence ready. Parley at the lower altar to forgo the keeper drop.".into()
                     }
-                    None if f.accord.is_some() && b.release.version >= 6 && !r.relief_failed(f) => {
+                    None if f.accord.is_some() && !r.relief_failed(f) => {
                         "Read the upper writ, help witnesses or defeat the keeper.".into()
                     }
                     None if f.accord.is_some() => {
@@ -541,17 +556,14 @@ fn project_page(
             .map_or_else(|| g.load(b), |m| m.load(b))
             .map_err(|_| Error::Unavailable)?,
         capacity: carrier.map_or_else(|| g.capacity(), Member::capacity),
-        current: stats(hero, off, b, hero),
+        current: stats(hero, off, hero),
         gold: g.gold,
         carried: run.map(|r| r.gold),
         bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty),
-        combat: run.is_some_and(|r| r.encounter.is_some() || r.battle.is_some()),
-        spent: run.is_some_and(|r| {
-            r.battle.is_some() || r.encounter.as_ref().is_some_and(|e| e.quick_spent)
-        }),
+        combat: run.is_some_and(|r| r.encounter.is_some()),
+        spent: run.is_some_and(|r| r.encounter.as_ref().is_some_and(|e| e.quick_spent)),
         exit: run.is_some_and(|r| {
             r.encounter.is_none()
-                && r.battle.is_none()
                 && (r.complete() || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
         }),
         receipt: receipt.map(|r| Settlement {
@@ -562,30 +574,7 @@ fn project_page(
             keys: r.keys.len() as u8,
         }),
     };
-    // Size the complete reply with the longest possible request ID.
-    let mut reply = protocol::roster::CharacterReply::Bag {
-        request: u32::MAX,
-        data: Box::new(page),
-    };
-    while serde_json::to_vec(&reply)
-        .map_err(|_| Error::Unavailable)?
-        .len()
-        > protocol::LIMIT
-    {
-        let protocol::roster::CharacterReply::Bag { data, .. } = &mut reply else {
-            return Err(Error::Unavailable);
-        };
-        let keep = data.rows.len().saturating_sub(1);
-        if keep == 0 {
-            return Err(Error::Unavailable);
-        }
-        data.rows.truncate(keep);
-        data.more = true;
-    }
-    let protocol::roster::CharacterReply::Bag { data, .. } = reply else {
-        return Err(Error::Unavailable);
-    };
-    Ok(*data)
+    Ok(page)
 }
 
 pub(super) fn properties(b: &Book, d: &Good) -> String {
@@ -658,8 +647,8 @@ impl Session<'_> {
         revision: &str,
         offset: u8,
     ) -> Result<protocol::company::Directory, Error> {
-        let (g, prior) = self.private_state(w, id, revision).await?;
-        let b = prior.as_ref().unwrap_or(&w.book);
+        let g = self.private_state(w, id, revision).await?;
+        let b = &w.book;
         project_company(&g, b, id, revision, offset)
     }
 }
@@ -677,16 +666,12 @@ pub fn project_company(
         .filter(|t| t.company.founder() == id && matches!(g.context, Context::Home))
         .ok_or(Error::Unavailable)?;
     let growth = |h: &engine::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
-        let policy = b.progression.as_ref();
+        let policy = &b.progression;
         Ok(protocol::company::Growth {
             level: h.level,
             path: h.path.clone(),
-            next: policy.and_then(|p| p.next(h)),
-            choices: policy
-                .map(|p| p.choices(h, xp, b))
-                .transpose()
-                .map_err(|_| Error::Unavailable)?
-                .unwrap_or_default(),
+            next: policy.next(h),
+            choices: policy.choices(h, xp, b).map_err(|_| Error::Unavailable)?,
         })
     };
     let mut page = Directory {
@@ -745,15 +730,6 @@ pub fn project_company(
                 .collect::<Result<_, _>>()?,
             xp: m.xp,
         });
-        if serde_json::to_vec(&page)
-            .map_err(|_| Error::Unavailable)?
-            .len()
-            > protocol::LIMIT - 100
-        {
-            page.rows.pop();
-            page.more = true;
-            break;
-        }
     }
     Ok(page)
 }

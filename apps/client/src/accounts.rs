@@ -292,24 +292,12 @@ impl Form {
                     Some(("Base", local.base, remote.base))
                 }
                 Action::Join(_) => Some(("Entry", local.entry, remote.entry)),
-                Action::Send(
-                    Bag { .. }
-                    | Play {
-                        action: Some(protocol::play::Move::Inventory(_)),
-                        ..
-                    },
-                ) => Some(("Inventory", local.inventory, remote.inventory)),
-                Action::Send(Company { .. } | Play { .. } | Inspect { select: true, .. })
-                    if local.gameplay != remote.gameplay =>
-                {
+                Action::Send(Inspect { select: true, .. }) if local.gameplay != remote.gameplay => {
                     Some(("Gameplay", local.gameplay, remote.gameplay))
                 }
-                Action::Send(Character { .. }) => {
-                    Some(("Inspection", local.inspection, remote.inspection))
-                }
-                Action::Send(Play { .. }) => None,
-                Action::Send(command) if !command.supports_profile() => {
-                    Some(("Character", local.character, remote.character))
+                Action::Send(command) => {
+                    let (name, ours) = command.contract(&local);
+                    Some((name, ours, command.contract(&remote).1))
                 }
                 _ => None,
             };

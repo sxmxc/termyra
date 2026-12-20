@@ -1,19 +1,85 @@
 {
-  "revision":"12", "location":"The Tin Bell",
-  "description":"The keeper pins fresh contracts beneath a cracked bell. A bunk upstairs is yours for the asking.",
-  "hp":6, "max_hp":8, "armor":12, "resource":"Mana", "points":4, "capacity":8,
-  "gold":"24", "xp":"50", "tonics":0, "log":[],
-  "state":{
-    "kind":"tavern","services":["board","rest","sheet","inventory"],
-    "board":{
-      "theme":"Bell crypt", "boss":"The Bell Widow","inhabitants":["Shroud moth","Clay sentinel"],
-      "contracts":[
-        {"id":18,"rooms":6,"threat":1,"bounty":18},
-        {"id":17,"rooms":5,"threat":0,"bounty":10},
-        {"id":19,"rooms":8,"threat":2,"bounty":26},
-        {"id":20,"rooms":7,"threat":3,"bounty":34}
+  "revision": "12",
+  "location": "The Tin Bell",
+  "description": "The keeper pins fresh contracts beneath a cracked bell. A bunk upstairs is yours for the asking.",
+  "hp": 6,
+  "max_hp": 8,
+  "armor": 12,
+  "resource": "Mana",
+  "points": 4,
+  "capacity": 8,
+  "gold": "24",
+  "xp": "50",
+  "tonics": 0,
+  "log": [],
+  "state": {
+    "kind": "tavern",
+    "services": [
+      "board",
+      "rest",
+      "sheet",
+      "inventory"
+    ],
+    "board": {
+      "contracts": [
+        {
+          "id": 18,
+          "rooms": 6,
+          "threat": 1,
+          "bounty": 18,
+          "destination": 0,
+          "name": "The Bell Crypt"
+        },
+        {
+          "id": 17,
+          "rooms": 11,
+          "threat": 0,
+          "bounty": 10,
+          "destination": 1,
+          "name": "Scrapfang Warrens"
+        },
+        {
+          "id": 19,
+          "rooms": 18,
+          "threat": 2,
+          "bounty": 26,
+          "destination": 2,
+          "name": "Cinderdeep"
+        },
+        {
+          "id": 20,
+          "rooms": 6,
+          "threat": 3,
+          "bounty": 34,
+          "destination": 0,
+          "name": "Blackstone Ossuary"
+        }
+      ],
+      "destinations": [
+        {
+          "family": "Crypt",
+          "boss": "The Bell Widow",
+          "objective": "Silence",
+          "warning": "Bone needles / Grave curse"
+        },
+        {
+          "family": "Goblin Warrens",
+          "boss": "Scrapfang Chief",
+          "objective": "Defeat",
+          "warning": "Tripwire spikes / Spring blade"
+        },
+        {
+          "family": "Abandoned Mine",
+          "boss": "The Deep Borer",
+          "objective": "Slay",
+          "warning": "Loose shale / Choke gas"
+        }
       ]
     },
-    "hardcore":false,"rest_seconds":28800,"rest_points":8,"rest_gold":0,"rested":false
+    "hardcore": false,
+    "rest_seconds": 28800,
+    "rest_points": 8,
+    "rest_gold": 0,
+    "rested": false
   }
 }

@@ -101,23 +101,12 @@ impl Play {
                 _ => t.danger,
             };
             let mut cells = vec![
-                TableCell::from(if c.destination.is_some() {
-                    format!("~{}", c.rooms)
-                } else {
-                    c.rooms.to_string()
-                }),
+                TableCell::from(format!("~{}", c.rooms)),
                 TableCell::from(tier(c.threat)).style(color),
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
             ];
             if !compact {
-                cells.insert(
-                    0,
-                    TableCell::from(if c.destination.is_some() {
-                        c.name.as_str()
-                    } else {
-                        board.theme.as_str()
-                    }),
-                )
+                cells.insert(0, TableCell::from(c.name.as_str()))
             }
             Row::new(cells).style(t.ink)
         });
@@ -170,40 +159,23 @@ impl Play {
         ])
         .spacing(1)
         .areas(details);
-        let info = if let Some(d) = c
-            .destination
-            .and_then(|idx| board.destinations.get(usize::from(idx)))
-        {
-            vec![
-                Line::styled(format!("{} / {}", c.name, tier(c.threat)), t.title),
-                Line::styled(
-                    format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
-                    t.warning,
-                ),
-                Line::styled(
-                    if c.referral {
-                        "Ally referral · job only / no keeper / easier terms".into()
-                    } else {
-                        format!("{} {}", d.objective, d.boss)
-                    },
-                    t.ink,
-                ),
-                Line::styled(d.warning.clone(), t.muted),
-            ]
-        } else {
-            vec![
-                Line::styled(format!("{} / {}", board.theme, tier(c.threat)), t.title),
-                Line::styled(format!("Objective   Defeat {}", board.boss), t.ink),
-                Line::styled(
-                    format!("{} rooms   /   {} gold", c.rooms, c.bounty),
-                    t.warning,
-                ),
-                Line::styled(
-                    format!("Known foes   {}", board.inhabitants.join(", ")),
-                    t.muted,
-                ),
-            ]
-        };
+        let d = &board.destinations[usize::from(c.destination)];
+        let info = vec![
+            Line::styled(format!("{} / {}", c.name, tier(c.threat)), t.title),
+            Line::styled(
+                format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
+                t.warning,
+            ),
+            Line::styled(
+                if c.referral {
+                    "Ally referral · job only / no keeper / easier terms".into()
+                } else {
+                    format!("{} {}", d.objective, d.boss)
+                },
+                t.ink,
+            ),
+            Line::styled(d.warning.clone(), t.muted),
+        ];
         let warning = if !s.ailments.is_empty() {
             "Untreated conditions / rest [R]"
         } else if home.party.iter().any(|m| m.4 < m.5)
@@ -326,8 +298,8 @@ mod tests {
             .map(|id| Contract {
                 referral: false,
                 id,
-                destination: None,
-                name: String::new(),
+                destination: 0,
+                name: format!("Contract {id}"),
                 rooms: 7,
                 threat: 1,
                 bounty: 100 + id as u16,
@@ -372,7 +344,7 @@ mod tests {
                         && r.contains("123 g")),
                 "{rows:?}"
             );
-            assert!(rows.iter().any(|r| r.contains("Objective")));
+            assert!(rows.iter().any(|r| r.contains("Silence The Bell Widow")));
         }
         assert_eq!(play.contract, 23);
     }

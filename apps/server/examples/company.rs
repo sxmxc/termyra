@@ -36,7 +36,7 @@ fn scene(g: &Game, b: &Book, e: &[Event], hard: bool) -> Value {
     let s = project(b, g, 1, e, hard).unwrap();
     assert!(s.valid());
     let value = json!(s);
-    assert!(value.to_string().len() <= protocol::LIMIT - 100);
+    assert!(value.to_string().len() <= protocol::MAX_SERVER_MESSAGE_BYTES);
     value
 }
 fn main() {
@@ -64,15 +64,7 @@ fn main() {
     )
     .unwrap();
     field_examples(&mut out, &b, &g, &build);
-    let stock = |id: &str| {
-        b.market
-            .as_ref()
-            .unwrap()
-            .listings
-            .iter()
-            .position(|v| v.item == id)
-            .unwrap() as u32
-    };
+    let stock = |id: &str| b.market.listings.iter().position(|v| v.item == id).unwrap() as u32;
     for (id, count, price) in [("graveblade", 1, 32), ("rowan", 3, 6)] {
         g.apply(
             &b,
@@ -101,7 +93,7 @@ fn main() {
         let m = if index == 0 { &t.members[0] } else { &first };
         let mut copy = g.clone();
         copy.hero = m.hero.clone();
-        copy.inventory = Some(m.kit.clone());
+        copy.inventory = m.kit.clone();
         copy.pack.clear();
         let build = m.build.clone().unwrap();
         let (actor, grants) = d.resolve(&build).unwrap();
@@ -117,10 +109,8 @@ fn main() {
             actor,
             inventory: vec![],
             grants,
-            release: None,
-            current_release: true,
         };
-        out[key] = json!(report(&s, Some(d), &b, Some(&copy)).unwrap());
+        out[key] = json!(report(&s, d, &b, Some(&copy)).unwrap());
     }
     out["gear"] = pack(&g, &b, false, Some(&g.company.as_ref().unwrap().members[0]));
     let mut leveling = g.clone();
@@ -168,10 +158,8 @@ fn main() {
         actor,
         inventory: vec![],
         grants,
-        release: None,
-        current_release: true,
     };
-    let advanced = report(&snapshot, Some(d), &b, Some(&veteran)).unwrap();
+    let advanced = report(&snapshot, d, &b, Some(&veteran)).unwrap();
     assert!(advanced.valid() && advanced.attributes[0].1 == 20);
     out["advanced"] = json!(advanced);
     veteran.apply(&b, Command::Depart(0)).unwrap();
@@ -189,6 +177,32 @@ fn main() {
     out["mythic"] = scene(&veteran, &b, &[], false);
     g.apply(&b, Command::Depart(0)).unwrap();
     out["entry"] = scene(&g, &b, &[], false);
+    let mut treatment = g.clone();
+    treatment.pack.push("brine".into());
+    let team = treatment.company.as_mut().unwrap();
+    let id = team.company.active()[0];
+    let ally = team.members.iter_mut().find(|m| m.id == id).unwrap();
+    ally.hero.health.sick = true;
+    out["treatment"] = pack(&treatment, &b, false, None);
+    let mut trapped = g.clone();
+    let r = run(&mut trapped);
+    let family = r.spec.definition(&b).unwrap();
+    let chest = family
+        .objects
+        .iter()
+        .find(|d| d.kind == Kind::Chest)
+        .unwrap();
+    let hazard = &family.exploration.traps[0];
+    let slot = r.rooms[0].objects.len() as u8;
+    r.rooms[0].objects.push(Object {
+        id: chest.id.clone(),
+        hazard: Some(hazard.name.clone()),
+        ..Default::default()
+    });
+    let events = trapped
+        .apply(&b, Command::Interact(slot, Verb::Open))
+        .unwrap();
+    out["trap"] = scene(&trapped, &b, &events, false);
     let mut scout = g.clone();
     let r = run(&mut scout);
     let family = r.spec.definition(&b).unwrap();
@@ -199,7 +213,7 @@ fn main() {
         .unwrap();
     r.rooms[0].objects = vec![Object {
         id: chest.id.clone(),
-        hazard: Some(family.exploration.as_ref().unwrap().traps[0].name.clone()),
+        hazard: Some(family.exploration.traps[0].name.clone()),
         ..Default::default()
     }];
     let events = scout.apply(&b, Command::Interact(0, Verb::Search)).unwrap();
@@ -212,7 +226,7 @@ fn main() {
         .unwrap()
         .dir;
     let at = r.rooms[0].at.step(dir);
-    let boss = r.spec.boss(&b).to_string();
+    let boss = r.spec.boss(&b).unwrap().to_string();
     r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
     let events = g.apply(&b, Command::Walk(dir)).unwrap();
     out["battle"] = scene(&g, &b, &events, false);
@@ -275,7 +289,7 @@ fn main() {
         }
     }
     let room = run(&mut g).position;
-    g.inventory.as_mut().unwrap().stacks.push(Stack {
+    g.inventory.stacks.push(Stack {
         roll: None,
         key: 300,
         item: "silver".into(),
@@ -317,18 +331,14 @@ fn main() {
     out["wipe"] = scene(&defeated, &b, &[], true);
     for hard in [false, true] {
         let mut copy = defeated.clone();
-        let mut events = copy
-            .apply_in_realm(&b, Command::DeathSave, &b, hard)
-            .unwrap();
+        let mut events = copy.apply_in_realm(&b, Command::DeathSave, hard).unwrap();
         if hard && copy.context != Context::Fallen {
             run(&mut defeated).saves = [0, 0];
             for _ in 0..100 {
                 let mut trial = defeated.clone();
                 run(&mut trial).saves = [2, 0];
                 for _ in 0..3 {
-                    events = trial
-                        .apply_in_realm(&b, Command::DeathSave, &b, true)
-                        .unwrap();
+                    events = trial.apply_in_realm(&b, Command::DeathSave, true).unwrap();
                     if trial.context == Context::Fallen {
                         break;
                     }
@@ -356,7 +366,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
     for seed in 0..1024 {
         let mut g = Game::new(base.home.clone(), base.hero.clone(), seed, b);
         g.inventory = base.inventory.clone();
-        g.inventory.as_mut().unwrap().origin = b.guide.as_ref().unwrap().background(build);
+        g.inventory.origin = b.guide.background(build);
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);
@@ -408,7 +418,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             continue;
         }
         g.apply(b, Command::Take).unwrap();
-        let Some(s) = g.inventory.as_ref().unwrap().stacks.iter().rev().find(|s| {
+        let Some(s) = g.inventory.stacks.iter().rev().find(|s| {
             s.roll.as_ref().is_some_and(|r| r.quality != "Common")
                 && s.room.is_none()
                 && g.comparison(b, InventoryAction::Equip(s.key, false))

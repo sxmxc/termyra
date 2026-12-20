@@ -1,9 +1,10 @@
--- A schema version can have multiple immutable authored releases.
+-- One immutable catalogue per realm.
 CREATE TABLE creation_releases (
     realm text NOT NULL REFERENCES realms(id),
     digest bytea NOT NULL,
     definitions jsonb NOT NULL,
     PRIMARY KEY (realm, digest),
+    UNIQUE (realm),
     CHECK (digest = sha256(convert_to(definitions::text, 'UTF8')))
 );
 

@@ -7,7 +7,6 @@
     "dexterity": 8,
     "attack": 2,
     "damage": "d4",
-    "charge_every": null,
     "weight": 1,
     "pattern": [
       "Sing",

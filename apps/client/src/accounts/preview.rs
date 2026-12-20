@@ -111,46 +111,6 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     }
     let mut s: Scene =
         serde_json::from_str(include_str!("../../../../tests/support/tavern.json")).unwrap();
-    if let PlayState::Tavern(t) = &mut s.state {
-        t.board.destinations = [
-            (
-                "Crypt",
-                "The Bell Widow",
-                "Silence",
-                "Bone needles / Grave curse",
-            ),
-            (
-                "Goblin Warrens",
-                "Scrapfang Chief",
-                "Defeat",
-                "Tripwire spikes / Spring blade",
-            ),
-            (
-                "Abandoned Mine",
-                "The Deep Borer",
-                "Slay",
-                "Loose shale / Snapping cable",
-            ),
-        ]
-        .map(|(family, boss, objective, warning)| Destination {
-            family: family.into(),
-            boss: boss.into(),
-            objective: objective.into(),
-            warning: warning.into(),
-        })
-        .to_vec();
-        for (i, c) in t.board.contracts.iter_mut().enumerate() {
-            c.destination = Some((i % 3) as u8);
-            c.name = [
-                "The Bell Crypt",
-                "Scrapfang Warrens",
-                "Cinderdeep",
-                "Blackstone Ossuary",
-            ][i]
-                .into();
-            c.rooms = [6, 11, 18, 6][i];
-        }
-    }
     let generated: std::collections::BTreeMap<String, Scene> =
         serde_json::from_str(include_str!("../../../../tests/support/exploration.json"))
             .expect("exported realm scenes");
@@ -237,7 +197,6 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     label: label.into(),
                 })
                 .collect(),
-            battle: None,
         };
     }
     if name == "pact" {
@@ -353,28 +312,12 @@ pub(super) fn fixture(name: &str) -> Form {
         let key = match (name, n) {
             ("sheet-warrior", _) => "martial",
             ("sheet-mage", _) => "caster",
-            ("sheet-legacy", _) => "legacy",
+            ("sheet-fever", _) => "fever",
             (_, 13..=15) => "depleted",
             (_, 16) => "rested",
             _ => "sheet",
         };
         let mut l = inspection::Live::new(data.remove(key).unwrap());
-        if let Some(c) = &mut l.data.combat {
-            c.initiative = l.data.attributes[1].2;
-            c.passive = 10
-                + l.data
-                    .skills
-                    .iter()
-                    .find(|s| s.0 == "perception")
-                    .map_or(0, |s| s.4);
-            if name == "sheet-fever" {
-                c.release = 10;
-                c.health = Some("Fever".into());
-                c.effects.insert(0, (protocol::play::Condition::Fever, 1));
-                c.attack -= 1;
-                c.ability_attack -= 1;
-            }
-        }
         assert!(l.data.valid());
         l.tab = match n {
             1..=12 => (n - 1) % 6,
@@ -383,17 +326,17 @@ pub(super) fn fixture(name: &str) -> Form {
             _ => 0,
         };
         l.rows = [0, 5, 3, if n == 13 { 3 } else { 2 }, 0, 2];
+        if name == "sheet-initiative" {
+            l.rows[0] = 1;
+        }
         if name == "sheet-mage" {
             l.tab = 3;
             l.rows[3] = 0;
         }
-        if name == "sheet-legacy" {
-            l.rows[0] = 2;
-        }
         if n == 15 {
             l.input(KeyCode::Char('f'));
         }
-        l.popup = name == "sheet-fever" || matches!(n, 7..=12 | 14);
+        l.popup = matches!(name, "sheet-fever" | "sheet-initiative") || matches!(n, 7..=12 | 14);
         Some(Box::new(l))
     } else {
         None
@@ -607,7 +550,8 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
             .unwrap()
             .clone();
         tea.name = "Ember tea +2 Mana".into();
-        tea.skill = Skill::Drink(2);
+        tea.tonic = Some("Restores up to 2 HP. Restores up to 2 resource points.".into());
+        tea.skill = Skill::Drink(1);
         tea.stock = 2;
         tea.heal = 0;
         s.hp = s.max_hp;
@@ -626,15 +570,15 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         b.quick = false;
         s.hp = s.max_hp;
         s.tonics = 1;
-        b.consumed.push((1, "Rowan cordial".into()));
-        b.actions.retain(|a| a.skill != Skill::Drink(1));
+        b.consumed.push((2, "Rowan cordial".into()));
+        b.actions.retain(|a| a.skill != Skill::Drink(2));
         for a in &mut b.actions {
             if a.quick {
                 a.reason = Some(Reason::Spent)
             }
         }
         b.records.extend([
-            Record(2, 0, 0, Fact::Used(Skill::Drink(1))),
+            Record(2, 0, 0, Fact::Used(Skill::Drink(2))),
             Record(2, 0, 0, Fact::Heal(2)),
         ])
     }
@@ -958,10 +902,10 @@ mod tests {
         let PlayState::Combat(b) = &mut p.scene.state else {
             panic!()
         };
-        b.consumed.push((2, "Ember tea".into()));
-        b.records.push(Record(1, 0, 0, Fact::Used(Skill::Drink(2))));
+        b.consumed.push((1, "Ember tea".into()));
+        b.records.push(Record(1, 0, 0, Fact::Used(Skill::Drink(1))));
         for a in &mut b.actions {
-            if a.skill == Skill::Drink(2) {
+            if a.skill == Skill::Drink(1) {
                 a.name = "Ember tea +2 Focus".into();
             }
         }
@@ -1015,7 +959,7 @@ mod tests {
             f.dispatch(Enter),
             Action::Send(CharacterCommand::Play {
                 action: Some(Move::Decide(Decision {
-                    skill: Skill::Drink(1),
+                    skill: Skill::Drink(2),
                     ..
                 })),
                 ..
@@ -1054,7 +998,7 @@ mod tests {
             let view = render(&f, 80, 24);
             assert!(!view.contains("[1] Attack"));
             if scene == "fight-16" {
-                assert!(view.contains("0/20") && !view.contains("Toll"));
+                assert!(view.contains("0/48") && !view.contains("Toll"));
             }
             assert!(matches!(f.dispatch(Char('l')), Action::Stay));
             assert!(render(&f, 80, 24).contains(finish));

@@ -58,8 +58,7 @@ pub struct Inspection {
     pub level: u8,
     pub actor: Actor,
     pub grants: Vec<Grant>,
-    pub release: Option<engine::content::Definitions>,
-    pub current_release: bool,
+
     pub inventory: Vec<String>,
 }
 
@@ -218,12 +217,11 @@ impl Roster<'_> {
         id: CharacterId,
         connection: &mut sqlx::PgConnection,
     ) -> Result<Inspection, Error> {
-        type Snapshot = (String, bool, String, bool, Option<String>, Vec<String>);
-        let (state,expired,json,current_release,release,inventory):Snapshot=sqlx::query_as(
+        type Snapshot = (String, bool, String, Vec<String>);
+        let (state,expired,json,inventory):Snapshot=sqlx::query_as(
             "SELECT c.status,coalesce(c.reserved_until<=statement_timestamp(),false),c.creation::text,
-                c.release=$4, CASE WHEN c.release<>$4 THEN (r.definitions->'definitions')::text END,
                 ARRAY(SELECT item FROM owned_items i WHERE i.realm=c.realm AND i.character_id=c.id ORDER BY i.id)
-             FROM characters c JOIN creation_releases r ON c.realm=r.realm AND c.release=r.digest WHERE c.realm=$1 AND c.owner=$2 AND c.id=$3")
+             FROM characters c WHERE c.realm=$1 AND c.owner=$2 AND c.id=$3 AND c.release=$4")
             .bind(&self.store.realm).bind(self.owner)
             .bind(i64::try_from(id.0.get()).map_err(|_|Error::Unavailable)?)
             .bind(&self.store.release).fetch_optional(connection).await?.ok_or(Error::Unavailable)?;
@@ -239,9 +237,6 @@ impl Roster<'_> {
             level: record.level,
             actor: record.actor,
             grants: record.grants,
-            // Old releases without named definitions can still display their saved scores.
-            release: release.and_then(|json| serde_json::from_str(&json).ok()),
-            current_release,
             inventory,
         })
     }

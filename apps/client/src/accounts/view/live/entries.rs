@@ -145,9 +145,14 @@ fn weapon(d: &Report, c: &Statistics) -> Entry {
         ],
         format!("{element} / {style}"),
         format!(
-            "Attack {:+} / Proficiency {:+}{}",
+            "Attack {:+} / Proficiency {:+}{}{}",
             c.attack,
             c.proficiency,
+            if c.formation != 0 {
+                format!(" / Rear melee {:+}", c.formation)
+            } else {
+                String::new()
+            },
             fever(c)
         ),
         format!(
@@ -220,10 +225,8 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
             &d.name,
             explain(e),
             match e {
-                Condition::Fever if c.release >= 10 => {
-                    "Pearl brine also treats the drinker, even at full HP."
-                }
-                Condition::Fever => "Rest at the inn after returning.",
+                Condition::Fever => "Pearl brine also treats the drinker, even at full HP.",
+
                 Condition::Wounds => "Hardcore companions can die at settlement with 3 wounds.",
                 Condition::Exhaustion => "Escape exhausts the active company.",
                 Condition::Downed => {
@@ -437,9 +440,6 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
         .collect()
 }
 fn recovery(c: &Statistics) -> &'static str {
-    if c.release < 4 {
-        return "Uses the original duel rules.";
-    }
     match c.resource.as_str() {
         "Rage" => "Gain 1 on a free main attack or Defend. Clears after combat.",
         "Conviction" => "Gain 1 on a free main attack or Defend. Rest resets Conviction.",
@@ -566,8 +566,8 @@ fn equipment(d: &Report) -> Vec<Entry> {
                     [""],
                     "Consumable",
                     "Packed",
-                    format!("{count} packed. Each restores up to {n} HP."),
-                    "Use through existing item controls.",
+                    format!("{count} packed. {n}"),
+                    "Select a recipient in Inventory.",
                 ),
                 _ => Entry::new(
                     [""],

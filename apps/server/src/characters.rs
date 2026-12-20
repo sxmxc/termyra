@@ -75,13 +75,18 @@ impl Store {
         let release = sqlx::query_scalar(
             "INSERT INTO creation_releases(realm,digest,definitions)
             SELECT $1,sha256(convert_to(d::text,'UTF8')),d FROM (SELECT $2::text::jsonb d) source
-            ON CONFLICT(realm,digest) DO UPDATE SET realm=excluded.realm
+            ON CONFLICT(realm) DO UPDATE SET realm=excluded.realm
             WHERE creation_releases.definitions=excluded.definitions RETURNING digest",
         )
         .bind(&realm)
         .bind(json)
-        .fetch_one(&pool)
-        .await?;
+        .fetch_optional(&pool)
+        .await?
+        .ok_or_else(|| {
+            Error::Content(
+                "Incompatible creation definitions. Restore matching software and data or initialize a fresh installation.".into(),
+            )
+        })?;
         Ok(Self {
             pool,
             realm,

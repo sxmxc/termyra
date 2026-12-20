@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 20;
+pub const VERSION: u16 = 21;
 pub const PAGE: usize = 64;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -61,11 +61,25 @@ pub struct Stats {
 }
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Treatment {
+    pub id: Option<u64>,
+    pub name: String,
+    pub hp: i16,
+    pub after: i16,
+    pub cure: bool,
+    pub points: u8,
+    pub resource: String,
+}
+impl Treatment {
+    pub fn useful(&self) -> bool {
+        self.hp > 0 && (self.after > self.hp || self.cure || self.points > 0)
+    }
+}
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Row {
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub cures_fever: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub restore: Option<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub treatments: Vec<Treatment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recipient_load: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -88,7 +102,6 @@ pub struct Row {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub second: Option<Stats>,
     pub tonic: Option<u8>,
-    pub healed: Option<i16>,
     pub receipt: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -161,7 +174,18 @@ impl Bag {
             && stats(&self.current)
             && self.rows.iter().all(|r| {
                 r.quantity > 0
-                    && (!r.cures_fever || r.tonic.is_some())
+                    && (r.treatments.is_empty() || r.tonic.is_some())
+                    && r.treatments.len() <= if self.combat { 1 } else { 4 }
+                    && r.treatments.iter().enumerate().all(|(i, t)| {
+                        safe(&t.name)
+                            && !t.name.is_empty()
+                            && safe(&t.resource)
+                            && t.hp >= 0
+                            && t.after >= t.hp
+                            && t.id != Some(0)
+                            && t.id.is_none() == (i == 0)
+                            && !r.treatments[..i].iter().any(|x| x.id == t.id)
+                    })
                     && match (&self.shop, &r.quote) {
                         (None, None) => true,
                         (Some(_), Some(q)) => {

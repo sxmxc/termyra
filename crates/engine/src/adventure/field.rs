@@ -6,8 +6,6 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Guide {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub director: Option<Settings>,
     pub cases: Vec<Case>,
     hazards: Vec<HazardSite>,
     races: BTreeMap<String, Knack>,
@@ -174,7 +172,12 @@ impl Guide {
             luck: race.is_some_and(|k| k.luck),
         }
     }
-    pub fn prepare(&mut self, families: &[Family], d: &Definitions) -> Result<(), String> {
+    pub fn prepare(
+        &mut self,
+        families: &[Family],
+        d: &Definitions,
+        settings: &Settings,
+    ) -> Result<(), String> {
         self.trait_text = d
             .traits
             .iter()
@@ -195,9 +198,7 @@ impl Guide {
             !s.is_empty() && s.len() <= n && s.trim() == s && !s.chars().any(char::is_control)
         };
         let family = |s: &String| families.iter().any(|f| f.id == *s);
-        if let Some(settings) = &self.director {
-            settings.validate(&self.attributes)?;
-        }
+        settings.validate(&self.attributes)?;
         let mut ids = BTreeSet::new();
         for c in &self.cases {
             if !valid(&c.id, 32)
@@ -261,7 +262,6 @@ impl Guide {
 impl Offer {
     pub fn case<'a>(&self, b: &'a Book) -> Option<&'a Case> {
         b.guide
-            .as_ref()?
             .cases
             .iter()
             .find(|v| Some(&v.id) == self.case.as_ref() && v.families.contains(&self.family))
@@ -291,8 +291,6 @@ impl Board {
             offer.name = f.names[rng.index(f.names.len())].clone();
             let pool: Vec<_> = b
                 .guide
-                .as_ref()
-                .ok_or(Error::InvalidDefinition)?
                 .cases
                 .iter()
                 .filter(|c| c.families.contains(&f.id))
@@ -360,7 +358,7 @@ impl Field {
             return Ok(None);
         }
         let c = s.case(b).ok_or(Error::InvalidDefinition)?;
-        let guide = b.guide.as_ref().ok_or(Error::InvalidDefinition)?;
+        let guide = &b.guide;
         let mut rng = Stream::new(s.seed ^ 0x34ab);
         let hazards: Vec<_> = guide
             .hazards
@@ -386,7 +384,7 @@ impl Field {
                 let at = rooms[i].at.step(link.dir);
                 if let Some(j) = rooms
                     .iter()
-                    .position(|r| r.at == at && r.enemy.as_deref() != Some(s.boss(b)))
+                    .position(|r| r.at == at && r.enemy.as_deref() != s.boss(b))
                     && !path.contains(&j)
                 {
                     path.push(j)
@@ -400,11 +398,7 @@ impl Field {
             let start = if plan.mission == Mission::Audit { 2 } else { 1 };
             let window = (path.len() - start).min(plan.placement);
             // Keep a share of quick contracts even on long routes.
-            let early = if b.release.version >= 9 {
-                window / 5
-            } else {
-                0
-            };
+            let early = window / 5;
             start + rng.index(window + early).saturating_sub(early)
         } else {
             match c.goal {
@@ -416,11 +410,7 @@ impl Field {
         };
         let target = path.remove(index);
         let skip = usize::from(c.goal == Goal::Negotiate);
-        let window = if b.release.version >= 9 {
-            3 + path.len().saturating_sub(10) / 2
-        } else {
-            3
-        };
+        let window = 3 + path.len().saturating_sub(10) / 2;
         let witness = path.remove(skip + rng.index((path.len() - skip).min(window)));
         let hazard = path[rng.index(path.len().min(window + 1))];
         Ok(Some(Self {
@@ -456,7 +446,6 @@ impl Field {
     }
     fn hazard<'a>(&self, b: &'a Book, s: &Offer) -> Option<&'a HazardSite> {
         b.guide
-            .as_ref()?
             .hazards
             .iter()
             .find(|h| h.family == s.family && h.effect == self.peril)
@@ -499,11 +488,7 @@ impl Field {
     pub(super) fn pressure(&self, b: &Book, visited: usize) -> i16 {
         if self.safe {
             -1
-        } else if self.alarm
-            || self.hazard.is_some()
-                && visited >= Director::new(b).alert_room()
-                && (b.release.version >= 8 || !matches!(self.peril, Peril::Curse | Peril::Sleep))
-        {
+        } else if self.alarm || self.hazard.is_some() && visited >= Director::new(b).alert_room() {
             1
         } else {
             0
@@ -752,7 +737,7 @@ impl Expedition {
         let mut danger = if f.safe {
             "foes -1 initiative".into()
         } else if f.pressure(b, self.trail.len()) > 0 {
-            if b.release.version >= 8 && self.spec.threat >= 2 {
+            if self.spec.threat >= 2 {
                 "foes +1 init, mixed patrols armored".into()
             } else {
                 "foes +1 initiative".into()
@@ -812,7 +797,7 @@ impl Expedition {
             .filter(|o| o.actions.contains(&v))
             .ok_or(Error::Unavailable)?;
         let f = self.field.as_mut().ok_or(Error::Unavailable)?;
-        let g = b.guide.as_ref().ok_or(Error::InvalidDefinition)?;
+        let g = &b.guide;
         let c = self.spec.case(b).ok_or(Error::InvalidDefinition)?;
         let h = f.hazard(b, &self.spec).ok_or(Error::InvalidDefinition)?;
         let site = f.site(p).ok_or(Error::Unavailable)?;
@@ -982,9 +967,13 @@ impl Expedition {
                 f.safe = true;
                 out.damage = u8::from(v == Force);
                 out.discovery = true;
-                let bonus =
-                    h.effect
-                        .secure(&mut self.rooms, self.spec.boss(b), hero, b, &mut out)?;
+                let bonus = h.effect.secure(
+                    &mut self.rooms,
+                    self.spec.boss(b).ok_or(Error::InvalidDefinition)?,
+                    hero,
+                    b,
+                    &mut out,
+                )?;
                 let next = if !f.solved && f.automatic(plan.as_ref()) {
                     " Resolve job: no roll."
                 } else {
@@ -1070,8 +1059,10 @@ impl Peril {
                 "You salvage four gold."
             }
             Self::Spores | Self::Gas => {
-                hero.health.sick = false;
-                "Clean air clears prior fever."
+                if out.damage == 0 {
+                    hero.health.sick = false;
+                }
+                "Air clears."
             }
             Self::Sleep => {
                 let class = book

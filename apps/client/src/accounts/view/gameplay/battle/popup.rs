@@ -176,7 +176,7 @@ impl Play {
                         vec![
                             "Target   Self".into(),
                             preview(a, foe),
-                            effect(a.effect).into(),
+                            a.tonic.clone().unwrap_or_else(|| effect(a.effect).into()),
                         ],
                     ),
                 }
@@ -354,7 +354,7 @@ pub(in crate::accounts::view) fn explain(c: Condition) -> &'static str {
         Curse => "+1 damage per hit",
         Regrowth => "Heal 2 at start of each turn",
         Armor => "AC bonus until next action",
-        Fever => "Attack rolls -1. Rest at inn",
+        Fever => "Attack rolls -1. Pearl brine even at full HP, or inn rest",
         Exhaustion => "Skill checks -1 until inn rest",
         Wounds => "Saves -1 each (max -2). Rest at inn",
         Downed => "Cannot act. Rescue while allies stand, otherwise death saves",

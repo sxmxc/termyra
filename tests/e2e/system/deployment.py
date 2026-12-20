@@ -49,10 +49,6 @@ def exercise(tmp):
     settings = tmp/".env"
     settings.write_text(f"""POSTGRES_PASSWORD={secrets.token_hex(32)}
 ACCOUNTS_DB_PASSWORD='{secrets.token_hex(18)}:@/?#%+'
-NORMAL_DB_PASSWORD={secrets.token_hex(32)}
-HARDCORE_DB_PASSWORD={secrets.token_hex(32)}
-NORMAL_SERVICE_KEY={secrets.token_hex(32)}
-HARDCORE_SERVICE_KEY={secrets.token_hex(32)}
 PUBLIC_ORIGIN={origin}
 HTTPS_PORT={https}
 HTTP_PORT={http}
@@ -236,7 +232,7 @@ MAIL_UI_PORT={ui}
             term.expect("Create Morn Vale?","[Y] Create","Hardcore")
             os.write(term.master,b"y")
             term.expect("Morn Vale","1/5 active","Character saved.")
-            ws.send(json.dumps(dict(version=3,request=1,command=dict(type="list",archive=False,after=""))))
+            ws.send(json.dumps(dict(version=9,request=1,command=dict(type="list",archive=False,after=""))))
             assert json.loads(ws.recv(timeout=5))["page"]["rows"]==[]
             tool("stack","start","web")
             assert container("caddy")==proxy and address()!=previous

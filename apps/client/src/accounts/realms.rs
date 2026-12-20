@@ -29,7 +29,7 @@ async fn body(response: Result<reqwest::Response, reqwest::Error>) -> Result<Vec
     }
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| Failure::Offline)? {
-        if bytes.len() + chunk.len() > LIMIT {
+        if bytes.len() + chunk.len() > protocol::MAX_ACCOUNT_RESPONSE_BYTES {
             return Err(Failure::Offline);
         }
         bytes.extend_from_slice(&chunk);
@@ -99,8 +99,8 @@ pub(super) async fn enter(api: &Api, cookie: &str, realm: &RealmInfo) -> Result<
     }
     let url = realm.endpoint.as_str();
     let config = WebSocketConfig::default()
-        .max_message_size(Some(LIMIT))
-        .max_frame_size(Some(LIMIT));
+        .max_message_size(Some(protocol::MAX_SERVER_MESSAGE_BYTES))
+        .max_frame_size(Some(protocol::MAX_SERVER_MESSAGE_BYTES));
     let connector = tls(api).map_err(|_| Failure::Offline)?;
     let (mut socket, _) = connect_async_tls_with_config(url, Some(config), false, Some(connector))
         .await
@@ -110,6 +110,9 @@ pub(super) async fn enter(api: &Api, cookie: &str, realm: &RealmInfo) -> Result<
         ticket,
     })
     .map_err(|_| Failure::Rejected)?;
+    if text.len() > protocol::MAX_CLIENT_MESSAGE_BYTES {
+        return Err(Failure::Rejected);
+    }
     socket
         .send(Message::Text(text.into()))
         .await

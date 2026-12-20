@@ -26,10 +26,7 @@ pub struct Family {
     pub rooms: Vec<Location>,
     pub inhabitants: Vec<String>,
     pub boss: String,
-    #[serde(default)]
-    pub exploration: Option<Environment>,
-    #[serde(default)]
-    pub hazards: Vec<String>,
+    pub exploration: Environment,
     pub objects: Vec<FeatureDefinition>,
 }
 #[derive(Debug, Serialize, Deserialize)]
@@ -66,11 +63,18 @@ pub struct Environment {
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub enum Consequence {
+    Damage(u8),
+    Fever,
+    Drain(u8),
+    Exhaustion,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Hazard {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub save: Option<crate::Attribute>,
+    pub save: crate::Attribute,
+    pub consequence: Consequence,
     pub name: String,
-    pub damage: u8,
     pub notice: i16,
     pub disarm: i16,
 }
@@ -88,20 +92,15 @@ pub struct Technique {
 }
 impl Family {
     pub fn warnings(&self) -> String {
-        self.exploration.as_ref().map_or_else(
-            || self.hazards.join(" / "),
-            |r| {
-                r.traps
-                    .iter()
-                    .map(|h| h.name.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" / ")
-            },
-        )
+        self.exploration
+            .traps
+            .iter()
+            .map(|h| h.name.as_str())
+            .collect::<Vec<_>>()
+            .join(" / ")
     }
     fn hazard(&self, obj: &Object) -> Option<&Hazard> {
         self.exploration
-            .as_ref()?
             .traps
             .iter()
             .find(|h| Some(&h.name) == obj.hazard.as_ref())
@@ -111,9 +110,8 @@ impl Offer {
     pub fn definition<'a>(&self, book: &'a Book) -> Option<&'a Family> {
         book.families.iter().find(|f| f.id == self.family)
     }
-    pub fn boss<'a>(&self, book: &'a Book) -> &'a str {
-        self.definition(book)
-            .map_or(&book.release.boss, |f| &f.boss)
+    pub fn boss<'a>(&self, book: &'a Book) -> Option<&'a str> {
+        self.definition(book).map(|f| f.boss.as_str())
     }
 }
 
@@ -223,14 +221,12 @@ impl Object {
         actions
     }
 }
-// Keep the archived release 2 vocabulary unchanged for pinned runs.
+
 impl Object {
-    pub fn available(&self, def: &FeatureDefinition, f: &Family, keys: &[Key]) -> Vec<Verb> {
+    pub fn available(&self, def: &FeatureDefinition, keys: &[Key]) -> Vec<Verb> {
         use Verb::*;
         let mut actions = self.actions(def.kind, keys);
-        if f.exploration.is_none() {
-            return actions;
-        }
+
         if def.kind == Kind::Clue {
             actions.retain(|v| !matches!(v, Search | Loot))
         }
@@ -396,10 +392,9 @@ impl Expedition {
         !self.spec.followup
             && !self.complete()
             && self.encounter.is_none()
-            && self.battle.is_none()
             && self.spec.definition(book).is_some_and(|f| {
                 f.accord.is_some()
-                    && (self.writ_read(f) || book.release.version >= 6 && self.helped(f))
+                    && (self.writ_read(f) || self.helped(f))
                     && self.rooms.get(self.position).is_some_and(|r| {
                         r.lower
                             && r.objects.iter().any(|o| {
@@ -434,7 +429,7 @@ impl Expedition {
             .find(|o| o.id == obj.id)
             .ok_or(Error::InvalidDefinition)?;
         let kind = def.kind;
-        if !obj.available(def, f, &self.keys).contains(&verb)
+        if !obj.available(def, &self.keys).contains(&verb)
             || (verb == Pray && hero.hp >= hero.max_hp)
         {
             return Err(Error::Unavailable);
@@ -442,7 +437,6 @@ impl Expedition {
         if !matches!(verb, Open | Close) {
             obj.tried.push(verb)
         }
-        let current = f.exploration.is_some();
         let technique = def.technique.as_ref().filter(|t| t.verb == verb);
         let trap = f.hazard(obj);
         let skill = match verb {
@@ -456,16 +450,14 @@ impl Expedition {
                 ))
             }
             Investigate => Some(("investigation", 3, if obj.examined { 10 } else { 15 })),
-            Search if current => Some(("perception", 4, 10)),
-            Disarm if current => Some((
+            Search => Some(("perception", 4, 10)),
+            Disarm => Some((
                 "sleight_of_hand",
                 1,
                 trap.ok_or(Error::InvalidDefinition)?.disarm,
             )),
-            Pick | Disarm => Some(("sleight_of_hand", 1, 10)),
+            Pick => Some(("sleight_of_hand", 1, 10)),
             Force | Move => Some(("athletics", 0, 15)),
-            Search if obj.hazard.is_none() && matches!(kind, Kind::Chest | Kind::Rubble) => None,
-            Search => Some(("investigation", 3, 10)),
             Pray => Some(("religion", 3, 10)),
             _ => None,
         };
@@ -503,7 +495,7 @@ impl Expedition {
             )
         } else {
             match verb {
-                Examine if current => {
+                Examine => {
                     obj.examined = true;
                     def.detail.clone()
                 }
@@ -518,16 +510,7 @@ impl Expedition {
                     }
                     t.success.clone()
                 }
-                Examine => {
-                    obj.examined = true;
-                    obj.detected = obj.hazard.is_some();
-                    out.discovery = obj.detected;
-                    match &obj.hazard {
-                        Some(h) => format!("{} You spot a trap · {h}.", def.detail),
-                        None => def.detail.clone(),
-                    }
-                }
-                Investigate | Read if current && kind == Kind::BookPage => {
+                Investigate | Read if kind == Kind::BookPage => {
                     let key = obj.key.ok_or(Error::InvalidDefinition)?;
                     obj.open = true;
                     out.discovery = true;
@@ -536,14 +519,9 @@ impl Expedition {
                     }
                     format!("{} {key:?} key revealed. Type take key.", def.detail)
                 }
-                Read => {
-                    obj.open = true;
-                    out.discovery = true;
-                    format!("{} Brass key revealed. Type take key.", def.detail)
-                }
                 Take => {
                     obj.collected = true;
-                    let key = obj.key.take().unwrap_or(Key::Brass);
+                    let key = obj.key.take().ok_or(Error::InvalidDefinition)?;
                     self.keys.push(key);
                     format!("You pocket the {key:?} key.")
                 }
@@ -553,22 +531,14 @@ impl Expedition {
                     "You trace a trigger. Disarm it or leave it alone.".into()
                 }
                 Search | Investigate if matches!(kind, Kind::Chest | Kind::Rubble) => {
-                    if current {
-                        obj.detected = true
-                    }
+                    obj.detected = true;
                     "The mechanism is safe.".into()
                 }
                 Pull | Search | Investigate if kind == Kind::Lever => {
                     obj.open = true;
                     reveal = Some(Barrier::Hidden);
                     out.discovery = true;
-                    let reward = if verb == Search && !current {
-                        out.gold = 2;
-                        " You salvage 2 gold."
-                    } else {
-                        ""
-                    };
-                    format!("{} A secret passage opens.{reward}", f.passage)
+                    format!("{} A secret passage opens.", f.passage)
                 }
                 Search | Move => {
                     obj.open = true;
@@ -600,10 +570,10 @@ impl Expedition {
                 }
                 Loot => {
                     obj.collected = true;
-                    out.gold = if current { obj.reward } else { 2 };
+                    out.gold = obj.reward;
                     if let Some(key) = obj.key.take() {
                         self.keys.push(key);
-                        "Packed 2 gold and an iron chest key.".into()
+                        format!("Packed {} gold and a {key:?} key.", out.gold)
                     } else {
                         format!("Packed {} gold.", out.gold)
                     }
@@ -613,42 +583,54 @@ impl Expedition {
                     let healed = hero.heal(2);
                     format!("Warm light fades. Recovered {healed} HP.")
                 }
-                Talk | Help | Threaten | Persuade | Secure | Resolve | Pull | Investigate => {
+                Talk | Help | Threaten | Persuade | Secure | Resolve | Pull | Read
+                | Investigate => {
                     return Err(Error::Unavailable);
                 }
             }
         };
         if (matches!(verb, Open | Force | Move) || verb == Disarm && !success)
-            && let Some(trap) = obj.hazard.take()
+            && obj.hazard.take().is_some()
         {
-            let hazard = f
-                .exploration
-                .as_ref()
-                .and_then(|r| r.traps.iter().find(|h| h.name == trap));
-            out.damage = hazard.map_or(1, |h| h.damage);
-            hero.hp = (hero.hp - i16::from(out.damage)).max(0);
-            out.text
-                .push_str(&format!(" {trap} · {} damage.", out.damage));
-            if let Some(stat) = hazard.and_then(|h| h.save) {
-                let class = book
-                    .classes
-                    .iter()
-                    .find(|c| c.id == hero.class)
-                    .ok_or(Error::InvalidDefinition)?;
-                let bonus = hero.save_bonus(class, stat, hero.attributes[stat as usize]);
-                let roll = Edge::default().check(&mut self.checks, bonus, 10);
-                let resisted = roll.kept + bonus >= 10;
-                if !resisted {
-                    hero.health.sick = true;
+            let h = trap.ok_or(Error::InvalidDefinition)?;
+            let trap = &h.name;
+            let stat = h.save;
+            let class = book
+                .classes
+                .iter()
+                .find(|c| c.id == hero.class)
+                .ok_or(Error::InvalidDefinition)?;
+            let bonus = hero.save_bonus(class, stat, hero.attributes[stat as usize]);
+            let roll = Edge::default().check(&mut self.checks, bonus, 10);
+            let resisted = roll.kept + bonus >= 10;
+            let effect = match h.consequence {
+                Consequence::Damage(_) if resisted => "damage avoided".into(),
+                Consequence::Damage(amount) => {
+                    out.damage = amount.min(u8::try_from(hero.hp).unwrap_or(u8::MAX));
+                    hero.hp -= i16::from(out.damage);
+                    format!("-{} HP", out.damage)
                 }
-                out.text.push_str(&format!(
-                    " {stat:?} save {} {bonus:+} vs 10 · {}.",
-                    roll.kept,
-                    if resisted { "resisted Fever" } else { "failed" }
-                ));
-            } else if book.progression.is_some() {
-                hero.health.sick = true;
-            }
+                Consequence::Fever if resisted => "Fever resisted".into(),
+                Consequence::Fever => {
+                    hero.health.sick = true;
+                    "Fever (attacks -1)".into()
+                }
+                Consequence::Drain(_) if resisted => "drain resisted".into(),
+                Consequence::Drain(amount) => {
+                    let loss = amount.min(hero.points);
+                    hero.points -= loss;
+                    format!("-{loss} {:?}", class.resource)
+                }
+                Consequence::Exhaustion if resisted => "exhaustion resisted".into(),
+                Consequence::Exhaustion => {
+                    hero.health.exhausted = true;
+                    "Exhaustion (checks -1)".into()
+                }
+            };
+            out.text.push_str(&format!(
+                " {trap} · {stat:?} save {} {bonus:+} vs 10 · {effect}.",
+                roll.kept
+            ));
         }
         self.gold = self
             .gold

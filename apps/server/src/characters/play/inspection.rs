@@ -44,43 +44,24 @@ impl Roster<'_> {
             s.lock(&mut tx).await?;
         }
         let mut snapshot = self.snapshot(id, &mut tx).await?;
-        let row: Option<(i64, String, Option<String>)> = sqlx::query_as(
-            "SELECT revision,state::text,CASE WHEN release<>$4 THEN definitions::text END
- FROM play_states s JOIN play_releases r ON r.realm=s.realm AND r.digest=s.release
- WHERE s.realm=$1 AND owner=$2 AND character_id=$3",
-        )
+        let row:Option<(i64,String,Vec<u8>)>=sqlx::query_as("SELECT revision,state::text,release FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
         .bind(&world.realm)
         .bind(self.owner)
         .bind(key)
-        .bind(&world.digest)
+
         .fetch_optional(&mut *tx)
         .await?;
         tx.commit().await?;
-        let (rev, mut game, mut old) = match row {
-            Some((rev, state, old)) => (
-                Some(rev.to_string()),
-                Some(decode::<Game>(&state)?),
-                old.as_deref().map(decode::<Book>).transpose()?,
-            ),
-            None => (None, None, None),
+        let (rev, mut game) = match row {
+            Some((rev, state, release)) => {
+                (Some(rev.to_string()), Some(world.resume(&state, &release)?))
+            }
+            None => (None, None),
         };
         if revision.is_some() && revision != rev.as_deref() {
             return Err(Error::Unavailable);
         }
-        let defs = if snapshot.current_release {
-            Some(self.store.catalog())
-        } else {
-            snapshot.release.as_ref()
-        };
-        extend_catalogue(old.as_mut())?;
-        if let Some(g) = &mut game {
-            g.initialize_inventory(
-                old.as_ref().unwrap_or(&world.book),
-                &snapshot.inventory,
-                &snapshot.actor,
-            )
-            .map_err(|_| Error::Unavailable)?;
-        }
+        let defs = self.store.catalog();
         let acting = game
             .as_ref()
             .and_then(Game::acting_companion)
@@ -91,7 +72,7 @@ impl Roster<'_> {
                 .as_mut()
                 .filter(|g| {
                     let exploring = matches!(&g.context,Context::Dungeon(run)
-                        if run.encounter.is_none() && run.battle.is_none());
+                        if run.encounter.is_none());
                     let deployed = g
                         .company
                         .as_ref()
@@ -113,37 +94,20 @@ impl Roster<'_> {
                         .find(|m| m.key() == key)
                 })
                 .ok_or(Error::Unavailable)?;
-            snapshot.draft.build = if let Some(build) = &m.build {
-                build.clone()
-            } else {
-                let catalog = defs.ok_or(Error::Unavailable)?;
-                let race = catalog
-                    .races
-                    .iter()
-                    .find(|r| r.display_name == m.race)
-                    .ok_or(Error::Unavailable)?;
-                catalog
-                    .recommend(&race.id, &m.hero.class, Some(&m.background))
-                    .map_err(|_| Error::Unavailable)?
-            };
+            snapshot.draft.build = m.build.clone().ok_or(Error::Unavailable)?;
             snapshot.draft.name.clone_from(&m.name);
             snapshot.draft.pronouns = None;
             snapshot.actor = m.actor.clone();
             snapshot.level = 1;
-            g.inventory = Some(m.kit.clone());
+            g.inventory = m.kit.clone();
             player = Some(std::mem::replace(&mut g.hero, m.hero.clone()));
             g.xp = m.xp;
             if acting.is_none() {
                 g.pack.clear();
             }
         }
-        let mut data = subject_report(
-            &snapshot,
-            defs,
-            old.as_ref().unwrap_or(&world.book),
-            game.as_ref(),
-            player.as_ref(),
-        )?;
+        let mut data =
+            subject_report(&snapshot, defs, &world.book, game.as_ref(), player.as_ref())?;
         data.revision = rev;
         Ok(data)
     }
@@ -152,7 +116,7 @@ impl Roster<'_> {
 #[cfg(any(test, feature = "preview"))]
 pub fn report(
     s: &Inspection,
-    d: Option<&Definitions>,
+    d: &Definitions,
     book: &Book,
     game: Option<&Game>,
 ) -> Result<Report, Error> {
@@ -160,7 +124,7 @@ pub fn report(
 }
 fn subject_report(
     s: &Inspection,
-    d: Option<&Definitions>,
+    d: &Definitions,
     book: &Book,
     game: Option<&Game>,
     player: Option<&Hero>,
@@ -174,15 +138,15 @@ fn subject_report(
     let mut initial;
     let mut starting = None;
     let hero = if let Some(g) = game {
-        if g.version != 2 || g.release != book.release.version || g.hero.class != class.id {
+        if g.version != 3 || g.release != book.release.version || g.hero.class != class.id {
             return Err(Error::Unavailable);
         }
         &g.hero
     } else {
         initial = Hero::initialize(&s.actor, &s.grants, s.level, class, &book.gear)
             .map_err(|_| Error::Unavailable)?;
-        if book.release.version >= 10 && !s.inventory.is_empty() {
-            let kit = Inventory::starting(book, &s.inventory, &s.actor, false, initial.proficiency)
+        {
+            let kit = Inventory::starting(book, &s.inventory, &s.actor, initial.proficiency)
                 .map_err(|_| Error::Unavailable)?;
             kit.apply(book, &mut initial)
                 .map_err(|_| Error::Unavailable)?;
@@ -190,11 +154,7 @@ fn subject_report(
         }
         &initial
     };
-    let scores = if hero.attributes == [0; 6] {
-        s.actor.attributes
-    } else {
-        hero.attributes
-    };
+    let scores = hero.attributes;
     let mut r = Report {
         id: s.id.0.to_string(),
         revision: None,
@@ -223,7 +183,7 @@ fn subject_report(
         traits: vec![],
         combat: None,
     };
-    if let Some(d) = d {
+    {
         let race = d
             .races
             .iter()
@@ -254,29 +214,23 @@ fn subject_report(
             .display_name
             .clone();
         r.knowledge = Some(bg.starting_knowledge.clone());
-        if let Some(guide) = &book.guide {
-            for (text, source) in guide
-                .training(build)
-                .into_iter()
-                .zip([&r.race, &r.background])
-            {
-                if let Some(text) = text {
-                    r.pending.push((text, source.clone()));
-                }
+        for (text, source) in book
+            .guide
+            .training(build)
+            .into_iter()
+            .zip([&r.race, &r.background])
+        {
+            if let Some(text) = text {
+                r.pending.push((text, source.clone()));
             }
         }
         for t in d.traits.iter().filter(|x| build.traits.contains(&x.id)) {
             let (benefit, drawback) = book
                 .guide
-                .as_ref()
-                .and_then(|g| g.trait_text.get(&t.id))
+                .trait_text
+                .get(&t.id)
                 .cloned()
-                .unwrap_or_else(|| {
-                    (
-                        "Dormant in this release".into(),
-                        "Dormant in this release".into(),
-                    )
-                });
+                .ok_or(Error::Unavailable)?;
             r.traits.push((t.display_name.clone(), benefit, drawback));
         }
         for k in &d.skills {
@@ -294,9 +248,11 @@ fn subject_report(
         r.skills.sort_by(|a, b| a.1.cmp(&b.1));
     }
     let inventory = game
-        .and_then(|g| g.inventory.as_ref())
-        .or(starting.as_ref());
-    if let Some(inv) = inventory {
+        .map(|g| &g.inventory)
+        .or(starting.as_ref())
+        .ok_or(Error::Unavailable)?;
+    {
+        let inv = inventory;
         let base = inv.base_skills(book).map_err(|_| Error::Unavailable)?;
         for (n, skill) in r.skills.iter().enumerate() {
             let gear = base.get(&skill.0).copied().unwrap_or_default();
@@ -324,47 +280,19 @@ fn subject_report(
             }
         }
     }
-    let mut owned = s.inventory.clone();
     let mut weapon_stat = 0;
-    let mut ids = vec![];
-    if let Some(i) = inventory {
-        owned.clear();
-        for x in i.stacks.iter().filter(|x| x.room.is_none()) {
-            let state = if x.found { "Found" } else { "Secured" };
-            let slot = x
-                .worn
-                .map_or_else(String::new, |slot| format!(" {slot:?} worn"));
-            ids.push((
-                x.item.clone(),
-                format!("{state} x{} #{}{slot}", x.count, x.key),
-                true,
-                x.worn.is_some(),
-            ));
-        }
-    } else {
-        for grant in &s.grants {
-            let present = owned
-                .iter()
-                .position(|id| *id == grant.item)
-                .map(|n| owned.remove(n))
-                .is_some();
-            ids.push((
-                grant.item.clone(),
-                format!("{:?}", grant.source),
-                present,
-                present,
-            ));
-        }
-    }
-    let mut stacks = inventory
-        .into_iter()
-        .flat_map(|i| &i.stacks)
-        .filter(|s| s.room.is_none());
-    for (id, source, present, worn) in ids {
+    for x in inventory.stacks.iter().filter(|x| x.room.is_none()) {
+        let worn = x.worn.is_some();
+        let id = &x.item;
+        let state = if x.found { "Found" } else { "Secured" };
+        let slot = x
+            .worn
+            .map_or_else(String::new, |slot| format!(" {slot:?} worn"));
+        let source = format!("{state} x{} #{}{slot}", x.count, x.key);
         let gear = book
             .gear
             .iter()
-            .find(|v| worn && v.id == id)
+            .find(|v| worn && v.id == *id)
             .map(|v| match v.effect {
                 Equipment::Weapon { style, .. } => {
                     weapon_stat = style.attribute(scores) as u8;
@@ -383,9 +311,9 @@ fn subject_report(
                 Equipment::Heavy(n) => Gear::Armor("Heavy".into(), n, 0),
                 Equipment::Shield(n) => Gear::Shield(n),
             });
-        let mut entry = item(d, &id, source, present, gear);
-        if let Ok(g) = book.good(&id) {
-            entry.0 = stacks.next().map_or_else(|| g.name.clone(), |s| s.title(g));
+        let mut entry = item(d, id, source, true, gear);
+        if let Ok(g) = book.good(id) {
+            entry.0 = x.title(g);
             if worn {
                 let properties = inventory::properties(book, g);
                 if !properties.is_empty() {
@@ -394,9 +322,6 @@ fn subject_report(
             }
         }
         r.items.push(entry);
-    }
-    for id in owned {
-        r.items.push(item(d, &id, "Inventory".into(), true, None))
     }
     if let Some(g) = game {
         if let Context::Dungeon(run) = &g.context {
@@ -425,15 +350,11 @@ fn subject_report(
                 "Pack".into(),
                 vec![],
                 true,
-                Some(Gear::Tonic(tonic.healing, count)),
+                Some(Gear::Tonic(tonic.description(), count)),
             ));
         }
     }
-    let origin = book
-        .guide
-        .as_ref()
-        .map(|g| g.background(build))
-        .unwrap_or_default();
+    let origin = book.guide.background(build);
     let travel = game
         .and_then(|g| match &g.context {
             Context::Dungeon(r) => Some(r.trail.len()),
@@ -466,13 +387,7 @@ fn subject_report(
         })
         .collect();
     r.combat = Some(stats);
-    if inventory.is_some()
-        && (r.items.len() > 64
-            || serde_json::to_vec(&r)
-                .map_err(|_| Error::Unavailable)?
-                .len()
-                > 3850)
-    {
+    if r.items.len() > 64 {
         let total = r.items.len();
         r.items.retain(|i| i.4.is_some() || i.1.ends_with(" worn"));
         let n = total - r.items.len();
@@ -488,19 +403,15 @@ fn subject_report(
     }
     Ok(r)
 }
-fn item(
-    d: Option<&Definitions>,
-    id: &str,
-    source: String,
-    owned: bool,
-    gear: Option<Gear>,
-) -> Item {
-    let def = d.and_then(|d| d.items.iter().find(|i| i.id == id));
+fn item(d: &Definitions, id: &str, source: String, owned: bool, gear: Option<Gear>) -> Item {
+    let def = d.items.iter().find(|i| i.id == id);
     let needs = def
         .into_iter()
         .flat_map(|i| &i.required_proficiencies)
         .map(|key| {
-            d.and_then(|d| d.proficiencies.iter().find(|p| p.id == *key))
+            d.proficiencies
+                .iter()
+                .find(|p| p.id == *key)
                 .map_or_else(|| "Unknown proficiency".into(), |p| p.display_name.clone())
         })
         .collect();
@@ -555,11 +466,10 @@ fn statistics(
                 .unwrap_or_default(),
             _ => continue,
         };
-        let damage = a
-            .ordinary_damage(book.release.version < 4)
-            .map(|bounds| (dice, a.modifier, bounds));
+        let damage = a.ordinary_damage().map(|bounds| (dice, a.modifier, bounds));
         actions.push(Technique(
             OptionView {
+                tonic: None,
                 rider: a.rider,
                 skill: a.skill,
                 reason: a.availability(battle, h).filter(|reason| {
@@ -588,6 +498,7 @@ fn statistics(
     }
     Ok(Statistics {
         initiative: 0,
+        formation: battle.map_or(0, |b| b.formation_modifier(h)),
         adjustments: [0; 3],
         situational: vec![],
         passive: 10 + h.check_bonus("perception", h.attributes[4]),
@@ -599,13 +510,7 @@ fn statistics(
         },
         release: book.release.version,
         location,
-        dungeon: run.map(|r| {
-            if r.spec.name.is_empty() {
-                book.release.theme.clone()
-            } else {
-                r.spec.name.clone()
-            }
-        }),
+        dungeon: run.map(|r| r.spec.name.clone()),
         carried: run.map(|r| r.gold.into()),
         gold: game.map_or(0, |g| g.gold),
         xp: game.map_or(0, |g| g.xp),
@@ -617,8 +522,7 @@ fn statistics(
         tonics: game.map_or(0, |g| g.pack.len() as u8),
         ac: h.ac,
         proficiency: h.proficiency,
-        attack: h.attack_bonus()
-            - 2 * i16::from(!h.ranged && battle.is_some_and(|b| b.rear_melee())),
+        attack: h.attack_bonus() + battle.map_or(0, |b| b.formation_modifier(h)),
         weapon_stat,
         ability_attack: h.ability_bonus(),
         ability_stat: c.attribute as u8,
@@ -637,7 +541,7 @@ fn statistics(
                     .filter(|_| !game.is_some_and(|g| matches!(g.context, Context::Fallen))),
             )
             .collect(),
-        fighting: battle.is_some() || run.is_some_and(|r| r.battle.is_some()),
+        fighting: battle.is_some(),
         reclaimed: battle.is_some_and(|b| b.reclaimed()),
     })
 }
@@ -667,7 +571,7 @@ mod tests {
                 build.traits = vec!["iron_memory".into(), "restless".into()];
                 let (actor, grants) = d.resolve(&build).unwrap();
                 let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
-                let mut s = Inspection {
+                let s = Inspection {
                     id: CharacterId((i64::MAX as u64).try_into().unwrap()),
                     status: Status::Active,
                     draft: Draft {
@@ -679,10 +583,10 @@ mod tests {
                     actor,
                     inventory: grants.iter().map(|g| g.item.clone()).collect(),
                     grants,
-                    release: None,
-                    current_release: true,
                 };
                 let mut game = Game::new(book.release.starting_location.clone(), hero, 2, &book);
+                game.initialize_inventory(&book, &s.inventory, &s.actor)
+                    .unwrap();
                 game.apply(&book, Command::Depart(3)).unwrap();
                 game.hero.points = 0;
                 game.pack = (0..8)
@@ -693,7 +597,16 @@ mod tests {
                     veteran.hero.level = 20;
                     veteran.hero.proficiency = 6;
                     veteran.hero.path.clone_from(&action.path);
-                    let mut sheet = report(&s, Some(d), &book, Some(&veteran)).unwrap();
+                    let kit = Inventory::starting(
+                        &book,
+                        &s.inventory,
+                        &s.actor,
+                        veteran.hero.proficiency,
+                    )
+                    .unwrap();
+                    kit.apply(&book, &mut veteran.hero).unwrap();
+                    veteran.inventory = kit;
+                    let mut sheet = report(&s, d, &book, Some(&veteran)).unwrap();
                     sheet.revision = Some(i64::MAX.to_string());
                     assert!(sheet.valid());
                     let size = serde_json::to_vec(&CharacterReply::Character {
@@ -703,13 +616,13 @@ mod tests {
                     .unwrap()
                     .len();
                     assert!(
-                        size <= protocol::LIMIT,
+                        size <= protocol::MAX_SERVER_MESSAGE_BYTES,
                         "{} {:?} {size}",
                         class.id,
                         action.path
                     );
                 }
-                let mut r = report(&s, Some(d), &book, Some(&game)).unwrap();
+                let mut r = report(&s, d, &book, Some(&game)).unwrap();
                 assert!(r.valid());
                 r.revision = Some(i64::MAX.to_string());
                 let c = r.combat.as_mut().unwrap();
@@ -721,7 +634,7 @@ mod tests {
                     exhausted: true,
                     wounds: 3,
                 };
-                let sick = report(&s, Some(d), &book, Some(&hurt)).unwrap();
+                let sick = report(&s, d, &book, Some(&hurt)).unwrap();
                 let stats = sick.combat.unwrap();
                 assert_eq!(stats.attack, c.attack - 1);
                 assert_eq!(stats.ability_attack, c.ability_attack - 1);
@@ -740,7 +653,10 @@ mod tests {
                 }
                 for skill in &r.skills {
                     assert_eq!(skill.4, skill.3 + r.attributes[skill.2 as usize].2);
-                    assert_eq!(skill.5.is_some(), skill.3 > 0)
+                    assert_eq!(
+                        skill.3,
+                        game.hero.skills.get(&skill.0).copied().unwrap_or_default()
+                    )
                 }
                 c.effects = vec![
                     (protocol::play::Condition::Burn, 2),
@@ -753,25 +669,10 @@ mod tests {
                 .unwrap();
                 largest = largest.max(bytes.len());
                 assert!(
-                    bytes.len() <= protocol::LIMIT,
+                    bytes.len() <= protocol::MAX_SERVER_MESSAGE_BYTES,
                     "{} {}",
                     class.id,
                     bytes.len()
-                );
-                s.inventory.clear();
-                let old = report(&s, Some(d), &book, Some(&game)).unwrap();
-                assert!(
-                    old.items
-                        .iter()
-                        .take(s.grants.len())
-                        .all(|i| !i.3 && i.4.is_none())
-                );
-                s.grants.clear();
-                let legacy = report(&s, None, &book, None).unwrap();
-                assert!(legacy.valid() && legacy.items.is_empty());
-                assert_eq!(
-                    legacy.combat.unwrap().actions[0].1.as_ref().unwrap().0,
-                    "1d4"
                 );
             }
         }

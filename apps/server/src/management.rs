@@ -60,21 +60,18 @@ pub(super) async fn handle<'a>(
     if limited {
         return fail(CharacterError::RateLimited);
     }
+    if input.version != input.command.contract(&protocol::CONTRACTS).1 {
+        return fail(CharacterError::Incompatible);
+    }
+    if request == 0 {
+        return fail(CharacterError::Invalid);
+    }
     if let CharacterCommand::Play {
         id,
         revision,
         action,
     } = &input.command
     {
-        if input.version
-            != if matches!(action, Some(protocol::play::Move::Inventory(_))) {
-                protocol::inventory::VERSION
-            } else {
-                protocol::play::PLAY_VERSION
-            }
-        {
-            return fail(CharacterError::Incompatible);
-        }
         let (Some(session), Some(world), Some(key)) =
             (&connection.active, &app.play, character_key(id))
         else {
@@ -88,14 +85,11 @@ pub(super) async fn handle<'a>(
             },
             _ => return fail(CharacterError::Invalid),
         };
-        if request == 0 {
-            return fail(CharacterError::Invalid);
-        }
         return match session
-            .play(world, engine::CharacterId(key), decision)
+            .play(world, engine::CharacterId(key), decision, request)
             .await
         {
-            Ok(scene) => {
+            Ok((scene, text)) => {
                 if matches!(scene.state, protocol::play::PlayState::Memorial) {
                     connection.member = None;
                 } else if let (Some(player), Some(authority)) = (&connection.player, &app.authority)
@@ -114,10 +108,7 @@ pub(super) async fn handle<'a>(
                         tx.commit().await?;
                     }
                 }
-                Ok(serde_json::to_string(&CharacterReply::Playing {
-                    request,
-                    scene: Box::new(scene),
-                })?)
+                Ok(text)
             }
             Err(e) => fail(rejection(e)),
         };
@@ -128,17 +119,11 @@ pub(super) async fn handle<'a>(
         offset,
     } = &input.command
     {
-        if input.version != protocol::play::PLAY_VERSION {
-            return fail(CharacterError::Incompatible);
-        }
         let (Some(session), Some(world), Some(key)) =
             (&connection.active, &app.play, character_key(id))
         else {
             return fail(CharacterError::Invalid);
         };
-        if request == 0 {
-            return fail(CharacterError::Invalid);
-        }
         return match session
             .company(world, engine::CharacterId(key), revision, *offset)
             .await
@@ -160,17 +145,11 @@ pub(super) async fn handle<'a>(
         offset,
     } = &input.command
     {
-        if input.version != protocol::inventory::VERSION {
-            return fail(CharacterError::Incompatible);
-        }
         let (Some(session), Some(world), Some(key)) =
             (&connection.active, &app.play, character_key(id))
         else {
             return fail(CharacterError::Invalid);
         };
-        if request == 0 {
-            return fail(CharacterError::Invalid);
-        }
         let result = if let Some(n) = history {
             if member.is_some() || *market {
                 return fail(CharacterError::Invalid);
@@ -208,11 +187,7 @@ pub(super) async fn handle<'a>(
             request,
             data: Box::new(data),
         })?;
-        return if text.len() <= LIMIT {
-            Ok(text)
-        } else {
-            fail(CharacterError::Unavailable)
-        };
+        return Ok(text);
     }
     if let CharacterCommand::Character {
         id,
@@ -220,14 +195,11 @@ pub(super) async fn handle<'a>(
         member,
     } = &input.command
     {
-        if input.version != protocol::inspection::VERSION {
-            return fail(CharacterError::Incompatible);
-        }
         let (Some(store), Some(world), Some(key)) = (&app.characters, &app.play, character_key(id))
         else {
             return fail(CharacterError::Unavailable);
         };
-        if request == 0 || connection.active.is_some() != revision.is_some() {
+        if connection.active.is_some() != revision.is_some() {
             return fail(CharacterError::Invalid);
         }
         let Ok(roster) = store.for_account(owner) else {
@@ -251,20 +223,7 @@ pub(super) async fn handle<'a>(
             request,
             data: Box::new(data),
         })?;
-        return if text.len() <= LIMIT {
-            Ok(text)
-        } else {
-            fail(CharacterError::Unavailable)
-        };
-    }
-    let readiness =
-        input.version == protocol::roster::ROSTER_VERSION && input.command.supports_profile();
-    let rich = readiness || input.version == protocol::creation::CHARACTER_VERSION;
-    if !rich && input.version != protocol::ENTRY_VERSION {
-        return fail(CharacterError::Incompatible);
-    }
-    if request == 0 {
-        return fail(CharacterError::Invalid);
+        return Ok(text);
     }
     let Some(store) = &app.characters else {
         return fail(CharacterError::Unavailable);
@@ -299,9 +258,6 @@ pub(super) async fn handle<'a>(
             offset,
             slot,
         } => {
-            if !rich {
-                return fail(CharacterError::Incompatible);
-            }
             match creation::options(
                 catalog,
                 connection.build.as_ref(),
@@ -309,7 +265,7 @@ pub(super) async fn handle<'a>(
                 offset,
                 request,
                 Some(slot),
-                if readiness { app.play.as_ref() } else { None },
+                app.play.as_ref(),
             ) {
                 Ok(page) => page,
                 Err(e) => return fail(e),
@@ -366,7 +322,7 @@ pub(super) async fn handle<'a>(
                     ) else {
                         return fail(CharacterError::Invalid);
                     };
-                    if rich && let Some(b) = &connection.build {
+                    if let Some(b) = &connection.build {
                         catalog.revise(b, &r.id, &c.id, &b.background)
                     } else {
                         catalog.recommend(&r.id, &c.id, None)
@@ -389,19 +345,17 @@ pub(super) async fn handle<'a>(
                 Ok(b) => b,
                 Err(code) => return fail(code),
             };
-            let mut preview = match creation::preview(catalog, &build) {
+            let preview = match creation::preview(catalog, &build) {
                 Ok(p) => p,
                 Err(code) => return fail(code),
             };
-            if !rich {
-                preview.details = None
-            }
+
             let reply = CharacterReply::Preview {
                 request,
                 build: Box::new(preview),
             };
             let text = serde_json::to_string(&reply)?;
-            if text.len() > LIMIT {
+            if text.len() > protocol::MAX_SERVER_MESSAGE_BYTES {
                 return fail(CharacterError::Unavailable);
             }
             connection.build = Some(build);
@@ -415,28 +369,17 @@ pub(super) async fn handle<'a>(
                 Ok(data) => data,
                 Err(e) => return fail(rejection(e)),
             };
-            let pinned = if data.current_release {
-                Some(catalog)
-            } else {
-                data.release.as_ref()
+            let profile = match creation::profile(
+                catalog,
+                &data.draft.build,
+                &data.actor,
+                &data.grants,
+                &data.inventory,
+            ) {
+                Ok(profile) => Some(Box::new(profile)),
+                Err(code) => return fail(code),
             };
-            let profile = if rich {
-                pinned
-                    .and_then(|d| {
-                        creation::profile(
-                            d,
-                            &data.draft.build,
-                            &data.actor,
-                            &data.grants,
-                            &data.inventory,
-                        )
-                        .ok()
-                    })
-                    .map(Box::new)
-            } else {
-                None
-            };
-            let mut sheet = Sheet {
+            let sheet = Sheet {
                 profile,
                 id,
                 attributes: data.actor.attributes,
@@ -444,15 +387,14 @@ pub(super) async fn handle<'a>(
                 trained: data.actor.training.len().try_into()?,
                 pronouns: data.draft.pronouns,
             };
-            if serde_json::to_vec(&sheet)?.len() > LIMIT - 100 {
-                sheet.profile = None
-            }
             if !sheet.valid() {
                 return fail(CharacterError::Unavailable);
             }
             if select {
-                let class = pinned
-                    .and_then(|d| d.classes.iter().find(|c| c.id == data.draft.build.class))
+                let class = catalog
+                    .classes
+                    .iter()
+                    .find(|c| c.id == data.draft.build.class)
                     .map(|c| c.display_name.clone())
                     .unwrap_or_else(|| data.draft.build.class.clone());
                 connection.player = Some(protocol::social::Player {
@@ -542,18 +484,16 @@ pub(super) async fn handle<'a>(
                     Status::Deceased => CharacterState::Deceased,
                 };
                 rows.push(CharacterRow {
-                    summary: rich.then(|| {
+                    summary: Some({
                         Box::new(Summary {
-                            readiness: row.readiness.filter(|_| readiness).map(|v| {
-                                protocol::roster::Readiness {
-                                    hp: v.hp,
-                                    max_hp: v.max_hp,
-                                    armor: v.armor,
-                                    points: v.points,
-                                    capacity: v.capacity,
-                                    resource: v.resource,
-                                    expedition: v.expedition,
-                                }
+                            readiness: row.readiness.map(|v| protocol::roster::Readiness {
+                                hp: v.hp,
+                                max_hp: v.max_hp,
+                                armor: v.armor,
+                                points: v.points,
+                                capacity: v.capacity,
+                                resource: v.resource,
+                                expedition: v.expedition,
                             }),
                             background: row.background,
                             package: row.package,
@@ -581,26 +521,9 @@ pub(super) async fn handle<'a>(
             if !page.valid(archive, &after) {
                 return fail(CharacterError::Unavailable);
             }
-            let mut reply = CharacterReply::Roster { request, page };
-            // Escaping quotes in long authored labels can enlarge the JSON.
-            // Stop at a row boundary and let the caller continue by cursor.
-            loop {
-                let encoded = serde_json::to_string(&reply)?;
-                if encoded.len() <= LIMIT {
-                    return Ok(encoded);
-                }
-                let CharacterReply::Roster { page, .. } = &mut reply else {
-                    return fail(CharacterError::Unavailable);
-                };
-                if page.rows.len() <= 1 {
-                    return fail(CharacterError::Unavailable);
-                }
-                page.rows.pop();
-                page.more = true;
-            }
+            CharacterReply::Roster { request, page }
         }
     };
     let text = serde_json::to_string(&output)?;
-    ensure!(text.len() <= LIMIT);
     Ok(text)
 }

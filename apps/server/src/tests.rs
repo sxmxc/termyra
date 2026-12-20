@@ -94,8 +94,45 @@ async fn exercise_handshake(url: &str) {
     assert!(matches!(ws.next().await, Some(Ok(Frame::Close(_)))));
 
     let (mut ws, _) = connect_async(url).await.unwrap();
-    ws.send(Frame::text(" ".repeat(LIMIT + 1))).await.unwrap();
-    assert!(!matches!(ws.next().await, Some(Ok(Frame::Text(_)))));
+    let hello = serde_json::to_string(&Client::Hello { version: VERSION }).unwrap();
+    let at_limit = format!("{hello:width$}", width = MAX_CLIENT_MESSAGE_BYTES);
+    ws.send(Frame::text(at_limit.clone())).await.unwrap();
+    assert!(matches!(ws.next().await, Some(Ok(Frame::Text(_)))));
+
+    use tokio_tungstenite::tungstenite::protocol::frame::{
+        Frame as Fragment,
+        coding::{Data, OpCode},
+    };
+    for fragmented in [false, true] {
+        let (mut ws, _) = connect_async(url).await.unwrap();
+        if fragmented {
+            ws.send(Frame::Frame(Fragment::message(
+                at_limit.clone(),
+                OpCode::Data(Data::Text),
+                false,
+            )))
+            .await
+            .unwrap();
+            ws.send(Frame::Frame(Fragment::message(
+                " ",
+                OpCode::Data(Data::Continue),
+                true,
+            )))
+            .await
+            .unwrap();
+        } else {
+            ws.send(Frame::text(format!("{at_limit} "))).await.unwrap();
+        }
+        assert!(!matches!(ws.next().await, Some(Ok(Frame::Text(_)))));
+    }
+}
+
+#[test]
+fn server_frame_checks_utf8_bytes() {
+    let limit = protocol::MAX_SERVER_MESSAGE_BYTES;
+    let message = serde_json::to_string(&"é".repeat(limit / 2 - 1)).unwrap();
+    assert!(transport::frame(message.clone()).is_ok());
+    assert!(transport::frame(format!("{message} ")).is_err());
 }
 
 #[sqlx::test(migrations = "../../migrations")]

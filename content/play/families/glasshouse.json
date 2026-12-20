@@ -233,14 +233,14 @@
         {
           "name": "Whispering thorns",
           "save": "wisdom",
-          "damage": 3,
+          "consequence": "Exhaustion",
           "notice": 13,
           "disarm": 15
         },
         {
           "name": "Choke gas",
           "save": "constitution",
-          "damage": 1,
+          "consequence": "Fever",
           "notice": 11,
           "disarm": 10
         }

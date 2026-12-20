@@ -38,14 +38,17 @@ fn main() {
             actor,
             inventory: grants.iter().map(|g| g.item.clone()).collect(),
             grants,
-            release: None,
-            current_release: true,
         };
         let mut game = Game::new(book.release.starting_location.clone(), hero, 13, &book);
+        game.initialize_inventory(&book, &s.inventory, &s.actor)
+            .unwrap();
         game.gold = 24;
         game.pack.push("rowan".into());
         if id == "warlock" {
-            examples.insert("rested", report(&s, Some(d), &book, Some(&game)).unwrap());
+            let mut sick = game.clone();
+            sick.hero.health.sick = true;
+            examples.insert("fever", report(&s, d, &book, Some(&sick)).unwrap());
+            examples.insert("rested", report(&s, d, &book, Some(&game)).unwrap());
         }
         game.apply(&book, Command::Depart(3)).unwrap();
         if let Context::Dungeon(r) = &mut game.context {
@@ -53,7 +56,7 @@ fn main() {
         }
         game.hero.hp = 6;
         game.hero.points = u8::from(id == "warlock");
-        examples.insert(label, report(&s, Some(d), &book, Some(&game)).unwrap());
+        examples.insert(label, report(&s, d, &book, Some(&game)).unwrap());
         if id == "warlock" {
             let Context::Dungeon(r) = &mut game.context else {
                 panic!()
@@ -74,11 +77,7 @@ fn main() {
             r.encounter = Some(Box::new(b));
             game.hero.hp = 3;
             game.hero.points = 0;
-            examples.insert("depleted", report(&s, Some(d), &book, Some(&game)).unwrap());
-            let mut legacy = s;
-            legacy.grants.clear();
-            legacy.inventory.clear();
-            examples.insert("legacy", report(&legacy, None, &book, None).unwrap());
+            examples.insert("depleted", report(&s, d, &book, Some(&game)).unwrap());
         }
     }
     assert!(examples.values().all(|r| r.valid()));

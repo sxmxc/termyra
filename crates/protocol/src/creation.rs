@@ -1,6 +1,6 @@
 //! Indices are scoped to the immutable catalog of one admitted connection.
 use super::*;
-pub const CHARACTER_VERSION: u16 = 3;
+pub const CHARACTER_VERSION: u16 = 4;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartingAbility {

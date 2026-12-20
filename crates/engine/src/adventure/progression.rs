@@ -14,8 +14,7 @@ pub struct Difficulty {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Progression {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub difficulty: Option<Difficulty>,
+    pub difficulty: Difficulty,
     pub fatal_wounds: u8,
     thresholds: [u32; 20],
     pub(super) encounter: u16,
@@ -59,7 +58,8 @@ impl Feature {
 impl Progression {
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
         if self.completion.len() != 6
-            || self.difficulty.as_ref().is_none_or(|d| {
+            || {
+                let d = &self.difficulty;
                 d.keeper_hp.len() != 6
                     || d.attack.len() != 6
                     || d.damage.len() != 6
@@ -70,7 +70,7 @@ impl Progression {
                     || !d.keeper_hp.is_sorted()
                     || !d.attack.is_sorted()
                     || !d.damage.is_sorted()
-            })
+            }
             || !(2..=9).contains(&self.fatal_wounds)
             || self.thresholds[0] != 0
             || self.thresholds.windows(2).any(|v| v[0] >= v[1])
@@ -321,13 +321,9 @@ impl Game {
         level: u8,
         choice: u8,
     ) -> Result<(), Error> {
-        let p = b.progression.as_ref().ok_or(Error::Unavailable)?;
+        let p = &b.progression;
         let (h, i, xp) = if key == 0 {
-            (
-                &mut self.hero,
-                self.inventory.as_mut().ok_or(Error::Unavailable)?,
-                self.xp,
-            )
+            (&mut self.hero, &mut self.inventory, self.xp)
         } else {
             let m = self
                 .company
@@ -357,24 +353,19 @@ impl Expedition {
         if !self.complete() {
             return Ok(self.earned);
         }
-        if let Some(p) = &b.progression
-            && b.release.version >= 4
-        {
-            let completion = *p
-                .completion
-                .get(usize::from(self.spec.threat))
-                .ok_or(Error::InvalidDefinition)?;
-            let relief = self
-                .spec
-                .definition(b)
-                .filter(|f| self.helped(f))
-                .and_then(|f| f.relief.as_ref())
-                .map_or(0, |r| u32::from(r.bonus));
-            self.earned
-                .checked_add(u32::from(completion) + relief)
-                .ok_or(Error::Limit)
-        } else {
-            Ok(u32::from(self.spec.bounty) * 5)
-        }
+        let p = &b.progression;
+        let completion = *p
+            .completion
+            .get(usize::from(self.spec.threat))
+            .ok_or(Error::InvalidDefinition)?;
+        let relief = self
+            .spec
+            .definition(b)
+            .filter(|f| self.helped(f))
+            .and_then(|f| f.relief.as_ref())
+            .map_or(0, |r| u32::from(r.bonus));
+        self.earned
+            .checked_add(u32::from(completion) + relief)
+            .ok_or(Error::Limit)
     }
 }

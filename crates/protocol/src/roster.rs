@@ -11,15 +11,32 @@ pub struct CharacterRequest {
     pub command: CharacterCommand,
 }
 impl CharacterCommand {
-    pub fn supports_profile(&self) -> bool {
-        matches!(
-            self,
-            Self::List { .. }
-                | Self::Explore {
-                    category: Category::Class,
-                    ..
-                }
-        )
+    /// The same command selects the wire version on both clients and the realm.
+    pub fn contract(&self, versions: &Contracts) -> (&'static str, u16) {
+        use CharacterCommand::*;
+        match self {
+            Bag { .. }
+            | Play {
+                action: Some(crate::play::Move::Inventory(_)),
+                ..
+            } => ("Inventory", versions.inventory),
+            Character { .. } => ("Inspection", versions.inspection),
+            List { .. }
+            | Explore {
+                category: Category::Class,
+                ..
+            } => ("Roster", versions.roster),
+            Company { .. } | Play { .. } => ("Gameplay", versions.gameplay),
+            Inspect { .. }
+            | Prepare { .. }
+            | Confirm { .. }
+            | Explore { .. }
+            | Options { .. }
+            | Recommend { .. }
+            | Edit { .. }
+            | Suggest
+            | Review { .. } => ("Character", versions.character),
+        }
     }
 }
 #[derive(Serialize, Deserialize)]
@@ -147,7 +164,7 @@ pub struct Readiness {
     pub expedition: bool,
 }
 /// V3 readers reject additional fields. Negotiate these two read operations independently.
-pub const ROSTER_VERSION: u16 = 8;
+pub const ROSTER_VERSION: u16 = 9;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Summary {
@@ -342,9 +359,9 @@ mod tests {
         assert!(page.valid(false, ""));
         assert!(!page.valid(true, ""));
         assert!(!page.valid(false, "9007199254740993"));
-        let legacy = r#"{"background":null,"attributes":null,"trained":null,"items":0,"package":null,"recover_until":null}"#;
-        let mut summary: Summary = serde_json::from_str(legacy).unwrap();
-        assert_eq!(serde_json::to_string(&summary).unwrap(), legacy);
+        let unplayed = r#"{"background":null,"attributes":null,"trained":null,"items":0,"package":null,"recover_until":null}"#;
+        let mut summary: Summary = serde_json::from_str(unplayed).unwrap();
+        assert_eq!(serde_json::to_string(&summary).unwrap(), unplayed);
         summary.readiness = Some(Readiness {
             hp: 12,
             max_hp: 12,

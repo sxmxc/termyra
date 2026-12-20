@@ -10,7 +10,11 @@ use serde::{Deserialize, Serialize};
 
 pub const VERSION: u16 = 1;
 pub const ENTRY_VERSION: u16 = 2;
-pub const LIMIT: usize = 4096;
+/// UTF-8 bytes per complete WebSocket message, including its JSON envelope.
+pub const MAX_CLIENT_MESSAGE_BYTES: usize = 8 * 1024;
+pub const MAX_SERVER_MESSAGE_BYTES: usize = 64 * 1024;
+/// Separate HTTP response ceiling for account and directory requests.
+pub const MAX_ACCOUNT_RESPONSE_BYTES: usize = 4096;
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

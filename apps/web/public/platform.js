@@ -9,7 +9,7 @@ let probe,
   client,
   busy = false,
   disposed = false,
-  limit,
+  accountLimit, clientLimit, serverLimit,
   controller,
   ws,
   waiting,
@@ -46,14 +46,14 @@ async function http(path, method, body, remember, after) {
       signal,
     });
     const get = (name) => response.headers.get(name);
-    const data = new Uint8Array(limit);
+    const data = new Uint8Array(accountLimit);
     let n = 0;
     if (response.status === 200 && response.body) {
       const reader = response.body.getReader();
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        if (n + value.length > limit) {
+        if (n + value.length > accountLimit) {
           await reader.cancel();
           throw Error("Oversize reply");
         }
@@ -115,8 +115,7 @@ function connect(endpoint) {
     ws.onmessage = (e) => {
       if (
         typeof e.data !== "string" ||
-        e.data.length > limit ||
-        encoder.encode(e.data).length > limit
+        tooLarge(e.data, serverLimit)
       )
         return closed();
       if (e.data.startsWith('{"social":')) {
@@ -133,14 +132,18 @@ function connect(endpoint) {
   });
 }
 const socialQueue = [];
+function tooLarge(text, limit) {
+  return text.length > limit || encoder.encode(text).length > limit;
+}
 function chat(text) {
-  if (ws?.readyState !== WebSocket.OPEN || ws.bufferedAmount > 8192) return false;
+  if (ws?.readyState !== WebSocket.OPEN || ws.bufferedAmount > 8192 || tooLarge(text, clientLimit)) return false;
   ws.send(text);
   return true;
 }
 function message(text) {
   return new Promise((resolve, reject) => {
     if (
+      tooLarge(text, clientLimit) ||
       waiting ||
       ws?.readyState !== WebSocket.OPEN ||
       controller.signal.aborted
@@ -411,11 +414,15 @@ function toggleProbe() {
     client.report(status);
     paint();
   }
-  ws.onopen = () => ws.send(client.hello());
+  ws.onopen = () => {
+    const hello = client.hello();
+    if (tooLarge(hello, clientLimit)) return finish("Invalid handshake");
+    ws.send(hello);
+  };
   ws.onclose = ws.onerror = () => finish("Server unavailable");
   ws.onmessage = ({ data }) => {
     clearTimeout(timer);
-    if (typeof data !== "string" || encoder.encode(data).length > limit)
+    if (typeof data !== "string" || tooLarge(data, serverLimit))
       return finish("Server unavailable");
     if (!client.report("", data)) disconnect();
     else
@@ -430,7 +437,9 @@ async function boot() {
   client = new Client();
   // Only the development WASM build exports this method or returns a cell grid.
   if (client.preview) client.preview(location.search.slice(1));
-  limit = client.limit();
+  accountLimit = client.account_limit();
+  clientLimit = client.client_limit();
+  serverLimit = client.server_limit();
   if (
     location.protocol === "http:" &&
     location.hostname === "127.0.0.1" &&

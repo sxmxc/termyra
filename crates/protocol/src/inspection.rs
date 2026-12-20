@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 14;
+pub const VERSION: u16 = 15;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
@@ -54,7 +54,7 @@ pub enum Gear {
     Weapon(String),
     Armor(String, i16, i16),
     Shield(i16),
-    Tonic(u8, u8),
+    Tonic(String, u8),
     Key,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -62,6 +62,7 @@ pub enum Gear {
 pub struct Statistics {
     #[serde(default)]
     pub initiative: i16,
+    pub formation: i16,
     /// AC beyond armor, DEX and shield, weapon and ability adjustments beyond their attributes.
     #[serde(default)]
     pub adjustments: [i16; 3],
@@ -144,7 +145,7 @@ impl Report {
                     && safe(&i.1)
                     && i.2.iter().all(|s| safe(s))
                     && match &i.4 {
-                        Some(Gear::Weapon(s) | Gear::Armor(s, ..)) => safe(s),
+                        Some(Gear::Tonic(s, _) | Gear::Weapon(s) | Gear::Armor(s, ..)) => safe(s),
                         _ => true,
                     }
             })
@@ -173,7 +174,8 @@ impl Report {
                         .all(|(i, n)| usize::from(*i) < self.skills.len() && (-6..=6).contains(n))
                     && c.actions.len() <= 16
                     && c.actions.iter().all(|a| {
-                        safe(&a.0.name)
+                        a.0.tonic.is_none()
+                            && safe(&a.0.name)
                             && a.0.previews.is_empty()
                             && a.1.as_ref().is_none_or(|(d, _, [l, h])| safe(d) && l <= h)
                     })
@@ -201,7 +203,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":14,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":15,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         wire["command"]["action"] = json!("rest");
         assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());
@@ -214,7 +216,7 @@ mod tests {
                 data: Box::new(data.clone()),
             };
             let bytes = serde_json::to_vec(&reply).unwrap();
-            assert!(bytes.len() <= crate::LIMIT);
+            assert!(bytes.len() <= crate::MAX_SERVER_MESSAGE_BYTES);
             assert!(
                 matches!(serde_json::from_slice(&bytes),Ok(CharacterReply::Character{data,..})if data.valid())
             );

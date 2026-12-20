@@ -232,14 +232,14 @@
         {
           "name": "Tripwire spikes",
           "save": "dexterity",
-          "damage": 1,
+          "consequence": {"Damage": 1},
           "notice": 11,
           "disarm": 10
         },
         {
           "name": "Spring blade",
           "save": "dexterity",
-          "damage": 2,
+          "consequence": {"Damage": 2},
           "notice": 14,
           "disarm": 15
         }

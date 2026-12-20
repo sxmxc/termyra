@@ -106,8 +106,8 @@ impl Game {
         if self.context != Context::Home || count == 0 {
             return Err(Error::Unavailable);
         }
-        let market = b.market.as_ref().ok_or(Error::Unavailable)?;
-        let inv = self.inventory.as_mut().ok_or(Error::Unavailable)?;
+        let market = &b.market;
+        let inv = &mut self.inventory;
         let total = u64::from(count) * u64::from(price);
         let debit = |gold: u64| gold.checked_sub(total).ok_or(Error::Exhausted);
         let fresh = |item: String| Stack {

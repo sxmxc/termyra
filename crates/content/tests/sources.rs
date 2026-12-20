@@ -198,7 +198,7 @@ fn invalid_family_references_and_sizes() {
     for (file, path, value) in [
         (
             "play/families/mine.json",
-            "/0/exploration/traps/0/damage",
+            "/0/exploration/traps/0/consequence/Damage",
             json!(0),
         ),
         (

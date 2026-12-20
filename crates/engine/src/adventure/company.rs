@@ -103,7 +103,7 @@ pub struct Household {
 }
 impl Household {
     pub fn fee(&self, book: &Book) -> Result<u16, Error> {
-        let definitions = book.recruitment.as_ref().ok_or(Error::Unavailable)?;
+        let definitions = &book.recruitment;
         Ok(if self.hired {
             definitions.policy.fee
         } else {
@@ -117,7 +117,7 @@ impl Household {
             .filter_map(|id| self.members.iter().find(|m| m.id == *id))
     }
     pub(super) fn refresh(&mut self, b: &Book, xp: u64) -> Result<(), Error> {
-        let defs = b.recruitment.as_ref().ok_or(Error::InvalidDefinition)?;
+        let defs = &b.recruitment;
         self.candidates.clear();
         for (i, group) in defs.policy.groups.iter().enumerate() {
             let class = &group[self.stream.index(group.len())];
@@ -151,7 +151,6 @@ impl Household {
                 b,
                 &t.grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
                 &t.actor,
-                false,
                 hero.proficiency,
             )?;
             // Personal keys cannot alias founder allocations. Personal gear
@@ -161,15 +160,14 @@ impl Household {
             }
             let mut hero = hero;
             // Catch up automatically until the first player decision.
-            if let Some(p) = &b.progression {
-                while hero.level < 3 && p.next(&hero).is_some_and(|n| u64::from(n) <= xp) {
-                    if p.raise(&mut hero, 0, b)?.is_none() {
-                        return Err(Error::InvalidDefinition);
-                    }
+            let p = &b.progression;
+            while hero.level < 3 && p.next(&hero).is_some_and(|n| u64::from(n) <= xp) {
+                if p.raise(&mut hero, 0, b)?.is_none() {
+                    return Err(Error::InvalidDefinition);
                 }
             }
-            if let (Some(g), Some(build)) = (&b.guide, &t.build) {
-                kit.origin = g.background(build);
+            if let Some(build) = &t.build {
+                kit.origin = b.guide.background(build);
             }
             kit.apply(b, &mut hero)?;
             let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
@@ -215,7 +213,7 @@ impl Game {
                 Err(Error::Unavailable)
             };
         }
-        if self.context != Context::Home || b.recruitment.is_none() {
+        if self.context != Context::Home {
             return Ok(());
         }
         let mut stream = Stream::new(self.opportunities.seed() ^ founder.0.get());
@@ -271,11 +269,7 @@ impl Game {
             }
             Dismiss(key) => {
                 let m = team.members.remove(index(key)?);
-                if let Some(pack) = &mut self.inventory {
-                    pack.reclaim(m.kit)
-                } else if m.kit.stacks.iter().any(|s| s.key < TONIC_KEY) {
-                    return Err(Error::Unavailable);
-                }
+                self.inventory.reclaim(m.kit);
                 team.company.dismiss(m.id).map_err(|_| Error::Unavailable)?;
                 active.retain(|id| *id != m.id);
             }

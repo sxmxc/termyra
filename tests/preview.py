@@ -15,7 +15,7 @@ from pathlib import Path
 
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
-STATES.extend(["version", "sheet-fever"])
+STATES.extend(["version", "sheet-fever", "sheet-initiative"])
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
@@ -25,7 +25,7 @@ COMPANY = [f"company-{n:02}" for n in range(1,41)]
 STATES.extend(COMPANY)
 ADVANCED = [f"company-{n}" for n in range(41,47)]
 STATES.extend(ADVANCED)
-FIELD = [f"company-{n}" for n in range(47,55)]
+FIELD = [f"company-{n}" for n in range(47,57)]
 STATES.extend(FIELD)
 COMPANY_LABELS = [
     "The Tin Bell", "Recruitment", "Candidate profile", "First hire", "Paid hire",
@@ -38,7 +38,7 @@ COMPANY_LABELS = [
     "Hardcore memorial", "Dismissal", "Solo departure", "Assisted search",
 ]
 PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare blade","Compare weapons","Equipped blade","Equipment slots","Two-handed trade","Missing proficiency","Consumable stacks","Use a tonic","Materials","Drop quantity","Expedition key","Capacity reached","Resolve a name","Updated character sheet","Combat restrictions","Extract with loot","Secured at the inn","Rescue and loss","Empty category","Compare armor","Typed exploration"]
-SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-legacy":("sheet-legacy",(80,24),(112,30)), "sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
+SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
          "fight-wide": ("fight-04",(132,40),(125,36)),
@@ -111,7 +111,7 @@ def check(scene, rows, width, height, reference):
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
     if scene in FIELD:
-        marker = ["widow", "tripwire", "red spores", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "FORCE DANGER", "FORCE JOB"][FIELD.index(scene)]
+        marker = ["widow", "tripwire", "red spores", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "FORCE DANGER", "FORCE JOB","Cures Fever","save"][FIELD.index(scene)]
         assert marker in text, (scene, marker, rows)
         return
     if scene in ADVANCED:
@@ -132,6 +132,9 @@ def check(scene, rows, width, height, reference):
     if scene in PACKS:
         marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","DRINK TONIC","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
         assert marker in text, (scene, marker, rows)
+        return
+    if scene=="sheet-initiative":
+        assert "INITIATIVE" in text and "traits" in text,(scene,rows)
         return
     if scene=="sheet-fever":
         assert "FEVER" in text and "Pearl brine" in text,(scene,rows)
@@ -298,7 +301,7 @@ def capture(states, size):
                 if label in ("fight-zoom","sheet-zoom","inventory-zoom","fever-zoom"):
                     assert ("FEVER" if label=="fever-zoom" else "CHOOSE TARGET" if label=="fight-zoom" else "PROPOSED" if label=="inventory-zoom" else "Depleted") in "".join(rows)
                 elif label in SIZES and label.startswith("sheet-"):
-                    marker = {"sheet-legacy":"Unarmed", "sheet-wide":"Warrior", "sheet-compact":"Investigation", "sheet-default":"Armor class", "sheet-mono":"CHARISMA"}[label]
+                    marker = {"sheet-wide":"Warrior", "sheet-compact":"Investigation", "sheet-default":"Armor class", "sheet-mono":"CHARISMA"}[label]
                     assert marker in "".join(rows), (label,rows)
                 elif not size or size == default:
                     check(scene, rows, w, h, reference(scene, platform))
@@ -322,7 +325,7 @@ def review_index():
         if scene=="inventory-01":
             html.append('<h2 id="inventory">P4-A9 · Inventory and loot</h2><p>Production inventory projections with arranged loot, injury, combat and settlement states. The existing six-tab sheet and class meters remain visible where applicable.</p>')
         if scene=="sheet-01":
-            html.append('<h2 id="sheet">P4-A8 · Live character sheet</h2><p>Azra Oathscar · Release 4 Warlock. Actual room, package, chosen training, pronouns and packed tonic replace sample details. Outside combat the sheet reports affordability. Native images reconstruct PTY cells. Inspect the additional Warrior, depleted Mage, unarmed legacy, compact and theme captures below.</p>')
+            html.append('<h2 id="sheet">P4-A8 · Live character sheet</h2><p>Azra Oathscar · Warlock. Actual room, package, chosen training, pronouns and packed tonic replace sample details. Outside combat the sheet reports affordability. Native images reconstruct PTY cells. Inspect the additional Warrior, depleted Mage, compact and theme captures below.</p>')
         if scene == "fight-01":
             html.append('<h2 id="combat">Tactical combat</h2><p>Release 4 names, rolls, resources and legal actions replace sample values. Enemy turns resolve immediately and appear in history. Outcome panels use the resolved battlefield. L opens the final history. Fixtures arrange injuries, intents, recent events and connection states for comparison. The last examples cover additional sizes and encounters.</p>')
         for platform in ["native", "ratzilla"]:
@@ -331,7 +334,7 @@ def review_index():
                 continue
             title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
             if scene in FIELD:
-                title = ["Witness testimony", "Warren tripwire", "Failed investigation", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force job"][FIELD.index(scene)]
+                title = ["Witness testimony", "Warren tripwire", "Failed investigation", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force job","Companion treatment","Trap save"][FIELD.index(scene)]
             if scene in ADVANCED:
                 title = ["Level 20 attributes","Guardian capstone","Companion catch-up","Derrick Harness comparison","Mythic contract","Expedition abandonment"][ADVANCED.index(scene)]
             if scene in COMPANY:

@@ -296,7 +296,7 @@ impl Play {
         self.battle.previous.is_none()
             && self.mode == ScreenMode::Main
             && self.scene.hp > 0
-            && matches!(self.scene.state, PlayState::Expedition { battle: None, .. })
+            && matches!(self.scene.state, PlayState::Expedition { .. })
     }
     pub fn archive(&mut self, old: &Scene) {
         if matches!(old.state, PlayState::Tavern(_)) {
@@ -638,7 +638,7 @@ impl Play {
         ) || matches!(
             verb,
             "compare" | "wear" | "wield" | "equip" | "remove" | "unequip" | "drop"
-        ) || verb == "use" && !arg.contains("key") && !arg.contains(" on ")
+        ) || verb == "use" && !arg.contains("key")
             || matches!(verb, "get" | "take" | "inspect" | "examine" | "drink")
                 && !arg.is_empty()
                 && !matches!(arg, "gold" | "all" | "key")
@@ -936,7 +936,9 @@ fn help(arg: &str) -> &'static str {
         "pull" | "push" => "Pull lever to operate a mechanism.",
         "move" => "Move debris with Athletics. Check for traps first.",
         "pray" => "Pray at an altar when hurt. One Religion check may restore 2 HP.",
-        "drink" => "Drink the last packed tonic if it helps. Open inventory to choose one.",
+        "drink" => {
+            "Drink the last packed tonic if useful. Type use pearl brine on <name> to cure Fever even at full HP."
+        }
         "effects" | "conditions" => {
             "Inspect conditions with effects or effects <name>. Enter for treatment."
         }

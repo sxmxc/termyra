@@ -36,16 +36,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             bane: vec![],
             id: t.id.clone(),
             name: t.name.clone(),
-            description: format!(
-                "Restores up to {} HP{}.{} Quick action in combat.",
-                t.healing,
-                if t.restore > 0 {
-                    format!(" and {} resource", t.restore)
-                } else {
-                    String::new()
-                },
-                if t.remedy { " Cures Fever." } else { "" }
-            ),
+            description: format!("{} Quick action in combat.", t.description()),
             weight: 1,
             slot: None,
             stack: 54,
@@ -67,11 +58,12 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .validate(creation)
         .map_err(|_| "progression.json: invalid thresholds, XP, class, specialization or skill")?;
     let mut book = Book {
-        guide: Some(read(&root.join("field.json"))?),
-        forge: Some(read(&root.join("forge.json"))?),
-        progression: Some(progression),
-        recruitment: Some(recruitment),
-        market: Some(read(&root.join("market.json"))?),
+        guide: read(&root.join("field.json"))?,
+        director: read(&root.join("director.json"))?,
+        forge: read(&root.join("forge.json"))?,
+        progression,
+        recruitment,
+        market: read(&root.join("market.json"))?,
         goods,
         treasures: list!("treasures", Treasure),
         families: list!("families", Family),
@@ -81,15 +73,9 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         classes: list!("disciplines", Discipline),
         gear: list!("gear", Gear),
         enemies: list!("enemies", Enemy),
-        rooms: list!("rooms", Fragment),
-        features: list!("features", Fragment),
     };
-    book.guide.as_mut().ok_or("missing field guide")?.director =
-        Some(read(&root.join("director.json"))?);
     book.guide
-        .as_mut()
-        .ok_or("missing field guide")?
-        .prepare(&book.families, creation)
+        .prepare(&book.families, creation, &book.director)
         .map_err(|e| format!("{}: {e}", root.join("field.json").display()))?;
     for f in &mut book.families {
         for t in f.objects.iter_mut().filter_map(|o| o.technique.as_mut()) {
@@ -113,11 +99,9 @@ fn label(s: &str) -> bool {
 }
 fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     book.forge
-        .as_ref()
-        .ok_or("missing forge")?
         .validate(book, creation)
         .map_err(|e| format!("forge.json: {e}"))?;
-    let market = book.market.as_ref().ok_or("missing market")?;
+    let market = &book.market;
     if !label(&market.name)
         || market.name.len() > 32
         || market.upgrade == 0
@@ -140,34 +124,21 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .locations
             .iter()
             .any(|l| !label(&l.name) || !label(&l.description))
-        || r.board_tiers.as_ref().is_some_and(|tiers| {
-            !(1..=Release::MAX_OFFERS as usize).contains(&tiers.len())
-                || tiers.iter().any(|t| *t > 3)
-        })
-        || r.version != 10
+        || !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
+        || r.board_tiers.iter().any(|t| *t > 3)
+        || r.version != 11
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
         || r.creation_version != creation.version
-        || !label(&r.theme)
-        || book.rooms.len() < 8
-        || r.inhabitants.is_empty()
-        || r.inhabitants.contains(&r.boss)
-        || !r
-            .inhabitants
-            .iter()
-            .chain([&r.boss])
-            .all(|id| book.enemies.iter().any(|e| e.id == *id))
     {
         return Err("invalid release, room count or creature references".into());
     }
     let mut names = std::collections::BTreeSet::new();
     for f in &book.families {
         use Kind::*;
-        let rules = f
-            .exploration
-            .as_ref()
-            .ok_or_else(|| format!("{} missing exploration rules", f.id))?;
+        let rules = &f.exploration;
+        use engine::adventure::Consequence;
         if f.relief
             .as_ref()
             .is_some_and(|r| !label(&r.group) || r.group.len() > 18 || !(1..=50).contains(&r.bonus))
@@ -191,7 +162,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         for (i, h) in rules.traps.iter().enumerate() {
             if !label(&h.name)
                 || h.name.len() > 32
-                || !(1..=6).contains(&h.damage)
+                || matches!(h.consequence, Consequence::Damage(n) | Consequence::Drain(n) if !(1..=6).contains(&n))
                 || !(5..=30).contains(&h.notice)
                 || !(5..=30).contains(&h.disarm)
                 || rules.traps[..i].iter().any(|x| x.name == h.name)
@@ -243,7 +214,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 .names
                 .iter()
                 .all(|n| label(n) && n.len() <= 32 && names.insert(n))
-            || !f.hazards.is_empty()
             || f.inhabitants.is_empty()
             || f.inhabitants.contains(&f.boss)
             || !f
@@ -291,11 +261,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             return Err(format!("invalid tonic {}", t.id));
         }
     }
-    for f in book.rooms.iter().chain(&book.features) {
-        if !label(&f.text) {
-            return Err(format!("invalid fragment {}", f.id));
-        }
-    }
     for e in &book.enemies {
         let traits = [e.weak, e.resist, e.immune];
         if e.pattern.is_empty()
@@ -327,7 +292,6 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || !(1..=30).contains(&e.dexterity)
             || !(-10..=20).contains(&e.attack)
             || e.weight == 0
-            || e.charge_every.is_some_and(|n| n < 2)
             || e.damage.parse::<Dice>().is_err()
         {
             return Err(format!("invalid enemy {}", e.id));

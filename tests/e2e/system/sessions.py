@@ -199,10 +199,10 @@ def realm_checks(cookie):
     with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
         ws.send(json.dumps({"version":2,"ticket":interrupted}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
-        # Leave an unconfirmed v3 draft behind. Its token must die with the socket.
+        # Leave an unconfirmed draft behind. Its token must die with the socket.
         for index,cmd in enumerate([{"type":"recommend","race":0,"class":0},
                                     {"type":"review","name":"Winter Rain","pronouns":None}],1):
-            ws.send(json.dumps(dict(version=3,request=index,command=cmd)))
+            ws.send(json.dumps(dict(version=4,request=index,command=cmd)))
             draft=json.loads(ws.recv(timeout=6))
             if index==1:
                 assert draft["build"]["details"]["training"]
@@ -214,7 +214,7 @@ def realm_checks(cookie):
     with connect("wss://"+ORIGIN[8:]+"/realms/normal/ws",ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
         ws.send(json.dumps({"version":2,"ticket":token}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
-        for version,after,error in [(1,"","incompatible"),(2,"-1","invalid"),(2,"",None)]:
+        for version,after,error in [(1,"","incompatible"),(9,"-1","invalid"),(9,"",None)]:
             ws.send(json.dumps(dict(version=version,request=42,command=dict(type="list",archive=False,after=after))))
             result=json.loads(ws.recv(timeout=5))
             if error:
@@ -222,13 +222,13 @@ def realm_checks(cookie):
             else:
                 assert result==dict(type="roster",request=42,page=dict(slots=5,used=0,archive=False,rows=[],more=False))
         def command(connection,kind,**fields):
-            connection.send(json.dumps(dict(version=2,request=43,command=dict(type=kind,**fields))))
+            connection.send(json.dumps(dict(version=9 if kind=="list" else 4,request=43,command=dict(type=kind,**fields))))
             reply=json.loads(connection.recv(timeout=6))
             assert reply["request"]==43
             return reply
         assert command(ws,"confirm",token=draft["token"])["code"]=="stale"
-        legacy=command(ws,"recommend",race=0,**{"class":0})
-        assert legacy["type"]=="preview" and "details" not in legacy["build"]
+        preview=command(ws,"recommend",race=0,**{"class":0})
+        assert preview["type"]=="preview" and preview["build"]["details"]["training"]
         assert command(ws,"review",name="12",pronouns=None)["code"]=="invalid_name"
         name="Tor"+"".join(chr(97+int(c,16)) for c in secrets.token_hex(6))
         review=command(ws,"review",name=name,pronouns=None)

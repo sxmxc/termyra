@@ -168,6 +168,9 @@ async fn exchange(
     text: String,
     events: &mut Vec<protocol::social::Event>,
 ) -> Result<String, Failure> {
+    if text.len() > protocol::MAX_CLIENT_MESSAGE_BYTES {
+        return Err(Failure::Rejected);
+    }
     socket
         .send(Message::Text(text.into()))
         .await
@@ -199,7 +202,7 @@ pub(super) async fn load(
 ) -> Result<Roster, Failure> {
     let mut request = current.map_or(0, |r| r.serial);
     let mut saved = None;
-    let mut roster_version = ROSTER_VERSION;
+
     let mut fitting: Option<String> = None;
     let mut selected_sheet = None;
     let mut refreshed = None;
@@ -211,27 +214,7 @@ pub(super) async fn load(
     loop {
         request = request.checked_add(1).ok_or(Failure::Rejected)?;
         let input = CharacterRequest {
-            version: if matches!(
-                command,
-                CharacterCommand::Bag { .. }
-                    | CharacterCommand::Play {
-                        action: Some(protocol::play::Move::Inventory(_)),
-                        ..
-                    }
-            ) {
-                protocol::inventory::VERSION
-            } else if matches!(command, CharacterCommand::Character { .. }) {
-                protocol::inspection::VERSION
-            } else if command.supports_profile() {
-                roster_version
-            } else if matches!(
-                command,
-                CharacterCommand::Play { .. } | CharacterCommand::Company { .. }
-            ) {
-                protocol::play::PLAY_VERSION
-            } else {
-                protocol::creation::CHARACTER_VERSION
-            },
+            version: command.contract(&protocol::CONTRACTS).1,
             request,
             command,
         };
@@ -432,17 +415,6 @@ pub(super) async fn load(
                     p.social.receive(event, &id)
                 }
                 return Ok(next);
-            }
-            (
-                query,
-                CharacterReply::Failed {
-                    request: n,
-                    code: CharacterError::Incompatible,
-                },
-            ) if query.supports_profile() && n == request && roster_version == ROSTER_VERSION => {
-                roster_version = protocol::creation::CHARACTER_VERSION;
-                command = query;
-                continue;
             }
             (
                 CharacterCommand::List { archive, after },

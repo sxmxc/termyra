@@ -7,7 +7,6 @@
     "dexterity": 15,
     "attack": 2,
     "damage": "d4-2",
-    "charge_every": null,
     "weight": 3,
     "pattern": [
       "Attack",
@@ -30,7 +29,6 @@
     "dexterity": 6,
     "attack": 1,
     "damage": "d4-2",
-    "charge_every": null,
     "weight": 2,
     "pattern": [
       "Brace",
@@ -53,7 +51,6 @@
     "dexterity": 8,
     "attack": 2,
     "damage": "d4",
-    "charge_every": null,
     "weight": 1,
     "pattern": [
       "Burrow",

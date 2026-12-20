@@ -20,24 +20,18 @@ pub struct Choice {
 fn dice(s: &str) -> Result<Dice, Error> {
     s.parse().map_err(|_| Error::InvalidDefinition)
 }
-fn ordinary(dice: &Dice, bonus: i16, legacy: bool) -> [i16; 2] {
-    dice.range().map(|n| {
-        if legacy {
-            (n + bonus).max(0)
-        } else {
-            adjust(n + bonus, None)
-        }
-    })
+fn ordinary(dice: &Dice, bonus: i16) -> [i16; 2] {
+    dice.range().map(|n| adjust(n + bonus, None))
 }
 impl Hero {
     /// Normal weapon damage before target-specific effects and affinities.
-    pub fn weapon_damage(&self, legacy: bool) -> [i16; 2] {
-        ordinary(&Dice::single(self.weapon), self.weapon_modifier, legacy)
+    pub fn weapon_damage(&self) -> [i16; 2] {
+        ordinary(&Dice::single(self.weapon), self.weapon_modifier)
     }
 }
 impl Choice {
-    pub fn ordinary_damage(&self, legacy: bool) -> Option<[i16; 2]> {
-        Some(ordinary(self.dice.as_ref()?, self.modifier, legacy))
+    pub fn ordinary_damage(&self) -> Option<[i16; 2]> {
+        Some(ordinary(self.dice.as_ref()?, self.modifier))
     }
 
     pub fn list(
@@ -234,6 +228,10 @@ pub struct TurnContext<'a> {
     pub packed: &'a mut usize,
 }
 impl Encounter {
+    pub fn formation_modifier(&self, h: &Hero) -> i16 {
+        -2 * i16::from(self.rear_melee() && !h.ranged)
+    }
+
     pub fn choices(
         &self,
         h: &Hero,
@@ -242,9 +240,7 @@ impl Encounter {
         pack: &[String],
     ) -> Result<Vec<Choice>, Error> {
         let mut actions = Choice::list(h, c, b, pack)?;
-        if self.rear_melee() && !h.ranged {
-            actions[0].modifier -= 2;
-        }
+        actions[0].modifier += self.formation_modifier(h);
         if !self.allies.is_empty() && (self.founder_down || self.allies.iter().any(|a| a.down)) {
             actions.push(Choice {
                 skill: Skill::Aid,

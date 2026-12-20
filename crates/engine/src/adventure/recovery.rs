@@ -43,11 +43,9 @@ impl Health {
 fn recover(h: &mut Hero, book: &Book, fled: bool) -> Result<(), Error> {
     if h.hp == 0 {
         h.hp = 1;
-        if book.progression.is_some() {
-            h.health.wounds = h.health.wounds.saturating_add(1)
-        }
+        h.health.wounds = h.health.wounds.saturating_add(1);
     }
-    if fled && book.progression.is_some() {
+    if fled {
         h.health.exhausted = true
     }
     let c = book
@@ -84,9 +82,7 @@ impl Game {
         hard: bool,
         events: &mut Vec<Event>,
     ) -> Result<(), Error> {
-        let Some(policy) = &book.progression else {
-            return Ok(());
-        };
+        let policy = &book.progression;
         let Some(t) = &mut self.company else {
             return Ok(());
         };
@@ -98,7 +94,7 @@ impl Game {
             .extract_if(.., |m| m.hero.health.wounds >= policy.fatal_wounds)
         {
             t.company.dismiss(m.id).map_err(|_| Error::Unavailable)?;
-            let inventory = self.inventory.as_mut().ok_or(Error::Unavailable)?;
+            let inventory = &mut self.inventory;
             inventory.reclaim(m.kit);
             let text = format!(
                 "In memory of {} / Lv {} {} / {} XP",

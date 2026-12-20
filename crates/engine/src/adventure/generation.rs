@@ -168,10 +168,10 @@ fn inhabitant(book: &Book, f: &Family, rng: &mut Stream) -> Result<String, Error
 pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Error> {
     let n = places.len();
     let f = spec.definition(book).ok_or(Error::InvalidDefinition)?;
-    let rules = f.exploration.as_ref().ok_or(Error::InvalidDefinition)?;
+    let rules = &f.exploration;
     if n != usize::from(spec.size)
         || !(5..=22).contains(&n)
-        || spec.threat > if book.release.version >= 5 { 5 } else { 3 }
+        || spec.threat > 5
         || !f.names.contains(&spec.name)
         || book.tonics.is_empty()
         || !book.enemies.iter().any(|e| e.id == f.boss)
@@ -186,7 +186,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let boss = (1..n)
         .max_by_key(|&i| dist[i])
         .ok_or(Error::InvalidDefinition)?;
-    let lower = if book.release.version >= 5 && f.accord.is_some() {
+    let lower = if f.accord.is_some() {
         floors(&mut graph, &dist, boss, spec.seed)?
     } else {
         dist.iter()
@@ -224,7 +224,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
                 pool.clone_from(&templates)
             }
             // At a bag boundary prefer a template unlike any already placed neighbour.
-            if book.release.version >= 6 {
+            {
                 let fresh = |id: &str| {
                     graph[i]
                         .iter()
@@ -248,20 +248,18 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             at,
             links: Some(links),
             archetype,
-            feature: String::new(),
             clue: false,
             objects: vec![],
             enemy: (i == boss).then(|| f.boss.clone()),
             gold: 0,
             tonic: None,
             visited: i == 0,
-            hazard: false,
         });
     }
     // Reserve evidence sites before assigning optional barriers.
     // Older contracts keep the original stair placement and draw order.
     let mut witness = None;
-    if book.release.version >= 6 && f.accord.is_some() {
+    if f.accord.is_some() {
         // Each floor is connected to the stair. The keeper is a furthest
         // vertex, so no shortest route to another site passes through it.
         let mut upper: Vec<_> = (1..n).filter(|&i| !lower[i]).collect();
@@ -298,13 +296,11 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         }
     }
     if f.relief.is_some() {
-        let site = if book.release.version >= 6 {
+        let site = {
             let mut sites: Vec<_> = (0..n)
                 .filter(|&i| !lower[i] && rooms[i].objects.is_empty())
                 .collect();
             choose(&mut sites, &mut topology).unwrap_or(0)
-        } else {
-            0
         };
         rooms[site]
             .objects
@@ -312,10 +308,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     }
     let mut leaves: Vec<_> = (1..n)
         .filter(|&i| {
-            i != boss
-                && (book.release.version < 6 || rooms[i].objects.is_empty())
-                && graph[i].len() == 1
-                && dist[i] >= 2
+            i != boss && rooms[i].objects.is_empty() && graph[i].len() == 1 && dist[i] >= 2
         })
         .collect();
     let situation = Director::new(book).situation(spec);

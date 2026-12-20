@@ -13,8 +13,7 @@ use protocol::{
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum ScreenMode {
     Main,
-    Ability,
-    Item,
+
     Board,
     Prepare,
     Rest,
@@ -34,7 +33,7 @@ pub(super) struct Play {
     pub mode: ScreenMode,
     pub service: usize,
     pub contract: usize,
-    pub action: usize,
+
     #[cfg(target_arch = "wasm32")]
     pub targets: std::cell::Cell<crate::Targets>,
 }
@@ -56,7 +55,7 @@ impl Play {
             mode: ScreenMode::Main,
             service: 0,
             contract: 0,
-            action: 0,
+
             #[cfg(target_arch = "wasm32")]
             targets: Default::default(),
         }
@@ -209,25 +208,6 @@ impl Play {
                 ("P", "Players", false),
                 ("Esc", "Menu", false),
             ]),
-            Main if matches!(
-                self.scene.state,
-                PlayState::Expedition {
-                    battle: Some(_),
-                    ..
-                }
-            ) =>
-            {
-                out.extend([
-                    ("Up/Down", "Action", false),
-                    ("Enter", "Use", false),
-                    ("A", "Ability", false),
-                    ("T", "Item", false),
-                    ("C", "Sheet", false),
-                    ("/", "Chat", false),
-                    ("Esc", "Menu", false),
-                ])
-            }
-            Ability | Item => out.extend([("Enter", "Use", false), ("Esc", "Cancel", false)]),
             Main if self.exploring() && self.prompt.expanded => out.push(("Esc", "Back", false)),
             Main if self.exploring() && self.prompt.confirm.is_some() => {
                 out.extend([("Y", "Confirm", false), ("Esc", "Cancel", false)])
@@ -381,17 +361,6 @@ impl Play {
                     _ => {}
                 }
             }
-            if pack.dialog == Some(pack::Dialog::Drink)
-                && pack
-                    .selected()
-                    .is_none_or(|r| r.restore.is_none() && !r.cures_fever)
-                && self.scene.hp == self.scene.max_hp
-                && key == KeyCode::Enter
-            {
-                pack.dialog = None;
-                pack.message = "Already at full health.".into();
-                return None;
-            }
             let action = pack.input(key)?;
             return Some(CharacterCommand::Play {
                 id: self.sheet.id.clone(),
@@ -481,47 +450,6 @@ impl Play {
             (_, Main) if matches!(key, KeyCode::Char('c' | 'i')) => {
                 return Some(self.inspect());
             }
-            (
-                PlayState::Expedition {
-                    battle: Some(_), ..
-                },
-                Main,
-            ) if matches!(key, KeyCode::Char('a' | 't')) => {
-                self.mode = if key == KeyCode::Char('a') {
-                    Ability
-                } else {
-                    Item
-                };
-                return None;
-            }
-            (PlayState::Expedition { choices, .. }, Ability | Item) if key == KeyCode::Enter => {
-                let selected = if self.mode == Ability {
-                    Move::Ability
-                } else {
-                    Move::Drink
-                };
-                choices.iter().find(|c| c.action == selected)?.action
-            }
-            (
-                PlayState::Expedition {
-                    choices,
-                    battle: Some(_),
-                    ..
-                },
-                Main,
-            ) if !choices.is_empty()
-                && navigation::navigate(key, &mut self.action, choices.len()) =>
-            {
-                return None;
-            }
-            (
-                PlayState::Expedition {
-                    choices,
-                    battle: Some(_),
-                    ..
-                },
-                Main,
-            ) if key == KeyCode::Enter => choices.get(self.action)?.action,
             (PlayState::Expedition { choices, .. }, Main)
                 if key == KeyCode::Enter && self.scene.hp == 0 =>
             {

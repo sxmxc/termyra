@@ -117,7 +117,7 @@ pub async fn list(
         };
         out.push(item);
     }
-    if serde_json::to_vec(&out).map_err(|_| DOWN)?.len() > protocol::LIMIT {
+    if serde_json::to_vec(&out).map_err(|_| DOWN)?.len() > protocol::MAX_ACCOUNT_RESPONSE_BYTES {
         return Err(DOWN);
     }
     Ok((response, Json(out)))

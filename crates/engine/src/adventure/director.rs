@@ -84,19 +84,9 @@ impl<'a> Director<'a> {
     pub fn new(book: &'a Book) -> Self {
         Self(book)
     }
-    fn settings(&self) -> Option<&'a Settings> {
-        self.0
-            .guide
-            .as_ref()?
-            .director
-            .as_ref()
-            .filter(|_| self.0.release.version >= 8)
-    }
     pub(super) fn issue(&self, board: &mut Board, recent: &[String]) {
         let b = self.0;
-        let Some(g) = b.guide.as_ref().filter(|_| b.release.version >= 7) else {
-            return;
-        };
+        let g = &b.guide;
         let mut goals = vec![];
         for e in &mut board.entries {
             let s = &mut e.spec;
@@ -120,13 +110,13 @@ impl<'a> Director<'a> {
         }
     }
     pub(super) fn memory(&self) -> usize {
-        self.settings().map_or(4, |s| s.memory.into())
+        self.0.director.memory.into()
     }
     pub(super) fn place(&self, s: &Offer, rooms: &[Room]) -> Result<Option<Field>, Error> {
         Field::place(self.0, s, rooms, self.situation(s))
     }
     pub fn situation(&self, s: &Offer) -> Option<Situation<'a>> {
-        let cfg = self.settings()?;
+        let cfg = &self.0.director;
         let case = s.case(self.0)?;
         let mut rng = Stream::new(s.seed ^ 0xf163);
         let mut n = rng.index(cfg.causes.iter().map(|c| usize::from(c.weight)).sum());
@@ -146,10 +136,7 @@ impl<'a> Director<'a> {
             _ => Mission::Direct,
         };
         // A direct negotiation must have a counterpart, even on a sparse board.
-        let witness = witness
-            || self.0.release.version >= 9
-                && mission == Mission::Direct
-                && case.goal == Goal::Negotiate;
+        let witness = witness || mission == Mission::Direct && case.goal == Goal::Negotiate;
         let proof = match rng.index(3) {
             _ if s.followup => Proof::Testimony,
             1 if witness => Proof::Testimony,
@@ -166,15 +153,13 @@ impl<'a> Director<'a> {
         })
     }
     pub(super) fn referral(&self, s: &Offer) -> bool {
-        self.settings().is_none_or(|cfg| {
-            Stream::new(s.seed ^ 0xcabb).index(100) < usize::from(cfg.followup_percent)
-        })
+        Stream::new(s.seed ^ 0xcabb).index(100) < usize::from(self.0.director.followup_percent)
     }
     pub(super) fn alert_room(&self) -> usize {
-        self.settings().map_or(4, |c| c.alert_room.into())
+        self.0.director.alert_room.into()
     }
     pub fn guards(&self) -> usize {
-        self.settings().map_or(0, |c| c.guard_limit.into())
+        self.0.director.guard_limit.into()
     }
 }
 

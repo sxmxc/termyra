@@ -334,10 +334,12 @@ async fn visit(
                     continue;
                 };
                 let text = serde_json::to_string(&chat)?;
-                if !matches!(
-                    timeout(Duration::from_secs(3), ws.send(Message::Text(text.into()))).await,
-                    Ok(Ok(()))
-                ) {
+                if text.len() > protocol::MAX_CLIENT_MESSAGE_BYTES
+                    || !matches!(
+                        timeout(Duration::from_secs(3), ws.send(Message::Text(text.into()))).await,
+                        Ok(Ok(()))
+                    )
+                {
                     form.lost();
                     socket = None
                 }

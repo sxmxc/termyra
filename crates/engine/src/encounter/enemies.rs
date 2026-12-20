@@ -17,7 +17,7 @@ impl Encounter {
         }
         let mut intent = *e.pattern.get(f.step).ok_or(Error::InvalidDefinition)?;
         let allies = || self.living().filter(|a| a.id != f.id);
-        if book.release.version >= 7 && intent == Intent::Attack && !f.reacted {
+        if intent == Intent::Attack && !f.reacted {
             if e.pattern.contains(&Intent::Mend)
                 && allies()
                     .any(|a| enemy(book, &a.kind).is_ok_and(|e| a.hp * 2 <= self.maximum(a, e)))

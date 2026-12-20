@@ -3,7 +3,7 @@ fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 22;
+pub const PLAY_VERSION: u16 = 23;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -18,9 +18,7 @@ pub enum Move {
     South,
     East,
     West,
-    Attack,
-    Ability,
-    Defend,
+
     Take,
     TakeGold,
     Drink,
@@ -44,9 +42,7 @@ pub enum Service {
 pub struct Contract {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub referral: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub destination: Option<u8>,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub destination: u8,
     pub name: String,
     pub id: u32,
     pub rooms: u8,
@@ -56,11 +52,7 @@ pub struct Contract {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DungeonBoard {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub destinations: Vec<Destination>,
-    pub theme: String,
-    pub boss: String,
-    pub inhabitants: Vec<String>,
     pub contracts: Vec<Contract>,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -87,21 +79,6 @@ pub struct ChoiceView {
     pub label: String,
 }
 #[derive(Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Battle {
-    pub enemy: String,
-    pub hp: u16,
-    pub maximum: u16,
-    pub defense: u16,
-    pub round: u32,
-    pub charged: bool,
-    pub enemy_first: bool,
-    pub initiative: [i16; 2],
-    pub ability: String,
-    pub cost: u8,
-    pub effect: String,
-}
-#[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum PlayState {
     Combat(Box<Combat>),
@@ -109,7 +86,7 @@ pub enum PlayState {
     Expedition {
         map: Vec<[i16; 2]>,
         exploration: Box<Exploration>,
-        battle: Option<Box<Battle>>,
+
         details: Vec<String>,
         choices: Vec<ChoiceView>,
     },
@@ -218,9 +195,7 @@ impl Scene {
                     self.hp > 0
                         && t.suggested_tier <= 5
                         && party_valid(&t.party)
-                        && label(&board.theme)
-                        && label(&board.boss)
-                        && board.inhabitants.iter().all(|s| label(s))
+                        && !board.contracts.is_empty()
                         && t.rest_points <= self.capacity
                         && !t.services.is_empty()
                         && t.services
@@ -233,9 +208,9 @@ impl Scene {
                                 .all(|s| label(s))
                         })
                         && board.contracts.iter().enumerate().all(|(i, c)| {
-                            c.destination.map_or(c.name.is_empty(), |n| {
-                                label(&c.name) && usize::from(n) < board.destinations.len()
-                            }) && (5..=22).contains(&c.rooms)
+                            label(&c.name)
+                                && usize::from(c.destination) < board.destinations.len()
+                                && (5..=22).contains(&c.rooms)
                                 && c.threat <= 5
                                 && !board.contracts[..i].iter().any(|d| d.id == c.id)
                         })
@@ -245,7 +220,6 @@ impl Scene {
                     choices,
                     map,
                     exploration,
-                    battle,
                 } => {
                     party_valid(&exploration.party)
                         && exploration.scouts.len() == exploration.party.len()
@@ -261,14 +235,6 @@ impl Scene {
                         && map
                             .iter()
                             .all(|xy| xy.iter().all(|v| v.unsigned_abs() <= 128))
-                        && battle.as_ref().is_none_or(|b| {
-                            label(&b.enemy)
-                                && label(&b.ability)
-                                && label(&b.effect)
-                                && b.hp > 0
-                                && b.hp <= b.maximum
-                                && b.round > 0
-                        })
                         && details.iter().all(|s| label(s))
                         && choices.iter().enumerate().all(|(i, c)| {
                             !matches!(c.action, Move::Depart(_) | Move::Rest)
@@ -285,11 +251,11 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
-    fn play_v20_uses_explicit_ids_and_rejects_legacy_or_ambiguous_data() {
+    fn explicit_ids_reject_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 22);
+        assert_eq!(PLAY_VERSION, 23);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -384,7 +350,6 @@ pub struct Check {
     pub die: i16,
     pub modifier: i16,
     /// Combined training, equipment and path contribution, included in modifier.
-    #[serde(alias = "training")]
     pub skill_bonus: i16,
     pub target: i16,
     pub success: bool,
@@ -533,6 +498,9 @@ pub struct Opponent {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OptionView {
+    /// General item effects, independent of the current actor's projected benefit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tonic: Option<String>,
     #[serde(rename = "x", default, skip_serializing_if = "Option::is_none")]
     pub rider: Option<Rider>,
     #[serde(rename = "s")]
@@ -665,6 +633,11 @@ impl Combat {
             && (7..=15).contains(&self.actions.len())
             && self.actions.iter().enumerate().all(|(i, a)| {
                 safe(&a.name)
+                    && match (&a.tonic, a.skill) {
+                        (Some(text), Skill::Drink(_)) => safe(text),
+                        (None, Skill::Drink(_)) => false,
+                        (text, _) => text.is_none(),
+                    }
                     && !self.actions[..i].iter().any(|x| x.skill == a.skill)
                     && a.previews.len() <= 4
                     && a.previews

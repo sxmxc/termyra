@@ -4,7 +4,7 @@ mod vault;
 use anyhow::{Result, ensure};
 use crossterm::event::{Event, EventStream, KeyCode, KeyEventKind, KeyModifiers};
 use futures_util::{SinkExt, StreamExt};
-use protocol::{Client, LIMIT, VERSION};
+use protocol::{Client, VERSION};
 use ratatui::{
     DefaultTerminal,
     style::Stylize,
@@ -53,10 +53,11 @@ type Socket =
 
 async fn connect(url: &str) -> Result<(Socket, String, bool)> {
     let config = WebSocketConfig::default()
-        .max_message_size(Some(LIMIT))
-        .max_frame_size(Some(LIMIT));
+        .max_message_size(Some(protocol::MAX_SERVER_MESSAGE_BYTES))
+        .max_frame_size(Some(protocol::MAX_SERVER_MESSAGE_BYTES));
     let (mut socket, _) = connect_async_with_config(url, Some(config), false).await?;
     let hello = serde_json::to_string(&Client::Hello { version: VERSION })?;
+    anyhow::ensure!(hello.len() <= protocol::MAX_CLIENT_MESSAGE_BYTES);
     socket.send(Message::Text(hello.into())).await?;
     let Some(Ok(Message::Text(raw))) = socket.next().await else {
         anyhow::bail!("missing welcome")

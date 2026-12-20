@@ -13,7 +13,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use protocol::{Client, LIMIT, Ruleset, Server, VERSION};
+use protocol::{Client, MAX_CLIENT_MESSAGE_BYTES, Ruleset, Server, VERSION};
 use serde::Deserialize;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{
@@ -189,8 +189,8 @@ async fn upgrade(
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     let mut stopping = app.stopping.subscribe();
-    ws.max_frame_size(LIMIT)
-        .max_message_size(LIMIT)
+    ws.max_frame_size(MAX_CLIENT_MESSAGE_BYTES)
+        .max_message_size(MAX_CLIENT_MESSAGE_BYTES)
         .on_upgrade(move |mut socket| async move {
             let _permit = permit;
             tokio::select! {
@@ -234,7 +234,7 @@ async fn main() -> Result<()> {
         .acquire_timeout(Duration::from_secs(3))
         .connect_with(service_transport::database(&env::var("DATABASE_URL")?)?)
         .await?;
-    sqlx::migrate!("../../migrations").run(&pool).await?;
+    sqlx::migrate!("../../migrations").run(&pool).await.map_err(|e|anyhow::anyhow!("Realm schema initialization failed ({e}). For incompatible schemas restore matching software or initialize a fresh installation."))?;
     if env::args().nth(1).as_deref() == Some("migrate") {
         return Ok(());
     }
@@ -249,7 +249,7 @@ async fn main() -> Result<()> {
         book,
     )
     .await
-    .map_err(|_| anyhow::anyhow!("invalid location or gameplay release"))?;
+    .map_err(|_| anyhow::anyhow!("Invalid location or incompatible gameplay release. Restore matching software or initialize a fresh installation."))?;
     let characters = termyra_server::characters::Store::load(
         pool.clone(),
         cfg.realm.clone(),

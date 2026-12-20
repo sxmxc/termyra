@@ -44,6 +44,7 @@ pub struct Pack {
     pub message: String,
     pub matches: Vec<usize>,
     pub pending: String,
+    recipient: Option<String>,
     pub scroll: std::cell::Cell<usize>,
 }
 impl Pack {
@@ -63,6 +64,7 @@ impl Pack {
             message: String::new(),
             matches: vec![],
             pending: String::new(),
+            recipient: None,
             scroll: Default::default(),
         }
     }
@@ -173,6 +175,24 @@ impl Pack {
             "drop" => Dialog::Drop,
             _ => Dialog::Inspect,
         });
+        if self.dialog == Some(Dialog::Drink)
+            && let Some(name) = self.recipient.take()
+        {
+            let mut matches = r
+                .treatments
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.name.eq_ignore_ascii_case(&name));
+            if let Some((index, _)) = matches.next()
+                && matches.next().is_none()
+            {
+                self.choice = index;
+            } else {
+                self.dialog = None;
+                self.message = "Choose one deployed recipient by name.".into();
+                return;
+            }
+        }
         if self.quantity > r.quantity {
             self.dialog = None;
             self.message = "Not enough in this stack.".into()
@@ -220,6 +240,15 @@ impl Pack {
         }
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
         self.pending = verb.into();
+        self.recipient = None;
+        let arg = if matches!(verb, "use" | "drink")
+            && let Some((item, name)) = arg.rsplit_once(" on ")
+        {
+            self.recipient = Some(name.into());
+            item
+        } else {
+            arg
+        };
         let arg = if let Some((q, name)) = arg.split_once(' ')
             && q.bytes().all(|c| c.is_ascii_digit())
         {
@@ -326,6 +355,10 @@ impl Pack {
                         self.quantity.saturating_add(1).min(max)
                     }
                 }
+                if d == Drink {
+                    let n = self.selected()?.treatments.len().max(1);
+                    self.choice = (self.choice + if key == Left { n - 1 } else { 1 }) % n;
+                }
                 if d == Compare && self.selected()?.second.is_some() {
                     self.second = !self.second
                 }
@@ -357,8 +390,9 @@ impl Pack {
                     return None;
                 }
                 Choose => {
-                    self.select_match(*self.matches.get(self.choice)?);
+                    let index = *self.matches.get(self.choice)?;
                     self.choice = 0;
+                    self.select_match(index);
                     return None;
                 }
                 Inspect | Receipt | Journal => {
@@ -390,7 +424,13 @@ impl Pack {
                         Op::Equip(r.key, self.second)
                     }
                 }
-                Drink if !self.data.spent => Op::Drink(r.tonic?),
+                Drink if !self.data.spent => {
+                    let target = r.treatments.get(self.choice)?;
+                    if !target.useful() {
+                        return None;
+                    }
+                    Op::Drink(r.tonic?, target.id)
+                }
                 Drop if !self.data.combat && self.data.carried.is_some() => {
                     Op::Drop(r.key, self.quantity)
                 }

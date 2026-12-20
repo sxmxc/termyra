@@ -47,7 +47,7 @@ fn main() {
         };
         r.spec.threat = 3;
         let e = book.enemies.iter().find(|e| e.id == lead).unwrap();
-        let boss = lead == r.spec.boss(&book);
+        let boss = lead == r.spec.boss(&book).unwrap();
         let mut b = (0..100)
             .find_map(|seed| {
                 let mut h = g.hero.clone();
