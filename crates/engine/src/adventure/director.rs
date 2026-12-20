@@ -198,7 +198,9 @@ impl Offer {
         let c = self.case(b)?;
         Some(match Director::new(b).situation(self).map(|s| s.mission) {
             Some(Mission::Audit) if !c.audit.is_empty() => format!("Investigate {}", c.audit),
-            Some(Mission::Contain) if !c.perimeter.is_empty() => format!("Secure {}", c.perimeter),
+            Some(Mission::Contain) if !c.perimeter.is_empty() => {
+                format!("Cordon off {}", c.perimeter)
+            }
             Some(Mission::Audit) => format!("Audit {}", c.target),
             Some(Mission::Contain) => format!("Cordon: {}", c.target),
             _ => format!("{:?} {}", c.goal, c.target),

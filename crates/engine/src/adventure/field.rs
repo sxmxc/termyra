@@ -393,7 +393,11 @@ impl Field {
             let start = if plan.mission == Mission::Audit { 2 } else { 1 };
             let window = (path.len() - start).min(plan.placement);
             // Keep a share of quick contracts even on long routes.
-            let early = if b.release.version >= 9 { window / 5 } else { 0 };
+            let early = if b.release.version >= 9 {
+                window / 5
+            } else {
+                0
+            };
             start + rng.index(window + early).saturating_sub(early)
         } else {
             match c.goal {
@@ -458,6 +462,13 @@ impl Field {
             Disposition::Heard => notes.push("testimony"),
             Disposition::Unknown => {}
         }
+        if !self.ally()
+            && self
+                .witness
+                .is_some_and(|w| self.tried.contains(&(w, Verb::Help)))
+        {
+            notes.push("aid failed");
+        }
         if self.evidence {
             notes.push("proof found")
         }
@@ -503,7 +514,8 @@ impl Field {
         let c = s.case(b)?;
         let h = self.hazard(b, s)?;
         let plan = Director::new(b).situation(s);
-        let (name, alias, mut state, mut detail, mut actions) = match self.site(p)? {
+        let site = self.site(p)?;
+        let (name, alias, mut state, mut detail, mut actions) = match site {
             Site::Witness => {
                 let (label, actions) = match self.disposition {
                     Disposition::Unknown => ("waiting", vec![Talk]),
@@ -580,10 +592,10 @@ impl Field {
         actions.retain(|v| {
             !self.tried.contains(&(p, *v)) || *v == Resolve && self.automatic(plan.as_ref())
         });
-        match self.site(p)? {
+        match site {
             Site::Witness if actions.contains(&Threaten) => {
                 state = match (actions.contains(&Help), actions.contains(&Persuade)) {
-                    (true, true) => "Help or Persuade ends other approaches",
+                    (true, true) => "Help or Persuade wins trust and closes other options",
                     (true, false) => "Persuasion failed · Help for trust",
                     (false, true) => "Aid failed · Persuade for trust",
                     _ => "Aid and persuasion failed",
@@ -594,12 +606,18 @@ impl Field {
                     && c.goal == Goal::Negotiate
                     && plan.as_ref().is_none_or(|s| s.mission == Mission::Direct)
                 {
-                    state = "Persuade to sign terms and finish without a prize".into();
+                    state = "Persuade signs terms without prize · Help keeps talks open".into();
+                    if !actions.contains(&Help) {
+                        state = "Aid failed · Persuade signs terms without prize".into();
+                    }
                 }
                 state.push_str(" · Threaten costs trust and raises alarm");
                 if !actions.contains(&Help) {
                     detail = Some("Threaten for proof or leave the witness in peace.".into());
                 }
+            }
+            Site::Witness if actions.contains(&Talk) => {
+                detail = Some("Talk to witness for leads.".into());
             }
             Site::Hazard if self.safe => detail = Some("No intervention needed.".into()),
             Site::Hazard if !actions.contains(&Secure) => {
@@ -647,6 +665,7 @@ impl Field {
                 };
                 format!("You set a safety cordon around {site}.")
             }
+            _ if c.goal == Goal::Negotiate => format!("Terms signed. {}", c.result),
             _ => c.result.clone(),
         })
     }
@@ -687,7 +706,7 @@ impl Field {
         }
         if resolve {
             if self.evidence {
-                "Proof ready. Resolve job."
+                "Resolve job with proof."
             } else {
                 "Try resolve job."
             }
@@ -888,9 +907,7 @@ impl Expedition {
                     contact.detail.unwrap_or_else(|| c.target.clone()),
                     f.next_job(b, &self.spec)
                 ),
-                Site::Witness if contact.actions.contains(&Talk) => {
-                    "Talk to witness for leads.".into()
-                }
+                Site::Hazard if !contact.actions.contains(&Secure) => contact.state,
                 _ => contact.detail.unwrap_or(contact.state),
             },
             Talk => {
@@ -938,7 +955,7 @@ impl Expedition {
                     format!("{} Sworn proof. {}", c.evidence, f.next_job(b, &self.spec))
                 } else if direct && c.goal == Goal::Negotiate && v == Persuade && !f.solved {
                     f.solved = true;
-                    "Terms signed without a fight. Return for pay.".into()
+                    format!("Terms signed. {} Return for pay.", c.result)
                 } else if f.solved {
                     "An ally may offer a referral on completion.".into()
                 } else {
@@ -961,11 +978,11 @@ impl Expedition {
                     h.effect
                         .secure(&mut self.rooms, self.spec.boss(b), hero, b, &mut out)?;
                 let next = if !f.solved && f.automatic(plan.as_ref()) {
-                    " Resolve job without a roll."
+                    " Resolve job: no roll."
                 } else {
                     ""
                 };
-                format!("{bonus} New foes lose 1 initiative.{next}")
+                format!("{bonus} New foes -1 initiative.{next}")
             }
             Resolve | Force => {
                 f.solved = true;
@@ -1055,7 +1072,7 @@ impl Peril {
                     .find(|k| k.id == hero.class)
                     .ok_or(Error::InvalidDefinition)?;
                 hero.points = hero.points.saturating_add(1).min(class.capacity);
-                "The lead regains up to one point."
+                "Lead regains up to 1 point."
             }
             Self::Curse | Self::Snare | Self::Fire => {
                 for room in rooms {
@@ -1063,7 +1080,7 @@ impl Peril {
                         object.hazard = None;
                     }
                 }
-                "The linked traps fall silent."
+                "Linked traps fall silent."
             }
         })
     }

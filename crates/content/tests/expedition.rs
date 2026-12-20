@@ -2633,6 +2633,9 @@ fn composed_contracts_and_force_replay() {
                 .iter()
                 .find(|r| r.enemy.as_deref() == Some(s.boss(&b)))
                 .map(|r| r.at);
+            if plan.mission == Mission::Direct && s.case(&b).unwrap().goal == Goal::Negotiate {
+                assert!(plan.witness);
+            }
             let mut sites = vec![];
             for (i, room) in run.rooms.iter().enumerate() {
                 if let Some(c) = run.field.as_ref().unwrap().contact(&b, s, i) {
@@ -2949,6 +2952,70 @@ fn field_site(g: &mut Game, book: &Book, alias: &str) -> Option<u8> {
     r.position = i;
     Some(r.rooms[i].objects.len() as u8)
 }
+#[test]
+fn exhausted_field_guidance_tracks_legal_actions() {
+    let (book, hero) = setup();
+    let mut exhausted = false;
+    let mut reopened = false;
+    let mut forced = false;
+    for seed in 0..64 {
+        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        game.inventory = Some(Inventory::default());
+        game.apply(&book, Command::Depart(2)).unwrap();
+        let job = field_site(&mut game, &book, "job").unwrap();
+        let resolve = Command::Interact(job, Verb::Resolve);
+        game.apply(&book, resolve).unwrap();
+        if dungeon(&game).complete() {
+            continue;
+        }
+        rejected(&mut game, &book, resolve);
+        if dungeon(&game)
+            .contact(&book)
+            .unwrap()
+            .actions
+            .contains(&Verb::Investigate)
+        {
+            let events = game
+                .apply(&book, Command::Interact(job, Verb::Investigate))
+                .unwrap();
+            let Event::Interaction(result) = &events[0] else {
+                unreachable!()
+            };
+            if dungeon(&game)
+                .contact(&book)
+                .unwrap()
+                .actions
+                .contains(&Verb::Resolve)
+            {
+                assert!(result.text.contains("without a roll"));
+                let events = game.apply(&book, resolve).unwrap();
+                assert!(matches!(&events[0],Event::Interaction(o) if o.check.is_none()));
+                reopened = true;
+            } else if !result.discovery {
+                assert!(!result.text.to_lowercase().contains("try resolve"));
+                rejected(&mut game, &book, resolve);
+                exhausted = true;
+            }
+        }
+        if !dungeon(&game).complete()
+            && let Some(h) = field_site(&mut game, &book, "danger")
+        {
+            game.apply(&book, Command::Interact(h, Verb::Secure))
+                .unwrap();
+            let run = dungeon(&game);
+            let view = run.contact(&book).unwrap();
+            if view.actions.contains(&Verb::Force) {
+                assert!(!view.actions.contains(&Verb::Secure));
+                let objective = run.assignment(&book).unwrap();
+                assert!(!objective.contains("secure danger") && objective.contains("force danger"));
+                assert!(objective.len() <= 160);
+                forced = true;
+            }
+        }
+    }
+    assert!(exhausted && reopened && forced);
+}
+
 #[test]
 fn twice_buried_changes_resolution() {
     let (book, hero) = setup();

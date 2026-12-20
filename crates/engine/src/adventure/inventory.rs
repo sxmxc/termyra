@@ -623,7 +623,7 @@ impl Game {
                         Some(Route::Job) =>
                             field.ending(b, &old.spec).ok_or(Error::InvalidDefinition)?,
                         Some(route) if !lost => format!(
-                            "{} paid bounty. {} left undone.",
+                            "Bounty paid for {}. {} left undone.",
                             route.label(),
                             old.spec.task(b).ok_or(Error::InvalidDefinition)?
                         ),

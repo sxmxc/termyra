@@ -703,7 +703,7 @@ pub fn project(
                 } else {
                     s.hint()
                 };
-                format!("Lead: {}. {hint}.", s.cause.name)
+                format!("Complication: {}. {hint}.", s.cause.name)
             },
         );
         log[0] = format!(

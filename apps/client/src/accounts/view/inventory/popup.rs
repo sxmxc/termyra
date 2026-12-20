@@ -619,7 +619,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     )
                 } else if r.two && r.worn.is_none() && current.off != "Empty" {
                     Line::styled(
-                        format!("Two hands. {} moves to your pack.", current.off),
+                        format!("Two hands. {} is unequipped.", current.off),
                         t.title,
                     )
                 } else if r.slot == Some(7) && r.worn.is_none() {
