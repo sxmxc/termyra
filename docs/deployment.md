@@ -28,7 +28,7 @@ Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` a
 
 ### Fresh initialization for incompatible development builds
 
-Realm 0.8.0 changed the pre-stable schema and SQLx checksums. Setup and startup never erase incompatible data. To keep playing older saves, restore matching software and backups. The following destructive option is for source checkouts only.
+Realm 0.9.0 pins play catalogue 12. Realm databases bound to play 11 cannot start with this build. The schema and SQLx checksums previously changed in realm 0.8.0. Setup and startup never erase incompatible data. To keep playing older saves, restore matching software and backups. The following destructive option is for source checkouts only.
 
 Run `just db-reset` to list local targets. Choose **one** scope.
 

@@ -2,9 +2,11 @@
 
 See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
-## P6 — Living campaign and RPG depth
+## P6 — RPG Depth and Player Experience
 
-- [ ] Agree on [campaign design](docs/roadmap.md#p6--living-campaign-and-rpg-depth) before implementation. Cover setting, story, structure, recurring characters, consequential choices, companions and the role of procedural adventures.
+- [ ] Review pacing, wording, guidance, settings and companion workflows in both clients with the owner.
+- [ ] Agree on gameplay changes from the [remaining P6 design work](docs/roadmap.md#p6--rpg-depth-and-player-experience) and acceptance criteria before implementing them.
+- [ ] Revisit campaign structure after gameplay improvements. Decide how the setting, recurring characters, companion involvement and lasting choices relate to procedural adventures.
 - [ ] Consider ways to earn Expert and Master proficiency, retraining, companion relationships and personal development, deeper specializations, independent player summons, persistent alternate forms, campaign economics and long-term balance in future design.
 
 ## P7 — Community, challenges and history
@@ -26,6 +28,6 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## Closed work
 
-The owner accepted the opening P6 mechanics at 38cab74. The corrections and focused checks satisfy the owner’s conditions for mechanical closure. P6 remains open for campaign design. GitHub Pages is published.
+The owner accepted the opening P6 mechanics at 38cab74. The corrections and focused checks satisfy the owner’s conditions for mechanical closure. GitHub Pages is published.
 
 P0–P3 and the engineering consolidation are complete. The owner accepted the interface checkpoints through 927463b and the integrated RPG at 72f5f5b. Dynamic adventures and itemization closed under conditional authorization at b537d23. Distribution engineering is complete. The owner confirmed Windows and Linux operation without specifying architecture or install method. Publication still requires separate approval.

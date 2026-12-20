@@ -4,11 +4,11 @@ The owner accepted the opening P6 mechanics at 38cab74. Corrections and focused 
 
 ## Compatibility
 
-Pair native and browser client 0.9.0 with realm 0.8.0 for gameplay 23, inspection 15 and inventory 21. Accounts remains 0.3.0. Creation 1, play 11 and save 3 require [fresh realm databases](deployment.md#fresh-initialization-for-incompatible-development-builds) for earlier realm builds. Keep matching backups and software together.
+Pair native and browser client 0.10.0 with realm 0.9.0 for gameplay 23, inspection 15 and inventory 22. Accounts remains 0.3.0. Creation 1, play 12 and save 3 require [fresh realm databases](deployment.md#fresh-initialization-for-incompatible-development-builds) for earlier realm builds. Keep matching backups and software together.
 
 ## Next work
 
-Agree on [campaign design](roadmap.md#p6--living-campaign-and-rpg-depth) before implementation. Define the setting, central narrative, structure, named recurring characters, important decisions, companion involvement and lasting consequences. Decide how the authored story connects with procedural adventures and the Director.
+Review event timing, field guidance, Settings and equipment comparisons with the owner. Then agree on [P6 gameplay depth](roadmap.md#p6--rpg-depth-and-player-experience). Campaign structure and setting remain undecided.
 
 ## Open verification
 

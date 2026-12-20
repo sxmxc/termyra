@@ -11,7 +11,7 @@
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | Accepted |
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
-| P6 | Living campaign and RPG depth | Campaign design next |
+| P6 | RPG Depth and Player Experience | Client and editorial review, then gameplay design |
 | P7 | Community, challenges and history | P10-01, P12-01 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
@@ -23,11 +23,15 @@ For every player-facing increment the realm derives owner, realm, current lease 
 
 Use bounded versioned semantic requests and events, stable errors and safe retries. Verify compatibility, account request generation and the shared decoder on both targets for wire changes. The CLI must expose actions and feedback by keyboard in narrow and normal terminals. The browser must provide semantic controls, focus, zoom and safe text rendering. Both restore context, distinguish unavailable actions and preserve unrelated drafts. Exercise success, interruption, rejection and retry at the affected boundary, including concurrent writes and restart where applicable. Maintain authoring instructions and verify current saves against their pinned content. Apply [impact tiers](testing/checks.md), security, observability, backup, portability and independent deployment throughout.
 
-## P6 · Living campaign and RPG depth
+## P6 · RPG Depth and Player Experience
 
-The owner accepted the opening P6 mechanics at 38cab74. The corrections and focused checks satisfy the owner’s conditions for mechanical closure. P6 remains open for campaign design. Players can inspect a roll, compare equipment and choose a treatment or helper in both clients.
+The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-Design the campaign next. Define the world and setting, central narrative, structure, named recurring characters, important decisions, companion involvement and persistent consequences. Establish how authored story and procedural adventures fit together. The Director remains responsible for procedural contracts.
+The current work makes events easier to follow in both clients. It covers sequential combat and exploration, local display and playback settings, editing and terminology, contextual guidance, companion and inventory management, and fewer navigation steps. Owner gameplay and visual review remain open.
+
+Next, design stronger tactical incentives and combat progression, ability costs and recovery, encounter composition and variety, procedural choices, environmental discoveries and coherent objectives with consequences. Review equipment relevance, reward anticipation, economic incentives, continuity between expeditions and outstanding RPG mechanics together.
+
+Campaign design follows improvements to the underlying game. The setting, story and structure remain undecided. Neither a five-act story nor a fully procedural narrative is approved. An overworld, multiple settlements and faction reputation are also open questions.
 
 ## P7 · Community, challenges and history
 

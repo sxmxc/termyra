@@ -2,6 +2,12 @@
 
 The [current runtime](../architecture/system.md) supports private solo and company expeditions. See the current [training schedule and path effects](mechanics.md#class-techniques). The [requirements](requirements.md) govern accounts, creation, ownership and lifecycle. [ADR 006](../decisions/006-location-and-time.md) governs isolation and time. The [roadmap](../roadmap.md) sequences delivery.
 
+## P6 — RPG Depth and Player Experience
+
+Players should see actions and their effects in order, with the relevant health, resources and conditions visible at each step. Both clients offer local pacing, detail and accessibility settings. Reconnecting shows the current saved scene. Presentation never advances play. Use character names, distinguish speech from narration and keep mechanical costs, targets and consequences explicit. Identify the wearer and where replaced gear will go before a transfer.
+
+The opening mechanics are accepted. The [remaining design work](../roadmap.md#p6--rpg-depth-and-player-experience) comes before a campaign decision. Existing expedition memory places no requirement on future campaign structure.
+
 ## Entering play
 
 Launch either terminal, authenticate or restore a session, choose an authorized realm, then create or select a character. Selection should open play directly after the server grants control. Keep inspection separate. Do not add a second connection or confirmation screen. Creation still requires its existing review.

@@ -45,3 +45,9 @@ Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicat
 ## Termyra widgets
 
 The [approved study](../design/gameplay/README.md) governs cell roles. Use Ratatui Layout, Block, ListState, TableState, Tabs, LineGauge, Paragraph and Clear. Keep ASCII meters for terminals without line glyphs. [ratatui-textarea](https://docs.rs/ratatui-textarea/0.9.5/ratatui_textarea/) supplies the chat editor without its default Crossterm feature. Browser fields retain IME, selection and paste. Built-in tabs need no additional tab manager. Wrapped histories use Paragraph line counts and offsets to avoid allocating a scrollview buffer. Centered rectangles keep popup and pointer geometry together. The map uses cardinal coordinates and fog, so automatic node layout would distort known exits. Connection feedback stays event-driven without timer-based spinner frames.
+
+## Settings and event playback
+
+Use the shared [Settings editor](../playing.md#settings-and-playback) for device preferences. Keep a draft for preview and write only on Apply. Platform adapters own storage and wakeups. Pause the presentation while reading combat history, editing settings or chatting. Consume playback controls before evaluating gameplay input. Keep outcome dialogs readable until dismissed.
+
+Name the actor and target. Group a cost with the action and reveal damage, healing and conditions with the corresponding meters. Keep full calculations in expanded history. Distinguish witness speech, observable events and available commands. Describe payment, optional work and losses separately.
