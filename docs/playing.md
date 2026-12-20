@@ -111,7 +111,7 @@ Read the bounty terms before accepting. A listed survey, patrol clearance, accor
 
 Compare the threat with your suggested tier at the board. The estimate uses your level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Follow signs to the writ on B1 and read it, or successfully help the local witnesses. Find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.
 
-On B1 look for the exhaust wheel in the Glass Garden (`vent wheel`, Medicine) or the ferry bell in the Drowned Archive (`consecrate bell`, Performance). Choose a trained lead first. A failed attempt still leaves the writ route open. Older expeditions place the clue at the entrance and require the writ. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
+**Optional puzzle hints.** On B1 look for the exhaust wheel in the Glass Garden (`vent wheel`, Medicine) or the ferry bell in the Drowned Archive (`consecrate bell`, Performance). Choose a trained lead first. A failed attempt still leaves the writ route open. Older expeditions place the clue at the entrance and require the writ. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
 
 From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the player’s pack. Return to **G** on the roster to lend an item. Selling and storage always use your inventory.
 
@@ -133,21 +133,11 @@ Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** fo
 
 **I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Press L even over an outcome to review the finishing action. Use arrows, Page Up and Page Down, Home and End or the browser wheel. Esc restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition. If a foe is immune to your magic, try your weapon.
 
-| Class and menu | After rest | Actions and point costs |
-| --- | --- | --- |
-| Warrior · Techniques | Rage 0/3 | Sundering Chop (1), Pommel Strike (free), Break Guard (1), Iron Stance (2) |
-| Paladin · Oaths | Conviction 0/3 | Dawn Smite (1), Vow Strike (free), Sanctuary (1), Judgment (2) |
-| Ranger · Hunts | Focus 4/4 | Heartseeker (3), Pinning Shot (free), Quarry (1 quick), Split Shot (3) |
-| Cleric · Prayers | Mana 6/6 | Mercy Flame (2), Sacred Word (free), Benediction (2), Rebuke (1) |
-| Druid · Wildcraft | Mana 6/6 | Briar Bloom (2), Thorn Lash (free), Entangle (1), Regrowth (2) |
-| Bard · Performances | Inspiration 3/3 | Rallying Verse (1), Cutting Note (free), Discord (1), Finale (2) |
-| Rogue · Tricks | Energy 5/5 | Kidney Strike (4), Feint (free), Smoke Veil (3), Cheap Shot (2) |
-| Warlock · Invocations | Pact charges 2/2 | Hollow Star (1), Eldritch Spark (free), Brand (free quick), Soul Leech (1) |
-| Mage · Spellbook | Mana 8/8 | Glass Comet (2), Arcane Bolt (free), Frostbind (2), Arcane Ward (2) |
+Compare [starting techniques and resource costs](https://sxmxc.github.io/termyra/reference/classes/) by class. Press **2** in combat to check the current cost for your character.
 
 Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. A Warlock regains one Pact charge on the first cursed kill in each battle. Mana lasts until rest.
 
-Interrupt the Bell Widow’s Toll or deal with the Silk Echo it calls. Silk Echoes are immune to Void. Use a weapon against them. A Warlock can use Brand before striking to recover a charge on the first cursed kill. Defeat the Chief’s subordinates to make the next Banner expose him. Guard the Deep Borer’s resurfacing attack and strike during the exposed turn. More → Flee shows the safe room and odds. Failure costs the turn. Success keeps your loot and injuries. Re-entering resumes the pending order. Victory leaves loot in the room. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. Hardcore death is permanent.
+**Optional boss tactics.** Interrupt the Bell Widow’s Toll or deal with the Silk Echo it calls. Silk Echoes are immune to Void. Use a weapon against them. A Warlock can use Brand before striking to recover a charge on the first cursed kill. Defeat the Chief’s subordinates to make the next Banner expose him. Guard the Deep Borer’s resurfacing attack and strike during the exposed turn. More → Flee shows the safe room and odds. Failure costs the turn. Success keeps your loot and injuries. Re-entering resumes the pending order. Victory leaves loot in the room. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. Hardcore death is permanent.
 
 ## Inventory and loot
 

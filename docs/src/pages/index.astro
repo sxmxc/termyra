@@ -1,0 +1,26 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+const base = import.meta.env.BASE_URL;
+---
+<StarlightPage frontmatter={{
+  title: 'Termyra',
+  template: 'splash',
+  description: 'Player guide, game reference and hosting instructions for the terminal and browser RPG.',
+  hero: {
+    image: { html: `<a href="${base}start/"><img src="${base}combat.png" width="1130" height="589" alt="See how to read enemy intent in your first battle"></a>` },
+    tagline: 'A turn-based RPG for terminals and browsers. Meet other players at the tavern, recruit companions and lead your company through private dungeons.',
+    actions: [
+      { text: 'Play in the browser', link: 'https://termyra.voidmoose.net', icon: 'external' },
+      { text: 'Native client releases', link: 'https://github.com/sxmxc/termyra/releases', variant: 'secondary', icon: 'download' },
+    ],
+  },
+}}>
+  <CardGrid>
+    <LinkCard title="Player Guide" href={base+'start/'} description="Choose a realm, create a character and take your first contract." />
+    <LinkCard title="Game Reference" href={base+'reference/'} description="Compare classes, look up a technique or treat a condition." />
+    <LinkCard title="Self-Hosting" href={base+'self-hosting/'} description="Install a server, manage realms and protect your backups." />
+    <LinkCard title="Development" href={base+'contributing/'} description="Build the clients, author content and run focused checks." />
+  </CardGrid>
+  <p><a href={base+'playing/#install-the-native-client'}>Download and verify the native client</a> when a matching release is available. <a href="https://github.com/sxmxc/termyra">View Termyra on GitHub</a>.</p>
+</StarlightPage>

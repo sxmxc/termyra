@@ -4,7 +4,7 @@ set windows-shell := ["cmd.exe", "/D", "/C"]
 default:
     @echo "Start    setup   doctor   up   status   logs   down"
     @echo "Manage   build   rebuild [web|accounts|realms]   restart   cli   db-backup"
-    @echo "Develop  dev   check   test   clean"
+    @echo "Develop  dev   check   test   docs   docs-build   clean"
     @echo "Review   preview SCENE   capture SCENE   review"
     @echo "More     just --list   just realm   just pki   just test --help"
 
@@ -220,3 +220,13 @@ version:
 [group('development')]
 bump components step option='':
     node scripts/version.mjs {{if components =~ '^[a-z,]+$' {components} else {error('Invalid components')}}} {{if step =~ '^(major|minor|patch)$' {step} else {error('Invalid increment')}}} {{if option =~ '^(--dry-run)?$' {option} else {error('Expected --dry-run')}}}
+
+# Start the documentation site with live reload
+[group('documentation')]
+docs:
+    npm --prefix docs run dev
+
+# Build the static guides, reference and search index
+[group('documentation')]
+docs-build:
+    npm --prefix docs run build

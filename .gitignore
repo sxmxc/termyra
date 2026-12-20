@@ -11,3 +11,7 @@ dist/
 /artifacts/
 /.ruff_cache/
 __pycache__/
+
+/docs/node_modules/
+/docs/.astro/
+/docs/dist/

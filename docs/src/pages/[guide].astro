@@ -1,0 +1,21 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { guides } from '../lib/guides.mjs';
+
+export function getStaticPaths() {
+  // Explicit imports keep unpublished material out of the Markdown build.
+  const files = import.meta.glob<import('astro').MarkdownInstance<{}>>(
+    ['../../{playing,deployment,configuration,pki,development}.md',
+     '../../../{scripts,content}/README.md'], { eager: true });
+  return Object.entries(guides).map(([file, guide]) => {
+    const source = files[file.startsWith("../") ? "../../../" + file.slice(3) : "../../" + file];
+    const title = source.rawContent().split('\n')[0].replace(/^# /, '');
+    return { params: { guide }, props: { title, source } };
+  });
+}
+const { title, source } = Astro.props;
+const { Content } = source;
+---
+<StarlightPage frontmatter={{ title }} headings={source.getHeadings()}>
+  <Content />
+</StarlightPage>

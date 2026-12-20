@@ -64,7 +64,7 @@ Treat configuration as an operator interface. Keep .env.example accurate and mig
 
 These rules apply to tracked and ignored paths. A clean Git status is insufficient.
 
-- Reserve target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for generated comparisons, artifacts/playtest for preserved independent evidence and backups for operator recovery. See [development](docs/development.md).
+- Reserve docs/node_modules, docs/.astro and docs/dist for optional documentation tooling, target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for generated comparisons, artifacts/playtest for preserved independent evidence and backups for operator recovery. See [development](docs/development.md).
 - Use private OS temporary directories for scripts, transient logs, test copies, credentials and certificates. Prefer direct output. Never accumulate numbered outputs or install unrelated tools in the checkout. Use scoped cleanup on success, failure and interruption. Inspect ownership before removing leftovers. Never follow symlinks out of managed paths or infer ownership from names.
 - Keep reusable commands in scripts, helpers under scripts/lib and test implementations in tests or their component. Reuse tests/support and tests/e2e/system. Keep just out of runtime images.
 

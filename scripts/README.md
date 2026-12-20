@@ -56,6 +56,14 @@ List running and stopped containers, published ports and health. Compare the che
 
 ## Development
 
+### just docs
+
+Install optional website dependencies with `npm --prefix docs ci`. Start the live guide at [localhost](http://localhost:4321/termyra/) using `just docs`. Restart after external game content edits.
+
+### just docs-build
+
+Run `just docs-build` to generate the static site and Pagefind index in docs/dist. Use `npm --prefix docs run preview` to test search. See [site maintenance](../docs/src/content/docs/website.md).
+
 ### just cli
 
 With Node, Rust, a terminal and reachable HTTPS ingress, run `just cli` to build and launch the native client. Direct local development uses `PUBLIC_ORIGIN` and automatically copies the Compose public root for internal TLS when no CA override is set. Quit from the main menu or press Ctrl+C.

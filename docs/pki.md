@@ -10,7 +10,7 @@ Use `just pki export-ca > internal-ca.crt` on a shell with ASCII or UTF-8 output
 
 Run `just pki verify --live` to compare active listener certificates with the issued identities. This uses OpenSSL in the database container, PostgreSQL STARTTLS negotiation and private DNS. For stopped services use the file-only `just pki verify`. Run `node scripts/pki.mjs renew` daily with the deployment owner and a fixed working directory. For example install this in that user's crontab with the real directory and executable paths. Configure job failure mail or equivalent monitoring.
 
-```cron
+```text
 17 3 * * * cd /srv/game && /usr/bin/node scripts/pki.mjs renew && /usr/bin/node scripts/pki.mjs verify
 ```
 

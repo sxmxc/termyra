@@ -95,6 +95,14 @@ function buildIssues() {
 }
 function issues() {
   const found = buildIssues();
+  // The documentation build is optional. Never follow redirected output roots.
+  if (stat("docs")?.isSymbolicLink()) found.push("docs");
+  else {
+    for (const path of ["docs/node_modules", "docs/.astro", "docs/dist"]) {
+      const entry = stat(path);
+      if (entry && !entry.isDirectory()) found.push(path);
+    }
+  }
   for (const dir of [".runtime", ".venv", "artifacts"]) {
     if (stat(dir)?.isSymbolicLink()) found.push(dir);
     for (const name of entries(dir)) {
