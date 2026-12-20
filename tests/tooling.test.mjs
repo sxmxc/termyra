@@ -176,6 +176,21 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     for (const name of ["native-01-Title.png", "ratzilla-03-Realms.png", "native-company-45.png"])
       writeFileSync(join(dir, "artifacts/review", name), "generated");
     assert.equal(invoke("hygiene").status, 0);
+    const timings = join(dir, "target/cargo-timings");
+    mkdirSync(timings);
+    for (const name of ["cargo-timing.html", "cargo-timing-20261220T175101511Z-eeb3137acea54706.html"])
+      writeFileSync(join(timings, name), "report");
+    assert.equal(invoke("hygiene").status, 0);
+    const timingLink = join(timings, "cargo-timing-20261220T175101Z.html");
+    symlinkSync(join(dir, ".runtime/ca"), timingLink);
+    assert.equal(invoke("clean-build").status, 1);
+    rmSync(timingLink);
+    for (const name of ["notes.html", "cargo-timing.sh"]) {
+      writeFileSync(join(timings, name), "keep");
+      assert.equal(invoke("clean-build").status, 1);
+      assert.equal(source(join(timings, name)), "keep");
+      rmSync(join(timings, name));
+    }
     mkdirSync(join(dir, "target/dist/build"), { recursive: true });
     const dist = join(dir, "target/distrib");
     const client = "termyra-client-x86_64-unknown-linux-gnu";

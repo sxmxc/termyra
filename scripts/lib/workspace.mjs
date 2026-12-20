@@ -63,6 +63,14 @@ function buildIssues() {
       return found.push(path);
     for (const name of entries(path)) {
       const file = join(path, name);
+      if (!depth && name === "cargo-timings" && stat(file)?.isDirectory()) {
+        for (const report of entries(file)) {
+          const path = join(file, report);
+          if (!/^cargo-timing(?:-\d{8}T\d{6}(?:\d{3})?Z(?:-[0-9a-f]{16})?)?\.html$/.test(report) ||
+              !stat(path)?.isFile()) found.push(path);
+        }
+        continue;
+      }
       if (!depth && name === "server-package" && stat(file)?.isDirectory()) {
         for (const entry of entries(file)) {
           const asset = join(file, entry);
