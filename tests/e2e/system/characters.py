@@ -638,6 +638,9 @@ def expedition(page, term, character, capture, output):
             else:
                 command(route.pop())
         expect(page.locator("pre")).not_to_have_text(view)
+        # Pace automated turns below the realm's 16 requests per second.
+        # Leave room for the roster and session requests after settlement.
+        time.sleep(0.1)
     else:
         raise AssertionError("expedition did not settle")
     press(page, "Escape")
