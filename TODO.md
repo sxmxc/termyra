@@ -105,7 +105,7 @@ A10–A14 and the former P5–P11 tasks are acceptance criteria within this mile
 
 ## P5 — Dynamic adventures and itemization
 
-Implemented as one milestone. Independent playtest complete. Owner review pending. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
+Complete at f250147 under owner authorization following the focused replay. Client and realm 0.6.1, play content 9. Use the [design and acceptance criteria](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization).
 
 - [x] P5-COMPOSE Generate compatible, solvable situations with stable boards, bounded recent variation, protected clues and replayable alternatives.
 - [x] P5-IDENTITY Give reusable encounters several approaches and meaningful failures. Activate authorized capabilities, knowledge checks and both sides of each trait. Verify effects in the engine and update the sheet together.
@@ -113,11 +113,11 @@ Implemented as one milestone. Independent playtest complete. Owner review pendin
 - [x] P5-LOOT Resolve bounded equipment instances once. Verify comparisons, effects and every custody, recovery and loss transition.
 - [x] P5-MEMORY Apply private outcomes to later leads, encounters and journals. Verify action-driven escalation and resume.
 - [x] Independent comparison with P4 at fcdaa63, 15 starts and five focused outings. Preserve both reports.
-- [ ] Owner review of corrected Force costs, company and gear continuity, truthful settlement, composed cases, alert patrols and readable history. See the [handoff](docs/handoff.md).
+- [x] Corrective replay of Force costs, company and gear continuity, settlement, composed cases, alert patrols and readable history. Closure was conditional on these checks. See the [handoff](docs/handoff.md).
 
 ## P6 — Living campaign and RPG depth
 
-- [ ] P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Plan racial powers and background hooks, useful tools and implements, expertise and broader saving throws, specialization depth and retraining, companion temperament and personal opportunities, competing faction interests, persistent local consequences, meaningful tavern interactions and sustainable spending. Defer deeper summons and forms for separate evaluation.
+- [ ] P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Extend racial capabilities and background opportunities, tools and implements, expertise and saving throws, specialization choices and appropriate retraining. Develop companion identity, temperament and personal opportunities, competing faction interests, lasting local consequences, tavern interactions and sustainable spending. Add reusable situations and consequences through the existing Director. Defer deeper summons and forms for separate evaluation.
 
 ## P7 — Endgame, challenges and community
 

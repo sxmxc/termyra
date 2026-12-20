@@ -37,8 +37,8 @@ Use `/version` in the tavern, exploration or combat to see the client build and 
 
 Read the bounty terms before accepting. A listed survey, patrol clearance, accord or keeper defeat can pay even if the field job remains undone. Finish optional work before returning. A witness referral has no keeper. Use **Tab** for local commands and `objective` or `help objective` for current advice.
 
-- Try `talk witness`, then `help witness` or `persuade witness`. Help leaves negotiation open. Threats give proof but raise the alarm. Some leads recognize the cause and earn proof just by talking.
-- Follow the evidence hint. Help can earn sworn testimony. For contradictions, talk before using `investigate job`. A hint alone gives no proof. Try `resolve job` even without proof. An audit with proof or a cordon with the danger stopped resolves without another roll.
+- Try `talk witness`, then `help witness` or `persuade witness`. Winning trust closes other approaches except that helping can leave direct negotiation open. Successful negotiation by persuasion skips the prize. Threats give proof but raise the alarm. Some leads recognize the cause and earn proof just by talking.
+- Follow the evidence hint. Help can earn sworn testimony. For contradictions, talk before using `investigate job`. A hint alone gives no proof. You can attempt `resolve job` without proof once. If it fails, use `objective` to find another route. Check `look` for local actions. An audit with proof or a cordon with the danger stopped resolves without another roll.
 - Try `examine danger` and `secure danger`. On new boards an unchecked danger alerts foes at the fourth distinct room. An alarm can bring this forward. Look for armor and Crush in tougher patrols. Guard the target or interrupt. Securing danger slows new enemies.
 - Review the named lead and HP before confirming `force job` or `force danger`. Both cost one HP and cause fever. The former raises alarm and loses the job prize and bonus gold. The latter stops the hazard. Esc cancels.
 - Use `take all` before leaving. A friendly witness may refer you on completion. Check **J** in the pack for the outcome. Talk to the next guide for proof. A new board replaces an unused referral.
@@ -133,7 +133,7 @@ On new contracts, examine an object for clues before investigating. Search relie
 
 In a crypt, try `consecrate seal` or `interpret statue`. In the warrens, `silence line` can stop spring blades and `sneak barricade` can reveal supplies. In a mine, `vent wheel` can clear gas. Use Tab to find what you can brace. These features vary by expedition.
 
-A failed check spends that approach. Forcing a trapped lock, moving unsafe debris or botching a disarm can cost HP depending on the hazard. Try a matching key, another approach or a different route. No optional check gates the boss.
+A failed check spends that approach unless newly earned proof or safety unlocks automatic resolution. Forcing a trapped lock, moving unsafe debris or botching a disarm can cost HP depending on the hazard. Try a matching key, another approach or a different route. No optional check gates the boss.
 
 Current offers and expeditions keep their original rules through rest and reconnects. The next board after settlement uses compatible new content.
 

@@ -10,11 +10,12 @@
 | P3 | Headless creation rules, content, persistent character, founder, starting equipment and both management clients | P3-01–13 including lettered increments |
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | [P4 backlog](../TODO.md#p4--complete-playable-rpg) |
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | [P5 work packages](../TODO.md#p5--dynamic-adventures-and-itemization) |
-| P6 | Living campaign and RPG depth | Pending |
+| DIST-01 | Distribution and Self-Hosting | In progress |
+| P6 | Living campaign and RPG depth | Unstarted |
 | P7 | Endgame, challenges and community | P10-01, P12-01 |
 | P8 | Content expansion, balance, hardening and release rehearsal | P13-01, OPS-01, OPS-02 |
 
-Former P5–P11 work remains in P4. Former P12 and P13 now share P7. Former P14 remains P8. The IDs in the last column retain their original meanings. P5 is implemented and awaits owner acceptance after independent playtest. P6–P8 remain pending.
+Former P5–P11 work remains in P4. Former P12 and P13 now share P7. Former P14 remains P8. The IDs in the last column retain their original meanings. P5 closed under owner authorization after the focused corrective replay. DIST-01 is in progress. P6 is unstarted. P7 and P8 are planned.
 
 DEP-01 and UI-01–03 preceded P3 client delivery. TEST-01 and DX-01 cover subsequent verification and tooling. DX-02 tracks remaining developer portability separately. Preserve their evidence. Task numbers are historical. The milestone in each row controls sequence.
 
@@ -26,7 +27,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 ## P6 · Living campaign and RPG depth
 
-P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Plan racial powers and background hooks, useful tools and implements, expertise and broader saving throws, specialization depth and retraining, companion temperament and personal opportunities, competing faction interests, persistent local consequences, meaningful tavern interactions and sustainable spending. Defer deeper summons and forms for separate evaluation.
+P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Extend racial capabilities and background opportunities, tools and implements, expertise and saving throws, specialization choices and appropriate retraining. Develop companion identity, temperament and personal opportunities, competing faction interests, lasting local consequences, tavern interactions and sustainable spending. Add reusable situations and consequences through the existing Director. Defer deeper summons and forms for separate evaluation.
 
 ## P7 · Endgame, challenges and community
 

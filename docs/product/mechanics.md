@@ -124,6 +124,12 @@ A family table chooses a base. Material adjusts weight (minimum one) and resale.
 
 The strongest generated skill bonus per skill applies (+1 or +2). Generated weapon, magic and armor bonuses each cap at +1 over the base gear. Repeated banes add damage only once per foe. Cursed armor and magic penalties add together. Natural attributes stay unchanged. Only one affix appears in the short name. Inspection shows the remaining effects. Equipment persists as a keyed unit through extraction, loan, storage, sale and buyback. Ordinary stackable goods keep their existing rules. All thresholds and prices remain provisional.
 
+### Release 9 contracts
+
+Release 9 keeps the [release 8 rules](#release-8-contracts) below. Direct negotiations always have a witness. Audits name the subject of the report. A cordon secures a perimeter without implying rescue or recovery. The job can now appear deeper along an open route. [Placement and authoring](dungeon-master.md) describe the weights.
+
+The server filters attempted actions before offering advice. A successful Help or Persuade closes rival approaches except for an outstanding direct negotiation. Threats close cooperation. A failed Secure leaves Force as the remaining intervention. Proof for an audit or safety for a cordon reopens a failed Resolve without a roll. Other bonuses cannot restore a spent attempt. Forced completion forfeits the prize and bonus and has its own receipt.
+
 ### Release 8 contracts
 
 The [Director](dungeon-master.md) combines a case with a cause, objective, proof route and optional sites. A lead with a matching background can obtain proof by talking. The lead's inclusive check modifier combines attribute, training, gear and path effects with applicable specialty, trait and exhaustion adjustments. Overlapping specialties count once. Rerolls and assistance remain separate dice.
