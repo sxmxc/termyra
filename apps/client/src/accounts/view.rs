@@ -211,14 +211,15 @@ impl Form {
     }
 
     fn menu(&self, t: &Theme, w: usize, room: usize, lines: &mut Vec<Line<'static>>) {
-        let items = if self.account {
-            [
+        let items: &[(&str, &str)] = if self.account {
+            &[
                 ("Return to realms", "Esc"),
                 ("Log out", "L"),
                 ("Log out everywhere", ""),
+                ("Quit game", "Q"),
             ]
         } else {
-            [
+            &[
                 ("Log in", "L"),
                 (
                     match self.registration {
@@ -231,7 +232,7 @@ impl Form {
                 ("Quit", "Q"),
             ]
         };
-        for (i, (label, key)) in items.into_iter().enumerate() {
+        for (i, (label, key)) in items.iter().copied().enumerate() {
             if cfg!(target_arch = "wasm32") && key == "Q" {
                 continue;
             }
@@ -460,11 +461,27 @@ impl Form {
         }
         foot.push(t.divider(full));
         let mut commands = self.commands(&t, full, busy);
-        if self.screen == Screen::Menu
-            && let Some(line) = commands.last_mut()
+        // The existing minimum footer sometimes leaves the last row empty.
+        // Use it without changing the height or wrapping any shortcut.
+        if area.height >= 24
+            && foot.len() == 1
+            && commands.len() == 1
+            && commands[0].width() <= full
         {
-            let version = format!("v{}", env!("CARGO_PKG_VERSION"));
-            if let Some(gap) = full.checked_sub(line.width() + version.len())
+            commands.push(Line::default());
+        }
+        if let Some(line) = commands.last_mut() {
+            let client = env!("CARGO_PKG_VERSION");
+            let version = if self.inside.is_some() {
+                let server = self
+                    .realm()
+                    .and_then(directory::server_version)
+                    .unwrap_or("—");
+                format!("Client {client} · Server {server}")
+            } else {
+                format!("v{client}")
+            };
+            if let Some(gap) = full.checked_sub(line.width() + version.width())
                 && gap >= 3
             {
                 line.push_span(Span::styled(

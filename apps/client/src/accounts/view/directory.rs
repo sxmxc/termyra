@@ -1,5 +1,16 @@
 use super::*;
 
+pub(super) fn server_version(entry: &protocol::RealmInfo) -> Option<&str> {
+    let build = entry
+        .details
+        .as_ref()?
+        .software
+        .as_ref()?
+        .server
+        .as_deref()?;
+    build.split(['-', '+']).next().filter(|s| !s.is_empty())
+}
+
 impl Form {
     pub(super) fn directory(&self, f: &mut ratatui::Frame<'_>, area: Rect, t: &Theme) {
         use ratatui::{
@@ -29,7 +40,20 @@ impl Form {
                 .areas(body);
             (a, b)
         };
-        let size = usize::from(table.width.saturating_sub(21)).max(2);
+        let version_width = entries
+            .iter()
+            .filter_map(server_version)
+            .map(str::len)
+            .max()
+            .unwrap_or(0)
+            .max(7) as u16;
+        let versions = table.width >= 32 + version_width;
+        let size = usize::from(
+            table
+                .width
+                .saturating_sub(21 + if versions { version_width + 1 } else { 0 }),
+        )
+        .max(2);
         let room = usize::from(rules.height);
         let w = usize::from(rules.width).max(1);
         let hard = current.ruleset.permanent_death();
@@ -54,14 +78,20 @@ impl Form {
         if hard {
             details.push(Span::raw("Memorial archive."))
         }
+        let mut name_rows = 0usize;
         if wide || current.name.len() > size {
             let width = w;
             for chunk in current.name.as_bytes().chunks(width).rev() {
+                name_rows += 1;
                 details.insert(0, Span::raw(String::from_utf8_lossy(chunk).into_owned()));
             }
         }
         if wide && room >= 14 {
             details.insert(details.len() - if hard { 2 } else { 1 }, Span::raw(""));
+        }
+        if !versions {
+            let version = server_version(current).unwrap_or("—");
+            details.push(Span::styled(format!("Server {version}"), t.muted));
         }
         if let Some(d) = &current.details {
             use protocol::Availability::*;
@@ -86,6 +116,11 @@ impl Form {
             details.push(Span::styled("Offline. Try refresh.", t.danger));
         }
 
+        // Keep rules and capacity visible even with a multi-line name.
+        if details.len() > room && !wide {
+            let keep = name_rows.saturating_sub(details.len() - room);
+            details.drain(keep..name_rows);
+        }
         f.render_widget(
             Paragraph::new(details.into_iter().map(Line::from).collect::<Vec<_>>()),
             rules,
@@ -118,15 +153,23 @@ impl Form {
             } else {
                 entry.name.clone()
             };
-            Row::new([
-                Cell::from(name),
-                Cell::from(mode),
-                Cell::from(state).style(if entry.available { t.success } else { t.danger }),
-            ])
-            .bottom_margin(step - 1)
+            let mut cells = vec![Cell::from(name), Cell::from(mode)];
+            if versions {
+                cells.push(Cell::from(server_version(entry).unwrap_or("—")).style(t.muted));
+            }
+            cells.push(Cell::from(state).style(if entry.available { t.success } else { t.danger }));
+            Row::new(cells).bottom_margin(step - 1)
         });
-        let widget = Table::new(rows, [Fill(1), Length(8), Length(9)])
-            .header(Row::new(["REALM", "RULESET", "STATE"]).style(t.muted))
+        let mut widths = vec![Fill(1), Length(8)];
+        let mut labels = vec!["REALM", "RULESET"];
+        if versions {
+            widths.push(Length(version_width));
+            labels.push("VERSION");
+        }
+        widths.push(Length(9));
+        labels.push("STATE");
+        let widget = Table::new(rows, widths)
+            .header(Row::new(labels).style(t.muted))
             .row_highlight_style(if self.field == self.selected {
                 t.selected
             } else {

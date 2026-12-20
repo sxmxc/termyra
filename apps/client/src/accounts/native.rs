@@ -3,6 +3,22 @@ use crate::vault::{Backend, Lease, valid};
 use reqwest::{Certificate, Client, Url};
 use std::{env, fs};
 
+impl Form {
+    fn quit_requested(&self, key: KeyCode) -> bool {
+        let shortcut = matches!(key, KeyCode::Char('q' | 'Q'));
+        if self.screen == Screen::Menu {
+            return shortcut || key == KeyCode::Enter && self.field == 2;
+        }
+        if self.account {
+            return shortcut || key == KeyCode::Enter && self.field == 3;
+        }
+        shortcut
+            && matches!(&self.roster, Some(roster::Roster { live: None, mode: roster::Mode::Play(p), .. })
+            if p.mode == play::ScreenMode::Menu && p.social.focus == social::Focus::Game
+            && p.playback.is_none() && p.pack.is_none() && p.company.is_none())
+    }
+}
+
 pub struct Api {
     pub(super) client: Client,
     pub(super) origin: String,
@@ -280,8 +296,11 @@ async fn visit(
             continue;
         }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
-            || form.screen == Screen::Menu && matches!(key.code, KeyCode::Char('q' | 'Q'))
+            || key.kind == KeyEventKind::Press && form.quit_requested(key.code)
         {
+            if let Some(mut ws) = socket.take() {
+                let _ = timeout(Duration::from_secs(1), ws.close(None)).await;
+            }
             return Ok(None);
         }
         if key.kind == KeyEventKind::Repeat && key.code != KeyCode::Backspace {
@@ -315,9 +334,6 @@ async fn visit(
             {
                 continue;
             }
-        }
-        if form.screen == Screen::Menu && form.field == 2 && key.code == KeyCode::Enter {
-            return Ok(None);
         }
         let action = form.dispatch(key.code);
         if form.inside.is_none()

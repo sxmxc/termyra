@@ -159,14 +159,18 @@ impl Form {
             return Submit;
         }
         if self.account {
-            if navigate(key, &mut self.field, 3) {
+            if navigate(
+                key,
+                &mut self.field,
+                if cfg!(target_arch = "wasm32") { 3 } else { 4 },
+            ) {
                 return Stay;
             }
             if key == KeyCode::Esc || key == KeyCode::Enter && self.field == 0 {
                 self.account = false;
                 self.field = self.selected;
                 self.status = "";
-            } else if key == KeyCode::Enter {
+            } else if key == KeyCode::Enter && matches!(self.field, 1 | 2) {
                 self.operation = if self.field == 1 {
                     Operation::Logout
                 } else {
@@ -276,6 +280,9 @@ mod tests {
         f.realm_key(KeyCode::Enter);
         assert!(f.account);
         f.realm_key(KeyCode::End);
+        assert_eq!(f.field, 3);
+        assert_eq!(f.realm_key(KeyCode::Enter), RealmAction::Stay);
+        f.realm_key(KeyCode::Up);
         assert_eq!(f.realm_key(KeyCode::Enter), RealmAction::Submit);
         assert!(f.operation == Operation::Revoke);
     }

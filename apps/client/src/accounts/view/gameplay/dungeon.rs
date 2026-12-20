@@ -221,28 +221,15 @@ impl Play {
             }
             let log = panel(f, history, t, "DUNGEON MASTER", false);
             let mut lines = vec![];
-            lines.extend(self.prompt.log.iter().map(|v| {
-                Line::styled(
-                    v.clone(),
-                    if v.starts_with("> ") {
-                        t.action
-                    } else {
-                        t.muted
-                    },
-                )
+            lines.extend(self.prompt.log.iter().map(|entry| {
+                let v = entry.render(self.settings.detailed_rolls);
+                let command = v.starts_with("> ");
+                Line::styled(v, if command { t.action } else { t.muted })
             }));
             lines.extend(e.recent.iter().map(|s| Line::styled(s.clone(), t.muted)));
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(Line::styled(
-                    if self.settings.detailed_rolls {
-                        crate::accounts::play::check_text(c)
-                    } else {
-                        format!(
-                            "{} · {}",
-                            c.skill,
-                            if c.success { "Success" } else { "Failure" }
-                        )
-                    },
+                    crate::accounts::play::check_text(c, self.settings.detailed_rolls),
                     if c.success { t.success } else { t.danger },
                 ))
             }
@@ -348,7 +335,7 @@ impl Play {
             }
             let candidates = self.candidates();
             let help = if self.playback.is_some() {
-                "[Space] Fast [X] Skip [P] Settings".into()
+                String::new()
             } else if self.prompt.line().is_empty() {
                 if choices.iter().any(|c| c.action == Move::Extract) {
                     "return · help · ~ map · / chat"

@@ -610,11 +610,11 @@ impl Field {
             }
             Site::Hazard if self.safe => detail = Some("No intervention needed.".into()),
             Site::Hazard if !actions.contains(&Secure) => {
-                state = "Secure failed · Force · lose 1 HP and gain Fever".into();
+                state = "The danger remains. Forcing it costs 1 HP and causes Fever.".into();
             }
             Site::Target if self.solved => detail = self.ending(b, s),
             Site::Target if !actions.contains(&Resolve) => {
-                state = "Resolve failed · Force · lose 1 HP, gain Fever, forfeit prize and bonus"
+                state = "Forcing the job costs 1 HP, the prize and bonus gold. You contract Fever."
                     .into();
             }
             _ => {}
@@ -711,9 +711,9 @@ impl Field {
                 "Try “resolve job”."
             }
         } else if s.followup {
-            "Force job at a cost or withdraw at E."
+            "Use force job or withdraw at the entrance."
         } else {
-            "Force job at a cost or switch route."
+            "Use force job or take another route."
         }
     }
     fn dc(&self, s: &Offer) -> i16 {
@@ -762,7 +762,7 @@ impl Expedition {
                 if f.contact(b, &self.spec, h)?.actions.contains(&Verb::Secure) {
                     " · secure danger"
                 } else {
-                    " · force danger (-1 HP, fever)"
+                    " · force danger (lose 1 HP and contract Fever)"
                 },
             );
         }
@@ -833,6 +833,8 @@ impl Expedition {
             _ => None,
         };
         let mut out = Outcome {
+            rerolled: None,
+            trap_save: None,
             followup: vec![],
             verb: v,
             text: String::new(),
@@ -844,7 +846,6 @@ impl Expedition {
         };
         if let Some((skill, dc)) = test {
             let attr = *g.attributes.get(skill).ok_or(Error::InvalidDefinition)?;
-            let extra = origin.adjustment(skill, self.trail.len());
             let edge = Edge {
                 advantage: help.contains_key(skill),
                 disadvantage: false,
@@ -853,12 +854,8 @@ impl Expedition {
             let mut roll = edge.check(&mut self.checks, bonus, dc);
             if origin.luck && !f.luck_used && roll.kept + bonus < dc {
                 f.luck_used = true;
-                if let Some(other) = roll.second {
-                    out.text
-                        .push_str(&format!("Luck rerolls {}/{}. ", roll.first, other));
-                } else {
-                    out.text.push_str(&format!("Luck rerolls {}. ", roll.kept));
-                }
+                out.rerolled = Some(roll);
+                out.text.push_str("Luck grants a reroll. ");
                 roll = edge.check(&mut self.checks, bonus, dc);
             }
             out.check = Some((
@@ -866,23 +863,8 @@ impl Expedition {
                 hero.skills.get(skill).copied().unwrap_or(0),
                 roll,
             ));
-            let stat = crate::modifier(hero.attributes[attr]);
-            out.text.push_str(&format!("Stat {stat:+}. "));
-            let matches = origin.skills.iter().filter(|s| s.as_str() == skill).count();
-            let base = if matches > 0 { 2 } else { 0 };
-            let traits = extra - base;
-            if base > 0 {
-                out.text.push_str(if matches > 1 {
-                    "Origin +2 (overlap). "
-                } else {
-                    "Origin +2. "
-                })
-            }
-            if traits != 0 {
-                out.text.push_str(&format!("Traits {traits:+}. "))
-            }
-            if hero.health.exhausted {
-                out.text.push_str("Exhausted -1. ")
+            if origin.adjustment(skill, self.trail.len()) < 0 {
+                out.text.push_str("Your traits hinder this check. ");
             }
             if roll.kept + bonus < dc {
                 let failure = match v {
@@ -894,7 +876,9 @@ impl Expedition {
                             "Alarm! Foes +1 initiative."
                         }
                     }
-                    Secure => "Secure failed. Force danger to lose 1 HP and gain Fever.",
+                    Secure => {
+                        "The danger remains. Use force danger to stop it. You’ll lose 1 HP and contract Fever."
+                    }
                     Investigate => "You found a lead, but it proves nothing yet.",
                     _ => "The witness hesitates. Examine witness for other approaches.",
                 };
@@ -1010,7 +994,7 @@ impl Expedition {
                     out.damage = 1;
                     f.alarm = true;
                     format!(
-                        "Force completes the job without prize or bonus gold. Alarm{}.",
+                        "You finish the job but forfeit the prize and bonus gold. The alarm{}.",
                         if f.safe {
                             " has no effect here"
                         } else {
@@ -1085,7 +1069,7 @@ impl Peril {
                 if out.damage == 0 {
                     hero.health.sick = false;
                 }
-                "Air clears."
+                "The air clears."
             }
             Self::Sleep => {
                 let class = book

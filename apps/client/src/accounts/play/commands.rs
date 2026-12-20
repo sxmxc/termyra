@@ -5,11 +5,24 @@ use protocol::play::{ChoiceView, Exploration, Verb, Visible};
 use ratatui_textarea::{CursorMove, TextArea};
 use std::collections::VecDeque;
 
+#[derive(Clone)]
+pub enum FeedLine {
+    Text(String),
+    Check(protocol::play::Check),
+}
+impl FeedLine {
+    pub fn render(&self, detailed: bool) -> String {
+        match self {
+            Self::Text(s) => s.clone(),
+            Self::Check(c) => check_text(c, detailed),
+        }
+    }
+}
 #[derive(Clone, Default)]
 pub struct Prompt {
     pub draft: TextArea<'static>,
     pub past: VecDeque<String>,
-    pub log: VecDeque<String>,
+    pub log: VecDeque<FeedLine>,
     pub replies: VecDeque<String>,
     pub measured: std::cell::Cell<(u16, usize)>,
     pending: Option<String>,
@@ -311,17 +324,25 @@ impl Play {
         }
 
         if let PlayState::Expedition { exploration, .. } = &old.state {
-            self.prompt.log.extend(exploration.recent.iter().cloned());
+            self.prompt
+                .log
+                .extend(exploration.recent.iter().cloned().map(FeedLine::Text));
         }
         if let PlayState::Expedition { exploration, .. } = &old.state
             && let Some(c) = exploration.outcome.as_ref().and_then(|o| o.check.as_ref())
         {
-            self.prompt.log.push_back(check_text(c))
+            self.prompt.log.push_back(FeedLine::Check(c.clone()))
         }
-        self.prompt.log.extend(old.log.iter().cloned());
-        self.prompt.log.append(&mut self.prompt.replies);
+        self.prompt
+            .log
+            .extend(old.log.iter().cloned().map(FeedLine::Text));
+        self.prompt
+            .log
+            .extend(self.prompt.replies.drain(..).map(FeedLine::Text));
         if let Some(line) = self.prompt.pending.take() {
-            self.prompt.log.push_back(format!("> {line}"))
+            self.prompt
+                .log
+                .push_back(FeedLine::Text(format!("> {line}")))
         }
         while self.prompt.log.len() > 48 {
             self.prompt.log.pop_front();
@@ -982,14 +1003,23 @@ fn help(arg: &str) -> &'static str {
         "persuade" | "witness" => {
             "Examine the witness for remaining options. Threats close off cooperation."
         }
-        "force" => "Force job or force danger costs HP and fever. Force chest can trigger traps.",
+        "force" => {
+            "With force job or force danger, the lead loses 1 HP and contracts Fever. Forcing a chest can trigger traps."
+        }
         _ => {
             "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab lists actions."
         }
     }
 }
 
-pub fn check_text(c: &protocol::play::Check) -> String {
+pub fn check_text(c: &protocol::play::Check, detailed: bool) -> String {
+    if !detailed {
+        return format!(
+            "{} · {}",
+            c.skill,
+            if c.success { "Success" } else { "Failure" }
+        );
+    }
     format!(
         "{} · d20 {} {:+} = {} vs DC {} · {} (incl. skill/gear/path {:+})",
         c.skill,

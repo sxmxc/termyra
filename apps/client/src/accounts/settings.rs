@@ -185,9 +185,14 @@ impl Settings {
                 "Show dice and modifiers in play.",
             ),
             (
-                "Combat detail",
-                format!("{:?}", self.combat_detail),
-                "Detailed includes effect durations.",
+                "Effect timers",
+                if self.combat_detail == Detail::Detailed {
+                    "On"
+                } else {
+                    "Off"
+                }
+                .into(),
+                "Show effect durations in the combat log.",
             ),
         ]);
         let effective = self.effective();

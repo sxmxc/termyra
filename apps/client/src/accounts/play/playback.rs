@@ -104,6 +104,7 @@ impl Play {
             return;
         }
         let mut visible = old.scene.clone();
+        let mut show_check = false;
         let cursor = if let Some(end) = self.combat() {
             let added = match &self.scene.result {
                 Some(Ending::Battle { records, .. }) => records.len(),
@@ -162,36 +163,29 @@ impl Play {
             if self.scene.log.len() > 48 || old.combat().is_some() {
                 return;
             }
-            let check = if self.pack.is_none()
+            let checked = if self.pack.is_none()
                 && self.company.is_none()
                 && let PlayState::Expedition { exploration, .. } = &self.scene.state
             {
-                exploration
-                    .outcome
-                    .as_ref()
-                    .and_then(|o| o.check.as_ref())
-                    .map(|c| {
-                        if self.settings.detailed_rolls {
-                            check_text(c)
-                        } else {
-                            format!(
-                                "{} · {}",
-                                c.skill,
-                                if c.success { "Success" } else { "Failure" }
-                            )
-                        }
-                    })
+                exploration.outcome.as_ref().filter(|o| o.check.is_some())
             } else {
                 None
             };
-            if self.scene.log.len() + usize::from(check.is_some()) < 2 {
+            show_check = checked.is_some();
+            if self.scene.log.len() + usize::from(show_check) < 2 {
                 return;
             }
             if let PlayState::Expedition { exploration, .. } = &mut visible.state {
-                exploration.outcome = None;
+                // Keep the check structured so Settings can change mid-playback.
+                exploration.outcome = checked.cloned().map(|mut o| {
+                    o.damage = 0;
+                    o.gold = 0;
+                    o.discovery = false;
+                    o
+                });
                 exploration.recent.clear();
             }
-            visible.log = check.into_iter().collect();
+            visible.log.clear();
             0
         };
         self.playback = Some(Box::new(Playback {
@@ -200,7 +194,7 @@ impl Play {
             cursor,
             fast: false,
         }));
-        if self.scene.log.is_empty() || self.combat().is_some() {
+        if !show_check {
             self.advance_frame()
         }
     }
@@ -296,6 +290,7 @@ impl Play {
         } else if i < p.scene.log.len()
             && (self.company.is_some() || self.pack.is_some() || i + 1 < p.scene.log.len())
         {
+            reveal_vitals(&mut self.scene, &p.scene, i, self.pack.is_some());
             self.scene.log.push(p.scene.log[i].clone());
             p.cursor += 1;
             return;
@@ -361,6 +356,64 @@ fn effect(list: &mut Vec<(Condition, u8)>, fact: Fact) {
         list.retain(|v| v.0 != c);
         if let Fact::Applied(_, n) = fact {
             list.push((c, n))
+        }
+    }
+}
+
+// The realm sends an interaction, its ordered follow-ups, then condition
+// changes. Copy resolved values only. The last line installs the whole scene.
+fn reveal_vitals(visible: &mut Scene, end: &Scene, i: usize, treatment: bool) {
+    let (
+        PlayState::Expedition {
+            exploration: before,
+            ..
+        },
+        PlayState::Expedition {
+            exploration: after, ..
+        },
+    ) = (&mut visible.state, &end.state)
+    else {
+        return;
+    };
+    let (hp, points) = match after.outcome.as_ref() {
+        Some(out) if out.damage > 0 => {
+            // Damage ends an interaction. Only Downed and HealthChanged
+            // can follow it (including a new case of Fever).
+            let trailing = usize::from(end.hp == 0) + usize::from(visible.ailments != end.ailments);
+            let loss = end.log.len().saturating_sub(1 + trailing);
+            (i == loss, out.verb == Verb::Force && loss == 1 && i == 0)
+        }
+        // Other interaction effects end the narration, including trap
+        // saves, prayer, exhaustion and recovery.
+        Some(_) => (false, false),
+        None => {
+            // A treatment menu adds a drinking line before HP, points and cure.
+            let first = usize::from(treatment);
+            let healing = visible.hp < end.hp
+                || before
+                    .party
+                    .iter()
+                    .any(|m| after.party.iter().any(|n| n.0 == m.0 && n.4 > m.4));
+            (i == first, i >= first && !healing)
+        }
+    };
+    if hp {
+        visible.hp = end.hp;
+    }
+    if i + 1 == end.log.len() {
+        visible.ailments.clone_from(&end.ailments);
+    }
+    if points {
+        visible.points = end.points;
+    }
+    for member in &mut before.party {
+        if let Some(final_member) = after.party.iter().find(|m| m.0 == member.0) {
+            if hp {
+                member.4 = final_member.4;
+            }
+            if points {
+                member.6 = final_member.6;
+            }
         }
     }
 }

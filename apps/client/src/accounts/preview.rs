@@ -695,7 +695,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
                     ..
                 } = &mut out.scene.state
             {
-                exploration.objective = "Boss slain · return for bounty".into();
+                exploration.objective = "Keeper slain · return for bounty".into();
                 choices.last_mut().unwrap().label = "Take 4 gold + Rowan cordial".into();
             }
             out.scene.result = Some(Ending::Battle {
@@ -745,6 +745,129 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n")
     }
+    #[test]
+    fn force_playback_and_archived_checks_use_visible_facts() {
+        let mut f = fixture("explore-failure");
+        let p = f.play_mut().unwrap();
+        p.settings.detailed_rolls = false;
+        let old = p.clone();
+        p.scene.revision = "12".into();
+        p.archive(&old.scene);
+        p.scene.log = vec![
+            "You stop the danger.".into(),
+            "Lost 1 HP.".into(),
+            "Sable contracts Fever.".into(),
+        ];
+        p.scene.hp -= 1;
+        p.scene.ailments = vec!["Sable / Fever".into()];
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        exploration.outcome = Some(ResultView {
+            verb: Verb::Force,
+            damage: 1,
+            check: None,
+            discovery: true,
+            gold: 0,
+        });
+        p.present(&old);
+        assert_eq!(p.scene.hp, old.scene.hp);
+        p.playback_input(KeyCode::Char(' '));
+        assert_eq!(p.scene.hp, old.scene.hp - 1);
+        assert!(p.scene.ailments.is_empty());
+        assert_eq!(p.scene.log.last().unwrap(), "Lost 1 HP.");
+        let frame = render(&f, 100, 30);
+        assert_eq!(frame.matches("[Space]").count(), 1);
+        assert!(
+            frame.contains("acrobatics · Failure") && !frame.contains("d20"),
+            "{frame}"
+        );
+        let p = f.play_mut().unwrap();
+        p.advance_frame();
+        assert!(p.playback.is_none());
+        assert_eq!(p.scene.ailments, ["Sable / Fever"]);
+        assert_eq!(p.scene.log.last().unwrap(), "Sable contracts Fever.");
+    }
+
+    #[test]
+    fn defeat_is_a_consequence_not_an_action() {
+        let mut f = fixture("fight-08");
+        let p = f.play_mut().unwrap();
+        let old = p.clone();
+        p.scene.revision = "531".into();
+        let PlayState::Combat(b) = &mut p.scene.state else {
+            panic!()
+        };
+        let foe = &mut b.foes[0];
+        b.serial += 2;
+        b.records.extend([
+            Record(1, 0, foe.id, Fact::Hit(15, 2, 10, false, foe.hp)),
+            Record(1, foe.id, foe.id, Fact::Defeated),
+        ]);
+        foe.hp = 0;
+        p.present(&old);
+        assert!(render(&f, 80, 24).contains("ACTING"));
+        f.play_mut().unwrap().advance_frame();
+        let frame = render(&f, 80, 24);
+        assert!(
+            !frame.contains("ACTING") && frame.contains("falls"),
+            "{frame}"
+        );
+        assert_eq!(f.play_mut().unwrap().combat().unwrap().foes[0].hp, 0);
+    }
+
+    #[test]
+    fn versions_follow_the_connected_realm() {
+        let mut f = fixture("realms");
+        for (entry, version) in f
+            .list
+            .as_mut()
+            .unwrap()
+            .iter_mut()
+            .zip(["0.8.1-dev+gabc", "0.9.1"])
+        {
+            entry.details = Some(protocol::RealmStatus {
+                status: protocol::Availability::Online,
+                players: Some(1),
+                capacity: 64.try_into().unwrap(),
+                software: Some(protocol::Software {
+                    accounts: "0.3.0".into(),
+                    server: Some(version.into()),
+                    content: Some(12),
+                    contracts: Some(protocol::CONTRACTS),
+                }),
+            });
+        }
+        let wide = render(&f, 100, 30);
+        assert!(
+            wide.contains("VERSION")
+                && wide.contains("0.8.1")
+                && wide.contains("0.9.1")
+                && !wide.contains("gabc"),
+            "{wide}"
+        );
+        f.selected = 1;
+        let narrow = render(&f, 38, 20);
+        assert!(
+            narrow.contains("Server 0.9.1") && narrow.contains("Death is permanent."),
+            "{narrow}"
+        );
+        let mut roster = fixture("roster");
+        roster.list = f.list;
+        roster.inside = Some(1);
+        let screen = render(&roster, 120, 32);
+        assert!(
+            screen.contains(concat!(
+                "Client ",
+                env!("CARGO_PKG_VERSION"),
+                " · Server 0.9.1"
+            )),
+            "{screen}"
+        );
+        roster.inside = None;
+        assert!(!render(&roster, 120, 32).contains("Server 0.9.1"));
+    }
+
     #[test]
     fn force_decision_is_local_and_specific() {
         for (scene, action, target) in [

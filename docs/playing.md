@@ -19,7 +19,7 @@ Press **P** at the opening menu, even offline. In play press **Esc** to open the
 - **Theme** previews colors immediately. Terminal follows the native background. Termyra uses the game palette and is the browser default. Monochrome keeps selection markers. Native **Color depth** offers Auto, ANSI, 256 colors and True color.
 - **Reduced motion** limits highlights. Auto follows your browser preference. On and Off override automatic detection. Timing is separate.
 - **Event speed** sets the usual pause between events. Choose Relaxed (0.9 seconds), Normal (0.55), Fast (0.25) or Instant. Longer field messages can stay longer.
-- **Detailed rolls** shows dice and modifiers by default. Turn it off for shorter combat and field checks. Trap messages still include the saving throw. **Combat detail** switches from Compact to Detailed for information such as effect duration. Expanded history keeps calculations.
+- **Detailed rolls** shows dice and modifiers by default. Turn it off for shorter combat and field checks. Trap saves report success or failure and the consequence. **Effect timers** adds durations to the combat log. Expanded combat history keeps the calculations.
 
 These choices stay on this device across servers and characters. Browsers use the site’s local storage under `termyra.settings`. Native clients keep `settings.json` beside `connection.json` in `$XDG_CONFIG_HOME/termyra/`, normally `~/.config/termyra/`, or `%APPDATA%\termyra\` on Windows. If settings are unreadable, the client uses defaults and keeps changes in memory. Repair the file or move it aside before restarting to save again.
 
@@ -37,7 +37,11 @@ Set `TERMYRA_CREDENTIAL_STORE` in your shell before launching. `auto` prefers a 
 
 Files live in `$XDG_STATE_HOME/termyra/credentials/` (default `~/.local/state/termyra/credentials/`). Termyra directories use 0700 and files use 0600. Each HTTPS origin has its own token. A connection or certificate failure leaves a saved login intact. A rejected refresh clears it. If saving fails, check the warning before exiting and sign in again if necessary.
 
-Use arrows to inspect realms, then Enter or **Join**. Escape returns from a realm. Refresh with **Refresh** or R. Use **Account** to sign out here or everywhere. Ctrl+C exits the terminal. See the [interface guide](../docs/engineering/interface.md) for terminal color, background and ASCII overrides.
+Use arrows to inspect realms, then Enter or **Join**. Escape returns from a realm. Refresh with **Refresh** or R. The Version column shows each realm’s advertised server version. On narrow screens look in the selected realm’s details. A dash means the version is unavailable. The footer shows your client version and, after joining, the connected server version when the controls leave room. Use `/version` for build and protocol details.
+
+In the native client open **Account** from realm selection or press **Esc** in play, then press **Q** for **Quit game**. This disconnects you and keeps your saved adventure and any remembered login. Ctrl+C also keeps the remembered login. **Log out** ends this session and forgets its login. **Log out everywhere** revokes your other sessions too. In the browser close the tab to leave without signing out.
+
+See the [interface guide](../docs/engineering/interface.md) for terminal color, background and ASCII overrides.
 
 ## Create and manage characters
 
@@ -115,7 +119,7 @@ Read the bounty terms before accepting. A listed survey, patrol clearance, accor
 - Try `talk witness`, then `help witness` or `persuade witness`. Winning trust closes other approaches except that helping can leave direct negotiation open. Successful negotiation by persuasion skips the prize. Threats give proof but raise the alarm. Some leads recognize the cause and earn proof just by talking.
 - Follow the evidence hint. Help can earn sworn testimony. For contradictions, talk before using `investigate job`. A hint alone gives no proof. If the job offers resolution without a roll, use `resolve job` directly. You can attempt `resolve job` without proof once. If it fails, use `objective` to find another route. Check `look` for local actions. An audit with proof or a cordon with the danger stopped resolves without another roll.
 - Try `examine danger` and `secure danger`. An unchecked danger alerts foes at the fourth distinct room. An alarm can bring this forward. Look for armor and Crush in tougher patrols. Guard the target or interrupt. Securing danger slows new enemies.
-- Review the named lead and HP before confirming `force job` or `force danger`. Both cost one HP and cause fever. The former raises alarm and loses the job prize and bonus gold. The latter stops the hazard. Esc cancels.
+- Review the named lead and HP before confirming `force job` or `force danger`. The lead loses 1 HP and contracts Fever. The former raises alarm and loses the job prize and bonus gold. The latter stops the hazard. Esc cancels.
 - Use `take all` before leaving. A friendly witness may refer you on completion. Check **J** in the pack for the outcome. Talk to the next guide for proof. A new board replaces an unused referral.
 
 ### Keeper contracts

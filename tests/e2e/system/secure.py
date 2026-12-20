@@ -224,7 +224,15 @@ def exercise(hardcore):
                     if saved:
                         rotated = saved.read_bytes()
                         assert len(rotated)==32 and rotated!=before
-                    print("Native restart restored from isolated storage")
+                    os.write(term.master,b"\x1b")
+                    term.expect("Quit game","Log out everywhere")
+                    term.quit()
+                    term=Terminal(stack,"127.0.0.1:8080",**storage)
+                    term.expect("Choose a realm","Ashenfall","Available","@"+name)
+                    if saved:
+                        previous, rotated = rotated, saved.read_bytes()
+                        assert len(rotated)==32 and rotated!=previous
+                    print("Native restart restored after Ctrl+C and Quit game")
                 os.write(term.master,b"l")
                 term.expect("Signed out.")
                 if saved:

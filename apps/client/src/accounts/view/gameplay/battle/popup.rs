@@ -39,7 +39,7 @@ impl Play {
                 .collect::<Vec<_>>()
                 .join("  ");
             let mut lines = vec![format!("Successes {pass}/3    Failures {fail}/3")];
-            if !rolls.is_empty() {
+            if self.settings.detailed_rolls && !rolls.is_empty() {
                 lines.push(format!("Rolls vs 10    {rolls}"))
             }
             lines.push(String::new());

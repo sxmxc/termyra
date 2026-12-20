@@ -17,8 +17,8 @@ pub(in crate::accounts::view) fn duration(c: Condition, n: u8) -> String {
     match c {
         Ward => format!("Absorb {n}"),
         Armor => format!("+{n} AC"),
-        Burn => format!("{n} main actions"),
-        Regrowth => format!("{n} turn starts"),
+        Burn => format!("{n} main action{}", if n == 1 { "" } else { "s" }),
+        Regrowth => format!("{n} turn start{}", if n == 1 { "" } else { "s" }),
         Curse => format!("{n} turn{}", if n == 1 { "" } else { "s" }),
         Counter => "Survived hit or next turn".into(),
         Guard => "Until next turn".into(),
@@ -177,10 +177,31 @@ impl Play {
             .first()
             .and_then(|id| b.party.iter().find(|m| m.0 == *id))
             .map_or(row.name.as_str(), |m| m.1.as_str());
+        // Playback groups an ability and its cost in the same frame.
+        let last = match b.records.as_slice() {
+            [.., used, cost]
+                if matches!(cost.3, Fact::Points(n) if n < 0)
+                    && matches!(used.3, Fact::Used(_))
+                    && used.1 == cost.1 =>
+            {
+                Some(used)
+            }
+            records => records.last(),
+        };
+        let action = last.filter(|r| {
+            matches!(
+                r.3,
+                Fact::Used(_)
+                    | Fact::Intent(_)
+                    | Fact::Hit(..)
+                    | Fact::Miss(..)
+                    | Fact::Escape(..)
+                    | Fact::Summon
+                    | Fact::Empowered
+            )
+        });
         let current = if self.playback.is_some() {
-            b.records
-                .last()
-                .map_or(acting, |r| if r.1 == 0 { &row.name } else { name(b, r.1) })
+            action.map_or("", |r| if r.1 == 0 { &row.name } else { name(b, r.1) })
         } else {
             acting
         };
@@ -208,8 +229,8 @@ impl Play {
         );
         f.render_widget(
             Line::styled(
-                if narrow {
-                    if b.party.is_empty() {
+                if narrow || current.is_empty() {
+                    if b.party.is_empty() || current.is_empty() {
                         phase.into()
                     } else {
                         current.into()
@@ -364,7 +385,7 @@ impl Play {
         }
         let hint = self.battle_list(f, left, t, b, foe);
         let sequence = if self.playback.is_some()
-            && let Some(record) = b.records.last()
+            && let Some(record) = action
         {
             if record.1 == record.2 {
                 format!("ACTING  {current}")
@@ -378,6 +399,8 @@ impl Play {
                     }
                 )
             }
+        } else if self.playback.is_some() {
+            String::new()
         } else if inactive {
             "ORDER   Suspended".into()
         } else {
@@ -470,8 +493,8 @@ impl Play {
         } else if ended {
             "[Enter] Continue    [L] History"
         } else if self.playback.is_some() {
-            if narrow {
-                "[Space] Fast [X] Skip [P] [L]"
+            if foot.width < 53 {
+                "[Space] Speed up [X] Skip [P][L]"
             } else {
                 "[Space] Speed up  [X] Skip  [P] Settings  [L] History"
             }

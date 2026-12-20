@@ -344,7 +344,7 @@ impl Game {
             crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut()).ok()?;
         let mut preview = format!("{} {}", out.text, out.followup.join(" "));
         if !sick {
-            preview.push_str(" Fever acquired. Attacks -1.")
+            preview.push_str(" The lead contracts Fever. Attacks -1.")
         }
         Some((slot, lead.hp, preview))
     }
@@ -905,26 +905,14 @@ impl Game {
                 }
                 if field && outcome.damage > 0 {
                     lead.health.sick = true;
-                    outcome
-                        .followup
-                        .push(format!("Lost {} HP.", outcome.damage));
+                    let mut loss = format!("Lost {} HP.", outcome.damage);
                     if sick {
-                        outcome.followup.push("Fever persists. Attacks -1.".into())
+                        loss.push_str(" Fever persists. Attacks -1.");
                     }
+                    outcome.followup.push(loss);
                 }
-                if let Some((skill, _, _)) = &outcome.check {
-                    if !field {
-                        let extra = origin.adjustment(skill, run.trail.len());
-                        if extra != 0 {
-                            outcome.text.push_str(&format!(" Origin/traits {extra:+}."));
-                        }
-                        if lead.health.exhausted {
-                            outcome.text.push_str(" Exhaustion -1.");
-                        }
-                    }
-                    if supported {
-                        outcome.participants = leader.map(|name| (name, help.get(skill).cloned()));
-                    }
+                if supported && let Some((skill, _, _)) = &outcome.check {
+                    outcome.participants = leader.map(|name| (name, help.get(skill).cloned()));
                 }
                 if lead.hp == 0 && supported {
                     lead.hp = 1;

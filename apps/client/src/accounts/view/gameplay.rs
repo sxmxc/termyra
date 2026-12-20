@@ -143,6 +143,8 @@ impl Play {
                 a.title("[P] Settings");
                 a.title("[L] Return to character roster");
                 a.text("Release control and keep the saved adventure.", t.ink);
+                #[cfg(not(target_arch = "wasm32"))]
+                a.title("[Q] Quit game");
                 a.title("[Esc] Resume");
                 status(&mut b, t, row, s);
             }

@@ -75,6 +75,25 @@ fn route_avoiding(
     panic!("unreachable")
 }
 #[test]
+fn editorial_changes_preserve_generation_and_streams() {
+    let (book, hero) = setup();
+    let mut edited: Book = serde_json::from_value(serde_json::to_value(&book).unwrap()).unwrap();
+    for family in &mut edited.families {
+        for room in &mut family.rooms {
+            room.description = "A revised room.".into();
+        }
+    }
+    for seed in 0..12 {
+        let start = |b: &Book| {
+            let mut game = Game::new(b.release.starting_location.clone(), hero.clone(), seed, b);
+            game.apply(b, Command::Depart(0)).unwrap();
+            game
+        };
+        assert_eq!(start(&book), start(&edited));
+    }
+}
+
+#[test]
 fn generate_and_reconstruct() {
     let (book, hero) = setup();
     let mut variants = BTreeSet::new();
@@ -2324,7 +2343,7 @@ fn composed_contracts_and_force_replay() {
                 let (slot, hp, text) = copy.preview_force(&b).unwrap();
                 assert_eq!(before, copy);
                 assert_eq!(hp, 0);
-                assert_eq!(text.contains("without prize"), alias == "job");
+                assert_eq!(text.contains("forfeit the prize"), alias == "job");
                 let cmd = Command::Interact(slot, Verb::Force);
                 let mut resumed: Game =
                     serde_json::from_slice(&serde_json::to_vec(&copy).unwrap()).unwrap();
@@ -2332,10 +2351,10 @@ fn composed_contracts_and_force_replay() {
                 assert_eq!(events, resumed.apply(&b, cmd).unwrap());
                 assert_eq!(copy, resumed);
                 assert!(
-                    matches!(&events[0],Event::Interaction(o) if format!("{} {} Fever acquired. Attacks -1.",o.text,o.followup.join(" ")) == text)
+                    matches!(&events[0],Event::Interaction(o) if format!("{} {} The lead contracts Fever. Attacks -1.",o.text,o.followup.join(" ")) == text)
                 );
                 assert_eq!(copy.hero.hp, hp);
-                assert!(text.contains("Fever acquired"));
+                assert!(text.contains("The lead contracts Fever"));
                 assert!(copy.hero.health.sick);
                 rejected(&mut copy, &b, cmd);
                 forces.insert(alias);
@@ -2573,7 +2592,7 @@ fn proof_and_referral_survive_handoff() {
                 roll.bonus,
                 g.hero.check_bonus("investigation", g.hero.attributes[3]) - 2
             );
-            assert!(out.text.contains("Traits -2"));
+            assert!(out.text.contains("traits hinder this check"));
             penalty = true;
         }
         g.apply(&book, Command::Interact(job, Verb::Resolve))
@@ -2868,13 +2887,13 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                 assert_eq!(run, before);
                 let events = run.apply(&b, Command::Interact(slot, Verb::Force)).unwrap();
                 assert!(
-                    matches!(&events[0],Event::Interaction(o) if format!("{} {}{}",o.text,o.followup.join(" "), if !sick {" Fever acquired. Attacks -1."} else {""}) == preview)
+                    matches!(&events[0],Event::Interaction(o) if format!("{} {}{}",o.text,o.followup.join(" "), if !sick {" The lead contracts Fever. Attacks -1."} else {""}) == preview)
                 );
                 assert_eq!(after, hp - 1);
                 assert!(preview.contains(if sick {
                     "Fever persists"
                 } else {
-                    "Fever acquired"
+                    "The lead contracts Fever"
                 }));
                 assert!(!preview.contains("cured"));
                 let check = |game: &Game| {

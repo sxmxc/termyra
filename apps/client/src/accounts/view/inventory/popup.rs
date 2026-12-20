@@ -179,7 +179,12 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             lines.extend(page.journal.iter().map(|s| Line::styled(s, t.ink)));
             if let Some(r) = &page.receipt {
                 lines.push(Line::styled(
-                    format!("{} keys expired / {} g bounty", r.keys, r.bounty),
+                    format!(
+                        "{} {} expired / {} g bounty",
+                        r.keys,
+                        if r.keys == 1 { "key" } else { "keys" },
+                        r.bounty
+                    ),
                     t.warning,
                 ));
                 lines.push(Line::styled(

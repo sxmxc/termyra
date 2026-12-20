@@ -149,8 +149,7 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                 "Incapacitated. Three saves stabilize you. Three failures mean death.".into(),
             ),
             Event::Saved { roll, result, .. } => log.push(format!(
-                "Death save {} vs 10 · {}",
-                roll.kept,
+                "Death save · {}",
                 match result {
                     Some(Fate::Died) if hard => "Permanent death",
                     Some(Fate::Died) => "Revived at the tavern. Expedition spoils lost.",
@@ -159,7 +158,7 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                     None => "Failure",
                 }
             )),
-            Event::Departed => log.push("Find and defeat the keeper.".into()),
+            Event::Departed => log.push("Find and defeat the Keeper.".into()),
         }
     }
     log
@@ -558,7 +557,10 @@ pub fn project(
                         offer(Abandon, "Abandon and lose field loot".into())
                     }
                     if run.can_parley(book) {
-                        offer(Parley, "Parley · spare keeper, forgo boss loot".into())
+                        offer(
+                            Parley,
+                            "Parley · spare the Keeper and forgo the loot".into(),
+                        )
                     }
                     if run.complete() {
                         offer(Extract, format!("Return for {} gold", run.spec.bounty))
@@ -958,16 +960,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                 gold: o.gold,
                 damage: o.damage,
                 check: o.check.as_ref().map(|(skill, training, r)| wire::Check {
-                    skill: if let Some(other) = r.second {
-                        format!(
-                            "{} (assist {} / {})",
-                            skill.replace('_', " "),
-                            r.first,
-                            other
-                        )
-                    } else {
-                        skill.replace('_', " ")
-                    },
+                    skill: skill.replace('_', " "),
                     die: r.kept,
                     modifier: r.bonus,
                     skill_bonus: *training,
@@ -1045,7 +1038,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         } else if run.accord {
             "Accord sealed · return for bounty".into()
         } else if run.can_parley(book) {
-            "parley to spare keeper (no boss loot)".into()
+            "parley to spare the Keeper (no loot)".into()
         } else if !run.complete()
             && let Some(f) = family
             && f.accord.is_some()

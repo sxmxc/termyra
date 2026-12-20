@@ -174,6 +174,12 @@ pub struct Outcome {
     /// Subsequent observations in order, including saves and consequences.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub followup: Vec<String>,
+    /// Keep the failed roll when luck replaces it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rerolled: Option<Roll>,
+    /// Preserve the secondary save separately from the interaction check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trap_save: Option<Roll>,
     pub check: Option<(String, i16, Roll)>,
     pub damage: u8,
     pub gold: u8,
@@ -489,6 +495,8 @@ impl Expedition {
             matches!(r.degree(false), Degree::Success | Degree::Exceptional)
         });
         let mut out = Outcome {
+            rerolled: None,
+            trap_save: None,
             followup: vec![],
             verb,
             text: String::new(),
@@ -623,8 +631,9 @@ impl Expedition {
             let bonus = hero.save_bonus(class, stat, hero.attributes[stat as usize]);
             let roll = Edge::default().check(&mut self.checks, bonus, 10);
             let resisted = roll.kept + bonus >= 10;
+            let health = hero.health;
             let effect = match h.consequence {
-                Consequence::Damage(_) if resisted => "damage avoided".into(),
+                Consequence::Damage(_) if resisted => "Damage avoided".into(),
                 Consequence::Damage(amount) => {
                     out.damage = amount.min(u8::try_from(hero.hp).unwrap_or(u8::MAX));
                     hero.hp -= i16::from(out.damage);
@@ -633,27 +642,30 @@ impl Expedition {
                 Consequence::Fever if resisted => "Fever resisted".into(),
                 Consequence::Fever => {
                     hero.health.sick = true;
-                    "Fever (attacks -1)".into()
+                    "Fever persists".into()
                 }
-                Consequence::Drain(_) if resisted => "drain resisted".into(),
+                Consequence::Drain(_) if resisted => "Drain resisted".into(),
                 Consequence::Drain(amount) => {
                     let loss = amount.min(hero.points);
                     hero.points -= loss;
                     format!("-{loss} {:?}", class.resource)
                 }
-                Consequence::Exhaustion if resisted => "exhaustion resisted".into(),
+                Consequence::Exhaustion if resisted => "Exhaustion resisted".into(),
                 Consequence::Exhaustion => {
                     hero.health.exhausted = true;
-                    "Exhaustion (checks -1)".into()
+                    "Exhaustion persists".into()
                 }
             };
-            out.followup.push(format!("{trap} triggers!"));
+            out.trap_save = Some(roll);
+            out.followup.push(format!("Trap sprung: {trap}."));
             out.followup.push(format!(
-                "{stat:?} save {} {bonus:+} vs 10 · {}",
-                roll.kept,
+                "{stat:?} save · {}",
                 if resisted { "Success" } else { "Failure" }
             ));
-            out.followup.push(format!("{effect}."));
+            // A changed condition gets a separate, named HealthChanged event.
+            if health == hero.health {
+                out.followup.push(format!("{effect}."));
+            }
         }
         self.gold = self
             .gold
