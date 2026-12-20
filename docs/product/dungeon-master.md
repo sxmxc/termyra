@@ -9,7 +9,7 @@ Start with [Director](../../crates/engine/src/adventure/director.rs) and [direct
 
 ## Patrols
 
-A separate seeded draw per room picks a weighted, level-eligible inhabitant. Threat sets the elite chance and the budget scaled by the deployed company. The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10. Add one for Alarm, Mend or Cover and adjust by the level difference from the contract (minimum cost two). A Keeper reserves seven points, reduced to one from Deadly or with Banner. The remaining budget buys eligible allies from its own list. The Director favors variety across successive generated patrols and roles within the group. A repeated ally ID permits another copy. See [combat growth](mechanics.md#class-techniques).
+A separate seeded draw per room picks a weighted, level-eligible inhabitant. Threat sets the elite chance and the budget scaled by the deployed company. The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10. Add one for Alarm, Mend or Cover and adjust by the level difference from the contract (minimum cost two). A Keeper reserves seven points, reduced to one from Deadly or with Banner. The remaining budget buys eligible allies from its own list. An affordable elite escort takes priority from Dire, or from Mythic when the lead is elite. Other choices favor variety across successive patrols and roles within the group. A repeated ally ID permits another copy. See [combat growth](mechanics.md#class-techniques).
 
 ## Examples for a new release
 

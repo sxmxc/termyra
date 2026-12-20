@@ -45,11 +45,11 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
       if (g[key]) rows.push([label, signed(g[key])]);
     }
     if (g.skill) rows.push([g.slot ? '+1 while equipped' : '+1 while carried', ref('skills', g.skill)]);
-    if (g.bane?.length) rows.push(['+2 weapon damage against', refs('enemies', g.bane)]);
+    if (g.bane?.length) rows.push(['+' + forge.bane_damage + ' weapon damage against', refs('enemies', g.bane)]);
     if (g.tonic) {
-      rows.push(['Healing', 'Up to ' + required(g.healing, g.id + ' healing') + ' HP']);
+      if (g.healing) rows.push(['Healing', 'Up to ' + required(g.healing, g.id + ' healing') + ' HP']);
       if (g.restore) rows.push(['Resource recovery', g.restore]);
-      if (g.remedy) rows.push(['Treatment', link('conditions', 'Cures Fever even at full HP')]);
+      if (g.treats) rows.push(['Treatment', link('conditions', 'Cures ' + required(data.field.conditions.find(c => c.id === g.treats), g.id).name + ' even at full HP')]);
     }
     if (listing?.stock === 'Valuable') {
       rows.push(['Trade', 'Sell to the merchant. Unavailable for purchase.']);
@@ -70,10 +70,11 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
     }
     if (value.Hunt) {
       const foe = ref('enemies', value.Hunt);
-      return link(foe.to, '+2 weapon damage against ' + foe.title);
+      return link(foe.to, '+' + forge.bane_damage + ' weapon damage against ' + foe.title);
     }
-    return required({ Edge: '+1 weapon power', Spell: '+1 magic', Guard: '+1 AC',
-      Frail: '−1 AC', Heavy: '−1 magic' }[value], 'modifier ' + value);
+    const n = forge.modifier_strength;
+    return required({ Edge: '+' + n + ' weapon power', Spell: '+' + n + ' magic', Guard: '+' + n + ' AC',
+      Frail: '−' + n + ' AC', Heavy: '−' + n + ' magic' }[value], 'modifier ' + value);
   }
 
   add('forge', 'Generated equipment',
@@ -89,7 +90,7 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
           return [m.name, signed(required(m.weight, m.name + ' weight')), m.value, refs('equipment', m.bases)];
         }) },
       { title: 'Modifiers', headers: ['Name', 'Slots', 'Benefit'],
-        note: 'Only the strongest generated bonus per skill applies. Generated weapon, magic and armor bonuses each cap at +1 over base. Repeated banes count once per enemy. Penalties add together.',
+        note: 'Only the strongest generated bonus per skill applies. Generated weapon, magic and armor bonuses each cap at +' + forge.modifier_strength + ' over base. Repeated banes count once per enemy. Penalties add together.',
         rows: forge.modifiers.map(m => [m.name, m.slots.map(slot), bonus(m.effect)]) },
       { title: 'Unique equipment', headers: ['Name', 'Base', 'Family', 'Properties'],
         rows: forge.relics.map(r => [r.name, ref('equipment', r.base), ref('families', r.family),

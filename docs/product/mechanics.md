@@ -16,9 +16,9 @@ Each check consumes one approach per site. The lead uses the named skill and att
 
 ## Companions and resources
 
-Players control up to four adventurers in two ranks. A living front rank screens the rear. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
+Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
 
-Save format 3 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
+Save format 4 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
 
 ## Exploration
 
@@ -153,7 +153,7 @@ Helping the Gardeners or Boatmen requires the family's clue technique on the upp
 
 The two highest offers on new boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer 56 and 80 gold respectively. From Deadly a company at 160% or above can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. On previously issued offers the crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
 
-The Director favors new leads and escorts, then distinct roles within a group. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
+On Dire and Mythic, eligible patrols can spend spare points on an elite escort. Only Mythic allows a second elite beside an elite lead. The Director then favors new escorts and distinct roles. Summons must qualify at the contract level. The Bell Widow starts calling Silk Echo at level three. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
 
 At threat 3 and above, half of rare rolls in families with advanced loot use that pool. Orla stocks one of each per player. Wirewalker Grips cost 140, Derrick Harness 260, Apothecary Mantle 360 and Cantor Mask 480 gold. Each sells for 25. The ordinary resale rule remains half price rounded down.
 

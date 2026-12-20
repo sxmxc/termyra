@@ -15,40 +15,46 @@ export function target(a) {
 }
 
 const effects = {
-  Iron: 'Ward 5 and Counter', Ward: 'Ward 5', Sanctuary: 'Ward 4', Cleanse: 'Remove Burn',
-  Regrowth: 'Regrowth for three turns', Entangle: 'Root and Weaken',
+  Cleanse: 'Remove Burn',
+  Entangle: 'Root and Weaken',
   Leech: 'On hit, recover 3 HP or 5 against a cursed foe',
   Interrupt: 'Cancel a channel on hit',
 };
 
-export function effect(a) {
+export function effect(a, progression) {
+  if (a.effect === 'Regrowth') return 'Heal ' + progression.regrowth_hp + ' HP for ' + a.strength + ' turns';
+  if (a.strength) return 'Ward ' + a.strength + (a.effect === 'Iron' ? ' and Counter' : '');
   return effects[a.effect] ?? required(a.effect, 'effect for ' + a.name);
 }
 
 const riders = {
   Aegis: 'Ward the party for 3, rising to 6 at level 20.',
-  Ambush: '+5 damage in round one or against a foe at half HP or less.',
-  Attune: '+4 damage against elemental weakness before the weakness bonus.',
+  Ambush: 'damage in round one or against a foe at half HP or less.',
+  Attune: 'damage against elemental weakness before the weakness bonus.',
   Bind: 'Curse surviving targets on hit.',
   Chorus: 'Grant the party two turns of Regrowth.',
   Decoy: 'Veil the party.',
   Dread: 'Slow surviving targets on hit.',
   Feint: 'Veil yourself.',
-  Fury: '+6 damage at half HP or less.',
+  Fury: 'damage at half HP or less.',
   Hound: 'Mark surviving targets on hit.',
   Parry: 'Counter the next hit for 2.',
   Pilfer: 'Recover one resource point on interrupt against a surviving foe.',
-  Quarry: '+5 damage against marked foes. Mark surviving targets on hit.',
-  Reap: '+4 damage against foes at half HP or less.',
-  Remnants: '+5 damage after a foe falls in this encounter.',
+  Quarry: 'damage against marked foes. Mark surviving targets on hit.',
+  Reap: 'damage against foes at half HP or less.',
+  Remnants: 'damage after a foe falls in this encounter.',
   Sacrifice: 'Spend up to 3 HP, leaving at least 1.',
   Sentence: 'Mark surviving targets on hit.',
-  Snipe: '+4 damage from behind a living front rank.',
-  Storm: '+4 damage against slowed foes.',
+  Snipe: 'damage from behind a living front rank.',
+  Storm: 'damage against slowed foes.',
   Study: 'Reveal elemental weakness before rolling.',
 };
 
 export function rider(a) {
+  if (typeof a.rider === 'object') {
+    const [[kind, bonus]] = Object.entries(a.rider);
+    return '+' + bonus + ' ' + required(riders[kind], a.name);
+  }
   switch (a.rider) {
     case 'Bulwark': return 'Guard yourself and ward the party for ' + (a.damage ? 6 : 3) + '.';
     case 'Shift': return a.damage ? 'Counter the next hit.' : 'Guard yourself.';

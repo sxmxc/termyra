@@ -36,6 +36,7 @@ export function reference() {
   originPages(data, tools);
   bestiary(data, tools);
   equipmentPages(data, tools);
+  conditionPage(data, tools);
   add('advancement', 'Advancement', 'Earn ' + progression.encounter + ' XP for a victory and ' +
     progression.discovery + ' XP for a qualifying discovery. Completion XP by tier starts at tier zero. ' +
     'Active members receive full XP at settlement and reserves receive half rounded down.', [
@@ -60,7 +61,7 @@ export function reference() {
     add(kind, title, ['enemies', 'families'].includes(kind) ? 'Spoilers ahead. These pages reveal encounters and hazards.' : '', [], '', sections);
   }
   const directory = ['rules', ...Object.keys(categories), 'conditions', 'forge', 'advancement'];
-  const manual = new Map([['rules', 'Rules and rolls'], ['conditions', 'Conditions and effects']]);
+  const manual = new Map([['rules', 'Rules and rolls']]);
   add('', 'Game Reference', 'Enemy and dungeon pages include spoilers. This guide follows main. Older installations and previously issued adventures can use earlier rules.', [],
     '', [{ title: 'Browse by subject', links: directory.map(k => link(k, manual.get(k) ?? pages.get(k)?.title)) }]);
   for (const page of pages.values()) {
@@ -73,6 +74,47 @@ export function reference() {
     }
   }
   return { pages, release: data.release.version };
+}
+
+function conditionPage({ progression, field, goods }, { add, ref }) {
+  const { force } = field;
+  const exposure = [
+    force.damage && 'lose up to ' + force.damage + ' HP',
+    force.drain && 'lose up to ' + force.drain + ' class points',
+    force.condition && 'contract ' + required(field.conditions.find(c => c.id === force.condition), 'force condition').name,
+  ].filter(Boolean);
+  const rows = [
+    ['Default cost of forcing a job or danger', exposure.join(', ') || 'None'],
+    ['Traps', 'A triggered trap calls for a save. Inspect the hazard to check what is at stake.'],
+    ['Exhaustion', 'Escaping battle gives the active party −1 to skill checks until rest.'],
+    ['Wounds', 'Rescue a fallen companion with H before victory or escape. Anyone still down rallies at 1 HP and takes a wound. Each wound subtracts 1 from saving throws, capped at −2. Death saves are separate.'],
+    ['Hardcore', progression.fatal_wounds + ' untreated wounds kill a companion at settlement.'],
+  ];
+  for (const c of field.conditions) {
+    rows.push([c.name, c.description + ' Attack rolls ' + (c.attack >= 0 ? '+' : '') + c.attack + ' until treated.'],
+      ['Treatment for ' + c.name, [...goods.values()].filter(g => g.treats === c.id).map(g => ref('equipment', g.id))],
+      ['Secure to cure ' + c.name, field.hazards.filter(h => h.treats === c.id).map(h => h.name)]);
+  }
+  add('conditions', 'Conditions and effects',
+    'Type effects while exploring, press C in combat or select a condition on the character sheet and press Enter. Rest at the inn treats the whole roster, including reserves. One illness can persist after combat. A new illness replaces it. In battle, treatment uses the acting member’s quick action. Between fights choose a conscious deployed companion with Left/Right.', rows, '', [{
+    title: 'Combat effects', headers: ['Effect', 'Consequence'],
+    note: 'Reapplying refreshes an effect. A weaker ward or shorter regeneration cannot replace stronger protection. Other actors’ turns do not spend your duration. Combat effects clear after the encounter.',
+    rows: [
+      ['Root', 'Cancels the next Crush or Surface. Ordinary attacks still land.'],
+      ['Mark', 'Adds 2 damage to the next hit.'],
+      ['Expose', 'Reduces armor class by 2 for the next attack, even on a miss.'],
+      ['Weaken', 'Disadvantage on the actor’s next attack across all its targets.'],
+      ['Veil', 'Disadvantage on the next attack against the recipient.'],
+      ['Curse', 'Adds 1 damage per hit for two target turns. Brand replaces the old curse.'],
+      ['Slow', 'Moves the foe to the end of the next round.'],
+      ['Armor', 'Adds the displayed defense until the foe acts.'],
+      ['Guard', 'Attacks have disadvantage and heavy blows are blocked until your next turn.'],
+      ['Ward', 'Absorbs damage before HP until the recipient’s next turn.'],
+      ['Counter', 'Returns 2 damage on the first hit survived before your next turn.'],
+      ['Burn', 'Sing inflicts Burn for ' + progression.burn_turns + ' main actions. Lose ' + progression.burn_hp + ' HP after each. Cleanse removes it.'],
+      ['Regrowth', 'Restores ' + progression.regrowth_hp + ' HP at each affected turn start.'],
+    ],
+  }]);
 }
 
 function classPages(data, { add, ref, refs, link }) {
@@ -105,8 +147,9 @@ function classPages(data, { add, ref, refs, link }) {
       ];
       if (a.damage) rows.push(['Base damage', a.damage + ' ' + required(a.element, action.to + ' damage type')]);
       if (a.healing) rows.push(['Healing', 'Up to ' + a.healing + ' HP']);
-      if (a.effect !== 'None') rows.push(['Effect', link('conditions', effect(a))]);
-      if (a.rider && !(a.rider === 'Quarry' && !a.damage)) rows.push(['Path benefit', rider(a)]);
+      if (a.mastery) rows.push(['Cost drops by one at levels', a.mastery]);
+      if (a.effect !== 'None') rows.push(['Effect', link('conditions', effect(a, data.progression))]);
+      if (a.rider && !(a.rider.Quarry && !a.damage)) rows.push(['Path benefit', rider(a)]);
       if (level === 3) rows.push(['Mastery', 'Cost drops by one at level 7 and again at 14.']);
       if (level === 5) rows.push(['Mastery', 'Cost drops by one at level 10.']);
       rows.push(['See also', link('rules', 'Attacks, defenses and healing')]);
@@ -131,13 +174,14 @@ function classPages(data, { add, ref, refs, link }) {
     const classActions = abilities.filter(a => !a.path);
     add(parent.to, parent.title, required(c.description, id + ' description'), [
       ['Primary attribute', label(d.attribute)], ['Hit die', d.hit_die.toLowerCase()],
+      ...(d.recovery ? [['Recovery', d.recovery + ' ' + resource + (['Rage','Conviction'].includes(d.resource) ? ' after a free main attack or Defend' : ' after a main action')]] : []),
       ['Saving throws', d.saves.map(label)], ['Resource capacity', required(d.capacity, id + ' capacity') + ' ' + resource],
       ['Trained skills', refs('skills', c.trained_skills)], ['Choose one', refs('skills', c.skill_options)],
       ['Proficiencies', refs('proficiencies', c.equipment_proficiencies)],
       ['Starting techniques', classActions.filter(a => !a.unlock || a.unlock === 1).map(ability)],
       ...classActions.filter(a => a.unlock > 1).map(a => ['Level ' + a.unlock, ability(a)]),
       ['Paths at level 5', c.specializations.map(specialization)],
-      ['Training at 2, 7, 13 and 19', training[school.feature]],
+      ['Training at ' + data.progression.training_levels.join(', '), training[school.feature]],
       ['Recommended background', ref('backgrounds', c.recommended_background)],
       ['Purchased scores', Object.entries(preset.purchased).map(([k,v]) => label(k) + ' ' + v)],
       ['Bonuses', label(preset.plus_two) + ' +2, ' + label(preset.plus_one) + ' +1'],
@@ -212,7 +256,7 @@ function bestiary(data, { add, ref, refs, matching }) {
       ['Keeper', ref('enemies', f.boss)],
       ['Trap saves', f.exploration.traps.map(({ name, save, consequence }) => {
         const effect = typeof consequence === 'string' ? consequence :
-          consequence.Damage ? 'lose ' + consequence.Damage + ' HP' : 'lose up to ' + consequence.Drain + ' class points';
+          consequence.Condition ? required(data.field.conditions.find(c => c.id === consequence.Condition), name).name : consequence.Damage ? 'lose ' + consequence.Damage + ' HP' : 'lose up to ' + consequence.Drain + ' class points';
         return name + ' · ' + label(save) + ' DC 10 · on failure, ' + effect;
       })],
       ['Field hazards', field.hazards.filter(h => h.family === f.id).map(h => label(h.name))],
@@ -234,10 +278,13 @@ function bestiary(data, { add, ref, refs, matching }) {
       ['Levels per +1 attack', growth.attack_levels], ['Levels per +1 damage', growth.damage_levels],
       ['Levels per +1 armor class', growth.armor_levels],
       ...(e.variant ? [['Possible variant from level 5', e.variant === 'Armored'
-        ? 'Armored (+2 armor class)' : 'Frenzied (+3 strike damage at half HP or below)']] : []),
+        ? 'Armored (+' + data.director.armored + ' armor class)' : 'Frenzied (+' + data.director.frenzy + ' strike damage at ' + data.director.frenzy_percent + '% HP or below)']] : []),
       ['Keeper of', keeper], ['Found in', native],
       ['Can accompany', escorts], ['Called by', matching('enemies', x => x.summon === e.id)],
       ['Base HP', e.hp], ['Base armor class', e.ac], ['Base damage', e.damage],
+      ['Reach', e.reach === 'Any' ? 'Either rank' : 'Front rank first'],
+      ...(e.pattern.includes('Mend') ? [['Mend', (e.mend ?? data.director.mend) + ' HP, up to ' + data.director.mend_limit + ' uses']] : []),
+      ...(e.pattern.includes('Cover') ? [['Cover', '+' + data.director.cover + ' armor class']] : []),
       ['Known actions', [...new Set(e.pattern)].sort()],
       ...(e.summon ? [['Can call', ref('enemies', e.summon)]] : []),
     ], keeper.length ? 'Keepers' : 'Inhabitants and reinforcements');

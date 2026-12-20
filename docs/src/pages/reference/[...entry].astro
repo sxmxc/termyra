@@ -36,6 +36,7 @@ const category = page.slug.split('/')[0];
       </tr>)}
     </tbody>
   </table>}
+  {page.slug === 'conditions' && <img src={import.meta.env.BASE_URL + 'fever.png'} alt="Character sheet showing the attack penalty and treatment for Fever" />}
   {page.sections.map((section: Section, n: number) => <>
     <h2 id={headings[n].slug}>{headings[n].text}</h2>
     {section.note && <p>{section.note}</p>}

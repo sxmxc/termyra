@@ -28,7 +28,7 @@ Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` a
 
 ### Fresh initialization for incompatible development builds
 
-Realm 0.9.0 introduced play catalogue 12. Realm databases bound to play 11 cannot start with this build. The schema and SQLx checksums previously changed in realm 0.8.0. Setup and startup never erase incompatible data. To keep playing older saves, restore matching software and backups. The following destructive option is for source checkouts only.
+Realm 0.12.0 uses play 14 and save 4. Stored origins and conditions have changed. Earlier realm data is incompatible even after settlement. Keep matching software and backups to continue older games. For disposable development characters, the following destructive option is for source checkouts only.
 
 Run `just db-reset` to list local targets. Choose **one** scope.
 
@@ -88,9 +88,7 @@ For compatible source updates run `just build` before setup when installed image
 
 ### Independent updates
 
-Before updating from realm 0.10.0 (play 12, save 3), have every player finish or abandon each expedition on the old build. A disconnected adventure still counts. Drain each realm, wait for zero players and back up with `just db-backup`. Keep the matching old software. Realm 0.11.0 refuses active saves without converting them. If refused, reopen with the old build, settle outstanding expeditions and back up again.
-
-Use `just rebuild realms` and `just rebuild web`. Use client 0.12.0 for native play (`just cli` from the updated checkout). Check startup before enabling each realm. Settled boards keep their terms and receive levels once from founder level and threat. Play 13 retains save 3. Accounts needs no update. After conversion rollback requires the matching backup. See [play compatibility](../content/README.md#play-compatibility).
+Pair realm 0.12.0 with client 0.13.0. Accounts stays at 0.3.0. For play 13 or earlier follow [fresh initialization](#fresh-initialization-for-incompatible-development-builds). Realm 0.11.0 remains the build for the published play 12 to 13 conversion. Finish or abandon every expedition on the previous build and back up before that conversion. The resulting save 3 data still requires realm 0.11.0.
 
 In a source checkout, `just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](../scripts/README.md#core-services-and-independent-realms).
 

@@ -4,8 +4,12 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P6 — RPG Depth and Player Experience
 
-- [ ] Review combat pacing, progression, tactical variety and both client layouts with the owner. Review exploration, discovery, Dungeon Master narration and contract coherence with the owner. Verify the experience independently before closing P6.
-- [ ] Agree on gameplay changes from the [remaining P6 design work](docs/roadmap.md#p6--rpg-depth-and-player-experience) and acceptance criteria before implementing them.
+Implementation complete — awaiting independent playtest and owner acceptance.
+
+- [ ] Independently playtest the [P6 experience](docs/roadmap.md#p6--rpg-depth-and-player-experience) with a fresh evaluator. Review findings and both clients with the owner before closing P6.
+
+Future design options
+
 - [ ] Revisit campaign structure after gameplay improvements. Decide how the setting, recurring characters, companion involvement and lasting choices relate to procedural adventures.
 - [ ] Consider ways to earn Expert and Master proficiency, retraining, companion relationships and personal development, deeper specializations, independent player summons, persistent alternate forms, campaign economics and long-term balance in future design.
 

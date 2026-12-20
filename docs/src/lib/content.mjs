@@ -92,7 +92,7 @@ export function loadContent() {
   for (const id of [...gear.keys(), ...market.keys()]) required(goods.get(id), 'good ' + id);
 
   return {
-    release, progression, goods, gear, market,
+    release, progression, director: read('play/director.json'), goods, gear, market,
     classes: index(classes, 'class'), schools: index(progression.schools, 'school'),
     disciplines: list('play/disciplines'), packages: list('equipment/packages'),
     races: list('races'), backgrounds: list('backgrounds'), traits: list('traits/starting'),
