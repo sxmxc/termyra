@@ -17,7 +17,7 @@ import test from "node:test";
 import { credentials, parse } from "../scripts/lib/config.mjs";
 import { composeFiles, plan, reconcile } from "../scripts/lib/environment.mjs";
 
-test("preserve credentials and comments, migrate aliases once, validate without writes", (t) => {
+test("preserve credentials and comments, validate without writes", (t) => {
   t.mock.method(console, "log", () => {});
   const cwd = process.cwd(),
     dir = mkdtempSync(join(tmpdir(), "termyra-env-"));
@@ -28,19 +28,14 @@ test("preserve credentials and comments, migrate aliases once, validate without 
       .join("\n");
     const old =
       secrets +
-      "\nEDGE_INGRESS_KEY=" +
-      randomBytes(32).toString("hex") +
-      "\n# Keep me\nPUBLIC_HOST=game.lan:9443\nPUBLIC_BIND=192.0.2.1\nCOMPOSE_PATH_SEPARATOR=:\nCOMPOSE_FILE=compose.yaml:compose.dev.yaml\n";
+      "\n# Keep me\nPUBLIC_ORIGIN=https://game.lan:9443\nEDGE_BIND=192.0.2.1\n";
     writeFileSync(".env", old);
     assert.throws(() => reconcile({ check: true }), /Reconcile/);
     assert.deepEqual(readdirSync("."), [".env"]);
     reconcile({});
-    const migrated = readFileSync(".env", "utf8"),
-      values = parse(migrated);
-    assert.ok(
-      migrated.includes("# Keep me") && !migrated.includes("COMPOSE_FILE"),
-    );
-    assert.ok(!("EDGE_INGRESS_KEY" in values));
+    const configured = readFileSync(".env", "utf8"),
+      values = parse(configured);
+    assert.ok(configured.includes("# Keep me"));
     assert.equal(values.PUBLIC_ORIGIN, "https://game.lan:9443");
     assert.equal(values.HTTPS_PORT, "9443");
     for (const k of credentials) assert.ok(values[k] === parse(old)[k]);
@@ -51,10 +46,10 @@ test("preserve credentials and comments, migrate aliases once, validate without 
     reconcile({ check: true });
     reconcile({});
     assert.equal(readdirSync(".").length, 2);
-    assert.ok(migrated === readFileSync(".env", "utf8"));
+    assert.ok(configured === readFileSync(".env", "utf8"));
     writeFileSync(
       ".env",
-      migrated + "\nEDGE_HTTPS_PORT=8443\nEDGE_TRUSTED_PROXIES=192.0.2.10/32\n",
+      configured + "\nEDGE_HTTPS_PORT=8443\nEDGE_TRUSTED_PROXIES=192.0.2.10/32\n",
     );
     const original = readFileSync(".env", "utf8");
     reconcile({ check: true });
@@ -77,14 +72,14 @@ test("preserve credentials and comments, migrate aliases once, validate without 
       "HARDCORE_PUBLIC_URL=wss://caddy/ws",
       "SMTP_MODE=local",
     ]) {
-      assert.throws(() => plan(migrated + invalid));
+      assert.throws(() => plan(configured + invalid));
     }
 
     assert.throws(
       () => plan("PUBLIC_ORIGIN=https://game.example\nHTTPS_PORT=9443"),
       /HTTPS_PORT/,
     );
-    assert.throws(() => plan("NORMAL_SERVICE_KEY="), /Invalid/);
+
   } finally {
     process.chdir(cwd);
     rmSync(dir, { recursive: true });
@@ -124,13 +119,10 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
   process.chdir(dir);
   writeFileSync(
     ".env",
-    "PUBLIC_ORIGIN=https://game.example\nNORMAL_DB_PASSWORD=original\n",
+    "PUBLIC_ORIGIN=https://game.example\n",
   );
   prepare();
-  assert.equal(
-    readFileSync(".runtime/realms/normal/password", "utf8"),
-    "original",
-  );
+  assert.match(readFileSync(".runtime/realms/normal/password", "utf8"), /^[a-f0-9]{64}$/);
   const original = readFileSync(".env", "utf8");
   const binding = provisionFiles("north-pass", "normal_v1");
   assert.equal(binding.db, "termyra_north_pass");

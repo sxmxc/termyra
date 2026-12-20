@@ -12,7 +12,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { config, key, realms } from "./config.mjs";
+import { config, realms } from "./config.mjs";
 import { endpoint } from "./environment.mjs";
 import { generation, pki } from "./pki.mjs";
 export const root = ".runtime";
@@ -113,7 +113,7 @@ export function provisionFiles(slug, ruleset, original) {
   const db = "termyra_" + slug.replaceAll("-", "_");
   const id = original?.realm ?? slug;
   const saved = config();
-  const legacy = original ? saved[key(slug)] : undefined;
+
   const file = join(dir, "binding.json");
   const password = join(dir, "password");
   if (!existsSync(file)) {
@@ -136,7 +136,7 @@ export function provisionFiles(slug, ruleset, original) {
     try {
       publish(
         join(stage, "password"),
-        legacy ?? randomBytes(32).toString("hex"),
+        randomBytes(32).toString("hex"),
       );
       publish(join(stage, "realm.json"), JSON.stringify(def));
       publish(join(stage, "binding.json"), JSON.stringify(binding));
@@ -150,8 +150,7 @@ export function provisionFiles(slug, ruleset, original) {
     r.id !== id ||
     r.db !== db ||
     r.ruleset !== ruleset ||
-    !existsSync(password) ||
-    (legacy && read(password) !== legacy)
+    !existsSync(password) || !/^[a-f0-9]{64}$/.test(read(password))
   )
     throw Error("Conflicting existing realm credentials or ruleset");
   pki("enroll", { service: "realm-" + slug });

@@ -1,5 +1,5 @@
 import { bindings } from "./runtime.mjs";
-// Local Compose only. Keep the original registry as a rollback source.
+// Local Compose only.
 import { execFileSync } from "node:child_process";
 import { randomBytes, createHash, createHmac, pbkdf2Sync } from "node:crypto";
 import {
@@ -15,7 +15,7 @@ import {
   realpathSync,
   unlinkSync,
 } from "node:fs";
-import { config, realms } from "./config.mjs";
+import { config } from "./config.mjs";
 
 // Resolve the same project as compose.yaml without interpreting pending
 // service settings. Project overrides belong in the shell, never in .env.
@@ -159,17 +159,7 @@ export function verifier(password) {
   return `SCRAM-SHA-256$4096:${salt.toString("base64")}$${stored}:${derive("Server Key").toString("base64")}`;
 }
 
-export function provision(legacy, migrate) {
-  for (const { realm, ruleset } of realms) {
-    if (sql("game", "SELECT to_regclass('public.realms')")) {
-      const original = sql(
-        "game",
-        `SELECT ruleset FROM realms WHERE id='${realm}'`,
-      );
-      if (original && original !== ruleset)
-        throw new Error("Legacy binding conflict for " + realm);
-    }
-  }
+export function provision(migrate) {
   const saved = config();
   const records = [{ slug: "accounts", db: "termyra_accounts" }, ...bindings()];
   for (const record of records) {
@@ -182,14 +172,6 @@ export function provision(legacy, migrate) {
     if (!migrate) continue;
     migrate(record);
     if (name !== "accounts") {
-      if (
-        sql("game", "SELECT to_regclass('public.realms')") &&
-        sql("game", `SELECT 1 FROM realms WHERE id='${id}'`)
-      )
-        sql(
-          db,
-          `SET ROLE ${db}; INSERT INTO realms VALUES ('${id}','${ruleset}') ON CONFLICT DO NOTHING;`,
-        );
       if (
         sql(
           db,
@@ -210,11 +192,6 @@ export function provision(legacy, migrate) {
     ) !== "0"
   )
     throw new Error("Cross-service database permissions");
-  for (const [file, original] of legacy) {
-    if (readFileSync(file, "utf8") !== original)
-      throw new Error("Configuration changed during setup");
-    unlinkSync(file);
-  }
 }
 
 export function provisionDatabase(db, password) {

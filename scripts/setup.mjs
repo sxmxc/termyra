@@ -19,7 +19,7 @@ if (
   throw Error(usage);
 const check = flags.includes("--check");
 const core = check ? undefined : project();
-const { values, legacy } = reconcile({ check });
+const { values } = reconcile({ check });
 if (!check) {
   prepare();
   const records = bindings();
@@ -44,6 +44,6 @@ if (!check) {
       run("docker", ...composeFiles(values), ...args, name, "migrate");
     else composeRealm(record, ...args, "realm-" + name, "migrate");
   }
-  provision(legacy, migrate ? migrateDatabase : undefined);
+  provision(migrate ? migrateDatabase : undefined);
   if (migrate) for (const r of records) register(r);
 }

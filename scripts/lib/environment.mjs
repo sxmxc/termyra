@@ -8,7 +8,7 @@ import {
   chmodSync,
 } from "node:fs";
 import { isIPv4, isIP } from "node:net";
-import { credentials, key, parse, realms, services } from "./config.mjs";
+import { credentials, parse, realms, services } from "./config.mjs";
 
 function requireSetting(ok, message) {
   if (!ok) throw new Error(message);
@@ -86,37 +86,10 @@ export function composeFiles(values) {
 export function plan(text) {
   const values = parse(text);
 
-  const updates = {},
-    removed = new Set();
+  const updates = {};
   function set(name, value) {
     if (!(name in values)) updates[name] = values[name] = value;
     else requireSetting(values[name] === value, "Conflict in " + name);
-  }
-  for (const [name, allowed] of Object.entries({
-    COMPOSE_FILE: [
-      "compose.yaml",
-      "compose.yaml:compose.dev.yaml",
-      "compose.yaml;compose.dev.yaml",
-    ],
-    COMPOSE_PATH_SEPARATOR: [":", ";"],
-  })) {
-    if (name in values) {
-      requireSetting(
-        allowed.includes(values[name]),
-        "Custom " + name + " must be migrated manually",
-      );
-      removed.add(name);
-    }
-  }
-  for (const [old, name] of Object.entries({
-    PUBLIC_HOST: "PUBLIC_ORIGIN",
-    PUBLIC_BIND: "EDGE_BIND",
-    VITE_GAME_TITLE: "GAME_TITLE",
-  })) {
-    if (old in values) {
-      set(name, old === "PUBLIC_HOST" ? "https://" + values[old] : values[old]);
-      removed.add(old);
-    }
   }
   if (!values.PUBLIC_ORIGIN && !("PUBLIC_ORIGIN" in values)) {
     const p = values.HTTPS_PORT ?? "8443";
@@ -192,8 +165,7 @@ export function plan(text) {
       "Invalid SMTP settings",
     );
   }
-  const sources = new Set(),
-    urls = new Set();
+  const urls = new Set();
   for (const realm of realms) {
     const k = realm.service.toUpperCase() + "_PUBLIC_URL";
     const url = endpoint(
@@ -207,14 +179,6 @@ export function plan(text) {
       "Duplicate or unrouted " + k,
     );
     urls.add(url.href);
-    if (values[k]) sources.add(url.origin);
-  }
-  if ("REALM_CONNECT_SOURCES" in values) {
-    requireSetting(
-      values.REALM_CONNECT_SOURCES.split(/\s+/).every((v) => sources.has(v)),
-      "Review deprecated REALM_CONNECT_SOURCES against configured public URLs",
-    );
-    removed.add("REALM_CONNECT_SOURCES");
   }
   if ("INTERNAL_CA_SHA256" in values)
     requireSetting(
@@ -225,10 +189,8 @@ export function plan(text) {
     "INTERNAL_CA_SHA256",
     "EDGE_HTTPS_PORT",
     "EDGE_TRUSTED_PROXIES",
-    "EDGE_INGRESS_KEY",
     ...credentials,
     ...Object.keys(updates),
-    ...removed,
     "PUBLIC_ORIGIN",
     "HTTPS_PORT",
     "HTTP_PORT",
@@ -253,14 +215,11 @@ export function plan(text) {
   const missing = ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"].filter(
     (k) => !(k in values),
   );
-  // Retire the short-lived proxy setting through the protected backup path.
-  if ("EDGE_INGRESS_KEY" in values) removed.add("EDGE_INGRESS_KEY");
   const unique = new Set();
   for (const k of credentials) {
     if (!(k in values)) continue;
     requireSetting(
-      values[k].trim() &&
-        (!k.endsWith("_KEY") || /^[a-f0-9]{64}$/i.test(values[k])),
+      values[k].trim(),
       "Invalid or empty " + k,
     );
     requireSetting(
@@ -269,7 +228,7 @@ export function plan(text) {
     );
     unique.add(values[k]);
   }
-  return { updates, removed, missing, values };
+  return { updates, missing, values };
 }
 
 // Compose resolves the actual project and volume name, including project overrides.
@@ -309,7 +268,7 @@ const template = readFileSync(
   "utf8",
 );
 const divider = "# " + "-".repeat(60);
-function sectioned(original, updates, removed) {
+function sectioned(original, updates) {
   const assignments = new Map();
   const sections = template
     .trimEnd()
@@ -320,7 +279,7 @@ function sectioned(original, updates, removed) {
   for (const line of original.split(/\r?\n/)) {
     const name = /^\s*(?:export\s+)?(\w+)\s*=/.exec(line)?.[1];
     if (name) {
-      if (!removed.has(name)) assignments.set(name, line);
+      assignments.set(name, line);
     } else if (headings.includes(line.slice(2))) heading = line.slice(2);
     else if (
       line.trim() &&
@@ -350,7 +309,6 @@ function sectioned(original, updates, removed) {
       });
     const suffix = {
       "Database credentials": "_DB_PASSWORD",
-      "Internal service credentials": "_SERVICE_KEY",
       "Realm endpoints": "_PUBLIC_URL",
     }[label];
     if (suffix)
@@ -377,34 +335,8 @@ export function reconcile({ check }) {
   const exists = existsSync(".env");
   const original = exists ? readFileSync(".env", "utf8") : "";
   const planned = plan(original);
-  const { updates, removed, missing, values } = planned;
-  const legacy = new Map();
-  for (const name of services) {
-    const file = ".env." + name;
-    if (!existsSync(file)) continue;
-    const raw = readFileSync(file, "utf8"),
-      db = "termyra_" + name;
-    const prefix =
-      (name === "accounts" ? "ACCOUNT_DATABASE_URL" : "DATABASE_URL") +
-      "=postgres://" +
-      db +
-      ":";
-    const password = raw.trim().slice(prefix.length, prefix.length + 64);
-    requireSetting(
-      raw.trim() === prefix + password + "@127.0.0.1:55432/" + db &&
-        /^[a-f0-9]{64}$/.test(password) &&
-        (!values[key(name)] || values[key(name)] === password),
-      "Conflicting legacy " + file,
-    );
-    legacy.set(file, raw);
-    if (!values[key(name)]) updates[key(name)] = password;
-  }
-  const changes = [
-    ...removed,
-    ...Object.keys(updates),
-    ...missing,
-    ...legacy.keys(),
-  ];
+  const { updates, missing, values } = planned;
+  const changes = [...Object.keys(updates), ...missing];
   if (check) {
     requireSetting(
       !changes.length,
@@ -415,20 +347,15 @@ export function reconcile({ check }) {
   if (missing.length) {
     const fresh = {};
     for (const k of missing)
-      fresh[k] = updates[k] ?? randomBytes(32).toString("hex");
-    if (initialized(fresh))
-      for (const k of missing)
-        requireSetting(
-          updates[k],
-          "Existing volume detected. Restore " + k + " from backup.",
-        );
+      fresh[k] = randomBytes(32).toString("hex");
+    requireSetting(!initialized(fresh), "Existing volume detected. Restore missing credentials from backup.");
     Object.assign(updates, fresh);
   }
   const needsLayout = !["Loopback ports", "Development services"].some(
     (title) => original.includes(divider + "\n# " + title + "\n" + divider),
   );
   if (changes.length || needsLayout) {
-    const next = sectioned(original, updates, removed);
+    const next = sectioned(original, updates);
     const result = plan(next);
     requireSetting(!result.missing.length, "Incomplete configuration");
     const id = randomUUID();
@@ -442,8 +369,6 @@ export function reconcile({ check }) {
       write(".env.backup-" + id, original);
       console.log("Protected backup .env.backup-" + id);
     }
-    for (const [file, data] of legacy)
-      write(".env.backup-" + id + "-" + file.slice(5), data);
     write(".env.next-" + id, next);
     renameSync(".env.next-" + id, ".env");
     console.log(
@@ -452,5 +377,5 @@ export function reconcile({ check }) {
     );
   }
   if (process.platform !== "win32") chmodSync(".env", 0o600);
-  return { values, legacy };
+  return { values };
 }

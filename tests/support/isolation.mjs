@@ -234,6 +234,7 @@ export async function isolated(env, work) {
         name,
         values,
         env.INTERNAL_CA,
+        join(dir, ".runtime"),
       );
     await work(run, env);
   } finally {

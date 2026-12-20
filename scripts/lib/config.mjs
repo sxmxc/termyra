@@ -5,7 +5,7 @@ export const realms = JSON.parse(readFileSync("config/directory.json", "utf8"));
 const bindings = new Set(),
   paths = new Set();
 if (!Array.isArray(realms) || !realms.length)
-  throw new Error("Expected initial migration realms");
+  throw new Error("Expected initial realms");
 for (const entry of realms) {
   if (
     typeof entry.service !== "string" ||
@@ -34,13 +34,7 @@ for (const entry of realms) {
   Object.assign(entry, { realm, ruleset });
 }
 export const services = ["accounts", ...realms.map((r) => r.service)];
-export const key = (name) => name.toUpperCase() + "_DB_PASSWORD";
-export const serviceKey = (name) => name.toUpperCase() + "_SERVICE_KEY";
-export const credentials = [
-  "POSTGRES_PASSWORD",
-  ...services.map(key),
-  ...realms.map((r) => serviceKey(r.service)),
-];
+export const credentials = ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"];
 export function parse(text) {
   const values = Object.create(null);
   for (const [index, line] of text.split(/\r?\n/).entries()) {
@@ -85,16 +79,13 @@ export function databaseUrl(
   name,
   values = config(),
   ca = process.env.INTERNAL_CA,
+  root = ".runtime",
 ) {
   if (values.DB_PORT === "off")
     throw Error("Native database access requires a loopback DB_PORT");
-  const password =
-    values[key(name)] ??
-    (name !== "accounts" &&
-    /^[a-z][a-z0-9-]*$/.test(name) &&
-    existsSync(".runtime/realms/" + name + "/password")
-      ? readFileSync(".runtime/realms/" + name + "/password", "utf8")
-      : null);
+  const path = root + "/realms/" + name + "/password";
+  const password = name === "accounts" ? values.ACCOUNTS_DB_PASSWORD :
+    /^[a-z][a-z0-9-]*$/.test(name) && existsSync(path) ? readFileSync(path,"utf8") : null;
   if (!password || /[\r\n]/.test(password))
     throw new Error("Run setup for " + name);
   return `postgres://termyra_${name.replaceAll("-", "_")}:${encodeURIComponent(password)}@127.0.0.1:${values.DB_PORT || 55432}/termyra_${name.replaceAll("-", "_")}?sslmode=verify-full&sslrootcert=${encodeURIComponent(ca || ".runtime/pki/trust/ca.crt")}`;
