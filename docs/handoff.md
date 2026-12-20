@@ -12,4 +12,6 @@ Review [conditions and recovery](playing.md#recovery) on both clients. Before ca
 
 ## Open verification
 
+[Documentation publication](src/content/docs/website.md#publication) awaits owner activation. The Linux Pagefind 1.6.0 binary needs CPU emulation on this Xeon E5-2650 v2. Recheck the transitive css-what advisories when updating Astro.
+
 The isolated gameplay journey covered both clients, a restart and recovery. The legacy upgrade SQL test passed before the wrapper was interrupted. Its disposable project was cleaned up separately. The nine-realm authentication journey passed locally after synchronizing with the browser resize. Hosted CI, owner gameplay and visual acceptance remain open. Keep the [external release checks](../TODO.md#release-prerequisites) separate. The local server-package rehearsal archive depends on removed test images and cannot establish public availability.

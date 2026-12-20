@@ -18,6 +18,10 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 - [ ] Expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
 
+## Documentation publication
+
+- [ ] Owner to enable [GitHub Pages](docs/src/content/docs/website.md#publication) and verify the first hosted build, search and deep links.
+
 ## Release prerequisites
 
 - [ ] OPS-01 Before public release, exercise the installed termyra client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.

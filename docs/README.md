@@ -1,5 +1,7 @@
 # Documentation
 
+[Documentation website](https://sxmxc.github.io/termyra/) · [Site maintenance](src/content/docs/website.md)
+
 [Start here](../README.md) · [Play](playing.md) · [Development and change impact](development.md) · [Command reference](../scripts/README.md) · [Settings and realms](configuration.md) · [Deployment and recovery](deployment.md) · [Diagnostics](testing/diagnostics.md)
 
 [Architecture decisions](decisions/) · [Player interface](engineering/interface.md) · [Content authoring](../content/README.md) · [Account API](api/openapi.json)
