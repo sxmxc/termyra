@@ -73,7 +73,7 @@ fn compatible(
     next: &Book,
     record: &super::read::CreationRecord,
 ) -> Option<Hero> {
-    if !(game.release..=8).contains(&next.release.version)
+    if !(game.release..=9).contains(&next.release.version)
         || next.release.creation_version != record.version
         || game.hero.class != record.draft.build.class
         || !next.locations.iter().any(|l| l.id == game.home)

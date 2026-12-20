@@ -697,7 +697,14 @@ pub fn project(
     {
         let detail = Director::new(book).situation(&r.spec).map_or_else(
             || "Examine dangers and resolve job.".into(),
-            |s| format!("{} · {}.", s.cause.name, s.hint()),
+            |s| {
+                let hint = if r.spec.followup {
+                    "Talk to witness for proof"
+                } else {
+                    s.hint()
+                };
+                format!("Lead: {}. {hint}.", s.cause.name)
+            },
         );
         log[0] = format!(
             "{} / {}. {detail} Tab lists actions.",
@@ -1091,7 +1098,9 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         terms: run.spec.case(book).and_then(|_| {
             if run.spec.followup {
                 Some(
-                    if book.release.version >= 8 {
+                    if book.release.version >= 8
+                        && run.field.as_ref().is_some_and(Field::awaiting_talk)
+                    {
                         "Referral: talk to witness for proof. Job only, no keeper."
                     } else {
                         "Job only, no keeper."

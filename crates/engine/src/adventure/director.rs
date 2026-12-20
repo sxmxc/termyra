@@ -74,7 +74,7 @@ impl Situation<'_> {
     pub fn hint(&self) -> &'static str {
         match self.proof {
             Proof::Trace => "Investigate job for physical proof",
-            Proof::Testimony => "Help witness for sworn proof",
+            Proof::Testimony => "Talk to witness, then help witness for proof",
             Proof::Contradiction => "Talk to witness, then investigate job",
         }
     }
@@ -127,7 +127,7 @@ impl<'a> Director<'a> {
     }
     pub fn situation(&self, s: &Offer) -> Option<Situation<'a>> {
         let cfg = self.settings()?;
-        s.case(self.0)?;
+        let case = s.case(self.0)?;
         let mut rng = Stream::new(s.seed ^ 0xf163);
         let mut n = rng.index(cfg.causes.iter().map(|c| usize::from(c.weight)).sum());
         let cause = cfg.causes.iter().find(|c| {
@@ -145,6 +145,11 @@ impl<'a> Director<'a> {
             2 if danger => Mission::Contain,
             _ => Mission::Direct,
         };
+        // A direct negotiation must have a counterpart, even on a sparse board.
+        let witness = witness
+            || self.0.release.version >= 9
+                && mission == Mission::Direct
+                && case.goal == Goal::Negotiate;
         let proof = match rng.index(3) {
             _ if s.followup => Proof::Testimony,
             1 if witness => Proof::Testimony,
@@ -192,17 +197,11 @@ impl Offer {
     pub fn task(&self, b: &Book) -> Option<String> {
         let c = self.case(b)?;
         Some(match Director::new(b).situation(self).map(|s| s.mission) {
+            Some(Mission::Audit) if !c.audit.is_empty() => format!("Investigate {}", c.audit),
+            Some(Mission::Contain) if !c.perimeter.is_empty() => format!("Secure {}", c.perimeter),
             Some(Mission::Audit) => format!("Audit {}", c.target),
             Some(Mission::Contain) => format!("Cordon: {}", c.target),
             _ => format!("{:?} {}", c.goal, c.target),
-        })
-    }
-    pub fn ending<'a>(&self, b: &'a Book) -> Option<&'a str> {
-        let c = self.case(b)?;
-        Some(match Director::new(b).situation(self).map(|s| s.mission) {
-            Some(Mission::Audit) => "The incident report is filed.",
-            Some(Mission::Contain) => "A safety cordon is in place.",
-            _ => &c.result,
         })
     }
 }

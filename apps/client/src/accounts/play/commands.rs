@@ -566,7 +566,7 @@ impl Play {
             && !arg.is_empty()
             && let Some(o) = e.objects.iter().find(|o| {
                 o.actions.iter().any(|v| verb_name(*v) == arg)
-                    || matches_target(o, arg) && !o.actions.contains(&Verb::Help)
+                    || matches_target(o, arg) && (verb == "?" || !o.actions.contains(&Verb::Help))
             })
         {
             self.prompt.feedback = Some(format!(
@@ -615,7 +615,18 @@ impl Play {
             s if is_sheet(s) => {
                 return Ok(None);
             }
-            "look" | "l" => Some(self.scene.description.clone()),
+            "look" | "l" => {
+                let mut text = self.scene.description.clone();
+                for o in &e.objects {
+                    if o.aliases
+                        .iter()
+                        .any(|a| matches!(a.as_str(), "witness" | "job" | "danger"))
+                    {
+                        text.push_str(&format!(" {} · {}. {}", o.name, o.state, prompts_for(o)));
+                    }
+                }
+                Some(text)
+            }
             "objective" | "objectives" | "help objective" | "? objective" => {
                 Some(if let Some(terms) = &e.terms {
                     format!("{} · {terms}", e.objective)
@@ -861,7 +872,7 @@ fn help(arg: &str) -> &'static str {
             "Use key on gate, pick lock or force chest. Force can set off a trap."
         }
         "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
-        "investigate" => "Interpret a mechanism with Investigation. Examine it first for clues.",
+        "investigate" => "Check objective for proof options. Examine a mechanism for clues.",
         "consecrate" | "silence" | "vent" => {
             "Use this site's mechanism to neutralize related hazards."
         }
@@ -888,11 +899,13 @@ fn help(arg: &str) -> &'static str {
             "Use i for equipment and supplies or score for your character sheet."
         }
         "resolve" | "job" => {
-            "Check objective for proof options. Resolve job for a prize or force job at a cost."
+            "Check objective and examine the job. Available approaches appear under Tab."
         }
-        "secure" | "danger" => "Secure danger to slow foes. Force danger costs HP and fever.",
+        "secure" | "danger" => {
+            "Check objective for danger. Where available, Force costs 1 HP and fever."
+        }
         "persuade" | "witness" => {
-            "Talk to witness then persuade witness for support or negotiated terms."
+            "Examine the witness for remaining options. Threats close off cooperation."
         }
         "force" => "Force job or force danger costs HP and fever. Force chest can trigger traps.",
         _ => {

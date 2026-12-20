@@ -620,11 +620,8 @@ impl Game {
                     "{} / {}{}",
                     case.title,
                     match old.route() {
-                        Some(Route::Job) => old
-                            .spec
-                            .ending(b)
-                            .ok_or(Error::InvalidDefinition)?
-                            .to_owned(),
+                        Some(Route::Job) =>
+                            field.ending(b, &old.spec).ok_or(Error::InvalidDefinition)?,
                         Some(route) if !lost => format!(
                             "{} paid bounty. {} left undone.",
                             route.label(),
