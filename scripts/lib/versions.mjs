@@ -2,10 +2,16 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 
 export const components = ["client", "server", "accounts"];
+export const imageNames = {
+  accounts: "accounts",
+  server: "realm",
+  client: "web",
+};
 export const read = (path) => readFileSync(path, "utf8");
-export const bundle = !existsSync("Cargo.toml") && existsSync("release.json")
-  ? JSON.parse(read("release.json"))
-  : null;
+export const bundle =
+  !existsSync("Cargo.toml") && existsSync("release.json")
+    ? JSON.parse(read("release.json"))
+    : null;
 export function image(core, name) {
   if (!bundle) return core + "-" + name + ":infra";
   const ref = bundle.images[name]?.ref;
@@ -20,6 +26,15 @@ export function version(name, root = ".") {
   );
   if (!value) throw Error("Missing application version for " + name);
   return value[1];
+}
+export function releaseTag(app, v) {
+  if (
+    !components.includes(app) ||
+    !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v) ||
+    v.length > 128
+  )
+    throw Error("Expected an OCI-compatible application version");
+  return "termyra-" + app + "-v" + v;
 }
 export function source() {
   if (bundle) return bundle.revision;

@@ -46,6 +46,12 @@ Run `node scripts/version.mjs` for the read-only source revision, application ve
 
 Use `just bump client,server minor --dry-run` to preview, then omit the flag to apply. Select client, server, accounts, a comma list or all. Choose patch, minor or major. See `node scripts/version.mjs --help` and the [release workflow](../docs/development.md#application-versions). Bumping requires Cargo with workspace dependencies cached. First use installs only cargo-edit 0.13.7 set-version with its locked dependencies under CARGO_HOME/termyra. Both modes stage changes privately. Only apply writes selected manifests and Cargo.lock. No automatic build, deployment or commit.
 
+### just release
+
+Owner publication from a clean, reviewed main at origin/main. Run `just release --dry-run` to see new and existing tags and local image targets. Run `just release` for all applications, `just release client,server` for a subset or `just release accounts 0.3.0` to check a single expected version. Omit the version to use the same Cargo.toml values as `just version`. An explicit version never edits files. Append `--dry-run` to preview or `--no-build` to push tags only.
+
+Requires Node 24+, Git with origin access and fetched release tags, a Git identity and permission to push tags for new releases. Local builds also require Docker with Linux containers. The client tag starts native distribution and the web image workflow. The server and accounts tags each start their own image publication. Existing tags are reused at their original revisions. The command builds and verifies the selected local images without restarting services. Check Actions separately for publication success. See [publication and recovery](../docs/development.md#application-versions).
+
 ### just status
 
 List running and stopped containers, published ports and health. Compare the checkout or package with version and revision labels recorded on each running application and realm container. Missing labels or absent containers show unknown. This is a read-only inspection of the configured project.
@@ -201,6 +207,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/setup.mjs · operator | setup | Node and Docker. Reconcile .env with protected backups and provision database roles, schemas and selected mail service. |
 | scripts/distribution.mjs · maintainer | image TAG, package | Validate an exact image tag or verify public manifests and assemble the runtime archive. See [publication](../docs/development.md#application-versions). |
 | scripts/lib/caddy.mjs | internal | Verify and export the gateway public root. |
+| scripts/release.mjs · maintainer | release | Preview or push application tags and verify local release images. See [just release](#just-release). |
 | scripts/version.mjs · developer | version, bump | Read source or stage release increments with Cargo and pinned cargo-edit. |
 | scripts/lib/versions.mjs | internal | Read manifests, source metadata and validated component build arguments. |
 | scripts/realm.mjs · operator | realm | Manage configured realm identities and their independent containers. |

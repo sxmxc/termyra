@@ -12,6 +12,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, normalize } from "node:path";
 import {
   components,
+  imageNames as names,
+  releaseTag,
   protocols,
   read,
   source,
@@ -26,7 +28,6 @@ if (process.argv[2] === "--help") {
   console.log(usage);
   process.exit(0);
 }
-const names = { accounts: "accounts", server: "realm", client: "web" };
 const repository = "https://github.com/sxmxc/termyra";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: "utf8" });
@@ -35,13 +36,11 @@ const versions = Object.fromEntries(
 );
 function plan(app) {
   const v = versions[app];
-  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v))
-    throw Error("Expected an OCI-compatible application version");
   const target = names[app];
   return {
     image:
       "ghcr.io/sxmxc/termyra-" + (target === "web" ? "web" : app) + ":" + v,
-    tag: "termyra-" + app + "-v" + v,
+    tag: releaseTag(app, v),
     version: v,
     file: app === "client" ? "apps/web/Dockerfile" : "config/docker/Dockerfile",
     target: app === "client" ? "" : target,

@@ -65,6 +65,7 @@ test("public help and invalid arguments work before setup and cannot run externa
     for (const tool of [
       "setup",
       "distribution",
+      "release",
       "db-reset",
       "version",
       "dev",

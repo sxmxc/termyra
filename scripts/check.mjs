@@ -83,6 +83,7 @@ if (full || mode === "--tools")
     "--test",
     "tests/config.test.mjs",
     "tests/tooling.test.mjs",
+    "tests/release.test.mjs",
     "tests/pki.test.mjs",
   );
 if (mode === "--unit") {

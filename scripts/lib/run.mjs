@@ -1,5 +1,5 @@
 import { buildArgs, bundle, image } from "./versions.mjs";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 export function run(command, ...args) {
   const result = spawnSync(command, args, {
@@ -11,7 +11,12 @@ export function run(command, ...args) {
 
 // Image names are project-scoped. Setup and startup reuse installed images,
 // while an explicit build or rebuild refreshes only the requested tags.
-export function buildImages(core, targets, missingOnly = false) {
+export function buildImages(
+  core,
+  targets,
+  missingOnly = false,
+  releaseRevision,
+) {
   if (bundle) {
     for (const target of targets) {
       const name = target === "realms" ? "realm" : target;
@@ -43,19 +48,29 @@ export function buildImages(core, targets, missingOnly = false) {
     );
   if (!selected.length) return;
   const metadata = buildArgs();
+  // An older tag can have source timestamps before a newer Cargo build.
+  // Keep release target caches independent of development and other tags.
+  if (releaseRevision)
+    metadata.push(
+      "--build-arg",
+      "BUILDKIT_CACHE_MOUNT_NS=termyra-release-" + releaseRevision,
+    );
   for (const name of selected) {
     const dockerfile =
       name === "web"
         ? ["-f", "apps/web/Dockerfile"]
         : ["-f", "config/docker/Dockerfile", "--target", name];
-    run(
+    execFileSync(
       "docker",
-      "build",
-      ...dockerfile,
-      ...metadata,
-      "-t",
-      core + "-" + name + ":infra",
-      ".",
+      [
+        "build",
+        ...dockerfile,
+        ...metadata,
+        "-t",
+        core + "-" + name + ":infra",
+        ".",
+      ],
+      { stdio: "inherit" },
     );
   }
 }

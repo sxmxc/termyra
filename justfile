@@ -6,6 +6,7 @@ default:
     @echo "Manage   build   rebuild [web|accounts|realms]   restart   cli   db-backup"
     @echo "Develop  dev   check   test   docs   docs-build   clean"
     @echo "Review   preview SCENE   capture SCENE   review"
+    @echo "Release  version   bump   release --dry-run"
     @echo "More     just --list   just realm   just pki   just test --help"
 
 # Reconcile .env and provision the configured installation
@@ -225,6 +226,11 @@ version:
 [group('development')]
 bump components step option='':
     node scripts/version.mjs {{if components =~ '^[a-z,]+$' {components} else {error('Invalid components')}}} {{if step =~ '^(major|minor|patch)$' {step} else {error('Invalid increment')}}} {{if option =~ '^(--dry-run)?$' {option} else {error('Expected --dry-run')}}}
+
+# Publish application tags from clean main and build the selected local images
+[group('development')]
+release service='' version='' option='':
+    node scripts/release.mjs {{if service =~ '^([a-z,]+|--dry-run|--no-build|--help)?$' {service} else {error('Expected client, server, accounts or all')}}} {{if version =~ '^([0-9][a-zA-Z0-9.-]*|--dry-run|--no-build)?$' {version} else {error('Expected a version')}}} {{if option =~ '^(--dry-run|--no-build)?$' {option} else {error('Expected --dry-run or --no-build')}}}
 
 # Start the documentation site with live reload
 [group('documentation')]

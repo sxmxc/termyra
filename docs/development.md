@@ -137,16 +137,19 @@ Install the pinned cargo-dist 0.34.0. Only the client is distributed by dist. Us
 
 Before any public release confirm code and asset distribution rights, dependency notices, repository access, runner availability for all targets and permission for Actions to write Releases and GHCR packages with GITHUB_TOKEN. Protect main, workflow edits and release tag patterns. Review [GitHub package access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) and [multi-platform builds](https://docs.docker.com/build/ci/github-actions/multi-platform/). Check the selected revision is on origin/main. No publication occurs from bumping a version.
 
-**Owner publication only.** Use just the relevant pair for a single change. For coordinated changes use each affected pair separately at the compatible commit. On first publication all three images are needed.
+**Owner publication only.** Push the reviewed commit to main through the usual review process. Fetch tags with `git fetch origin --tags`. Confirm the Git remote, Docker context and Compose project, then preview the release.
 
 ```sh
-git tag -a termyra-accounts-v0.3.0 -m "Termyra Accounts 0.3.0"
-git push origin refs/tags/termyra-accounts-v0.3.0
-git tag -a termyra-server-v0.7.0 -m "Termyra Server 0.7.0"
-git push origin refs/tags/termyra-server-v0.7.0
-git tag -a termyra-client-v0.8.0 -m "Termyra Client 0.8.0"
-git push origin refs/tags/termyra-client-v0.8.0
+just version
+just release --dry-run
+just release
 ```
+
+The default selects all three applications. For a coordinated subset use `just release client,server`. For one application use `just release server` or pin the expected manifest version with `just release server 0.12.0`. Append `--dry-run` to any selection to check it without changes. Use `--no-build` for publication alone.
+
+The command checks clean main against live origin/main and checks selected Cargo.lock entries. It requests an atomic push of only missing annotated tags. It never pushes a branch or moves a release tag. A previously released version keeps its original commit, even when main has advanced. Bump affected versions before releasing changed code. If a push fails, run the preview again to check which tags reached origin. A retry reuses matching tags and pushes only the missing ones.
+
+Local Docker builds start after the push and run independently of Actions. Each uses its tagged source in a temporary checkout, so unchanged applications keep their original release identity. BuildKit isolates Cargo caches by revision. Allow time and disk space for a cold build on the first run. The command verifies image version, revision and title. It updates local project image tags without replacing running containers. Repeating the command after a build failure rebuilds the selected images. It does not restart GitHub jobs. A later `just build` builds the current checkout again and can replace a release image with a development image. See [release commands](../scripts/README.md#just-release) and [independent updates](deployment.md#independent-updates).
 
 The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-v0.7.0` to preview the exact manifest match, Dockerfile and image. For prereleases prepare and lock the exact Cargo prerelease version, for example 0.7.1-rc.1, then use that full suffix in the tag. The numeric bump command only handles major, minor and patch. Do not add build metadata to registry tags.
 
