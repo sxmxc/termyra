@@ -65,8 +65,8 @@ export default defineConfig({
         ref('Abilities', 'abilities'), ref('Races', 'races'), ref('Backgrounds', 'backgrounds'),
         ref('Starting traits', 'traits'), ref('Skills', 'skills'), ref('Proficiencies', 'proficiencies'),
         ref('Equipment', 'equipment'), ref('Generated equipment', 'forge'),
-        ref('Conditions and effects', 'conditions'), ref('Enemies', 'enemies'),
-        ref('Dungeon families', 'families'), ref('Advancement', 'advancement'),
+        ref('Conditions and effects', 'conditions'), ref('Enemies (spoilers)', 'enemies'),
+        ref('Dungeon families (spoilers)', 'families'), ref('Advancement', 'advancement'),
       ] },
       { label: 'Self-Hosting', items: [
         link('Installation and operations', 'self-hosting'), link('Configuration', 'configuration'),

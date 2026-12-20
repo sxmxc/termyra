@@ -3,14 +3,14 @@ title: Your first contract
 ---
 Open [Termyra in your browser](https://termyra.voidmoose.net) or [install the native client](https://sxmxc.github.io/termyra/install/). Both connect to the same adventures when you choose the same server and realm.
 
-1. **Verify your account.** Choose Create account and use the latest code from your email. Sign in and select a realm. Choose Normal for a first expedition. On Hardcore, defeat can permanently end your character’s story.
-2. **Choose Quick creation.** Pick a race and a class. Try a [Mage](https://sxmxc.github.io/termyra/reference/classes/mage/) for Arcane Bolt or a Warrior for Pommel Strike. Both attacks can interrupt a channel. Review your equipment and confirm with **Y**.
-3. **At the tavern**, inspect your sheet with **C** and your company with **G**. Press **B** to compare contracts. Choose Low threat, press **Enter** to review supplies and **D** to depart.
-4. **Explore one room at a time.** Type `look` and press Enter. Read the exits and examine objects before handling them. Use Tab to complete names. Type `effects` to check injuries.
-5. **Read enemy intent before acting.** The Clay Sentinel below is about to Crush. Defend can block the heavy hit. The interrupted Grave Acolyte has already lost its action.
+Create an account, verify it with the latest code from your email and sign in. Select a realm. Normal allows recovery after death. **Hardcore death permanently ends your character’s story.**
 
-![Combat preview showing intent, initiative and the five action categories](../../../public/combat.png)
+Select a character or choose Quick or Custom creation. Pick a race and class, review the character and press **Y** to confirm.
 
-After meeting the objective, type `return` and confirm with **Y** to settle. At the inn, rest before taking another job. Disconnecting pauses your expedition.
+At the tavern, **B** opens the board. Compare assignments with the arrows. **Enter** opens preparation, **D** accepts the contract and **Esc** goes back.
 
-See [Playing on either client](https://sxmxc.github.io/termyra/playing/) for installation, keyboard controls and recovery.
+Type commands and press **Enter**. Use `look` for your surroundings, `help` for commands and `objective` to review the assignment. **Tab** completes names and **Up** recalls a command. During combat, use the numbered categories and arrows to select actions.
+
+Use `return` to settle. Withdrawing at the entrance after travelling keeps collected spoils without a bounty. You can disconnect and select the same character later to resume.
+
+See [Playing on either client](https://sxmxc.github.io/termyra/playing/) for controls, equipment and recovery.

@@ -57,11 +57,11 @@ export function reference() {
       title: group || 'All ' + title.toLowerCase(),
       links: list.sort((a,b) => a.title.localeCompare(b.title)).map(p => link(p.slug, p.title)),
     }));
-    add(kind, title, '', [], '', sections);
+    add(kind, title, ['enemies', 'families'].includes(kind) ? 'Spoilers ahead. These pages reveal encounters and hazards.' : '', [], '', sections);
   }
   const directory = ['rules', ...Object.keys(categories), 'conditions', 'forge', 'advancement'];
   const manual = new Map([['rules', 'Rules and rolls'], ['conditions', 'Conditions and effects']]);
-  add('', 'Game Reference', 'This guide follows main. Older installations and previously issued adventures can use earlier rules.', [],
+  add('', 'Game Reference', 'Enemy and dungeon pages include spoilers. This guide follows main. Older installations and previously issued adventures can use earlier rules.', [],
     '', [{ title: 'Browse by subject', links: directory.map(k => link(k, manual.get(k) ?? pages.get(k)?.title)) }]);
   for (const page of pages.values()) {
     const fields = [...page.rows, ...page.sections.flatMap(s => s.rows ?? s.links)].flat(2);

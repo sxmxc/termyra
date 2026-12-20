@@ -64,15 +64,15 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 
 ### Tavern
 
-Choose a Normal realm for a recoverable first trip.
+Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** your inventory and **G** your company. **R** reviews recovery. A second **R** confirms it.
 
-Select an active character with **Enter**. At the tavern **B** opens the dungeon board. Use Up and Down to inspect the rooms, threat and reward for each opportunity. In the browser you can also click a row. **R** reviews recovery and a second **R** confirms it. **C** opens your sheet and **I** opens inventory. **Esc** backs out of a review or opens the game menu at the tavern. Use **L** from that menu before switching clients.
+Press **B** to browse contracts. Use the arrows or click a row to compare the assignment, estimated size, danger and bounty. **Enter** opens preparation. **D** accepts and departs. **Esc** backs out.
 
-1. Pick a Low threat contract. **Enter** opens preparation. **D** departs and **Esc** returns to the board.
-2. Type `look`, `exits` or a visible direction and press Enter. A guard starts manual combat. Watch the opening moves and choose an action when your turn begins.
-3. Attack is free. Percentages show the chance to hit the visible enemy. Warrior and Paladin build resources by attacking or defending. Other classes start with charges. Read the intent before every turn. Defend blocks telegraphed heavy strikes.
-4. Inspect loose gear and collect supplies in cleared rooms. When wounded, drink the last packed tonic between fights or select a specific tonic in battle. A quick action leaves the turn with you. Attacking, using a main ability or defending ends the turn. Type `return` and confirm with Y after completing the contract. Leaving at the entrance before completion forfeits the bounty.
-5. Rest upstairs to restore HP and resources before your next contract. Reconnect and select the same character to resume after an interruption. Nothing advances while you are away.
+The Dungeon Master describes what you can see. Type a command and press **Enter**. `look` repeats the surroundings, `objective` reviews your assignment and `help` lists the vocabulary. **Tab** completes names and **Up** recalls a command. See [exploration controls](#exploration-commands).
+
+In combat the prompt gives way to [action categories](#tactical-combat). Press **1** through **5** to browse them, use the arrows to select and **Enter** to confirm. **Esc** backs out of a choice.
+
+Use `return` to settle a completed assignment. At the entrance after travelling, the same command lets you withdraw with collected loot but no bounty. Review the terms before pressing **Y**. For a break, press **Esc** at an empty prompt and **L** to release control. Select the same character to resume on either client. Nothing advances while disconnected.
 
 Use `/version` in the tavern, exploration or combat to see the client build and available realm, accounts, gameplay and content versions. **V** works at the title and in the tavern or combat outside text entry. **Esc** closes the popup without spending an action. Unknown means the information is unavailable. If asked to update, refresh the browser or install the newer native client.
 
@@ -95,48 +95,34 @@ The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned
 | Intent | Commands |
 | --- | --- |
 | Move | `north`, `south`, `east`, `west`, initials or `go north`. Use `exits` and `map`. Esc closes the map. |
-| Observe | `look` or `l`, `look at the altar`, `examine` or `x`, `inspect`, `search`, `investigate`, `read inscription`. Examine again to see detail and actions. |
+| Observe | `look` or `l`, `look at the altar`, `examine` or `x`, `inspect`, `search`, `investigate`, `read inscription`. Repeat an examination to recall details. |
 | Interact | `open chest 2`, `close chest`, `unlock door with key`, `use key on gate`, `pick lock`, `force door`, `disarm trap`, `move debris`, `pull lever`, `push lever`, `pray`. Use the full name or a numbered match when asked. |
 | Collect | `take key`, `get gold`, `take all` for loose supplies and safe open containers, `loot chest` or `loot compartment` for revealed contents, `drink` for a tonic. Keys expire with this run. |
 | Review | `inventory` or `i`, `equipment` or `eq`, `character`, `score`, `status`, `objective` or `objectives`, `help`, `?`, `help search`. |
-| Leave | `return`, `extract` or `abandon` at the entrance after travel or anywhere after victory. Y confirms and Esc cancels. Esc then L from an empty prompt releases control and keeps the expedition. |
+| Leave | `return`, `extract` or `abandon` as described in [withdrawal](#journal-and-withdrawal). Y confirms and Esc cancels. Esc then L from an empty prompt releases control and keeps the expedition. |
 | Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/mute Name`, `/unmute Name`. Away from home you see a realm count and can address known contacts. |
 
 Tab and Shift+Tab cycle completions. Up and Down recall commands. Use Left, Right, Home, End, Delete and Backspace to edit. Page Up and Page Down read recent outcomes. Slash messages stay out of command history. Map symbols are @ you, E entrance, o visited, ? unexplored, + locked, : secret, ! hazard, $ supplies and B boss.
 
 Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. Esc returns without moving. Use [ and ] to scroll a long room description.
 
-Examine an object for clues before investigating. Search relies on Perception. Investigation benefits from examination. Use Tab at an empty prompt for local actions. Try the commands shown after examining a feature. Reading can reveal a loose key. Use `take key` to carry it. Try `use iron key on gate` when you have the matching key. `take all` collects exposed keys, loose gold and a tonic if there is space. It also takes accessible contents of open, safe containers. Examine first. Closed, locked or hazardous containers still need your attention. Free pack space and retry if supplies remain.
+Use names from the description. `examine the statue`, `look at the statue` and `x statue` mean the same thing. Short names work when they identify one target. If two objects match, use a full name or the number in the question.
 
-In a crypt, try `consecrate seal` or `interpret statue`. In the warrens, `silence line` can stop spring blades and `sneak barricade` can reveal supplies. In a mine, `vent wheel` can clear gas. Use Tab to find what you can brace. These features vary by expedition.
-
-A failed check spends that approach unless newly earned proof or safety unlocks automatic resolution. Forcing a trapped lock, moving unsafe debris or botching a disarm can cost HP depending on the hazard. Try a matching key, another approach or a different route. No optional check gates the boss.
+Examination is safe. Other actions can involve a check, and a failed attempt may close off that approach. Type `help search` or `help` followed by another verb for its meaning. Depending on what you see, you can also `turn`, `repair`, `sneak past` or `pray at` something. For a tool and target, use a phrase such as `use a key on the door`.
 
 ### Field jobs
 
-Read the bounty terms before accepting. A listed survey, patrol clearance, accord or keeper defeat can pay even if the field job remains undone. Finish optional work before returning. A witness referral has no keeper. Use **Tab** for local commands and `objective` or `help objective` for current advice.
-
-- Try `talk witness`, then `help witness` or `persuade witness`. Winning trust closes other approaches except that helping can leave direct negotiation open. Successful negotiation by persuasion skips the prize. Threats give proof but raise the alarm. Some leads recognize the cause and earn proof just by talking.
-- Follow the evidence hint. Help can earn sworn testimony. For contradictions, talk before using `investigate job`. A hint alone gives no proof. If the job offers resolution without a roll, use `resolve job` directly. You can attempt `resolve job` without proof once. If it fails, use `objective` to find another route. Check `look` for local actions. An audit with proof or a cordon with the danger stopped resolves without another roll.
-- Try `examine danger` and `secure danger`. An unchecked danger alerts foes at the fourth distinct room. An alarm can bring this forward. Look for armor and Crush in tougher patrols. Guard the target or interrupt. Securing danger slows new enemies.
-- Review the named lead and HP before confirming `force job` or `force danger`. The lead loses 1 HP and contracts Fever. The former raises alarm and loses the job prize and bonus gold. The latter stops the hazard. Esc cancels.
-- Use `take all` before leaving. A friendly witness may refer you on completion. Check **J** in the pack for the outcome. Talk to the next guide for proof. A new board replaces an unused referral.
+`objective` combines the assignment with what you’ve learned. You can address people by their descriptions, as in `talk to the merchant`. Other verbs include `help`, `persuade` and `threaten`. Use `investigate` to study evidence, `secure` to tackle a danger and `resolve` with the name of the subject to attempt the assignment. Review the cost before confirming force. Open the journal with **J** in your pack.
 
 ### Keeper contracts
 
-Compare the threat with your suggested tier at the board. The estimate uses your level and deployed numbers. Check wounds, load and remaining resources separately. In Glass Garden and Drowned Archive, stairs connect B1 to B2. Follow signs to the writ on B1 and read it, or successfully help the local witnesses. Find the altar below and type `parley` to spare the keeper. This resolves the contract without a boss drop. You may instead fight. At victory press **I** to inspect the room cache, **L** for the final battle log or Enter to explore. Collect items before leaving.
-
-**Optional puzzle hints.** On B1 look for the exhaust wheel in the Glass Garden (`vent wheel`, Medicine) or the ferry bell in the Drowned Archive (`consecrate bell`, Performance). Choose a trained lead first. A failed attempt still leaves the writ route open. Older expeditions place the clue at the entrance and require the writ. Success protects the locals and neutralizes a hazard. Complete the contract and return for 10 extra XP and a welcome from the people you helped.
+The board states what earns the bounty. Defeating a Keeper or exploring the map pays only if those terms appear on your offer. A battle victory alone doesn’t mean the assignment is complete. **I** reviews the room cache, **L** the battle log and **Enter** returns to exploration.
 
 From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the player’s pack. Return to **G** on the roster to lend an item. Selling and storage always use your inventory.
 
 ### Veteran contracts
 
-At level 10 and again at 15 the next refreshed board moves up one tier. Current contracts keep their original terms. Dire and Mythic offers have at least 15 rooms. Companies of three or four should watch for an armored foe preparing Crush at Hard or above. Defend against the heavy blow. Deadly or higher keepers can call a second wave at half HP. Keep a control ability in reserve.
-
-For the crypt survey visit all but one room and walk back to E before typing `return`. Unknown exits could lead to the keeper. In the warren defeat the patrols and leave the keeper alive. In either family you can defeat the keeper instead for a rare find. Combat Flee spends a turn on failure. Successful escape leaves the encounter available. Abandon ends the expedition and forfeits field loot.
-
-Compare the [class and path actions](product/mechanics.md#class-techniques) before committing. Rare equipment from threat 3 onward includes Wirewalker Grips for Acrobatics, Derrick Harness for Survival, Apothecary Mantle for Medicine and Cantor Mask for Performance. The two back items compete for one slot. Orla offers a limited alternative to hunting for each drop. Check free weight before buying.
+New offers increase in threat at levels 10 and 15. Current contracts keep their terms. The [game reference](https://sxmxc.github.io/termyra/reference/) contains detailed mechanics. Its enemy and dungeon pages include spoilers.
 
 ## Tactical combat
 
@@ -146,13 +132,13 @@ Watch actions, rolls, hits and conditions in order. **Space** speeds up the rema
 
 Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** for Defend and **5** for More. Left and Right change category. Up and Down or a click change the highlighted row. **Enter** opens the choice or commits a final target or confirmation. **Esc** backs out. For a two-target ability, both foes are selected when only two qualify. Otherwise use Space to mark targets and Enter to confirm. Each adventurer remembers their last ability during a fight. Finale targets every living foe. A quick action can precede your main action once. Rowan cordial heals up to 5 HP and Pearl brine up to 3. Healing needs missing HP. A resource tonic can restore missing points at full HP. Check stock separately from the gain. History keeps the tonic name across actor changes.
 
-**I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Press L even over an outcome to review the finishing action. Use arrows, Page Up and Page Down, Home and End or the browser wheel. Esc restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition. If a foe is immune to your magic, try your weapon.
+**I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Press L even over an outcome to review the finishing action. Use arrows, Page Up and Page Down, Home and End or the browser wheel. Esc restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition.
 
 Compare [starting techniques and resource costs](https://sxmxc.github.io/termyra/reference/classes/) by class. Press **2** in combat to check the current cost for your character.
 
 Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. A Warlock regains one Pact charge on the first cursed kill in each battle. Mana lasts until rest.
 
-**Optional boss tactics.** Interrupt the Bell Widow’s Toll or deal with the Silk Echo it calls. Silk Echoes are immune to Void. Use a weapon against them. A Warlock can use Brand before striking to recover a charge on the first cursed kill. Defeat the Chief’s subordinates to make the next Banner expose him. Guard the Deep Borer’s resurfacing attack and strike during the exposed turn. More → Flee shows the safe room and odds. Failure costs the turn. Success keeps your loot and injuries. Re-entering resumes the pending order. Victory leaves loot in the room. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. Hardcore death is permanent.
+**More → Flee** shows the destination and odds. Failure costs a turn. Escape keeps the expedition active. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. **Hardcore death is permanent.**
 
 ## Inventory and loot
 
@@ -165,7 +151,7 @@ Open **I** at the tavern or from a controlled sheet. In exploration type `invent
 - Use **C** to compare equipment. Try `wield sword`, `wear mail coat`, `equip ring`, `remove main hand` or `unequip shield`. A comparison of worn gear previews removal. Enter confirms the proposed change. Two-handed weapons return the shield to your pack. Choose Ring I or II with Left/Right. A blocked comparison explains missing training or an occupied hand. Equipment requirements follow your class training.
 - Weight includes worn items once. Your limit is 20 plus twice your Strength score. Each tonic weighs one. Materials and valuables share a tab with personal possessions. Keys weigh nothing. **Take all** takes available gold and collects what fits in saved room order, including parts of stacks. Manage your pack and retry for leftovers.
 - In tactical combat press **B** during a decision to inspect the pack. Gear changes and drops are locked. Use **3** for combat items or choose Drink in the pack. A tonic costs one quick action and targets the acting member. When a stack is mixed, drinking or dropping uses finds of that type first. Reconnecting keeps the action spent.
-- Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. You can earn the bounty by defeating the keeper or negotiating an available accord. A party wipe followed by rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the tavern use **I** then **R** for the last receipt before departing again.
+- Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. Only the advertised assignment or an explicitly listed alternative earns the bounty. A party wipe followed by rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the tavern use **I** then **R** for the last receipt before departing again.
 
 ## Merchant and storage
 
@@ -192,9 +178,9 @@ During exploration type `effects`, `conditions` or `effects Nim` with a deployed
 | Wounds | −1 to saves per wound, up to −2 | Rescue fallen allies with H before victory or escape. Anyone still down rallies with 1 HP and a wound. Rest before leaving again. |
 | Downed | Cannot act | Rescue while allies stand. When nobody can act, roll death saves with Enter. Three successes stabilize the party. Three failures mean defeat. |
 
-Forcing a job or danger costs 1 HP and causes Fever. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Resting upstairs treats everyone, including reserves.
+Using force at an assignment site or danger costs 1 HP and causes Fever. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Resting upstairs treats everyone, including reserves.
 
-Pearl brine restores up to 3 HP and cures Fever even at full HP. Type `drink pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack choose Drink, use **Left/Right** to select a conscious deployed recipient, review the changes and press **Enter** to consume or **Esc** to cancel. In combat only the acting member can drink. Securing a gas pump or pollen sac cures the lead’s Fever. Forcing it leaves them feverish.
+Pearl brine restores up to 3 HP and cures Fever even at full HP. Type `drink pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack choose Drink, use **Left/Right** to select a conscious deployed recipient, review the changes and press **Enter** to consume or **Esc** to cancel. In combat only the acting member can drink.
 
 Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
 
@@ -232,4 +218,4 @@ Browser buttons follow the terminal layout. Click a service to open it. Click an
 
 **Why did my attack miss?** Press **L** to compare the die and attack bonus with armor class. A natural 1 misses. Check Fever, rank and disadvantage with **C** and the sheet.
 
-**Why can’t I try again?** A failed approach stays spent even if you change the lead. Examine the site for alternatives. Proof or safety can resolve some jobs without another roll.
+**Why can’t I try again?** Changing the lead won’t undo an attempt. New discoveries can change what’s possible. You can also withdraw.

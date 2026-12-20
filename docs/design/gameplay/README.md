@@ -41,7 +41,7 @@ Enter or Prepare opens review. A distinct **Depart** submits the selected offer 
 
 ### Exploration
 
-Keep the dungeon and room, description, visible objects, exits and objective above a separate scrolling Dungeon Master history. Pair the discovered graph with hero meters, carried gold, tonics and expedition keys. Pin the editable prompt and hints below. At narrow widths use the map command and character or inventory views for secondary information.
+Keep the dungeon, room, visible names, exits and concise assignment above the scrolling Dungeon Master history. Narrate the surroundings in that history and repeat current observations on `look`. Pair the discovered graph with hero meters, carried gold, tonics and expedition keys. Pin the editable prompt and hints below. At narrow widths use the map command and character or inventory views for secondary information.
 
 Draw only disclosed edges. Show unknown endpoints without disclosing the total, lock or secret state until known. A movement command follows a cardinal edge. Discovery can change available commands and edges. Enter submits one command. Tab cycles visible completions and Up recalls recent commands. Keep slash chat separate. Combat suspends editing until control returns. See the [command reference](../../playing.md#exploration-commands).
 

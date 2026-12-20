@@ -25,6 +25,6 @@ A miss still spends the cost. Flat healing attached to an attack resolves indepe
 
 ## Contracts and settlement
 
-Read the routes on the offer before departing. A job, keeper defeat, agreement, survey or cleared patrols can qualify when listed. Completing another advertised route can leave the named job optional. The bounty pays once on extraction. Forcing the job forfeits its prize and bonus gold.
+New contracts pay for the named assignment. Previously issued offers retain any listed alternatives. Payment occurs once on extraction. Using force at the assignment site forfeits the prize and bonus gold.
 
 Return from the entrance after exploring to keep field spoils without a bounty. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.

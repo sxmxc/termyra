@@ -29,7 +29,7 @@ The owner accepted the opening mechanics at 38cab74. The follow-up corrections a
 
 The [player experience work](../TODO.md#closed-work) is accepted under the owner’s conditional authorization. P6 remains open for combat and progression depth, adventure and economic depth, then expedition continuity and longer-term engagement.
 
-Next, design stronger tactical incentives and combat progression, ability costs and recovery, encounter composition and variety, procedural choices, environmental discoveries and coherent objectives with consequences. Review equipment relevance, reward anticipation, economic incentives, continuity between expeditions and outstanding RPG mechanics together.
+Exploration, discovery, Dungeon Master narration and contract settlement await owner review. Combat and enemy progression, tactical encounters, equipment and ability relevance, resource pressure, economic incentives, adventure variety, expedition continuity, longer-term engagement and independent player evaluation remain open.
 
 Campaign design follows improvements to the underlying game. The setting, story and structure remain undecided. Neither a five-act story nor a fully procedural narrative is approved. An overworld, multiple settlements and faction reputation are also open questions.
 
