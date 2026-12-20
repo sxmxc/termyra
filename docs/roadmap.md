@@ -11,7 +11,7 @@
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | Accepted |
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
-| P6 | RPG Depth and Player Experience | Client and editorial review, then gameplay design |
+| P6 | RPG Depth and Player Experience | Player experience accepted, gameplay depth open |
 | P7 | Community, challenges and history | P10-01, P12-01 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
@@ -27,7 +27,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-The current work makes events easier to follow in both clients. It covers sequential combat and exploration, local display and playback settings, editing and terminology, contextual guidance, companion and inventory management, and fewer navigation steps. Owner gameplay and visual review remain open.
+The [player experience work](../TODO.md#closed-work) is accepted under the owner’s conditional authorization. P6 remains open for combat and progression depth, adventure and economic depth, then expedition continuity and longer-term engagement.
 
 Next, design stronger tactical incentives and combat progression, ability costs and recovery, encounter composition and variety, procedural choices, environmental discoveries and coherent objectives with consequences. Review equipment relevance, reward anticipation, economic incentives, continuity between expeditions and outstanding RPG mechanics together.
 
