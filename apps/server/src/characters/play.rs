@@ -1,5 +1,6 @@
 //! Lock order is character then context. The prior revision identifies a single
 //! decision, including retries across socket replacement or lost replies.
+mod catalogue;
 mod inspection;
 mod inventory;
 #[cfg(feature = "preview")]
@@ -39,21 +40,7 @@ impl World {
         if !book.locations.iter().any(|l| l.id == home) {
             return Err(Error::Unavailable);
         }
-        let digest = sqlx::query_scalar(
-            "INSERT INTO play_releases(realm,digest,definitions)
-            SELECT $1,sha256(convert_to(d::text,'UTF8')),d FROM (SELECT $2::text::jsonb d) source
-            ON CONFLICT(realm) DO UPDATE SET realm=excluded.realm
-            WHERE play_releases.definitions=excluded.definitions RETURNING digest",
-        )
-        .bind(realm)
-        .bind(json(&book)?)
-        .fetch_optional(pool)
-        .await?
-        .ok_or_else(|| {
-            Error::Content(
-                "Incompatible play definitions. Restore matching software and data or initialize a fresh installation.".into(),
-            )
-        })?;
+        let digest = catalogue::register(pool, realm, &book).await?;
         Ok(Self {
             realm: realm.into(),
             book,

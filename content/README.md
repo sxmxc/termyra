@@ -43,7 +43,19 @@ Use the [Director guide](../docs/product/dungeon-master.md) for case selection, 
 - [Tonics](play/loot/tonics.json) heal a positive flat amount. Each unit weighs one. Capacity limits carried quantity. The boss always carries one. Other enemies can carry one. Unused spoils are retained after extraction or completion.
 - Dice accept up to eight additive terms totaling 32 dice, with an optional signed final modifier up to 1000 in magnitude. For example, `2d6+d4-1`. Critical hits double dice and apply the modifier once.
 
-Realm startup checks the digest of validated play data. A mismatch requires matching software or [fresh initialization](../docs/deployment.md#fresh-initialization-for-incompatible-development-builds).
+### Play compatibility
+
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 12 defines how rules and references are interpreted. Save format 3 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
+
+| Change | Operator action |
+| --- | --- |
+| Dialogue, room descriptions, equipment flavor, technique messages, ability display labels or Rust narration | Rebuild the affected application. New interactions use the new wording. Saved journal text can retain the original. |
+| Market prices, resale, hiring and storage upgrade fees | Rebuild realms. New quotes use current prices. Buyback keeps the recorded price. Use the original build for exact historical trade replay. |
+| New location or previously unused enemy or equipment ID outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
+| New adventure pools, changed weights, enemy stats, ability costs, rewards or existing item effects | Change the play release and coordinate rules and content. Ordered draws, issued contracts, active encounters and replay depend on these definitions. The current loader also fixes the skill count and unlock slots. |
+| Renamed or removed persistent references, changed ID meanings or incompatible save structures | Change the play release or save format as appropriate. Use matching software and data or [fresh initialization](../docs/deployment.md#fresh-initialization-for-incompatible-development-builds) for incompatible realms. |
+
+A new release number alone cannot convert an existing game. Incompatible changes currently require fresh realm data to adopt. Keep adventure names used by issued offers, trap names, object names and aliases stable. Saves store resolved generated equipment. Changes to prose and prices leave those rolls, inventory, RNG and the active expedition untouched. Keep matching builds with backups.
 
 [Families](play/families/) provide unique names, entry and lair room IDs, ordinary templates, an objective verb, passage narration, weighted enemy references, one boss, hazards and reusable objects. Copy a family file and change its IDs, references and prose. Keep local object IDs unique. Supply Book, Lever, Gate, Chest, Shrine, Rubble and Clue definitions. Each uses an existing rule and accepts additional aliases. Keep names short enough for a 46-cell room panel.
 

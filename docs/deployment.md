@@ -28,7 +28,7 @@ Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` a
 
 ### Fresh initialization for incompatible development builds
 
-Realm 0.9.0 pins play catalogue 12. Realm databases bound to play 11 cannot start with this build. The schema and SQLx checksums previously changed in realm 0.8.0. Setup and startup never erase incompatible data. To keep playing older saves, restore matching software and backups. The following destructive option is for source checkouts only.
+Realm 0.9.0 introduced play catalogue 12. Realm databases bound to play 11 cannot start with this build. The schema and SQLx checksums previously changed in realm 0.8.0. Setup and startup never erase incompatible data. To keep playing older saves, restore matching software and backups. The following destructive option is for source checkouts only.
 
 Run `just db-reset` to list local targets. Choose **one** scope.
 
@@ -87,6 +87,8 @@ For direct access leave EDGE_TRUSTED_PROXIES empty. For private HTTPS trust the 
 For compatible source updates run `just build` before setup when installed images contain older code or migrators. After settings changes use `just setup` and `just up`. Keep the same Docker context and project. Startup reconciles published ports, Caddy, Accounts, web and every managed realm. `just restart` keeps current settings and images. `just down` preserves volumes. Inspect `just logs` and `just status` even with invalid pending configuration. For coordinated updates use the [upgrade sequence](development.md#coordinated-update-and-rollback).
 
 ### Independent updates
+
+Realm 0.9.1 accepts the existing 0.9.0 play 12 databases and save format 3. Use the ordinary source update with `just rebuild realms` and `just rebuild web`. No reset or registration step is needed. Keep backups paired with their builds. See [play compatibility](../content/README.md#play-compatibility) before editing definitions.
 
 In a source checkout, `just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](../scripts/README.md#core-services-and-independent-realms).
 

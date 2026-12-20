@@ -788,19 +788,44 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         .await
         .is_err()
     );
-    let mut replacement = game_content::load_play("../../content", s.catalog()).unwrap();
-    for f in &mut replacement.families {
-        f.title = "Updated release".into();
-        for r in &mut f.rooms {
-            r.name = "New room".into()
+    let saved = load_expedition(&pool).await;
+    let revised = || {
+        let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
+        for family in &mut book.families {
+            for room in &mut family.rooms {
+                room.description = "A new inscription catches the light.".into();
+            }
         }
-    }
-    assert!(World::load(&pool, "west", None, replacement).await.is_err());
+        book
+    };
+    let revised_world = World::load(&pool, "west", None, revised()).await.unwrap();
+    let resumed = play(&session, &revised_world, id, None).await.unwrap();
+    assert!(resumed.description.contains("new inscription"));
+    assert_eq!(saved, load_expedition(&pool).await);
+    let mut incompatible = revised();
+    incompatible.enemies[0].hp += 1;
+    assert!(
+        World::load(&pool, "west", None, incompatible)
+            .await
+            .is_err()
+    );
+    assert_eq!(saved, load_expedition(&pool).await);
     let new_session = roster.enter(id).await.unwrap();
     assert_eq!(
         view,
         serde_json::to_value(play(&new_session, &world, id, None).await.unwrap()).unwrap()
     );
+    let mut expanded = revised();
+    expanded.locations.push(engine::adventure::Location {
+        id: "haven".into(),
+        name: "Haven".into(),
+        description: "A quiet hearth.".into(),
+    });
+    expanded.market.upgrade += 1;
+    let expanded = World::load(&pool, "west", None, expanded).await.unwrap();
+    play(&new_session, &expanded, id, None).await.unwrap();
+    assert_eq!(saved, load_expedition(&pool).await);
+    assert!(World::load(&pool, "west", None, revised()).await.is_err());
     assert_eq!(
         sqlx::query_scalar::<_, i64>(
             "SELECT count(*) FROM play_history WHERE realm='west' AND owner=1"
