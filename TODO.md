@@ -5,7 +5,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 ## P6 — Living campaign and RPG depth
 
 - [ ] Agree on [campaign design](docs/roadmap.md#p6--living-campaign-and-rpg-depth) before implementation. Cover setting, story, structure, recurring characters, consequential choices, companions and the role of procedural adventures.
-- [ ] Consider expertise, retraining, companion relationships, deeper specializations, independent summons, persistent forms, campaign economics and long-term balance in future design.
+- [ ] Consider ways to earn Expert and Master proficiency, retraining, companion relationships and personal development, deeper specializations, independent player summons, persistent alternate forms, campaign economics and long-term balance in future design.
 
 ## P7 — Community, challenges and history
 

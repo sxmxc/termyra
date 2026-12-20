@@ -225,8 +225,7 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
             &d.name,
             explain(e),
             match e {
-                Condition::Fever => "Pearl brine also treats the drinker, even at full HP.",
-
+                Condition::Fever => "",
                 Condition::Wounds => "Hardcore companions can die at settlement with 3 wounds.",
                 Condition::Exhaustion => "Escape exhausts the active company.",
                 Condition::Downed => {
