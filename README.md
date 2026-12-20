@@ -1,5 +1,18 @@
 # Termyra
 
+## Status
+
+[![Release](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml/badge.svg?branch=main)](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml)
+[![Application images](https://github.com/sxmxc/termyra/actions/workflows/images.yml/badge.svg?branch=main)](https://github.com/sxmxc/termyra/actions/workflows/images.yml)
+[![Self-hosting archive](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml/badge.svg?branch=main)](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml)
+
+## Powered by
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
+![Ratatui badge](https://img.shields.io/badge/Ratatui-000?logo=ratatui&logoColor=fff)
+[![Powered by Ratzilla](https://img.shields.io/badge/Ratzilla-000000?logo=ratatui&logoColor=white)](https://github.com/ratatui/ratzilla)
+
+
+
 Play a keyboard-first online RPG in a native terminal or a browser. One account works across independent realms, each with its own characters and rules.
 
 ## Play
