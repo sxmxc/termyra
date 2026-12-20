@@ -36,6 +36,7 @@ with ExitStack() as stack:
         )
     )
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_cert_chain(ROOT / "services/web/tls.crt", ROOT / "services/web/tls.key")
     static.socket = tls.wrap_socket(static.socket, server_side=True)
     threading.Thread(target=static.serve_forever, daemon=True).start()

@@ -57,6 +57,8 @@ pub(super) async fn admin(pool: &sqlx::PgPool, revoke: Option<&String>) -> anyho
     let secret = token().ok().context("Cannot generate invitation")?;
     let id:i64=sqlx::query_scalar("INSERT INTO invitations(digest,expires_at) VALUES ($1,clock_timestamp()+interval '48 hours') RETURNING id")
         .bind(digest(&secret)).fetch_one(pool).await.ok().context("Cannot issue invitation")?;
+    // Only the invite CLI reaches this point. Compose exec connects stdout to
+    // the requesting administrator. Keep the secret out of tracing and errors.
     println!("Invitation {id} (48 hours, one use): {secret}");
     Ok(())
 }

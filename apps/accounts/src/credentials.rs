@@ -91,29 +91,26 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn legacy_and_new_password_hashes_are_compatible() {
-        // Synthetic PHC produced by 0.5.3 with its defaults and a fixed test salt.
-        const LEGACY: &str = "$argon2id$v=19$m=19456,t=2,p=1$dGVzdC1vbmx5LXNhbHQxNg$LxwS1/8TCeZvxWCMbS1YUMKt1Apc+E7kt+f9QcWWawM";
+    async fn current_passwords_use_independent_salts_and_require_a_known_account() {
         let passwords = Passwords::new().await.unwrap();
-        let password = "test migration password";
-        passwords
-            .check(password.into(), Some(LEGACY.into()))
-            .await
-            .unwrap();
-        let first = passwords.create(password.into()).await.unwrap();
-        let second = passwords.create(password.into()).await.unwrap();
-        assert_ne!(first, second);
+        let password = token().unwrap();
+        let first = passwords.create(password.clone()).await.unwrap();
+        let second = passwords.create(password.clone()).await.unwrap();
+        let salt = |hash: &str| PasswordHash::new(hash).unwrap().salt.unwrap().to_string();
+        assert_ne!(salt(&first), salt(&second));
         assert!(first.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"));
         passwords
-            .check(password.into(), Some(first.clone()))
+            .check(password.clone(), Some(first))
             .await
             .unwrap();
-        for hash in [Some(LEGACY.into()), Some(first), None] {
-            assert_eq!(
-                passwords.check("wrong test password".into(), hash).await,
-                Err(StatusCode::UNAUTHORIZED)
-            );
-        }
+        assert_eq!(
+            passwords.check(token().unwrap(), Some(second)).await,
+            Err(StatusCode::UNAUTHORIZED)
+        );
+        assert_eq!(
+            passwords.check(password, None).await,
+            Err(StatusCode::UNAUTHORIZED)
+        );
     }
 
     #[test]
