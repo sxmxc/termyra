@@ -40,6 +40,10 @@ button {
   color: transparent;
   cursor: pointer;
 }
+/* Canvas draws labels. Keep the full accessible name inside its hit area. */
+button {
+  overflow: clip;
+}
 button:hover,
 input[type="checkbox"]:hover {
   background: #91cdee20;

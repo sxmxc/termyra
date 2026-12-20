@@ -168,7 +168,8 @@ function layout() {
   const s = Math.min(1, w / 390);
   const nextW = Math.floor(w / s),
     nextH = Math.floor(h / s);
-  if (width === nextW && height === nextH && ratio === density) return;
+  if (width === nextW && height === nextH && ratio === density && scale === s)
+    return;
   width = nextW;
   height = nextH;
   scale = s;

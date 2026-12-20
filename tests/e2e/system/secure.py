@@ -12,7 +12,7 @@ import tempfile
 import time
 from contextlib import ExitStack
 from pathlib import Path
-from playwright.sync_api import Error, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 from websockets.sync.client import connect
 from support.runtime import Terminal
 from support.gallery import terminal_html
@@ -521,9 +521,14 @@ def inspect_directory(name,password,last):
         visible(page,"Choose a realm")
         screenshot(page, path=OUT/"dense.png")
         page.set_viewport_size({"width":320,"height":640})
+        # The same realm buttons exist before the asynchronous resize repaint.
+        page.wait_for_function("document.querySelector('canvas').clientWidth === innerWidth")
         press(page,"9")
-        button(page,last+" · Offline").wait_for()
-        assert page.evaluate("document.activeElement.ariaPressed==='true' && document.documentElement.scrollWidth <= innerWidth")
+        selected = button(page,last+" · Offline")
+        expect(selected).to_be_focused()
+        expect(selected).to_have_attribute("aria-pressed", "true")
+        width, viewport = page.evaluate("[document.documentElement.scrollWidth, innerWidth]")
+        assert width <= viewport, f"Directory width {width}px exceeds {viewport}px viewport"
         screenshot(page, path=OUT/"scroll.png",full_page=True)
         press(page,"r")
         button(page,last+" · Offline").wait_for()

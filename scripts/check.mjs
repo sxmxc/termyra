@@ -127,8 +127,7 @@ Object.assign(env, { PYTHONPATH: "tests", PYTHONDONTWRITEBYTECODE: "1" });
 if (env.TEST_KEYRING !== "1")
   env.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
 if (full || journey) run("cargo", "build", "--workspace", "--locked");
-if (journey && !full && mode !== "--auth")
-  run("node", "scripts/web.mjs", "build");
+if (journey && !full) run("node", "scripts/web.mjs", "build");
 if (full || journey || mode === "--integration") {
   await isolated(env, async (execute) => {
     if (mode === "--ci") {
