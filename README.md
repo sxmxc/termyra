@@ -4,6 +4,18 @@ Termyra is a keyboard-first online RPG for terminals and browsers. Meet other pl
 
 [Play in the browser](https://termyra.voidmoose.net) · [Native releases](https://github.com/sxmxc/termyra/releases) · [Documentation](https://sxmxc.github.io/termyra/) · [Game reference](https://sxmxc.github.io/termyra/reference/)
 
+## Status
+
+[![Release](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/termyra-client-release.yml)
+[![Application images](https://github.com/sxmxc/termyra/actions/workflows/images.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/images.yml)
+[![Self-hosting archive](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/server-package.yml)
+[![CI Checks](https://github.com/sxmxc/termyra/actions/workflows/check.yml/badge.svg)](https://github.com/sxmxc/termyra/actions/workflows/check.yml)
+
+## Powered by
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
+![Ratatui badge](https://img.shields.io/badge/Ratatui-000?logo=ratatui&logoColor=fff)
+[![Powered by Ratzilla](https://img.shields.io/badge/Ratzilla-000000?logo=ratatui&logoColor=white)](https://github.com/ratatui/ratzilla)
+
 ## Play
 
 When a matching native release is available, [verify its checksum](docs/playing.md#install-the-native-client), extract the archive and run `termyra`. Press **S** before login to choose another server or run `termyra --server https://game.example.org`. In a browser, open that server’s HTTPS site. One account spans the realms on a server. Each realm has its own characters and rules.
