@@ -12,5 +12,8 @@
     "build": "astro build",
     "preview": "astro preview"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "css-what": "8.1.0"
+  }
 }

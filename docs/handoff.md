@@ -12,4 +12,4 @@ Agree on [campaign design](roadmap.md#p6--living-campaign-and-rpg-depth) before 
 
 ## Open verification
 
-The isolated journeys covered both clients, restart, recovery and the nine-realm browser resize. The hosted CI rerun and personal gameplay and visual review remain open. GitHub Pages is active. The new installation page awaits publication. The Linux Pagefind 1.6.0 binary needs CPU emulation on this Xeon E5-2650 v2. Recheck the transitive css-what advisories when updating Astro. Keep [external release checks](../TODO.md#release-prerequisites) separate.
+The isolated journeys covered both clients, restart, recovery and the nine-realm browser resize. The hosted CI rerun and personal gameplay and visual review remain open. GitHub Pages is active. The new installation page awaits publication. The Linux Pagefind 1.6.0 binary needs CPU emulation on this Xeon E5-2650 v2. Remove the temporary css-what override once Astro’s SVGO and css-select dependencies resolve a patched version (8.1.0 or newer) on their own. Keep [external release checks](../TODO.md#release-prerequisites) separate.
