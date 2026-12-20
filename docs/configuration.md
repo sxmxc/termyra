@@ -10,6 +10,7 @@
 | Public | PUBLIC_ORIGIN defaults to https://localhost:8443 without a trailing slash. Match HTTPS_PORT (8443, use 443 for a default HTTPS origin). HTTP_PORT defaults to 8088. EDGE_BIND defaults to 127.0.0.1. TLS_ISSUER defaults to internal. GAME_TITLE is an optional runtime label served through /api/v1/title and used by the local CLI launcher. |
 | Gateway | EDGE_HTTPS_PORT defaults to HTTPS_PORT. Set HTTP_PORT=off to omit HTTP publication. EDGE_TRUSTED_PROXIES defaults to empty and accepts up to 32 space-separated IPs or CIDRs with nonzero prefixes. Caddy alone resolves forwarded addresses from configured peers. See [one upstream](deployment.md#one-upstream-behind-a-public-proxy). |
 | Directory | The account database owns the permanent registry and process leases. The original [directory](../config/directory.json) supplies the initial import. Legacy realm passwords, keys and endpoint overrides are retained for rollback. |
+| Registration | REGISTRATION_MODE defaults to open. invite requires an invitation. closed blocks creation only. |
 | SMTP_MODE=starttls | SMTP_HOST, SMTP_FROM, SMTP_USERNAME and SMTP_PASSWORD required. SMTP_PORT defaults to 587. The default SMTP_MODE=mailpit uses mailpit:1025. |
 | Loopback | DB_PORT, MAIL_SMTP_PORT and MAIL_UI_PORT default to 55432, 1025 and 8025 on loopback. DB_PORT=off keeps the database private to Docker. Mail ports apply only to Mailpit. |
 | Internal | SERVICE_TLS_DIR, SERVICE_DNS and INTERNAL_CA select private service credentials. PRIVATE_BRIDGE enables private container listeners. ACCOUNT_INTERNAL_URL is HTTPS. ACCOUNT_CONNECT optionally resolves accounts to a native socket address while verifying its DNS name. |
@@ -59,6 +60,10 @@ Unknown fields fail validation. Native launchers select the corresponding file.
 
 
 ### Account email
+
+For invitation-only accounts set `REGISTRATION_MODE=invite`. A missing setting means open. Use closed to stop creation while preserving existing sessions, verification, login and password recovery. Run `just setup` then `just up`. With Accounts running, `just account invite` prints a 48-hour secret once. Send it privately and keep only the numeric ID for `just account revoke 42`. Unused codes remain valid until expiration or revocation across mode changes. Accounts stores only a digest and redeems it on successful registration. A delivery failure after commit requires a verification resend. Invitations never verify email.
+
+A trusted small community can use SMTP_MODE=mailpit with the loopback-only inbox. The administrator can see all verification and reset messages and can take over accounts. Tell members before they join. Restrict host access, verify identity independently and relay only that person's code over an authenticated private channel. This tests or delegates delivery and cannot demonstrate control of an external mailbox. Use authenticated STARTTLS when actual mailbox delivery or privacy from inbox operators matters. Never publish Mailpit.
 
 Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages during manual development. Use disposable addresses only. The inbox is local and unauthenticated. Automated tests use a separate inbox.
 

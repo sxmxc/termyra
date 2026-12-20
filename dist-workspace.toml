@@ -16,3 +16,6 @@ install-path = "CARGO_HOME"
 # Whether to install an updater program
 install-updater = false
 tag-namespace = "termyra-client"
+# Keep the player release independent of services and repository-only assets.
+precise-builds = true
+source-tarball = false

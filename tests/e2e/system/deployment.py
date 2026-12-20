@@ -65,7 +65,7 @@ MAIL_UI_PORT={ui}
 
     realm_image = f"{project}-realm:infra"
     def tool(script,*args):
-        return run("node","scripts/"+script+".mjs",*args,cwd=tmp,stdout=subprocess.PIPE if args==("list",) else None)
+        return run("node","scripts/"+script+".mjs",*args,cwd=tmp,stdout=subprocess.PIPE if args in (("list",),("invite",)) else None)
 
     def compose(*args, base=False, **kwargs):
         files = [] if base else ["-f","compose.mailpit.yaml","-f","compose.db.yaml"]
@@ -149,6 +149,33 @@ MAIL_UI_PORT={ui}
         assert registration.post("register",username=name,email=email,password=password)==204
         assert registration.post("verify-email",email=email,password=password,code=registration.mail_code(email))==204
         from .sessions import login
+
+        def policy(mode):
+            lines=[s for s in settings.read_text().splitlines() if not s.startswith("REGISTRATION_MODE=")]
+            settings.write_text("\n".join([*lines, "REGISTRATION_MODE="+mode, ""]))
+            up("--no-deps","accounts")
+
+        def issue():
+            result=tool("stack","invite")
+            number,secret=result.split()[1],result.split()[-1]
+            return int(number),secret
+
+        def expire(number):
+            compose("exec","-T","db","psql","-U","game","-d","termyra_accounts","-v","ON_ERROR_STOP=1",
+                    input=f"UPDATE invitations SET expires_at=now() WHERE id={number};")
+
+        baseline=settings.read_bytes()
+        try:
+            policy("invite")
+            registration.private_registration(issue,lambda i:tool("stack","revoke",str(i)),expire,name)
+            settings.write_bytes(baseline)
+            policy("closed")
+            assert registration.post("register",username=name,email=email,password=password)==403
+            login(name,password)
+        finally:
+            settings.write_bytes(baseline)
+            up("--no-deps","accounts")
+
         from urllib.request import Request, urlopen
         from websockets.sync.client import connect
         from contextlib import ExitStack

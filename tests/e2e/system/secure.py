@@ -48,7 +48,8 @@ def capabilities():
             term.resize(rows,cols)
             while select.select([term.master],[],[],.1)[0]:
                 term.read()
-            assert "[Enter] Select" in term.screen.display[-2]
+            assert "[Enter] Select" in term.screen.display[-1]
+            assert "[S] Change server" in term.screen.display[-3] and ORIGIN in term.screen.display[-3]
             os.write(term.master,b"\x1b[B")
             capture(term,name,"> [C] Create account")
             cell=next(c for row in term.screen.buffer.values() for c in row.values() if c.data==">")

@@ -12,6 +12,10 @@ Each heading is a runnable example unless an argument is required. Brackets in u
 
 Check the Docker context and project name before changing services. Configure the installation through the root `.env`.
 
+### just account invite
+
+With Accounts running, issue a single-use 48-hour invitation. Share its secret privately. Use `just account revoke 42` with the printed numeric ID. Registration policy comes from [configuration](../docs/configuration.md#account-email).
+
 ### just setup
 
 Run `just setup` before first startup and after editing settings. It preserves credentials and certificate identities, provisions PostgreSQL and starts Mailpit when selected. See [installation](../README.md#first-checkout).
@@ -183,6 +187,8 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | Path and audience | Preferred just recipes | Direct use, prerequisites and effects |
 | --- | --- | --- |
 | scripts/setup.mjs · operator | setup | Node and Docker. Reconcile .env with protected backups and provision database roles, schemas and selected mail service. |
+| scripts/distribution.mjs · maintainer | image TAG, package | Validate an exact image tag or verify public manifests and assemble the runtime archive. See [publication](../docs/development.md#application-versions). |
+| scripts/lib/caddy.mjs | internal | Verify and export the gateway public root. |
 | scripts/version.mjs · developer | version, bump | Read source or stage release increments with Cargo and pinned cargo-edit. |
 | scripts/lib/versions.mjs | internal | Read manifests, source metadata and validated component build arguments. |
 | scripts/realm.mjs · operator | realm | Manage configured realm identities and their independent containers. |
@@ -356,7 +362,7 @@ Reports generated directory sizes and the largest build categories in MiB withou
 
 ### just hygiene
 
-Recognizes the dist profile, client bundles, installers, source archive and checksums under target/distrib. Inspects Cargo output for unexpected files and copied projects, checks generated review files including numbered mixed-case reference images, recognizes the independent playtest report and altar, brace and wheel screenshots and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
+Recognizes server archives and checksums under target/server-package, the dist profile, client bundles, installers, source archive and checksums under target/distrib. Inspects Cargo output for unexpected files and copied projects, checks generated review files including numbered mixed-case reference images, recognizes the independent playtest report and altar, brace and wheel screenshots and flags scratch files in runtime and Python roots. Inspect reported paths manually. These four recipes use scripts/lib/workspace.mjs via the corresponding scripts/stack.mjs subcommands and require Node only.
 
 ### just preview
 

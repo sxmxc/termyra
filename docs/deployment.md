@@ -1,8 +1,54 @@
 # Deployment and operations
 
+## Self-hosting archive
+
+After publication, download the matching `termyra-server-<revision>-<hash>.tar.gz` and `.sha256` from [GitHub Releases](https://github.com/sxmxc/termyra/releases). Check the release owner, revision and version combination. The checksum detects corruption. Obtain it through a trusted channel. Linux amd64 and arm64 require just, Node 24+, OpenSSL 3, GNU tar, sha256sum and Docker Engine with Compose supporting !reset and platform inspection. Allow anonymous pulls from GHCR and Docker Hub. Use a private directory and a dedicated Docker project. Check for an existing project named termyra first. Set a unique shell COMPOSE_PROJECT_NAME consistently for a second installation.
+
+Replace the example filename with the downloaded name.
+
+```sh
+umask 077
+archive=termyra-server-REVISION-HASH.tar.gz
+sha256sum -c "$archive.sha256" &&
+tar -xzf "$archive"
+cd termyra-server
+cp .env.example .env
+vi .env
+just setup
+just up
+just status
+just realm list
+```
+
+Use the local defaults for loopback, the LAN example in .env.example for private HTTPS, the public domain example for direct Caddy ACME, or [trusted upstream settings](#one-upstream-behind-a-public-proxy). Set DB_PORT=off when native database access is unnecessary. The application images in release.json are pinned by digest. They carry migrations, historical content, services and browser assets. No source checkout, host compiler or official account is needed. For internal TLS run `just ca` and verify the public root fingerprint independently before distributing it.
+
+Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` and `just up`. Run `just account invite` and send the one-use code privately. Use `just account revoke 42` with its numeric ID. See [private email and recovery](configuration.md#account-email). Add a realm with `just realm create west normal_v1`. Use `just pki status`, `just logs accounts` and `just realm status west` for maintenance.
+
+### Packaged upgrades
+
+Check the next release notes and verify the new checksum before stopping services. Keep traffic closed during the change. Drain enabled realms where needed, wait for zero players and record which realms to re-enable. Preserve the previous archive, image digests, .env, .runtime, backups and both Docker volumes. From the existing termyra-server directory, with the next file in its parent, run each step only after the preceding step succeeds.
+
+```sh
+archive=termyra-server-REVISION-HASH.tar.gz
+(cd .. && sha256sum -c "$archive.sha256")
+just realm list
+just db-backup
+just down
+# Take a coordinated offline snapshot here, including the data and ca volumes.
+cd ..
+tar -xzf "$archive"
+cd termyra-server
+just setup
+just up
+just status
+just realm list
+```
+
+Extract over the existing operator files, keeping the directory and Docker project stable. Never copy the new example over .env. Setup runs migrations with the new images. Verify fingerprints, login and saved state before reopening traffic. Use `just realm enable west` for each previously enabled realm you drained. On failure keep traffic closed. For compatible schemas stop services and repeat with the prior archive and pinned images. Otherwise [restore the complete snapshot](#database-migrations), including the matching configuration and images. A database dump alone cannot restore TLS trust.
+
 ## Secure local stack
 
-Install just, Node 24+, OpenSSL 3 and Docker Compose with Linux containers and `!reset` support. Configure [.env](../.env.example) or use local defaults. Run `just setup`, `just up`, then `just status`. Setup preserves existing secrets and identities and uses the installed application images for migrations, building missing backend images as needed. Each service applies any remaining migrations before serving. Container builds supply Rust and WASM tooling.
+Install just, Node 24+, OpenSSL 3 and Docker Compose with Linux containers and `!reset` support. Configure [.env](../.env.example) or use local defaults. Run `just setup`, `just up`, then `just status`. In a source checkout, setup preserves existing secrets and identities and uses the installed application images for migrations, building missing backend images as needed. Each service applies any remaining migrations before serving. Container builds supply Rust and WASM tooling.
 
 For direct access leave EDGE_TRUSTED_PROXIES empty. For private HTTPS trust the verified public root from `just ca`. For public ACME use a reachable domain, the contact email in TLS_ISSUER and suitable ports. SMTP_MODE defaults to Mailpit. For authenticated delivery set SMTP_MODE=starttls and the [relay settings](configuration.md#account-email). DB_PORT=off disables loopback database publication independently of mail.
 
@@ -10,7 +56,7 @@ After settings changes use `just setup` and `just up`. Keep the same Docker cont
 
 ### Independent updates
 
-`just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](../scripts/README.md#core-services-and-independent-realms).
+In a source checkout, `just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](../scripts/README.md#core-services-and-independent-realms).
 
 ### Browser releases
 
@@ -58,7 +104,7 @@ termyra --server https://game.example.org --save-server
 termyra
 ```
 
-For a private CA use `termyra --server https://game.lan:9443 --ca caddy-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores only the HTTPS origin and optional absolute CA path under sud in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p termyra-client -- --server https://game.example.org`.
+For a private CA use `termyra --server https://game.lan:9443 --ca caddy-root.crt --save-server`. Omit --save-server for one run. A new explicit server takes precedence over the saved connection. The JSON stores the selected profile index and names, HTTPS origins and optional absolute CA paths under sud in APPDATA or XDG_CONFIG_HOME (default ~/.config on Linux). ACCOUNT_ORIGIN and ACCOUNT_CA are environment alternatives. Default TLS uses public roots. With Cargo alone use `cargo run --locked -p termyra-client -- --server https://game.example.org`.
 
 ### Remote deployment
 
@@ -99,6 +145,6 @@ These names target fresh installations. Do not apply setup to an older populated
 
 ## Image identity
 
-Follow the [upgrade order and release workflow](development.md#coordinated-update-and-rollback). The standard build passes revision and matching component tags without copying Git data. OCI title, version and revision identify each application. There is no canonical source URL configured. Direct Docker builds without build arguments can show unknown labels. Use `docker image inspect IMAGE_ID` to verify a specific immutable image. For future authorized releases give verified images separate immutable names such as termyra-web:0.3.0, termyra-realm:0.3.0 and termyra-accounts:0.1.1. Record digests and never reuse published versions.
+Follow the [upgrade order and release workflow](development.md#coordinated-update-and-rollback). The standard build passes revision and matching component tags without copying Git data. OCI title, version and revision identify each application. Published images use the source https://github.com/sxmxc/termyra and the repositories ghcr.io/sxmxc/termyra-web, ghcr.io/sxmxc/termyra-server and ghcr.io/sxmxc/termyra-accounts. Direct builds without arguments can show unknown labels. Record digests and never reuse published versions.
 
 `just status` reads the images of running containers independently, including each local realm. Health is separate from version differences. Older images may show unknown. `just rebuild web`, `just rebuild accounts` and `just rebuild realms` replace their respective local groups. Independently hosted realms follow their own maintenance windows. Refresh directory data after replacement. Clients use protocol support for admission and commands, including when application versions differ.

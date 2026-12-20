@@ -64,6 +64,7 @@ test("public help and invalid arguments work before setup and cannot run externa
       cpSync(file, join(dir, file), { recursive: true });
     for (const tool of [
       "setup",
+      "distribution",
       "version",
       "dev",
       "stack",
@@ -181,6 +182,15 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     for (const name of [client + ".tar.xz.sha256", "termyra-client-installer.sh", client + "/termyra"])
       writeFileSync(join(dist, name), "build");
     assert.equal(invoke("hygiene").status, 0);
+    const bundles = join(dir, "target/server-package");
+    mkdirSync(bundles);
+    const archive = join(bundles, "termyra-server-123456789abc-123456789abc.tar.gz");
+    writeFileSync(archive, "archive");
+    assert.equal(invoke("hygiene").status, 0);
+    symlinkSync(archive, archive + ".sha256");
+    assert.equal(invoke("clean-build").status, 1);
+    assert.equal(source(archive), "archive");
+    rmSync(archive + ".sha256");
     const unexpected = join(dist, "notes.sh");
     writeFileSync(unexpected, "keep");
     assert.equal(invoke("clean-build").status, 1);
@@ -268,4 +278,18 @@ test("realm verification checks the running platform when only the image index c
     () => verify(id, expected, running, descriptor, digest("d")),
     /Image mismatch/,
   );
+});
+
+test("application tags select exactly one image and match its manifest", () => {
+  const plan = tag => spawnSync(process.execPath,
+    ["scripts/distribution.mjs", "image", tag], { encoding: "utf8" });
+  for (const [app, target] of [["client","web"],["server","server"],["accounts","accounts"]]) {
+    const version = source("apps/" + app + "/Cargo.toml").match(/^version\s*=\s*"([^"]+)"/m)[1];
+    const tag = "termyra-" + app + "-v" + version;
+    const result = plan(tag);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes("image=ghcr.io/sxmxc/termyra-" + target + ":" + version + "\n"));
+    assert.equal(plan(tag + "-wrong").status, 1);
+  }
+  assert.equal(plan("bundle-abcdef").status, 1);
 });

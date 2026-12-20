@@ -1,4 +1,5 @@
-import { source, version } from "./lib/versions.mjs";
+import { exportRoot } from "./lib/caddy.mjs";
+import { source, version, image, bundle } from "./lib/versions.mjs";
 import { workspace } from "./lib/workspace.mjs";
 import { bindings, checkSlug, prepare, runtimeEnv } from "./lib/runtime.mjs";
 import {
@@ -30,10 +31,11 @@ import {
 } from "./lib/environment.mjs";
 import { buildImages, run } from "./lib/run.mjs";
 
-const usage = `Usage: node scripts/stack.mjs doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
+const usage = `Usage: node scripts/stack.mjs ca|invite|revoke ID|doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
 Manage Termyra on the selected Docker context and COMPOSE_PROJECT_NAME.
 Node 24+, Compose with reset support, use just setup before startup.
 up waits, down preserves volumes, logs follows last 100.
+invite prints a one-use secret. revoke takes its numeric ID. ca exports the public gateway root.
 status lists container health, source versions and running image versions by service.
 PUBLIC_ORIGIN sets the advertised origin. EDGE_HTTPS_PORT overrides host publication. HTTP_PORT=off omits HTTP. EDGE_TRUSTED_PROXIES lists trusted IPs or CIDRs.
 build tags all application images. rebuild forces replacement of selected apps (default all) and verifies running images.
@@ -43,6 +45,9 @@ const [action, selected, ...rest] = process.argv.slice(2);
 const names = ["db", "web", "accounts", "mailpit", "caddy"];
 const groups = ["web", "accounts", "realms"];
 const valid = [
+  "ca",
+  "invite",
+  "revoke",
   "start",
   "stop",
   "doctor",
@@ -71,11 +76,13 @@ if (
 if (
   !valid.includes(action) ||
   (["start", "stop"].includes(action) && !selected) ||
+  (action === "revoke" && !selected) ||
   rest.length ||
   (selected !== undefined &&
     !(
       (["logs", "start", "stop", "restart"].includes(action) &&
         names.includes(selected)) ||
+      (action === "revoke" && /^[1-9][0-9]*$/.test(selected)) ||
       (action === "rebuild" && groups.includes(selected))
     ))
 )
@@ -198,6 +205,7 @@ async function doctor() {
     ],
     ["watchexec", ["--version"], true],
   ]) {
+    if (bundle && optional) continue;
     const result = spawnSync(cmd, args, {
       encoding: "utf8",
       timeout: 15000,
@@ -213,14 +221,14 @@ async function doctor() {
       optional,
     );
   }
-  report(
+  if (!bundle) report(
     "WASM tools (install with node scripts/web.mjs setup)",
     spawnSync(process.execPath, ["scripts/web.mjs", "check"], {
       stdio: "ignore",
     }).status === 0,
     true,
   );
-  console.log(
+  if (!bundle) console.log(
     "For Linux journeys activate .venv, install tests/requirements.txt, Chromium with dependencies, libnss3-tools and Caddy 2.11. See docs/development.md.",
   );
   for (const file of [
@@ -321,7 +329,7 @@ async function doctor() {
 }
 function showVersions(core, records) {
   console.log(
-    "\nSource",
+    bundle ? "\nPackage" : "\nSource",
     source(),
     "client",
     version("client"),
@@ -388,10 +396,11 @@ async function launch(core, records, settings) {
   for (const r of records) provisionRealm(r);
   compose("up", "-d", "--no-build", "--wait");
   for (const name of ["web", "accounts"])
-    verifyImage(core, name, core + "-" + name + ":infra");
+    verifyImage(core, name, image(core, name));
   for (const r of records) await start(r);
 }
-if (action === "db-backup") backup();
+if (action === "ca") exportRoot();
+else if (action === "db-backup") backup();
 else if (action === "db-status")
   run(
     "docker",
@@ -443,6 +452,10 @@ else if (action === "clean") {
     ),
   ].join(" ");
   switch (action) {
+    case "invite":
+    case "revoke":
+      existing("exec", "-T", "accounts", "termyra-accounts", action, ...(selected ? [selected] : []));
+      break;
     case "up":
       await launch(core, records, settings);
       break;
@@ -535,7 +548,7 @@ else if (action === "clean") {
           "--wait",
           target,
         );
-        verifyImage(core, target, core + "-" + target + ":infra");
+        verifyImage(core, target, image(core, target));
       }
   }
 }

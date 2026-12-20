@@ -1,0 +1,45 @@
+name: Self-hosting archive
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark this bundle as a prerelease
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: bundle-${{ github.sha }}
+
+jobs:
+  package:
+    if: github.repository == 'sxmxc/termyra' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: extractions/setup-just@v4
+      - run: sudo apt-get update && sudo apt-get install -y skopeo
+      - name: Verify anonymous access, platforms and release identities
+        run: node scripts/distribution.mjs package
+      - name: Publish the verified archive and checksum
+        working-directory: target/server-package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          sha256sum -c *.sha256
+          files=(*.tar.gz)
+          test "${#files[@]}" = 1
+          id=${files[0]#termyra-server-}
+          id=${id%.tar.gz}
+          if git rev-parse --verify --quiet "refs/tags/bundle-$id"; then exit 1; fi
+          tar -xOzf "${files[0]}" termyra-server/release.json > "$RUNNER_TEMP/manifest.json"
+          if jq -e '.versions | any(contains("-"))' "$RUNNER_TEMP/manifest.json" >/dev/null; then PRERELEASE=true; fi
+          gh release create "bundle-$id" --target "$GITHUB_SHA" --title "Termyra Server $id" \
+            --prerelease="$PRERELEASE" --latest=false --notes-file "$RUNNER_TEMP/manifest.json" *.tar.gz *.sha256

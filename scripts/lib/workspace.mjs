@@ -59,6 +59,14 @@ function buildIssues() {
       return found.push(path);
     for (const name of entries(path)) {
       const file = join(path, name);
+      if (!depth && name === "server-package" && stat(file)?.isDirectory()) {
+        for (const entry of entries(file)) {
+          const asset = join(file, entry);
+          if (!/^termyra-server-[0-9a-f]{12}-[0-9a-f]{12}\.tar\.gz(\.sha256)?$/.test(entry) ||
+              !stat(asset)?.isFile()) found.push(asset);
+        }
+        continue;
+      }
       if (!depth && name === "distrib") {
         distributionIssues(file, found);
         continue;

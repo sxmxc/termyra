@@ -1,8 +1,20 @@
 # Playing on either client
 
+## Install the native client
+
+Once published, open [Termyra releases](https://github.com/sxmxc/termyra/releases) and choose a **termyra-client-v** release. Linux GNU and macOS support x86_64 and aarch64 (Apple silicon on Mac). Windows supports x86_64 MSVC. Download the matching .tar.xz or .zip and its .sha256. Compare the hash using `sha256sum`, `shasum -a 256` or PowerShell `Get-FileHash`, extract and run `./termyra` or `.\termyra.exe` from a terminal. No checkout or development tools are needed.
+
+Alternatively download and inspect the generated installer from that same release. Run `sh termyra-client-installer.sh` on Linux or macOS, or `.\termyra-client-installer.ps1` in PowerShell if permitted. Reopen your terminal with the install directory on PATH. Run `termyra`. To update, repeat for the desired release.
+
+The initial address is [Official Termyra](https://termyra.voidmoose.net). A server is an installation with its own accounts. Realms are separate worlds inside that server. Press **S** before login, even offline. Use arrows and Enter to select and remember a server. **A** adds, **E** edits, **D** then **Y** removes and **Esc** cancels. Enter moves through name, HTTPS origin and optional CA path, then saves and connects. Check the actual address and trust label before typing secrets. Anyone can choose a similar name. Browsers always use the hosting site.
+
+`termyra --server https://game.example.org` overrides ACCOUNT_ORIGIN, which overrides the saved preference. Add `--save-server` to remember it. For private TLS, ask the administrator for the public root from `just ca`. Compare `openssl x509 -in root.crt -noout -fingerprint -sha256` over a separate trusted channel. Use `termyra --server https://game.lan:9443 --ca root.crt --save-server` or set ACCOUNT_CA with ACCOUNT_ORIGIN. Keep this file available. If verification fails, check the name, clock and certificate with the operator. Never bypass verification.
+
+Names, origins and CA paths live in sud/connection.json under APPDATA or XDG_CONFIG_HOME (default ~/.config). Legacy preferences are read on launch and converted on save. Remembered logins are separate for each normalized origin and custom CA file digest. After changing a CA or upgrading an older private profile, sign in again. Removing a profile leaves vault entries in place. Sign out before removal or revoke all sessions through Account. If a realm reports incompatibility, check `termyra --version` and use the client release recommended by that installation, or reload its browser client.
+
 ## Account and realm access
 
-Choose **Create account** and use a unique username, synthetic email and a 15–128 character password. Use Enter in the terminal or Tab in the browser. Copy the latest code from [Mailpit](http://127.0.0.1:8025/), re-enter the password and verify within 30 minutes. Resume under **Log in → Verify email**. Resend from verification. Set GAME_TITLE in .env and recreate accounts to change the browser title. GAME_ABBR optionally overrides initials with one to six ASCII letters or digits. The native client reads these settings from its environment. Use L for login, C for registration and Q to quit native. See [display and keyboard options](../docs/engineering/interface.md).
+Choose **Create account** and use a unique username, email you can access and a 15–128 character password. Use Enter in the terminal or Tab in the browser. On invite-only servers, enter the administrator’s one-use invitation as well. Closed servers allow existing users to log in. Copy the latest verification code from your inbox (or ask the operator for private mail delivery), re-enter the password and verify within 30 minutes. Resume under **Log in → Verify email**. Resend from verification. Set GAME_TITLE in .env and recreate accounts to change the browser title. GAME_ABBR optionally overrides initials with one to six ASCII letters or digits. The native client reads these settings from its environment. Use L for login, C for registration and Q to quit native. See [display and keyboard options](../docs/engineering/interface.md).
 
 Choose **Log in** with a username or email. Use **Forgot password** to request a reset or resume with **Reset password**. Use the newest code within 15 minutes. Reset signs out all devices.
 

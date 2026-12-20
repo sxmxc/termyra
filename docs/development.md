@@ -125,6 +125,29 @@ The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/) ve
 
 1. Run `just version`, identify affected applications, verify changes and obtain required approvals. Preview with `just bump client,server minor --dry-run`. The first invocation installs the pinned [bump tool](../scripts/README.md#just-bump-client-patch) outside the repository. Even previews run against a temporary Cargo workspace.
 2. During authorized release preparation choose one increment, for example `just bump client patch`, `just bump client,server minor`, `just bump accounts patch` or `just bump all patch`. Review `git diff -- apps/*/Cargo.toml Cargo.lock` for selected versions only. Run `cargo metadata --locked --no-deps --format-version=1`. Commit the reviewed release preparation separately. The disposable tool checks run with `node --test tests/versions.test.mjs`.
-3. With separate tagging authorization, verify a clean commit and matching manifest. Example annotated tag command for a future client at 0.3.0 is `git tag -a client-v0.3.0 -m "Termyra Client 0.3.0"`. Server and accounts use server-v and accounts-v with their own exact versions. Find older releases with `git tag --list 'client-v*'` and `git show client-v0.3.0`.
-4. From that clean tagged checkout run `cargo build --release --locked -p termyra-client` and `just build` as needed. Check native binaries with --version and images with Docker inspect. Only a matching clean component tag yields the declared release. Untagged builds use a development prerelease with revision metadata, for example `0.2.0-dev+g123456789abc-dirty`. Shallow builds use available tags. Archives without Git report unknown revision and omit the hash. Optimization alone confers no release status.
-5. Follow [deployment](deployment.md) only under separate authorization. Use `just status` to compare source and running versions. Confirm the connected build with `/version`.
+3. Require a clean, reviewed main revision with matching versions and passing checks. Clean matching tags identify releases. Untagged builds report development versions with Git metadata when available. Historical short tags remain readable. Use the namespaced tags below for all new publications.
+
+### Distribution and publication
+
+Install the pinned cargo-dist 0.34.0. Only the client is distributed by dist. Use `dist generate` after config changes, repeat to verify stability, then `dist generate --check`, `dist plan` and `dist plan --tag termyra-client-v0.7.0`. Use `dist build --artifacts=local --target=x86_64-unknown-linux-gnu` on Linux x86_64. Preserve existing target/distrib outputs first. The generated termyra-client-release.yml belongs to dist. Keep tag-namespace set to termyra-client and review generated triggers on upgrades. Precise builds compile the client package. The optional workspace source tarball is disabled to exclude deployment inputs and owner artwork. GitHub can provide its own source snapshots.
+
+Before any public release confirm code and asset distribution rights, dependency notices, repository access, runner availability for all targets and permission for Actions to write Releases and GHCR packages with GITHUB_TOKEN. Protect main, workflow edits and release tag patterns. Review [GitHub package access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) and [multi-platform builds](https://docs.docker.com/build/ci/github-actions/multi-platform/). Check the selected revision is on origin/main. No publication occurs from bumping a version.
+
+**Owner publication only.** Use just the relevant pair for a single change. For coordinated changes use each affected pair separately at the compatible commit. On first publication all three images are needed.
+
+```sh
+git tag -a termyra-accounts-v0.3.0 -m "Termyra Accounts 0.3.0"
+git push origin refs/tags/termyra-accounts-v0.3.0
+git tag -a termyra-server-v0.6.1 -m "Termyra Server 0.6.1"
+git push origin refs/tags/termyra-server-v0.6.1
+git tag -a termyra-client-v0.7.0 -m "Termyra Client 0.7.0"
+git push origin refs/tags/termyra-client-v0.7.0
+```
+
+The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-v0.6.1` to preview the exact manifest match, Dockerfile and image. For prereleases prepare and lock the exact Cargo prerelease version, for example 0.7.1-rc.1, then use that full suffix in the tag. The numeric bump command only handles major, minor and patch. Do not add build metadata to registry tags.
+
+Wait for successful jobs. Link all packages to sxmxc/termyra, grant this repository Actions access and set each package public for anonymous pulls. Confirm both Linux architectures, source revision, labels and client checksums. Check compatibility including protocol versions, database migrations and historical content before selecting a bundle revision. Never reuse a tag for different bits. Retry only failed jobs on the original revision after transient failures. If an artifact exists, compare its digest and identity before proceeding. For any correction requiring different published contents, prepare a new affected version. Withhold the bundle until all components are available.
+
+For a local preflight on clean main with all release tags fetched, Node 24+, just, GNU tar and skopeo, run `node scripts/distribution.mjs package`. It checks the image index, architecture-specific labels and tag commits, then writes target/server-package/termyra-server-REVISION-HASH.tar.gz and its .sha256. Each ID uses 12 hex digits of the Git revision and 12 of the archive checksum. For isolated rehearsal only, `package --local PREFIX` uses locally built PREFIX-accounts:trial, PREFIX-realm:trial and PREFIX-web:trial with the same OCI metadata. These archives require those local IDs and must never be published.
+
+After owner approval run `gh workflow run server-package.yml --ref main -f prerelease=false` or use **Actions → Self-hosting archive → Run workflow** on main. It checks anonymous GHCR reads, pins image digests and publishes a separate bundle-REVISION-HASH release. An included prerelease forces prerelease status. It builds no images. Verify the uploaded checksum and [installation instructions](deployment.md#self-hosting-archive). Retry a failed verification after fixing access. If a release was partially created, inspect and recover the matching assets without replacing published files. Deployment needs separate approval.

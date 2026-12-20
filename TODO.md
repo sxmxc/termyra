@@ -115,15 +115,20 @@ Complete at f250147 under owner authorization following the focused replay. Clie
 - [x] Independent comparison with P4 at fcdaa63, 15 starts and five focused outings. Preserve both reports.
 - [x] Corrective replay of Force costs, company and gear continuity, settlement, composed cases, alert patrols and readable history. Closure was conditional on these checks. See the [handoff](docs/handoff.md).
 
+## DIST-01 — Distribution and Self-Hosting
+
+- [x] Engineering complete. Verified the Linux client archive, server profiles, private registration and an isolated installation and upgrade using prebuilt images. The [handoff](docs/handoff.md) records evidence and limits.
+- [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify remaining native targets and both image platforms, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
+
 ## P6 — Living campaign and RPG depth
 
 - [ ] P6 is unstarted. Existing field specialties, skill gear, death saves, paths, hiring, private referrals, tavern services and expensive gear provide partial foundations. Extend racial capabilities and background opportunities, tools and implements, expertise and saving throws, specialization choices and appropriate retraining. Develop companion identity, temperament and personal opportunities, competing faction interests, lasting local consequences, tavern interactions and sustainable spending. Add reusable situations and consequences through the existing Director. Defer deeper summons and forms for separate evaluation.
 
-## P7 — Endgame, challenges and community
+## P7 — Community, challenges and history
 
 - [ ] P10-01 (historically P11 → P12 → P6) After P6, assess existing presence, tavern and realm chat, whispers and mute before extending moderation, reporting, visibility and retention. Guilds need separate approval. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
 - [ ] P12-01 (P7, formerly P13) After P6, plan high-level campaigns and show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
 
-## P8 — Release readiness
+## P8 — Content expansion, hardening and release preparation
 
 - [ ] P13-01 (P8, formerly P14) After P1–P7 integration, expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.

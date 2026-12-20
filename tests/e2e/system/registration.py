@@ -82,3 +82,27 @@ def exercise():
 
 if __name__ == "__main__":
     exercise()
+
+
+def private_registration(issue, revoke, expire, taken):
+    """Run under invite mode on the caller's isolated installation."""
+    def register(secret=None, username=None):
+        name, email, password = identity()
+        fields = {} if secret is None else {"invitation": secret}
+        return post("register", username=username or name, email=email, password=password, **fields)
+
+    assert register() == 422
+    assert register(secrets.token_hex(16)) == 422
+    number, secret = issue()
+    expire(number)
+    assert register(secret) == 422
+    number, secret = issue()
+    revoke(number)
+    assert register(secret) == 422
+    _, secret = issue()
+    assert register(secret, "Moderator") == 422
+    assert register(secret, taken) == 409
+    with ThreadPoolExecutor(2) as workers:
+        assert sorted(workers.map(register, [secret, secret])) == [204, 422]
+    assert register(secret) == 422
+    print("Invitation expiry, revocation, rollback, race and replay passed")

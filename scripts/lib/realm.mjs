@@ -1,3 +1,4 @@
+import { image } from "./versions.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { devNull } from "node:os";
@@ -51,7 +52,7 @@ export function manifest(r, core) {
   const data = {
     services: {
       [service]: {
-        image: core + "-realm:infra",
+        image: image(core, "realm"),
         pull_policy: "never",
         user: process.env.SERVICE_UID,
         read_only: true,
@@ -154,7 +155,7 @@ export function verifyRealmImage(core, slug, inspect = docker) {
   return verifyImage(
     core + "-r-" + slug,
     "realm-" + slug,
-    core + "-realm:infra",
+    image(core, "realm"),
     inspect,
   );
 }

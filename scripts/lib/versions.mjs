@@ -3,8 +3,18 @@ import { readFileSync, existsSync } from "node:fs";
 
 export const components = ["client", "server", "accounts"];
 export const read = (path) => readFileSync(path, "utf8");
+export const bundle = !existsSync("Cargo.toml") && existsSync("release.json")
+  ? JSON.parse(read("release.json"))
+  : null;
+export function image(core, name) {
+  if (!bundle) return core + "-" + name + ":infra";
+  const ref = bundle.images[name]?.ref;
+  if (!ref) throw Error("Missing packaged image for " + name);
+  return ref;
+}
 export const manifest = (name) => `apps/${name}/Cargo.toml`;
 export function version(name, root = ".") {
+  if (bundle && root === ".") return bundle.versions[name];
   const value = read(root + "/" + manifest(name)).match(
     /^version\s*=\s*"([^"]+)"/m,
   );
@@ -12,6 +22,7 @@ export function version(name, root = ".") {
   return value[1];
 }
 export function source() {
+  if (bundle) return bundle.revision;
   const git = (...args) =>
     execFileSync("git", args, {
       encoding: "utf8",
@@ -27,10 +38,8 @@ export function source() {
     return "unknown";
   }
 }
-export function report() {
-  console.log("TERMYRA   Source checkout   " + source());
-  for (const name of components) console.log(name.padEnd(15), version(name));
-  console.log("\nProtocols");
+export function protocols() {
+  const result = {};
   for (const file of [
     "lib",
     "creation",
@@ -42,18 +51,24 @@ export function report() {
     for (const [, key, n] of read(`crates/protocol/src/${file}.rs`).matchAll(
       /^pub const (\w*VERSION): u16 = (\d+);/gm,
     ))
-      console.log(
-        (key === "VERSION"
+      result[
+        key === "VERSION"
           ? file === "lib"
             ? "base"
             : file
           : key === "PLAY_VERSION"
             ? "gameplay"
             : key.split("_")[0].toLowerCase()
-        ).padEnd(15),
-        n,
-      );
+      ] = Number(n);
   }
+  return result;
+}
+export function report() {
+  console.log("TERMYRA   Source checkout   " + source());
+  for (const name of components) console.log(name.padEnd(15), version(name));
+  console.log("\nProtocols");
+  for (const [key, value] of Object.entries(protocols()))
+    console.log(key.padEnd(15), value);
   console.log(
     "Content release",
     JSON.parse(read("content/play/release.json")).version,
@@ -73,7 +88,7 @@ export function buildArgs() {
   for (const component of components) {
     const declared = version(component);
     const tag = component + "-v" + declared;
-    const release = tags.includes(tag);
+    const release = tags.includes(tag) || tags.includes("termyra-" + tag);
     if (release) args.TERMYRA_TAGS += tag + " ";
     const base = declared.split("+")[0];
     args["TERMYRA_" + component.toUpperCase() + "_BUILD"] = release

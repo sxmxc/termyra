@@ -14,9 +14,7 @@ const services = records.length
   : initial;
 runtimeEnv();
 // Launch one native service or the terminal with only the selected credentials.
-import { execFileSync } from "node:child_process";
-import { X509Certificate } from "node:crypto";
-import { mkdirSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { exportRoot } from "./lib/caddy.mjs";
 import {
   cleanEnvironment,
   databaseUrl,
@@ -120,35 +118,7 @@ if (["cli", "ca"].includes(name)) {
       !gateway(config()).indirect &&
       (config().TLS_ISSUER || "internal") === "internal")
   ) {
-    mkdirSync(".runtime", { recursive: true, mode: 0o700 });
-    if (!lstatSync(".runtime").isDirectory())
-      throw Error("Expected a private .runtime directory");
-    const pem = execFileSync("docker", [
-      "compose",
-      "-f",
-      "compose.yaml",
-      "exec",
-      "-T",
-      "caddy",
-      "cat",
-      "/data/caddy/pki/authorities/local/root.crt",
-    ]);
-    const root = new X509Certificate(pem);
-    if (!root.ca || !root.verify(root.publicKey))
-      throw Error("Invalid Caddy root");
-    // Leave older exports intact for explicit overrides and saved connections.
-    const current = lstatSync(file, { throwIfNoEntry: false });
-    if (!current)
-      writeFileSync(file, root.toString(), { flag: "wx", mode: 0o600 });
-    else if (
-      !current.isFile() ||
-      new X509Certificate(readFileSync(file)).fingerprint256 !==
-        root.fingerprint256
-    )
-      throw Error(
-        "Existing Caddy export differs. Check the project and verify the CA before replacing it.",
-      );
-    console.log("Caddy public root verified at " + file);
+    exportRoot(file);
     if (local) env.ACCOUNT_CA = file;
   }
   if (name === "cli") {
@@ -169,6 +139,7 @@ if (["cli", "ca"].includes(name)) {
   env.SERVICE_DNS = name === "accounts" ? name : "realm-" + name;
   env.SERVICE_TLS_DIR = resolve(".runtime/services", env.SERVICE_DNS);
   if (name === "accounts") {
+    env.REGISTRATION_MODE = values.REGISTRATION_MODE ?? "open";
     if (values.GAME_ABBR) env.GAME_ABBR = values.GAME_ABBR;
     if (values.GAME_TITLE) env.GAME_TITLE = values.GAME_TITLE;
     Object.assign(env, {

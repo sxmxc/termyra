@@ -1,4 +1,6 @@
 /target/
+# cargo-dist redirects build output here before Cargo reads Git status.
+/dist-manifest.json
 dist/
 .env*
 !.env.example

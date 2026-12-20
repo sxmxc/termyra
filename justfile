@@ -18,7 +18,7 @@ setup:
 doctor:
     node scripts/stack.mjs doctor
 
-# Apply settings, build missing images and wait for readiness
+# Apply settings, obtain missing images and wait for readiness
 [group('environment')]
 up:
     node scripts/stack.mjs up
@@ -66,7 +66,7 @@ cli:
 # Export the bundled Caddy public root to .runtime/caddy-root.crt
 [group('environment')]
 ca:
-    node scripts/dev.mjs ca
+    node scripts/stack.mjs ca
 
 # Run a configured realm natively
 [group('development')]
@@ -82,6 +82,11 @@ build:
 [group('images')]
 rebuild scope='':
     node scripts/stack.mjs rebuild {{if scope =~ '^[a-zA-Z0-9_:.-]*$' { scope } else { error('Invalid scope') }}}
+
+# Issue a 48-hour invitation or revoke it by numeric ID
+[group('environment')]
+account operation id='':
+    @node scripts/stack.mjs {{if operation =~ '^(invite|revoke)$' { operation } else { error('Expected invite or revoke ID') }}} {{if id =~ '^[0-9]*$' { id } else { error('Expected invitation ID') }}}
 
 # Inspect database connections
 [group('database')]
