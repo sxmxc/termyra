@@ -725,16 +725,22 @@ impl Game {
         };
         let mut rng =
             Stream::new(r.spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
-        let roll = rng.index(100) + usize::from(r.spec.threat) * 4 + source.min(2) * 8;
-        let pool = if roll >= 95
+        let p = &b.forge.pools;
+        let roll = rng.index(100)
+            + usize::from(r.spec.threat) * usize::from(p.threat)
+            + source.min(2) * usize::from(p.source);
+        let pool = if roll >= usize::from(p.rare)
             || source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b)
         {
-            if r.spec.threat >= 3 && !table.advanced.is_empty() && rng.index(2) == 0 {
+            if r.spec.threat >= p.advanced_tier
+                && !table.advanced.is_empty()
+                && rng.index(usize::from(p.advanced_one_in)) == 0
+            {
                 &table.advanced
             } else {
                 &table.rare
             }
-        } else if roll >= 60 {
+        } else if roll >= usize::from(p.uncommon) {
             &table.uncommon
         } else {
             &table.common

@@ -5,6 +5,8 @@ use super::*;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Market {
+    pub resale_percent: u16,
+    pub referral_gold: u16,
     pub name: String,
     pub upgrade: u16,
     pub listings: Vec<Listing>,
@@ -41,9 +43,9 @@ impl Store {
     pub fn upgrade(&self, market: &Market) -> Option<u16> {
         (self.upgrades < 6).then_some(market.upgrade)
     }
-    pub fn price(&self, l: &Listing) -> u16 {
+    pub fn price(&self, l: &Listing, m: &Market) -> u16 {
         if self.referred && l.stock == Stock::Special {
-            l.price.saturating_sub(1).max(1)
+            l.price.saturating_sub(m.referral_gold).max(1)
         } else {
             l.price
         }
@@ -58,10 +60,10 @@ impl Store {
 }
 impl Market {
     pub fn sale(&self, id: &str) -> Option<u16> {
-        self.listings
-            .iter()
-            .find(|l| l.item == id)
-            .map(|l| l.resale.unwrap_or(l.price / 2))
+        self.listings.iter().find(|l| l.item == id).map(|l| {
+            l.resale
+                .unwrap_or((u32::from(l.price) * u32::from(self.resale_percent) / 100) as u16)
+        })
     }
 }
 fn split(stacks: &mut Vec<Stack>, key: u32, count: u8) -> Result<Stack, Error> {
@@ -148,7 +150,7 @@ impl Game {
                     .get(key as usize)
                     .ok_or(Error::Unavailable)?;
                 if !inv.account.stock(l)
-                    || inv.account.price(l) != price
+                    || inv.account.price(l, &b.market) != price
                     || count > b.good(&l.item)?.stack.max(1)
                 {
                     return Err(Error::Unavailable);

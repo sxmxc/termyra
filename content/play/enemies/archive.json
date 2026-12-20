@@ -80,11 +80,13 @@
     "allies": [
       "ink",
       "seal",
-      "bailiff"
+      "bailiff",
+      "judge"
     ],
     "weak": "Sonic",
     "resist": "Cold",
-    "variant": null
+    "variant": null,
+    "reach": "Any"
   },
   {
     "id": "seal",
@@ -107,7 +109,8 @@
     ],
     "allies": [
       "scribe",
-      "bailiff"
+      "bailiff",
+      "judge"
     ],
     "weak": "Bludgeoning",
     "resist": null,
@@ -136,7 +139,8 @@
     "allies": [
       "seal",
       "scribe",
-      "clerk"
+      "clerk",
+      "judge"
     ],
     "weak": "Arcane",
     "resist": "Cold",
@@ -164,7 +168,8 @@
     ],
     "allies": [
       "seal",
-      "bailiff"
+      "bailiff",
+      "judge"
     ],
     "weak": "Void",
     "resist": "Arcane",
@@ -193,7 +198,8 @@
     ],
     "allies": [
       "clerk",
-      "seal"
+      "seal",
+      "judge"
     ],
     "weak": "Sonic",
     "resist": "Cold",

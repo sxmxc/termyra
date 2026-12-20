@@ -420,33 +420,34 @@ impl Play {
     }
 }
 
-pub(in crate::accounts) fn effect(e: Effect) -> &'static str {
+pub(in crate::accounts) fn effect(e: Effect, strength: u8, hp: u8) -> String {
     use Effect::*;
     match e {
         None => "",
         Interrupt => "Interrupt channel",
         Expose => "Expose: -2 AC next attack",
-        Iron => "Ward 5, counter 2",
-        Sanctuary => "Ward 4 until next turn",
+        Iron => return format!("Ward {strength}, counter 2"),
+        Sanctuary => return format!("Ward {strength} until next turn"),
         Weaken => "Disadvantage next attack",
         Root => "Stop next Crush or Surface",
         Mark => "+2 next hit",
         Cleanse => "Remove Burn",
         Entangle => "Root + Weaken",
-        Regrowth => "+2 HP next 3 turns",
+        Regrowth => return format!("+{hp} HP next {strength} turns"),
         Veil => "Hinder next attack",
         Curse => "+1 hit damage, 2 foe turns",
         Leech => "On hit regain 3 HP, or 5 against a cursed target",
         Slow => "Act last next round",
-        Ward => "Absorb 5 until next turn",
+        Ward => return format!("Absorb {strength} until next turn"),
     }
+    .into()
 }
-pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> &'static str {
+pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> String {
     use protocol::play::Rider::*;
     match r {
         Aegis => "Ward all allies for 3, rising to 6 at level 20.",
-        Ambush => "+5 damage in round one or against half-health targets.",
-        Attune => "+4 damage before elemental weakness.",
+        Ambush(n) => return format!("+{n} damage in round one or against half-health targets."),
+        Attune(n) => return format!("+{n} damage before elemental weakness."),
         Bind => "Curse surviving targets on hit.",
         Bulwark => "Guard yourself. Ward all for 3, or 6 with Shield Wall.",
         Cadence => "Add positive weapon power to damage or guard on parry.",
@@ -454,18 +455,19 @@ pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> &'static str {
         Decoy => "Hinder the next attack against each ally.",
         Dread => "Slow surviving targets on hit.",
         Feint => "Hinder the next attack against you.",
-        Fury => "+6 damage at half HP or lower.",
+        Fury(n) => return format!("+{n} damage at half HP or lower."),
         Hound => "Command the hound to mark survivors on hit.",
         Parry => "Counter the next hit for 2.",
         Pilfer => "Recover a point on interrupt against a surviving foe.",
-        Quarry => "+5 against marks. Mark surviving targets on hit.",
-        Reap => "+4 damage against foes at half HP or lower.",
-        Remnants => "+5 damage after a foe falls in this encounter.",
+        Quarry(n) => return format!("+{n} against marks. Mark surviving targets on hit."),
+        Reap(n) => return format!("+{n} damage against foes at half HP or lower."),
+        Remnants(n) => return format!("+{n} damage after a foe falls in this encounter."),
         Sacrifice => "Spend up to 3 HP, leaving at least 1.",
         Sentence => "Mark surviving targets on hit.",
         Shift => "Bear guards until your turn. Wolf counters the next hit.",
-        Snipe => "+4 damage from behind a living front rank.",
-        Storm => "+4 damage against slowed foes.",
+        Snipe(n) => return format!("+{n} damage from behind a living front rank."),
+        Storm(n) => return format!("+{n} damage against slowed foes."),
         Study => "Reveal the target’s elemental weakness before rolling.",
     }
+    .into()
 }

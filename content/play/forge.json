@@ -1,4 +1,8 @@
 {
+  "bane_damage": 2,
+  "value_per_effect": 2,
+  "modifier_strength": 1,
+  "pools": {"uncommon":60,"rare":95,"threat":4,"source":8,"advanced_tier":3,"advanced_one_in":2},
   "tuning": {
     "patrol": 6,
     "cache": 12,

@@ -63,6 +63,18 @@ impl World {
         if release != self.digest
             || game.release != self.book.release.version
             || game.company.is_none()
+            || std::iter::once(&game.hero)
+                .chain(
+                    game.company
+                        .iter()
+                        .flat_map(|t| t.members.iter().chain(&t.candidates))
+                        .map(|m| &m.hero),
+                )
+                .any(|h| {
+                    h.health.condition.is_some_and(|(id, n)| {
+                        self.book.guide.condition(id).is_none_or(|c| c.attack != n)
+                    })
+                })
         {
             return Err(Error::Content(
                 "Incompatible save. Restore a matching backup or initialize a fresh installation."
@@ -215,7 +227,7 @@ impl Session<'_> {
                     if matches!(batch.first(), Some(Event::Departed)) {
                         break;
                     }
-                    if let Some(line) = scene::history(&batch, hard)
+                    if let Some(line) = scene::history(&batch, hard, book)
                         .pop()
                         .filter(|s| s.len() <= 160)
                     {

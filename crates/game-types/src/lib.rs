@@ -111,7 +111,6 @@ pub enum Condition {
     Regrowth,
     Veil,
     Armor,
-    Fever,
     Exhaustion,
     Wounds,
     Downed,
@@ -214,8 +213,8 @@ pub enum CompanyAction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Rider {
     Aegis,
-    Ambush,
-    Attune,
+    Ambush(u8),
+    Attune(u8),
     Bind,
     Bulwark,
     Cadence,
@@ -223,24 +222,36 @@ pub enum Rider {
     Decoy,
     Dread,
     Feint,
-    Fury,
+    Fury(u8),
     Hound,
     Parry,
     Pilfer,
-    Quarry,
-    Reap,
-    Remnants,
+    Quarry(u8),
+    Reap(u8),
+    Remnants(u8),
     Sacrifice,
     Sentence,
     Shift,
-    Snipe,
-    Storm,
+    Snipe(u8),
+    Storm(u8),
     Study,
 }
 
+impl Rider {
+    pub fn valid(self) -> bool {
+        use Rider::*;
+        match self {
+            Fury(n) | Ambush(n) | Snipe(n) | Reap(n) | Remnants(n) | Attune(n) | Quarry(n)
+            | Storm(n) => (1..=10).contains(&n),
+            _ => true,
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Unlock {
+    pub strength: u8,
+    pub regrowth_hp: u8,
     pub level: u8,
     pub name: String,
     pub cost: u8,

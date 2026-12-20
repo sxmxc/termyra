@@ -946,7 +946,7 @@ fn help(arg: &str) -> &'static str {
         "move" => "Move debris with Athletics. Check for traps first.",
         "pray" => "Pray at <target> to attempt a religious rite.",
         "drink" => {
-            "Drink the last packed tonic if useful. Type use pearl brine on <name> to cure Fever even at full HP."
+            "Drink the last packed tonic if useful. Use a matching treatment even at full HP."
         }
         "effects" | "conditions" => {
             "Inspect conditions with effects or effects <name>. Enter for treatment."
@@ -963,7 +963,7 @@ fn help(arg: &str) -> &'static str {
         "persuade" => "Persuade <person> seeks cooperation or agreement.",
         "threaten" => "Threaten <person> risks trust and raises an alarm.",
         "force" => {
-            "Force <target> risks traps or injury. At a contract site the lead loses 1 HP and contracts Fever."
+            "Force <target> risks traps or injury. Check the consequences before forcing a site."
         }
         _ => {
             "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab completes commands."

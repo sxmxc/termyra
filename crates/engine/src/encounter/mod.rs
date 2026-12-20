@@ -128,7 +128,7 @@ impl Encounter {
                     && f.maximum > 0
                     && (0..=f.maximum).contains(&f.hp)
                     && (f.variant.is_none() || f.level >= 5)
-                    && f.mends <= 2
+                    && f.mends <= 5
             })
     }
     pub fn reclaimed(&self) -> bool {
@@ -182,7 +182,8 @@ impl Encounter {
             return Err(Error::InvalidDefinition);
         }
         let threat = challenge.threat;
-        let reinforced = threat >= 2 && challenge.company_percent >= 160;
+        let reinforced =
+            threat >= 2 && challenge.company_percent >= book.director.company_threshold;
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity) + alertness;
         let mut b = Self {
             pressure,
@@ -222,7 +223,12 @@ impl Encounter {
         if reinforced && b.foes.len() > 1 {
             let i = usize::from(boss);
             b.foes[i].rally = true;
-            b.apply(b.foes[i].id, b.foes[i].id, Condition::Armor, 4)?;
+            b.apply(
+                b.foes[i].id,
+                b.foes[i].id,
+                Condition::Armor,
+                book.director.opening_armor,
+            )?;
         }
         if !boss && pressure > 0 && threat >= 2 && b.foes.len() > 1 {
             for i in 0..crate::adventure::Director::new(book)
@@ -231,7 +237,7 @@ impl Encounter {
             {
                 let id = b.foes[i].id;
                 b.foes[i].rally = true;
-                b.apply(id, id, Condition::Armor, 6)?;
+                b.apply(id, id, Condition::Armor, book.director.alert_armor)?;
             }
         }
         b.advance(hero, book, rng, team)?;
@@ -313,7 +319,7 @@ impl Encounter {
         if e.rank == Rank::Keeper {
             maximum += (i32::from(maximum)
                 * i32::from(self.challenge.company_percent.saturating_sub(100))
-                / 90) as i16;
+                / i32::from(book.director.keeper_divisor)) as i16;
         }
         let f = Foe {
             maximum,
@@ -322,7 +328,7 @@ impl Encounter {
             mends: 0,
             armor: e.ac
                 + steps / i16::from(d.armor_levels)
-                + 2 * i16::from(variant == Some(Variant::Armored)),
+                + i16::from(book.director.armored) * i16::from(variant == Some(Variant::Armored)),
             attack: e.attack + steps / i16::from(d.attack_levels),
             damage_bonus: steps / i16::from(d.damage_levels),
             id,

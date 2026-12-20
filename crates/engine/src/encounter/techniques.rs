@@ -80,7 +80,9 @@ impl Encounter {
             return Ok(());
         };
         let e = enemy(book, &lead.kind)?;
-        if lead.hp > lead.maximum / 2 {
+        if i32::from(lead.hp) * 100
+            > i32::from(lead.maximum) * i32::from(book.director.wave_health_percent)
+        {
             return Ok(());
         }
         self.reserves = false;
@@ -90,7 +92,7 @@ impl Encounter {
             if !escort.eligible(self.challenge.level) {
                 continue;
             }
-            if wave == 2 || self.living().count() == Self::MAX_FOES {
+            if wave == book.director.wave_size || self.living().count() == Self::MAX_FOES {
                 break;
             }
             self.spawn(

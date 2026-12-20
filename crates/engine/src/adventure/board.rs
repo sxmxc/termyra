@@ -63,7 +63,9 @@ impl Board {
                 let seed = rng.fork().seed();
                 let size = min + rng.index(usize::from(max - min + 1)) as u8;
                 Offer {
-                    level: Offer::issued_level(level, base),
+                    level: level
+                        .saturating_add_signed(book.director.level_offsets[usize::from(base)])
+                        .clamp(1, 20),
                     case: None,
                     case_only: false,
                     followup: false,
@@ -156,7 +158,9 @@ impl TryFrom<Saved> for Game {
             seconds,
             opportunities,
         } = saved;
-        if version != 3 || (!matches!(context, Context::Home) && !board.entries.is_empty()) {
+        if version != Self::SAVE_VERSION
+            || (!matches!(context, Context::Home) && !board.entries.is_empty())
+        {
             return Err("incompatible adventure snapshot");
         }
         if let Context::Dungeon(run) = &context {

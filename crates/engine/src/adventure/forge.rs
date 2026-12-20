@@ -6,11 +6,25 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Forge {
+    pub bane_damage: u8,
+    value_per_effect: u8,
+    modifier_strength: u8,
+    pub(super) pools: Pools,
     #[serde(default)]
     tuning: Quality,
     pub materials: Vec<Material>,
     pub modifiers: Vec<Affix>,
     pub relics: Vec<Relic>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Pools {
+    pub uncommon: u8,
+    pub rare: u8,
+    pub threat: u8,
+    pub source: u8,
+    pub advanced_tier: u8,
+    pub advanced_one_in: u8,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -88,13 +102,13 @@ impl Workmanship {
         let mut parts = vec![format!("{} / {}", d.name, self.origin)];
         for (effect, n) in &self.effects {
             parts.push(match effect {
-                Effect::Edge => "+1 weapon".into(),
-                Effect::Spell => "+1 magic".into(),
-                Effect::Guard => "+1 AC".into(),
-                Effect::Frail => "-1 AC".into(),
-                Effect::Heavy => "-1 magic".into(),
+                Effect::Edge => format!("+{n} weapon"),
+                Effect::Spell => format!("+{n} magic"),
+                Effect::Guard => format!("+{n} AC"),
+                Effect::Frail => format!("-{n} AC"),
+                Effect::Heavy => format!("-{n} magic"),
                 Effect::Skill(s) => format!("+{n} {}", s.replace('_', " ")),
-                Effect::Hunt(s) => format!("+{BANE_DAMAGE} weapon vs {s}"),
+                Effect::Hunt(s) => format!("+{n} weapon vs {s}"),
             })
         }
         parts.join(" / ")
@@ -129,9 +143,9 @@ impl Stack {
 }
 #[derive(Default)]
 pub(super) struct Bonuses {
-    edge: bool,
-    spell: bool,
-    guard: bool,
+    edge: u8,
+    spell: u8,
+    guard: u8,
     frail: i16,
     heavy: i16,
     skills: BTreeMap<String, u8>,
@@ -141,11 +155,11 @@ impl Bonuses {
     pub(super) fn add(&mut self, s: &Stack) {
         for (effect, n) in s.roll.iter().flat_map(|r| &r.effects) {
             match effect {
-                Effect::Edge => self.edge = true,
-                Effect::Spell => self.spell = true,
-                Effect::Guard => self.guard = true,
-                Effect::Frail => self.frail += 1,
-                Effect::Heavy => self.heavy += 1,
+                Effect::Edge => self.edge = self.edge.max(*n),
+                Effect::Spell => self.spell = self.spell.max(*n),
+                Effect::Guard => self.guard = self.guard.max(*n),
+                Effect::Frail => self.frail += i16::from(*n),
+                Effect::Heavy => self.heavy += i16::from(*n),
                 Effect::Skill(k) => {
                     let v = self.skills.entry(k.clone()).or_default();
                     *v = (*v).max(*n);
@@ -172,6 +186,19 @@ impl Bonuses {
 }
 impl Forge {
     pub fn validate(&self, b: &Book, c: &Definitions) -> Result<(), String> {
+        let p = &self.pools;
+        if !(1..=5).contains(&self.bane_damage)
+            || !(1..=3).contains(&self.modifier_strength)
+            || self.value_per_effect > 10
+            || p.uncommon >= p.rare
+            || p.rare > 100
+            || p.threat > 10
+            || p.source > 20
+            || p.advanced_tier > 5
+            || p.advanced_one_in == 0
+        {
+            return Err("invalid treasure pools".into());
+        }
         let q = &self.tuning;
         if [q.patrol, q.cache, q.job, q.keeper]
             .into_iter()
@@ -362,7 +389,16 @@ impl Forge {
             item.effects = u
                 .effects
                 .iter()
-                .map(|e| (e.clone(), if matches!(e, Effect::Skill(_)) { 2 } else { 1 }))
+                .map(|e| {
+                    (
+                        e.clone(),
+                        match e {
+                            Effect::Skill(_) => 2,
+                            Effect::Hunt(_) => self.bane_damage,
+                            _ => self.modifier_strength,
+                        },
+                    )
+                })
                 .collect();
         } else {
             let count = q
@@ -401,10 +437,11 @@ impl Forge {
                         false
                     }
                 })?;
-                let tier = if matches!(a.effect, Effect::Skill(_)) && spec.threat >= 2 {
-                    1 + rng.index(2) as u8
-                } else {
-                    1
+                let tier = match a.effect {
+                    Effect::Skill(_) if spec.threat >= 2 => 1 + rng.index(2) as u8,
+                    Effect::Skill(_) => 1,
+                    Effect::Hunt(_) => self.bane_damage,
+                    _ => self.modifier_strength,
                 };
                 item.effects.push((a.effect.clone(), tier));
                 if a.suffix {
@@ -422,7 +459,7 @@ impl Forge {
                 if !d.bane.iter().any(|k| k == boss)
                     && !item.effects.iter().any(|(e, _)| *e == bane)
                 {
-                    item.effects.push((bane, 1));
+                    item.effects.push((bane, self.bane_damage));
                 }
             }
             if let Some(p) = prefix {
@@ -431,7 +468,7 @@ impl Forge {
                 item.name = format!("{} of {s}", item.name)
             }
         }
-        item.premium += item.effects.len() as u16 * 2;
+        item.premium += item.effects.len() as u16 * u16::from(self.value_per_effect);
         Some(Box::new(item))
     }
 }

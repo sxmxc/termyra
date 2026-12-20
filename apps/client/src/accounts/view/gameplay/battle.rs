@@ -23,7 +23,7 @@ pub(in crate::accounts::view) fn duration(c: Condition, n: u8) -> String {
         Counter => "Survived hit or next turn".into(),
         Guard => "Until next turn".into(),
         Wounds => format!("{n} untreated"),
-        Fever | Exhaustion => "Until treated".into(),
+        Exhaustion => "Until treated".into(),
         Downed => "At zero HP".into(),
         Slow => "Through delayed action".into(),
         Expose | Weaken | Veil => "Next attack".into(),
@@ -61,16 +61,17 @@ fn intent(b: &Combat, f: &Opponent) -> String {
     use Intent::*;
     let target = short(b, f.target);
     match f.intent {
-        Cover => format!("Shield {target} (+3 AC until they act)"),
-        Mend => format!("Channel: heal {target} up to 4 HP"),
+        Cover => format!("Shield {target} (+{} AC until they act)", f.cover),
+        Mend => format!("Heal {target} up to {} HP", f.mend),
         Banner if f.target == 0 => "Overextend: exposed next".into(),
         Banner | Rally => format!("Queue Crush for {target}"),
-        Burrow => "+2 AC, then surface".into(),
+        Burrow => format!("+{} AC, then surface", f.brace),
         Crush | Surface => "Heavy strike / Defend to block".into(),
         Toll | Alarm => "Channel: summon reinforcement".into(),
-        Sing => "Channel: burn 1 HP for 2 turns".into(),
+        Sing => format!("Channel: burn {} HP for {} turns", f.burn_hp, f.burn_turns),
         Distract => "Hinder your next attack".into(),
-        Brace => "Armor +2 until next turn".into(),
+        Brace => format!("Armor +{} until next turn", f.brace),
+        Attack if f.ranged => "Ranged attack / either rank".into(),
         Attack => "Melee attack".into(),
         Prepare => "Acts next round".into(),
         Interrupted => "Channel interrupted".into(),
@@ -453,7 +454,7 @@ impl Play {
                 break;
             }
             let label = if narrow {
-                format!("[{}]", i + 1)
+                format!("[{}]{}", i + 1, ["Atk", "Skill", "Item", "Def", "More"][i])
             } else {
                 format!("[{}] {label}", i + 1)
             };
@@ -577,7 +578,7 @@ impl Play {
             || b.saves.is_some()
             || matches!(ui.popup, Some(Popup::Result(_) | Popup::Defeat));
         let wide = r.height >= 11;
-        let narrow = r.width < 44;
+        let narrow = r.width < 50;
         let title = match ui.panel {
             Enemies => "ENEMIES".into(),
             Skills => b.menu.to_uppercase(),
@@ -624,6 +625,8 @@ impl Play {
                         "-".into()
                     } else if v.intent == Intent::Interrupted {
                         "Stopped".into()
+                    } else if matches!(v.intent, Intent::Cover | Intent::Mend | Intent::Rally) {
+                        format!("{:?} {}", v.intent, short(b, v.target))
                     } else {
                         format!("{:?}", v.intent)
                     };
@@ -669,7 +672,7 @@ impl Play {
                         _ => format!(
                             "{}  {}",
                             a.element.map_or(String::new(), |e| format!("{e:?}")),
-                            effect(a.effect)
+                            effect(a.effect, a.strength, a.regrowth_hp)
                         ),
                     };
                     hint = if a.reason.is_some() {
@@ -740,7 +743,7 @@ impl Play {
                     summary = format!(
                         "{} {}",
                         a.element.map_or(String::new(), |e| format!("{e:?}")),
-                        effect(a.effect)
+                        effect(a.effect, a.strength, a.regrowth_hp)
                     );
                     hint = if a.reason.is_some() {
                         format!("{} / {} / {}", a.name, reason(a), cost(a))

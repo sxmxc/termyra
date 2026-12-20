@@ -2,6 +2,8 @@ use super::*;
 use Condition::*;
 
 pub struct Choice {
+    bane_damage: u8,
+    pub strength: u8,
     pub rider: Option<Rider>,
     pub skill: Skill,
     pub name: String,
@@ -41,11 +43,13 @@ impl Choice {
         pack: &[String],
     ) -> Result<Vec<Self>, Error> {
         let basic = |skill, name: &str| Self {
+            bane_damage: book.forge.bane_damage,
             skill,
             name: name.into(),
             cost: 0,
             aim: Aim::SelfOnly,
             quick: false,
+            strength: 0,
             effect: Effect::None,
             restore: 0,
             healing: 0,
@@ -78,18 +82,15 @@ impl Choice {
             if h.level < a.unlock.unwrap_or(1) || a.path.is_some() && a.path != h.path {
                 continue;
             }
-            // Mastery makes the class technique sustainable and the path skill cheaper.
-            let discount = match a.unlock {
-                Some(3) => u8::from(h.level >= 7) + u8::from(h.level >= 14),
-                Some(5) => u8::from(h.level >= 10),
-                _ => 0,
-            };
+            let discount = a.mastery.partition_point(|&level| level <= h.level) as u8;
             list.push(Self {
                 skill: Skill::Ability(a.id),
                 name: a.name.clone(),
                 cost: a.cost.saturating_sub(discount),
                 aim: a.aim,
                 quick: a.quick,
+                bane_damage: 0,
+                strength: a.strength,
                 effect: a.effect,
                 restore: 0,
                 healing: a.healing,
@@ -104,10 +105,11 @@ impl Choice {
         for (i, t) in book.tonics.iter().enumerate() {
             let stock = pack.iter().filter(|s| **s == t.id).count() as u8;
             if stock > 0 {
+                let result = t.outcome(h, c);
                 list.push(Self {
-                    restore: t.recovery(h, c),
-                    remedy: t.remedy && h.health.sick,
-                    healing: t.healing,
+                    restore: result.points,
+                    remedy: result.cure,
+                    healing: result.hp,
                     quick: true,
                     stock,
                     ..basic(Skill::Drink(i as u8), &t.name)
@@ -121,12 +123,11 @@ impl Choice {
     pub(super) fn benefits(&self, effects: Option<&Effects>) -> bool {
         let value = |c| effects.map_or(0, |e| e.get(c));
         match self.effect {
-            Effect::Iron => value(Ward) < 5 || value(Counter) == 0,
+            Effect::Iron => value(Ward) < self.strength || value(Counter) == 0,
             Effect::Veil => value(Veil) == 0,
             Effect::Cleanse => value(Burn) > 0,
-            Effect::Ward => value(Ward) < 5,
-            Effect::Sanctuary => value(Ward) < 4,
-            Effect::Regrowth => value(Regrowth) < 3,
+            Effect::Ward | Effect::Sanctuary => value(Ward) < self.strength,
+            Effect::Regrowth => value(Regrowth) < self.strength,
             _ => false,
         }
     }
@@ -165,19 +166,21 @@ impl Choice {
         use Rider::*;
         let wounded = f.hp <= f.maximum / 2;
         let bonus = match self.rider {
-            Some(Fury) if h.hp <= h.max_hp / 2 => 6,
-            Some(Ambush) if b.round == 1 || wounded => 5,
-            Some(Snipe) if b.rear_melee() => 4,
-            Some(Reap) if wounded => 4,
-            Some(Remnants) if !b.retired.is_empty() || b.foes.iter().any(|v| v.hp == 0) => 5,
-            Some(Attune) if affinity == Some(Affinity::Weak) => 4,
-            Some(Quarry) if f.effects.get(Mark) > 0 => 5,
+            Some(Fury(n)) if h.hp <= h.max_hp / 2 => i16::from(n),
+            Some(Ambush(n)) if b.round == 1 || wounded => i16::from(n),
+            Some(Snipe(n)) if b.rear_melee() => i16::from(n),
+            Some(Reap(n)) if wounded => i16::from(n),
+            Some(Remnants(n)) if !b.retired.is_empty() || b.foes.iter().any(|v| v.hp == 0) => {
+                i16::from(n)
+            }
+            Some(Attune(n)) if affinity == Some(Affinity::Weak) => i16::from(n),
+            Some(Quarry(n)) if f.effects.get(Mark) > 0 => i16::from(n),
             Some(Cadence) => h.weapon_modifier.max(0),
-            Some(Storm) if f.effects.get(Slow) > 0 => 4,
+            Some(Storm(n)) if f.effects.get(Slow) > 0 => i16::from(n),
             _ => 0,
         };
         let bane = if self.skill == Skill::Weapon && h.bane.contains(&f.kind) {
-            crate::combat::BANE_DAMAGE
+            i16::from(self.bane_damage)
         } else {
             0
         };
@@ -241,11 +244,13 @@ impl Encounter {
         actions[0].modifier += self.formation_modifier(h);
         if !self.allies.is_empty() && (self.founder_down || self.allies.iter().any(|a| a.down)) {
             actions.push(Choice {
+                bane_damage: 0,
                 skill: Skill::Aid,
                 name: "Rescue".into(),
                 cost: 0,
                 aim: Aim::SelfOnly,
                 quick: false,
+                strength: 0,
                 effect: Effect::None,
                 restore: 0,
                 healing: 1,
@@ -328,8 +333,7 @@ impl Encounter {
                     .ok_or(Error::Unavailable)?;
                 ctx.pack.remove(slot);
                 if a.remedy {
-                    ctx.hero.health.sick = false;
-                    self.record(0, 0, Fact::Expired(Fever));
+                    ctx.hero.health.condition = None;
                 }
                 self.recover(&mut ctx, a.restore);
                 if slot < *ctx.packed {
@@ -348,7 +352,7 @@ impl Encounter {
                 if a.aim == Aim::SelfOnly
                     && !(a.effect == Effect::Veil && a.rider == Some(Rider::Feint))
                 {
-                    self.support(a.effect, self.focus)?
+                    self.support(a.effect, a.strength, self.focus)?
                 }
                 self.technique(&a, ctx.hero)?;
                 // One attack can roll against several foes. Keep the same
@@ -366,7 +370,7 @@ impl Encounter {
             self.quick_spent = true;
         } else {
             self.pending.pop_front();
-            self.end_turn(ctx.hero);
+            self.end_turn(ctx.hero, ctx.book);
             let recovery = recovery(c, &a);
             self.recover(&mut ctx, recovery);
             self.quick_spent = false;
@@ -396,7 +400,7 @@ impl Encounter {
         ctx.hero.recover(ctx.class, amount);
         self.points(before, ctx.hero.points);
     }
-    pub(super) fn support(&mut self, e: Effect, source: u16) -> Result<(), Error> {
+    pub(super) fn support(&mut self, e: Effect, strength: u8, source: u16) -> Result<(), Error> {
         let mut grant = |c, n| {
             if self.effects.get(c) < n {
                 self.effects.set(c, n);
@@ -406,16 +410,16 @@ impl Encounter {
         match e {
             Effect::Iron => {
                 grant(Counter, 2);
-                grant(Ward, 5);
+                grant(Ward, strength);
             }
-            Effect::Ward => grant(Ward, 5),
-            Effect::Sanctuary => grant(Ward, 4),
+            Effect::Ward => grant(Ward, strength),
+            Effect::Sanctuary => grant(Ward, strength),
             Effect::Cleanse => {
                 if self.effects.take(Burn) > 0 {
                     self.record_actors(source, self.focus, Fact::Expired(Burn))
                 }
             }
-            Effect::Regrowth => grant(Regrowth, 3),
+            Effect::Regrowth => grant(Regrowth, strength),
             Effect::Veil => grant(Veil, 1),
             _ => return Err(Error::InvalidDefinition),
         }
@@ -504,7 +508,9 @@ impl Encounter {
             return Ok(());
         }
         match a.rider {
-            Some(Rider::Hound | Rider::Quarry | Rider::Sentence) => self.apply(0, id, Mark, 2)?,
+            Some(Rider::Hound | Rider::Quarry(_) | Rider::Sentence) => {
+                self.apply(0, id, Mark, 2)?
+            }
             Some(Rider::Bind) => self.apply(0, id, Curse, 2)?,
             Some(Rider::Dread) => self.delay(i)?,
             Some(Rider::Pilfer) if self.foes[i].intent == Intent::Interrupted => {
@@ -529,13 +535,14 @@ impl Encounter {
         self.foes[i].delayed = Some(self.round.checked_add(1).ok_or(Error::Limit)?);
         self.apply(0, self.foes[i].id, Slow, 2)
     }
-    pub(super) fn end_turn(&mut self, h: &mut Hero) {
+    pub(super) fn end_turn(&mut self, h: &mut Hero, book: &Book) {
         // Only periodic damage ticks on a main action. Other effects
         // belong to a particular attack, hit, enemy turn or round.
         let n = self.effects.take(Burn);
         if n > 0 {
-            h.hp = (h.hp - 1).max(0);
-            self.record(0, 0, Fact::Damage(1));
+            let loss = h.hp.min(i16::from(book.progression.burn_hp));
+            h.hp -= loss;
+            self.record(0, 0, Fact::Damage(loss));
             if n == 1 {
                 self.record(0, 0, Fact::Expired(Burn))
             } else {
@@ -547,9 +554,10 @@ impl Encounter {
 
 pub(super) fn recovery(c: &Discipline, a: &Choice) -> u8 {
     match c.resource {
-        Resource::Focus => 1,
-        Resource::Energy => 2,
-        Resource::Rage | Resource::Conviction if a.cost == 0 && a.skill != Skill::Flee => 1,
+        Resource::Focus | Resource::Energy => c.recovery,
+        Resource::Rage | Resource::Conviction if a.cost == 0 && a.skill != Skill::Flee => {
+            c.recovery
+        }
         _ => 0,
     }
 }

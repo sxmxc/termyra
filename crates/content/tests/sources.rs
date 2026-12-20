@@ -221,6 +221,24 @@ fn invalid_family_references_and_sizes() {
         ("play/director.json", "/causes/0/skill", json!("missing")),
         ("play/director.json", "/guard_limit", json!(4)),
         ("play/director.json", "/budget/0", json!(0)),
+        ("play/director.json", "/keeper_divisor", json!(0)),
+        ("play/director.json", "/frenzy_percent", json!(101)),
+        ("play/director.json", "/mend_limit", json!(0)),
+        ("play/market.json", "/resale_percent", json!(101)),
+        (
+            "play/disciplines/starting.json",
+            "/0/skills/2/strength",
+            json!(0),
+        ),
+        (
+            "play/disciplines/starting.json",
+            "/0/skills/3/mastery",
+            json!([5, 5]),
+        ),
+        ("play/disciplines/starting.json", "/0/recovery", json!(20)),
+        ("play/field.json", "/conditions/0/attack", json!(-10)),
+        ("play/field.json", "/force/condition", json!(2)),
+        ("play/field.json", "/traits/pack_mule/travel/0", json!(0)),
         (
             "play/progression.json",
             "/difficulty/attack_levels",
@@ -288,4 +306,79 @@ fn content_only_danger_toggle_changes_available_actions() {
             chance == 100
         );
     }
+}
+
+#[test]
+fn authored_condition_treatment_training_and_enemy_overrides() {
+    use engine::{
+        combat::{Hero, Reach},
+        encounter::Choice,
+    };
+    let tree = Tree::new();
+    tree.edit("play/field.json", |v| {
+        v["conditions"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":2,"name":"Chill","attack":-2,"description":"Shivering."}));
+        v["traits"]["restless"]["initiative"] = json!(3);
+        v["force"] = json!({"condition":2});
+    });
+    tree.edit("play/loot/tonics.json", |v| {
+        v[1]["healing"] = json!(0);
+        v[1]["treats"] = json!(2);
+    });
+    tree.edit("play/disciplines/starting.json", |v| {
+        v[0]["skills"][2]["strength"] = json!(7);
+        v[0]["skills"][3]["mastery"] = json!([4]);
+        v[0]["recovery"] = json!(2);
+    });
+    tree.edit("play/enemies/crypt.json", |v| {
+        let healer = v
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|a| a["id"] == "acolyte")
+            .unwrap();
+        healer["mend"] = json!(6);
+        healer["reach"] = json!("Any");
+    });
+    let creation = load(&tree.0).unwrap();
+    let d = creation.data();
+    let b = termyra_content::load_play(&tree.0, d).unwrap();
+    let e = b.enemies.iter().find(|e| e.id == "acolyte").unwrap();
+    assert_eq!((e.mend, e.reach), (Some(6), Reach::Any));
+    let mut build = d.recommend("human", "warrior", None).unwrap();
+    let (actor, grants) = d.resolve(&build).unwrap();
+    build.traits = vec!["restless".into()];
+    assert_eq!(b.guide.background(&build).initiative(), 3);
+    let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
+    let mut h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    h.level = 4;
+    let actions = Choice::list(&h, c, &b, &[]).unwrap();
+    assert_eq!(
+        actions
+            .iter()
+            .find(|a| a.name == "Iron Stance")
+            .unwrap()
+            .strength,
+        7
+    );
+    assert_eq!(
+        actions.iter().find(|a| a.name == "Rim Sweep").unwrap().cost,
+        1
+    );
+    let t = b.tonics.iter().find(|t| t.id == "brine").unwrap();
+    let before = h.attack_bonus();
+    h.health.contract(&b, 1).unwrap();
+    assert!(!t.usable(&h, c));
+    h.health.contract(&b, 2).unwrap();
+    assert_eq!(h.attack_bonus(), before - 2);
+    assert!(t.usable(&h, c));
+    assert!(t.description(&b.guide).contains("Chill"));
+    tree.edit("play/loot/tonics.json", |v| v[1]["treats"] = json!(3));
+    assert!(
+        termyra_content::load_play(&tree.0, d)
+            .unwrap_err()
+            .contains("invalid tonic")
+    );
 }

@@ -5,6 +5,10 @@
     "damage_levels": 2,
     "armor_levels": 4
   },
+  "training_levels": [2, 7, 13, 19],
+  "regrowth_hp": 2,
+  "burn_hp": 1,
+  "burn_turns": 2,
   "fatal_wounds": 3,
   "thresholds": [
     0,

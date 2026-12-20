@@ -422,7 +422,11 @@ impl Form {
                         ability.cost,
                         ability.resource,
                         crate::accounts::play::company::target_label(ability.aim),
-                        gameplay::battle::effect(ability.effect)
+                        gameplay::battle::effect(
+                            ability.effect,
+                            ability.strength,
+                            ability.regrowth_hp
+                        )
                     ),
                     t.success,
                 ));

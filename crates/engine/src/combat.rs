@@ -21,6 +21,7 @@ pub enum Resource {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Discipline {
+    pub recovery: u8,
     #[serde(default)]
     pub menu: String,
     #[serde(default)]
@@ -72,9 +73,18 @@ pub enum Equipment {
     Shield(i16),
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Reach {
+    #[default]
+    Front,
+    Any,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enemy {
+    #[serde(default)]
+    pub reach: Reach,
+    pub mend: Option<u8>,
     pub levels: [u8; 2],
     pub role: Role,
     pub rank: Rank,
@@ -227,7 +237,7 @@ impl Hero {
         Ok(hero)
     }
     pub fn accuracy(&self) -> i16 {
-        self.proficiency - i16::from(self.health.sick)
+        self.proficiency + self.health.condition.map_or(0, |(_, n)| i16::from(n))
     }
     pub fn attack_bonus(&self) -> i16 {
         self.accuracy() + self.weapon_modifier
@@ -259,6 +269,10 @@ impl Hero {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CombatSkill {
+    #[serde(default)]
+    pub mastery: Vec<u8>,
+    #[serde(default)]
+    pub strength: u8,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rider: Option<Rider>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -278,6 +292,20 @@ pub struct CombatSkill {
 impl CombatSkill {
     pub fn valid_shape(&self) -> bool {
         use Effect::*;
+        if self.mastery.len() > 3
+            || self.mastery.windows(2).any(|p| p[0] >= p[1])
+            || self
+                .mastery
+                .iter()
+                .any(|&l| l <= self.unlock.unwrap_or(1) || l > 20)
+            || if matches!(self.effect, Iron | Ward | Sanctuary | Regrowth) {
+                !(1..=10).contains(&self.strength)
+            } else {
+                self.strength != 0
+            }
+        {
+            return false;
+        }
         match self.effect {
             Iron | Sanctuary | Cleanse | Regrowth | Veil | Ward => {
                 self.aim == Aim::SelfOnly && self.damage.is_none() && !self.quick
@@ -288,7 +316,6 @@ impl CombatSkill {
     }
 }
 
-pub const BANE_DAMAGE: i16 = 2;
 fn first_level() -> u8 {
     1
 }

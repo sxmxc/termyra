@@ -848,11 +848,11 @@ def focused(stack, journey, restart):
         # Arrange two injured actors to exercise prayer and rescue. Rolls,
         # targets and the battle outcome are still decided by the engine.
         assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(jsonb_set(state,'{hero,hp}','1'),
-            '{company,members,0,hero,hp}','1'),'{company,members,0,hero,health}','{"wounds":1,"sick":false,"exhausted":false}') RETURNING 1""",normal=True)=="1"
+            '{company,members,0,hero,hp}','1'),'{company,members,0,hero,health}','{"wounds":1,"condition":null,"exhausted":false}') RETURNING 1""",normal=True)=="1"
         # A second dose and a full-health, feverish companion leave the
         # encounter setup unchanged after treatment.
         assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{pack}',(state->'pack') || '["brine"]'::jsonb),
-            '{company,members,1,hero,health}','{"wounds":0,"sick":true,"exhausted":false}') RETURNING 1""",normal=True)=="1"
+            '{company,members,1,hero,health}','{"wounds":0,"condition":[1,-1],"exhausted":false}') RETURNING 1""",normal=True)=="1"
         press(page,"d")
         visible(page,"trapped crew")
         before=state()

@@ -86,7 +86,7 @@ impl Encounter {
         self.focus = id;
         Ok(())
     }
-    pub(super) fn target(&self, enemy: u16) -> u16 {
+    pub(super) fn target(&self, enemy: u16, reach: crate::combat::Reach) -> u16 {
         let mut choices = Vec::with_capacity(4);
         if !self.founder_down {
             choices.push((self.founder_back, 0))
@@ -97,7 +97,7 @@ impl Encounter {
                 .filter(|a| !a.down)
                 .map(|a| (a.back, a.id)),
         );
-        if choices.iter().any(|v| !v.0) {
+        if reach == crate::combat::Reach::Front && choices.iter().any(|v| !v.0) {
             choices.retain(|v| !v.0)
         }
         if choices.is_empty() {
@@ -238,7 +238,7 @@ impl Encounter {
             self.record_actors(from, to, Fact::Heal(actual));
         }
         if a.skill != Skill::Aid {
-            self.support(a.effect, from)?
+            self.support(a.effect, a.strength, from)?
         }
         self.mark_down(to, recipient.hp == 0);
         self.select(from)?;
@@ -247,7 +247,7 @@ impl Encounter {
         if !a.quick {
             self.pending.pop_front();
             let caster = actor_mut(from, founder, Some(team))?;
-            self.end_turn(caster);
+            self.end_turn(caster, b);
             let old = caster.points;
             caster.recover(class, recovery(class, &a));
             self.points(old, caster.points)

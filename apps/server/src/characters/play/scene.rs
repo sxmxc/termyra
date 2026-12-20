@@ -27,20 +27,21 @@ pub(super) fn command(action: Move) -> Command {
         DeathSave => Command::DeathSave,
     }
 }
-pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
+pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> {
     let mut log = vec![];
     for event in events {
         match event {
             Event::HealthChanged(name, old, new) => {
-                if old.sick != new.sick {
-                    log.push(format!(
-                        "{name} {}",
-                        if new.sick {
-                            "contracts Fever. Attack rolls -1."
-                        } else {
-                            "recovers from Fever."
-                        }
-                    ));
+                if old.condition != new.condition {
+                    if let Some(c) = old.active(book) {
+                        log.push(format!("{name} recovers from {}.", c.name));
+                    }
+                    if let Some(c) = new.active(book) {
+                        log.push(format!(
+                            "{name} contracts {}. Attack rolls {:+}.",
+                            c.name, c.attack
+                        ));
+                    }
                 }
                 if old.exhausted != new.exhausted {
                     log.push(format!(
@@ -173,15 +174,29 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
     }
     log
 }
-fn party(game: &Game) -> Vec<wire::PartyMember> {
+fn party(game: &Game, book: &Book) -> Result<Vec<wire::PartyMember>, Error> {
     let Some(team) = &game.company else {
-        return vec![];
+        return Ok(vec![]);
     };
     if team.company.active().is_empty() {
-        return vec![];
+        return Ok(vec![]);
     }
     let member = |id, name: String, back, h: &Hero| {
-        wire::PartyMember(id, name, h.class.clone(), back, h.hp, h.max_hp, h.points)
+        let class = book
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::Unavailable)?;
+        Ok(wire::PartyMember(
+            id,
+            name,
+            h.class.clone(),
+            back,
+            h.hp,
+            h.max_hp,
+            h.points,
+            format!("{:?}", class.resource),
+        ))
     };
     std::iter::once(member(0, "Player".into(), team.founder_back, &game.hero))
         .chain(team.active().enumerate().map(|(i, m)| {
@@ -309,8 +324,8 @@ pub fn project(
                     || home.description.clone(),
                     |e| {
                         format!(
-                            "Ally referral to {}. No keeper. Orla takes 1 g off specials.",
-                            e.spec.name
+                            "Ally referral to {}. No keeper. {} takes {} g off specials.",
+                            e.spec.name, book.market.name, book.market.referral_gold
                         )
                     },
                 );
@@ -322,11 +337,18 @@ pub fn project(
                         game.load(book).map_err(|_| Error::Unavailable)?,
                         game.capacity(),
                     ],
-                    suggested_tier: 1 + u8::from(
-                        Director::new(book).company_percent(hero.level, game.company.as_ref())
-                            >= 160,
-                    ),
-                    party: party(game),
+                    suggested_tier: {
+                        let target = 1 + u8::from(
+                            Director::new(book).company_percent(hero.level, game.company.as_ref())
+                                >= book.director.company_threshold,
+                        );
+                        contracts
+                            .iter()
+                            .map(|c| c.threat)
+                            .min_by_key(|n| n.abs_diff(target))
+                            .ok_or(Error::Unavailable)?
+                    },
+                    party: party(game, book)?,
                     services,
                     board: DungeonBoard {
                         destinations,
@@ -343,7 +365,7 @@ pub fn project(
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
             let mut exploration = known(book, run, events)?;
-            exploration.party = party(game);
+            exploration.party = party(game, book)?;
             exploration.force = game
                 .preview_force(book)
                 .map(|(slot, hp, effect)| wire::ForcePreview { slot, hp, effect });
@@ -529,7 +551,10 @@ pub fn project(
                         offer(Take, "Take key".into())
                     }
                     if let Some(t) = game.available_tonic(book) {
-                        offer(Drink, format!("Drink {} · {}", t.name, t.description()))
+                        offer(
+                            Drink,
+                            format!("Drink {} · {}", t.name, t.description(&book.guide)),
+                        )
                     }
                     if run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(Abandon, "Abandon and lose field loot".into())
@@ -568,7 +593,7 @@ pub fn project(
             }
         }
     };
-    let mut log = history(events, hard);
+    let mut log = history(events, hard, book);
     if events
         .iter()
         .any(|e| matches!(e, Event::Returned { .. } | Event::Abandoned(_)))
@@ -658,21 +683,21 @@ pub fn project(
         _ => None,
     };
     let mut ailments = vec![];
-    let mut show = |name: &str, h: &Hero| {
+    let mut show = |name: &str, h: &Hero, companion: bool| {
         if !h.health.clear() {
             ailments.push(
-                if hard && name != "Player" && h.health.wounds >= book.progression.fatal_wounds {
+                if hard && companion && h.health.wounds >= book.progression.fatal_wounds {
                     format!("{name} / fatal wounds, dies on return")
                 } else {
-                    format!("{name} / {}", h.health.description())
+                    format!("{name} / {}", h.health.description(book))
                 },
             )
         }
     };
-    show("Player", &game.hero);
+    show("Player", &game.hero, false);
     if let Some(t) = &game.company {
         for m in t.active() {
-            show(&m.name, &m.hero)
+            show(&m.name, &m.hero, true)
         }
     }
     let scene = Scene {
@@ -1030,7 +1055,17 @@ fn combat(
         if b.foes.iter().filter(|v| v.kind == f.kind).count() > 1 {
             name.push_str(&format!(" #{}", f.id))
         }
+        let d = &book.director;
         foes.push(wire::Opponent {
+            ranged: e.reach == engine::combat::Reach::Any,
+            mend: e.mend.unwrap_or(d.mend),
+            cover: d.cover,
+            brace: d.brace,
+            armored: d.armored,
+            frenzy: d.frenzy,
+            frenzy_percent: d.frenzy_percent,
+            burn_hp: book.progression.burn_hp,
+            burn_turns: book.progression.burn_turns,
             id: f.id,
             name,
             hp: f.hp,
@@ -1068,12 +1103,14 @@ fn combat(
             }
         }
         actions.push(wire::OptionView {
+            strength: a.strength,
+            regrowth_hp: book.progression.regrowth_hp,
             tonic: match a.skill {
                 wire::Skill::Drink(n) => Some(
                     book.tonics
                         .get(usize::from(n))
                         .ok_or(Error::Unavailable)?
-                        .description(),
+                        .description(&book.guide),
                 ),
                 _ => None,
             },
@@ -1088,7 +1125,11 @@ fn combat(
             effect: a.effect,
             heal: a.healing.min((h.max_hp - h.hp) as u8),
             name: if a.remedy {
-                format!("{} / cure Fever", a.name)
+                format!(
+                    "{} / cure {}",
+                    a.name,
+                    h.health.active(book).ok_or(Error::Unavailable)?.name
+                )
             } else if a.restore > 0 {
                 format!("{} +{} {:?}", a.name, a.restore, class.resource)
             } else {
@@ -1109,7 +1150,7 @@ fn combat(
                 .find(|x| x.id == r.archetype)
         })
         .ok_or(Error::Unavailable)?;
-    let party = party(game);
+    let party = party(game, book)?;
     let mut casts = vec![];
     let mut conditions = vec![];
     for member in &party {
@@ -1368,7 +1409,7 @@ mod tests {
         };
         let b = run.encounter.as_mut().unwrap();
         assert_eq!(b.allies.len(), 3);
-        for actor in party(&game) {
+        for actor in party(&game, book).unwrap() {
             let Context::Dungeon(run) = &mut game.context else {
                 panic!()
             };

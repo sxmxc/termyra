@@ -1,9 +1,9 @@
-//! Gameplay v24 carries contract levels and authoritative foe profiles.
+//! Gameplay v25 carries contract levels and authoritative foe profiles.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 24;
+pub const PLAY_VERSION: u16 = 25;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -257,7 +257,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 24);
+        assert_eq!(PLAY_VERSION, 25);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -502,6 +502,15 @@ pub struct Combat {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Opponent {
+    pub ranged: bool,
+    pub mend: u8,
+    pub cover: u8,
+    pub brace: u8,
+    pub armored: u8,
+    pub frenzy: u8,
+    pub frenzy_percent: u8,
+    pub burn_hp: u8,
+    pub burn_turns: u8,
     pub level: u8,
     pub rank: Rank,
     pub role: Role,
@@ -520,6 +529,8 @@ pub struct Opponent {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OptionView {
+    pub strength: u8,
+    pub regrowth_hp: u8,
     /// General item effects, independent of the current actor's projected benefit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tonic: Option<String>,
@@ -549,7 +560,7 @@ pub struct OptionView {
     #[serde(rename = "p", default, skip_serializing_if = "Vec::is_empty")]
     pub previews: Vec<(u16, u16, [i16; 2])>,
 }
-/// Formation alias, name, class, rank (true for back), HP, maximum, resource.
+/// Formation alias, name, class, rank (true for back), HP, maximum, points, resource name.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct PartyMember(
     pub u16,
@@ -559,6 +570,7 @@ pub struct PartyMember(
     pub i16,
     pub i16,
     pub u8,
+    pub String,
 );
 fn party_valid(p: &[PartyMember]) -> bool {
     p.is_empty()
@@ -568,7 +580,7 @@ fn party_valid(p: &[PartyMember]) -> bool {
                 m.5 > 0
                     && (0..=m.5).contains(&m.4)
                     && !p[..i].iter().any(|v| v.0 == m.0)
-                    && [&m.1, &m.2]
+                    && [&m.1, &m.2, &m.7]
                         .iter()
                         .all(|s| !s.is_empty() && s.len() <= 64 && !s.chars().any(char::is_control))
             })
@@ -639,6 +651,18 @@ impl Combat {
             && (1..=4).contains(&self.foes.len())
             && self.foes.iter().enumerate().all(|(i, f)| {
                 f.id != 0
+                    && [
+                        f.mend,
+                        f.cover,
+                        f.brace,
+                        f.armored,
+                        f.frenzy,
+                        f.burn_hp,
+                        f.burn_turns,
+                    ]
+                    .iter()
+                    .all(|n| (1..=10).contains(n))
+                    && (1..=100).contains(&f.frenzy_percent)
                     && safe(&f.name)
                     && (1..=20).contains(&f.level)
                     && (f.rank == Rank::Keeper) == (f.role == Role::Keeper)
@@ -646,7 +670,7 @@ impl Combat {
                     && valid_effects(&f.effects)
                     && f.max > 0
                     && (0..=f.max).contains(&f.hp)
-                    && (1..=32).contains(&f.ac)
+                    && (1..=44).contains(&f.ac)
                     && !self.foes[..i].iter().any(|x| x.id == f.id)
             })
             && self
@@ -657,7 +681,10 @@ impl Combat {
             && (self.saves.is_some() || self.order.first().is_some_and(|id| player(*id)))
             && (7..=15).contains(&self.actions.len())
             && self.actions.iter().enumerate().all(|(i, a)| {
-                safe(&a.name)
+                a.rider.is_none_or(|r| r.valid())
+                    && a.strength <= 10
+                    && (1..=10).contains(&a.regrowth_hp)
+                    && safe(&a.name)
                     && match (&a.tonic, a.skill) {
                         (Some(text), Skill::Drink(_)) => safe(text),
                         (None, Skill::Drink(_)) => false,

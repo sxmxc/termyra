@@ -6,6 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Guide {
+    pub conditions: Vec<Affliction>,
+    pub force: Exposure,
+    training_bonus: i16,
+    secure_dc: i16,
+    investigate_dc: i16,
+
     pub cases: Vec<Case>,
     hazards: Vec<HazardSite>,
     races: BTreeMap<String, Knack>,
@@ -22,14 +28,13 @@ pub struct Knack {
     skills: Vec<String>,
     luck: bool,
 }
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-enum Tradeoff {
-    Porter,
-    Dreamer,
-    Watch,
-    Memory,
-    Resolve,
-    Anchor,
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
+struct Tradeoff {
+    skills: BTreeMap<String, i16>,
+    initiative: i16,
+    capacity: u16,
+    travel: Option<(u8, i16)>,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Goal {
@@ -72,6 +77,8 @@ struct HazardSite {
     skill: String,
     warning: String,
     effect: Peril,
+    force: Option<Exposure>,
+    treats: Option<u8>,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 enum Peril {
@@ -89,43 +96,33 @@ enum Peril {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Background {
+    training_bonus: i16,
     skills: Vec<String>,
     traits: Vec<Tradeoff>,
     luck: bool,
 }
 impl Background {
     pub(super) fn capacity(&self) -> u16 {
-        if self.traits.contains(&Tradeoff::Porter) {
-            6
-        } else {
-            0
-        }
+        self.traits.iter().map(|t| t.capacity).sum()
     }
     pub fn initiative(&self) -> i16 {
-        i16::from(self.traits.contains(&Tradeoff::Watch))
-            - i16::from(self.traits.contains(&Tradeoff::Dreamer))
+        self.traits.iter().map(|t| t.initiative).sum()
     }
     pub fn check(&self, hero: &Hero, skill: &str, score: u8, travel: usize) -> i16 {
         hero.check_bonus(skill, score) + self.adjustment(skill, travel)
     }
     pub fn adjustment(&self, skill: &str, travel: usize) -> i16 {
         let mut n = if self.skills.iter().any(|s| s == skill) {
-            2
+            self.training_bonus
         } else {
             0
         };
         for t in &self.traits {
-            n += match (t, skill) {
-                (Tradeoff::Memory, "history" | "investigation")
-                | (Tradeoff::Resolve, "insight" | "intimidation") => 2,
-                (Tradeoff::Resolve, "history" | "investigation")
-                | (Tradeoff::Memory, "insight" | "intimidation") => -2,
-                (Tradeoff::Anchor, "athletics") => 2,
-                (Tradeoff::Anchor, "acrobatics" | "stealth") => -2,
-                (Tradeoff::Porter, _) if travel >= 5 => -1,
-                (Tradeoff::Dreamer, "medicine" | "survival") => 2,
-                (Tradeoff::Watch, "medicine" | "survival") => -2,
-                _ => 0,
+            n += t.skills.get(skill).copied().unwrap_or_default();
+            if let Some((after, modifier)) = t.travel
+                && travel >= usize::from(after)
+            {
+                n += modifier;
             }
         }
         n
@@ -137,7 +134,8 @@ impl Guide {
         let list = |skills: &[String]| {
             (!skills.is_empty()).then(|| {
                 format!(
-                    "Active checks +2 (no overlap): {}",
+                    "Active checks {:+} (no overlap): {}",
+                    self.training_bonus,
                     skills.join(", ").replace('_', " ")
                 )
             })
@@ -158,6 +156,7 @@ impl Guide {
     pub fn background(&self, build: &Build) -> Background {
         let race = self.races.get(&build.race);
         Background {
+            training_bonus: self.training_bonus,
             skills: race
                 .into_iter()
                 .flat_map(|k| &k.skills)
@@ -172,7 +171,7 @@ impl Guide {
             traits: build
                 .traits
                 .iter()
-                .filter_map(|s| self.traits.get(s).copied())
+                .filter_map(|s| self.traits.get(s).cloned())
                 .collect(),
             luck: race.is_some_and(|k| k.luck),
         }
@@ -204,6 +203,47 @@ impl Guide {
         };
         let family = |s: &String| families.iter().any(|f| f.id == *s);
         settings.validate(&self.attributes)?;
+        for (i, c) in self.conditions.iter().enumerate() {
+            if c.id == 0
+                || !valid(&c.name, 20)
+                || !valid(&c.description, 80)
+                || !(-5..=5).contains(&c.attack)
+                || self.conditions[..i]
+                    .iter()
+                    .any(|o| o.id == c.id || o.name == c.name)
+            {
+                return Err(format!("invalid condition {}", c.id));
+            }
+        }
+        for e in
+            std::iter::once(&self.force).chain(self.hazards.iter().filter_map(|h| h.force.as_ref()))
+        {
+            if e.damage > 6
+                || e.drain > 8
+                || e.condition.is_some_and(|id| self.condition(id).is_none())
+            {
+                return Err("invalid force consequence".into());
+            }
+        }
+        if !(1..=5).contains(&self.training_bonus)
+            || [self.secure_dc, self.investigate_dc]
+                .iter()
+                .any(|dc| !(5..=25).contains(dc))
+            || self.traits.values().any(|t| {
+                t.capacity > 20
+                    || !(-5..=5).contains(&t.initiative)
+                    || t.skills
+                        .iter()
+                        .any(|(k, n)| !skill(k) || !(-5..=5).contains(n))
+                    || t.travel.is_some_and(|(n, m)| {
+                        n == 0
+                            || !(-5..=5).contains(&m)
+                            || t.skills.values().any(|v| !(-5..=5).contains(&(v + m)))
+                    })
+            })
+        {
+            return Err("invalid trait or field check modifier".into());
+        }
         let mut ids = BTreeSet::new();
         for c in &self.cases {
             if !valid(&c.id, 32)
@@ -236,7 +276,8 @@ impl Guide {
             {
                 return Err(format!("duplicate peril {}", h.name));
             }
-            if !valid(&h.name, 20)
+            if h.treats.is_some_and(|id| self.condition(id).is_none())
+                || !valid(&h.name, 20)
                 || !valid(&h.warning, 78)
                 || !family(&h.family)
                 || !skill(&h.skill)
@@ -702,8 +743,8 @@ impl Expedition {
         let test = match v {
             Help => Some((c.aid.as_str(), 11)),
             Persuade => Some(("persuasion", if self.spec.followup { 8 } else { 13 })),
-            Secure => Some((h.skill.as_str(), 12)),
-            Investigate => Some(("investigation", 10)),
+            Secure => Some((h.skill.as_str(), b.guide.secure_dc)),
+            Investigate => Some(("investigation", b.guide.investigate_dc)),
             Resolve if f.automatic(plan.as_ref()) => None,
             Resolve => Some((
                 plan.as_ref()
@@ -766,12 +807,16 @@ impl Expedition {
             Examine => {
                 let mut text = contact.detail.unwrap_or(contact.state);
                 if site == Site::Target && contact.actions.contains(&Investigate) {
-                    text.push_str(" Evidence · investigation DC 10.");
+                    text.push_str(&format!(
+                        " Evidence · investigation DC {}.",
+                        b.guide.investigate_dc
+                    ));
                 }
                 if site == Site::Hazard && contact.actions.contains(&Secure) {
                     text.push_str(&format!(
-                        " Handling risk · {} DC 12.",
-                        h.skill.replace('_', " ")
+                        " Handling risk · {} DC {}.",
+                        h.skill.replace('_', " "),
+                        b.guide.secure_dc
                     ))
                 }
                 if site == Site::Target
@@ -848,8 +893,21 @@ impl Expedition {
             }
             Secure | Force if site == Site::Hazard => {
                 f.safe = true;
-                out.damage = u8::from(v == Force);
+                if v == Force {
+                    h.force
+                        .as_ref()
+                        .unwrap_or(&b.guide.force)
+                        .apply(hero, b, &mut out)?;
+                }
                 out.discovery = true;
+                if v == Secure
+                    && hero
+                        .health
+                        .condition
+                        .is_some_and(|(id, _)| h.treats == Some(id))
+                {
+                    hero.health.condition = None;
+                }
                 let bonus = h.effect.secure(
                     &mut self.rooms,
                     self.spec.boss(b).ok_or(Error::InvalidDefinition)?,
@@ -863,10 +921,10 @@ impl Expedition {
                 f.solved = true;
                 let ending = f.ending(b, &self.spec).ok_or(Error::InvalidDefinition)?;
                 if v == Force {
-                    out.damage = 1;
+                    b.guide.force.apply(hero, b, &mut out)?;
                     f.alarm = true;
                     out.followup
-                        .push("You forfeit the prize and bonus gold. The alarm sounds.".into());
+                        .push("You forfeit the prize and bonus gold.".into());
                 } else {
                     out.discovery = true;
                     if direct && c.goal == Goal::Prevent {
@@ -895,8 +953,9 @@ impl Expedition {
             }
             _ => return Err(Error::Unavailable),
         };
-        if out.damage > 0 {
-            hero.hp = (hero.hp - 1).max(0)
+        if v == Force && f.alarm && !f.safe {
+            out.followup
+                .push("Alarm! Enemies gain +1 initiative.".into());
         }
         self.gold = self.gold.checked_add(out.gold.into()).ok_or(Error::Limit)?;
         out.text.push_str(&text);
@@ -931,12 +990,7 @@ impl Peril {
                 out.gold = 4;
                 "You salvage four gold."
             }
-            Self::Spores | Self::Gas => {
-                if out.damage == 0 {
-                    hero.health.sick = false;
-                }
-                "The air clears."
-            }
+            Self::Spores | Self::Gas => "The air clears.",
             Self::Sleep => {
                 let class = book
                     .classes
@@ -965,23 +1019,83 @@ mod tests {
     #[test]
     fn origin_overlap_and_tradeoffs() {
         let mut lead = Background {
+            training_bonus: 2,
             skills: vec!["engineering".into(), "engineering".into()],
             ..Background::default()
         };
         assert_eq!(lead.adjustment("engineering", 1), 2);
-        lead.traits = vec![Tradeoff::Porter];
+        lead.traits = vec![Tradeoff {
+            capacity: 6,
+            travel: Some((5, -1)),
+            ..Default::default()
+        }];
         assert_eq!(lead.capacity(), 6);
         assert_eq!(lead.adjustment("engineering", 4), 2);
         assert_eq!(lead.adjustment("engineering", 5), 1);
-        for (positive, negative) in [(Tradeoff::Watch, 1), (Tradeoff::Dreamer, -1)] {
+        for (positive, negative) in [
+            (
+                Tradeoff {
+                    initiative: 1,
+                    skills: [("medicine".into(), -2), ("survival".into(), -2)].into(),
+                    ..Default::default()
+                },
+                1,
+            ),
+            (
+                Tradeoff {
+                    initiative: -1,
+                    skills: [("medicine".into(), 2), ("survival".into(), 2)].into(),
+                    ..Default::default()
+                },
+                -1,
+            ),
+        ] {
             lead.traits = vec![positive];
             assert_eq!(lead.initiative(), negative);
             assert_eq!(lead.adjustment("medicine", 1), -2 * negative);
         }
         for (choice, good, bad) in [
-            (Tradeoff::Memory, "investigation", "insight"),
-            (Tradeoff::Resolve, "intimidation", "history"),
-            (Tradeoff::Anchor, "athletics", "stealth"),
+            (
+                Tradeoff {
+                    skills: [
+                        ("insight".into(), -2),
+                        ("intimidation".into(), -2),
+                        ("history".into(), 2),
+                        ("investigation".into(), 2),
+                    ]
+                    .into(),
+                    ..Default::default()
+                },
+                "investigation",
+                "insight",
+            ),
+            (
+                Tradeoff {
+                    skills: [
+                        ("insight".into(), 2),
+                        ("intimidation".into(), 2),
+                        ("history".into(), -2),
+                        ("investigation".into(), -2),
+                    ]
+                    .into(),
+                    ..Default::default()
+                },
+                "intimidation",
+                "history",
+            ),
+            (
+                Tradeoff {
+                    skills: [
+                        ("athletics".into(), 2),
+                        ("acrobatics".into(), -2),
+                        ("stealth".into(), -2),
+                    ]
+                    .into(),
+                    ..Default::default()
+                },
+                "athletics",
+                "stealth",
+            ),
         ] {
             lead.traits = vec![choice];
             assert_eq!(lead.adjustment(good, 1), 2);

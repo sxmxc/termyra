@@ -884,11 +884,12 @@ mod tests {
                     "13",
                     "Fever",
                     "Cancel",
-                    if action == "job" { "alarm" } else { "-1." },
+                    if action == "job" { "forfeit" } else { "-1." },
                 ] {
                     assert!(screen.contains(text), "{text}: {screen}");
                 }
                 assert!(!screen.contains("Secure collected loot"));
+                assert!(!screen.to_lowercase().contains("alarm"));
             }
             let p = f.play_mut().unwrap();
             let before = serde_json::to_string(&p.scene).unwrap();

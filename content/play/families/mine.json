@@ -251,7 +251,7 @@
         {
           "name": "Choke gas",
           "save": "constitution",
-          "consequence": "Fever",
+          "consequence": {"Condition": 1},
           "notice": 11,
           "disarm": 10
         }

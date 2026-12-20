@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 22;
+pub const VERSION: u16 = 23;
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Custody {
@@ -73,13 +73,13 @@ pub struct Treatment {
     pub name: String,
     pub hp: i16,
     pub after: i16,
-    pub cure: bool,
+    pub cure: Option<String>,
     pub points: u8,
     pub resource: String,
 }
 impl Treatment {
     pub fn useful(&self) -> bool {
-        self.hp > 0 && (self.after > self.hp || self.cure || self.points > 0)
+        self.hp > 0 && (self.after > self.hp || self.cure.is_some() || self.points > 0)
     }
 }
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -199,6 +199,7 @@ impl Bag {
                     && r.treatments.iter().enumerate().all(|(i, t)| {
                         safe(&t.name)
                             && !t.name.is_empty()
+                            && t.cure.as_deref().is_none_or(safe)
                             && safe(&t.resource)
                             && t.hp >= 0
                             && t.after >= t.hp

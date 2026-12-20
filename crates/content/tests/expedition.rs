@@ -624,6 +624,8 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
     };
     let e = book.enemies.iter().find(|e| e.id == "widow").unwrap();
     r.spec.seed = 7;
+    r.spec.level = 3;
+    g.hero.level = 3;
     r.spec.threat = 3;
     r.position = 1;
     r.rooms[1].enemy = Some(e.id.clone());
@@ -699,81 +701,90 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
 #[test]
 fn support_respects_disclosure_and_heals_injuries() {
     use engine::{encounter::Encounter, resolution::Stream};
-    let (book, hero) = setup();
-    for (lead, intent) in [
-        ("chief", Intent::Banner),
-        ("cook", Intent::Rally),
-        ("widow", Intent::Mend),
-    ] {
-        let mut g = Game::new("inn".into(), hero.clone(), 13, &book);
-        g.apply(&book, Command::Depart(0)).unwrap();
-        let Context::Dungeon(r) = &mut g.context else {
-            panic!()
-        };
-        let e = book.enemies.iter().find(|e| e.id == lead).unwrap();
-        let (seed, mut b) = (1..=64)
-            .find_map(|seed| {
-                let b = Encounter::begin(
-                    1,
-                    0,
-                    e,
-                    3,
-                    true,
-                    &mut g.hero.clone(),
-                    &book,
-                    &mut Stream::new(seed),
-                )
-                .unwrap();
-                (b.pending.len() == 4).then_some((seed, b))
-            })
-            .expect("hero opens before support");
-        r.spec.seed = seed;
-        r.spec.threat = 3;
-        g.hero.hp = 50;
-        g.hero.max_hp = 50;
-        b.initiative = 10;
-        b.foes[1].initiative = 20;
-        b.foes[1].intent = Intent::Attack;
-        let i = if intent == Intent::Mend { 2 } else { 0 };
-        b.foes[i].initiative = 1;
-        b.foes[i].intent = intent;
-        b.foes[i].target = 2;
-        b.pending = [0, b.foes[i].id].into();
-        if intent == Intent::Mend {
-            // Ask the actual planner to choose between a full moth and an injured boss.
-            b.foes[0].hp = 5;
-            b.foes[i].intent = Intent::Prepare;
-        }
-        r.position = 1;
-        r.rooms[1].enemy = Some(e.id.clone());
-        r.encounter = Some(Box::new(b));
-        let command = Command::Decide(Decision {
-            encounter: 1,
-            skill: Skill::Defend,
-            targets: [0, 0],
-        });
-        let mut saved: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
-        let events = g.apply(&book, command).unwrap();
-        assert_eq!(events, saved.apply(&book, command).unwrap());
-        let Event::Combat(None, records) = &events[0] else {
-            panic!()
-        };
-        if intent == Intent::Mend {
-            assert!(
-                records.iter().any(|r| r.2 == 1 && r.3 == Fact::Heal(4)),
-                "{records:?}"
-            );
-        } else {
-            assert!(records.iter().any(|r| r.3 == Fact::Empowered));
-            assert!(
-                records
-                    .iter()
-                    .any(|r| r.1 == 2 && r.3 == Fact::Intent(Intent::Attack))
-            );
-            assert_eq!(
-                dungeon(&g).encounter.as_ref().unwrap().foes[1].intent,
-                Intent::Crush
-            );
+    let (mut book, hero) = setup();
+    for amount in [4, 6] {
+        book.enemies
+            .iter_mut()
+            .find(|e| e.id == "acolyte")
+            .unwrap()
+            .mend = Some(amount);
+        for (lead, intent) in [
+            ("chief", Intent::Banner),
+            ("cook", Intent::Rally),
+            ("widow", Intent::Mend),
+        ] {
+            let mut g = Game::new("inn".into(), hero.clone(), 13, &book);
+            g.apply(&book, Command::Depart(0)).unwrap();
+            let Context::Dungeon(r) = &mut g.context else {
+                panic!()
+            };
+            let e = book.enemies.iter().find(|e| e.id == lead).unwrap();
+            let (seed, mut b) = (1..=64)
+                .find_map(|seed| {
+                    let b = Encounter::begin(
+                        1,
+                        0,
+                        e,
+                        3,
+                        true,
+                        &mut g.hero.clone(),
+                        &book,
+                        &mut Stream::new(seed),
+                    )
+                    .unwrap();
+                    (b.pending.len() == 4).then_some((seed, b))
+                })
+                .expect("hero opens before support");
+            r.spec.seed = seed;
+            r.spec.threat = 3;
+            g.hero.hp = 50;
+            g.hero.max_hp = 50;
+            b.initiative = 10;
+            b.foes[1].initiative = 20;
+            b.foes[1].intent = Intent::Attack;
+            let i = if intent == Intent::Mend { 2 } else { 0 };
+            b.foes[i].initiative = 1;
+            b.foes[i].intent = intent;
+            b.foes[i].target = 2;
+            b.pending = [0, b.foes[i].id].into();
+            if intent == Intent::Mend {
+                // Ask the actual planner to choose between a full moth and an injured boss.
+                b.foes[0].hp = 5;
+                b.foes[i].intent = Intent::Prepare;
+            }
+            r.position = 1;
+            r.rooms[1].enemy = Some(e.id.clone());
+            r.encounter = Some(Box::new(b));
+            let command = Command::Decide(Decision {
+                encounter: 1,
+                skill: Skill::Defend,
+                targets: [0, 0],
+            });
+            let mut saved: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+            let events = g.apply(&book, command).unwrap();
+            assert_eq!(events, saved.apply(&book, command).unwrap());
+            let Event::Combat(None, records) = &events[0] else {
+                panic!()
+            };
+            if intent == Intent::Mend {
+                assert!(
+                    records
+                        .iter()
+                        .any(|r| r.2 == 1 && r.3 == Fact::Heal(amount.into())),
+                    "{records:?}"
+                );
+            } else {
+                assert!(records.iter().any(|r| r.3 == Fact::Empowered));
+                assert!(
+                    records
+                        .iter()
+                        .any(|r| r.1 == 2 && r.3 == Fact::Intent(Intent::Attack))
+                );
+                assert_eq!(
+                    dungeon(&g).encounter.as_ref().unwrap().foes[1].intent,
+                    Intent::Crush
+                );
+            }
         }
     }
 }
@@ -1708,10 +1719,10 @@ fn resource_supply_caps_and_spends_quick_once() {
     g.apply(&b, Command::Depart(0)).unwrap();
     enter_guard(&mut g, &b);
     g.hero.points = 0;
-    g.hero.health.sick = true;
+    g.hero.health.condition = Some((1, -1));
     let before = g.clone();
     g.apply(&b, drink).unwrap();
-    assert!(g.hero.health.sick);
+    assert!(g.hero.health.condition.is_some());
     assert_eq!(
         dungeon(&g).encounter.as_ref().unwrap().round,
         dungeon(&before).encounter.as_ref().unwrap().round
@@ -1769,7 +1780,7 @@ fn untreated_wounds_follow_rules_and_loans_survive() {
     let before = m.hero.attack_bonus();
     m.hero.health = Health {
         wounds: 3,
-        sick: true,
+        condition: Some((1, -1)),
         exhausted: true,
     };
     assert_eq!(m.hero.attack_bonus(), before - 1);
@@ -1904,6 +1915,24 @@ fn mythic_keeper_pacing() {
 }
 
 fn measure_keeper(size: usize, level: u8, tier: u32) {
+    measure_encounters(size, level, tier, true)
+}
+
+#[test]
+fn patrol_pacing() {
+    for (size, level, tier) in [
+        (1, 1, 0),
+        (2, 5, 2),
+        (2, 10, 3),
+        (4, 15, 4),
+        (4, 20, 4),
+        (4, 20, 5),
+    ] {
+        measure_encounters(size, level, tier, false);
+    }
+}
+
+fn measure_encounters(size: usize, level: u8, tier: u32, keeper: bool) {
     use engine::encounter::Choice;
     let creation = termyra_content::load(ROOT).unwrap();
     let data = creation.data();
@@ -1911,6 +1940,19 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
 
     for depleted in [false, true] {
         let mut rounds = vec![];
+        let mut spent = vec![];
+        let mut orders = 0;
+        let mut net = 0;
+        let mut lineups = BTreeSet::new();
+        let mut budget = 0;
+        let points = |g: &Game| {
+            i32::from(g.hero.points)
+                + g.company
+                    .iter()
+                    .flat_map(|t| t.active())
+                    .map(|m| i32::from(m.hero.points))
+                    .sum::<i32>()
+        };
         let mut wins = [0; 9];
         let mut longest = (0, "", 0);
         for (index, class) in book.classes.iter().enumerate() {
@@ -2012,9 +2054,36 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
                     .unwrap()
                     .dir;
                 let at = r.rooms[0].at.step(dir);
-                let boss = r.spec.boss(&book).unwrap().to_string();
+                budget = u16::from(book.director.budget[tier as usize]) * r.company_percent / 100;
+                let boss = if keeper {
+                    r.spec.boss(&book).unwrap().to_string()
+                } else {
+                    r.rooms
+                        .iter()
+                        .filter_map(|room| room.enemy.as_ref())
+                        .find(|id| Some(id.as_str()) != r.spec.boss(&book))
+                        .unwrap()
+                        .clone()
+                };
                 r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
                 g.apply(&book, Command::Walk(dir)).unwrap();
+                let r = dungeon(&g);
+                let b = r.encounter.as_ref().unwrap();
+                if !keeper {
+                    spent.push(
+                        b.foes
+                            .iter()
+                            .map(|f| {
+                                book.enemies.iter().find(|e| e.id == f.kind).unwrap().cost(
+                                    &book.director,
+                                    f.level,
+                                    r.spec.level,
+                                )
+                            })
+                            .sum::<u16>(),
+                    );
+                    lineups.insert(b.foes.iter().map(|f| f.kind.clone()).collect::<Vec<_>>());
+                }
                 // Target the weakest living foe with the strongest available
                 // single-target hit. No tonics, guards or tactical healing.
                 loop {
@@ -2042,7 +2111,15 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
                         skill: a.skill,
                         targets: [target.id, 0],
                     };
+                    let before = points(&g);
                     let events = g.apply(&book, Command::Decide(action)).unwrap();
+                    net += before - points(&g);
+                    if let Event::Combat(_, records) = &events[0] {
+                        orders += records
+                            .iter()
+                            .filter(|r| matches!(r.3, Fact::Intent(_)))
+                            .count();
+                    }
                     if let Event::Victory(end) = &events[0] {
                         wins[index] += 1;
                         rounds.push(end.round);
@@ -2054,12 +2131,27 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
                 }
             }
         }
+        if !keeper {
+            spent.sort();
+            println!(
+                "patrol {level} T{tier} party {size} depleted {depleted} allocated {budget} spent median {} max {} formations {} enemy intents between decisions {orders} net points {net}",
+                spent[spent.len() / 2],
+                spent.last().unwrap(),
+                lineups.len()
+            );
+            assert!(lineups.len() > 1);
+            if level == 20 {
+                assert!(*spent.last().unwrap() > 20);
+            }
+        }
         rounds.sort();
         println!(
             "tier {tier} level {level} size {size} depleted {depleted} wins {wins:?} of 6 each / median {} longest {longest:?}",
             rounds[rounds.len() / 2]
         );
-        assert!(wins.iter().all(|n| *n > 0));
+        if keeper {
+            assert!(wins.iter().all(|n| *n > 0));
+        }
     }
 }
 
@@ -2430,7 +2522,7 @@ fn composed_contracts_and_force_replay() {
                 );
                 assert_eq!(copy.hero.hp, hp);
                 assert!(text.contains("The lead contracts Fever"));
-                assert!(copy.hero.health.sick);
+                assert!(copy.hero.health.condition.is_some());
                 rejected(&mut copy, &b, cmd);
                 forces.insert(alias);
             }
@@ -2627,7 +2719,7 @@ fn twice_buried_changes_resolution() {
             assert_eq!(roll.target, 14);
         }
         assert!(dungeon(&g).complete(), "{events:?} {result:?}");
-        assert_eq!(g.hero.health.sick, site == "danger");
+        assert_eq!(g.hero.health.condition.is_some(), site == "danger");
     }
 }
 
@@ -2640,7 +2732,7 @@ fn proof_and_referral_survive_handoff() {
         let mut g = Game::new("tin_bell".into(), h.clone(), seed, &book);
         let mut inv = Inventory::default();
         inv.origin = serde_json::from_value(
-            serde_json::json!({"skills":[],"traits":["Resolve"],"luck":false}),
+            serde_json::json!({"skills":[],"training_bonus":2,"traits":[{"skills":{"history":-2,"investigation":-2,"insight":2,"intimidation":2}}],"luck":false}),
         )
         .unwrap();
         g.inventory = inv;
@@ -2755,7 +2847,7 @@ fn treatment_tools_and_training_are_distinct() {
     assert_eq!(g.hero, proposed);
     let attack = g.hero.attack_bonus();
     let ability = g.hero.ability_bonus();
-    g.hero.health.sick = true;
+    g.hero.health.condition = Some((1, -1));
     assert_eq!(
         (g.hero.attack_bonus(), g.hero.ability_bonus()),
         (attack - 1, ability - 1)
@@ -2782,10 +2874,10 @@ fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
     .unwrap();
     g.pack = vec!["brine".into(), "brine".into()];
     g.apply(&b, Command::Depart(0)).unwrap();
-    let n = b.tonics.iter().position(|t| t.remedy).unwrap() as u8;
+    let n = b.tonics.iter().position(|t| t.treats.is_some()).unwrap() as u8;
     let treat = |id| Command::Inventory(InventoryAction::Drink(n, Some(id)));
     let m = &mut g.company.as_mut().unwrap().members[0].hero;
-    m.health.sick = true;
+    m.health.condition = Some((1, -1));
     m.hp = 0;
     rejected(&mut g, &b, treat(key));
     let m = &mut g.company.as_mut().unwrap().members[0].hero;
@@ -2793,12 +2885,18 @@ fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
     rejected(&mut g, &b, treat(key + 1));
     let player = g.hero.clone();
     g.apply(&b, treat(key)).unwrap();
-    assert!(!g.company.as_ref().unwrap().members[0].hero.health.sick);
+    assert!(
+        !g.company.as_ref().unwrap().members[0]
+            .hero
+            .health
+            .condition
+            .is_some()
+    );
     assert_eq!(player, g.hero);
     assert_eq!(g.pack.len(), 1);
     rejected(&mut g, &b, treat(key));
     enter_guard(&mut g, &b);
-    g.company.as_mut().unwrap().members[0].hero.health.sick = true;
+    g.company.as_mut().unwrap().members[0].hero.health.condition = Some((1, -1));
     rejected(&mut g, &b, treat(key));
 }
 
@@ -2959,7 +3057,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                 } else {
                     &mut run.hero
                 };
-                lead.health.sick = sick;
+                lead.health.condition = sick.then_some((1, -1));
                 let hp = lead.hp;
                 let before = run.clone();
                 let (_, after, preview) = run.preview_force(&b).unwrap();
@@ -2981,7 +3079,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                     } else {
                         &game.hero
                     };
-                    (lead.hp, lead.health.sick)
+                    (lead.hp, lead.health.condition.is_some())
                 };
                 assert_eq!(check(&run), (after, true));
                 let mut secure = before;
@@ -3043,7 +3141,7 @@ fn trap_saves_resolve_only_the_authored_consequence() {
                     Consequence::Damage(n) => expected.hp -= i16::from(n),
                     Consequence::Drain(n) => expected.points = expected.points.saturating_sub(n),
                     Consequence::Exhaustion => expected.health.exhausted = true,
-                    Consequence::Fever => expected.health.sick = true,
+                    Consequence::Condition(id) => expected.health.condition = Some((id, -1)),
                 }
             }
             assert_eq!(g.hero, expected);
@@ -3127,4 +3225,159 @@ fn generated_patrols_pin_levels_variants_and_company_at_departure() {
         }
     }
     assert!(covered && elite && variants.len() == 2);
+}
+
+#[test]
+fn independent_force_costs_and_pure_treatments() {
+    let (mut b, h) = setup();
+    b.guide.conditions.push(Affliction {
+        id: 2,
+        name: "Chill".into(),
+        attack: -2,
+        description: "Shivering.".into(),
+    });
+    let n = b.tonics.iter().position(|t| t.id == "brine").unwrap();
+    b.tonics[n].healing = 0;
+    b.tonics[n].treats = Some(2);
+    let drink = Command::Inventory(InventoryAction::Drink(n as u8, None));
+    for exposure in [
+        Exposure {
+            damage: 2,
+            ..Default::default()
+        },
+        Exposure {
+            condition: Some(2),
+            ..Default::default()
+        },
+        Exposure {
+            drain: 1,
+            ..Default::default()
+        },
+    ] {
+        b.guide.force = exposure;
+        let mut g = Game::new("tin_bell".into(), h.clone(), 13, &b);
+        g.pack = vec!["brine".into(); 2];
+        g.apply(&b, Command::Depart(2)).unwrap();
+        g.hero.points = 1;
+        let job = field_site(&mut g, &b, "job").unwrap();
+        let (_, hp, preview) = g.preview_force(&b).unwrap();
+        let before = g.hero.hp;
+        g.apply(&b, Command::Interact(job, Verb::Force)).unwrap();
+        assert_eq!(
+            (hp, g.hero.hp, g.hero.points),
+            (
+                before - i16::from(b.guide.force.damage),
+                hp,
+                1 - b.guide.force.drain
+            )
+        );
+        assert_eq!(preview.contains("Chill"), b.guide.force.condition.is_some());
+        assert_eq!(
+            g.hero.health.condition.map(|c| c.0),
+            b.guide.force.condition
+        );
+        if b.guide.force.condition.is_some() {
+            g.apply(&b, drink).unwrap();
+            assert!(g.hero.health.condition.is_none());
+        }
+        rejected(&mut g, &b, drink);
+    }
+    let mut g = Game::new("tin_bell".into(), h, 13, &b);
+    g.pack = vec!["brine".into()];
+    g.apply(&b, Command::Depart(0)).unwrap();
+    enter_guard(&mut g, &b);
+    g.hero.hp = g.hero.max_hp;
+    rejected(&mut g, &b, drink);
+    g.hero.health.contract(&b, 2).unwrap();
+    g.apply(&b, drink).unwrap();
+    assert!(g.hero.health.condition.is_none() && g.pack.is_empty());
+    assert!(dungeon(&g).encounter.as_ref().unwrap().quick_spent);
+}
+
+#[test]
+fn escort_coverage_and_summon_floor() {
+    use engine::{encounter::Encounter, resolution::Stream};
+    let (b, mut hero) = setup();
+    for e in &b.enemies {
+        for level in e.levels[0]..=e.levels[1] {
+            assert!(
+                e.allies.is_empty()
+                    || b.enemies.iter().any(|a| e.allies.contains(&a.id)
+                        && a.rank != Rank::Elite
+                        && a.levels[0] <= level
+                        && a.levels[1] + 2 >= level),
+                "{} at level {level}",
+                e.id
+            );
+        }
+    }
+    let mut b = b;
+    b.enemies
+        .iter_mut()
+        .find(|e| e.id == "widow")
+        .unwrap()
+        .pattern = vec![Intent::Toll];
+    let widow = b.enemies.iter().find(|e| e.id == "widow").unwrap();
+    for level in 1..=3 {
+        hero.level = level;
+        let battle =
+            Encounter::begin(1, 0, widow, 3, true, &mut hero, &b, &mut Stream::new(1)).unwrap();
+        if level < 3 {
+            assert!(
+                battle
+                    .foes
+                    .iter()
+                    .all(|f| f.kind != "echo" && f.intent != Intent::Toll)
+            )
+        }
+    }
+}
+
+#[test]
+fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
+    for reach in [Reach::Front, Reach::Any] {
+        let (mut b, h) = setup();
+        for e in &mut b.enemies {
+            e.reach = reach;
+            e.pattern = vec![Intent::Distract];
+        }
+        let mut g = Game::new("tin_bell".into(), h, 13, &b);
+        g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+            .unwrap();
+        let team = g.company.as_ref().unwrap();
+        g.apply(
+            &b,
+            Command::Company(CompanyAction::Hire(
+                team.candidates[0].key(),
+                team.fee(&b).unwrap(),
+            )),
+        )
+        .unwrap();
+        let team = g.company.as_mut().unwrap();
+        team.founder_back = false;
+        team.members[0].back = true;
+        g.apply(&b, Command::Depart(0)).unwrap();
+        enter_guard(&mut g, &b);
+        for _ in 0..6 {
+            let battle = dungeon(&g).encounter.as_ref().unwrap();
+            let d = Decision {
+                skill: Skill::Defend,
+                targets: [0, 0],
+                encounter: battle.room,
+            };
+            g.apply(&b, Command::Decide(d)).unwrap();
+        }
+        let battle = dungeon(&g).encounter.as_ref().unwrap();
+        let targets = battle
+            .log
+            .iter()
+            .filter(|r| matches!(r.3, Fact::Applied(Condition::Weaken, _)))
+            .map(|r| r.2)
+            .collect::<BTreeSet<_>>();
+        assert!(targets.contains(&0));
+        assert_eq!(
+            targets.contains(&engine::encounter::FIRST_ALLY),
+            reach == Reach::Any
+        );
+    }
 }

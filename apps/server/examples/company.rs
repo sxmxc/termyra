@@ -182,7 +182,7 @@ fn main() {
     let team = treatment.company.as_mut().unwrap();
     let id = team.company.active()[0];
     let ally = team.members.iter_mut().find(|m| m.id == id).unwrap();
-    ally.hero.health.sick = true;
+    ally.hero.health.condition = Some((1, -1));
     out["treatment"] = pack(&treatment, &b, false, None);
     let mut trapped = g.clone();
     let r = run(&mut trapped);

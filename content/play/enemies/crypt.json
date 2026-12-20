@@ -132,7 +132,9 @@
     ],
     "allies": [
       "cantor_guard",
-      "knight"
+      "knight",
+      "acolyte",
+      "magister"
     ],
     "weak": "Arcane",
     "resist": null,
@@ -144,7 +146,8 @@
     ],
     "role": "Caster",
     "rank": "Minion",
-    "variant": null
+    "variant": null,
+    "reach": "Any"
   },
   {
     "id": "cantor_guard",
@@ -169,7 +172,8 @@
     "allies": [
       "echo",
       "acolyte",
-      "knight"
+      "knight",
+      "magister"
     ],
     "weak": "Bludgeoning",
     "resist": "Slashing",
@@ -198,7 +202,8 @@
     "allies": [
       "echo",
       "cantor_guard",
-      "acolyte"
+      "acolyte",
+      "magister"
     ],
     "weak": "Radiant",
     "resist": "Cold",
@@ -227,10 +232,12 @@
     ],
     "allies": [
       "echo",
-      "cantor_guard"
+      "cantor_guard",
+      "magister"
     ],
     "weak": "Radiant",
     "resist": "Void",
-    "variant": null
+    "variant": null,
+    "reach": "Any"
   }
 ]

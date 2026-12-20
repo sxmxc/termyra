@@ -157,6 +157,7 @@ impl Play {
         t: &Theme,
         row: &CharacterRow,
         home: &Tavern,
+        scroll: &Cell<usize>,
     ) {
         let board = &home.board;
         let s = &self.scene;
@@ -165,7 +166,7 @@ impl Play {
             f.render_widget("No contracts available.", details);
             return;
         };
-        let wide = details.width >= 62;
+        let wide = details.width >= 62 && details.height >= 8 + home.party.len() as u16;
         let [left, right] = Layout::horizontal([
             Fill(1),
             Length(if wide {
@@ -199,11 +200,6 @@ impl Play {
         } else {
             "Fully rested"
         };
-        let band = match c.threat.cmp(&home.suggested_tier) {
-            std::cmp::Ordering::Less => "Easier",
-            std::cmp::Ordering::Equal => "Matched",
-            std::cmp::Ordering::Greater => "Stretch",
-        };
         let mut readiness = vec![
             Line::styled(
                 format!(
@@ -215,7 +211,8 @@ impl Play {
                 ),
                 t.ink,
             ),
-            Line::styled(format!("Lv {} / {band}", s.level), t.title),
+            Line::styled(format!("Lv {} / Contract {}", s.level, c.level), t.title),
+            Line::styled(format!("Suggested {}", tier(home.suggested_tier)), t.title),
             Line::styled(warning, t.warning),
         ];
         for m in &home.party {
@@ -223,7 +220,7 @@ impl Play {
             let width = if self.mode == ScreenMode::Prepare {
                 area.width.min(58)
             } else {
-                right.width
+                if wide { right.width } else { left.width }
             };
             let space = usize::from(width).saturating_sub(hp.len() + 7);
             let name = m.1.split_whitespace().next().unwrap_or(&m.1);
@@ -242,9 +239,21 @@ impl Play {
         } else {
             left
         };
-        f.render_widget(
-            Paragraph::new(info.clone()).wrap(Wrap { trim: true }),
+        let mut details_text = info.clone();
+        if !wide {
+            details_text.extend(readiness.iter().cloned());
+        }
+        let background = Cell::new(0);
+        reading(
+            f,
             inner,
+            details_text,
+            if self.mode == ScreenMode::Prepare {
+                &background
+            } else {
+                scroll
+            },
+            t,
         );
         if wide {
             let inner = panel(f, right, t, "READINESS", false);
@@ -254,11 +263,16 @@ impl Play {
         }
         if self.mode == ScreenMode::Prepare {
             let extra = home.party.len() as u16 + u16::from(s.fatal.is_some());
-            let r = modal(f, area, t, 68, 17 + extra);
+            let r = modal(f, area, t, 68, 18 + extra);
             let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
-            let [body, bars, notes, keys] =
-                Layout::vertical([Fill(1), Length(2), Length(4 + extra), Length(1)]).areas(inner);
-            f.render_widget(Paragraph::new(info).wrap(Wrap { trim: true }), body);
+            let compact = inner.height < 15 + extra || inner.width < 48;
+            let [body, bars, notes, keys] = Layout::vertical([
+                Fill(1),
+                Length(2),
+                Length(if compact { 0 } else { 5 + extra }),
+                Length(1),
+            ])
+            .areas(inner);
             social::meters(f, bars, t, s);
             let mut notes_text = readiness;
             if let Some(limit) = s.fatal {
@@ -279,7 +293,13 @@ impl Play {
                     t.muted,
                 )
             });
-            f.render_widget(Paragraph::new(notes_text), notes);
+            let mut text = info;
+            if compact {
+                text.extend(notes_text);
+            } else {
+                f.render_widget(Paragraph::new(notes_text), notes);
+            }
+            reading(f, body, text, scroll, t);
             f.render_widget(
                 Line::styled(
                     if keys.width >= 36 {
@@ -365,5 +385,38 @@ mod tests {
             assert!(rows.iter().any(|r| r.contains("Bring back evidence")));
         }
         assert_eq!(play.contract, 23);
+        let PlayState::Tavern(t) = &mut play.scene.state else {
+            panic!()
+        };
+        t.board.destinations[0].objective =
+            "Families are stranded at a closed crossing. Establish a cordon to keep people out."
+                .into();
+        t.board.destinations[0].warning =
+            "Hooks / Falling shale / Gardeners favor 10 / aid +50 XP".into();
+        for mode in [ScreenMode::Board, ScreenMode::Prepare] {
+            play.mode = mode;
+            for (width, height) in [(80, 24), (42, 13), (120, 32)] {
+                terminal.backend_mut().resize(width, height);
+                let mut visible = String::new();
+                for offset in (0..24).step_by(3) {
+                    let scroll = Cell::new(offset);
+                    terminal
+                        .draw(|f| play.draw_game(f, f.area(), &theme, &row, &scroll))
+                        .unwrap();
+                    for cell in &terminal.backend().buffer().content {
+                        visible.push_str(cell.symbol());
+                    }
+                    if scroll.get() < offset {
+                        break;
+                    }
+                }
+                for word in ["Families", "crossing.", "cordon", "out.", "XP", "Suggested"] {
+                    assert!(
+                        visible.contains(word),
+                        "{width}x{height} missing {word} in {visible}"
+                    );
+                }
+            }
+        }
     }
 }

@@ -44,7 +44,8 @@
     ],
     "allies": [
       "rat",
-      "rat"
+      "rat",
+      "mite"
     ],
     "weak": "Arcane",
     "resist": "Slashing",
@@ -109,7 +110,8 @@
     "allies": [
       "mite",
       "beetle",
-      "driller"
+      "driller",
+      "fault"
     ],
     "weak": "Bludgeoning",
     "resist": "Piercing",
@@ -137,7 +139,8 @@
     ],
     "allies": [
       "mite",
-      "charge"
+      "charge",
+      "fault"
     ],
     "weak": "Cold",
     "resist": "Slashing",
@@ -165,7 +168,8 @@
     ],
     "allies": [
       "mite",
-      "driller"
+      "driller",
+      "fault"
     ],
     "weak": "Cold",
     "resist": null,
@@ -193,7 +197,8 @@
     ],
     "allies": [
       "mite",
-      "charge"
+      "charge",
+      "fault"
     ],
     "weak": "Arcane",
     "resist": "Slashing",
@@ -222,7 +227,8 @@
     ],
     "allies": [
       "mite",
-      "charge"
+      "charge",
+      "fault"
     ],
     "weak": "Cold",
     "resist": "Bludgeoning",

@@ -103,7 +103,7 @@ impl Play {
                     return self.lobby(frame, area, t, row, home, scroll);
                 }
                 ScreenMode::Board | ScreenMode::Prepare => {
-                    return self.board(frame, area, t, row, home);
+                    return self.board(frame, area, t, row, home, scroll);
                 }
                 _ => {}
             }

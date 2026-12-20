@@ -30,13 +30,14 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
             g.requires.clone_from(&i.required_proficiencies)
         }
     }
+    let guide: Guide = read(&root.join("field.json"))?;
     let tonics = list!("loot", Tonic);
     for t in &tonics {
         goods.push(Good {
             bane: vec![],
             id: t.id.clone(),
             name: t.name.clone(),
-            description: format!("{} Quick action in combat.", t.description()),
+            description: format!("{} Quick action in combat.", t.description(&guide)),
             weight: 1,
             slot: None,
             stack: 54,
@@ -58,7 +59,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .validate(creation)
         .map_err(|_| "play/progression.json: invalid enemy growth, thresholds, XP, class, specialization or skill")?;
     let mut book = Book {
-        guide: read(&root.join("field.json"))?,
+        guide,
         director: read(&root.join("director.json"))?,
         forge: read(&root.join("forge.json"))?,
         progression,
@@ -102,7 +103,9 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         .validate(book, creation)
         .map_err(|e| format!("forge.json: {e}"))?;
     let market = &book.market;
-    if !label(&market.name)
+    if !(1..=99).contains(&market.resale_percent)
+        || market.referral_gold > 10
+        || !label(&market.name)
         || market.name.len() > 32
         || market.upgrade == 0
         || !(1..=64).contains(&market.listings.len())
@@ -112,6 +115,10 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     for (n, l) in market.listings.iter().enumerate() {
         if book.good(&l.item).is_err()
             || !(2..=1000).contains(&l.price)
+            || market.sale(&l.item).is_none_or(|n| {
+                n == 0
+                    || l.stock == Stock::Special && n > l.price.saturating_sub(market.referral_gold)
+            })
             || l.resale.is_some_and(|n| n == 0 || n >= l.price)
             || market.listings[..n].iter().any(|v| v.item == l.item)
         {
@@ -126,7 +133,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .any(|l| !label(&l.name) || !label(&l.description))
         || !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 13
+        || r.version != 14
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -162,6 +169,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         for (i, h) in rules.traps.iter().enumerate() {
             if !label(&h.name)
                 || h.name.len() > 32
+                || matches!(h.consequence,Consequence::Condition(id) if book.guide.condition(id).is_none())
                 || matches!(h.consequence, Consequence::Damage(n) | Consequence::Drain(n) if !(1..=6).contains(&n))
                 || !(5..=30).contains(&h.notice)
                 || !(5..=30).contains(&h.disarm)
@@ -273,13 +281,20 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         return Err("at most eight combat tonics".into());
     }
     for t in &book.tonics {
-        if !label(&t.name) || t.healing == 0 || t.restore > 8 {
+        if !label(&t.name)
+            || t.treats
+                .is_some_and(|id| book.guide.condition(id).is_none())
+            || (t.healing == 0 && t.restore == 0 && t.treats.is_none())
+            || t.restore > 8
+        {
             return Err(format!("invalid tonic {}", t.id));
         }
     }
     for e in &book.enemies {
         let traits = [e.weak, e.resist, e.immune];
-        if e.pattern.is_empty()
+        if e.mend
+            .is_some_and(|n| !(1..=10).contains(&n) || !e.pattern.contains(&Intent::Mend))
+            || e.pattern.is_empty()
             || e.pattern.len() > 8
             || e.pattern.contains(&Intent::Interrupted)
             || e.allies.len() > 8
@@ -308,7 +323,10 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             }
             || e.allies.iter().chain(&e.summon).any(|id| {
                 !book.enemies.iter().any(|other| {
-                    other.id == *id && !matches!(other.rank, Rank::Keeper | Rank::Elite)
+                    other.id == *id
+                        && other.rank != Rank::Keeper
+                        && (other.rank != Rank::Elite
+                            || (e.rank != Rank::Keeper && e.summon.as_ref() != Some(id)))
                 })
             })
             || e.pattern
@@ -342,6 +360,12 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             || !label(&c.menu)
             || c.menu.len() > 14
             || c.skills.iter().filter(|s| s.unlock.is_none()).count() != 3
+            || c.recovery > c.capacity
+            || c.recovery > 0
+                && !matches!(
+                    c.resource,
+                    Resource::Focus | Resource::Energy | Resource::Rage | Resource::Conviction
+                )
             || c.skills.len() != 11
             || !c.skills.iter().any(|s| {
                 s.unlock.is_none()
@@ -365,7 +389,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                     .any(|x| x.id == c.id && x.specializations.contains(path)),
                 _ => false,
             };
-            if s.path.is_some() != s.rider.is_some()
+            if s.rider.is_some_and(|r| !r.valid())
+                || s.path.is_some() != s.rider.is_some()
                 || !valid_gate
                 || s.unlock.is_some()
                     && c.skills[..i]

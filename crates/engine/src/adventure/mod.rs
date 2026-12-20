@@ -5,7 +5,7 @@ mod progression;
 mod recovery;
 pub use company::*;
 pub use progression::*;
-pub use recovery::Health;
+pub use recovery::{Affliction, Exposure, Health};
 mod director;
 pub use director::*;
 mod field;
@@ -46,8 +46,7 @@ pub struct Release {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tonic {
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub remedy: bool,
+    pub treats: Option<u8>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub restore: u8,
     pub id: String,
@@ -242,10 +241,20 @@ fn is_zero(n: &u8) -> bool {
     *n == 0
 }
 impl Tonic {
-    pub fn description(&self) -> String {
-        let mut text = format!("Restores up to {} HP.", self.healing);
-        if self.remedy {
-            text.push_str(" Cures Fever even at full HP.");
+    pub fn cures(&self, h: &Hero) -> bool {
+        h.hp > 0
+            && self
+                .treats
+                .is_some_and(|id| h.health.condition.is_some_and(|c| c.0 == id))
+    }
+    pub fn description(&self, b: &Guide) -> String {
+        let mut text = if self.healing > 0 {
+            format!("Restores up to {} HP.", self.healing)
+        } else {
+            String::new()
+        };
+        if let Some(c) = self.treats.and_then(|id| b.condition(id)) {
+            text.push_str(&format!(" Cures {} even at full HP.", c.name));
         }
         if self.restore > 0 {
             text.push_str(&format!(
@@ -253,16 +262,32 @@ impl Tonic {
                 self.restore
             ));
         }
-        text
+        text.trim_start().to_owned()
     }
-    pub fn recovery(&self, h: &Hero, class: &Discipline) -> u8 {
-        self.restore.min(class.capacity.saturating_sub(h.points))
+    pub fn outcome(&self, h: &Hero, c: &Discipline) -> TreatmentOutcome {
+        if h.hp <= 0 {
+            return TreatmentOutcome::default();
+        }
+        TreatmentOutcome {
+            hp: self
+                .healing
+                .min(u8::try_from(h.max_hp.saturating_sub(h.hp)).unwrap_or(u8::MAX)),
+            points: self.restore.min(c.capacity.saturating_sub(h.points)),
+            cure: self.cures(h),
+        }
     }
     pub fn usable(&self, h: &Hero, c: &Discipline) -> bool {
-        h.hp > 0 && (h.hp < h.max_hp || self.remedy && h.health.sick || self.recovery(h, c) > 0)
+        self.outcome(h, c) != TreatmentOutcome::default()
     }
 }
+#[derive(Default, PartialEq, Eq)]
+pub struct TreatmentOutcome {
+    pub hp: u8,
+    pub points: u8,
+    pub cure: bool,
+}
 impl Game {
+    pub const SAVE_VERSION: u32 = 4;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -280,15 +305,16 @@ impl Game {
             .iter()
             .find(|c| c.id == hero.class)
             .ok_or(Error::InvalidDefinition)?;
-        if !t.usable(hero, c) {
+        let result = t.outcome(hero, c);
+        if result == TreatmentOutcome::default() {
             return Err(Error::Unavailable);
         }
-        if t.remedy {
-            hero.health.sick = false;
+        if result.cure {
+            hero.health.condition = None;
         }
-        let points = t.recovery(hero, c);
+        let points = result.points;
         hero.recover(c, points);
-        let hp = hero.heal(t.healing);
+        let hp = hero.heal(result.hp);
         Ok(if points == 0 {
             Event::Drank(hp)
         } else {
@@ -308,7 +334,7 @@ impl Game {
     pub fn new(home: String, hero: Hero, seed: u64, book: &Book) -> Self {
         let mut opportunities = Stream::new(seed);
         Self {
-            version: 3,
+            version: Self::SAVE_VERSION,
             inventory: Inventory::default(),
             company: None,
             release: book.release.version,
@@ -337,7 +363,7 @@ impl Game {
             .find(|t| t.id == *id && t.usable(&self.hero, class))
     }
     /// Project only the current field contact. Use the same interaction,
-    /// fever and stabilization rules on a disposable copy.
+    /// condition and stabilization rules on a disposable copy.
     pub fn preview_force(&self, book: &Book) -> Option<(u8, i16, String)> {
         let Context::Dungeon(run) = &self.context else {
             return None;
@@ -347,10 +373,11 @@ impl Game {
         }
         let slot = u8::try_from(run.rooms.get(run.position)?.objects.len()).ok()?;
         let mut copy = self.clone();
-        let sick = crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut())
-            .ok()?
-            .health
-            .sick;
+        let prior_condition =
+            crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut())
+                .ok()?
+                .health
+                .condition;
         let (Event::Interaction(out), _) = copy
             .resolve(book, Command::Interact(slot, Verb::Force), false)
             .ok()?
@@ -361,8 +388,13 @@ impl Game {
             crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut()).ok()?;
         // Predict costs only. A successful search can reveal previously unknown evidence.
         let mut preview = out.followup.join(" ");
-        if !sick {
-            preview.push_str(" The lead contracts Fever. Attacks -1.")
+        if prior_condition != lead.health.condition
+            && let Some(c) = lead.health.active(book)
+        {
+            preview.push_str(&format!(
+                " The lead contracts {}. Attacks {:+}.",
+                c.name, c.attack
+            ))
         }
         Some((slot, lead.hp, preview))
     }
@@ -377,7 +409,7 @@ impl Game {
 
         hardcore: bool,
     ) -> Result<Vec<Event>, Error> {
-        if self.version != 3 || self.release != book.release.version {
+        if self.version != Self::SAVE_VERSION || self.release != book.release.version {
             return Err(Error::InvalidDefinition);
         }
         let mut candidate = self.clone();
@@ -907,7 +939,7 @@ impl Game {
                     member_origin
                 };
                 let field = usize::from(slot) == run.rooms[run.position].objects.len();
-                let sick = lead.health.sick;
+                let prior_condition = lead.health.condition;
                 let mut outcome = if field {
                     run.field_action(book, lead, verb, &help, &origin)?
                 } else {
@@ -926,10 +958,11 @@ impl Game {
                         .ok_or(Error::Limit)?;
                 }
                 if field && outcome.damage > 0 {
-                    lead.health.sick = true;
                     let mut loss = format!("Lost {} HP.", outcome.damage);
-                    if sick {
-                        loss.push_str(" Fever persists. Attacks -1.");
+                    if prior_condition == lead.health.condition
+                        && let Some(c) = lead.health.active(book)
+                    {
+                        loss.push_str(&format!(" {} persists. Attacks {:+}.", c.name, c.attack));
                     }
                     outcome.followup.push(loss);
                 }

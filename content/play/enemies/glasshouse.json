@@ -81,7 +81,8 @@
     "allies": [
       "bud",
       "pollen",
-      "rose"
+      "rose",
+      "bloom"
     ],
     "weak": "Cold",
     "resist": "Nature",
@@ -109,11 +110,13 @@
     "allies": [
       "vine",
       "rose",
-      "rind"
+      "rind",
+      "bloom"
     ],
     "weak": "Cold",
     "resist": "Nature",
-    "variant": null
+    "variant": null,
+    "reach": "Any"
   },
   {
     "id": "rose",
@@ -138,7 +141,8 @@
     "allies": [
       "vine",
       "pollen",
-      "rind"
+      "rind",
+      "bloom"
     ],
     "weak": "Slashing",
     "resist": "Nature",
@@ -166,7 +170,8 @@
     ],
     "allies": [
       "rose",
-      "pollen"
+      "pollen",
+      "bloom"
     ],
     "weak": "Slashing",
     "resist": "Bludgeoning",
@@ -195,10 +200,12 @@
     ],
     "allies": [
       "vine",
-      "pollen"
+      "pollen",
+      "bloom"
     ],
     "weak": "Sonic",
     "resist": "Arcane",
-    "variant": null
+    "variant": null,
+    "reach": "Any"
   }
 ]

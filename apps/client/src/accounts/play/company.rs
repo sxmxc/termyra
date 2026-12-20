@@ -355,8 +355,8 @@ impl Play {
                                 a.cost,
                                 a.resource,
                                 target_label(a.aim),
-                                battle::effect(a.effect),
-                                a.rider.map_or("", battle::rider)
+                                battle::effect(a.effect, a.strength, a.regrowth_hp),
+                                a.rider.map_or_else(String::new, battle::rider)
                             ))
                             .collect::<Vec<_>>()
                             .join("\n")

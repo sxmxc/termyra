@@ -47,7 +47,8 @@
         "effect": "Iron",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "strength": 5
       },
       {
         "id": 4,
@@ -59,7 +60,11 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -85,7 +90,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "rider": "Bulwark"
+        "rider": "Bulwark",
+        "mastery": [
+          10
+        ],
+        "strength": 5
       },
       {
         "id": 7,
@@ -113,7 +122,10 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Fury"
+        "rider": {"Fury": 6},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -127,7 +139,7 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Fury"
+        "rider": {"Fury": 6}
       },
       {
         "id": 10,
@@ -141,7 +153,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "rider": "Parry"
+        "rider": "Parry",
+        "mastery": [
+          10
+        ],
+        "strength": 5
       },
       {
         "id": 11,
@@ -157,7 +173,8 @@
         "healing": 0,
         "rider": "Parry"
       }
-    ]
+    ],
+    "recovery": 1
   },
   {
     "id": "paladin",
@@ -196,7 +213,8 @@
         "effect": "Sanctuary",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "strength": 4
       },
       {
         "id": 3,
@@ -219,7 +237,11 @@
         "effect": "Root",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -245,7 +267,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 5,
-        "rider": "Aegis"
+        "rider": "Aegis",
+        "mastery": [
+          10
+        ],
+        "strength": 4
       },
       {
         "id": 7,
@@ -259,7 +285,8 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 24,
-        "rider": "Aegis"
+        "rider": "Aegis",
+        "strength": 5
       },
       {
         "id": 8,
@@ -273,7 +300,10 @@
         "quick": true,
         "aim": "One",
         "healing": 0,
-        "rider": "Quarry"
+        "rider": {"Quarry": 5},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -287,7 +317,7 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Quarry"
+        "rider": {"Quarry": 5}
       },
       {
         "id": 10,
@@ -301,7 +331,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Dread"
+        "rider": "Dread",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 11,
@@ -317,7 +350,8 @@
         "healing": 0,
         "rider": "Dread"
       }
-    ]
+    ],
+    "recovery": 1
   },
   {
     "id": "ranger",
@@ -379,7 +413,11 @@
         "effect": "Root",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -405,7 +443,10 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Quarry"
+        "rider": {"Quarry": 5},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 7,
@@ -419,7 +460,7 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Quarry"
+        "rider": {"Quarry": 5}
       },
       {
         "id": 8,
@@ -433,7 +474,10 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Snipe"
+        "rider": {"Snipe": 4},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -447,7 +491,7 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Snipe"
+        "rider": {"Snipe": 4}
       },
       {
         "id": 10,
@@ -461,7 +505,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Hound"
+        "rider": "Hound",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 11,
@@ -477,7 +524,8 @@
         "healing": 0,
         "rider": "Hound"
       }
-    ]
+    ],
+    "recovery": 1
   },
   {
     "id": "cleric",
@@ -539,7 +587,12 @@
         "effect": "Ward",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 3
+        "healing": 3,
+        "mastery": [
+          7,
+          14
+        ],
+        "strength": 5
       },
       {
         "id": 5,
@@ -565,7 +618,10 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 10,
-        "rider": "Aegis"
+        "rider": "Aegis",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 7,
@@ -579,7 +635,8 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 30,
-        "rider": "Aegis"
+        "rider": "Aegis",
+        "strength": 3
       },
       {
         "id": 8,
@@ -593,7 +650,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Sentence"
+        "rider": "Sentence",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -621,7 +681,10 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Reap"
+        "rider": {"Reap": 4},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 11,
@@ -635,9 +698,10 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Reap"
+        "rider": {"Reap": 4}
       }
-    ]
+    ],
+    "recovery": 0
   },
   {
     "id": "druid",
@@ -687,7 +751,8 @@
         "effect": "Regrowth",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "strength": 3
       },
       {
         "id": 4,
@@ -699,7 +764,11 @@
         "effect": "Root",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -725,7 +794,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "rider": "Shift"
+        "rider": "Shift",
+        "mastery": [
+          10
+        ],
+        "strength": 5
       },
       {
         "id": 7,
@@ -753,7 +826,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Storm"
+        "rider": {"Storm": 4},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -767,7 +843,7 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Storm"
+        "rider": {"Storm": 4}
       },
       {
         "id": 10,
@@ -781,7 +857,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 6,
-        "rider": "Chorus"
+        "rider": "Chorus",
+        "mastery": [
+          10
+        ],
+        "strength": 3
       },
       {
         "id": 11,
@@ -797,7 +877,8 @@
         "healing": 0,
         "rider": "Chorus"
       }
-    ]
+    ],
+    "recovery": 0
   },
   {
     "id": "bard",
@@ -859,7 +940,11 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -885,7 +970,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Study"
+        "rider": "Study",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 7,
@@ -913,7 +1001,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 5,
-        "rider": "Chorus"
+        "rider": "Chorus",
+        "mastery": [
+          10
+        ],
+        "strength": 3
       },
       {
         "id": 9,
@@ -941,7 +1033,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Cadence"
+        "rider": "Cadence",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 11,
@@ -957,7 +1052,8 @@
         "healing": 0,
         "rider": "Cadence"
       }
-    ]
+    ],
+    "recovery": 0
   },
   {
     "id": "rogue",
@@ -1019,7 +1115,11 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -1045,7 +1145,10 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Ambush"
+        "rider": {"Ambush": 5},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 7,
@@ -1059,7 +1162,7 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Ambush"
+        "rider": {"Ambush": 5}
       },
       {
         "id": 8,
@@ -1073,7 +1176,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Pilfer"
+        "rider": "Pilfer",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -1101,7 +1207,10 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "rider": "Feint"
+        "rider": "Feint",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 11,
@@ -1117,7 +1226,8 @@
         "healing": 0,
         "rider": "Feint"
       }
-    ]
+    ],
+    "recovery": 2
   },
   {
     "id": "warlock",
@@ -1179,7 +1289,11 @@
         "effect": "Root",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -1205,7 +1319,10 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Sacrifice"
+        "rider": "Sacrifice",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 7,
@@ -1233,7 +1350,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Bind"
+        "rider": "Bind",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -1261,7 +1381,10 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Remnants"
+        "rider": {"Remnants": 5},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 11,
@@ -1275,9 +1398,10 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Remnants"
+        "rider": {"Remnants": 5}
       }
-    ]
+    ],
+    "recovery": 0
   },
   {
     "id": "mage",
@@ -1327,7 +1451,8 @@
         "effect": "Ward",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "strength": 5
       },
       {
         "id": 4,
@@ -1339,7 +1464,11 @@
         "effect": "Root",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          7,
+          14
+        ]
       },
       {
         "id": 5,
@@ -1365,7 +1494,10 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Attune"
+        "rider": {"Attune": 4},
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 7,
@@ -1379,7 +1511,7 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Attune"
+        "rider": {"Attune": 4}
       },
       {
         "id": 8,
@@ -1393,7 +1525,10 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "rider": "Decoy"
+        "rider": "Decoy",
+        "mastery": [
+          10
+        ]
       },
       {
         "id": 9,
@@ -1421,7 +1556,11 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "rider": "Cadence"
+        "rider": "Cadence",
+        "mastery": [
+          10
+        ],
+        "strength": 5
       },
       {
         "id": 11,
@@ -1437,6 +1576,7 @@
         "healing": 0,
         "rider": "Cadence"
       }
-    ]
+    ],
+    "recovery": 0
   }
 ]

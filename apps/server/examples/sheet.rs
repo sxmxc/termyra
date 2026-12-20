@@ -46,7 +46,7 @@ fn main() {
         game.pack.push("rowan".into());
         if id == "warlock" {
             let mut sick = game.clone();
-            sick.hero.health.sick = true;
+            sick.hero.health.condition = Some((1, -1));
             examples.insert("fever", report(&s, d, &book, Some(&sick)).unwrap());
             examples.insert("rested", report(&s, d, &book, Some(&game)).unwrap());
         }

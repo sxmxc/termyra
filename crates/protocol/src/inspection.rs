@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 15;
+pub const VERSION: u16 = 16;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
@@ -60,6 +60,9 @@ pub enum Gear {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Statistics {
+    pub recovery: u8,
+    pub fatal_wounds: u8,
+    pub condition: Option<(String, i8, String)>,
     #[serde(default)]
     pub initiative: i16,
     pub formation: i16,
@@ -150,7 +153,11 @@ impl Report {
                     }
             })
             && self.combat.as_ref().is_none_or(|c| {
-                c.health.as_deref().is_none_or(safe)
+                (2..=9).contains(&c.fatal_wounds)
+                    && c.condition.as_ref().is_none_or(|(name, n, text)| {
+                        safe(name) && (-5..=5).contains(n) && safe(text)
+                    })
+                    && c.health.as_deref().is_none_or(safe)
                     && c.ability_stat < 6
                     && c.weapon_stat < 6
                     && safe(&c.menu)
@@ -171,10 +178,13 @@ impl Report {
                     && c.situational.len() <= self.skills.len()
                     && c.situational
                         .iter()
-                        .all(|(i, n)| usize::from(*i) < self.skills.len() && (-6..=6).contains(n))
+                        .all(|(i, n)| usize::from(*i) < self.skills.len() && (-15..=15).contains(n))
                     && c.actions.len() <= 16
                     && c.actions.iter().all(|a| {
                         a.0.tonic.is_none()
+                            && a.0.rider.is_none_or(|r| r.valid())
+                            && a.0.strength <= 10
+                            && (1..=10).contains(&a.0.regrowth_hp)
                             && safe(&a.0.name)
                             && a.0.previews.is_empty()
                             && a.1.as_ref().is_none_or(|(d, _, [l, h])| safe(d) && l <= h)
@@ -203,7 +213,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":15,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":16,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         wire["command"]["action"] = json!("rest");
         assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());

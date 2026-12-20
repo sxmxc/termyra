@@ -3,15 +3,61 @@
 use super::*;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Health {
     pub wounds: u8,
     pub exhausted: bool,
-    pub sick: bool,
+    /// One active illness, stored as its stable content ID and resolved attack modifier.
+    pub condition: Option<(u8, i8)>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Affliction {
+    pub id: u8,
+    pub name: String,
+    pub description: String,
+    pub attack: i8,
+}
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Exposure {
+    pub damage: u8,
+    pub drain: u8,
+    pub condition: Option<u8>,
+}
+impl Guide {
+    pub fn condition(&self, id: u8) -> Option<&Affliction> {
+        self.conditions.iter().find(|c| c.id == id)
+    }
+}
+impl Exposure {
+    pub fn apply(&self, h: &mut Hero, b: &Book, out: &mut Outcome) -> Result<(), Error> {
+        out.damage = self
+            .damage
+            .min(u8::try_from(h.hp.max(0)).unwrap_or(u8::MAX));
+        h.hp -= i16::from(out.damage);
+        let drain = h.points.min(self.drain);
+        h.points -= drain;
+        if drain > 0 {
+            out.followup.push(format!("Lost {drain} resource points."));
+        }
+        if let Some(id) = self.condition {
+            h.health.contract(b, id)?;
+        }
+        Ok(())
+    }
 }
 impl Health {
+    pub fn active(self, b: &Book) -> Option<&Affliction> {
+        b.guide.condition(self.condition?.0)
+    }
+    pub fn contract(&mut self, b: &Book, id: u8) -> Result<(), Error> {
+        let c = b.guide.condition(id).ok_or(Error::InvalidDefinition)?;
+        self.condition = Some((id, c.attack));
+        Ok(())
+    }
     pub fn effects(self, hp: i16) -> impl Iterator<Item = (Condition, u8)> {
         [
-            (Condition::Fever, u8::from(self.sick)),
             (Condition::Wounds, self.wounds),
             (Condition::Exhaustion, u8::from(self.exhausted)),
             (Condition::Downed, u8::from(hp == 0)),
@@ -22,7 +68,7 @@ impl Health {
     pub fn clear(&self) -> bool {
         *self == Self::default()
     }
-    pub fn description(&self) -> String {
+    pub fn description(&self, book: &Book) -> String {
         let mut v = vec![];
         if self.wounds > 0 {
             v.push(if self.wounds == 1 {
@@ -34,8 +80,8 @@ impl Health {
         if self.exhausted {
             v.push("Exhausted".into())
         }
-        if self.sick {
-            v.push("Fever".into())
+        if let Some(c) = self.active(book) {
+            v.push(format!("{} / Attacks {:+}", c.name, c.attack))
         }
         v.join(" / ")
     }

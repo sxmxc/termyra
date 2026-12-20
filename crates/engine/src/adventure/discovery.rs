@@ -66,7 +66,7 @@ pub struct Environment {
 #[serde(deny_unknown_fields)]
 pub enum Consequence {
     Damage(u8),
-    Fever,
+    Condition(u8),
     Drain(u8),
     Exhaustion,
 }
@@ -645,10 +645,22 @@ impl Expedition {
                     hero.hp -= i16::from(out.damage);
                     format!("-{} HP", out.damage)
                 }
-                Consequence::Fever if resisted => "Fever resisted".into(),
-                Consequence::Fever => {
-                    hero.health.sick = true;
-                    "Fever persists".into()
+                Consequence::Condition(id) if resisted => format!(
+                    "{} resisted",
+                    book.guide
+                        .condition(id)
+                        .ok_or(Error::InvalidDefinition)?
+                        .name
+                ),
+                Consequence::Condition(id) => {
+                    hero.health.contract(book, id)?;
+                    format!(
+                        "{} persists",
+                        book.guide
+                            .condition(id)
+                            .ok_or(Error::InvalidDefinition)?
+                            .name
+                    )
                 }
                 Consequence::Drain(_) if resisted => "Drain resisted".into(),
                 Consequence::Drain(amount) => {

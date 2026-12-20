@@ -323,6 +323,7 @@
       "family": "mine",
       "name": "gas pump",
       "skill": "engineering",
+      "treats": 1,
       "effect": "Gas",
       "warning": "Each stroke releases a puff of bitter gas."
     },
@@ -351,6 +352,7 @@
       "family": "glasshouse",
       "name": "pollen sac",
       "skill": "nature",
+      "treats": 1,
       "effect": "Spores",
       "warning": "The swollen skin is beginning to split."
     },
@@ -468,11 +470,64 @@
     ]
   },
   "traits": {
-    "pack_mule": "Porter",
-    "restless": "Watch",
-    "deep_sleeper": "Dreamer",
-    "iron_memory": "Memory",
-    "unburdened": "Resolve",
-    "unyielding": "Anchor"
+    "pack_mule": {
+      "capacity": 6,
+      "travel": [
+        5,
+        -1
+      ]
+    },
+    "restless": {
+      "initiative": 1,
+      "skills": {
+        "medicine": -2,
+        "survival": -2
+      }
+    },
+    "deep_sleeper": {
+      "initiative": -1,
+      "skills": {
+        "medicine": 2,
+        "survival": 2
+      }
+    },
+    "iron_memory": {
+      "skills": {
+        "insight": -2,
+        "intimidation": -2,
+        "history": 2,
+        "investigation": 2
+      }
+    },
+    "unburdened": {
+      "skills": {
+        "insight": 2,
+        "intimidation": 2,
+        "history": -2,
+        "investigation": -2
+      }
+    },
+    "unyielding": {
+      "skills": {
+        "athletics": 2,
+        "acrobatics": -2,
+        "stealth": -2
+      }
+    }
+  },
+  "training_bonus": 2,
+  "secure_dc": 12,
+  "investigate_dc": 10,
+  "conditions": [
+    {
+      "id": 1,
+      "name": "Fever",
+      "description": "A persistent illness.",
+      "attack": -1
+    }
+  ],
+  "force": {
+    "damage": 1,
+    "condition": 1
   }
 }

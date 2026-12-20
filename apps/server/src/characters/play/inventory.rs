@@ -301,21 +301,18 @@ fn project_page(
                         .iter()
                         .find(|c| c.id == h.class)
                         .ok_or(Error::Unavailable)?;
+                    let result = tonic.outcome(h, class);
                     Ok(Treatment {
                         id,
                         name,
                         hp: h.hp,
-                        after: if h.hp == 0 {
-                            0
-                        } else {
-                            (h.hp + i16::from(tonic.healing)).min(h.max_hp)
-                        },
-                        cure: h.hp > 0 && tonic.remedy && h.health.sick,
-                        points: if h.hp == 0 {
-                            0
-                        } else {
-                            tonic.recovery(h, class)
-                        },
+                        after: h.hp + i16::from(result.hp),
+                        cure: h
+                            .health
+                            .active(b)
+                            .filter(|_| result.cure)
+                            .map(|c| c.name.clone()),
+                        points: result.points,
                         resource: format!("{:?}", class.resource),
                     })
                 };
@@ -402,7 +399,7 @@ fn project_page(
                     found: false,
                 },
                 false,
-                Some((Trade::Buy, i.account.price(l))),
+                Some((Trade::Buy, i.account.price(l, &b.market))),
             )?;
         }
         for (s, unit) in &i.account.sales {
@@ -642,10 +639,7 @@ pub(super) fn properties(b: &Book, d: &Good) -> String {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        details.push(format!(
-            "+{} damage vs {targets}",
-            engine::combat::BANE_DAMAGE
-        ));
+        details.push(format!("+{} damage vs {targets}", b.forge.bane_damage));
     }
     if details.is_empty() && d.slot == Some(Slot::Back) {
         details.push("Implement / No bonus. Abilities work without it.".into());

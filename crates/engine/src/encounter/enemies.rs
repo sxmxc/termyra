@@ -34,13 +34,18 @@ impl Encounter {
         }
         let target = match intent {
             Intent::Cover => allies().min_by_key(|a| (a.hp, a.id)).map_or(0, |a| a.id),
-            Intent::Mend if f.mends >= 2 => 0,
+            Intent::Mend if f.mends >= book.director.mend_limit => 0,
             Intent::Mend => {
                 let mut best = None;
                 for a in allies() {
                     let max = a.maximum;
                     let missing = max - a.hp;
-                    let score = (missing.min(4), missing, max, std::cmp::Reverse(a.id));
+                    let score = (
+                        missing.min(i16::from(e.mend.unwrap_or(book.director.mend))),
+                        missing,
+                        max,
+                        std::cmp::Reverse(a.id),
+                    );
                     if missing > 0 && best.is_none_or(|old| score > old) {
                         best = Some(score)
                     }
@@ -59,6 +64,12 @@ impl Encounter {
         if intent == Intent::Alarm && (self.serial >= 4 || self.living().count() >= Self::MAX_FOES)
         {
             intent = Intent::Attack
+        }
+        if matches!(intent, Intent::Alarm | Intent::Toll)
+            && !enemy(book, e.summon.as_deref().ok_or(Error::InvalidDefinition)?)?
+                .eligible(self.challenge.level)
+        {
+            intent = Intent::Attack;
         }
         if e.pattern[f.step] == Intent::Attack && intent != Intent::Attack {
             self.foes[i].reacted = true;
@@ -98,7 +109,11 @@ impl Encounter {
             }
             let id = *self.pending.front().ok_or(Error::InvalidDefinition)?;
             let player = self.is_ally(id);
-            let recipient = if player { id } else { self.target(id) };
+            let recipient = if player {
+                id
+            } else {
+                self.target(id, enemy(book, &self.foes[self.index(id)?].kind)?.reach)
+            };
             self.select(recipient)?;
             let h = actor_mut(recipient, founder, team.as_deref_mut())?;
             if player {
@@ -109,7 +124,7 @@ impl Encounter {
                 }
                 let n = self.effects.take(Regrowth);
                 if n > 0 {
-                    self.heal(h, 2);
+                    self.heal(h, book.progression.regrowth_hp);
                     self.effects.set(Regrowth, n - 1);
                     if n == 1 {
                         self.record(0, 0, Fact::Expired(Regrowth))
@@ -148,13 +163,13 @@ impl Encounter {
             } else {
                 use Intent::*;
                 match intent {
-                    Attack | Crush | Surface => self.strike(i, e, intent, h, rng)?,
+                    Attack | Crush | Surface => self.strike(i, e, intent, h, rng, book)?,
                     Distract => self.apply(id, 0, Weaken, 1)?,
-                    Sing => self.apply(id, 0, Burn, 2)?,
-                    Brace | Burrow => self.apply(id, id, Armor, 2)?,
+                    Sing => self.apply(id, 0, Burn, book.progression.burn_turns)?,
+                    Brace | Burrow => self.apply(id, id, Armor, book.director.brace)?,
                     Cover => {
                         if let Ok(j) = self.index(target) {
-                            let armor = self.foes[j].effects.get(Armor).max(3);
+                            let armor = self.foes[j].effects.get(Armor).max(book.director.cover);
                             self.apply(id, target, Armor, armor)?;
                         } else {
                             self.record(id, target, Fact::Fizzle)
@@ -166,7 +181,8 @@ impl Encounter {
                             if intent == Mend {
                                 self.foes[i].mends += 1;
                                 let max = self.foes[j].maximum;
-                                let n = (max - self.foes[j].hp).min(4);
+                                let n = (max - self.foes[j].hp)
+                                    .min(i16::from(e.mend.unwrap_or(book.director.mend)));
                                 self.foes[j].hp += n;
                                 self.record(
                                     id,
@@ -222,6 +238,7 @@ impl Encounter {
         intent: Intent,
         h: &mut Hero,
         rng: &mut Stream,
+        book: &Book,
     ) -> Result<(), Error> {
         let id = self.foes[i].id;
         let guard = self.effects.get(Guard) > 0;
@@ -256,10 +273,13 @@ impl Encounter {
             .max(1)
             * if intent.heavy() { 2 } else { 1 }
             + self.foes[i].damage_bonus
-            + 3 * i16::from(
-                self.foes[i].variant == Some(Variant::Frenzied)
-                    && self.foes[i].hp * 2 <= self.foes[i].maximum,
-            );
+            + i16::from(book.director.frenzy)
+                * i16::from(
+                    self.foes[i].variant == Some(Variant::Frenzied)
+                        && i32::from(self.foes[i].hp) * 100
+                            <= i32::from(self.foes[i].maximum)
+                                * i32::from(book.director.frenzy_percent),
+                );
         let ward = self.effects.take(Ward);
         let absorbed = raw.min(i16::from(ward));
         if absorbed > 0 {

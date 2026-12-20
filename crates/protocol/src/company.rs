@@ -91,6 +91,9 @@ impl Growth {
                     && p.5.len() <= 4
                     && p.5.iter().all(|s| {
                         matches!(s.level, 3 | 5 | 11 | 20)
+                            && s.rider.is_none_or(|r| r.valid())
+                            && s.strength <= 10
+                            && (1..=10).contains(&s.regrowth_hp)
                             && safe(&s.name)
                             && safe(&s.resource)
                             && s.cost <= 10

@@ -100,12 +100,10 @@ fn adjustment(n: i16) -> String {
         format!(" / gear and training {n:+}")
     }
 }
-fn fever(c: &Statistics) -> &'static str {
-    if c.effects.iter().any(|(e, _)| *e == Condition::Fever) {
-        " / Fever -1"
-    } else {
-        ""
-    }
+fn condition(c: &Statistics) -> String {
+    c.condition
+        .as_ref()
+        .map_or_else(String::new, |(name, n, _)| format!(" / {name} {n:+}"))
 }
 fn weapon(d: &Report, c: &Statistics) -> Entry {
     let item = d
@@ -153,7 +151,7 @@ fn weapon(d: &Report, c: &Statistics) -> Entry {
             } else {
                 String::new()
             },
-            fever(c)
+            condition(c)
         ),
         format!(
             "{damage} {stat} {:+}{}",
@@ -187,7 +185,7 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
                 stat,
                 d.attributes[c.ability_stat as usize].2,
                 c.proficiency,
-                fever(c)
+                condition(c)
             ),
             &c.menu,
             format!(
@@ -217,6 +215,10 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
             "",
         ))
     }
+    let wounds = format!(
+        "Hardcore companions die at settlement with {} or more wounds.",
+        c.fatal_wounds
+    );
     for &(e, n) in &c.effects {
         let amount = duration(e, n);
         rows.push(Entry::new(
@@ -225,8 +227,7 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
             &d.name,
             explain(e),
             match e {
-                Condition::Fever => "",
-                Condition::Wounds => "Hardcore companions can die at settlement with 3 wounds.",
+                Condition::Wounds => wounds.as_str(),
                 Condition::Exhaustion => "Escape exhausts the active company.",
                 Condition::Downed => {
                     "Three successful death saves stabilize. Three failures mean defeat."
@@ -236,6 +237,18 @@ fn overview(d: &Report, c: &Statistics) -> Vec<Entry> {
         ))
     }
     rows.rotate_right(c.effects.len());
+    if let Some((name, n, text)) = &c.condition {
+        rows.insert(
+            0,
+            Entry::new(
+                [name.as_str(), "Persistent", "Condition"],
+                format!("Attack rolls {n:+}"),
+                &d.name,
+                text,
+                "Until treated",
+            ),
+        );
+    }
     rows.push(Entry::new(
         ["Passive perception", &c.passive.to_string(), "Notice"],
         "10 + Perception",
@@ -434,17 +447,26 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
         )
         .collect()
 }
-fn recovery(c: &Statistics) -> &'static str {
+fn recovery(c: &Statistics) -> String {
+    if c.recovery > 0 {
+        return format!(
+            "Recover {} {} after {}.",
+            c.recovery,
+            c.resource,
+            if matches!(c.resource.as_str(), "Rage" | "Conviction") {
+                "a free main attack or Defend"
+            } else {
+                "a main action"
+            }
+        );
+    }
     match c.resource.as_str() {
-        "Rage" => "Gain 1 on a free main attack or Defend. Clears after combat.",
-        "Conviction" => "Gain 1 on a free main attack or Defend. Rest resets Conviction.",
-        "Energy" => "Recover 2 Energy after a main action.",
-        "Focus" => "Recover 1 Focus after a main action.",
         "Inspiration" => "Interrupt a channel to recover 1 Inspiration.",
         "PactCharges" if c.reclaimed => "Cursed kill recovery already used this battle.",
         "PactCharges" => "The first cursed kill per battle restores 1 Pact charge.",
         _ => "Rest in town to refill your resource.",
     }
+    .into()
 }
 fn abilities(c: &Statistics) -> Vec<Entry> {
     let mut rows = vec![];
@@ -503,6 +525,7 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
         ) {
             body += "On hit. "
         }
+        let detail = effect(a.effect, a.strength, a.regrowth_hp);
         body += match a.effect {
             Effect::Curse => {
                 "Curse one foe for 2 of its turns. Hits deal +1. Moving the curse removes the previous one. Soul Leech heals 5 on a cursed hit."
@@ -510,10 +533,10 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
             Effect::Leech => "Heal 3 HP on hit, or 5 against a cursed foe.",
             Effect::Interrupt => "On hit, interrupt a channeled intent.",
             Effect::Mark => "The next hit deals +2.",
-            Effect::Iron => "Ward 5 and counter the first hit for 2 until your next turn.",
+
             Effect::Veil => "Hinder the next incoming attack.",
 
-            _ => effect(a.effect),
+            _ => &detail,
         };
         rows.push(Entry::new(
             [&a.name, &cost, turn, state],
@@ -527,7 +550,7 @@ fn abilities(c: &Statistics) -> Vec<Entry> {
             body,
             a.rider.map_or_else(
                 || format!("Combat only. {}", recovery(c)),
-                |r| gameplay::battle::rider(r).to_owned(),
+                gameplay::battle::rider,
             ),
         ));
     }

@@ -736,8 +736,8 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                         t,
                         t.success,
                     ));
-                    if target.cure {
-                        lines.push(Line::styled("Cures Fever", t.success));
+                    if let Some(name) = &target.cure {
+                        lines.push(Line::styled(format!("Cures {name}"), t.success));
                     }
                     if target.points > 0 {
                         lines.push(pair(

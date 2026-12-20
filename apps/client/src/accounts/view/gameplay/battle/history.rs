@@ -163,24 +163,28 @@ pub(super) fn initiative(b: &Combat, width: usize) -> String {
     };
     let line = build(false);
     if line.width() > width {
-        build(true)
+        let compact = build(true);
+        if compact.width() > width {
+            let (now, next) = compact.split_once("  | ").unwrap_or((&compact, ""));
+            if now.width() + next.width() < width {
+                format!("{now} {next}")
+            } else {
+                now.trim_start_matches("ORDER  ").to_owned()
+            }
+        } else {
+            compact
+        }
     } else {
         line
     }
 }
-// Class names here label historical records, including a different actor's
-// expenditure after initiative passes to the next member.
-fn pool<'a>(b: &Combat, id: u16, fallback: &'a str) -> &'a str {
-    match b.party.iter().find(|m| m.0 == id).map(|m| m.2.as_str()) {
-        Some("warrior") => "Rage",
-        Some("paladin") => "Conviction",
-        Some("ranger") => "Focus",
-        Some("rogue") => "Energy",
-        Some("bard") => "Inspiration",
-        Some("warlock") => "Pact Charges",
-        Some("mage" | "cleric" | "druid") => "Mana",
-        _ => resource(fallback),
-    }
+fn pool<'a>(b: &'a Combat, id: u16, fallback: &'a str) -> &'a str {
+    resource(
+        b.party
+            .iter()
+            .find(|m| m.0 == id)
+            .map_or(fallback, |m| &m.7),
+    )
 }
 pub(super) fn compact(
     b: &Combat,

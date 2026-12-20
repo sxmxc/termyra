@@ -15,6 +15,10 @@ pub struct Difficulty {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Progression {
+    pub regrowth_hp: u8,
+    pub burn_hp: u8,
+    pub burn_turns: u8,
+    training_levels: [u8; 4],
     pub difficulty: Difficulty,
     pub fatal_wounds: u8,
     thresholds: [u32; 20],
@@ -58,7 +62,13 @@ impl Feature {
 }
 impl Progression {
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
-        if self.completion.len() != 6
+        if [self.regrowth_hp, self.burn_hp, self.burn_turns]
+            .iter()
+            .any(|n| !(1..=10).contains(n))
+            || self.training_levels.windows(2).any(|p| p[0] >= p[1])
+            || self.training_levels[0] < 2
+            || self.training_levels[3] > 20
+            || self.completion.len() != 6
             || {
                 let d = &self.difficulty;
                 !d.hp_tenths.is_sorted()
@@ -110,7 +120,7 @@ impl Progression {
             Feature::Spell => h.ability_modifier += 1,
             Feature::Vitality => {} // Maximum HP changes only on promotion.
         };
-        for level in [2, 7, 13, 19] {
+        for level in self.training_levels {
             if h.level >= level {
                 apply(s.feature)
             }
@@ -165,6 +175,8 @@ impl Progression {
                     cost: s.cost,
                     resource: format!("{:?}", class.resource),
                     aim: s.aim,
+                    strength: s.strength,
+                    regrowth_hp: self.regrowth_hp,
                     effect: s.effect,
                     rider: s.rider,
                 })
@@ -277,7 +289,7 @@ impl Progression {
         } else if choice != 0 {
             return Ok(None);
         }
-        if [2, 7, 13, 19].contains(&level) {
+        if self.training_levels.contains(&level) {
             features.push(school.feature)
         }
         if matches!(level, 10 | 15 | 20) {

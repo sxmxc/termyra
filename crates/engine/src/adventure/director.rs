@@ -6,7 +6,25 @@ use std::collections::BTreeMap;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
-    budget: [u8; 6],
+    pub(super) level_offsets: [i8; 4],
+    pub rank_cost: [u8; 3],
+    pub specialist: u8,
+    pub keeper_divisor: u8,
+    pub opening_armor: u8,
+    pub alert_armor: u8,
+    pub wave_size: u8,
+    pub wave_health_percent: u8,
+    pub company_threshold: u16,
+    pub mend: u8,
+    pub mend_limit: u8,
+    pub cover: u8,
+    pub brace: u8,
+    pub armored: u8,
+    pub frenzy: u8,
+    pub frenzy_percent: u8,
+    pub elite_escort_tier: u8,
+
+    pub budget: [u8; 6],
     companion_percent: u8,
     elite_percent: [u8; 6],
     variant_percent: u8,
@@ -28,7 +46,32 @@ pub struct Cause {
 }
 impl Settings {
     pub(super) fn validate(&self, skills: &BTreeMap<String, usize>) -> Result<(), String> {
-        if !self.budget.is_sorted()
+        if !self.level_offsets.is_sorted()
+            || self.level_offsets.iter().any(|v| !(-5..=5).contains(v))
+            || !self.rank_cost.is_sorted()
+            || self.rank_cost[0] < 2
+            || self.rank_cost[2] > 20
+            || self.specialist > 5
+            || !(50..=200).contains(&self.keeper_divisor)
+            || !(100..=280).contains(&self.company_threshold)
+            || !(1..=3).contains(&self.wave_size)
+            || !(1..=5).contains(&self.elite_escort_tier)
+            || [self.wave_health_percent, self.frenzy_percent]
+                .iter()
+                .any(|p| !(1..=100).contains(p))
+            || [
+                self.opening_armor,
+                self.alert_armor,
+                self.mend,
+                self.cover,
+                self.brace,
+                self.armored,
+                self.frenzy,
+            ]
+            .iter()
+            .any(|n| !(1..=10).contains(n))
+            || !(1..=5).contains(&self.mend_limit)
+            || !self.budget.is_sorted()
             || self.budget[0] < 5
             || self.budget[5] > 30
             || self
@@ -224,36 +267,24 @@ impl Offer {
     }
 }
 
-impl Offer {
-    pub fn issued_level(level: u8, tier: u8) -> u8 {
-        level
-            .saturating_add_signed(match tier {
-                0 => -3,
-                1 => 0,
-                2 => 1,
-                _ => 2,
-            })
-            .clamp(1, 20)
-    }
-}
-
 impl Enemy {
     pub fn eligible(&self, level: u8) -> bool {
         (self.levels[0]..=self.levels[1]).contains(&level)
     }
-    fn cost(&self, level: u8, contract: u8) -> u16 {
-        let base: u16 = match self.rank {
-            Rank::Minion => 3,
-            Rank::Standard => 5,
-            Rank::Elite => 10,
+    /// Opening encounter cost including specialist and relative level adjustments.
+    pub fn cost(&self, cfg: &Settings, level: u8, contract: u8) -> u16 {
+        let base = u16::from(match self.rank {
+            Rank::Minion => cfg.rank_cost[0],
+            Rank::Standard => cfg.rank_cost[1],
+            Rank::Elite => cfg.rank_cost[2],
             Rank::Keeper => 0,
-        };
+        });
         let specialist = u16::from(
             self.pattern
                 .iter()
                 .any(|i| matches!(i, Intent::Mend | Intent::Cover | Intent::Alarm)),
         );
-        (base + specialist)
+        (base + specialist * u16::from(cfg.specialist))
             .saturating_add_signed(i16::from(level) - i16::from(contract))
             .max(2)
     }
@@ -338,7 +369,7 @@ impl<'a> Director<'a> {
                     7
                 });
         } else {
-            points = points.saturating_sub(lead.cost(c.level, c.level));
+            points = points.saturating_sub(lead.cost(&self.0.director, c.level, c.level));
         }
         let mut pool = Vec::new();
         for id in &lead.allies {
@@ -348,7 +379,13 @@ impl<'a> Director<'a> {
                 .iter()
                 .find(|e| e.id == *id)
                 .ok_or(Error::InvalidDefinition)?;
-            if e.levels[0] > c.level || e.levels[1].saturating_add(2) < c.level {
+            if (e.rank == Rank::Elite
+                && (boss
+                    || c.threat < self.0.director.elite_escort_tier
+                    || (lead.rank == Rank::Elite && c.threat < 5)))
+                || e.levels[0] > c.level
+                || e.levels[1].saturating_add(2) < c.level
+            {
                 continue;
             }
             let level = c
@@ -370,9 +407,10 @@ impl<'a> Director<'a> {
             let Some((i, &(e, l))) = pool
                 .iter()
                 .enumerate()
-                .filter(|(_, (e, l))| e.cost(*l, c.level) <= points)
+                .filter(|(_, (e, l))| e.cost(&self.0.director, *l, c.level) <= points)
                 .min_by_key(|(_, (e, _))| {
                     (
+                        e.rank != Rank::Elite,
                         previous.contains(&e.id),
                         group.iter().any(|(a, _)| a.role == e.role),
                     )
@@ -380,7 +418,7 @@ impl<'a> Director<'a> {
             else {
                 break;
             };
-            points -= e.cost(l, c.level);
+            points -= e.cost(&self.0.director, l, c.level);
             group.push((e, l));
             pool.remove(i);
         }

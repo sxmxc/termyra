@@ -138,7 +138,10 @@ fn subject_report(
     let mut initial;
     let mut starting = None;
     let hero = if let Some(g) = game {
-        if g.version != 3 || g.release != book.release.version || g.hero.class != class.id {
+        if g.version != Game::SAVE_VERSION
+            || g.release != book.release.version
+            || g.hero.class != class.id
+        {
             return Err(Error::Unavailable);
         }
         &g.hero
@@ -350,7 +353,7 @@ fn subject_report(
                 "Pack".into(),
                 vec![],
                 true,
-                Some(Gear::Tonic(tonic.description(), count)),
+                Some(Gear::Tonic(tonic.description(&book.guide), count)),
             ));
         }
     }
@@ -469,6 +472,8 @@ fn statistics(
         let damage = a.ordinary_damage().map(|bounds| (dice, a.modifier, bounds));
         actions.push(Technique(
             OptionView {
+                strength: a.strength,
+                regrowth_hp: book.progression.regrowth_hp,
                 tonic: None,
                 rider: a.rider,
                 skill: a.skill,
@@ -497,6 +502,15 @@ fn statistics(
         ));
     }
     Ok(Statistics {
+        recovery: c.recovery,
+        fatal_wounds: book.progression.fatal_wounds,
+        condition: h.health.active(book).map(|v| {
+            let mut text = format!("{} Rest at the tavern.", v.description);
+            for t in book.tonics.iter().filter(|t| t.cures(h)) {
+                text.push_str(&format!(" Or use {}.", t.name));
+            }
+            (v.name.clone(), v.attack, text)
+        }),
         initiative: 0,
         formation: battle.map_or(0, |b| b.formation_modifier(h)),
         adjustments: [0; 3],
@@ -506,7 +520,7 @@ fn statistics(
             let count = g.company.as_ref().map_or(0, |t| t.members.len());
             Some(format!("Deceased / {count} companions archived"))
         } else {
-            (!h.health.clear()).then(|| h.health.description())
+            (!h.health.clear()).then(|| h.health.description(book))
         },
         release: book.release.version,
         location,
@@ -630,7 +644,7 @@ mod tests {
                 assert_eq!(c.initiative, r.attributes[1].2 + 1);
                 let mut hurt = game.clone();
                 hurt.hero.health = Health {
-                    sick: true,
+                    condition: Some((1, -1)),
                     exhausted: true,
                     wounds: 3,
                 };
@@ -639,7 +653,8 @@ mod tests {
                 assert_eq!(stats.attack, c.attack - 1);
                 assert_eq!(stats.ability_attack, c.ability_attack - 1);
                 assert_eq!(stats.passive, c.passive - 1);
-                assert_eq!(stats.effects.len(), 3);
+                assert_eq!(stats.effects.len(), 2);
+                assert_eq!(stats.condition.unwrap().0, "Fever");
                 for (before, after) in r.attributes.iter().zip(sick.attributes) {
                     assert_eq!(after.3, before.3 - 2);
                 }

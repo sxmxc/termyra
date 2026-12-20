@@ -51,8 +51,11 @@ impl Play {
                 vec![
                     format!("Lv {}  {:?}  {:?}", foe.level, foe.rank, foe.role),
                     match foe.variant {
-                        Some(Variant::Armored) => "Armored · +2 AC included".into(),
-                        Some(Variant::Frenzied) => "Frenzied · +3 damage at half HP or less".into(),
+                        Some(Variant::Armored) => format!("Armored · +{} AC included", foe.armored),
+                        Some(Variant::Frenzied) => format!(
+                            "Frenzied · +{} damage at {}% HP or less",
+                            foe.frenzy, foe.frenzy_percent
+                        ),
                         None => String::new(),
                     },
                     format!(
@@ -85,7 +88,7 @@ impl Play {
                 ],
             ),
             Some(Conditions) => {
-                let mut lines = vec![];
+                let mut lines = s.ailments.clone();
                 let acting = b
                     .order
                     .first()
@@ -132,7 +135,7 @@ impl Play {
                                 ))
                             }
                         }
-                        choices.push(effect(a.effect).into());
+                        choices.push(effect(a.effect, a.strength, a.regrowth_hp));
                         (a.name.to_uppercase(), choices)
                     }
                     Skill::Defend => (
@@ -161,7 +164,9 @@ impl Play {
                         vec![
                             "Target   Self".into(),
                             preview(a, foe, &self.scene.resource),
-                            a.tonic.clone().unwrap_or_else(|| effect(a.effect).into()),
+                            a.tonic
+                                .clone()
+                                .unwrap_or_else(|| effect(a.effect, a.strength, a.regrowth_hp)),
                         ],
                     ),
                 }
@@ -334,14 +339,11 @@ pub(in crate::accounts::view) fn explain(c: Condition) -> &'static str {
         Expose => "-2 AC",
         Root => "Cancel Crush or Surface",
         Mark => "+2 damage",
-        Burn => "Lose 1 HP after each main action. Cleanse removes it",
+        Burn => "Lose HP after each main action. Cleanse removes it",
         Slow => "Act last in the delayed round",
         Curse => "+1 damage per hit",
-        Regrowth => "Heal 2 at start of each turn",
+        Regrowth => "Heal at start of each turn",
         Armor => "AC bonus until next action",
-        Fever => {
-            "Attack rolls -1. Treat with Pearl brine (even at full HP) or rest upstairs at the tavern."
-        }
         Exhaustion => "Skill checks -1 until you rest at the tavern",
         Wounds => "Saves -1 each (max -2). Rest at the tavern",
         Downed => "Cannot act. Rescue while allies stand, otherwise death saves",

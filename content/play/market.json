@@ -1,6 +1,8 @@
 {
   "name": "Orla Reed",
   "upgrade": 20,
+  "resale_percent": 50,
+  "referral_gold": 1,
   "listings": [
     {
       "item": "rowan",
