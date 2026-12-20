@@ -35,7 +35,7 @@ The realm binds one canonical creation catalogue by digest. Keep IDs stable with
 
 Use the [Director guide](../docs/product/dungeon-master.md) for case selection, objectives, proof, witness placement, danger, pressure and referrals. Family JSON owns rooms, routes and traps. The play release owns board tiers. Keep identifiers stable and increment the release when changing behavior.
 
-[play/release.json](play/release.json) pins play release 12 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+[play/release.json](play/release.json) pins play release 13 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [Locations](play/locations/taverns.json) define taverns. Select a default in the release or override it per realm with starting_location.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at 5 and 20 for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](../docs/playing.md#tactical-combat). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. Legacy snapshots lacking one can strike unarmed for d4. No item is granted on load.
@@ -45,7 +45,9 @@ Use the [Director guide](../docs/product/dungeon-master.md) for case selection, 
 
 ### Play compatibility
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 12 defines how rules and references are interpreted. Save format 3 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
+The [play 12 update](../docs/deployment.md#independent-updates) accepts settled characters only. It retains enemy IDs, allows changed encounter definitions and Split Shot damage, and pins the new catalogue and board levels in one transaction. Keep the original build and backup for historical replay.
+
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 13 defines how rules and references are interpreted. Save format 3 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |
@@ -83,7 +85,11 @@ Optional family `relief` places the Clue at the entrance. Give its `group` a sho
 
 ### Advanced play
 
-See [techniques and tier policy](../docs/product/mechanics.md#class-techniques). Keep all six tier entries for keeper health, attack, damage and completion XP. Optional advanced treasure pools join rare rolls from threat 3. Optional resale must be positive and below the listing price. Preserve the previous books and use a new play release for future changes.
+See [techniques and tier policy](../docs/product/mechanics.md#class-techniques). Keep six completion XP entries. In [Director settings](play/director.json), give each threat a budget (5–30 in nondecreasing order) and elite percentage (0–100, zero below budget 10). Set variant chance in percent and companion contribution to 1–60. The [progression](play/progression.json) difficulty block orders HP growth in tenths by Minion, Standard, Elite and Keeper. Other growth intervals count levels above first.
+
+For a new defender, copy a [warren](play/enemies/warren.json) defender under a fresh ID. Try `"levels": [6, 14]`, `"rank": "Standard"`, `"pattern": ["Cover", "Attack"]` and `"variant": "Armored"`. Include eligible allies and add the ID to the family inhabitants and appropriate escort lists. Keep ordinary coverage across levels 1–20 and check each summon reference. See [patrol costs](../docs/product/dungeon-master.md#patrols).
+
+Optional advanced treasure pools join rare rolls from threat 3. Optional resale must be positive and below the listing price. Preserve the previous books and use a new play release for future changes.
 
 ### Field and equipment authoring
 

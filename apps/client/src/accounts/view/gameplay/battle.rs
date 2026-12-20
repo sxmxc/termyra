@@ -61,6 +61,7 @@ fn intent(b: &Combat, f: &Opponent) -> String {
     use Intent::*;
     let target = short(b, f.target);
     match f.intent {
+        Cover => format!("Shield {target} (+3 AC until they act)"),
         Mend => format!("Channel: heal {target} up to 4 HP"),
         Banner if f.target == 0 => "Overextend: exposed next".into(),
         Banner | Rally => format!("Queue Crush for {target}"),
@@ -576,7 +577,7 @@ impl Play {
             || b.saves.is_some()
             || matches!(ui.popup, Some(Popup::Result(_) | Popup::Defeat));
         let wide = r.height >= 11;
-        let narrow = r.width < 41;
+        let narrow = r.width < 44;
         let title = match ui.panel {
             Enemies => "ENEMIES".into(),
             Skills => b.menu.to_uppercase(),
@@ -596,14 +597,14 @@ impl Play {
         let mut summary = String::new();
         let hint;
         let columns;
-        let w = if wide { 24 } else { 17 };
+        let w = if wide && r.width >= 54 { 24 } else { 17 };
         match ui.panel {
             Enemies | Targets => {
                 selected = ui.foe;
                 columns = if narrow {
-                    "  FOE        HP    AC INTENT".into()
+                    "   FOE       LV HP     INTENT".into()
                 } else {
-                    format!("  {:w$}HP      AC   INTENT", "FOE")
+                    format!("  {:w$}LV HP      AC INTENT", "FOE")
                 };
                 for v in &b.foes {
                     let flag = if v.hp == 0 {
@@ -612,6 +613,8 @@ impl Play {
                         || ui.panel == Targets && ui.choice(b).is_some_and(|a| a.aim == Aim::All)
                     {
                         "*"
+                    } else if v.rank == Rank::Elite {
+                        "!"
                     } else {
                         " "
                     };
@@ -627,14 +630,15 @@ impl Play {
                     let health = format!("{}/{}", v.hp, v.max);
                     let line = if narrow {
                         format!(
-                            "{flag}{:10.10}{health:6}{:<3}{intent}",
+                            "{flag}{:10.10}{:<3}{health:7}{intent}",
                             short(b, v.id),
-                            v.ac
+                            v.level
                         )
                     } else {
                         format!(
-                            "{flag}{:width$}{health:8}{:<5}{intent:10} {}",
+                            "{flag}{:width$.width$}{:<3}{health:8}{:<3}{intent:10} {}",
                             v.name,
+                            v.level,
                             v.ac,
                             conditions(&v.effects),
                             width = w - 1

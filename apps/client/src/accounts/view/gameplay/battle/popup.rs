@@ -49,6 +49,12 @@ impl Play {
             Some(Inspect) => (
                 format!("INSPECT / {}", foe.name),
                 vec![
+                    format!("Lv {}  {:?}  {:?}", foe.level, foe.rank, foe.role),
+                    match foe.variant {
+                        Some(Variant::Armored) => "Armored · +2 AC included".into(),
+                        Some(Variant::Frenzied) => "Frenzied · +3 damage at half HP or less".into(),
+                        None => String::new(),
+                    },
                     format!(
                         "HP {}/{}     AC {}    Initiative {}",
                         foe.hp, foe.max, foe.ac, foe.initiative

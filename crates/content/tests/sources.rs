@@ -220,6 +220,19 @@ fn invalid_family_references_and_sizes() {
         ),
         ("play/director.json", "/causes/0/skill", json!("missing")),
         ("play/director.json", "/guard_limit", json!(4)),
+        ("play/director.json", "/budget/0", json!(0)),
+        (
+            "play/progression.json",
+            "/difficulty/attack_levels",
+            json!(0),
+        ),
+        ("play/enemies/crypt.json", "/0/levels", json!([15, 3])),
+        ("play/enemies/crypt.json", "/0/role", json!("Scout")),
+        (
+            "play/families/crypt.json",
+            "/0/inhabitants",
+            json!(["moth"]),
+        ),
         (
             "play/forge.json",
             "/tuning/thresholds",

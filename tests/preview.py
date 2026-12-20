@@ -14,7 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
-FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief"]
+FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief","fight-cover","fight-elite","fight-company"]
 STATES.extend(["settings","version", "sheet-fever", "sheet-initiative"])
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
@@ -41,6 +41,7 @@ PACK_NAMES = ["The sexton's cache","Backpack","Item actions","Inspect a rare bla
 SIZES = {"inventory-mono":("inventory-08",(80,24),None),"inventory-compact":("inventory-02",(48,20),(48,24)),"inventory-zoom":("inventory-05",None,(112,30)),"inventory-wide":("inventory-07",(100,30),(130,38)),"sheet-compact":("sheet-15",(40,16),(48,24)), "sheet-wide":("sheet-warrior",(100,30),(130,38)), "sheet-zoom":("sheet-mage",None,(112,30)), "sheet-default":("sheet-01",(80,24),None),"sheet-mono":("sheet-08",(80,24),None),"login-file":("login-file",(80,24),None),"login-consent":("login-consent",(80,24),None),"fight-default":("fight-02",(80,24),None),
          "fight-mono":("fight-04",(80,24),None),
          "fight-zoom":("fight-04",None,(112,30)),
+         "fight-narrow":("fight-cover",None,(48,26)),
          "fight-wide": ("fight-04",(132,40),(125,36)),
          "fight-compact": ("fight-03",(100,30),(48,26)),"explore-map-wide": ("explore-map", (132, 40), (125, 36)),
          "explore-success-compact": ("explore-success", (100, 30), (80, 24))}
@@ -106,7 +107,7 @@ def check(scene, rows, width, height, reference):
         "sheet-attributes": ["[Attributes]", "Charisma", "SAVE"],
         "sheet-skills": ["[Skills]", "Investigation"],
         "sheet-equipment": ["[Equipment]", "Dirk"],
-        "prepare": ["PREPARE EXPEDITION", "EXPEDITIONS", "[D] Depart"],
+        "prepare": ["PREPARE EXPEDITION", "Lv 1 Low", "[D] Depart"],
         "combat": ["ENEMIES", "COMBAT LOG", "[1] Attack","[5] More"],
         "attributes": ["Base", "Total", "Cost", "points remaining"],
         "empty": ["No active characters."],
@@ -159,6 +160,8 @@ def check(scene, rows, width, height, reference):
         hp = next(i for i, line in enumerate(rows) if "HP" in line and "6/8" in line)
         assert ("2/8" if scene=="combat" else "4/8") in rows[hp + 1], (scene, rows)
     if scene in FIGHTS or scene in ("combat","abilities","items","chat"):
+        if scene in ("fight-cover","fight-elite","fight-company"):
+            assert "COMBAT  /" in text and ("LV" in text if width >= 80 else "11 23/23" in text), (scene,rows)
         if width>=80 and height>=24:
             if scene=="fight-14":
                 assert "HISTORY" in text and "Round 2" in text and "[PgUp]" in text
@@ -169,7 +172,7 @@ def check(scene, rows, width, height, reference):
                     assert label in text,(scene,rows)
                 return
             assert ("CONDITIONS" in text if scene=="fight-19" else "COMBAT L" in text if scene in ("chat","fight-15") else "COMBAT LOG" in text) and "[1] Attack" in text, (scene,rows)
-            assert "HERO" in rows[4] and "ORDER" in rows[12 if height==24 else 15], (scene,rows)
+            assert ("COMPANY" if scene in ("fight-cover","fight-company") else "HERO") in rows[4] and "ORDER" in rows[12 if height==24 else 15], (scene,rows)
             expected={"fight-01":"YOUR TURN","fight-03":"SPELLBOOK","fight-04":"CHOOSE TARGET",
                       "fight-05":"QUICK ITEMS","fight-06":"Quick spent","fight-07":"INSPECT",
                       "fight-08":"miss","fight-09":"Depleted","fight-10":"DEFEND",
@@ -178,7 +181,7 @@ def check(scene, rows, width, height, reference):
                       "fight-17":"DOWNED","fight-18":"CONTROL LOST","fight-19":"CONDITIONS",
                       "fight-20":"ESCAPED","fight-21":"RECOVERY","fight-22":"ARCANE WARD",
                       "fight-four":"Silk Echo","fight-split":"1/2 selected",
-                      "fight-chief":"Scrapfang Chief","fight-borer":"Deep Borer"}
+                      "fight-cover":"Cover","fight-elite":"Elite","fight-company":"YOUR TURN","fight-chief":"Scrapfang Chief","fight-borer":"Deep Borer"}
             if scene in expected:
                 assert expected[scene] in text,(scene,rows)
         return

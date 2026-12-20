@@ -19,7 +19,14 @@
     ],
     "weak": "Sonic",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      6
+    ],
+    "role": "Controller",
+    "rank": "Minion",
+    "variant": null
   },
   {
     "id": "sentry",
@@ -37,11 +44,19 @@
     ],
     "allies": [
       "acolyte",
-      "moth"
+      "moth",
+      "cantor_guard"
     ],
     "weak": "Bludgeoning",
     "resist": "Piercing",
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      12
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "variant": "Armored"
   },
   {
     "id": "widow",
@@ -59,11 +74,19 @@
     ],
     "allies": [
       "moth",
-      "acolyte"
+      "acolyte",
+      "echo",
+      "cantor_guard"
     ],
     "weak": "Radiant",
     "resist": null,
-    "summon": "echo"
+    "summon": "echo",
+    "levels": [
+      1,
+      20
+    ],
+    "role": "Keeper",
+    "rank": "Keeper"
   },
   {
     "id": "acolyte",
@@ -78,10 +101,21 @@
       "Mend",
       "Attack"
     ],
-    "allies": [],
+    "allies": [
+      "sentry",
+      "knight",
+      "moth"
+    ],
     "weak": "Radiant",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      16
+    ],
+    "role": "Support",
+    "rank": "Standard",
+    "variant": null
   },
   {
     "id": "echo",
@@ -96,10 +130,107 @@
       "Sing",
       "Attack"
     ],
-    "allies": [],
+    "allies": [
+      "cantor_guard",
+      "knight"
+    ],
     "weak": "Arcane",
     "resist": null,
     "summon": null,
-    "immune": "Void"
+    "immune": "Void",
+    "levels": [
+      3,
+      20
+    ],
+    "role": "Caster",
+    "rank": "Minion",
+    "variant": null
+  },
+  {
+    "id": "cantor_guard",
+    "name": "Oath Guard",
+    "hp": 11,
+    "ac": 13,
+    "dexterity": 7,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      5,
+      20
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "pattern": [
+      "Cover",
+      "Attack",
+      "Crush"
+    ],
+    "allies": [
+      "echo",
+      "acolyte",
+      "knight"
+    ],
+    "weak": "Bludgeoning",
+    "resist": "Slashing",
+    "variant": "Armored"
+  },
+  {
+    "id": "knight",
+    "name": "Crypt Knight",
+    "hp": 8,
+    "ac": 12,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      8,
+      20
+    ],
+    "role": "Attacker",
+    "rank": "Standard",
+    "pattern": [
+      "Attack",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "echo",
+      "cantor_guard",
+      "acolyte"
+    ],
+    "weak": "Radiant",
+    "resist": "Cold",
+    "variant": "Frenzied"
+  },
+  {
+    "id": "magister",
+    "name": "Bone Magister",
+    "hp": 12,
+    "ac": 12,
+    "dexterity": 13,
+    "attack": 4,
+    "damage": "d6",
+    "weight": 2,
+    "levels": [
+      10,
+      20
+    ],
+    "role": "Caster",
+    "rank": "Elite",
+    "pattern": [
+      "Sing",
+      "Crush",
+      "Mend",
+      "Attack"
+    ],
+    "allies": [
+      "echo",
+      "cantor_guard"
+    ],
+    "weak": "Radiant",
+    "resist": "Void",
+    "variant": null
   }
 ]

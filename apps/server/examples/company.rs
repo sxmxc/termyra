@@ -226,6 +226,8 @@ fn main() {
         .unwrap()
         .dir;
     let at = r.rooms[0].at.step(dir);
+    // This settlement preview uses the family Keeper alternative.
+    r.spec.case_only = false;
     let boss = r.spec.boss(&b).unwrap().to_string();
     r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
     let events = g.apply(&b, Command::Walk(dir)).unwrap();

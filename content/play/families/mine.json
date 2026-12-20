@@ -10,7 +10,12 @@
     "boss": "borer",
     "inhabitants": [
       "rat",
-      "beetle"
+      "beetle",
+      "mite",
+      "driller",
+      "charge",
+      "crusher",
+      "fault"
     ],
     "objects": [
       {

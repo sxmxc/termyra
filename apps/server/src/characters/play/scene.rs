@@ -283,6 +283,7 @@ pub fn project(
                     },
                     id: e.id,
                     rooms,
+                    level: e.spec.level,
                     threat: e.spec.threat,
                     bounty: e.spec.bounty,
                 });
@@ -321,12 +322,10 @@ pub fn project(
                         game.load(book).map_err(|_| Error::Unavailable)?,
                         game.capacity(),
                     ],
-                    suggested_tier: ((hero.level - 1) / 4
-                        + game
-                            .company
-                            .as_ref()
-                            .map_or(0, |t| t.active().count() as u8 / 2))
-                    .min(5),
+                    suggested_tier: 1 + u8::from(
+                        Director::new(book).company_percent(hero.level, game.company.as_ref())
+                            >= 160,
+                    ),
                     party: party(game),
                     services,
                     board: DungeonBoard {
@@ -621,15 +620,8 @@ pub fn project(
         let foes = b
             .foes
             .iter()
-            .map(|f| {
-                let e = book
-                    .enemies
-                    .iter()
-                    .find(|e| e.id == f.kind)
-                    .ok_or(Error::Unavailable)?;
-                Ok(wire::FinalFoe(f.id, f.hp, f.ac(e), f.effects.0.clone()))
-            })
-            .collect::<Result<_, Error>>()?;
+            .map(|f| wire::FinalFoe(f.id, f.hp, f.ac(), f.effects.0.clone()))
+            .collect();
         Ok(wire::Ending::Battle {
             result,
             round: b.round,
@@ -1042,8 +1034,12 @@ fn combat(
             id: f.id,
             name,
             hp: f.hp,
-            max: b.maximum(f, e),
-            ac: f.ac(e),
+            max: f.maximum,
+            level: f.level,
+            rank: e.rank,
+            role: e.role,
+            variant: f.variant,
+            ac: f.ac(),
             intent: f.intent,
             target: f.target,
             initiative: f.initiative,
@@ -1059,8 +1055,7 @@ fn combat(
     for a in choices {
         let mut previews = vec![];
         for f in b.living() {
-            if let Some((chance, range)) = a.preview(b, h, f, definition(&f.kind)?, &run.knowledge)
-            {
+            if let Some((chance, range)) = a.preview(b, h, f, &run.knowledge) {
                 previews.push((f.id, chance, range))
             }
         }
@@ -1163,7 +1158,7 @@ fn combat(
         assists,
         encounter: b.room,
         round: b.round,
-        boss: b.cap == 4,
+        boss: b.boss,
         menu: class.menu.clone(),
         quick: !b.quick_spent,
         order: b.pending.iter().copied().collect(),

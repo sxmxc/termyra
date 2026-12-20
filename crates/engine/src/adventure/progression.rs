@@ -6,10 +6,11 @@ use crate::{content::Definitions, modifier, resolution::proficiency};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Difficulty {
-    pub keeper_hp: Vec<u8>,
-    pub escort_hp: u8,
-    pub attack: Vec<u8>,
-    pub damage: Vec<u8>,
+    /// Minion, standard, elite and Keeper HP gained per level, in tenths.
+    pub hp_tenths: [u8; 4],
+    pub attack_levels: u8,
+    pub damage_levels: u8,
+    pub armor_levels: u8,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -60,16 +61,12 @@ impl Progression {
         if self.completion.len() != 6
             || {
                 let d = &self.difficulty;
-                d.keeper_hp.len() != 6
-                    || d.attack.len() != 6
-                    || d.damage.len() != 6
-                    || d.escort_hp > 10
-                    || d.keeper_hp[5] > 100
-                    || d.attack[5] > 12
-                    || d.damage[5] > 10
-                    || !d.keeper_hp.is_sorted()
-                    || !d.attack.is_sorted()
-                    || !d.damage.is_sorted()
+                !d.hp_tenths.is_sorted()
+                    || d.hp_tenths[0] == 0
+                    || d.hp_tenths[3] > 60
+                    || !(2..=10).contains(&d.attack_levels)
+                    || !(2..=10).contains(&d.damage_levels)
+                    || !(3..=10).contains(&d.armor_levels)
             }
             || !(2..=9).contains(&self.fatal_wounds)
             || self.thresholds[0] != 0

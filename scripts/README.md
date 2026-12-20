@@ -395,7 +395,7 @@ Use `just preview sheet`, `just preview sheet browser` or `just capture sheet`. 
 
 ## Combat previews
 
-Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. If the archive has been moved, previously extracted references in the gallery are labeled accordingly. It also includes fight-four, fight-split, fight-chief and fight-borer. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
+Use `just preview combat` for interactive inspection and `just capture fight-04` for one target selection. The gallery pairs fight-01 through fight-22 with the optional local Termyra-Combat-Pack.zip under docs/design/gameplay/references. If the archive has been moved, previously extracted references in the gallery are labeled accordingly. It also includes fight-four, fight-split, fight-chief, fight-borer, fight-cover, fight-elite, fight-company and the narrow browser view fight-narrow. Run `just review` to refresh the complete gallery. Reference artwork remains outside shipping packages.
 
 Refresh the starting scenes after content or projection changes with `cargo run --locked -q -p termyra-server --features preview --example combat > tests/support/combat.json`. Inspect the diff. The exporter arranges legal encounters and sample history. Preview code selects panels and sets up edge cases such as exhausted resources and loss of control.
 

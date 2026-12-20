@@ -75,6 +75,7 @@ pub struct Book {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
+    pub level: u8,
     /// Offers issued before case-specific bounties included the family alternatives.
     #[serde(default)]
     pub case_only: bool,
@@ -93,6 +94,7 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    pub company_percent: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub field: Option<Field>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -132,6 +134,16 @@ pub struct Expedition {
     packed_at_home: usize,
     combat: Stream,
     checks: Stream,
+}
+impl Expedition {
+    fn challenge(&self) -> crate::encounter::Challenge {
+        crate::encounter::Challenge {
+            level: self.spec.level,
+            threat: self.spec.threat,
+            company_percent: self.company_percent,
+            seed: self.spec.seed,
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Context {
@@ -301,9 +313,9 @@ impl Game {
             company: None,
             release: book.release.version,
             home,
+            board: Board::generate(&mut opportunities, book, 0, hero.level),
             hero,
             context: Context::Home,
-            board: Board::generate(&mut opportunities, book, 0),
             gold: 0,
             xp: 0,
             pack: vec![],
@@ -572,6 +584,8 @@ impl Game {
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    company_percent: Director::new(book)
+                        .company_percent(self.hero.level, self.company.as_ref()),
                     field: Director::new(book).place(&spec, &rooms)?,
                     alternative: if spec.followup {
                         None
@@ -756,6 +770,7 @@ impl Game {
                     .ok_or(Error::InvalidDefinition)?
                     .at
                     .step(dir);
+                let challenge = run.challenge();
                 let (position, room) = run
                     .rooms
                     .iter_mut()
@@ -809,7 +824,7 @@ impl Game {
                                 position as u8,
                                 exit,
                                 foe,
-                                run.spec.threat,
+                                challenge,
                                 id == run.spec.boss(book).ok_or(Error::InvalidDefinition)?,
                                 &mut self.hero,
                                 book,

@@ -18,13 +18,10 @@ impl Encounter {
         let mut intent = *e.pattern.get(f.step).ok_or(Error::InvalidDefinition)?;
         let allies = || self.living().filter(|a| a.id != f.id);
         if intent == Intent::Attack && !f.reacted {
-            if e.pattern.contains(&Intent::Mend)
-                && allies()
-                    .any(|a| enemy(book, &a.kind).is_ok_and(|e| a.hp * 2 <= self.maximum(a, e)))
-            {
+            if e.pattern.contains(&Intent::Mend) && allies().any(|a| a.hp * 2 <= a.maximum) {
                 intent = Intent::Mend;
             } else if e.pattern.contains(&Intent::Brace)
-                && f.hp * 3 <= self.maximum(f, e)
+                && f.hp * 3 <= f.maximum
                 && f.effects.get(Armor) == 0
             {
                 intent = Intent::Brace;
@@ -36,10 +33,12 @@ impl Encounter {
             }
         }
         let target = match intent {
+            Intent::Cover => allies().min_by_key(|a| (a.hp, a.id)).map_or(0, |a| a.id),
+            Intent::Mend if f.mends >= 2 => 0,
             Intent::Mend => {
                 let mut best = None;
                 for a in allies() {
-                    let max = self.maximum(a, enemy(book, &a.kind)?);
+                    let max = a.maximum;
                     let missing = max - a.hp;
                     let score = (missing.min(4), missing, max, std::cmp::Reverse(a.id));
                     if missing > 0 && best.is_none_or(|old| score > old) {
@@ -54,12 +53,10 @@ impl Encounter {
                 .map_or(0, |a| a.id),
             _ => 0,
         };
-        if target == 0 && matches!(intent, Intent::Mend | Intent::Rally) {
+        if target == 0 && matches!(intent, Intent::Mend | Intent::Rally | Intent::Cover) {
             intent = Intent::Attack
         }
-        if intent == Intent::Alarm
-            && (self.cap == 3 && (self.foes.len() == 1 || self.serial >= 3)
-                || self.living().count() >= self.cap)
+        if intent == Intent::Alarm && (self.serial >= 4 || self.living().count() >= Self::MAX_FOES)
         {
             intent = Intent::Attack
         }
@@ -155,12 +152,20 @@ impl Encounter {
                     Distract => self.apply(id, 0, Weaken, 1)?,
                     Sing => self.apply(id, 0, Burn, 2)?,
                     Brace | Burrow => self.apply(id, id, Armor, 2)?,
+                    Cover => {
+                        if let Ok(j) = self.index(target) {
+                            let armor = self.foes[j].effects.get(Armor).max(3);
+                            self.apply(id, target, Armor, armor)?;
+                        } else {
+                            self.record(id, target, Fact::Fizzle)
+                        }
+                    }
                     Banner if target == 0 => self.apply(id, id, Expose, 1)?,
                     Banner | Rally | Mend => {
                         if let Ok(j) = self.index(target) {
                             if intent == Mend {
-                                let max =
-                                    self.maximum(&self.foes[j], enemy(book, &self.foes[j].kind)?);
+                                self.foes[i].mends += 1;
+                                let max = self.foes[j].maximum;
                                 let n = (max - self.foes[j].hp).min(4);
                                 self.foes[j].hp += n;
                                 self.record(
@@ -181,11 +186,14 @@ impl Encounter {
                         }
                     }
                     Alarm | Toll => {
-                        if self.living().count() < self.cap {
+                        if self.living().count() < Self::MAX_FOES {
                             let summon =
                                 enemy(book, e.summon.as_deref().ok_or(Error::InvalidDefinition)?)?;
                             self.spawn(
                                 summon,
+                                self.challenge.level,
+                                None,
+                                book,
                                 rng,
                                 self.round.checked_add(1).ok_or(Error::Limit)?,
                             )?;
@@ -229,7 +237,7 @@ impl Encounter {
         if veil {
             self.record(id, 0, Fact::Expired(Veil))
         }
-        let attack = e.attack + self.attack_bonus;
+        let attack = self.foes[i].attack;
         let roll = edge.check(rng, attack, h.ac);
         if guard && intent.heavy() {
             self.record(id, 0, Fact::Block);
@@ -247,7 +255,11 @@ impl Encounter {
             .roll(rng, critical)
             .max(1)
             * if intent.heavy() { 2 } else { 1 }
-            + self.damage_bonus;
+            + self.foes[i].damage_bonus
+            + 3 * i16::from(
+                self.foes[i].variant == Some(Variant::Frenzied)
+                    && self.foes[i].hp * 2 <= self.foes[i].maximum,
+            );
         let ward = self.effects.take(Ward);
         let absorbed = raw.min(i16::from(ward));
         if absorbed > 0 {

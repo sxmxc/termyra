@@ -623,6 +623,8 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
         panic!()
     };
     let e = book.enemies.iter().find(|e| e.id == "widow").unwrap();
+    r.spec.seed = 7;
+    r.spec.threat = 3;
     r.position = 1;
     r.rooms[1].enemy = Some(e.id.clone());
     r.encounter = Some(Box::new(
@@ -709,7 +711,7 @@ fn support_respects_disclosure_and_heals_injuries() {
             panic!()
         };
         let e = book.enemies.iter().find(|e| e.id == lead).unwrap();
-        let mut b = (1..=64)
+        let (seed, mut b) = (1..=64)
             .find_map(|seed| {
                 let b = Encounter::begin(
                     1,
@@ -722,9 +724,11 @@ fn support_respects_disclosure_and_heals_injuries() {
                     &mut Stream::new(seed),
                 )
                 .unwrap();
-                (b.pending.len() == 4).then_some(b)
+                (b.pending.len() == 4).then_some((seed, b))
             })
             .expect("hero opens before support");
+        r.spec.seed = seed;
+        r.spec.threat = 3;
         g.hero.hp = 50;
         g.hero.max_hp = 50;
         b.initiative = 10;
@@ -862,7 +866,7 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
                 let weapon = Choice::list(&g.hero, class, &book, &[]).unwrap().remove(0);
                 let knowledge = vec![(echo.id.clone(), Element::Void, Affinity::Immune)];
                 let (chance, [lo, _]) = weapon
-                    .preview(&test, &g.hero, &test.foes[0], echo, &knowledge)
+                    .preview(&test, &g.hero, &test.foes[0], &knowledge)
                     .unwrap();
                 assert!(weapon.cost == 0 && chance > 0 && lo > 0);
                 r.position = 1;
@@ -1008,7 +1012,7 @@ fn seeded_room_loot_is_stable_and_recoverable() {
     )
     .unwrap();
     let mut save = serde_json::to_value(&g).unwrap();
-    save["board"]["entries"][0]["spec"] = serde_json::json!({"family":"mine","name":"Cinderdeep","seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
+    save["board"]["entries"][0]["spec"] = serde_json::json!({"level":1,"family":"mine","name":"Cinderdeep","seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
     let mut g: Game = serde_json::from_value(save).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
     let mut replay = g.clone();
@@ -1973,7 +1977,7 @@ fn measure_keeper(size: usize, level: u8, tier: u32) {
                         m.hero.points = 0;
                     }
                 }
-                let contract = if tier > 3 {
+                let contract = if level > 1 {
                     g.apply(&book, Command::Depart(0)).unwrap();
                     let dir = dungeon(&g)
                         .passages(0)
@@ -3050,4 +3054,77 @@ fn trap_saves_resolve_only_the_authored_consequence() {
         }
     }
     assert_eq!(outcomes.len(), 20, "{outcomes:?}");
+}
+
+#[test]
+fn generated_patrols_pin_levels_variants_and_company_at_departure() {
+    let (book, mut hero) = setup();
+    let mut elite = false;
+    let mut covered = false;
+    let mut variants = BTreeSet::new();
+    for level in 1..=20 {
+        hero.level = level;
+        hero.hp = 500;
+        hero.max_hp = 500;
+        for seed in 1..=12 {
+            let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+            let offers = g.board().unwrap();
+            assert_eq!(offers[0].spec.level, level.saturating_sub(3).max(1));
+            assert_eq!(offers[1].spec.level, level);
+            let offer = offers.last().unwrap().clone();
+            assert_eq!(offer.spec.level, (level + 2).min(20));
+            g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                .unwrap();
+            let recruit = g.company.as_ref().unwrap().candidates[0].key();
+            g.apply(&book, Command::Company(CompanyAction::Hire(recruit, 0)))
+                .unwrap();
+            assert_eq!(g.board().unwrap().last(), Some(&offer));
+            g.apply(&book, Command::Depart(offer.id)).unwrap();
+            assert_eq!(dungeon(&g).company_percent, 100 + 40 / u16::from(level));
+            let mut replay: Game =
+                serde_json::from_value(serde_json::to_value(&g).unwrap()).unwrap();
+            enter_guard(&mut g, &book);
+            enter_guard(&mut replay, &book);
+            assert_eq!(g, replay);
+            let battle = dungeon(&g).encounter.as_ref().unwrap();
+            assert!((1..=4).contains(&battle.foes.len()));
+            assert_eq!(battle.foes[0].level, offer.spec.level);
+            if seed == 1 {
+                let mut corrupt = serde_json::to_value(&g).unwrap();
+                corrupt["context"]["Dungeon"]["company_percent"] = 100.into();
+                assert!(serde_json::from_value::<Game>(corrupt).is_err());
+            }
+            for foe in &battle.foes {
+                let def = book.enemies.iter().find(|e| e.id == foe.kind).unwrap();
+                assert!(def.eligible(foe.level));
+                assert!(foe.hp <= foe.maximum);
+                if foe.level >= 5 {
+                    assert!(foe.maximum > def.hp)
+                }
+                elite |= def.rank == Rank::Elite;
+                if let Some(v) = foe.variant {
+                    assert_eq!(def.variant, Some(v));
+                    variants.insert(format!("{v:?}"));
+                }
+                if foe.intent == Intent::Cover {
+                    assert_ne!(foe.target, foe.id);
+                    assert!(battle.living().any(|a| a.id == foe.target));
+                    covered = true;
+                }
+            }
+            let cmd = Command::Decide(Decision {
+                encounter: battle.room,
+                skill: Skill::Defend,
+                targets: [0, 0],
+            });
+            let mut restored: Game =
+                serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+            assert_eq!(
+                g.apply(&book, cmd).unwrap(),
+                restored.apply(&book, cmd).unwrap()
+            );
+            assert_eq!(g, restored);
+        }
+    }
+    assert!(covered && elite && variants.len() == 2);
 }

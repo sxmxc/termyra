@@ -56,7 +56,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     let progression: Progression = read(&root.join("progression.json"))?;
     progression
         .validate(creation)
-        .map_err(|_| "progression.json: invalid thresholds, XP, class, specialization or skill")?;
+        .map_err(|_| "play/progression.json: invalid enemy growth, thresholds, XP, class, specialization or skill")?;
     let mut book = Book {
         guide: read(&root.join("field.json"))?,
         director: read(&root.join("director.json"))?,
@@ -126,7 +126,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .any(|l| !label(&l.name) || !label(&l.description))
         || !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 12
+        || r.version != 13
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -214,7 +214,21 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 .names
                 .iter()
                 .all(|n| label(n) && n.len() <= 32 && names.insert(n))
-            || f.inhabitants.is_empty()
+            || !(1..=20).all(|level| {
+                book.enemies.iter().any(|e| {
+                    f.inhabitants.contains(&e.id)
+                        && matches!(e.rank, Rank::Minion | Rank::Standard)
+                        && e.eligible(level)
+                })
+            })
+            || !book
+                .enemies
+                .iter()
+                .any(|e| e.id == f.boss && e.rank == Rank::Keeper)
+            || book
+                .enemies
+                .iter()
+                .any(|e| e.rank == Rank::Keeper && f.inhabitants.contains(&e.id))
             || f.inhabitants.contains(&f.boss)
             || !f
                 .inhabitants
@@ -268,11 +282,35 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         if e.pattern.is_empty()
             || e.pattern.len() > 8
             || e.pattern.contains(&Intent::Interrupted)
-            || e.allies.len() > 2
-            || e.allies
+            || e.allies.len() > 8
+            || e.levels[0] == 0
+            || e.levels[0] > e.levels[1]
+            || e.levels[1] > 20
+            || (e.rank == Rank::Keeper) != (e.role == Role::Keeper)
+            || e.rank == Rank::Keeper && (e.levels != [1, 20] || e.variant.is_some())
+            || !e
+                .pattern
                 .iter()
-                .chain(&e.summon)
-                .any(|id| !book.enemies.iter().any(|other| other.id == *id))
+                .any(|a| matches!(a, Intent::Attack | Intent::Crush | Intent::Surface))
+            || match e.role {
+                Role::Support => !e
+                    .pattern
+                    .iter()
+                    .any(|i| matches!(i, Intent::Mend | Intent::Rally)),
+                Role::Controller => !e.pattern.contains(&Intent::Distract),
+                Role::Caster => !e.pattern.contains(&Intent::Sing),
+                Role::Scout => !e.pattern.contains(&Intent::Alarm),
+                Role::Defender => !e
+                    .pattern
+                    .iter()
+                    .any(|i| matches!(i, Intent::Brace | Intent::Cover)),
+                _ => false,
+            }
+            || e.allies.iter().chain(&e.summon).any(|id| {
+                !book.enemies.iter().any(|other| {
+                    other.id == *id && !matches!(other.rank, Rank::Keeper | Rank::Elite)
+                })
+            })
             || e.pattern
                 .iter()
                 .any(|i| matches!(i, Intent::Alarm | Intent::Toll))
@@ -290,7 +328,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         if e.name.len() > 18
             || !label(&e.name)
             || !(1..=1000).contains(&e.hp)
-            || !(1..=30).contains(&e.ac)
+            || !(3..=18).contains(&e.ac)
             || !(1..=30).contains(&e.dexterity)
             || !(-10..=20).contains(&e.attack)
             || e.weight == 0

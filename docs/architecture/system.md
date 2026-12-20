@@ -52,7 +52,7 @@ Review validates the complete identity and build. The server retains the exact r
 
 ## Private company play
 
-Deploy matching clients and realms. After admission v2 and selection v4, play v23 identifies deployed members and persistent conditions. Unsupported versions return incompatible when decodable. Unknown shapes can close the socket. A null action and revision read current state. First controlled entry creates the board under lock with saved grants, the pinned release and a server seed.
+Deploy matching clients and realms. After admission v2 and selection v4, play v24 projects contract levels, enemy levels, ranks, roles and visible variants alongside deployed members and persistent conditions. Unsupported versions return incompatible when decodable. Unknown shapes can close the socket. A null action and revision read current state. First controlled entry creates the board under lock with saved grants, the pinned release and a server seed.
 
 [Inspection v15](../../crates/protocol/src/inspection.rs) reads ownership, creation provenance and play state in one repeatable snapshot. Roster reads derive starting values without acquiring control or generating a board. Controlled reads require the session epoch, character, exact revision and, for companions in the field, membership in the frozen lineup. The engine projects initiative, checks, action availability and damage without disclosing hidden targets.
 
@@ -102,7 +102,7 @@ A realm has a stable ID, unique routing slug, display name, service DNS identity
 
 ## Realm social events
 
-[Social v1](../../crates/protocol/src/social.rs) shares the admitted socket with play v23. Each realm owns a process-local directory keyed by controlled character. The server reads public name, class and level from the owner-scoped inspection. A successful play response enrolls the character, changes its location or removes a memorial. The directory counts distinct controlled characters. Account directory capacity still counts admitted connections. Socket release, epoch replacement and lease loss remove membership.
+[Social v1](../../crates/protocol/src/social.rs) shares the admitted socket with play v24. Each realm owns a process-local directory keyed by controlled character. The server reads public name, class and level from the owner-scoped inspection. A successful play response enrolls the character, changes its location or removes a memorial. The directory counts distinct controlled characters. Account directory capacity still counts admitted connections. Socket release, epoch replacement and lease loss remove membership.
 
 Clients send `social_version`, nonzero `request`, `channel` and `body`. Tavern delivery requires the same current home. Realm broadcasts reach controlled characters. Whisper addresses one character in the same directory. The server stamps the sender and UTC minute. Presence snapshots use chunks of at most 12 players, beginning with `first`. Each inbox holds 32 events. Slow broadcast consumers can miss messages. A full or unavailable whisper inbox produces a correlated failure. An echo confirms enqueue only. Nonblank text is limited to 320 UTF-8 bytes without controls. The per-socket window allows three messages per second. No replay, durable chat or body logging. Mute filters locally.
 
@@ -112,4 +112,4 @@ Both adapters separate events from pending replies. The browser queues at most 1
 
 List v9 includes saved HP, armor, resource pool and expedition state when available. Class exploration also uses v9 for ability details. These reads never acquire control or advance time.
 
-The private company directory pages candidate and member builds under the controlling epoch and play revision. Gameplay v23 uses stable founder-scoped identities between runs. Each expedition locks the lineup. Its initiative queue uses formation aliases for the three companions, disjoint from enemy and summon IDs. Companions have no public presence. Each tactical decision advances only to the next player choice. An ally target uses the formation alias followed by 1 in the decision target pair. Ordinary paired attacks require two distinct living enemies.
+The private company directory pages candidate and member builds under the controlling epoch and play revision. Gameplay v24 uses stable founder-scoped identities between runs. Each expedition locks the lineup. Its initiative queue uses formation aliases for the three companions, disjoint from enemy and summon IDs. Companions have no public presence. Each tactical decision advances only to the next player choice. An ally target uses the formation alias followed by 1 in the decision target pair. Ordinary paired attacks require two distinct living enemies.

@@ -6,6 +6,10 @@ use std::collections::BTreeMap;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
+    budget: [u8; 6],
+    companion_percent: u8,
+    elite_percent: [u8; 6],
+    variant_percent: u8,
     memory: u8,
     placement: u8,
     danger_percent: u8,
@@ -24,7 +28,17 @@ pub struct Cause {
 }
 impl Settings {
     pub(super) fn validate(&self, skills: &BTreeMap<String, usize>) -> Result<(), String> {
-        if !(1..=8).contains(&self.memory)
+        if !self.budget.is_sorted()
+            || self.budget[0] < 5
+            || self.budget[5] > 30
+            || self
+                .elite_percent
+                .iter()
+                .zip(self.budget)
+                .any(|(&p, b)| p > 100 || p > 0 && b < 10)
+            || self.variant_percent > 100
+            || !(1..=60).contains(&self.companion_percent)
+            || !(1..=8).contains(&self.memory)
             || !(1..=22).contains(&self.placement)
             || [
                 self.danger_percent,
@@ -207,5 +221,169 @@ impl Offer {
                 c.target
             ),
         })
+    }
+}
+
+impl Offer {
+    pub fn issued_level(level: u8, tier: u8) -> u8 {
+        level
+            .saturating_add_signed(match tier {
+                0 => -3,
+                1 => 0,
+                2 => 1,
+                _ => 2,
+            })
+            .clamp(1, 20)
+    }
+}
+
+impl Enemy {
+    pub fn eligible(&self, level: u8) -> bool {
+        (self.levels[0]..=self.levels[1]).contains(&level)
+    }
+    fn cost(&self, level: u8, contract: u8) -> u16 {
+        let base: u16 = match self.rank {
+            Rank::Minion => 3,
+            Rank::Standard => 5,
+            Rank::Elite => 10,
+            Rank::Keeper => 0,
+        };
+        let specialist = u16::from(
+            self.pattern
+                .iter()
+                .any(|i| matches!(i, Intent::Mend | Intent::Cover | Intent::Alarm)),
+        );
+        (base + specialist)
+            .saturating_add_signed(i16::from(level) - i16::from(contract))
+            .max(2)
+    }
+}
+
+impl<'a> Director<'a> {
+    /// Freeze deployed contribution at departure, including members who later fall.
+    pub fn company_percent(&self, founder: u8, team: Option<&Household>) -> u16 {
+        let level = u16::from(founder.max(1));
+        100 + team
+            .into_iter()
+            .flat_map(Household::active)
+            .map(|m| {
+                u16::from(self.0.director.companion_percent) * u16::from(m.hero.level).min(level)
+                    / level
+            })
+            .sum::<u16>()
+    }
+    pub(super) fn inhabitant(
+        &self,
+        s: &Offer,
+        f: &Family,
+        rng: &mut Stream,
+        adjacent: impl Fn(&str) -> bool,
+    ) -> Result<String, Error> {
+        let elite =
+            rng.index(100) < usize::from(self.0.director.elite_percent[usize::from(s.threat)]);
+        let mut pool: Vec<_> = self
+            .0
+            .enemies
+            .iter()
+            .filter(|e| f.inhabitants.contains(&e.id) && e.eligible(s.level))
+            .collect();
+        if pool.iter().any(|e| (e.rank == Rank::Elite) == elite) {
+            pool.retain(|e| (e.rank == Rank::Elite) == elite)
+        }
+        if pool.iter().any(|e| !adjacent(&e.id)) {
+            pool.retain(|e| !adjacent(&e.id))
+        }
+        let total = pool.iter().map(|e| usize::from(e.weight)).sum();
+        if total == 0 {
+            return Err(Error::InvalidDefinition);
+        }
+        let mut draw = rng.index(total);
+        for e in pool {
+            if draw < usize::from(e.weight) {
+                return Ok(e.id.clone());
+            }
+            draw -= usize::from(e.weight)
+        }
+        Err(Error::InvalidDefinition)
+    }
+
+    pub(crate) fn variant(&self, e: &Enemy, level: u8, rng: &mut Stream) -> Option<Variant> {
+        e.variant
+            .filter(|_| level >= 5 && rng.index(100) < usize::from(self.0.director.variant_percent))
+    }
+
+    /// The lead is guaranteed. Spend the remaining points on compatible escorts.
+    /// Keepers have a separate escort allowance and a possible later wave.
+    pub(crate) fn group(
+        &self,
+        lead: &'a Enemy,
+        c: crate::encounter::Challenge,
+        boss: bool,
+        previous: &[String],
+        rng: &mut Stream,
+    ) -> Result<Vec<(&'a Enemy, u8)>, Error> {
+        let base = *self
+            .0
+            .director
+            .budget
+            .get(usize::from(c.threat))
+            .ok_or(Error::InvalidDefinition)?;
+        let mut points = u16::from(base) * c.company_percent / 100;
+        let mut group = vec![(lead, c.level)];
+        if boss {
+            points =
+                points.saturating_sub(if c.threat >= 3 || lead.pattern.contains(&Intent::Banner) {
+                    1
+                } else {
+                    7
+                });
+        } else {
+            points = points.saturating_sub(lead.cost(c.level, c.level));
+        }
+        let mut pool = Vec::new();
+        for id in &lead.allies {
+            let e = self
+                .0
+                .enemies
+                .iter()
+                .find(|e| e.id == *id)
+                .ok_or(Error::InvalidDefinition)?;
+            if e.levels[0] > c.level || e.levels[1].saturating_add(2) < c.level {
+                continue;
+            }
+            let level = c
+                .level
+                .saturating_sub(rng.index(2) as u8)
+                .clamp(e.levels[0], e.levels[1]);
+            pool.push((e, level));
+        }
+        if !boss && !pool.is_empty() {
+            let offset = rng.index(pool.len());
+            pool.rotate_left(offset)
+        }
+        let cap = if !boss && c.level < 4 && c.threat <= 2 {
+            2
+        } else {
+            4
+        };
+        while group.len() < cap {
+            let Some((i, &(e, l))) = pool
+                .iter()
+                .enumerate()
+                .filter(|(_, (e, l))| e.cost(*l, c.level) <= points)
+                .min_by_key(|(_, (e, _))| {
+                    (
+                        previous.contains(&e.id),
+                        group.iter().any(|(a, _)| a.role == e.role),
+                    )
+                })
+            else {
+                break;
+            };
+            points -= e.cost(l, c.level);
+            group.push((e, l));
+            pool.remove(i);
+        }
+        Ok(group)
     }
 }

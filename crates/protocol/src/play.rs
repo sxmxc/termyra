@@ -1,9 +1,9 @@
-//! Gameplay v21 requires a field force preview.
+//! Gameplay v24 carries contract levels and authoritative foe profiles.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 23;
+pub const PLAY_VERSION: u16 = 24;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -40,6 +40,7 @@ pub enum Service {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contract {
+    pub level: u8,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub referral: bool,
     pub destination: u8,
@@ -211,6 +212,7 @@ impl Scene {
                             label(&c.name)
                                 && usize::from(c.destination) < board.destinations.len()
                                 && (5..=22).contains(&c.rooms)
+                                && (1..=20).contains(&c.level)
                                 && c.threat <= 5
                                 && !board.contracts[..i].iter().any(|d| d.id == c.id)
                         })
@@ -255,7 +257,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 23);
+        assert_eq!(PLAY_VERSION, 24);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -268,6 +270,22 @@ mod tests {
             assert!(serde_json::from_str::<Move>(invalid).is_err())
         }
         let mut raw = serde_json::to_value(&scene).unwrap();
+        let battles: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/support/combat.json")).unwrap();
+        let mut elite = battles["fight-elite"].clone();
+        assert!(
+            serde_json::from_value::<Scene>(elite.clone())
+                .unwrap()
+                .valid()
+        );
+        for level in [0, 21] {
+            let mut board = raw.clone();
+            board["state"]["board"]["contracts"][0]["level"] = level.into();
+            elite["state"]["foes"][0]["level"] = level.into();
+            for invalid in [board, elite.clone()] {
+                assert!(!serde_json::from_value::<Scene>(invalid).unwrap().valid());
+            }
+        }
         raw["state"]["board"]["contracts"][0]["id"] = 17.into();
         assert!(
             !serde_json::from_value::<Scene>(raw.clone())
@@ -484,6 +502,10 @@ pub struct Combat {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Opponent {
+    pub level: u8,
+    pub rank: Rank,
+    pub role: Role,
+    pub variant: Option<Variant>,
     pub id: u16,
     pub name: String,
     pub hp: i16,
@@ -618,6 +640,9 @@ impl Combat {
             && self.foes.iter().enumerate().all(|(i, f)| {
                 f.id != 0
                     && safe(&f.name)
+                    && (1..=20).contains(&f.level)
+                    && (f.rank == Rank::Keeper) == (f.role == Role::Keeper)
+                    && (f.variant.is_none() || f.level >= 5 && f.rank != Rank::Keeper)
                     && valid_effects(&f.effects)
                     && f.max > 0
                     && (0..=f.max).contains(&f.hp)

@@ -203,6 +203,8 @@ function originPages(data, { add, ref, refs, matching, link }) {
 
 function bestiary(data, { add, ref, refs, matching }) {
   const { families, enemies, field } = data;
+  const growth = data.progression.difficulty;
+  const ranks = ['Minion', 'Standard', 'Elite', 'Keeper'];
   for (const f of families.values()) {
     required(data.treasures.get(f.id), 'treasure table for ' + f.id);
     add(path('families', f.id), f.title, '', [
@@ -225,7 +227,14 @@ function bestiary(data, { add, ref, refs, matching }) {
       }));
     const escorts = matching('enemies', x => x.allies.includes(e.id));
     refs('enemies', e.allies);
-    add(path('enemies', e.id), e.name, 'Threat and encounter composition can change these starting values.', [
+    const hp = required(growth.hp_tenths[ranks.indexOf(e.rank)], e.rank) / 10;
+    add(path('enemies', e.id), e.name, 'Growth counts levels above first. Round gains down. Company size and levels also affect Keeper HP.', [
+      ['Natural levels', e.levels.join('–')], ['Rank', e.rank], ['Role', e.role],
+      ['HP per level', hp], ['Base attack', e.attack], ['Dexterity', e.dexterity],
+      ['Levels per +1 attack', growth.attack_levels], ['Levels per +1 damage', growth.damage_levels],
+      ['Levels per +1 armor class', growth.armor_levels],
+      ...(e.variant ? [['Possible variant from level 5', e.variant === 'Armored'
+        ? 'Armored (+2 armor class)' : 'Frenzied (+3 strike damage at half HP or below)']] : []),
       ['Keeper of', keeper], ['Found in', native],
       ['Can accompany', escorts], ['Called by', matching('enemies', x => x.summon === e.id)],
       ['Base HP', e.hp], ['Base armor class', e.ac], ['Base damage', e.damage],

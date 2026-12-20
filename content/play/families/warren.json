@@ -10,7 +10,12 @@
     "boss": "chief",
     "inhabitants": [
       "scout",
-      "cook"
+      "cook",
+      "slinger",
+      "shield",
+      "brute",
+      "hexer",
+      "captain"
     ],
     "objects": [
       {

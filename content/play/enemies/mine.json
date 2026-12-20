@@ -19,7 +19,14 @@
     ],
     "weak": "Cold",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      5
+    ],
+    "role": "Attacker",
+    "rank": "Minion",
+    "variant": "Frenzied"
   },
   {
     "id": "beetle",
@@ -33,7 +40,7 @@
     "pattern": [
       "Brace",
       "Attack",
-      "Attack"
+      "Crush"
     ],
     "allies": [
       "rat",
@@ -41,7 +48,14 @@
     ],
     "weak": "Arcane",
     "resist": "Slashing",
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      12
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "variant": "Armored"
   },
   {
     "id": "borer",
@@ -59,10 +73,159 @@
     ],
     "allies": [
       "rat",
-      "beetle"
+      "beetle",
+      "mite",
+      "charge"
     ],
     "weak": "Cold",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      20
+    ],
+    "role": "Keeper",
+    "rank": "Keeper"
+  },
+  {
+    "id": "mite",
+    "name": "Shard Mite",
+    "hp": 4,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 2,
+    "damage": "d4-1",
+    "weight": 2,
+    "levels": [
+      3,
+      20
+    ],
+    "role": "Attacker",
+    "rank": "Minion",
+    "pattern": [
+      "Attack",
+      "Attack"
+    ],
+    "allies": [
+      "mite",
+      "beetle",
+      "driller"
+    ],
+    "weak": "Bludgeoning",
+    "resist": "Piercing",
+    "variant": "Frenzied"
+  },
+  {
+    "id": "driller",
+    "name": "Tunnel Auger",
+    "hp": 8,
+    "ac": 12,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      4,
+      20
+    ],
+    "role": "Attacker",
+    "rank": "Standard",
+    "pattern": [
+      "Burrow",
+      "Surface",
+      "Attack"
+    ],
+    "allies": [
+      "mite",
+      "charge"
+    ],
+    "weak": "Cold",
+    "resist": "Slashing",
+    "variant": "Armored"
+  },
+  {
+    "id": "charge",
+    "name": "Fuse Tender",
+    "hp": 6,
+    "ac": 11,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      6,
+      20
+    ],
+    "role": "Support",
+    "rank": "Standard",
+    "pattern": [
+      "Rally",
+      "Distract",
+      "Attack"
+    ],
+    "allies": [
+      "mite",
+      "driller"
+    ],
+    "weak": "Cold",
+    "resist": null,
+    "variant": null
+  },
+  {
+    "id": "crusher",
+    "name": "Stone Crusher",
+    "hp": 11,
+    "ac": 13,
+    "dexterity": 7,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      8,
+      20
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "pattern": [
+      "Cover",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "mite",
+      "charge"
+    ],
+    "weak": "Arcane",
+    "resist": "Slashing",
+    "variant": "Armored"
+  },
+  {
+    "id": "fault",
+    "name": "Fault Eater",
+    "hp": 14,
+    "ac": 13,
+    "dexterity": 13,
+    "attack": 4,
+    "damage": "d6",
+    "weight": 2,
+    "levels": [
+      10,
+      20
+    ],
+    "role": "Attacker",
+    "rank": "Elite",
+    "pattern": [
+      "Burrow",
+      "Surface",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "mite",
+      "charge"
+    ],
+    "weak": "Cold",
+    "resist": "Bludgeoning",
+    "variant": "Frenzied"
   }
 ]

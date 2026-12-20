@@ -20,7 +20,14 @@
     ],
     "weak": "Nature",
     "resist": null,
-    "summon": "scout"
+    "summon": "scout",
+    "levels": [
+      1,
+      7
+    ],
+    "role": "Scout",
+    "rank": "Minion",
+    "variant": "Armored"
   },
   {
     "id": "cook",
@@ -33,7 +40,7 @@
     "weight": 2,
     "pattern": [
       "Rally",
-      "Attack",
+      "Crush",
       "Attack"
     ],
     "allies": [
@@ -42,7 +49,14 @@
     ],
     "weak": "Piercing",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      13
+    ],
+    "role": "Support",
+    "rank": "Standard",
+    "variant": "Frenzied"
   },
   {
     "id": "chief",
@@ -60,10 +74,161 @@
     ],
     "allies": [
       "scout",
-      "cook"
+      "cook",
+      "slinger",
+      "brute"
     ],
     "weak": "Sonic",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      20
+    ],
+    "role": "Keeper",
+    "rank": "Keeper"
+  },
+  {
+    "id": "slinger",
+    "name": "Scrap Slinger",
+    "hp": 4,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 2,
+    "damage": "d4-1",
+    "weight": 2,
+    "levels": [
+      3,
+      20
+    ],
+    "role": "Controller",
+    "rank": "Minion",
+    "pattern": [
+      "Distract",
+      "Attack"
+    ],
+    "allies": [
+      "scout",
+      "cook",
+      "brute",
+      "shield"
+    ],
+    "weak": "Nature",
+    "resist": null,
+    "variant": "Armored"
+  },
+  {
+    "id": "shield",
+    "name": "Potlid Guard",
+    "hp": 11,
+    "ac": 13,
+    "dexterity": 7,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      4,
+      20
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "pattern": [
+      "Cover",
+      "Attack",
+      "Rally"
+    ],
+    "allies": [
+      "slinger",
+      "brute",
+      "hexer"
+    ],
+    "weak": "Sonic",
+    "resist": "Piercing",
+    "variant": "Armored"
+  },
+  {
+    "id": "brute",
+    "name": "Hook Berserker",
+    "hp": 8,
+    "ac": 12,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      6,
+      20
+    ],
+    "role": "Attacker",
+    "rank": "Standard",
+    "pattern": [
+      "Attack",
+      "Attack",
+      "Crush"
+    ],
+    "allies": [
+      "slinger",
+      "shield",
+      "cook"
+    ],
+    "weak": "Cold",
+    "resist": null,
+    "variant": "Frenzied"
+  },
+  {
+    "id": "hexer",
+    "name": "Ash Hexer",
+    "hp": 6,
+    "ac": 11,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      5,
+      20
+    ],
+    "role": "Caster",
+    "rank": "Standard",
+    "pattern": [
+      "Sing",
+      "Distract",
+      "Attack"
+    ],
+    "allies": [
+      "brute",
+      "slinger"
+    ],
+    "weak": "Piercing",
+    "resist": null,
+    "variant": null
+  },
+  {
+    "id": "captain",
+    "name": "Horn Captain",
+    "hp": 12,
+    "ac": 12,
+    "dexterity": 13,
+    "attack": 4,
+    "damage": "d6",
+    "weight": 2,
+    "levels": [
+      9,
+      20
+    ],
+    "role": "Support",
+    "rank": "Elite",
+    "pattern": [
+      "Rally",
+      "Attack",
+      "Crush"
+    ],
+    "allies": [
+      "brute",
+      "slinger"
+    ],
+    "weak": "Sonic",
+    "resist": null,
+    "variant": "Armored"
   }
 ]

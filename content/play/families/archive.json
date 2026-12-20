@@ -10,7 +10,13 @@
     "boss": "notary",
     "inhabitants": [
       "rat",
-      "sentry"
+      "sentry",
+      "ink",
+      "scribe",
+      "seal",
+      "bailiff",
+      "clerk",
+      "judge"
     ],
     "objects": [
       {

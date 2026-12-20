@@ -11,6 +11,42 @@
     "pattern": [
       "Sing",
       "Attack",
+      "Crush"
+    ],
+    "allies": [
+      "rat",
+      "sentry",
+      "seal",
+      "scribe"
+    ],
+    "weak": "Radiant",
+    "resist": null,
+    "summon": null,
+    "levels": [
+      1,
+      20
+    ],
+    "role": "Keeper",
+    "rank": "Keeper"
+  },
+  {
+    "id": "ink",
+    "name": "Ink Leech",
+    "hp": 4,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 2,
+    "damage": "d4-1",
+    "weight": 2,
+    "levels": [
+      1,
+      10
+    ],
+    "role": "Controller",
+    "rank": "Minion",
+    "pattern": [
+      "Attack",
+      "Distract",
       "Attack"
     ],
     "allies": [
@@ -19,6 +55,148 @@
     ],
     "weak": "Radiant",
     "resist": null,
-    "summon": null
+    "variant": "Frenzied"
+  },
+  {
+    "id": "scribe",
+    "name": "Drowned Scribe",
+    "hp": 6,
+    "ac": 11,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      3,
+      20
+    ],
+    "role": "Caster",
+    "rank": "Standard",
+    "pattern": [
+      "Sing",
+      "Attack",
+      "Distract"
+    ],
+    "allies": [
+      "ink",
+      "seal",
+      "bailiff"
+    ],
+    "weak": "Sonic",
+    "resist": "Cold",
+    "variant": null
+  },
+  {
+    "id": "seal",
+    "name": "Wax Seal",
+    "hp": 7,
+    "ac": 12,
+    "dexterity": 10,
+    "attack": 2,
+    "damage": "d4-1",
+    "weight": 2,
+    "levels": [
+      4,
+      20
+    ],
+    "role": "Defender",
+    "rank": "Minion",
+    "pattern": [
+      "Cover",
+      "Attack"
+    ],
+    "allies": [
+      "scribe",
+      "bailiff"
+    ],
+    "weak": "Bludgeoning",
+    "resist": null,
+    "variant": "Armored"
+  },
+  {
+    "id": "bailiff",
+    "name": "Tide Bailiff",
+    "hp": 8,
+    "ac": 12,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      6,
+      20
+    ],
+    "role": "Attacker",
+    "rank": "Standard",
+    "pattern": [
+      "Attack",
+      "Burrow",
+      "Surface"
+    ],
+    "allies": [
+      "seal",
+      "scribe",
+      "clerk"
+    ],
+    "weak": "Arcane",
+    "resist": "Cold",
+    "variant": "Armored"
+  },
+  {
+    "id": "clerk",
+    "name": "Pale Clerk",
+    "hp": 6,
+    "ac": 11,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      7,
+      20
+    ],
+    "role": "Support",
+    "rank": "Standard",
+    "pattern": [
+      "Rally",
+      "Mend",
+      "Attack"
+    ],
+    "allies": [
+      "seal",
+      "bailiff"
+    ],
+    "weak": "Void",
+    "resist": "Arcane",
+    "variant": null
+  },
+  {
+    "id": "judge",
+    "name": "Sunken Judge",
+    "hp": 14,
+    "ac": 13,
+    "dexterity": 13,
+    "attack": 4,
+    "damage": "d6",
+    "weight": 2,
+    "levels": [
+      10,
+      20
+    ],
+    "role": "Controller",
+    "rank": "Elite",
+    "pattern": [
+      "Distract",
+      "Sing",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "clerk",
+      "seal"
+    ],
+    "weak": "Sonic",
+    "resist": "Cold",
+    "variant": null
   }
 ]

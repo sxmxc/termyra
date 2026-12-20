@@ -30,6 +30,14 @@ impl Effects {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Foe {
+    pub level: u8,
+    pub variant: Option<Variant>,
+    pub maximum: i16,
+    armor: i16,
+    attack: i16,
+    damage_bonus: i16,
+    #[serde(default)]
+    mends: u8,
     pub id: u16,
     pub kind: String,
     pub hp: i16,
@@ -47,8 +55,8 @@ pub struct Foe {
     pub ready: u32,
 }
 impl Foe {
-    pub fn ac(&self, e: &Enemy) -> i16 {
-        e.ac + i16::from(self.effects.get(Condition::Armor))
+    pub fn ac(&self) -> i16 {
+        self.armor + i16::from(self.effects.get(Condition::Armor))
             - if self.effects.get(Condition::Expose) > 0 {
                 2
             } else {
@@ -63,12 +71,7 @@ pub struct Encounter {
     /// Snapshotted on contact so an escape cannot reroll the opposition.
     #[serde(default)]
     reserves: bool,
-    #[serde(default)]
-    keeper_bonus: i16,
-    #[serde(default)]
-    attack_bonus: i16,
-    #[serde(default)]
-    damage_bonus: i16,
+    challenge: Challenge,
     #[serde(default)]
     pub allies: Vec<Ally>,
     #[serde(default)]
@@ -91,7 +94,7 @@ pub struct Encounter {
     pub sequence: u64,
     #[serde(default)]
     pub retired: Vec<(u16, String)>,
-    pub cap: usize,
+    pub boss: bool,
     serial: u16,
     reclaimed: bool,
 }
@@ -101,7 +104,33 @@ fn enemy<'a>(book: &'a Book, id: &str) -> Result<&'a Enemy, Error> {
         .find(|e| e.id == id)
         .ok_or(Error::InvalidDefinition)
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Challenge {
+    pub level: u8,
+    pub threat: u8,
+    pub company_percent: u16,
+    pub seed: u64,
+}
+impl Challenge {
+    pub(crate) fn valid(self) -> bool {
+        (1..=20).contains(&self.level)
+            && self.threat <= 5
+            && (100..=280).contains(&self.company_percent)
+    }
+}
 impl Encounter {
+    const MAX_FOES: usize = 4;
+    pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
+        self.challenge == challenge
+            && (1..=Self::MAX_FOES).contains(&self.foes.len())
+            && self.foes.iter().all(|f| {
+                (1..=20).contains(&f.level)
+                    && f.maximum > 0
+                    && (0..=f.maximum).contains(&f.hp)
+                    && (f.variant.is_none() || f.level >= 5)
+                    && f.mends <= 2
+            })
+    }
     pub fn reclaimed(&self) -> bool {
         self.reclaimed
     }
@@ -120,7 +149,12 @@ impl Encounter {
             room,
             exit,
             lead,
-            threat,
+            Challenge {
+                level: hero.level,
+                threat,
+                company_percent: 100,
+                seed: rng.seed(),
+            },
             boss,
             hero,
             book,
@@ -135,7 +169,7 @@ impl Encounter {
         room: u8,
         exit: usize,
         lead: &Enemy,
-        threat: u8,
+        challenge: Challenge,
         boss: bool,
         hero: &mut Hero,
         book: &Book,
@@ -144,17 +178,16 @@ impl Encounter {
         previous: &[String],
         (pressure, alertness): (i16, i16),
     ) -> Result<Self, Error> {
-        let reinforced =
-            threat >= 2 && team.as_ref().is_some_and(|t| t.company.active().len() >= 2);
+        if !challenge.valid() {
+            return Err(Error::InvalidDefinition);
+        }
+        let threat = challenge.threat;
+        let reinforced = threat >= 2 && challenge.company_percent >= 160;
         let initiative = rng.roll(Die::D20) + modifier(hero.dexterity) + alertness;
         let mut b = Self {
             pressure,
-            reserves: boss
-                && (threat >= 4 || reinforced && threat >= 3)
-                && team.as_ref().is_some_and(|t| t.company.active().len() >= 2),
-            keeper_bonus: 0,
-            attack_bonus: 0,
-            damage_bonus: 0,
+            reserves: boss && reinforced && threat >= 3,
+            challenge,
             allies: vec![],
             focus: 0,
             founder_down: false,
@@ -170,67 +203,17 @@ impl Encounter {
             effects: Effects::default(),
             log: VecDeque::new(),
             sequence: 0,
-            cap: if boss { 4 } else { 3 },
+            boss,
             retired: vec![],
             serial: 0,
             reclaimed: false,
         };
         b.record(0, 0, Fact::Initiative(initiative));
-        b.spawn(lead, rng, 1)?;
-        let d = &book.progression.difficulty;
-        let i = usize::from(threat);
-        b.attack_bonus = i16::from(*d.attack.get(i).ok_or(Error::InvalidDefinition)?);
-        b.damage_bonus = i16::from(*d.damage.get(i).ok_or(Error::InvalidDefinition)?);
-        if boss {
-            let companions = team.as_ref().map_or(0, |t| t.company.active().len());
-            b.keeper_bonus = i16::from(*d.keeper_hp.get(i).ok_or(Error::InvalidDefinition)?)
-                + i16::from(d.escort_hp) * companions as i16;
-            b.foes[0].hp = b.foes[0]
-                .hp
-                .checked_add(b.keeper_bonus)
-                .ok_or(Error::Limit)?;
-        }
-        let count = if boss {
-            usize::from(threat >= 2 || lead.pattern.contains(&Intent::Banner))
-                + usize::from(threat >= 3)
-        } else {
-            match threat {
-                0 => 0,
-                1 => rng.index(2),
-                2 => 1,
-                _ => 1 + rng.index(2),
-            }
-        };
-        let escorts = if boss {
-            team.as_ref()
-                .map_or(0, |t| t.company.active().len().div_ceil(2))
-        } else {
-            0
-        };
-        let count = (count + escorts + usize::from(threat >= 4)).min(b.cap - 1);
-        let mut pool = lead.allies.iter().collect::<Vec<_>>();
-        if count > 0 && pool.len() > 1 {
-            let offset = rng.index(pool.len());
-            pool.rotate_left(offset);
-            if !boss && previous.len() == count + 1 {
-                for _ in 0..pool.len() {
-                    let mut ids = vec![&lead.id];
-                    ids.extend(pool.iter().take(count).copied());
-                    ids.sort();
-                    if !ids.into_iter().eq(previous) {
-                        break;
-                    }
-                    pool.rotate_left(1);
-                }
-            }
-        }
-        for id in pool
-            .iter()
-            .copied()
-            .cycle()
-            .take(count.min(pool.len() + usize::from(threat >= 4)))
-        {
-            b.spawn(enemy(book, id)?, rng, 1)?;
+        let director = crate::adventure::Director::new(book);
+        let mut draw = Stream::new(challenge.seed ^ 0xd117 ^ u64::from(room));
+        for (enemy, level) in director.group(lead, challenge, boss, previous, &mut draw)? {
+            let variant = director.variant(enemy, level, &mut draw);
+            b.spawn(enemy, level, variant, book, rng, 1)?;
         }
         b.register(team.as_deref(), rng);
         b.pending = b.order(1);
@@ -253,9 +236,6 @@ impl Encounter {
         }
         b.advance(hero, book, rng, team)?;
         Ok(b)
-    }
-    pub fn maximum(&self, f: &Foe, enemy: &Enemy) -> i16 {
-        enemy.hp + if f.id == 1 { self.keeper_bonus } else { 0 }
     }
     pub fn living(&self) -> impl Iterator<Item = &Foe> {
         self.foes.iter().filter(|f| f.hp > 0)
@@ -305,17 +285,49 @@ impl Encounter {
                 || self.foes.iter().any(|f| f.target == *id)
         });
     }
-    fn spawn(&mut self, e: &Enemy, rng: &mut Stream, ready: u32) -> Result<(), Error> {
+    fn spawn(
+        &mut self,
+        e: &Enemy,
+        level: u8,
+        variant: Option<Variant>,
+        book: &Book,
+        rng: &mut Stream,
+        ready: u32,
+    ) -> Result<(), Error> {
         let id = self.serial.checked_add(1).ok_or(Error::Limit)?;
         if id >= FIRST_ALLY {
             return Err(Error::Limit);
         }
         self.serial = id;
         let initiative = rng.roll(Die::D20) + modifier(e.dexterity) + self.pressure;
+        let level = level.clamp(e.levels[0], e.levels[1]);
+        let steps = i16::from(level - 1);
+        let d = &book.progression.difficulty;
+        let profile = match e.rank {
+            Rank::Minion => 0,
+            Rank::Standard => 1,
+            Rank::Elite => 2,
+            Rank::Keeper => 3,
+        };
+        let mut maximum = e.hp + steps * i16::from(d.hp_tenths[profile]) / 10;
+        if e.rank == Rank::Keeper {
+            maximum += (i32::from(maximum)
+                * i32::from(self.challenge.company_percent.saturating_sub(100))
+                / 90) as i16;
+        }
         let f = Foe {
+            maximum,
+            level,
+            variant,
+            mends: 0,
+            armor: e.ac
+                + steps / i16::from(d.armor_levels)
+                + 2 * i16::from(variant == Some(Variant::Armored)),
+            attack: e.attack + steps / i16::from(d.attack_levels),
+            damage_bonus: steps / i16::from(d.damage_levels),
             id,
             kind: e.id.clone(),
-            hp: e.hp,
+            hp: maximum,
             initiative,
             dex: e.dexterity,
             intent: Intent::Prepare,
@@ -327,7 +339,7 @@ impl Encounter {
             delayed: None,
             ready,
         };
-        if self.foes.len() < self.cap {
+        if self.foes.len() < Self::MAX_FOES {
             self.foes.push(f)
         } else {
             let slot = self

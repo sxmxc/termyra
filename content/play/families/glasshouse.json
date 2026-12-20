@@ -10,7 +10,13 @@
     "boss": "grafter",
     "inhabitants": [
       "beetle",
-      "moth"
+      "moth",
+      "bud",
+      "vine",
+      "pollen",
+      "rose",
+      "rind",
+      "bloom"
     ],
     "objects": [
       {

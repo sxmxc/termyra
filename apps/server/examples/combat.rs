@@ -51,9 +51,19 @@ fn main() {
         let mut b = (0..100)
             .find_map(|seed| {
                 let mut h = g.hero.clone();
-                let b = Encounter::begin(1, 0, e, 3, boss, &mut h, &book, &mut Stream::new(seed))
-                    .unwrap();
-                (b.foes.len() == 3 && h.hp > 0).then_some(b)
+                let b = Encounter::begin(
+                    1,
+                    0,
+                    e,
+                    if boss { 3 } else { 4 },
+                    boss,
+                    &mut h,
+                    &book,
+                    &mut Stream::new(seed),
+                )
+                .unwrap();
+                (b.foes.len() == 3 && h.hp > 0 && (key != "combat" || b.foes[1].kind == "sentry"))
+                    .then_some(b)
             })
             .unwrap();
         b.round = 2;
@@ -98,6 +108,126 @@ fn main() {
         let s = project(&book, &g, 2, &[], false).unwrap();
         assert!(s.valid());
         scenes.insert(key, s);
+    }
+    // Select generated first contacts. Only progression and deployment are arranged.
+    for (key, xp, size) in [
+        ("fight-01", 0, 1),
+        ("fight-cover", 970, 2),
+        ("fight-elite", 2070, 1),
+        ("fight-company", 3220, 4),
+    ] {
+        let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
+        let (actor, grants) = data
+            .resolve(&data.recommend("human", "mage", None).unwrap())
+            .unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let scene = (1..=1000)
+            .find_map(|seed| {
+                let mut g = Game::new(
+                    book.release.starting_location.clone(),
+                    hero.clone(),
+                    seed,
+                    &book,
+                );
+                g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
+                    .unwrap();
+                g.initialize_inventory(
+                    &book,
+                    &grants.iter().map(|v| v.item.clone()).collect::<Vec<_>>(),
+                    &actor,
+                )
+                .unwrap();
+                g.gold = 50;
+                for _ in 1..size {
+                    let t = g.company.as_ref().unwrap();
+                    g.apply(
+                        &book,
+                        Command::Company(CompanyAction::Hire(
+                            t.candidates[0].key(),
+                            t.fee(&book).unwrap(),
+                        )),
+                    )
+                    .unwrap();
+                }
+                if xp > 0 {
+                    let mut ids = vec![0];
+                    g.xp = xp;
+                    for m in &mut g.company.as_mut().unwrap().members {
+                        m.xp = xp;
+                        ids.push(m.key())
+                    }
+                    for id in ids {
+                        for lv in 2..=6 {
+                            g.apply(
+                                &book,
+                                Command::Company(CompanyAction::Advance(
+                                    id,
+                                    lv,
+                                    if lv == 6 { 6 } else { 0 },
+                                )),
+                            )
+                            .unwrap();
+                        }
+                    }
+                    g.apply(&book, Command::Rest).unwrap();
+                    // Issue a fresh board at the developed level.
+                    g.apply(&book, Command::Depart(0)).unwrap();
+                    let Context::Dungeon(r) = &g.context else {
+                        unreachable!()
+                    };
+                    let dir = r
+                        .passages(0)
+                        .into_iter()
+                        .find(|l| {
+                            r.can_walk(l.dir)
+                                && r.rooms.iter().any(|room| {
+                                    room.at == r.rooms[0].at.step(l.dir) && room.enemy.is_none()
+                                })
+                        })?
+                        .dir;
+                    g.apply(&book, Command::Walk(dir)).ok()?;
+                    g.apply(&book, Command::Abandon).ok()?;
+                }
+                let id = if xp == 0 {
+                    g.board()?.get(1)?.id
+                } else {
+                    g.board()?.last()?.id
+                };
+                g.apply(&book, Command::Depart(id)).unwrap();
+                let Context::Dungeon(r) = &g.context else {
+                    unreachable!()
+                };
+                for link in r.passages(0) {
+                    let mut contact = g.clone();
+                    if contact.apply(&book, Command::Walk(link.dir)).is_err() {
+                        continue;
+                    }
+                    let Context::Dungeon(run) = &contact.context else {
+                        unreachable!()
+                    };
+                    let Some(b) = &run.encounter else { continue };
+                    let lead = book.enemies.iter().find(|e| e.id == b.foes[0].kind)?;
+                    let selected = match key {
+                        "fight-01" => b.foes.len() == 1 && contact.hero.hp > 0,
+                        "fight-cover" => b.foes[0].intent == Intent::Cover && b.foes[0].target != 0,
+                        "fight-elite" => lead.rank == Rank::Elite && b.foes[0].variant.is_some(),
+                        _ => {
+                            b.foes.len() >= 3
+                                && b.foes
+                                    .iter()
+                                    .any(|f| f.intent.channel() || f.intent.heavy())
+                        }
+                    };
+                    if selected {
+                        let scene = project(&book, &contact, 2, &[], false).unwrap();
+                        assert!(scene.valid());
+                        return Some(scene);
+                    }
+                }
+                None
+            })
+            .unwrap_or_else(|| panic!("no {key} contact"));
+        scenes.insert(key, scene);
     }
     println!("{}", serde_json::to_string(&scenes).unwrap())
 }

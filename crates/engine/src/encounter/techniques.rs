@@ -73,27 +73,36 @@ impl Encounter {
     /// A single late escort wave arrives next round. Resolve after the entire
     /// action so a recycled slot can never become a target of the same attack.
     pub(super) fn reinforce(&mut self, book: &Book, rng: &mut Stream) -> Result<(), Error> {
-        if !self.reserves || self.living().count() == self.cap {
+        if !self.reserves || self.living().count() == Self::MAX_FOES {
             return Ok(());
         }
         let Some(lead) = self.living().find(|f| f.id == 1) else {
             return Ok(());
         };
         let e = enemy(book, &lead.kind)?;
-        if lead.hp > self.maximum(lead, e) / 2 {
+        if lead.hp > lead.maximum / 2 {
             return Ok(());
         }
         self.reserves = false;
-        for kind in e.allies.iter().take(2) {
-            if self.living().count() == self.cap {
+        let mut wave = 0;
+        for kind in &e.allies {
+            let escort = enemy(book, kind)?;
+            if !escort.eligible(self.challenge.level) {
+                continue;
+            }
+            if wave == 2 || self.living().count() == Self::MAX_FOES {
                 break;
             }
             self.spawn(
-                enemy(book, kind)?,
+                escort,
+                self.challenge.level,
+                None,
+                book,
                 rng,
                 self.round.checked_add(1).ok_or(Error::Limit)?,
             )?;
             self.record(1, self.serial, Fact::Summon);
+            wave += 1;
         }
         Ok(())
     }

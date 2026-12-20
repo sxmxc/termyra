@@ -60,6 +60,7 @@ pub enum Intent {
     Attack,
     Distract,
     Brace,
+    Cover,
     Crush,
     Mend,
     Alarm,
@@ -259,3 +260,28 @@ pub struct Promotion(
     pub String,
     pub Vec<Unlock>,
 );
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Role {
+    Attacker,
+    Defender,
+    Controller,
+    Support,
+    Scout,
+    Caster,
+    Keeper,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Rank {
+    Minion,
+    Standard,
+    Elite,
+    Keeper,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Variant {
+    Armored,
+    Frenzied,
+}

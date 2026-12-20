@@ -90,7 +90,7 @@ Type `lead` during exploration to see your party and `lead <name>` to change who
 
 ## Exploration commands
 
-The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned Archive contracts. The room estimate is approximate. Threat stays fixed regardless of your build. An existing board or save keeps its original release, even at home.
+The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned Archive contracts. The room estimate is approximate. Compare the contract level with your own. It sets the usual level of opposition. Threat describes how much opposition can appear together, including specialists and elites. Bringing more experienced companions allows larger groups. Reserves stay out of the calculation. Resting or changing equipment leaves the offer intact.
 
 | Intent | Commands |
 | --- | --- |
@@ -122,9 +122,11 @@ From the roster press **M** to browse the merchant for the selected companion. C
 
 ### Veteran contracts
 
-New offers increase in threat at levels 10 and 15. Current contracts keep their terms. The [game reference](https://sxmxc.github.io/termyra/reference/) contains detailed mechanics. Its enemy and dungeon pages include spoilers.
+The two tougher offers rise in threat at levels 10 and 15. Current contracts keep their terms. The [game reference](https://sxmxc.github.io/termyra/reference/) contains detailed mechanics. Its enemy and dungeon pages include spoilers.
 
 ## Tactical combat
+
+Read LV alongside HP and the current intention. Inspect a foe to see armor, rank, role, visible variants and discoveries. A defender can cover an ally and a healer can restore one. Watch for changes in protection before committing a limited resource. Weapon accuracy, damage, armor and wards still matter against higher levels.
 
 A hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need. Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
 

@@ -362,7 +362,7 @@
         "id": 3,
         "name": "Split Shot",
         "cost": 3,
-        "damage": "d4",
+        "damage": "2d8",
         "element": "Piercing",
         "effect": "None",
         "quick": false,

@@ -85,9 +85,9 @@ impl Play {
             format!("{count} contracts")
         };
         frame.render_widget(Line::styled(progress, t.muted).right_aligned(), position);
-        let compact = area.width < 49;
-        let mut widths = vec![Length(6), Fill(1), Length(9)];
-        let mut labels = vec!["Rooms", "Threat", "Bounty"];
+        let compact = area.width < 58;
+        let mut widths = vec![Length(3), Length(5), Fill(1), Length(6)];
+        let mut labels = vec!["Lv", "Rooms", "Threat", "Bounty"];
         if !compact {
             widths.insert(0, Percentage(43));
             labels.insert(0, "Contract")
@@ -101,6 +101,7 @@ impl Play {
                 _ => t.danger,
             };
             let mut cells = vec![
+                TableCell::from(c.level.to_string()),
                 TableCell::from(format!("~{}", c.rooms)),
                 TableCell::from(tier(c.threat)).style(color),
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
@@ -128,7 +129,7 @@ impl Play {
         });
         let table_widget = Table::new(rows, widths)
             .header(header)
-            .column_spacing(if compact { 1 } else { 3 })
+            .column_spacing(if compact { 1 } else { 2 })
             .highlight_symbol("> ")
             .row_highlight_style(t.selected);
         let mut state = TableState::default().with_selected((count > 0).then_some(self.contract));
@@ -177,7 +178,10 @@ impl Play {
         .areas(details);
         let d = &board.destinations[usize::from(c.destination)];
         let info = vec![
-            Line::styled(format!("{} / {}", c.name, tier(c.threat)), t.title),
+            Line::styled(
+                format!("Lv {} {} / {}", c.level, tier(c.threat), c.name),
+                t.title,
+            ),
             Line::styled(
                 format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
                 t.warning,
@@ -309,6 +313,7 @@ mod tests {
         t.board.destinations[0].objective = "Bring back evidence of the theft.".into();
         t.board.contracts = (0..24)
             .map(|id| Contract {
+                level: 10,
                 referral: false,
                 id,
                 destination: 0,

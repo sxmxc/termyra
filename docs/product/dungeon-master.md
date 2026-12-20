@@ -7,6 +7,10 @@ Start with [Director](../../crates/engine/src/adventure/director.rs) and [direct
 3. [Generation](../../crates/engine/src/adventure/generation.rs) builds the map. `Director::place` delegates to [Field](../../crates/engine/src/adventure/field.rs) on open routes excluding the keeper. `placement` varies the candidate window. The current window covers up to 22 eligible rooms. One extra draw weight per five candidates goes to the earliest eligible site. Witness and danger windows grow on longer paths. The job always exists. An audit accepts proof and a cordon accepts a stopped danger without a final roll. Failed checks leave Force available.
 4. Distinct visited rooms, alarm and safety determine pressure. An alarm or an unresolved danger at `alert_room` alerts new contacts. Safety overrides both. `guard_limit` caps armored attackers in eligible patrols. No clock ticks or rewrites of committed plans. [Settlement](../../crates/engine/src/adventure/inventory.rs) records the successful route. Friendly completions have an 85% seeded referral chance via `followup_percent`. The guide opens side paths and provides proof on conversation. New offers pin `case_only` at issue. Its absence preserves existing family terms on boards and in expeditions.
 
+## Patrols
+
+A separate seeded draw per room picks a weighted, level-eligible inhabitant. Threat sets the elite chance and the budget scaled by the deployed company. The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10. Add one for Alarm, Mend or Cover and adjust by the level difference from the contract (minimum cost two). A Keeper reserves seven points, reduced to one from Deadly or with Banner. The remaining budget buys eligible allies from its own list. The Director favors variety across successive generated patrols and roles within the group. A repeated ally ID permits another copy. See [combat growth](mechanics.md#class-techniques).
+
 ## Examples for a new release
 
 - Append `{"name":"Forged invoices","skill":"investigation","weight":2}` to causes. A matching background can turn a conversation into proof.

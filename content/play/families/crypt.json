@@ -10,7 +10,12 @@
     "boss": "widow",
     "inhabitants": [
       "moth",
-      "sentry"
+      "sentry",
+      "acolyte",
+      "echo",
+      "cantor_guard",
+      "knight",
+      "magister"
     ],
     "objects": [
       {

@@ -1,4 +1,8 @@
 {
+  "budget": [5, 7, 10, 11, 16, 19],
+  "companion_percent": 40,
+  "elite_percent": [0, 0, 12, 24, 36, 48],
+  "variant_percent": 30,
   "memory": 4,
   "placement": 22,
   "danger_percent": 80,

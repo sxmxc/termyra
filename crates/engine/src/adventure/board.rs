@@ -47,27 +47,36 @@ impl Board {
         Self { next, entries }
     }
 
-    pub(super) fn generate(rng: &mut Stream, book: &Book, start: u32) -> Self {
+    pub(super) fn generate(rng: &mut Stream, book: &Book, start: u32, level: u8) -> Self {
         let tiers = &book.release.board_tiers;
         let mut families: Vec<_> = book.families.iter().collect();
         let offset = rng.index(families.len());
         families.rotate_left(offset);
         let first_size = rng.index(book.release.sizes.len());
         let mut board = Self::from_offers(
-            tiers.iter().enumerate().map(|(i, &threat)| {
+            tiers.iter().enumerate().map(|(i, &base)| {
                 let f = families[i % families.len()];
                 let [min, max] = book.release.sizes
                     [(first_size + i + i / families.len()) % book.release.sizes.len()];
+                let shift = u8::from(level >= 10) + u8::from(level >= 15);
+                let threat = if base >= 2 { base + shift } else { base };
+                let seed = rng.fork().seed();
+                let size = min + rng.index(usize::from(max - min + 1)) as u8;
                 Offer {
+                    level: Offer::issued_level(level, base),
                     case: None,
                     case_only: false,
                     followup: false,
-                    seed: rng.fork().seed(),
+                    seed,
                     family: f.id.clone(),
                     name: f.names[(i / families.len() + offset) % f.names.len()].clone(),
-                    size: min + rng.index(usize::from(max - min + 1)) as u8,
+                    size: if threat > 3 { size.max(15) } else { size },
                     threat,
-                    bounty: 10 + u16::from(threat) * 8,
+                    bounty: match threat {
+                        4 => 56,
+                        5 => 80,
+                        _ => 10 + u16::from(threat) * 8,
+                    },
                 }
             }),
             start,
@@ -88,25 +97,12 @@ impl Game {
             .checked_add(Release::MAX_OFFERS)
             .ok_or(Error::Limit)?;
         self.release = book.release.version;
-        self.board = Board::generate(&mut self.opportunities, book, self.board.next);
-        // Set the challenge once at issue. Reopening a board never changes a contract.
-        {
-            let shift = u8::from(self.hero.level >= 10) + u8::from(self.hero.level >= 15);
-            for entry in &mut self.board.entries {
-                let offer = &mut entry.spec;
-                offer.threat = offer
-                    .threat
-                    .checked_add(shift)
-                    .filter(|v| *v <= 5)
-                    .ok_or(Error::InvalidDefinition)?;
-                if offer.threat > 3 {
-                    offer.size = offer.size.max(15);
-                    offer.bounty = if offer.threat == 4 { 56 } else { 80 };
-                } else {
-                    offer.bounty = 10 + u16::from(offer.threat) * 8;
-                }
-            }
-        }
+        self.board = Board::generate(
+            &mut self.opportunities,
+            book,
+            self.board.next,
+            self.hero.level,
+        );
         let inv = &mut self.inventory;
         if let Context::Dungeon(run) = &self.context
             && let Some(id) = &run.spec.case
@@ -163,7 +159,24 @@ impl TryFrom<Saved> for Game {
         if version != 3 || (!matches!(context, Context::Home) && !board.entries.is_empty()) {
             return Err("incompatible adventure snapshot");
         }
-        if board.entries.len() > Release::MAX_OFFERS as usize
+        if let Context::Dungeon(run) = &context {
+            let challenge = run.challenge();
+            if !challenge.valid()
+                || run
+                    .encounter
+                    .iter()
+                    .map(Box::as_ref)
+                    .chain(&run.escaped)
+                    .any(|battle| !battle.matches_challenge(challenge))
+            {
+                return Err("invalid expedition challenge");
+            }
+        }
+        if board
+            .entries
+            .iter()
+            .any(|e| !(1..=20).contains(&e.spec.level) || e.spec.threat > 5)
+            || board.entries.len() > Release::MAX_OFFERS as usize
             || board
                 .entries
                 .iter()

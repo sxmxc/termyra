@@ -10,16 +10,195 @@
     "weight": 1,
     "pattern": [
       "Brace",
-      "Attack",
-      "Prepare",
+      "Crush",
+      "Sing",
       "Attack"
     ],
     "allies": [
       "beetle",
-      "moth"
+      "moth",
+      "pollen",
+      "rose"
     ],
     "weak": "Cold",
     "resist": null,
-    "summon": null
+    "summon": null,
+    "levels": [
+      1,
+      20
+    ],
+    "role": "Keeper",
+    "rank": "Keeper"
+  },
+  {
+    "id": "bud",
+    "name": "Briar Bud",
+    "hp": 4,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 2,
+    "damage": "d4-1",
+    "weight": 2,
+    "levels": [
+      1,
+      8
+    ],
+    "role": "Attacker",
+    "rank": "Minion",
+    "pattern": [
+      "Attack",
+      "Brace",
+      "Attack"
+    ],
+    "allies": [
+      "moth",
+      "beetle"
+    ],
+    "weak": "Slashing",
+    "resist": null,
+    "variant": null
+  },
+  {
+    "id": "vine",
+    "name": "Thorn Runner",
+    "hp": 8,
+    "ac": 12,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      3,
+      20
+    ],
+    "role": "Controller",
+    "rank": "Standard",
+    "pattern": [
+      "Distract",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "bud",
+      "pollen",
+      "rose"
+    ],
+    "weak": "Cold",
+    "resist": "Nature",
+    "variant": "Frenzied"
+  },
+  {
+    "id": "pollen",
+    "name": "Ember Pollen",
+    "hp": 2,
+    "ac": 10,
+    "dexterity": 14,
+    "attack": 2,
+    "damage": "d4-1",
+    "weight": 2,
+    "levels": [
+      4,
+      20
+    ],
+    "role": "Caster",
+    "rank": "Minion",
+    "pattern": [
+      "Sing",
+      "Attack"
+    ],
+    "allies": [
+      "vine",
+      "rose",
+      "rind"
+    ],
+    "weak": "Cold",
+    "resist": "Nature",
+    "variant": null
+  },
+  {
+    "id": "rose",
+    "name": "Graft Rose",
+    "hp": 6,
+    "ac": 11,
+    "dexterity": 11,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      5,
+      20
+    ],
+    "role": "Support",
+    "rank": "Standard",
+    "pattern": [
+      "Mend",
+      "Attack",
+      "Sing"
+    ],
+    "allies": [
+      "vine",
+      "pollen",
+      "rind"
+    ],
+    "weak": "Slashing",
+    "resist": "Nature",
+    "variant": null
+  },
+  {
+    "id": "rind",
+    "name": "Bark Husk",
+    "hp": 11,
+    "ac": 13,
+    "dexterity": 7,
+    "attack": 3,
+    "damage": "d4",
+    "weight": 2,
+    "levels": [
+      7,
+      20
+    ],
+    "role": "Defender",
+    "rank": "Standard",
+    "pattern": [
+      "Brace",
+      "Cover",
+      "Crush"
+    ],
+    "allies": [
+      "rose",
+      "pollen"
+    ],
+    "weak": "Slashing",
+    "resist": "Bludgeoning",
+    "variant": "Armored"
+  },
+  {
+    "id": "bloom",
+    "name": "Mirror Bloom",
+    "hp": 12,
+    "ac": 12,
+    "dexterity": 13,
+    "attack": 4,
+    "damage": "d6",
+    "weight": 2,
+    "levels": [
+      10,
+      20
+    ],
+    "role": "Caster",
+    "rank": "Elite",
+    "pattern": [
+      "Sing",
+      "Mend",
+      "Crush",
+      "Attack"
+    ],
+    "allies": [
+      "vine",
+      "pollen"
+    ],
+    "weak": "Sonic",
+    "resist": "Arcane",
+    "variant": null
   }
 ]

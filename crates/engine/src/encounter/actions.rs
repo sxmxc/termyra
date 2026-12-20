@@ -161,9 +161,9 @@ impl Choice {
             None
         }
     }
-    fn flat(&self, f: &Foe, h: &Hero, b: &Encounter, max: i16, affinity: Option<Affinity>) -> i16 {
+    fn flat(&self, f: &Foe, h: &Hero, b: &Encounter, affinity: Option<Affinity>) -> i16 {
         use Rider::*;
-        let wounded = f.hp <= max / 2;
+        let wounded = f.hp <= f.maximum / 2;
         let bonus = match self.rider {
             Some(Fury) if h.hp <= h.max_hp / 2 => 6,
             Some(Ambush) if b.round == 1 || wounded => 5,
@@ -192,7 +192,6 @@ impl Choice {
         b: &Encounter,
         h: &Hero,
         f: &Foe,
-        e: &Enemy,
         known: &Knowledge,
     ) -> Option<(u16, [i16; 2])> {
         let affinity = known
@@ -200,12 +199,11 @@ impl Choice {
             .find(|(id, el, _)| id == &f.kind && Some(*el) == self.element)
             .map(|v| v.2);
         Some((
-            b.edge()
-                .attack_chance(h.accuracy() + self.modifier, f.ac(e)),
+            b.edge().attack_chance(h.accuracy() + self.modifier, f.ac()),
             self.dice
                 .as_ref()?
                 .range()
-                .map(|n| adjust(n + self.flat(f, h, b, b.maximum(f, e), affinity), affinity)),
+                .map(|n| adjust(n + self.flat(f, h, b, affinity), affinity)),
         ))
     }
 }
@@ -448,7 +446,7 @@ impl Encounter {
             return self.apply(0, id, Mark, 2);
         }
         let e = enemy(ctx.book, &self.foes[i].kind)?;
-        let ac = self.foes[i].ac(e);
+        let ac = self.foes[i].ac();
         let bonus = ctx.hero.accuracy() + a.modifier;
         let roll = self.edge().check(ctx.rng, bonus, ac);
         if self.foes[i].effects.take(Expose) > 0 {
@@ -480,13 +478,7 @@ impl Encounter {
             .as_ref()
             .ok_or(Error::InvalidDefinition)?
             .roll(ctx.rng, crit)
-            + a.flat(
-                &self.foes[i],
-                ctx.hero,
-                self,
-                self.maximum(&self.foes[i], e),
-                affinity,
-            );
+            + a.flat(&self.foes[i], ctx.hero, self, affinity);
         let n = adjust(raw, affinity);
         if self.foes[i].effects.take(Mark) > 0 {
             self.record(0, id, Fact::Expired(Mark));

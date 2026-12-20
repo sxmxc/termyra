@@ -510,6 +510,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
         serde_json::from_str(include_str!("../../../../tests/support/combat.json")).unwrap();
     let key = match name {
         "fight-13" | "fight-16" => "boss",
+        "fight-01" | "fight-elite" | "fight-cover" | "fight-company" => name,
         "fight-four" => "four",
         "fight-split" => "split",
         "fight-borer" => "borer",
@@ -610,7 +611,7 @@ fn battle_fixture(name: &str, sheet: Sheet) -> Play {
     p.battle.foe = if key == "combat" { 2 } else { 0 };
     p.battle.popup = match name {
         "fight-01" => None,
-        "fight-07" => Some(Inspect),
+        "fight-07" | "fight-elite" => Some(Inspect),
         "fight-14" => Some(History),
 
         "fight-18" => Some(Lost),
@@ -883,7 +884,7 @@ mod tests {
                     "13",
                     "Fever",
                     "Cancel",
-                    if action == "job" { "Alarm" } else { "traps" },
+                    if action == "job" { "alarm" } else { "-1." },
                 ] {
                     assert!(screen.contains(text), "{text}: {screen}");
                 }
@@ -1125,7 +1126,7 @@ mod tests {
             let view = render(&f, 80, 24);
             assert!(!view.contains("[1] Attack"));
             if scene == "fight-16" {
-                assert!(view.contains("0/48") && !view.contains("Toll"));
+                assert!(view.contains("0/20") && !view.contains("Toll"));
             }
             assert!(matches!(f.dispatch(Char('l')), Action::Stay));
             assert!(render(&f, 80, 24).contains(finish));

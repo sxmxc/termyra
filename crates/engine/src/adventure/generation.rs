@@ -150,27 +150,13 @@ fn feature(f: &Family, kind: Kind, rng: &mut Stream, avoid: Option<&str>) -> Res
         ..Default::default()
     })
 }
-fn inhabitant(book: &Book, f: &Family, rng: &mut Stream) -> Result<String, Error> {
-    let enemies = book
-        .enemies
-        .iter()
-        .filter(|e| f.inhabitants.contains(&e.id));
-    let mut draw = rng.index(enemies.clone().map(|e| usize::from(e.weight)).sum());
-    for enemy in enemies {
-        let w = usize::from(enemy.weight);
-        if draw < w {
-            return Ok(enemy.id.clone());
-        }
-        draw -= w;
-    }
-    Err(Error::InvalidDefinition)
-}
 pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Vec<Room>, Error> {
     let n = places.len();
     let f = spec.definition(book).ok_or(Error::InvalidDefinition)?;
     let rules = &f.exploration;
     if n != usize::from(spec.size)
         || !(5..=22).contains(&n)
+        || !(1..=20).contains(&spec.level)
         || spec.threat > 5
         || !f.names.contains(&spec.name)
         || book.tonics.is_empty()
@@ -394,15 +380,11 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         let Some(i) = choose(&mut guards, &mut encounters) else {
             break;
         };
-        let mut id = inhabitant(book, f, &mut encounters)?;
-        if spec.case(book).is_some()
-            && graph[i]
+        let id = Director::new(book).inhabitant(spec, f, &mut encounters, |id| {
+            graph[i]
                 .iter()
-                .any(|&j| rooms[j].enemy.as_ref() == Some(&id))
-            && let Some(other) = f.inhabitants.iter().find(|k| **k != id)
-        {
-            id.clone_from(other)
-        }
+                .any(|&j| rooms[j].enemy.as_deref() == Some(id))
+        })?;
         rooms[i].enemy = Some(id);
     }
     let mut specials = vec![Kind::Clue, Kind::Rubble, Kind::Shrine];

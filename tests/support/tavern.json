@@ -25,6 +25,7 @@
         {
           "id": 18,
           "rooms": 6,
+          "level": 1,
           "threat": 1,
           "bounty": 18,
           "destination": 0,
@@ -33,6 +34,7 @@
         {
           "id": 17,
           "rooms": 11,
+          "level": 1,
           "threat": 0,
           "bounty": 10,
           "destination": 1,
@@ -41,6 +43,7 @@
         {
           "id": 19,
           "rooms": 18,
+          "level": 2,
           "threat": 2,
           "bounty": 26,
           "destination": 2,
@@ -49,6 +52,7 @@
         {
           "id": 20,
           "rooms": 6,
+          "level": 3,
           "threat": 3,
           "bounty": 34,
           "destination": 0,
@@ -59,24 +63,25 @@
         {
           "family": "Crypt",
           "boss": "The Bell Widow",
-          "objective": "Silence",
+          "objective": "Also payable for defeating the Keeper or map all but one room and reach the entrance.",
           "warning": "Bone needles / Grave curse"
         },
         {
           "family": "Goblin Warrens",
           "boss": "Scrapfang Chief",
-          "objective": "Defeat",
+          "objective": "A crew is cut off behind a rockfall. Get the people out alive.",
           "warning": "Tripwire spikes / Spring blade"
         },
         {
           "family": "Abandoned Mine",
           "boss": "The Deep Borer",
-          "objective": "Slay",
+          "objective": "A crew is cut off behind a rockfall. Establish a cordon to keep people out.",
           "warning": "Loose shale / Choke gas"
         }
       ]
     },
     "hardcore": false,
+    "suggested_tier": 1,
     "rest_seconds": 28800,
     "rest_points": 8,
     "rest_gold": 0,

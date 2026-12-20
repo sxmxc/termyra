@@ -101,6 +101,114 @@ fn compatible(old: Value, new: Value) -> Option<bool> {
     (old == new).then_some(added)
 }
 
+// A settled release 12 save contains no generated opponents. Only the
+// encounter tables and Split Shot damage may change across this boundary. Retain every referenced
+// identity and all non-combat mechanics, including equipment and case terms.
+fn settled_upgrade(mut old: Value, new: &Value) -> Option<()> {
+    if old["release"]["version"] != 12 || new["release"]["version"] != 13 {
+        return None;
+    }
+    for enemy in old["enemies"].as_array()? {
+        if !new["enemies"]
+            .as_array()?
+            .iter()
+            .any(|e| e["id"] == enemy["id"])
+        {
+            return None;
+        }
+    }
+    // Only the ranger's third starting skill changes across settled boards.
+    let ranger = old["classes"]
+        .as_array_mut()?
+        .iter_mut()
+        .find(|c| c["id"] == "ranger")?;
+    let split = ranger["skills"]
+        .as_array_mut()?
+        .iter_mut()
+        .find(|s| s["id"] == 3)?;
+    if split["damage"] != "d4" {
+        return None;
+    }
+    split["damage"] = "2d8".into();
+    old["enemies"] = new["enemies"].clone();
+    for (before, after) in old["families"]
+        .as_array_mut()?
+        .iter_mut()
+        .zip(new["families"].as_array()?)
+    {
+        before["inhabitants"] = after["inhabitants"].clone();
+    }
+    for key in [
+        "budget",
+        "elite_percent",
+        "variant_percent",
+        "companion_percent",
+    ] {
+        old["director"][key] = new["director"][key].clone();
+    }
+    old["progression"]["difficulty"] = new["progression"]["difficulty"].clone();
+    old["release"]["version"] = 13.into();
+    (mechanical(old)? == mechanical(new.clone())?).then_some(())
+}
+
+fn settle_board(mut state: Value) -> Option<Value> {
+    if state["release"] != 12 || !matches!(state["context"].as_str()?, "Home" | "Fallen") {
+        return None;
+    }
+    let level = u8::try_from(state["hero"]["level"].as_u64()?).ok()?;
+    if !(1..=20).contains(&level) {
+        return None;
+    }
+    for entry in state["board"]["entries"].as_array_mut()? {
+        let spec = &mut entry["spec"];
+        let tier = u8::try_from(spec["threat"].as_u64()?).ok()?;
+        if spec.get("level").is_some() {
+            return None;
+        }
+        spec["level"] = Offer::issued_level(level, tier).into();
+    }
+    state["release"] = 13.into();
+    let game: Game = serde_json::from_value(state.clone()).ok()?;
+    game.company?;
+    Some(state)
+}
+
+// Hold the catalogue lock through validation, conversion and repinning.
+// Bound memory even for a realm with many inactive characters.
+async fn upgrade_boards(tx: &mut Tx<'_>, realm: &str) -> Result<(), Error> {
+    let mut last = None;
+    loop {
+        let rows:Vec<(i64,String,String,bool)>=sqlx::query_as(
+            "SELECT s.character_id,s.state::text,s.events::text,c.adventure_id IS NULL
+             FROM play_states s JOIN characters c ON c.realm=s.realm AND c.id=s.character_id AND c.owner=s.owner
+             WHERE s.realm=$1 AND ($2::bigint IS NULL OR s.character_id>$2)
+             ORDER BY s.character_id LIMIT 32 FOR UPDATE OF s")
+            .bind(realm).bind(last).fetch_all(&mut **tx).await?;
+        if rows.is_empty() {
+            return Ok(());
+        }
+        for (id, state, events, idle) in rows {
+            let invalid = || {
+                Error::Content("Play 13 needs settled play 12 characters. Finish or abandon every expedition on the previous build and verify the backup.".into())
+            };
+            if !idle {
+                return Err(invalid());
+            }
+            let _: Vec<Event> = decode(&events)?;
+            let updated = settle_board(decode(&state)?).ok_or_else(invalid)?;
+            sqlx::query(
+                "UPDATE play_states SET state=$3::text::jsonb WHERE realm=$1 AND character_id=$2",
+            )
+            .bind(realm)
+            .bind(id)
+            .bind(json(&updated)?)
+            .execute(&mut **tx)
+            .await?;
+            last = Some(id);
+        }
+    }
+}
+
 pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<Vec<u8>, Error> {
     let definitions = json(book)?;
     let mut tx = pool.begin().await?;
@@ -122,9 +230,18 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
     .fetch_one(&mut *tx)
     .await?;
     if let Some(prior) = prior {
-        let added = compatible(decode(&prior)?, decode(&definitions)?).ok_or_else(|| {
-            Error::Content("Incompatible play definitions. Restore the matching catalogue.".into())
-        })?;
+        let old: Value = decode(&prior)?;
+        let new: Value = decode(&definitions)?;
+        let added = if settled_upgrade(old.clone(), &new).is_some() {
+            upgrade_boards(&mut tx, realm).await?;
+            true
+        } else {
+            compatible(old, new).ok_or_else(|| {
+                Error::Content(
+                    "Incompatible play definitions. Restore the matching catalogue.".into(),
+                )
+            })?
+        };
         if added {
             // Pin new IDs before any save can reference them. Both sides of
             // the immediate foreign key must change in the same statement.

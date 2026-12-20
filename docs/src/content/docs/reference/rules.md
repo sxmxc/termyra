@@ -15,6 +15,12 @@ A standing, deployed ally trained in the skill can assist. Advantage keeps the h
 
 Saving throws use the indicated attribute, class save proficiency when applicable and wound penalties. Death saves use an unmodified d20 against 10.
 
+## Reading opposition
+
+Contract level sets the usual enemy level. Threat affects the size and composition of patrols. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
+
+Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe behavior. Rank governs growth.
+
 ## Attacks and healing
 
 Initiative uses Dexterity. A living front rank screens the rear. Melee attacks from behind that screen lose 2 accuracy and damage. Ranged attacks avoid the penalty.

@@ -75,6 +75,10 @@ pub enum Equipment {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enemy {
+    pub levels: [u8; 2],
+    pub role: Role,
+    pub rank: Rank,
+    pub variant: Option<Variant>,
     #[serde(default)]
     pub pattern: Vec<Intent>,
     #[serde(default)]

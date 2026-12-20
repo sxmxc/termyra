@@ -1132,3 +1132,61 @@ async fn expedition_advanced_sheets(pool: PgPool) {
         assert!(serde_json::to_vec(&reply).unwrap().len() <= protocol::MAX_SERVER_MESSAGE_BYTES);
     }
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn expedition_upgrade_requires_settlement(pool: PgPool) {
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let load = || game_content::load_play("../../content", s.catalog()).unwrap();
+    let world = World::load(&pool, "west", None, load()).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let session = roster.enter(id).await.unwrap();
+    play(&session, &world, id, None).await.unwrap();
+    let game = load_expedition(&pool).await;
+    let mut prior = serde_json::to_value(&game).unwrap();
+    prior["release"] = 12.into();
+    for row in prior["board"]["entries"].as_array_mut().unwrap() {
+        row["spec"].as_object_mut().unwrap().remove("level");
+    }
+    let mut old = serde_json::to_value(load()).unwrap();
+    old["release"]["version"] = 12.into();
+    old["enemies"][0]["hp"] = 9.into();
+    let ranger = old["classes"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|c| c["id"] == "ranger")
+        .unwrap();
+    ranger["skills"][2]["damage"] = "d4".into();
+    let mut active = prior.clone();
+    active["context"] = serde_json::json!({"Dungeon":{}});
+    sqlx::query("WITH changed AS (
+        UPDATE play_releases SET definitions=d,digest=sha256(convert_to(d::text,'UTF8'))
+        FROM (SELECT $1::text::jsonb d) source WHERE realm='west' RETURNING digest)
+        UPDATE play_states SET release=changed.digest,state=$2::text::jsonb FROM changed WHERE realm='west'")
+        .bind(old.to_string()).bind(active.to_string()).execute(&pool).await.unwrap();
+    assert!(matches!(
+        World::load(&pool, "west", None, load()).await,
+        Err(Error::Content(_))
+    ));
+    let unchanged: String =
+        sqlx::query_scalar("SELECT state::text FROM play_states WHERE realm='west'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&unchanged).unwrap(),
+        active
+    );
+    sqlx::query("UPDATE play_states SET state=$1::text::jsonb WHERE realm='west'")
+        .bind(prior.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        let next = World::load(&pool, "west", None, load()).await.unwrap();
+        assert_eq!(load_expedition(&pool).await, game);
+        assert!(play(&session, &next, id, None).await.unwrap().valid());
+    }
+}

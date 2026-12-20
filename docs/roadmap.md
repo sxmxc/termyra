@@ -27,9 +27,9 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-The [player experience work](../TODO.md#closed-work) is accepted under the owner’s conditional authorization. P6 remains open for combat and progression depth, adventure and economic depth, then expedition continuity and longer-term engagement.
+The [player experience work](../TODO.md#closed-work) is accepted under the owner’s conditional authorization. P6 remains open for owner review of combat and enemy progression, adventure and economic depth, then expedition continuity and longer-term engagement.
 
-Exploration, discovery, Dungeon Master narration and contract settlement await owner review. Combat and enemy progression, tactical encounters, equipment and ability relevance, resource pressure, economic incentives, adventure variety, expedition continuity, longer-term engagement and independent player evaluation remain open.
+Exploration, discovery, Dungeon Master narration and contract settlement await owner review. Level-based opposition, company budgets, mixed patrols, visible variants and Keeper pressure await gameplay and visual acceptance. Equipment and reward incentives, economic depth, adventure variety, expedition continuity, longer-term engagement and independent player evaluation remain open.
 
 Campaign design follows improvements to the underlying game. The setting, story and structure remain undecided. Neither a five-act story nor a fully procedural narrative is approved. An overworld, multiple settlements and faction reputation are also open questions.
 

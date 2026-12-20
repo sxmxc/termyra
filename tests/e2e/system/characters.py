@@ -399,7 +399,7 @@ def mine_offer(character, slot):
     # contract inputs are selected. Both clients follow the generated exits.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+", character) and slot in (0, 1)
-    spec = '{"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+    spec = '{"level":1,"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
     assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' AND s.revision=0 RETURNING 1""", normal=True) == "1"
@@ -543,6 +543,10 @@ def expedition(page, term, character, capture, output):
     command(second)
     visible(page, "YOUR TURN")
     visible(page,"ROUND 01")
+    press(page,"i")
+    visible(page,"INSPECT /")
+    visible(page,"Lv 1")
+    press(page,"Escape")
     press(page,"2")
     visible(page,"COST")
     press(page,"ArrowDown")
@@ -690,7 +694,7 @@ def focused(stack, journey, restart):
     if journey=="gameplay":
         from .private import sql
         # Reuse the same public inputs for a second run on this private realm.
-        spec = '{"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+        spec = '{"level":1,"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
         def issue(offer):
             assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
               WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
@@ -934,7 +938,21 @@ def focused(stack, journey, restart):
         visible(page,"Wounds")
         press(page,"Escape")
         assert state()["context"]["Dungeon"]["encounter"]["pressure"]==-1
-        print("Referred mine, shored up the cut and slowed the patrol",flush=True)
+        before=sql(query,normal=True)
+        press(page,"Escape")
+        visible(page,"Game menu")
+        press(page,"l")
+        visible(page,"1/5 active")
+        press(page,"Escape")
+        visible(page,"Choose a realm")
+        restart()
+        press(page,"r")
+        button(page,"Ashenfall · Available").press("Enter")
+        visible(page,"1/5 active")
+        press(page,"Enter")
+        visible(page,"YOUR TURN")
+        assert sql(query,normal=True)==before
+        print("Secured mine and committed patrol survived realm restart",flush=True)
         seen=set()
         rescued=False
         for _ in range(100):

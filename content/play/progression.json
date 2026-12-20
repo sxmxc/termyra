@@ -1,9 +1,9 @@
 {
   "difficulty": {
-    "keeper_hp": [0, 8, 20, 28, 46, 68],
-    "escort_hp": 6,
-    "attack": [0, 1, 3, 6, 8, 10],
-    "damage": [0, 1, 2, 4, 6, 8]
+    "hp_tenths": [5, 12, 23, 30],
+    "attack_levels": 2,
+    "damage_levels": 2,
+    "armor_levels": 4
   },
   "fatal_wounds": 3,
   "thresholds": [
