@@ -17,6 +17,7 @@
         "id": "ivory_inscription",
         "kind": "Book",
         "name": "Ivory inscription",
+        "observation": "An ivory inscription catches the light.",
         "aliases": [
           "inscription"
         ],
@@ -26,6 +27,7 @@
         "id": "bronze_lever",
         "kind": "Lever",
         "name": "Bronze lever",
+        "observation": "A bronze lever protrudes from the stone.",
         "aliases": [
           "lever"
         ],
@@ -35,6 +37,7 @@
         "id": "choir_gate",
         "kind": "Gate",
         "name": "Choir gate",
+        "observation": "A choir gate divides the passage.",
         "aliases": [
           "door"
         ],
@@ -44,6 +47,7 @@
         "id": "rusted_chest",
         "kind": "Chest",
         "name": "Rusted chest",
+        "observation": "Flakes of metal surround a rusted chest.",
         "aliases": [
           "coffer"
         ],
@@ -53,6 +57,7 @@
         "id": "lacquered_chest",
         "kind": "Chest",
         "name": "Lacquered chest",
+        "observation": "A lacquered chest shines in the gloom.",
         "aliases": [
           "box"
         ],
@@ -62,6 +67,7 @@
         "id": "ash_altar",
         "kind": "Shrine",
         "name": "Ash altar",
+        "observation": "Fine grey dust coats an ash altar.",
         "aliases": [
           "altar"
         ],
@@ -71,22 +77,24 @@
         "id": "weeping_statue",
         "kind": "Rubble",
         "name": "Weeping statue",
+        "observation": "Dark streaks stain the face of a weeping statue.",
         "aliases": [
           "statue"
         ],
-        "detail": "Interpret the tear marks or move the plinth to reach the coins.",
+        "detail": "The tear marks form letters above a loose stone in the plinth.",
         "technique": {
           "verb": "Interpret",
           "skill": "history",
           "dc": 15,
           "success": "The epitaph names the stone that hides the reliquary.",
-          "failure": "The marks are too worn to read. You can still move the plinth."
+          "failure": "The marks are too worn to read."
         }
       },
       {
         "id": "funeral_mask",
         "kind": "Clue",
         "name": "Burial seal",
+        "observation": "A burial seal bears a ring of tiny letters.",
         "aliases": [
           "seal",
           "relic"

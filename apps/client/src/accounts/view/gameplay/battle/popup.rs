@@ -218,7 +218,7 @@ impl Play {
                     if r == BattleResult::Escaped {
                         "Injuries retained. Expedition continues."
                     } else if b.boss {
-                        "Collect loose loot before typing return."
+                        "Check your assignment and any belongings left here."
                     } else {
                         "Explore or type look to inspect the room."
                     }

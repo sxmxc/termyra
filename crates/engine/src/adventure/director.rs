@@ -70,15 +70,6 @@ pub struct Situation<'a> {
     pub danger: bool,
     pub(super) placement: usize,
 }
-impl Situation<'_> {
-    pub fn hint(&self) -> &'static str {
-        match self.proof {
-            Proof::Trace => "Investigate job for physical proof",
-            Proof::Testimony => "Talk to witness, then help witness for proof",
-            Proof::Contradiction => "Talk to witness, then investigate job",
-        }
-    }
-}
 pub struct Director<'a>(&'a Book);
 impl<'a> Director<'a> {
     pub fn new(book: &'a Book) -> Self {
@@ -105,6 +96,7 @@ impl<'a> Director<'a> {
                 .min_by_key(|c| (recent.contains(&c.id), goals.contains(&c.goal)))
             {
                 s.case = Some(c.id.clone());
+                s.case_only = true;
                 goals.push(c.goal);
             }
         }
@@ -164,20 +156,34 @@ impl<'a> Director<'a> {
 }
 
 impl Offer {
-    pub fn alternatives(&self, b: &Book) -> Option<String> {
+    pub fn brief(&self, b: &Book) -> Option<String> {
+        let c = self.case(b)?;
+        let purpose = match Director::new(b).situation(self)?.mission {
+            Mission::Audit => "Bring back evidence of what happened.",
+            Mission::Contain => "Establish a cordon to keep people out.",
+            Mission::Direct => match c.goal {
+                Goal::Investigate => "Find proof and document the fraud.",
+                Goal::Negotiate => "Get both sides to agree to terms.",
+                Goal::Rescue => "Get the people out alive.",
+                Goal::Prevent => "Stop it before it happens.",
+                Goal::Recover => "Secure the goods for their owners.",
+                Goal::Contain => "Bring the threat under control.",
+            },
+        };
+        Some(format!("{} {purpose}", c.premise))
+    }
+    pub fn other_terms(&self, b: &Book) -> Option<String> {
+        if self.case_only || self.followup {
+            return None;
+        }
         let f = self.definition(b)?;
-
-        let mut terms = vec!["job"];
-        match f.alternative {
-            Some(Alternative::Survey) => terms.push("map all but one and return"),
-            Some(Alternative::Patrol) => terms.push("clear patrols"),
-            None => {}
-        }
-        if f.accord.is_some() {
-            terms.push("accord")
-        }
-        terms.push("slay");
-        Some(format!("Bounty: {}", terms.join(" OR ")))
+        let option = match f.alternative {
+            Some(Alternative::Survey) => " or map all but one room and reach the entrance",
+            Some(Alternative::Patrol) => " or clear the patrols",
+            None if f.accord.is_some() => " or reach an accord",
+            None => "",
+        };
+        Some(format!("Also payable for defeating the Keeper{option}."))
     }
     pub fn task(&self, b: &Book) -> Option<String> {
         let c = self.case(b)?;
@@ -188,7 +194,18 @@ impl Offer {
             }
             Some(Mission::Audit) => format!("Audit {}", c.target),
             Some(Mission::Contain) => format!("Cordon: {}", c.target),
-            _ => format!("{:?} {}", c.goal, c.target),
+            _ => format!(
+                "{} {}",
+                match c.goal {
+                    Goal::Rescue => "Rescue the",
+                    Goal::Recover => "Recover the",
+                    Goal::Investigate => "Investigate",
+                    Goal::Contain => "Contain the",
+                    Goal::Prevent => "Stop the",
+                    Goal::Negotiate => "Negotiate",
+                },
+                c.target
+            ),
         })
     }
 }

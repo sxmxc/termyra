@@ -60,6 +60,7 @@ impl Board {
                     [(first_size + i + i / families.len()) % book.release.sizes.len()];
                 Offer {
                     case: None,
+                    case_only: false,
                     followup: false,
                     seed: rng.fork().seed(),
                     family: f.id.clone(),

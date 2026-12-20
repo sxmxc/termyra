@@ -27,6 +27,7 @@ impl Play {
         if self.scene.revision == old.scene.revision {
             return;
         }
+        let mut drink = None;
         if let Some(ui) = &old.company
             && let Some((id, index)) = ui.promotion
             && let Some((name, growth)) = ui.growth(id)
@@ -56,6 +57,7 @@ impl Play {
             && let Some(item) = pack.selected()
             && let Some(target) = item.treatments.get(pack.choice)
         {
+            drink = Some(&item.name);
             let name = if target.id.is_none() {
                 &self.player
             } else {
@@ -87,7 +89,12 @@ impl Play {
         if let Some(pack) = &mut self.pack
             && self.scene.log.len() > 1
         {
-            pack.message = self.scene.log.join(" ");
+            // The backpack has one status line. Keep the actor on the outcome
+            // and leave the full drinking narration in playback.
+            pack.message = match drink {
+                Some(item) => format!("{item} · {}", self.scene.log[1..].join(" ")),
+                None => self.scene.log.join(" "),
+            };
         }
         self.present(old);
     }

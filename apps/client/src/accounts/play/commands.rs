@@ -68,17 +68,24 @@ impl Prompt {
 fn normalize(line: &str) -> String {
     line.to_ascii_lowercase()
         .split_whitespace()
-        .filter(|s| !matches!(*s, "the" | "a" | "an"))
         .collect::<Vec<_>>()
         .join(" ")
 }
+fn noun_phrase(s: &str) -> &str {
+    match s.split_once(' ') {
+        Some(("a" | "an" | "the", rest)) => rest,
+        _ => s,
+    }
+}
 fn matches_target(o: &Visible, t: &str) -> bool {
-    o.name.eq_ignore_ascii_case(t)
-        || o.name
-            .split_whitespace()
-            .last()
-            .is_some_and(|n| n.eq_ignore_ascii_case(t))
-        || o.aliases.iter().any(|s| s.eq_ignore_ascii_case(t))
+    let t = noun_phrase(t);
+    std::iter::once(&o.name).chain(&o.aliases).any(|name| {
+        name.eq_ignore_ascii_case(t)
+            || t.len() >= 3
+                && name
+                    .split_whitespace()
+                    .any(|word| word.to_ascii_lowercase().starts_with(t))
+    })
 }
 fn target(objects: &[Visible], arg: &str, verb: Verb) -> Result<usize, String> {
     let (name, index) = arg
@@ -90,7 +97,7 @@ fn target(objects: &[Visible], arg: &str, verb: Verb) -> Result<usize, String> {
         .enumerate()
         .filter(|(_, o)| {
             if name.is_empty() {
-                o.actions.contains(&verb)
+                o.actions.iter().any(|v| verb_name(*v) == verb_name(verb))
             } else {
                 matches_target(o, name)
             }
@@ -146,12 +153,12 @@ fn verb_name(v: Verb) -> &'static str {
         Verb::Resolve => "resolve",
         Verb::Examine => "examine",
         Verb::Investigate => "investigate",
-        Verb::Consecrate => "consecrate",
-        Verb::Silence => "silence",
-        Verb::Vent => "vent",
-        Verb::Interpret => "interpret",
+        Verb::Consecrate => "pray",
+        Verb::Silence => "disarm",
+        Verb::Vent => "turn",
+        Verb::Interpret => "read",
         Verb::Sneak => "sneak",
-        Verb::Brace => "brace",
+        Verb::Brace => "repair",
         Verb::Read => "read",
         Verb::Search => "search",
         Verb::Open => "open",
@@ -182,48 +189,15 @@ fn choice_name(m: Move) -> Option<&'static str> {
         _ => return None,
     })
 }
-fn interaction(o: &Visible, v: Verb) -> String {
-    let noun = if v == Verb::Take { "key" } else { &o.name };
-    format!("{} {}", verb_name(v), noun.to_ascii_lowercase())
-}
-
-pub(in crate::accounts) fn prompts_for(o: &Visible) -> String {
-    let mut actions = o.actions.clone();
-    actions.retain(|v| *v != Verb::Examine);
-    actions.sort_by_key(|v| {
-        !matches!(
-            v,
-            Verb::Vent
-                | Verb::Interpret
-                | Verb::Consecrate
-                | Verb::Silence
-                | Verb::Sneak
-                | Verb::Brace
-                | Verb::Disarm
-                | Verb::Take
-                | Verb::Read
-        )
-    });
-    if actions.is_empty() {
-        return String::new();
-    }
-    format!(
-        "Try: {}",
-        actions
-            .into_iter()
-            .map(|v| interaction(o, v))
-            .collect::<Vec<_>>()
-            .join(" / ")
-    )
+fn observation(o: &Visible) -> String {
+    o.detail.as_ref().unwrap_or(&o.state).clone()
 }
 fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<String> {
     let prefix = line.trim_start().to_ascii_lowercase();
     if prefix.is_empty() {
         let mut words = Vec::new();
         for o in &e.objects {
-            for &v in &o.actions {
-                words.push(interaction(o, v));
-            }
+            words.push(format!("examine {}", o.name.to_ascii_lowercase()))
         }
         words.extend(
             choices
@@ -260,25 +234,42 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     }) {
         words.push("go".into())
     }
+    // Complete a target only after the player chose a verb. On its own,
+    // Tab never enumerates the checks supported by a particular object.
+    words.push("examine".into());
+    let (typed, rest) = prefix.split_once(' ').unwrap_or((&prefix, ""));
+    let stem = match (typed, rest.split_whitespace().next()) {
+        ("talk", Some("to")) => "talk to",
+        ("pray", Some("at")) => "pray at",
+        ("look", Some("at")) => "look at",
+        ("sneak", Some("past")) => "sneak past",
+        _ => typed,
+    };
+    let action = match stem {
+        "look at" | "x" | "inspect" => "examine",
+        "talk to" => "talk",
+        "pray at" => "pray",
+        "sneak past" => "sneak",
+        _ => typed,
+    };
+    let fragment = prefix.strip_prefix(stem).unwrap_or_default().trim_start();
+    let article = if fragment.starts_with("the ") {
+        "the "
+    } else {
+        ""
+    };
     for o in &e.objects {
-        for v in o.actions.iter().chain([&Verb::Examine]) {
-            let verb = verb_name(*v);
-            words.push(verb.into());
-            if *v == Verb::Unlock
-                && let Some(key) = &o.key
-            {
-                words.push("use".into());
-                words.push(format!("use {key} on {}", o.name).to_ascii_lowercase());
-                words.push(format!("unlock {} with {key}", o.name).to_ascii_lowercase());
-            }
-            words.push(format!(
-                "{verb} {}",
-                if *v == Verb::Take {
-                    "key".into()
-                } else {
-                    o.name.to_ascii_lowercase()
+        if action != "examine" && !o.actions.iter().any(|v| verb_name(*v) == action) {
+            continue;
+        }
+        let noun = if action == "take" { "key" } else { &o.name };
+        words.push(format!("{stem} {article}{}", noun.to_ascii_lowercase()));
+        if !noun_phrase(fragment).is_empty() {
+            for alias in &o.aliases {
+                if !matches!(alias.as_str(), "job" | "witness" | "danger") {
+                    words.push(format!("{stem} {article}{}", alias.to_ascii_lowercase()))
                 }
-            ));
+            }
         }
     }
     if prefix == "go" || prefix.starts_with("go ") {
@@ -614,11 +605,17 @@ impl Play {
             }
             return Ok(Some(Move::Lead(m.0)));
         }
-        let mut arg = if matches!(verb, "look" | "l" | "pray") {
+        let arg = if matches!(verb, "look" | "l" | "pray") {
             arg.strip_prefix("at ").unwrap_or(arg)
         } else {
             arg
         };
+        let arg = if verb == "sneak" {
+            arg.strip_prefix("past ").unwrap_or(arg)
+        } else {
+            arg
+        };
+        let mut arg = noun_phrase(arg);
         let noun = arg
             .rsplit_once(' ')
             .filter(|(_, n)| n.parse::<usize>().is_ok())
@@ -643,38 +640,20 @@ impl Play {
                 })
             };
             if mentioned(&self.scene.description) || mentioned(&self.scene.location) {
-                return Err(format!(
-                    "The {subject} is scenery. Tab lists available actions."
-                ));
+                return Err(format!("The {subject} is scenery. Tab completes commands."));
             }
-        }
-        if matches!(verb, "help" | "?")
-            && !arg.is_empty()
-            && let Some(o) = e.objects.iter().find(|o| {
-                o.actions.iter().any(|v| verb_name(*v) == arg)
-                    || matches_target(o, arg) && (verb == "?" || !o.actions.contains(&Verb::Help))
-            })
-        {
-            self.prompt.feedback = Some(format!(
-                "{} · {}. {} {}",
-                o.name,
-                o.state,
-                prompts_for(o),
-                o.detail.as_deref().unwrap_or("")
-            ));
-            return Ok(None);
         }
         if arg.is_empty()
             && !matches!(line, "map" | "loot" | "i" | "return" | "drink")
             && e.objects.iter().any(|o| matches_target(o, line))
         {
             let o = &e.objects[target(&e.objects, line, Verb::Examine)?];
-            self.prompt.feedback = Some(format!("{} · {}. {}", o.name, o.state, prompts_for(o)));
+            self.prompt.feedback = Some(observation(o));
             return Ok(None);
         }
         if verb == "use" && environmental {
             let o = &e.objects[target(&e.objects, arg, Verb::Examine)?];
-            self.prompt.feedback = Some(format!("{} · {}. {}", o.name, o.state, prompts_for(o)));
+            self.prompt.feedback = Some(observation(o));
             return Ok(None);
         }
         if matches!(
@@ -703,15 +682,10 @@ impl Play {
                 return Ok(None);
             }
             "look" | "l" => {
-                let mut text = self.scene.description.clone();
-                for o in &e.objects {
-                    if o.aliases
-                        .iter()
-                        .any(|a| matches!(a.as_str(), "witness" | "job" | "danger"))
-                    {
-                        text.push_str(&format!(" {} · {}. {}", o.name, o.state, prompts_for(o)));
-                    }
-                }
+                let mut text=self.scene.description.clone();
+                for o in &e.objects{text.push(' ');text.push_str(&o.state)}
+                let exits=choices.iter().filter(|c|matches!(c.action,Move::North|Move::East|Move::South|Move::West)).map(|c|format!("{:?}",c.action)).collect::<Vec<_>>();
+                if !exits.is_empty(){text.push_str(&format!(" Exits · {}.",exits.join(", ")))}
                 Some(text)
             }
             "objective" | "objectives" | "help objective" | "? objective" => {
@@ -735,17 +709,9 @@ impl Play {
                     .join(" / "),
             ),
             "help" | "?" => {
-                let mut actions = e
-                    .objects
-                    .iter()
-                    .flat_map(|o| o.actions.iter().map(|v| verb_name(*v)))
-                    .collect::<Vec<_>>();
-                actions.sort_unstable();
-                actions.dedup();
-                Some(format!(
-                    "N S E W · look · map · i · score · objective · / chat · help <verb>  {}",
-                    actions.join(" · ")
-                ))
+                Some(concat!("N S E W · look · exits · map · objective · i · score · / chat · help <verb>. ",
+                  "Examine, search, investigate, read, open, close, pull, move, turn, repair, sneak, pray, ",
+                  "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, resolve, force, loot, take, drink, return.").into())
             }
             _ if verb == "help" && !environmental || verb == "?" => Some(help(arg).into()),
             _ => None,
@@ -793,7 +759,7 @@ impl Play {
                 link == protocol::play::Link::Locked
                     && ((a == [0, 0] && b == delta) || (a == delta && b == [0, 0]))
             }) {
-                return Err(format!("{m:?} is locked. Examine the gate."));
+                return Err(format!("{m:?} is locked."));
             }
             let c = choices
                 .iter()
@@ -835,12 +801,9 @@ impl Play {
             "resolve" => Verb::Resolve,
             "look" | "l" | "examine" | "x" | "inspect" => Verb::Examine,
             "investigate" => Verb::Investigate,
-            "consecrate" => Verb::Consecrate,
-            "silence" => Verb::Silence,
-            "vent" => Verb::Vent,
-            "interpret" => Verb::Interpret,
+            "turn" => Verb::Vent,
             "sneak" => Verb::Sneak,
-            "brace" => Verb::Brace,
+            "repair" | "reinforce" => Verb::Brace,
             "search" => Verb::Search,
             "read" => Verb::Read,
             "open" => Verb::Open,
@@ -873,7 +836,7 @@ impl Play {
                     .find(|s| similar(verb, s));
                 return Err(guess.map_or_else(
                     || "Unknown command. Type help or use Tab.".into(),
-                    |word| format!("Did you mean {word}? Tab lists actions."),
+                    |word| format!("Did you mean {word}? Tab completes commands."),
                 ));
             }
         };
@@ -886,9 +849,15 @@ impl Play {
         {
             return Err(format!("{} what? Use Tab for targets.", verb_name(v)));
         }
-        let i = target(&e.objects, arg, v)?;
+        let i = target(&e.objects, noun_phrase(arg), v)?;
         let o = &e.objects[i];
-        if let Some(k) = key
+        let v = o
+            .actions
+            .iter()
+            .copied()
+            .find(|a| verb_name(*a) == verb_name(v))
+            .unwrap_or(v);
+        if let Some(k) = key.map(noun_phrase)
             && k != "key"
             && !o
                 .key
@@ -903,18 +872,12 @@ impl Play {
                 |name| format!("Requires a {name}."),
             ));
         }
-        if v == Verb::Pray && !o.actions.contains(&v) && self.scene.hp == self.scene.max_hp {
-            return Err("Already at full health.".into());
-        }
         if !o.actions.contains(&v) {
-            let actions = prompts_for(o);
-            self.prompt.feedback = Some(format!(
-                "{} · {}. {} {}",
-                o.name,
-                o.state,
-                o.detail.as_deref().unwrap_or(""),
-                actions
-            ));
+            self.prompt.feedback = Some(if v == Verb::Examine {
+                observation(o)
+            } else {
+                format!("You can’t do that here. {}", o.state)
+            });
             return Ok(None);
         }
         if v == Verb::Force
@@ -958,16 +921,13 @@ fn help(arg: &str) -> &'static str {
             "Return to settle a completed route. Withdraw at the entrance without a bounty if incomplete."
         }
         "unlock" | "pick" | "use" => {
-            "Use key on gate, pick lock or force chest. Force can set off a trap."
+            "Unlock <target> with <key>, use <key> on <target>, or pick <lock>."
         }
         "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
-        "investigate" => "Check objective for proof options. Examine a mechanism for clues.",
-        "consecrate" | "silence" | "vent" => {
-            "Use this site's mechanism to neutralize related hazards."
-        }
-        "interpret" | "sneak" | "brace" => {
-            "Try a safer way into the cache. On failure you can still move debris."
-        }
+        "investigate" => "Investigate <target> to study evidence or mechanisms. A check may fail.",
+        "turn" => "Turn <object> to operate it.",
+        "repair" | "reinforce" => "Repair <object> to stabilize it.",
+        "sneak" => "Sneak past <obstacle> to avoid disturbing it.",
         "open" | "close" | "loot" => {
             "Open chest, loot chest or close chest. Use open chest 2 if needed."
         }
@@ -978,13 +938,13 @@ fn help(arg: &str) -> &'static str {
             "Type north, south, east or west. + locked, ? unexplored, : secret. Type map for more."
         }
         "x" | "look" | "examine" | "inspect" => {
-            "Examine a visible object for clues. Examine it again to review available actions."
+            "Examine a visible object for clues. Repeat to review what you know."
         }
         "read" => "Read a journal or inscription to uncover what it hides.",
-        "disarm" => "Disarm trap uses Sleight of Hand. Failure triggers the hazard.",
+        "disarm" => "Disarm <target> attempts to make it safe. A failed trap check can trigger it.",
         "pull" | "push" => "Pull lever to operate a mechanism.",
         "move" => "Move debris with Athletics. Check for traps first.",
-        "pray" => "Pray at an altar when hurt. One Religion check may restore 2 HP.",
+        "pray" => "Pray at <target> to attempt a religious rite.",
         "drink" => {
             "Drink the last packed tonic if useful. Type use pearl brine on <name> to cure Fever even at full HP."
         }
@@ -994,20 +954,19 @@ fn help(arg: &str) -> &'static str {
         "inventory" | "i" | "eq" | "equipment" | "character" | "score" | "status" => {
             "Use i for equipment and supplies or score for your character sheet."
         }
-        "resolve" | "job" => {
-            "Check objective and examine the job. Available approaches appear under Tab."
+        "resolve" => {
+            "Resolve <target> attempts the assignment at its site. Failure can raise an alarm."
         }
-        "secure" | "danger" => {
-            "Check objective for danger. Where available, Force costs 1 HP and fever."
-        }
-        "persuade" | "witness" => {
-            "Examine the witness for remaining options. Threats close off cooperation."
-        }
+        "secure" => "Secure <target> attempts to bring a danger under control.",
+        "talk" | "ask" => "Talk to <person> to hear what they have to say.",
+        "help" | "aid" => "Help <person> offers assistance.",
+        "persuade" => "Persuade <person> seeks cooperation or agreement.",
+        "threaten" => "Threaten <person> risks trust and raises an alarm.",
         "force" => {
-            "With force job or force danger, the lead loses 1 HP and contracts Fever. Forcing a chest can trigger traps."
+            "Force <target> risks traps or injury. At a contract site the lead loses 1 HP and contracts Fever."
         }
         _ => {
-            "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab lists actions."
+            "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab completes commands."
         }
     }
 }

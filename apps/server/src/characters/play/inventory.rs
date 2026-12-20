@@ -488,7 +488,7 @@ fn project_page(
                         "Evidence ready. Parley at the lower altar to forgo the keeper drop.".into()
                     }
                     None if f.accord.is_some() && !r.relief_failed(f) => {
-                        "Read the upper writ, help witnesses or defeat the keeper.".into()
+                        "Reach an accord or defeat the Keeper.".into()
                     }
                     None if f.accord.is_some() => {
                         "Read the upper writ or defeat the keeper.".into()

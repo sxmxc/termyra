@@ -182,14 +182,7 @@ impl Play {
                 format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
                 t.warning,
             ),
-            Line::styled(
-                if c.referral {
-                    "Ally referral · job only / no keeper / easier terms".into()
-                } else {
-                    format!("{} {}", d.objective, d.boss)
-                },
-                t.ink,
-            ),
+            Line::styled(d.objective.clone(), t.ink),
             Line::styled(d.warning.clone(), t.muted),
         ];
         let warning = if !s.ailments.is_empty() {
@@ -313,6 +306,7 @@ mod tests {
         let PlayState::Tavern(t) = &mut scene.state else {
             panic!()
         };
+        t.board.destinations[0].objective = "Bring back evidence of the theft.".into();
         t.board.contracts = (0..24)
             .map(|id| Contract {
                 referral: false,
@@ -363,7 +357,7 @@ mod tests {
                         && r.contains("123 g")),
                 "{rows:?}"
             );
-            assert!(rows.iter().any(|r| r.contains("Silence The Bell Widow")));
+            assert!(rows.iter().any(|r| r.contains("Bring back evidence")));
         }
         assert_eq!(play.contract, 23);
     }

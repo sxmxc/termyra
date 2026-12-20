@@ -3,6 +3,11 @@
     {
       "id": "collapse",
       "title": "The Last Knock",
+      "premise": "A crew is cut off behind a rockfall.",
+      "site": "Three knocks come from the trapped crew behind the fallen stone.",
+      "subject": "trapped crew",
+      "forced": "You tear a gap through the rubble and pull the crew clear.",
+      "introduction": "A foreman holds a bloody rag around one hand.",
       "goal": "Rescue",
       "target": "trapped crew",
       "families": [
@@ -22,6 +27,11 @@
     {
       "id": "ransom",
       "title": "A Price in Salt",
+      "premise": "Families paid a ransom. Nobody came home.",
+      "site": "The hostages watch through a gap between sacks of salt.",
+      "subject": "hostages",
+      "forced": "You break through the barricade and lead the hostages out.",
+      "introduction": "A runner sits rubbing salt from a blistered heel.",
       "goal": "Rescue",
       "target": "hostages",
       "families": [
@@ -32,7 +42,7 @@
       "witness": "runner",
       "audit": "the ransom payments",
       "perimeter": "the hostage camp",
-      "testimony": "I ran all the way with the ransom. Look for my heel marks in the salt.",
+      "testimony": "I ran all the way with the ransom. My feet are raw from the salt.",
       "evidence": "A second receipt proves someone collected twice.",
       "skill": "stealth",
       "aid": "survival",
@@ -41,6 +51,11 @@
     {
       "id": "letters",
       "title": "The Dead Post",
+      "premise": "A sealed letter went missing on the road.",
+      "site": "The lost dispatch lies folded tight inside a leather pouch.",
+      "subject": "dispatch",
+      "forced": "You tear the dispatch free and secure it inside your coat.",
+      "introduction": "A courier struggles to calm a skittish mule.",
       "goal": "Recover",
       "target": "lost dispatch",
       "families": [
@@ -60,6 +75,11 @@
     {
       "id": "shipment",
       "title": "The Empty Wagon",
+      "premise": "A wagon arrived without its load.",
+      "site": "The stolen cargo still bears the carter’s chalk marks.",
+      "subject": "crates",
+      "forced": "You haul the stolen crates out to safety.",
+      "introduction": "A carter weighs a loose plank in one hand.",
       "goal": "Recover",
       "target": "stolen cargo",
       "families": [
@@ -79,6 +99,11 @@
     {
       "id": "counterfeit",
       "title": "Twice Buried",
+      "premise": "Living people have been declared dead.",
+      "site": "A bundle of death notices lists names still on the payroll.",
+      "subject": "death notices",
+      "forced": "You seize the notices. The same hand signed them all, including its own.",
+      "introduction": "A widow in a black shawl hums a few notes.",
       "goal": "Investigate",
       "target": "false deaths",
       "families": [
@@ -98,6 +123,11 @@
     {
       "id": "marks",
       "title": "The Borrowed Seal",
+      "premise": "Someone is using a copy of the guild stamp.",
+      "site": "A row of stamped coins bears signs of guild fraud.",
+      "subject": "stamped coins",
+      "forced": "You pry the false stamp loose. Its reversed crown matches the coins.",
+      "introduction": "An apprentice turns a blunt punch over in both hands.",
       "goal": "Investigate",
       "target": "guild fraud",
       "families": [
@@ -117,6 +147,11 @@
     {
       "id": "bloom",
       "title": "Breath of Rust",
+      "premise": "Red dust is making workers ill.",
+      "site": "Red spores drift from a patch of rust-coloured growth.",
+      "subject": "red spores",
+      "forced": "You crush the last spore nest under wet canvas.",
+      "introduction": "A healer shakes red dust from a cloth mask.",
       "goal": "Contain",
       "target": "red spores",
       "families": [
@@ -127,7 +162,7 @@
       "witness": "healer",
       "audit": "the spore outbreak",
       "perimeter": "the infected beds",
-      "testimony": "Hold the dust up to the sun. See how it turns red?",
+      "testimony": "See the red dust? My hands are shaking. Can you dress this burn?",
       "evidence": "The growth follows a trail of imported fertilizer.",
       "skill": "nature",
       "aid": "medicine",
@@ -136,6 +171,11 @@
     {
       "id": "wake",
       "title": "The Long Vigil",
+      "premise": "The dead are keeping families awake.",
+      "site": "Restless shades pace in a circle around a prayer stone.",
+      "subject": "shades",
+      "forced": "You drive the shades back behind the prayer stone and seal the gap.",
+      "introduction": "A mourner rocks an empty cradle.",
       "goal": "Contain",
       "target": "restless shades",
       "families": [
@@ -146,7 +186,7 @@
       "witness": "mourner",
       "audit": "the haunting",
       "perimeter": "the haunted passage",
-      "testimony": "Sing them a cradle hymn. It’s the only way they sleep.",
+      "testimony": "They used to sleep through the night. Do you know any lullabies?",
       "evidence": "A child's name has been scraped from the prayer stone.",
       "skill": "religion",
       "aid": "performance",
@@ -155,6 +195,11 @@
     {
       "id": "claim",
       "title": "Two Keys",
+      "premise": "Two families claim the same land.",
+      "site": "Two keys pin a disputed deed to the table.",
+      "subject": "deed",
+      "forced": "Under pressure, both families sign a timetable for shared access.",
+      "introduction": "A surveyor spreads out a frayed map.",
       "goal": "Negotiate",
       "target": "rival claim",
       "families": [
@@ -166,7 +211,7 @@
       "witness": "surveyor",
       "audit": "the disputed deed",
       "perimeter": "the disputed land",
-      "testimony": "They’ve both got keys. My map may be older than the deed.",
+      "testimony": "They’ve both got keys. Can you date this map? It may be older than the deed.",
       "evidence": "The deed gives the surface to one and the depths to another.",
       "skill": "insight",
       "aid": "history",
@@ -175,6 +220,11 @@
     {
       "id": "refuge",
       "title": "A Roof for Winter",
+      "premise": "Families are stranded at a closed crossing.",
+      "site": "A petition for safe passage lies next to the patrol ledger.",
+      "subject": "petition",
+      "forced": "You hold the crossing until the guards agree to let the families pass.",
+      "introduction": "A refugee wraps a sleeping child in a thin blanket.",
       "goal": "Negotiate",
       "target": "safe passage",
       "families": [
@@ -194,6 +244,11 @@
     {
       "id": "fuse",
       "title": "The Ninth Spark",
+      "premise": "Someone plans to bring down the tunnels.",
+      "site": "A demolition charge ticks under a coil of fuse.",
+      "subject": "charge",
+      "forced": "You rip out the fuse and stamp out the spark.",
+      "introduction": "A sapper with scorched cuffs flinches at every sound.",
       "goal": "Prevent",
       "target": "demolition",
       "families": [
@@ -213,6 +268,11 @@
     {
       "id": "auction",
       "title": "The Silent Sale",
+      "premise": "A stolen relic is up for private sale.",
+      "site": "Bidders raise numbered cards at the relic auction.",
+      "subject": "auction",
+      "forced": "You overturn the auction table and the bidders flee without the relic.",
+      "introduction": "A broker hides their face behind a bidding card.",
       "goal": "Prevent",
       "target": "relic auction",
       "families": [
@@ -236,70 +296,70 @@
       "name": "mourning bell",
       "skill": "religion",
       "effect": "Curse",
-      "warning": "Still the bell to disarm traps and slow new foes."
+      "warning": "A low note sets the stone trembling."
     },
     {
       "family": "crypt",
       "name": "dream censer",
       "skill": "arcana",
       "effect": "Sleep",
-      "warning": "Break the trance for one point and slower foes."
+      "warning": "The smoke makes your eyelids heavy."
     },
     {
       "family": "warren",
       "name": "watch horn",
       "skill": "stealth",
       "effect": "Alarm",
-      "warning": "Silence the horn to scatter a patrol before it spots you."
+      "warning": "A cord runs from the mouthpiece into the shadows."
     },
     {
       "family": "warren",
       "name": "tripwire",
       "skill": "sleight_of_hand",
       "effect": "Snare",
-      "warning": "Cut the master wire to disarm traps."
+      "warning": "A taut wire stretches across the path."
     },
     {
       "family": "mine",
       "name": "gas pump",
       "skill": "engineering",
       "effect": "Gas",
-      "warning": "Vent the gas to cure fever."
+      "warning": "Each stroke releases a puff of bitter gas."
     },
     {
       "family": "mine",
       "name": "cracked beam",
       "skill": "athletics",
       "effect": "CaveIn",
-      "warning": "Shore up the cut for four gold."
+      "warning": "Splinters fall as the weight shifts overhead."
     },
     {
       "family": "archive",
       "name": "spillway",
       "skill": "acrobatics",
       "effect": "Flood",
-      "warning": "Cross the flood for four gold."
+      "warning": "Water surges over the lip of the channel."
     },
     {
       "family": "archive",
       "name": "hidden sentry",
       "skill": "intimidation",
       "effect": "Ambush",
-      "warning": "Drive off a patrol."
+      "warning": "A sentry draws breath to call out."
     },
     {
       "family": "glasshouse",
       "name": "pollen sac",
       "skill": "nature",
       "effect": "Spores",
-      "warning": "Seal the vents to cure fever."
+      "warning": "The swollen skin is beginning to split."
     },
     {
       "family": "glasshouse",
       "name": "fire vine",
       "skill": "perception",
       "effect": "Fire",
-      "warning": "Trace the vine to disarm traps."
+      "warning": "Sparks travel along the dry tendrils."
     }
   ],
   "races": {

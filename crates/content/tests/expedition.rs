@@ -1103,7 +1103,7 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
     });
     rejected(&mut g, &b, Command::Inventory(Collect(100, 20)));
     assert!(
-        matches!(g.apply(&b, Command::Take).unwrap().as_slice(), [Event::Packed { units, remaining: true, .. }] if *units == space / 2)
+        matches!(g.apply(&b, Command::Take).unwrap().as_slice(), [Event::Packed { items,units, remaining: true, .. }] if *units == space / 2 && *items==[(b.good("iron").unwrap().name.clone(),*units)])
     );
     let i = &g.inventory;
     assert_eq!(
@@ -1623,7 +1623,7 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     assert_eq!(g.xp, 0);
     let mut win = g.clone();
     if let Context::Dungeon(r) = &mut win.context {
-        r.boss_defeated = true;
+        r.field.as_mut().unwrap().solved = true;
     }
     win.apply(&b, Command::Extract).unwrap();
     assert_eq!(win.xp, 62);
@@ -2099,6 +2099,14 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
                 room.enemy = None;
             }
         }
+        assert!(!run.complete());
+        run.boss_defeated = true;
+        assert!(!run.complete());
+        run.boss_defeated = false;
+        // A previously issued contract still pays the original family alternatives.
+        let mut saved = serde_json::to_value(&run.spec).unwrap();
+        saved.as_object_mut().unwrap().remove("case_only");
+        run.spec = serde_json::from_value(saved).unwrap();
         assert!(run.complete() && !run.boss_defeated);
         let label = run.route().unwrap().label();
         let bounty = run.spec.bounty;
@@ -2109,9 +2117,65 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         let receipt = game.inventory.receipt.as_ref().unwrap();
         assert_eq!(receipt.bounty, bounty);
         let story = receipt.story.as_ref().unwrap();
-        assert!(story.contains(label) && story.contains("Unfinished job"));
+        assert!(story.contains(label) && story.contains("Unfinished assignment"));
         rejected(&mut game, &book, Command::Extract);
     }
+}
+
+#[test]
+fn an_investigation_does_not_pay_for_unrelated_victories() {
+    let (book, hero) = setup();
+    let (mut game, id) = (0..128)
+        .find_map(|seed| {
+            let game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+            let offer = game.board()?.iter().find(|e| {
+                e.spec.family == "crypt"
+                    && Director::new(&book).situation(&e.spec).unwrap().mission == Mission::Audit
+            })?;
+            let id = offer.id;
+            Some((game, id))
+        })
+        .unwrap();
+    game.apply(&book, Command::Depart(id)).unwrap();
+    let Context::Dungeon(run) = &mut game.context else {
+        unreachable!()
+    };
+    for room in &mut run.rooms {
+        room.visited = true
+    }
+    run.trail = (0..run.rooms.len()).collect();
+    assert!(!run.complete());
+    run.boss_defeated = true;
+    run.accord = true;
+    assert!(!run.complete());
+    run.gold = 3;
+    let before = game.gold;
+    let mut withdrawal = game.clone();
+    withdrawal.apply(&book, Command::Extract).unwrap();
+    assert_eq!(withdrawal.gold, before + 3);
+    let receipt = withdrawal.inventory.receipt.as_ref().unwrap();
+    assert_eq!(receipt.bounty, 0);
+    assert!(receipt.story.as_ref().unwrap().contains("No bounty"));
+    rejected(&mut withdrawal, &book, Command::Extract);
+    let slot = field_site(&mut game, &book, "job").unwrap();
+    let (_, _, cost) = game.preview_force(&book).unwrap();
+    let events = game
+        .apply(&book, Command::Interact(slot, Verb::Force))
+        .unwrap();
+    let Event::Interaction(out) = &events[0] else {
+        unreachable!()
+    };
+    assert!(!cost.contains(&out.text));
+    let outcome = out.text.clone();
+    let run = dungeon(&game);
+    assert_eq!(run.route(), Some(Route::Job));
+    assert_eq!(run.terms(&book).unwrap(), outcome);
+    let bounty = run.spec.bounty;
+    game.apply(&book, Command::Extract).unwrap();
+    let receipt = game.inventory.receipt.as_ref().unwrap();
+    assert_eq!(receipt.bounty, bounty);
+    assert!(receipt.story.as_ref().unwrap().contains(&outcome));
+    rejected(&mut game, &book, Command::Extract);
 }
 
 #[test]
@@ -2206,6 +2270,12 @@ fn keeper_campaign() {
                     .unwrap();
             }
         }
+        // Exercise the original Keeper benchmark with offers issued before case terms.
+        let mut snapshot = serde_json::to_value(&g).unwrap();
+        for offer in snapshot["board"]["entries"].as_array_mut().unwrap() {
+            offer["spec"].as_object_mut().unwrap().remove("case_only");
+        }
+        g = serde_json::from_value(snapshot).unwrap();
         let goal = (g.hero.level / 4).min(5);
         let offer = g
             .board()
@@ -2264,6 +2334,7 @@ fn keeper_campaign() {
             .map(|s| s.item.clone())
             .collect::<Vec<_>>();
         let before = g.gold;
+        assert!(run.boss_defeated);
         g.apply(&b, Command::Extract).unwrap();
         println!(
             "run {n} L{} T{tier} xp {} gold {} +{} HP {} of {} used {used} bought {} found {found:?}",
@@ -2351,7 +2422,7 @@ fn composed_contracts_and_force_replay() {
                 assert_eq!(events, resumed.apply(&b, cmd).unwrap());
                 assert_eq!(copy, resumed);
                 assert!(
-                    matches!(&events[0],Event::Interaction(o) if format!("{} {} The lead contracts Fever. Attacks -1.",o.text,o.followup.join(" ")) == text)
+                    matches!(&events[0],Event::Interaction(o) if format!("{} The lead contracts Fever. Attacks -1.",o.followup.join(" ")) == text)
                 );
                 assert_eq!(copy.hero.hp, hp);
                 assert!(text.contains("The lead contracts Fever"));
@@ -2480,7 +2551,7 @@ fn exhausted_field_guidance_tracks_legal_actions() {
                 .actions
                 .contains(&Verb::Resolve)
             {
-                assert!(result.followup.iter().any(|s| s.contains("without a roll")));
+                assert!(result.discovery && !result.text.contains("resolve job"));
                 let events = game.apply(&book, resolve).unwrap();
                 assert!(matches!(&events[0],Event::Interaction(o) if o.check.is_none()));
                 reopened = true;
@@ -2500,7 +2571,9 @@ fn exhausted_field_guidance_tracks_legal_actions() {
             if view.actions.contains(&Verb::Force) {
                 assert!(!view.actions.contains(&Verb::Secure));
                 let objective = run.assignment(&book).unwrap();
-                assert!(!objective.contains("secure danger") && objective.contains("force danger"));
+                assert!(
+                    !objective.contains("secure danger") && !objective.contains("force danger")
+                );
                 assert!(objective.len() <= 160);
                 forced = true;
             }
@@ -2528,7 +2601,9 @@ fn twice_buried_changes_resolution() {
         if site == "witness" {
             // The widow declines this roll. A history check is still available
             // at the base difficulty without credit for testimony or support.
-            assert!(matches!(&events[0],Event::Interaction(o) if o.text.contains("hesitates")));
+            assert!(
+                matches!(&events[0],Event::Interaction(o) if o.check.as_ref().is_some_and(|(_,_,r)|r.kept+r.bonus<r.target))
+            );
             assert!(!dungeon(&g).field.as_ref().unwrap().note().contains("proof"));
         }
         let job = field_site(&mut g, &book, "job").unwrap();
@@ -2592,7 +2667,7 @@ fn proof_and_referral_survive_handoff() {
                 roll.bonus,
                 g.hero.check_bonus("investigation", g.hero.attributes[3]) - 2
             );
-            assert!(out.text.contains("traits hinder this check"));
+            assert!(out.followup.iter().any(|s| s.contains("traits")));
             penalty = true;
         }
         g.apply(&book, Command::Interact(job, Verb::Resolve))
@@ -2618,7 +2693,7 @@ fn proof_and_referral_survive_handoff() {
                 .story
                 .as_ref()
                 .unwrap()
-                .contains("Talk for proof")
+                .contains("referral")
         );
         let mut resumed: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
         resumed.apply(&book, Command::Depart(id)).unwrap();
@@ -2887,7 +2962,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                 assert_eq!(run, before);
                 let events = run.apply(&b, Command::Interact(slot, Verb::Force)).unwrap();
                 assert!(
-                    matches!(&events[0],Event::Interaction(o) if format!("{} {}{}",o.text,o.followup.join(" "), if !sick {" The lead contracts Fever. Attacks -1."} else {""}) == preview)
+                    matches!(&events[0],Event::Interaction(o) if format!("{}{}",o.followup.join(" "), if !sick {" The lead contracts Fever. Attacks -1."} else {""}) == preview)
                 );
                 assert_eq!(after, hp - 1);
                 assert!(preview.contains(if sick {

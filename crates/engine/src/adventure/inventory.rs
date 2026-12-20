@@ -362,9 +362,9 @@ impl Game {
         }
         i.apply(b, h)
     }
-    pub(super) fn collect_all(&mut self, b: &Book) -> Result<(u16, bool), Error> {
+    pub(super) fn collect_all(&mut self, b: &Book) -> Result<(Vec<(String, u16)>, bool), Error> {
         let (i, Context::Dungeon(r)) = (&self.inventory, &self.context) else {
-            return Ok((0, false));
+            return Ok((vec![], false));
         };
         if r.encounter.is_some() {
             return Err(Error::Unavailable);
@@ -375,7 +375,7 @@ impl Game {
             .filter(|s| s.room == Some(r.position))
             .cloned()
             .collect();
-        let mut units = 0;
+        let mut items = std::collections::BTreeMap::new();
         let mut remaining = false;
         for s in loose {
             let n = (self.capacity().saturating_sub(self.load(b)?) / u16::from(s.weight(b)?))
@@ -383,10 +383,10 @@ impl Game {
             remaining |= n < s.count;
             if n > 0 {
                 self.manage(b, InventoryAction::Collect(s.key, n))?;
-                units += u16::from(n)
+                *items.entry(s.title(b.good(&s.item)?)).or_insert(0u16) += u16::from(n);
             }
         }
-        Ok((units, remaining))
+        Ok((items.into_iter().collect(), remaining))
     }
     pub(super) fn combat_drink(&self, c: Command) -> Result<Command, Error> {
         if let Command::Inventory(InventoryAction::Drink(n, None)) = c
@@ -617,36 +617,31 @@ impl Game {
             if let Some(field) = &old.field
                 && let Some(case) = old.spec.case(b)
             {
-                let note = field.note();
-                story = Some(format!(
-                    "{} / {}{}",
-                    case.title,
-                    match old.route() {
-                        Some(Route::Job) =>
-                            field.ending(b, &old.spec).ok_or(Error::InvalidDefinition)?,
-                        Some(route) if !lost => format!(
-                            "Bounty paid · {}. Unfinished job · {}.",
-                            route.label(),
-                            old.spec.task(b).ok_or(Error::InvalidDefinition)?
-                        ),
-                        _ => "Job unresolved.".into(),
-                    },
-                    if note.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" / {note}")
+                let outcome = match old.route() {
+                    Some(Route::Job) => {
+                        field.ending(b, &old.spec).ok_or(Error::InvalidDefinition)?
                     }
-                ));
+                    Some(route) if !lost => format!(
+                        "Bounty paid · {}. Unfinished assignment · {}.",
+                        route.label(),
+                        old.spec.task(b).ok_or(Error::InvalidDefinition)?
+                    ),
+                    _ => format!(
+                        "Unfinished assignment · {}. No bounty.",
+                        old.spec.task(b).ok_or(Error::InvalidDefinition)?
+                    ),
+                };
+                story = Some(format!("{} / {outcome}", case.title));
                 if !lost
                     && old.route().is_some()
-                    && field.ally()
+                    && field.earned_referral(b, &old.spec)
                     && Director::new(b).referral(&old.spec)
                 {
                     inv.account.referred = true;
                     self.board.refer(b, &old.spec.family, &case.id)?;
                     summary.push_str(" / referral");
                     if let Some(story) = &mut story {
-                        story.push_str(" / Ally refers you. Talk for proof, no keeper.");
+                        story.push_str(" / An ally sends a referral.");
                     }
                 }
             }

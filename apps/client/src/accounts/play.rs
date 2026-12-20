@@ -5,7 +5,7 @@ mod commands;
 pub(super) mod company;
 pub(super) mod pack;
 mod playback;
-pub(super) use commands::{check_text, prompts_for};
+pub(super) use commands::check_text;
 use protocol::{
     play::{Move, PlayState, Scene, Service},
     roster::{CharacterCommand, Sheet},

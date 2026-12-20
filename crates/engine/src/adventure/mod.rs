@@ -75,6 +75,9 @@ pub struct Book {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
+    /// Offers issued before case-specific bounties included the family alternatives.
+    #[serde(default)]
+    pub case_only: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub case: Option<String>,
     #[serde(default)]
@@ -197,6 +200,8 @@ pub enum Event {
     Taken(u16, Option<String>),
     Packed {
         gold: u16,
+        #[serde(default)]
+        items: Vec<(String, u16)>,
         units: u16,
         remaining: bool,
     },
@@ -342,7 +347,8 @@ impl Game {
         };
         let lead =
             crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut()).ok()?;
-        let mut preview = format!("{} {}", out.text, out.followup.join(" "));
+        // Predict costs only. A successful search can reveal previously unknown evidence.
+        let mut preview = out.followup.join(" ");
         if !sick {
             preview.push_str(" The lead contracts Fever. Attacks -1.")
         }
@@ -528,11 +534,12 @@ impl Game {
         if let Command::Inventory(op) = command {
             return self.manage(book, op);
         }
-        let (units, remaining) = if matches!(command, Command::Take) {
+        let (mut items, remaining) = if matches!(command, Command::Take) {
             self.collect_all(book)?
         } else {
-            (0, false)
+            (vec![], false)
         };
+        let units = items.iter().map(|(_, n)| *n).sum::<u16>();
         let fits = self.load(book)? < self.capacity();
         match (&mut self.context, command) {
             (Context::Home, Command::Rest) => {
@@ -911,6 +918,27 @@ impl Game {
                     }
                     outcome.followup.push(loss);
                 }
+                if let Some((skill, _, _)) = &outcome.check {
+                    let adjustment = origin.adjustment(skill, run.trail.len());
+                    if adjustment != 0 {
+                        let subject = skill.replace('_', " ");
+                        outcome.followup.push(if adjustment < 0 {
+                            format!("Your traits make {subject} harder.")
+                        } else {
+                            match skill.as_str() {
+                                "religion" => "You recognize the cadence of the old rites.".into(),
+                                "engineering" => {
+                                    "Experience tells you where the strain falls.".into()
+                                }
+                                "medicine" => "You recognize the signs from past injuries.".into(),
+                                "investigation" => {
+                                    "Small discrepancies stand out to your trained eye.".into()
+                                }
+                                _ => format!("Your experience with {subject} helps here."),
+                            }
+                        })
+                    }
+                }
                 if supported && let Some((skill, _, _)) = &outcome.check {
                     outcome.participants = leader.map(|name| (name, help.get(skill).cloned()));
                 }
@@ -946,9 +974,21 @@ impl Game {
                 }
                 let remaining =
                     remaining || room.tonic.is_some() && matches!(command, Command::Take);
-                if units > 0 || remaining {
+                if let Some(id) = &tonic {
+                    items.push((
+                        book.tonics
+                            .iter()
+                            .find(|t| &t.id == id)
+                            .ok_or(Error::InvalidDefinition)?
+                            .name
+                            .clone(),
+                        1,
+                    ));
+                }
+                if !items.is_empty() || remaining {
                     return Ok((
                         Event::Packed {
+                            items,
                             gold,
                             units: units + u16::from(tonic.is_some()),
                             remaining,

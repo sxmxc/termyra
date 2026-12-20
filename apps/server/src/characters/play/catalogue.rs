@@ -9,6 +9,11 @@ fn mechanical(mut book: Value) -> Option<Value> {
     for case in book["guide"]["cases"].as_array_mut()? {
         for field in [
             "title",
+            "premise",
+            "subject",
+            "forced",
+            "site",
+            "introduction",
             "testimony",
             "evidence",
             "result",
@@ -37,6 +42,7 @@ fn mechanical(mut book: Value) -> Option<Value> {
             room.as_object_mut()?.remove("name");
         }
         for object in family["objects"].as_array_mut()? {
+            object.as_object_mut()?.remove("observation");
             object.as_object_mut()?.remove("detail");
             if let Some(technique) = object["technique"].as_object_mut() {
                 technique.remove("success");
@@ -145,6 +151,19 @@ mod tests {
         let book = game_content::load_play("../../content", creation.data()).unwrap();
         let original = serde_json::to_value(book).unwrap();
         let mut edited = original.clone();
+        // Persisted catalogue 12 predates these observations.
+        let mut prior = original.clone();
+        for case in prior["guide"]["cases"].as_array_mut().unwrap() {
+            for key in ["premise", "subject", "forced", "site", "introduction"] {
+                case.as_object_mut().unwrap().remove(key);
+            }
+        }
+        for family in prior["families"].as_array_mut().unwrap() {
+            for object in family["objects"].as_array_mut().unwrap() {
+                object.as_object_mut().unwrap().remove("observation");
+            }
+        }
+        assert_eq!(compatible(prior, original.clone()), Some(false));
         edited["guide"]["cases"][0]["testimony"] = "Revised dialogue.".into();
         edited["families"][0]["rooms"][0]["description"] = "Rain falls.".into();
         edited["recruitment"]["policy"]["fee"] = 123.into();

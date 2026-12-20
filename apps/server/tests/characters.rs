@@ -595,7 +595,7 @@ async fn expedition_settlement(pool: PgPool) {
             let Context::Dungeon(run) = &mut game.context else {
                 panic!()
             };
-            run.boss_defeated = true;
+            run.field.as_mut().unwrap().solved = true;
             run.gold = 7;
             game.pack.push("rowan".into());
             Move::Extract

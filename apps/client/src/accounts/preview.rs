@@ -1372,18 +1372,18 @@ mod exploration_tests {
         let mut f = fixture("explore-complete");
         let p = f.play_mut().unwrap();
         p.prompt.clear();
-        assert!(p.candidates().iter().any(|s| s == "vent exhaust wheel"));
+        assert!(p.candidates().iter().all(|s| !s.starts_with("turn ")));
         assert_ne!(p.candidates()[0], "abandon");
         assert!(enter(p, "use wheel").is_none());
         assert!(
-            p.prompt
+            !p.prompt
                 .feedback
                 .as_ref()
                 .unwrap()
-                .contains("vent exhaust wheel")
+                .contains("turn exhaust wheel")
         );
         assert!(matches!(
-            enter(p, "vent the growing beds"),
+            enter(p, "turn the growing beds"),
             Some(CharacterCommand::Play {
                 action: Some(Move::Interact(0, Verb::Vent)),
                 ..
@@ -1397,6 +1397,36 @@ mod exploration_tests {
             p.prompt.feedback.as_deref(),
             Some(exploration.objective.as_str())
         );
+    }
+    #[test]
+    fn observations_and_completion_keep_techniques_private() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        let seal = &mut exploration.objects[0];
+        seal.name = "Burial seal".into();
+        seal.aliases = vec!["seal".into()];
+        seal.actions = vec![Verb::Consecrate, Verb::Examine];
+        assert!(p.candidates().iter().all(|line| !line.contains("pray")));
+        p.prompt.replace("look at the bur".into());
+        assert_eq!(p.candidates(), ["look at the burial seal"]);
+        assert!(matches!(
+            enter(p, "look at the seal"),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Interact(0, Verb::Examine)),
+                ..
+            })
+        ));
+        assert!(matches!(
+            enter(p, "pray at the seal"),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Interact(0, Verb::Consecrate)),
+                ..
+            })
+        ));
+        assert!(enter(p, "talk to the merchant").is_none());
     }
     #[test]
     fn commands_require_exact_visible_targets() {
@@ -1448,7 +1478,12 @@ mod exploration_tests {
             assert!(enter(p, line).is_none());
         }
         assert!(p.prompt.feedback.as_ref().unwrap().contains("examine"));
-        for line in ["unlock gate with key", "use brass key on gate"] {
+        for line in [
+            "unlock gate with key",
+            "use brass key on gate",
+            "unlock the gate with the brass key",
+            "use a brass key on the gate",
+        ] {
             assert!(matches!(
                 enter(p, line),
                 Some(CharacterCommand::Play {

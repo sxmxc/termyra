@@ -17,6 +17,7 @@
         "id": "royal_writ",
         "kind": "Book",
         "name": "Royal writ",
+        "observation": "A royal writ hangs from a thorn.",
         "aliases": [
           "writ"
         ],
@@ -26,6 +27,7 @@
         "id": "roller_lever",
         "kind": "Lever",
         "name": "Roller lever",
+        "observation": "A roller lever sticks out of a brass housing.",
         "aliases": [
           "lever"
         ],
@@ -35,6 +37,7 @@
         "id": "iron_gate",
         "kind": "Gate",
         "name": "Iron gate",
+        "observation": "An iron gate bars the way.",
         "aliases": [
           "door"
         ],
@@ -44,6 +47,7 @@
         "id": "travel_chest",
         "kind": "Chest",
         "name": "Travel chest",
+        "observation": "A travel chest rests on worn leather feet.",
         "aliases": [
           "box"
         ],
@@ -53,6 +57,7 @@
         "id": "wage_box",
         "kind": "Chest",
         "name": "Wage box",
+        "observation": "A wage box bears a faded payroll number.",
         "aliases": [
           "safe"
         ],
@@ -62,6 +67,7 @@
         "id": "thorn_altar",
         "kind": "Shrine",
         "name": "Thorn altar",
+        "observation": "White flowers cling to a thorn altar.",
         "aliases": [
           "altar"
         ],
@@ -71,6 +77,7 @@
         "id": "broken_racks",
         "kind": "Rubble",
         "name": "Broken racks",
+        "observation": "Broken racks lean under their own weight.",
         "aliases": [
           "debris"
         ],
@@ -80,13 +87,14 @@
           "skill": "nature",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
-          "failure": "The shelves tip. You can still move the racks."
+          "failure": "The shelves tip."
         }
       },
       {
         "id": "exhaust_wheel",
         "kind": "Clue",
         "name": "Exhaust wheel",
+        "observation": "Fumes curl around an exhaust wheel.",
         "aliases": [
           "wheel",
           "vent",

@@ -45,6 +45,11 @@ pub enum Goal {
 pub struct Case {
     pub id: String,
     pub title: String,
+    pub premise: String,
+    site: String,
+    subject: String,
+    forced: String,
+    introduction: String,
     pub goal: Goal,
     pub target: String,
     pub(super) families: Vec<String>,
@@ -204,6 +209,11 @@ impl Guide {
             if !valid(&c.id, 32)
                 || !ids.insert(&c.id)
                 || !valid(&c.title, 28)
+                || !valid(&c.premise, 64)
+                || !valid(&c.site, 86)
+                || !valid(&c.subject, 24)
+                || !valid(&c.forced, 86)
+                || !valid(&c.introduction, 86)
                 || !valid(&c.target, 20)
                 || !valid(&c.audit, 24)
                 || !valid(&c.perimeter, 24)
@@ -343,6 +353,7 @@ enum Site {
 pub struct Contact {
     pub name: String,
     pub alias: String,
+    pub subject: Option<String>,
     pub state: String,
     pub detail: Option<String>,
     pub actions: Vec<Verb>,
@@ -453,9 +464,9 @@ impl Field {
     pub fn note(&self) -> String {
         let mut notes = vec![];
         match self.disposition {
-            Disposition::Friendly => notes.push("ally won"),
-            Disposition::Hostile => notes.push("witness threatened"),
-            Disposition::Heard => notes.push("testimony"),
+            Disposition::Friendly => notes.push("local support"),
+            Disposition::Hostile => notes.push("trust broken"),
+            Disposition::Heard => notes.push("account heard"),
             Disposition::Unknown => {}
         }
         if !self.ally()
@@ -476,8 +487,16 @@ impl Field {
         }
         notes.join(", ")
     }
-    pub fn awaiting_talk(&self) -> bool {
-        self.witness.is_some() && self.disposition == Disposition::Unknown && !self.solved
+    pub(super) fn earned_referral(&self, b: &Book, s: &Offer) -> bool {
+        // A rescued crew can refer the player without changing an unseen person's attitude.
+        self.ally()
+            || self.solved
+                && self.tried.contains(&(self.target, Verb::Resolve))
+                && !self.tried.contains(&(self.target, Verb::Force))
+                && s.case(b).is_some_and(|c| c.goal == Goal::Rescue)
+                && Director::new(b)
+                    .situation(s)
+                    .is_some_and(|p| p.mission == Mission::Direct)
     }
     pub fn ally(&self) -> bool {
         self.disposition == Disposition::Friendly
@@ -504,25 +523,29 @@ impl Field {
         let h = self.hazard(b, s)?;
         let plan = Director::new(b).situation(s);
         let site = self.site(p)?;
-        let (name, alias, mut state, mut detail, mut actions) = match site {
+        let (name, alias, state, detail, mut actions) = match site {
             Site::Witness => {
-                let (label, actions) = match self.disposition {
-                    Disposition::Unknown => ("waiting", vec![Talk]),
-                    Disposition::Heard => ("heard", vec![Help, Persuade, Threaten]),
-                    Disposition::Friendly
-                        if c.goal == Goal::Negotiate
+                let (state, actions) = match self.disposition {
+                    Disposition::Unknown => (c.introduction.clone(), vec![Talk]),
+                    Disposition::Heard => (
+                        format!("The {} waits for your answer.", c.witness),
+                        vec![Help, Persuade, Threaten],
+                    ),
+                    Disposition::Friendly => {
+                        let terms = c.goal == Goal::Negotiate
                             && !self.solved
-                            && plan.as_ref().is_none_or(|p| p.mission == Mission::Direct) =>
-                    {
-                        ("ally · Persuade signs terms without prize", vec![Persuade])
+                            && plan.as_ref().is_some_and(|p| p.mission == Mission::Direct);
+                        (
+                            format!("The {} greets you warmly.", c.witness),
+                            if terms { vec![Persuade] } else { vec![] },
+                        )
                     }
-                    Disposition::Friendly => ("ally", vec![]),
-                    Disposition::Hostile => ("refuses you", vec![]),
+                    Disposition::Hostile => (format!("The {} turns away.", c.witness), vec![]),
                 };
                 (
                     &c.witness,
                     "witness",
-                    label.to_owned(),
+                    state,
                     (self.disposition == Disposition::Heard).then(|| c.testimony.clone()),
                     actions,
                 )
@@ -531,106 +554,54 @@ impl Field {
                 &h.name,
                 "danger",
                 if self.safe {
-                    "safe".into()
+                    format!("The {} poses no further threat.", h.name)
                 } else {
-                    format!("{} DC 12", h.skill.replace('_', " "))
+                    format!("You notice a {}. {}", h.name, h.warning)
                 },
-                Some(h.warning.clone()),
+                None,
                 if self.safe {
                     vec![]
                 } else {
                     vec![Secure, Force]
                 },
             ),
-            Site::Target => (
-                &c.target,
-                "job",
-                if self.solved {
-                    "resolved".into()
-                } else {
-                    if self.automatic(plan.as_ref()) {
-                        "resolve job · no roll needed".into()
+            Site::Target => {
+                let mut actions = vec![];
+                if !self.solved {
+                    actions.extend([Resolve, Force]);
+                    if !self.evidence
+                        && plan.as_ref().is_some_and(|p| {
+                            p.proof != Proof::Testimony
+                                && (p.proof != Proof::Contradiction
+                                    || self.disposition != Disposition::Unknown)
+                        })
+                    {
+                        actions.push(Investigate)
+                    }
+                }
+                (
+                    &c.target,
+                    "job",
+                    if self.solved {
+                        self.ending(b, s)?
                     } else {
-                        format!(
-                            "{} DC {}",
-                            plan.as_ref()
-                                .filter(|p| p.mission != Mission::Direct)
-                                .map_or(&c.skill, |p| &p.cause.skill)
-                                .replace('_', " "),
-                            self.dc(s)
-                        )
-                    }
-                },
-                self.evidence.then(|| c.evidence.clone()),
-                if self.solved {
-                    vec![]
-                } else {
-                    let mut v = vec![Resolve, Force];
-                    if plan.as_ref().is_none_or(|p| {
-                        !self.evidence
-                            && p.proof != Proof::Testimony
-                            && (p.proof != Proof::Contradiction
-                                || self.disposition != Disposition::Unknown)
-                    }) {
-                        v.insert(0, Investigate)
-                    }
-                    v
-                },
-            ),
+                        c.site.clone()
+                    },
+                    (self.evidence && !self.solved).then(|| c.evidence.clone()),
+                    actions,
+                )
+            }
         };
         actions.retain(|v| {
             !self.tried.contains(&(p, *v)) || *v == Resolve && self.automatic(plan.as_ref())
         });
-        match site {
-            Site::Witness if actions.contains(&Threaten) => {
-                state = match (actions.contains(&Help), actions.contains(&Persuade)) {
-                    (true, true) => "Help or Persuade wins trust and closes other options",
-                    (true, false) => "Persuasion failed · Help for trust",
-                    (false, true) => "Aid failed · Persuade for trust",
-                    _ => "Aid and persuasion failed",
-                }
-                .into();
-                if actions.contains(&Persuade)
-                    && !self.solved
-                    && c.goal == Goal::Negotiate
-                    && plan.as_ref().is_none_or(|s| s.mission == Mission::Direct)
-                {
-                    state = "Persuade signs terms without prize · Help keeps talks open".into();
-                    if !actions.contains(&Help) {
-                        state = "Aid failed · Persuade signs terms without prize".into();
-                    }
-                }
-                state.push_str(" · Threaten costs trust and raises alarm");
-                if !actions.contains(&Help) {
-                    detail = Some("Threaten for proof or leave the witness in peace.".into());
-                }
-            }
-            Site::Witness if actions.contains(&Talk) => {
-                detail = Some("Type “talk witness” for leads.".into());
-            }
-            Site::Hazard if self.safe => detail = Some("No intervention needed.".into()),
-            Site::Hazard if !actions.contains(&Secure) => {
-                state = "The danger remains. Forcing it costs 1 HP and causes Fever.".into();
-            }
-            Site::Target if self.solved => detail = self.ending(b, s),
-            Site::Target if !actions.contains(&Resolve) => {
-                state = "Forcing the job costs 1 HP, the prize and bonus gold. You contract Fever."
-                    .into();
-            }
-            _ => {}
-        }
-        if site == Site::Target && !self.solved && self.automatic(plan.as_ref()) {
-            actions.sort_by_key(|v| *v != Resolve);
-            if actions.contains(&Investigate) {
-                state.push_str(" · investigation optional")
-            }
-        }
         if !self.tried.contains(&(p, Examine)) {
             actions.push(Examine)
         }
         Some(Contact {
             name: name.clone(),
             alias: alias.into(),
+            subject: (site == Site::Target && c.subject != c.target).then(|| c.subject.clone()),
             state,
             detail,
             actions,
@@ -638,83 +609,18 @@ impl Field {
     }
     pub(super) fn ending(&self, b: &Book, s: &Offer) -> Option<String> {
         let c = s.case(b)?;
-        if self.tried.contains(&(self.target, Verb::Force)) {
-            return Some(format!(
-                "You forced a solution to “{}” and gave up the prize.",
-                s.task(b)?
-            ));
-        }
-        Some(match Director::new(b).situation(s).map(|p| p.mission) {
-            Some(Mission::Audit) => {
-                let subject = if c.audit.is_empty() {
-                    &c.target
-                } else {
-                    &c.audit
-                };
-                if self.evidence {
-                    format!("You reported on {subject}. {}", c.evidence)
-                } else {
-                    format!("You filed a report on {subject}.")
-                }
+        let plan = Director::new(b).situation(s)?;
+        let forced = self.tried.contains(&(self.target, Verb::Force));
+        Some(match plan.mission {
+            Mission::Audit if forced => format!("You seize the evidence. {}", c.evidence),
+            Mission::Audit => format!("You document {}. {}", c.audit, c.evidence),
+            Mission::Contain => format!("A cordon now surrounds {}.", c.perimeter),
+            Mission::Direct if forced => c.forced.clone(),
+            Mission::Direct if c.goal == Goal::Investigate => {
+                format!("{} {}", c.evidence, c.result)
             }
-            Some(Mission::Contain) => {
-                let site = if c.perimeter.is_empty() {
-                    &c.target
-                } else {
-                    &c.perimeter
-                };
-                format!("You set a safety cordon around {site}.")
-            }
-            _ if c.goal == Goal::Negotiate => format!("Terms signed. {}", c.result),
-            _ => c.result.clone(),
+            Mission::Direct => c.result.clone(),
         })
-    }
-    fn next_job(&self, b: &Book, s: &Offer) -> &'static str {
-        use Verb::*;
-        if self.solved {
-            return "Job complete.";
-        }
-        let plan = Director::new(b).situation(s);
-        if self.automatic(plan.as_ref()) {
-            return "Resolve job without a roll.";
-        }
-        let available = |pos, verb| {
-            self.contact(b, s, pos)
-                .is_some_and(|c| c.actions.contains(&verb))
-        };
-        let resolve = available(self.target, Resolve);
-        if let Some(plan) = plan {
-            if plan.mission == Mission::Contain {
-                return "Stop the danger to skip the job roll.";
-            }
-            if !self.evidence && (resolve || plan.mission == Mission::Audit) {
-                if available(self.target, Investigate) {
-                    return "Try “investigate job” for proof.";
-                }
-                if let Some(w) = self.witness {
-                    if available(w, Talk) {
-                        return "Type “talk witness” for leads.";
-                    }
-                    if plan.proof == Proof::Testimony && available(w, Help) {
-                        return "“Help witness” can secure proof.";
-                    }
-                    if plan.mission == Mission::Audit && available(w, Threaten) {
-                        return "Threaten witness · proof but alarm.";
-                    }
-                }
-            }
-        }
-        if resolve {
-            if self.evidence {
-                "Resolve job with proof."
-            } else {
-                "Try “resolve job”."
-            }
-        } else if s.followup {
-            "Use force job or withdraw at the entrance."
-        } else {
-            "Use force job or take another route."
-        }
     }
     fn dc(&self, s: &Offer) -> i16 {
         14 - i16::from(self.evidence) * 2 - i16::from(self.ally() || s.followup) * 3
@@ -729,70 +635,45 @@ impl Expedition {
         let task = self.spec.task(b)?;
         let f = self.field.as_ref()?;
         if let Some(route) = self.route() {
-            let left = if route == Route::Job {
-                String::new()
+            let outcome = if route == Route::Job {
+                task
             } else {
-                format!(" / optional: {task}")
+                route.label().to_owned()
             };
             return Some(format!(
-                "{} · type return for {} gold{left}",
-                route.label(),
+                "{outcome} · Complete · {} gold due",
                 self.spec.bounty
             ));
         }
-        let director = Director::new(b);
-        let plan = director.situation(&self.spec);
-        let mut danger = if f.safe {
-            "foes -1 initiative".into()
-        } else if f.pressure(b, self.trail.len()) > 0 {
-            if self.spec.threat >= 2 {
-                "foes +1 init, mixed patrols armored".into()
-            } else {
-                "foes +1 initiative".into()
-            }
-        } else if f.hazard.is_some() && plan.is_some() {
-            format!("alert at room {}", director.alert_room())
+        let c = self.spec.case(b)?;
+        let progress = if f.evidence {
+            c.evidence.clone()
+        } else if f.disposition != Disposition::Unknown {
+            format!("The {} said “{}”", c.witness, c.testimony)
+        } else if f.safe {
+            "The immediate danger has passed.".into()
+        } else if self.rooms.get(f.target)?.visited {
+            format!(
+                "You found the site in {}.",
+                self.spec
+                    .definition(b)?
+                    .rooms
+                    .iter()
+                    .find(|r| r.id == self.rooms[f.target].archetype)?
+                    .name
+            )
         } else {
-            String::new()
+            return Some(task);
         };
-        if let Some(h) = f.hazard
-            && !f.safe
+        Some(format!("{task}. {progress}"))
+    }
+    pub fn terms(&self, b: &Book) -> Option<String> {
+        if let Some(f) = &self.field
+            && f.solved
         {
-            danger.push_str(
-                if f.contact(b, &self.spec, h)?.actions.contains(&Verb::Secure) {
-                    " · secure danger"
-                } else {
-                    " · force danger (lose 1 HP and contract Fever)"
-                },
-            );
+            return f.ending(b, &self.spec);
         }
-        if self.alternative == Some(Alternative::Survey)
-            && self.rooms.iter().filter(|r| !r.visited).count() <= 1
-        {
-            return Some(format!(
-                "Survey ready · walk back to E, then type return for {} gold",
-                self.spec.bounty
-            ));
-        }
-        let goal = if f.automatic(plan.as_ref()) {
-            f.next_job(b, &self.spec)
-        } else if self.can_parley(b) {
-            "parley or job"
-        } else if self.alternative == Some(Alternative::Survey)
-            && self.rooms.iter().filter(|r| !r.visited).count() == 2
-        {
-            "Survey one more room · beware keeper"
-        } else {
-            f.next_job(b, &self.spec)
-        }
-        .to_owned();
-        Some(
-            [task, goal, danger]
-                .into_iter()
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join(" / "),
-        )
+        self.spec.other_terms(b).or_else(|| self.spec.brief(b))
     }
     pub(super) fn field_action(
         &mut self,
@@ -863,9 +744,6 @@ impl Expedition {
                 hero.skills.get(skill).copied().unwrap_or(0),
                 roll,
             ));
-            if origin.adjustment(skill, self.trail.len()) < 0 {
-                out.text.push_str("Your traits hinder this check. ");
-            }
             if roll.kept + bonus < dc {
                 let failure = match v {
                     Resolve => {
@@ -876,68 +754,78 @@ impl Expedition {
                             "Alarm! Foes +1 initiative."
                         }
                     }
-                    Secure => {
-                        "The danger remains. Use force danger to stop it. You’ll lose 1 HP and contract Fever."
-                    }
+                    Secure => "The danger remains. You won’t get another clean attempt.",
                     Investigate => "You found a lead, but it proves nothing yet.",
-                    _ => "The witness hesitates. Examine witness for other approaches.",
+                    _ => "Your offer falls flat. They hesitate to trust you.",
                 };
                 out.text.push_str(failure);
-                if v != Secure {
-                    out.text.push(' ');
-                    out.text.push_str(f.next_job(b, &self.spec));
-                }
                 return Ok(out);
             }
         }
         let text = match v {
-            Examine => match site {
-                Site::Target if !f.solved => format!(
-                    "{} {}",
-                    contact.detail.unwrap_or_else(|| c.target.clone()),
-                    f.next_job(b, &self.spec)
-                ),
-                Site::Hazard if !contact.actions.contains(&Secure) => contact.state,
-                _ => contact.detail.unwrap_or(contact.state),
-            },
+            Examine => {
+                let mut text = contact.detail.unwrap_or(contact.state);
+                if site == Site::Target && contact.actions.contains(&Investigate) {
+                    text.push_str(" Evidence · investigation DC 10.");
+                }
+                if site == Site::Hazard && contact.actions.contains(&Secure) {
+                    text.push_str(&format!(
+                        " Handling risk · {} DC 12.",
+                        h.skill.replace('_', " ")
+                    ))
+                }
+                if site == Site::Target
+                    && contact.actions.contains(&Resolve)
+                    && !f.automatic(plan.as_ref())
+                {
+                    let skill = plan
+                        .as_ref()
+                        .filter(|_| !direct)
+                        .map_or(&c.skill, |s| &s.cause.skill);
+                    text.push_str(&format!(
+                        " Assignment risk · {} DC {}.",
+                        skill.replace('_', " "),
+                        f.dc(&self.spec)
+                    ))
+                }
+                text
+            }
             Talk => {
                 f.disposition = Disposition::Heard;
-                let aid = c.aid.replace('_', " ");
-                if self.spec.followup && plan.is_some()
+                if self.spec.followup
                     || plan
                         .as_ref()
                         .is_some_and(|s| origin.skills.contains(&s.cause.skill))
                 {
                     f.evidence = true;
-                    out.followup.push(format!(
-                        "{} secured proof. {}",
-                        if self.spec.followup {
-                            "Your referral"
-                        } else {
-                            "Your field training"
-                        },
-                        f.next_job(b, &self.spec)
-                    ));
-                    format!("The {} confirms it. {}", c.witness, c.evidence)
-                } else {
-                    out.followup
-                        .push(format!("Help witness ({aid} DC 11) or persuade witness."));
-                    format!("“{}”", c.testimony)
+                    let reason = if self.spec.followup {
+                        "Your introduction earns a confidence.".into()
+                    } else {
+                        format!(
+                            "Your knowledge of {} fills in the gaps.",
+                            plan.as_ref()
+                                .ok_or(Error::InvalidDefinition)?
+                                .cause
+                                .skill
+                                .replace('_', " ")
+                        )
+                    };
+                    out.followup.push(format!("{reason} {}", c.evidence))
                 }
+                format!("“{}”", c.testimony)
             }
             Threaten => {
                 f.disposition = Disposition::Hostile;
                 f.alarm = true;
                 f.evidence = true;
-                out.followup.push(format!(
-                    "{} {}",
+                out.followup.push(
                     if f.safe {
                         "The alarm has no effect here."
                     } else {
                         "Alarm! Enemies gain +1 initiative."
-                    },
-                    f.next_job(b, &self.spec)
-                ));
+                    }
+                    .into(),
+                );
                 format!("The {} gives in. {}", c.witness, c.evidence)
             }
             Help | Persuade => {
@@ -945,30 +833,18 @@ impl Expedition {
                 out.discovery = true;
                 if v == Help && proof == Some(Proof::Testimony) {
                     f.evidence = true;
-                    {
-                        out.followup
-                            .push(format!("Sworn proof. {}", f.next_job(b, &self.spec)));
-                        format!("The {} testifies. {}", c.witness, c.evidence)
-                    }
+                    format!("The {} testifies. {}", c.witness, c.evidence)
                 } else if direct && c.goal == Goal::Negotiate && v == Persuade && !f.solved {
                     f.solved = true;
-                    format!("Terms signed. {} Return for pay.", c.result)
-                } else if f.solved {
-                    "An ally may offer a referral on completion.".into()
+                    format!("Terms signed. {}", c.result)
                 } else {
-                    format!(
-                        "Ally won. Possible referral on completion. {}",
-                        f.next_job(b, &self.spec)
-                    )
+                    format!("“You can count on me,” says the {}.", c.witness)
                 }
             }
             Investigate => {
                 f.evidence = true;
                 out.discovery = true;
-                {
-                    out.followup.push(f.next_job(b, &self.spec).into());
-                    c.evidence.clone()
-                }
+                c.evidence.clone()
             }
             Secure | Force if site == Site::Hazard => {
                 f.safe = true;
@@ -981,51 +857,41 @@ impl Expedition {
                     b,
                     &mut out,
                 )?;
-                let next = if !f.solved && f.automatic(plan.as_ref()) {
-                    " Resolve job: no roll."
-                } else {
-                    ""
-                };
-                format!("{bonus} New foes -1 initiative.{next}")
+                format!("{bonus} New foes -1 initiative.")
             }
             Resolve | Force => {
                 f.solved = true;
+                let ending = f.ending(b, &self.spec).ok_or(Error::InvalidDefinition)?;
                 if v == Force {
                     out.damage = 1;
                     f.alarm = true;
-                    format!(
-                        "You finish the job but forfeit the prize and bonus gold. The alarm{}.",
-                        if f.safe {
-                            " has no effect here"
-                        } else {
-                            " gives enemies +1 initiative"
-                        }
-                    )
+                    out.followup
+                        .push("You forfeit the prize and bonus gold. The alarm sounds.".into());
                 } else {
-                    if !direct {
-                        if plan.as_ref().is_some_and(|s| s.mission == Mission::Contain) {
-                            f.safe = true
-                        }
-                    } else {
-                        match c.goal {
-                            Goal::Contain => f.safe = true,
-                            Goal::Rescue => f.disposition = Disposition::Friendly,
-                            Goal::Prevent => f.alarm = false,
-                            Goal::Investigate => f.evidence = true,
-                            Goal::Recover | Goal::Negotiate => {}
-                        }
-                    }
                     out.discovery = true;
-                    out.gold = if f.evidence || direct && c.goal == Goal::Recover {
+                    if direct && c.goal == Goal::Prevent {
+                        f.alarm = false
+                    }
+                    out.gold = if f.evidence
+                        || direct && matches!(c.goal, Goal::Recover | Goal::Investigate)
+                    {
                         6
                     } else {
                         2
                     };
-                    format!(
-                        "{} A prize lies here. Take all.",
-                        f.ending(b, &self.spec).ok_or(Error::InvalidDefinition)?
-                    )
+                    out.followup.push("A prize lies here.".into());
                 }
+                if direct && c.goal == Goal::Investigate
+                    || plan.as_ref().is_some_and(|p| p.mission == Mission::Audit)
+                {
+                    f.evidence = true
+                }
+                if direct && c.goal == Goal::Contain
+                    || plan.as_ref().is_some_and(|p| p.mission == Mission::Contain)
+                {
+                    f.safe = true
+                }
+                ending
             }
             _ => return Err(Error::Unavailable),
         };

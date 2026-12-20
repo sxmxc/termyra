@@ -398,22 +398,22 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                     "perception" => "Notice hazards and search for hidden details.",
                     "athletics" => "Force obstacles or move heavy objects.",
                     "sleight_of_hand" => "Pick locks or disarm traps.",
-                    "religion" => "Pray at an altar or consecrate a site.",
-                    "engineering" => "Brace or vent mechanisms.",
-                    "history" => "Interpret inscriptions.",
-                    "nature" => "Find a safe route through the glasshouse racks.",
-                    "arcana" => "Read the warded racks of the archive.",
-                    "medicine" => "Vent the glasshouse to save the gardeners.",
-                    "survival" => "Stabilize the mine supports.",
-                    "performance" => "Sound the ferry bell in the archive.",
-                    "acrobatics" => "Slip past the warren barricade.",
-                    "stealth" => "Sneak past or silence a hazard.",
-                    "insight" => "Read motives on investigative jobs.",
-                    "animal_handling" => "Help witnesses with animals.",
-                    "persuasion" => "Persuade a witness to cooperate.",
-                    "deception" => "Bluff through a job or help a witness.",
-                    "intimidation" => "Apply pressure on jobs that call for Intimidation.",
-                    _ => "Check job and witness approaches.",
+                    "religion" => "Recognize rites and customs.",
+                    "engineering" => "Understand how mechanisms work.",
+                    "history" => "Recognize historical details.",
+                    "nature" => "Identify natural hazards.",
+                    "arcana" => "Understand magical effects.",
+                    "medicine" => "Tend injuries.",
+                    "survival" => "Work in hazardous terrain.",
+                    "performance" => "Use rhythm and song.",
+                    "acrobatics" => "Balance and cross gaps.",
+                    "stealth" => "Avoid drawing attention.",
+                    "insight" => "Read motives.",
+                    "animal_handling" => "Calm animals.",
+                    "persuasion" => "Win cooperation.",
+                    "deception" => "Bluff or disguise.",
+                    "intimidation" => "Apply pressure.",
+                    _ => "Relevant training helps with field checks.",
                 };
                 Entry::new(
                     [name, ATTRS[i], &format!("{total:+}"), label],
@@ -428,11 +428,7 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                             ))
                     ),
                     usage,
-                    if key == "investigation" {
-                        "Try examine chest, then investigate chest."
-                    } else {
-                        STATS[i]
-                    },
+                    STATS[i],
                 )
             },
         )

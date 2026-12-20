@@ -17,6 +17,7 @@
         "id": "cookbook",
         "kind": "Book",
         "name": "Cookbook",
+        "observation": "A grease-stained cookbook lies open.",
         "aliases": [
           "book"
         ],
@@ -26,6 +27,7 @@
         "id": "ladle_lever",
         "kind": "Lever",
         "name": "Ladle lever",
+        "observation": "A ladle lever hangs from a nail.",
         "aliases": [
           "lever"
         ],
@@ -35,6 +37,7 @@
         "id": "scrap_gate",
         "kind": "Gate",
         "name": "Scrap gate",
+        "observation": "A scrap gate blocks the way.",
         "aliases": [
           "door"
         ],
@@ -44,6 +47,7 @@
         "id": "red_chest",
         "kind": "Chest",
         "name": "Red chest",
+        "observation": "A red chest stands on short legs.",
         "aliases": [
           "box"
         ],
@@ -53,6 +57,7 @@
         "id": "hide_chest",
         "kind": "Chest",
         "name": "Hide chest",
+        "observation": "A hide chest is laced with rawhide.",
         "aliases": [
           "trunk"
         ],
@@ -62,6 +67,7 @@
         "id": "tooth_altar",
         "kind": "Shrine",
         "name": "Tooth altar",
+        "observation": "Small bones litter a tooth altar.",
         "aliases": [
           "altar"
         ],
@@ -71,6 +77,7 @@
         "id": "broken_barricade",
         "kind": "Rubble",
         "name": "Broken barricade",
+        "observation": "Tins hang from a broken barricade.",
         "aliases": [
           "debris"
         ],
@@ -80,13 +87,14 @@
           "skill": "acrobatics",
           "dc": 15,
           "success": "You slip past the rattling tins to the supply cache.",
-          "failure": "The tins fall. You can still move the barricade."
+          "failure": "The tins fall."
         }
       },
       {
         "id": "dice_cup",
         "kind": "Clue",
         "name": "Alarm line",
+        "observation": "An alarm line glints just above the ground.",
         "aliases": [
           "alarm",
           "line"

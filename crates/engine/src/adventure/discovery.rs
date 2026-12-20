@@ -36,6 +36,7 @@ pub struct FeatureDefinition {
     pub kind: Kind,
     pub name: String,
     pub aliases: Vec<String>,
+    pub observation: String,
     pub detail: String,
     pub technique: Option<Technique>,
 }
@@ -243,6 +244,15 @@ impl Object {
         use Verb::*;
         let mut actions = self.actions(def.kind, keys);
 
+        if self.open
+            || self.collected
+            || def
+                .technique
+                .as_ref()
+                .is_some_and(|t| self.tried.contains(&t.verb))
+        {
+            actions.retain(|v| *v != Examine);
+        }
         if def.kind == Kind::Clue {
             actions.retain(|v| !matches!(v, Search | Loot))
         }
@@ -300,7 +310,7 @@ pub enum Route {
 impl Route {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Job => "Job complete",
+            Self::Job => "Assignment complete",
             Self::Keeper => "keeper defeated",
             Self::Accord => "accord signed",
             Self::Survey => "survey delivered",
@@ -374,6 +384,8 @@ impl Expedition {
     pub fn route(&self) -> Option<Route> {
         if self.field.as_ref().is_some_and(|f| f.solved) {
             Some(Route::Job)
+        } else if self.spec.case_only {
+            None
         } else if self.boss_defeated {
             Some(Route::Keeper)
         } else if self.accord {
@@ -406,6 +418,8 @@ impl Expedition {
     }
     pub fn can_parley(&self, book: &Book) -> bool {
         !self.spec.followup
+            && !self.accord
+            && !self.boss_defeated
             && !self.complete()
             && self.encounter.is_none()
             && self.spec.definition(book).is_some_and(|f| {
@@ -434,7 +448,6 @@ impl Expedition {
         use Verb::*;
         let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
 
-        let completed = self.complete();
         let obj = self
             .rooms
             .get_mut(self.position)
@@ -509,19 +522,12 @@ impl Expedition {
         let mut neutralize = None;
         let mut reveal = None;
         out.text = if !success {
-            technique.map_or_else(
-                || "That approach fails. Try a different method.".into(),
-                |t| t.failure.clone(),
-            )
+            technique.map_or_else(|| "That doesn’t work.".into(), |t| t.failure.clone())
         } else {
             match verb {
                 Examine => {
                     obj.examined = true;
-                    if kind == Kind::Shrine && completed {
-                        "Your contract is complete. Return for payment.".into()
-                    } else {
-                        def.detail.clone()
-                    }
+                    def.detail.clone()
                 }
                 Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
                     let t = technique.ok_or(Error::InvalidDefinition)?;
@@ -541,7 +547,7 @@ impl Expedition {
                     if verb == Investigate {
                         obj.examined = true
                     }
-                    format!("{} {key:?} key revealed. Type take key.", def.detail)
+                    format!("{} {key:?} key revealed.", def.detail)
                 }
                 Take => {
                     obj.collected = true;
@@ -552,7 +558,7 @@ impl Expedition {
                 Search | Investigate if obj.hazard.is_some() => {
                     obj.detected = true;
                     out.discovery = true;
-                    "You trace a trigger. Disarm it or leave it alone.".into()
+                    "You trace a trigger.".into()
                 }
                 Search | Investigate if matches!(kind, Kind::Chest | Kind::Rubble) => {
                     obj.detected = true;
@@ -567,7 +573,7 @@ impl Expedition {
                 Search | Move => {
                     obj.open = true;
                     out.discovery = true;
-                    "A hidden compartment slides into view. Loot it.".into()
+                    "A hidden compartment slides into view.".into()
                 }
                 Disarm => {
                     obj.hazard = None;
@@ -585,7 +591,7 @@ impl Expedition {
                     if obj.collected {
                         "The chest is empty.".into()
                     } else {
-                        "Coins inside. Type loot chest or take all.".into()
+                        "Coins inside.".into()
                     }
                 }
                 Close => {

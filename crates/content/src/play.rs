@@ -239,6 +239,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 valid_id(&o.id)
                     && label(&o.name)
                     && o.name.len() <= 24
+                    && label(&o.observation)
+                    && o.observation.len() <= 86
                     && label(&o.detail)
                     && o.aliases.len() <= 4
                     && o.aliases.iter().all(|a| label(a) && a.len() <= 24)

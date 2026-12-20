@@ -80,39 +80,27 @@ impl Play {
                     summary,
                 );
             }
-            let mut lines = vec![
-                Line::styled(e.dungeon.clone(), t.title),
-                Line::styled(s.description.clone(), t.ink),
-            ];
-            if let Some(m) = e.party.iter().find(|m| m.0 == e.lead) {
+            let mut lines = vec![Line::styled(e.dungeon.clone(), t.title)];
+            if !e.objects.is_empty() {
                 lines.push(Line::styled(
-                    format!("Lead: {} / type lead <name>", m.1),
-                    t.title,
+                    e.objects
+                        .iter()
+                        .map(|o| o.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" · "),
+                    t.ink,
                 ))
+            }
+            if let Some(m) = e.party.iter().find(|m| m.0 == e.lead) {
+                lines.push(Line::styled(format!("Lead · {}", m.1), t.title))
             }
             for issue in &s.ailments {
                 lines.push(Line::styled(issue, t.warning))
             }
             for o in &e.objects {
-                let example = if o
-                    .aliases
-                    .iter()
-                    .any(|a| matches!(a.as_str(), "job" | "danger" | "witness"))
-                {
-                    o.actions
-                        .first()
-                        .map_or_else(String::new, |v| format!(" / {v:?} {}", o.aliases[0]))
-                } else {
-                    String::new()
-                };
-                lines.push(Line::styled(
-                    format!("{} · {}{example}", o.name, o.state),
-                    if o.aliases.iter().any(|v| v == "trap") {
-                        t.danger
-                    } else {
-                        t.action
-                    },
-                ))
+                if o.aliases.iter().any(|a| a == "trap") {
+                    lines.push(Line::styled(format!("Trap · {}", o.name), t.danger))
+                }
             }
             let mut exits = vec![Span::styled("Exits   ", t.muted)];
             for &(a, b, kind) in &e.links {
@@ -139,7 +127,13 @@ impl Play {
             }
             let mut pinned = vec![
                 Line::from(exits),
-                Line::styled(e.objective.clone(), t.warning),
+                Line::styled(
+                    e.objective
+                        .split_once(". ")
+                        .map_or(e.objective.as_str(), |(task, _)| task)
+                        .to_owned(),
+                    t.warning,
+                ),
             ];
             if let Some(c) = choices.iter().find(|c| c.action == Move::Take) {
                 pinned.push(Line::styled(c.label.clone(), t.success))
@@ -243,19 +237,6 @@ impl Play {
                     },
                 )
             }));
-            if e.outcome
-                .as_ref()
-                .is_some_and(|r| r.verb == protocol::play::Verb::Examine)
-                && let Some(o) = e
-                    .objects
-                    .iter()
-                    .find(|o| o.detail.as_ref().is_some_and(|d| s.log.contains(d)))
-            {
-                lines.push(Line::styled(
-                    crate::accounts::play::prompts_for(o),
-                    t.action,
-                ));
-            }
             lines.extend(
                 self.prompt
                     .replies
@@ -363,17 +344,7 @@ impl Play {
                             (m.1.as_str(), m.4.unsigned_abs())
                         });
                     let r = modal(f, area, t, 70, 13);
-                    let inner = panel(
-                        f,
-                        r,
-                        t,
-                        if o.aliases.iter().any(|a| a == "job") {
-                            "FORCE JOB"
-                        } else {
-                            "FORCE DANGER"
-                        },
-                        true,
-                    );
+                    let inner = panel(f, r, t, "USE FORCE", true);
                     let risk = if p.hp == 0 {
                         "DOWNED · Death saves can be fatal."
                     } else {

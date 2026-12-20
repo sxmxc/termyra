@@ -71,16 +71,12 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
             Event::Leading(name) => log.push(format!("{name} takes the lead.")),
             Event::Company(_) => log.push("Company updated.".into()),
             Event::Inventory(_) => log.push("Inventory updated.".into()),
-            Event::Victory(_) => {
-                log.push("Victory. Type loot to inspect, take all to collect what fits.".into())
-            }
+            Event::Victory(_) => log.push("Victory.".into()),
             Event::Combat(result, _) => match result {
                 Some(wire::BattleResult::Escaped) => {
                     log.push("Escaped to safety. The expedition continues.".into())
                 }
-                Some(wire::BattleResult::Victory) => {
-                    log.push("Victory. Type loot to inspect, take all to collect what fits.".into())
-                }
+                Some(wire::BattleResult::Victory) => log.push("Victory.".into()),
                 _ => {}
             },
             Event::Interaction(out) => {
@@ -93,12 +89,9 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                 log.push(out.text.clone());
                 log.extend(out.followup.iter().cloned());
             }
-            Event::Arrived { revisit, noticed } => {
+            Event::Arrived { revisit, .. } => {
                 if *revisit {
                     log.push("You retrace your steps.".into())
-                }
-                if *noticed {
-                    log.push("You notice a trap before touching the mechanism.".into())
                 }
             }
             Event::Returned {
@@ -107,19 +100,36 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                 completed,
             } => log.push(format!(
                 "{} · +{gold} gold · +{xp} XP",
-                if *completed { "Complete" } else { "Extracted" }
+                if *completed {
+                    "Complete"
+                } else {
+                    "Withdrew without a bounty"
+                }
             )),
             Event::Pocketed(key) => log.push(format!("You pocket the {key:?} key.")),
             Event::Packed {
                 gold,
+                items,
                 units,
                 remaining,
             } => {
-                if *units > 0 {
-                    log.push(format!(
-                        "Took {units} item{}.",
-                        if *units == 1 { "" } else { "s" }
-                    ))
+                if items.is_empty() && *units > 0 {
+                    log.push(format!("Collected {units} items."))
+                }
+                let mut line = String::new();
+                for (name, n) in items {
+                    let item = format!("{n} × {name}");
+                    if line.len() + item.len() > 184 {
+                        log.push(format!("You collect {line}."));
+                        line.clear()
+                    }
+                    if !line.is_empty() {
+                        line.push_str(", ")
+                    }
+                    line.push_str(&item)
+                }
+                if !line.is_empty() {
+                    log.push(format!("You collect {line}."))
                 }
                 if *gold > 0 {
                     log.push(format!("Took {gold} gold."))
@@ -158,7 +168,7 @@ pub(super) fn history(events: &[Event], hard: bool) -> Vec<String> {
                     None => "Failure",
                 }
             )),
-            Event::Departed => log.push("Find and defeat the Keeper.".into()),
+            Event::Departed => {}
         }
     }
     log
@@ -214,51 +224,43 @@ pub fn project(
                 .iter()
                 .find(|l| l.id == game.home)
                 .ok_or(Error::Unavailable)?;
-            let mut families = Vec::new();
+
             let mut destinations = vec![];
             let mut contracts = vec![];
             for e in game.board().ok_or(Error::Unavailable)? {
                 let destination = {
                     let f = e.spec.definition(book).ok_or(Error::Unavailable)?;
-                    let index = if let Some(index) = families.iter().position(|id| *id == &f.id) {
-                        index
-                    } else {
-                        families.push(&f.id);
-                        destinations.push(wire::Destination {
-                            family: f.title.clone(),
-                            objective: if e.spec.case(book).is_some() {
-                                e.spec.alternatives(book).ok_or(Error::Unavailable)?
-                            } else {
-                                match f.alternative {
-                                    Some(Alternative::Survey) => {
-                                        "Map all but one and return or slay".into()
-                                    }
-                                    Some(Alternative::Patrol) => "Clear patrols or slay".into(),
-                                    None => f.objective.clone(),
-                                }
-                            },
-                            boss: book
-                                .enemies
+                    let index = destinations.len();
+                    destinations.push(wire::Destination {
+                        family: f.title.clone(),
+                        objective: e
+                            .spec
+                            .other_terms(book)
+                            .or_else(|| e.spec.brief(book))
+                            .unwrap_or_else(|| f.objective.clone()),
+                        boss: if e.spec.followup {
+                            "Absent".into()
+                        } else {
+                            book.enemies
                                 .iter()
                                 .find(|v| v.id == f.boss)
                                 .ok_or(Error::Unavailable)?
                                 .name
-                                .clone(),
-                            warning: if let Some(side) = &f.relief {
-                                let standing =
-                                    game.inventory.favors.get(&f.id).copied().unwrap_or(0);
-                                format!(
-                                    "{} / {} favor {standing} / aid +{} XP",
-                                    f.warnings(),
-                                    side.group,
-                                    side.bonus
-                                )
-                            } else {
-                                f.warnings()
-                            },
-                        });
-                        destinations.len() - 1
-                    };
+                                .clone()
+                        },
+                        warning: if let Some(side) = &f.relief {
+                            let standing = game.inventory.favors.get(&f.id).copied().unwrap_or(0);
+                            format!(
+                                "{} / {} favor {standing} / aid +{} XP",
+                                f.warnings(),
+                                side.group,
+                                side.bonus
+                            )
+                        } else {
+                            f.warnings()
+                        },
+                    });
+
                     u8::try_from(index).map_err(|_| Error::Unavailable)?
                 };
                 let rooms = book
@@ -305,9 +307,8 @@ pub fn project(
                 .map_or_else(
                     || home.description.clone(),
                     |e| {
-                        let hint = "Talk for proof. ";
                         format!(
-                            "Ally referral to {}. {hint}No keeper. Orla takes 1 g off specials.",
+                            "Ally referral to {}. No keeper. Orla takes 1 g off specials.",
                             e.spec.name
                         )
                     },
@@ -418,38 +419,6 @@ pub fn project(
             } else {
                 description
             };
-            let description = if let Some(f) = run.spec.definition(book)
-                && let Some(side) = &f.relief
-                && room.objects.iter().any(|o| {
-                    f.objects
-                        .iter()
-                        .any(|d| d.id == o.id && d.kind == Kind::Clue)
-                }) {
-                if run.helped(f) {
-                    format!("{} safe. Complete for +{} XP.", side.group, side.bonus)
-                } else if run.relief_failed(f) {
-                    format!("{description} Aid failed. No relief bonus.")
-                } else {
-                    let verb = f
-                        .objects
-                        .iter()
-                        .find(|d| d.kind == Kind::Clue)
-                        .and_then(|d| d.technique.as_ref())
-                        .ok_or(Error::Unavailable)?
-                        .verb;
-                    let greeting = if game.inventory.favors.contains_key(&f.id) {
-                        "Friends call out!"
-                    } else {
-                        "A cry for help!"
-                    };
-                    format!(
-                        "{description} {greeting} {verb:?} to aid {} (+{} XP on completion).",
-                        side.group, side.bonus
-                    )
-                }
-            } else {
-                description
-            };
             if let Some(b) = &run.encounter {
                 (
                     name,
@@ -458,10 +427,25 @@ pub fn project(
                 )
             } else {
                 details.push(format!(
-                    "{} · {} gold carried · {}",
-                    exploration.dungeon, run.gold, exploration.objective
+                    "{} · {} gold carried",
+                    exploration.dungeon, run.gold
                 ));
 
+                let loose = game
+                    .inventory
+                    .stacks
+                    .iter()
+                    .any(|x| x.room == Some(run.position));
+                let description = if loose || room.tonic.is_some() || room.gold > 0 {
+                    let what = match (room.gold, loose || room.tonic.is_some()) {
+                        (0, _) => "Belongings lie on the ground.".to_owned(),
+                        (g, true) => format!("{g} gold and other belongings lie here."),
+                        (g, false) => format!("{g} gold lies here."),
+                    };
+                    format!("{description} {what}")
+                } else {
+                    description
+                };
                 if hero.hp == 0 {
                     details.push(format!(
                         "{} saves · {} failures",
@@ -495,11 +479,6 @@ pub fn project(
                     if room.gold > 0 {
                         offer(TakeGold, format!("Take {} gold", room.gold))
                     }
-                    let loose = game
-                        .inventory
-                        .stacks
-                        .iter()
-                        .any(|x| x.room == Some(run.position));
                     let open = run.spec.definition(book).is_some_and(|f| {
                         room.objects.iter().any(|o| {
                             f.objects
@@ -591,58 +570,51 @@ pub fn project(
         }
     };
     let mut log = history(events, hard);
-    if events.iter().any(|e| {
-        matches!(
-            e,
-            Event::Returned {
-                completed: true,
-                ..
-            }
-        )
-    }) && let Some(story) = game
-        .inventory
-        .receipt
-        .as_ref()
-        .and_then(|r| r.story.as_ref())
+    if events
+        .iter()
+        .any(|e| matches!(e, Event::Returned { .. } | Event::Abandoned(_)))
+        && let Some(story) = game
+            .inventory
+            .receipt
+            .as_ref()
+            .and_then(|r| r.story.as_ref())
     {
-        // Show the settled outcome, even after the board has changed.
-        log.push(if story.len() <= 200 {
-            story.clone()
-        } else {
-            "See the field journal for the settled route and job outcome.".into()
+        for part in story.split(" / ") {
+            log.push(part.into())
+        }
+    }
+    if let PlayState::Expedition { exploration, .. } = &state {
+        let arrival = events.iter().find_map(|e| match e {
+            Event::Departed
+            | Event::Victory(_)
+            | Event::Combat(Some(wire::BattleResult::Victory), _) => Some(false),
+            Event::Arrived { revisit, .. } => Some(*revisit),
+            _ => None,
         });
-    }
-    if matches!(events.first(), Some(Event::Departed))
-        && let Context::Dungeon(r) = &game.context
-        && let Some(case) = r.spec.case(book)
-    {
-        let detail = Director::new(book).situation(&r.spec).map_or_else(
-            || "Examine dangers and resolve job.".into(),
-            |s| {
-                let hint = if r.spec.followup {
-                    "Talk to witness for proof"
+        if let Some(revisit) = arrival {
+            if revisit {
+                log[0] = format!("Back at {location}.");
+            } else {
+                let entry = format!("{location}. {description}");
+                if entry.len() <= 200 {
+                    log.push(entry)
                 } else {
-                    s.hint()
-                };
-                format!("Complication: {}. {hint}.", s.cause.name)
-            },
-        );
-        log[0] = format!(
-            "{} / {}. {detail} Tab lists actions.",
-            case.title,
-            r.spec.task(book).ok_or(Error::Unavailable)?
-        );
-    } else if matches!(events.first(), Some(Event::Departed))
-        && let Context::Dungeon(r) = &game.context
-        && r.spec.definition(book).is_some_and(|f| f.accord.is_some())
-    {
-        log[0]="Read the writ or aid witnesses upstairs. Parley at the lower altar or fight the keeper.".into();
-    }
-    if let [Event::Arrived { revisit, .. }, ..] = events {
-        if *revisit {
-            log[0] = format!("Back at {location}.")
-        } else {
-            log.insert(0, format!("You enter {location}."))
+                    log.extend([format!("You enter {location}."), description.clone()])
+                }
+            }
+            let mut paragraph = String::new();
+            for object in &exploration.objects {
+                if paragraph.len() + object.state.len() + 1 > 200 {
+                    log.push(std::mem::take(&mut paragraph))
+                }
+                if !paragraph.is_empty() {
+                    paragraph.push(' ')
+                }
+                paragraph.push_str(&object.state)
+            }
+            if !paragraph.is_empty() {
+                log.push(paragraph)
+            }
         }
     }
     let ending = |b: &engine::encounter::Encounter, result, records| -> Result<_, Error> {
@@ -859,59 +831,54 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             .find(|d| d.id == o.id)
             .ok_or(Error::Unavailable)?;
         let mut aliases = d.aliases.clone();
+        let available = o.available(d, &run.keys);
+        let technique = d.technique.as_ref().filter(|t| o.tried.contains(&t.verb));
         let mut state = if o.locked {
             aliases.push("lock".into());
-            "locked"
+            format!("The {} is locked.", d.name.to_lowercase())
         } else if o.collected {
-            if d.kind == Kind::Chest && o.open {
-                "open · empty"
-            } else {
-                "empty"
+            match d.kind {
+                Kind::Chest => format!(
+                    "The {} is {} and empty.",
+                    d.name.to_lowercase(),
+                    if o.open { "open" } else { "closed" }
+                ),
+                Kind::BookPage => format!("The {} no longer holds a key.", d.name.to_lowercase()),
+                _ => format!("The cache by the {} is empty.", d.name.to_lowercase()),
             }
         } else if o.open {
             match d.kind {
                 Kind::BookPage => {
-                    aliases.push("key".into());
-                    let key = match o.key.unwrap_or(Key::Brass) {
-                        Key::Brass => "brass key",
-                        Key::Iron => "iron key",
-                    };
-                    aliases.push(key.into());
-                    key
+                    let key = format!("{:?} key", o.key.ok_or(Error::Unavailable)?).to_lowercase();
+                    aliases.extend(["key".into(), key.clone()]);
+                    format!("A {key} lies beside the {}.", d.name.to_lowercase())
                 }
-                Kind::Clue => "spent",
-                Kind::Rubble => {
-                    aliases.push("compartment".into());
-                    "compartment"
+                Kind::Clue => technique.ok_or(Error::Unavailable)?.success.clone(),
+                Kind::Rubble | Kind::Chest => {
+                    if d.kind == Kind::Rubble {
+                        aliases.push("compartment".into())
+                    }
+                    format!("The {} reveals {} gold.", d.name.to_lowercase(), o.reward)
                 }
-                Kind::Chest => "open",
-                _ => "spent",
+                Kind::Lever => format!(
+                    "The {} rests at the end of its travel.",
+                    d.name.to_lowercase()
+                ),
+                Kind::Shrine => format!("The glow has faded from the {}.", d.name.to_lowercase()),
+                Kind::Gate => format!("The {} stands open.", d.name.to_lowercase()),
             }
-        } else if matches!(d.kind, Kind::Gate) {
-            "unlocked"
-        } else if d.kind == Kind::Chest {
-            "closed"
-        } else if o.examined {
-            "examined"
+        } else if let Some(t) = technique {
+            t.failure.clone()
+        } else if d.kind == Kind::Gate {
+            format!("The {} is unlocked.", d.name.to_lowercase())
         } else {
-            "visible"
-        }
-        .to_owned();
+            d.observation.clone()
+        };
         if o.detected
             && let Some(h) = &o.hazard
         {
             aliases.push("trap".into());
-            state.push_str(&format!(" · {h}"))
-        }
-        let available = o.available(d, &run.keys);
-        if let Some(check) = &d.technique
-            && available.contains(&check.verb)
-        {
-            state.push_str(&format!(
-                " · {} DC {}",
-                check.skill.replace('_', " "),
-                check.dc
-            ));
+            state.push_str(&format!(" You spot a trigger ({h})."))
         }
         objects.push(Visible {
             key: o.locked.then(|| {
@@ -927,20 +894,20 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             name: d.name.clone(),
             aliases,
             state,
-            detail: o.examined.then(|| {
-                if d.kind == Kind::Shrine && run.complete() {
-                    "Contract complete. Return for payment.".into()
-                } else {
-                    d.detail.clone()
-                }
-            }),
+            detail: (o.examined && !o.open && !o.collected && technique.is_none())
+                .then(|| d.detail.clone()),
             actions: available.into_iter().map(public).collect(),
         });
     }
     if let Some(c) = run.contact(book) {
+        let mut aliases = vec![c.alias];
+        let mut name = c.name;
+        if let Some(subject) = c.subject {
+            aliases.push(std::mem::replace(&mut name, subject))
+        }
         objects.push(Visible {
-            name: c.name,
-            aliases: vec![c.alias],
+            name,
+            aliases,
             key: None,
             state: c.state,
             detail: c.detail,
@@ -975,20 +942,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
     Ok(Exploration {
         recent: vec![],
         withdrawal: !run.complete(),
-        terms: run.spec.case(book).and_then(|_| {
-            if run.spec.followup {
-                Some(
-                    if run.field.as_ref().is_some_and(Field::awaiting_talk) {
-                        "Referral: talk to witness for proof. Job only, no keeper."
-                    } else {
-                        "Job only, no keeper."
-                    }
-                    .into(),
-                )
-            } else {
-                Some(format!("{} keeper", run.spec.alternatives(book)?))
-            }
-        }),
+        terms: run.terms(book),
         force: None,
         members: vec![],
         scouts: vec![],
@@ -1007,11 +961,11 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         {
             match goal {
                 Alternative::Survey if run.complete() => {
-                    format!("Survey ready · type return for {} gold", run.spec.bounty)
+                    format!("Survey ready · {} gold due", run.spec.bounty)
                 }
                 Alternative::Survey if run.rooms.iter().filter(|r| !r.visited).count() <= 1 => {
                     format!(
-                        "Survey ready · walk back to E, then type return for {} gold",
+                        "Survey ready · walk back to E, then {} gold due",
                         run.spec.bounty
                     )
                 }
@@ -1019,7 +973,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                     "One more room · unknown exits may lead to the keeper".into()
                 }
                 Alternative::Patrol if run.complete() => {
-                    format!("Patrol cleared · type return for {} gold", run.spec.bounty)
+                    format!("Patrol cleared · {} gold due", run.spec.bounty)
                 }
                 Alternative::Survey => format!(
                     "Map {}/{} then return or slay keeper",
@@ -1037,23 +991,6 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             }
         } else if run.accord {
             "Accord sealed · return for bounty".into()
-        } else if run.can_parley(book) {
-            "parley to spare the Keeper (no loot)".into()
-        } else if !run.complete()
-            && let Some(f) = family
-            && f.accord.is_some()
-        {
-            let ready = run.writ_read(f) || run.helped(f);
-            let (kind, goal) = if ready {
-                (Kind::Shrine, "B2 altar")
-            } else {
-                (Kind::BookPage, "B1 writ")
-            };
-            match run.signpost(f, kind) {
-                Some(dir) => format!("Signs to {goal}: {dir:?} / or fight keeper"),
-                None if !ready && !here.lower => "Read writ here or fight keeper".into(),
-                None => format!("Find {goal} or fight keeper"),
-            }
         } else if run.complete() {
             "Keeper slain · return for bounty".into()
         } else {
@@ -1521,6 +1458,13 @@ mod tests {
             if seed % 2 == 1 {
                 party_combat_budget(&book, game.clone());
             }
+            let narration = entry.log.join(" ");
+            assert!(narration.contains(&entry.description));
+            for object in &exploration.objects {
+                assert!(narration.contains(&object.state));
+                assert!(!object.state.contains(" DC "));
+            }
+            assert!(!narration.contains("Try:"));
             assert_eq!(map, vec![[0, 0]]);
             assert!(!exploration.links.is_empty());
             assert_eq!(exploration.rooms.len(), 1);
@@ -1551,17 +1495,16 @@ mod tests {
                 survey.rooms[n - 2].visited = false;
                 survey.trail = (0..n - 2).collect();
                 let objective = |r: &Expedition| known(&book, r, &[]).unwrap().objective;
-                assert!(objective(&survey).contains("keeper"));
+                assert!(!objective(&survey).contains("keeper"));
                 survey.rooms[n - 2].visited = true;
                 survey.trail.push(n - 2);
                 assert!(!survey.complete());
-                assert!(objective(&survey).contains("walk back to E"));
+                assert!(!objective(&survey).contains("walk back to E"));
                 survey.position = 0;
+                assert!(!survey.complete());
+                survey.spec.case_only = false;
                 assert!(survey.complete());
-                assert!(
-                    objective(&survey)
-                        .contains(&format!("type return for {} gold", survey.spec.bounty))
-                );
+                assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty)));
             }
             for i in 0..n {
                 let Context::Dungeon(run) = &mut game.context else {

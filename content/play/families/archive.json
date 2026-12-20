@@ -17,6 +17,7 @@
         "id": "debt_writ",
         "kind": "Book",
         "name": "Debt writ",
+        "observation": "A debt writ curls at the edges.",
         "aliases": [
           "writ"
         ],
@@ -26,6 +27,7 @@
         "id": "roller_lever",
         "kind": "Lever",
         "name": "Roller lever",
+        "observation": "A roller lever sticks out of a brass housing.",
         "aliases": [
           "lever"
         ],
@@ -35,6 +37,7 @@
         "id": "iron_gate",
         "kind": "Gate",
         "name": "Iron gate",
+        "observation": "An iron gate bars the way.",
         "aliases": [
           "door"
         ],
@@ -44,6 +47,7 @@
         "id": "travel_chest",
         "kind": "Chest",
         "name": "Travel chest",
+        "observation": "A travel chest rests on worn leather feet.",
         "aliases": [
           "box"
         ],
@@ -53,6 +57,7 @@
         "id": "wage_box",
         "kind": "Chest",
         "name": "Wage box",
+        "observation": "A wage box bears a faded payroll number.",
         "aliases": [
           "safe"
         ],
@@ -62,6 +67,7 @@
         "id": "tide_altar",
         "kind": "Shrine",
         "name": "Tide altar",
+        "observation": "Water laps against a tide altar.",
         "aliases": [
           "altar"
         ],
@@ -71,6 +77,7 @@
         "id": "broken_racks",
         "kind": "Rubble",
         "name": "Broken racks",
+        "observation": "Broken racks lean under their own weight.",
         "aliases": [
           "debris"
         ],
@@ -80,17 +87,18 @@
           "skill": "arcana",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
-          "failure": "The racks buckle. You can still move them."
+          "failure": "The racks buckle."
         }
       },
       {
         "id": "ferry_bell",
         "kind": "Clue",
         "name": "Ferry bell",
+        "observation": "Mist beads on a ferry bell.",
         "aliases": [
           "bell"
         ],
-        "detail": "Consecrate the bell to guide the boatmen through the fog.",
+        "detail": "The boatmen’s prayer circles the rim.",
         "technique": {
           "verb": "Consecrate",
           "skill": "performance",

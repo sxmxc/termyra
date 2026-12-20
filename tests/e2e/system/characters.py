@@ -445,7 +445,7 @@ def expedition(page, term, character, capture, output):
     press(page,"Escape")
     visible(page, "PREPARE EXPEDITION")
     press(page, "d")
-    visible(page, "Find and defeat")
+    visible(page, "Exits ")
     screenshot(page, path=output / "mine.png")
     def command(text):
         field = page.get_by_label("Command", exact=True)
@@ -503,7 +503,7 @@ def expedition(page, term, character, capture, output):
     press(page,"Escape")
     press(page,"Escape")
     command("examine altar")
-    visible(page, "altar · examined")
+    visible(page, "Hundreds of hands")
     field = page.get_by_label("Command", exact=True)
     field.fill("help search")
     page.locator("html").evaluate("el=>el.style.zoom='150%'")
@@ -520,7 +520,7 @@ def expedition(page, term, character, capture, output):
     os.write(term.master, b"r")
     term.expect(character, "1/5 active", "On expedition", "Armor class")
     os.write(term.master, b"\r")
-    capture(term, "mine", "Salt altar", "examined")
+    capture(term, "mine", "Salt altar", "Hundreds of hands")
     os.write(term.master, b"eq\r")
     term.expect("Pit Helmet","EQUIPPED")
     print("Equipment persisted through terminal handoff", flush=True)
@@ -531,7 +531,7 @@ def expedition(page, term, character, capture, output):
     os.write(term.master, b"l")
     term.expect("1/5 active")
     button(page,character).press("Enter")
-    visible(page, "altar · examined")
+    visible(page, "Hundreds of hands")
     # Arrange a wounded hero carrying a tonic in this disposable journey.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+",character)
@@ -763,14 +763,14 @@ def focused(stack, journey, restart):
         visible(page,"apprentice")
         command("talk to apprentice")
         visible(page,"They say I stamped")
-        command("help witness")
-        dm("Possible referral")
+        command("help the apprentice")
+        dm("You can count on me")
         command("east")
         visible(page,"guild fraud")
-        command("investigate job")
+        command("investigate guild fraud")
         dm("found a lead")
         time.sleep(1.05)
-        command("resolve job")
+        command("resolve guild fraud")
         dm("A prize lies here")
         assert any(s.get("roll") and " job " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
         command("return")
@@ -860,7 +860,7 @@ def focused(stack, journey, restart):
         visible(page,recipient["name"])
         assert state()==before
         press(page,"Enter")
-        visible(page,"Inventory updated.")
+        visible(page,recipient["name"]+" recovers from Fever.")
         after=state()
         assert after["pack"].count("brine")==before["pack"].count("brine")-1
         assert "health" not in after["company"]["members"][1]["hero"]
@@ -922,7 +922,7 @@ def focused(stack, journey, restart):
             command(direction)
         onward()
         visible(page,"Salt altar")
-        command("secure danger")
+        command("secure the cracked beam")
         dm("salvage four gold")
         assert state()["context"]["Dungeon"]["field"]["safe"]
         time.sleep(1.05)
@@ -965,7 +965,7 @@ def focused(stack, journey, restart):
         visible(page,"ROOM CACHE")
         press(page,"Escape")
         command("take all")
-        visible(page,"Took")
+        visible(page,"You collect")
         for direction in reversed(back):
             before_move=state()["context"]["Dungeon"]["position"]
             command(direction)
@@ -973,7 +973,7 @@ def focused(stack, journey, restart):
         command("return")
         visible(page,"forfeit 10 gold bounty")
         press(page,"y")
-        visible(page,"Extracted")
+        visible(page,"Withdrew without a bounty")
         assert state()["inventory"]["receipt"]["bounty"]==0
         time.sleep(1.05)
         press(page,"m")
