@@ -13,6 +13,7 @@ pub(in crate::accounts) fn target_label(aim: protocol::play::Aim) -> &'static st
 
 #[derive(Clone)]
 pub struct CompanyUi {
+    pub field: bool,
     pub data: Directory,
     pub recruits: bool,
     pub selected: usize,
@@ -57,6 +58,7 @@ impl CompanyUi {
     pub fn new(mut data: Directory, old: Option<&Self>) -> Self {
         data.rows.sort_by_key(|m| m.position.unwrap_or(3));
         let mut ui = Self {
+            field: false,
             data,
             recruits: old.is_none_or(|u| u.recruits),
             selected: old.map_or(0, |u| u.selected),
@@ -274,6 +276,23 @@ impl Play {
         use KeyCode::*;
         let gold = self.scene.gold.parse().ok()?;
         let ui = self.company.as_mut()?;
+        if ui.field
+            && ui.confirm.is_none()
+            && ui.swap.is_none()
+            && matches!(
+                key,
+                Left | Right
+                    | Tab
+                    | Enter
+                    | Char('d' | 'D' | 'm' | 'M' | 'a' | 'A' | 'l' | 'L' | ':')
+            )
+        {
+            ui.message = "Recruit and deploy at the tavern.".into();
+            return None;
+        }
+        if ui.field && matches!(key, Char('x' | 'X')) {
+            return None;
+        }
         if ui.typing {
             if key == Esc {
                 self.prompt.clear();

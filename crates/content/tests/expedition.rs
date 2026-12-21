@@ -3903,3 +3903,102 @@ fn incident_facts_and_contracts_vary_independently() {
     }
     panic!("matched {matched} optional {optional} joint {joint} {incidents:?}")
 }
+
+#[test]
+fn field_loans_follow_the_find_through_displacement_and_settlement() {
+    let (b, h) = setup();
+    let mut g = Game::new("tin_bell".into(), h, 75, &b);
+    g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
+        .unwrap();
+    let id = g.company.as_ref().unwrap().candidates[0].key();
+    g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
+        .unwrap();
+    g.gold = 16;
+    let index = b
+        .market
+        .listings
+        .iter()
+        .position(|l| l.item == "helm")
+        .unwrap() as u32;
+    g.apply(
+        &b,
+        Command::Inventory(InventoryAction::Trade(Trade::Buy, index, 1, 16)),
+    )
+    .unwrap();
+    let original = g.inventory.stacks[0].clone();
+    let lend = |key| Command::Inventory(InventoryAction::Outfit(id, key, Some(false)));
+    g.apply(&b, lend(original.key)).unwrap();
+    g.apply(&b, Command::Depart(0)).unwrap();
+    rejected(&mut g, &b, Command::Company(CompanyAction::Reserve(id)));
+    let rank = Command::Company(CompanyAction::Rank(id));
+    g.apply(&b, rank).unwrap();
+    let mut found = original.clone();
+    found.key += 1;
+    found.found = true;
+    g.inventory.stacks.push(found.clone());
+    let mut fight = g.clone();
+    enter_guard(&mut fight, &b);
+    rejected(&mut fight, &b, rank);
+    rejected(&mut fight, &b, lend(found.key));
+    g.apply(&b, lend(found.key)).unwrap();
+    assert_eq!(
+        g.inventory.stacks.as_slice(),
+        std::slice::from_ref(&original)
+    );
+    let mut restored: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+    assert_eq!(g, restored);
+    restored
+        .apply(
+            &b,
+            Command::Inventory(InventoryAction::Outfit(id, found.key, None)),
+        )
+        .unwrap();
+    assert!(restored.inventory.stacks.contains(&found));
+    if let Context::Dungeon(d) = &mut g.context {
+        d.rooms[1].visited = true;
+        d.trail.push(1);
+    }
+    for action in [Command::Abandon, Command::Extract] {
+        let mut end = g.clone();
+        end.apply(&b, action).unwrap();
+        assert_eq!(
+            end.inventory.stacks.as_slice(),
+            std::slice::from_ref(&original)
+        );
+        let kit = &end.company.as_ref().unwrap().members[0].kit;
+        assert!(!kit.stacks.iter().any(|s| s.found));
+        assert_eq!(
+            kit.stacks.iter().filter(|s| s.key == found.key).count(),
+            usize::from(matches!(action, Command::Extract))
+        );
+        assert_eq!(end.inventory.receipt.unwrap().finds.len(), 1);
+    }
+}
+
+#[test]
+fn defend_uses_only_the_strongest_worn_ward_once() {
+    let (b, mut h) = setup();
+    h.triggers = vec![(Trigger::Brace, 2), (Trigger::Brace, 3)];
+    let mut g = Game::new("tin_bell".into(), h, 75, &b);
+    g.apply(&b, Command::Depart(0)).unwrap();
+    enter_guard(&mut g, &b);
+    let cmd = Command::Decide(Decision {
+        encounter: dungeon(&g).encounter.as_ref().unwrap().room,
+        skill: Skill::Defend,
+        targets: [0, 0],
+    });
+    let mut replay: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+    let events = g.apply(&b, cmd).unwrap();
+    assert_eq!(events, replay.apply(&b, cmd).unwrap());
+    let Event::Combat(_, records) = &events[0] else {
+        panic!()
+    };
+    assert_eq!(
+        records
+            .iter()
+            .filter(|r| r.3 == Fact::Gear(Trigger::Brace, 3))
+            .count(),
+        1
+    );
+    assert_eq!(g, replay);
+}

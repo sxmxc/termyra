@@ -23,7 +23,7 @@
   "memory": 4,
   "placement": 22,
   "danger_percent": 80,
-  "assistance_percent": 75,
+  "assistance_percent": 28,
   "followup_percent": 85,
   "alert_room": 4,
   "guard_limit": 2

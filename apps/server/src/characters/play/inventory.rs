@@ -53,7 +53,7 @@ impl Session<'_> {
         let member = g
             .company
             .as_ref()
-            .filter(|team| team.company.founder() == id && matches!(g.context, Context::Home))
+            .filter(|team| team.company.founder() == id && g.can_outfit(key))
             .and_then(|team| team.members.iter().find(|m| m.key() == key))
             .ok_or(Error::Unavailable)?;
         project_bag(
@@ -85,6 +85,7 @@ impl Session<'_> {
     }
 }
 fn stats(h: &Hero, off: String, current: &Hero) -> Stats {
+    use engine::combat::Trigger::*;
     let changes = current
         .skills
         .keys()
@@ -97,6 +98,20 @@ fn stats(h: &Hero, off: String, current: &Hero) -> Stats {
             let after = h.skills.get(k).copied().unwrap_or_default();
             (before != after).then(|| (k.replace('_', " "), before, after))
         })
+        .chain(
+            [
+                (BreakMark, "Mark damage"),
+                (Brace, "Defend Ward"),
+                (Rescue, "Ally Ward"),
+                (Disrupt, "Interrupt gain"),
+            ]
+            .into_iter()
+            .filter_map(|(kind, label)| {
+                let old = i16::from(current.trigger(kind));
+                let new = i16::from(h.trigger(kind));
+                (old != new).then(|| (label.into(), old, new))
+            }),
+        )
         .collect();
     Stats {
         changes,
@@ -347,7 +362,6 @@ fn project_page(
         if member.is_some() && !market {
             for item in &founder.stacks {
                 if item.worn.is_none()
-                    && !item.found
                     && item.room.is_none()
                     && b.good(&item.item).is_ok_and(|d| d.slot.is_some())
                 {
@@ -490,6 +504,23 @@ fn project_page(
             }
             let family = r.spec.definition(b).ok_or(Error::Unavailable)?;
             journal.extend(r.note(b));
+            let risk = founder
+                .stacks
+                .iter()
+                .chain(
+                    g.company
+                        .iter()
+                        .flat_map(|t| t.active())
+                        .flat_map(|m| &m.kit.stacks),
+                )
+                .filter(|s| s.found && s.room.is_none())
+                .count();
+            let left = founder
+                .stacks
+                .iter()
+                .filter(|s| s.room == Some(r.position))
+                .count();
+            journal.push(format!("{} g carried · {risk} found stacks including loans · {left} loose here. Return secures finds. Defeat or abandonment loses finds and field gold.",r.gold));
             let mut visits = String::from("First visits");
             for &index in &r.trail {
                 let room = r.rooms.get(index).ok_or(Error::Unavailable)?;
@@ -520,6 +551,7 @@ fn project_page(
                 .map(|s| s.replace(" finds,", " discoveries,")),
         );
     }
+    journal.truncate(12);
     let fitting = member
         .map(|m| m.load(b).map(|v| [v, m.capacity()]))
         .transpose()
@@ -565,7 +597,7 @@ fn project_page(
         capacity: carrier.map_or_else(|| g.capacity(), Member::capacity),
         current: stats(hero, off, hero),
         gold: g.gold,
-        carried: run.map(|r| r.gold),
+        carried: run.filter(|_| member.is_none()).map(|r| r.gold),
         bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty),
         combat: run.is_some_and(|r| r.encounter.is_some()),
         spent: run.is_some_and(|r| r.encounter.as_ref().is_some_and(|e| e.quick_spent)),
@@ -667,7 +699,10 @@ pub fn project_company(
     let team = g
         .company
         .as_ref()
-        .filter(|t| t.company.founder() == id && matches!(g.context, Context::Home))
+        .filter(|t| {
+            t.company.founder() == id
+                && (matches!(g.context, Context::Home) || g.field_management())
+        })
         .ok_or(Error::Unavailable)?;
     let growth = |h: &engine::combat::Hero, xp: u64| -> Result<protocol::company::Growth, Error> {
         let policy = &b.progression;
@@ -691,6 +726,9 @@ pub fn project_company(
         .iter()
         .chain(&team.members)
         .enumerate()
+        .filter(|(n, m)| {
+            !g.field_management() || *n >= team.candidates.len() && g.can_outfit(m.key())
+        })
         .skip(offset.into())
     {
         let h = &m.hero;

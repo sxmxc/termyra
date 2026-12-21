@@ -121,6 +121,7 @@ pub struct Hero {
     #[serde(default)]
     pub ranged: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub triggers: Vec<(Trigger, u8)>,
     pub bane: Vec<String>,
     #[serde(default)]
     pub element: Option<Element>,
@@ -156,6 +157,14 @@ impl Equipment {
     }
 }
 impl Hero {
+    pub fn trigger(&self, kind: Trigger) -> u8 {
+        self.triggers
+            .iter()
+            .filter(|(k, _)| *k == kind)
+            .map(|(_, n)| *n)
+            .max()
+            .unwrap_or_default()
+    }
     pub fn save_bonus(&self, class: &Discipline, stat: Attribute, score: u8) -> i16 {
         modifier(score) - i16::from(self.health.wounds.min(2))
             + if class.saves.contains(&stat) {
@@ -214,6 +223,7 @@ impl Hero {
             level,
             path: None,
             ranged,
+            triggers: vec![],
             bane: vec![],
             class: class.id.clone(),
             attributes: actor.attributes,

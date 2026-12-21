@@ -93,6 +93,15 @@ pub(super) fn result(
         Expired(e) => (format!("{target} loses {e:?}"), t.muted),
         Intent(i) => (format!("{who} prepares {i:?}"), t.warning),
         Interrupted => (format!("{target} interrupted"), t.title),
+        Gear(trigger, n) => {
+            use protocol::play::Trigger::*;
+            let effect = match trigger {
+                BreakMark => "marked damage",
+                Brace | Rescue => "ward",
+                Disrupt => "resource",
+            };
+            (format!("{who} / gear +{n} {effect}"), t.title)
+        }
         Fizzle => (format!("{who} / action fizzles"), t.muted),
         Summon => (format!("{who} summons {target}"), t.warning),
         Defeated => (format!("{who} falls"), t.success),

@@ -360,7 +360,7 @@ pub fn project(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let mut exploration = known(book, run, events)?;
+            let mut exploration = known(book, run, events, &game.inventory.opened)?;
             exploration.party = party(game, book)?;
             exploration.risks = (0..exploration.objects.len())
                 .filter_map(|slot| {
@@ -738,7 +738,12 @@ pub fn project(
 }
 
 use protocol::play::{self as wire, Exploration, Link, Visible};
-fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration, Error> {
+fn known(
+    book: &Book,
+    run: &Expedition,
+    events: &[Event],
+    opened: &[(usize, u8)],
+) -> Result<Exploration, Error> {
     let here = &run.rooms[run.position];
     let relative = |p: Place| [p.0 - here.at.0, p.1 - here.at.1];
     let mut links = vec![];
@@ -819,6 +824,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                 state: view.state,
                 detail: view.detail,
                 actions: view.actions,
+                document: o.state.as_ref().and_then(|s| s.reference),
                 unavailable: view.unavailable,
             });
             continue;
@@ -876,6 +882,14 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         } else {
             d.observation.clone()
         };
+        if !o.open
+            && !o.collected
+            && matches!(d.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
+            && (here.lower || o.requires.is_some())
+            && !opened.contains(&(run.position, slot as u8))
+        {
+            state.push_str(" Better odds of rare salvage here.");
+        }
         if o.detected
             && let Some(h) = &o.hazard
         {
@@ -899,6 +913,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             detail: (o.examined && !o.open && !o.collected && technique.is_none())
                 .then(|| d.detail.clone()),
             actions: available,
+            document: None,
             unavailable: vec![],
         });
     }
@@ -1504,7 +1519,7 @@ mod tests {
                 survey.rooms[n - 1].visited = false;
                 survey.rooms[n - 2].visited = false;
                 survey.trail = (0..n - 2).collect();
-                let objective = |r: &Expedition| known(&book, r, &[]).unwrap().objective;
+                let objective = |r: &Expedition| known(&book, r, &[], &[]).unwrap().objective;
                 assert!(!objective(&survey).contains("keeper"));
                 survey.rooms[n - 2].visited = true;
                 survey.trail.push(n - 2);

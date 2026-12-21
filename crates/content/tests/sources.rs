@@ -504,6 +504,10 @@ fn author_without_new_dispatch() {
         }
     });
     tree.edit("play/settings/populations.json", |v| {
+        v[0]["sites"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("handlers"));
         v[0]["families"]
             .as_array_mut()
             .unwrap()

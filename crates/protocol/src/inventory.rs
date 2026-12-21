@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 23;
+pub const VERSION: u16 = 24;
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Custody {
@@ -9,7 +9,7 @@ pub enum Custody {
     Loan,
     Pack,
 }
-pub const PAGE: usize = 64;
+pub const PAGE: usize = 48;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bag {
@@ -222,15 +222,11 @@ impl Bag {
                     && r.risk <= r.quantity
                     && r.category <= 4
                     && r.worn.into_iter().chain(r.slot).all(|i| i < 10)
-                    && [
-                        &r.name,
-                        &r.description,
-                        &r.properties,
-                        &r.quality,
-                        &r.requirement,
-                    ]
-                    .into_iter()
-                    .all(|x| safe(x))
+                    && r.description.len() <= 320
+                    && !r.description.chars().any(char::is_control)
+                    && [&r.name, &r.properties, &r.quality, &r.requirement]
+                        .into_iter()
+                        .all(|x| safe(x))
                     && r.proposed.as_ref().is_none_or(stats)
                     && r.second.as_ref().is_none_or(stats)
             })

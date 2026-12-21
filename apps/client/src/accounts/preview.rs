@@ -150,6 +150,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             keys: vec!["Brass key".into()],
             objects: vec![
                 Visible {
+                    document: None,
                     unavailable: vec![],
                     key: Some("Brass key".into()),
                     name: "Rusted chest".into(),
@@ -159,6 +160,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     actions: vec![Verb::Examine, Verb::Pick, Verb::Force],
                 },
                 Visible {
+                    document: None,
                     unavailable: vec![],
                     key: Some("Brass key".into()),
                     name: "Choir gate".into(),
@@ -1470,6 +1472,7 @@ mod exploration_tests {
                 state: "Held by the porter.".into(),
                 detail: None,
                 actions: vec![Verb::Examine],
+                document: None,
                 unavailable: vec![(Verb::Take, "Held by the porter.".into())],
             },
             Visible {
@@ -1479,6 +1482,7 @@ mod exploration_tests {
                 state: "A porter waits.".into(),
                 detail: None,
                 actions: vec![Verb::Talk],
+                document: None,
                 unavailable: vec![(Verb::Persuade, "Hear them first.".into())],
             },
             Visible {
@@ -1488,6 +1492,7 @@ mod exploration_tests {
                 state: "Two seals.".into(),
                 detail: Some("Hours.".into()),
                 actions: vec![],
+                document: None,
                 unavailable: vec![(Verb::Read, "Hours.".into())],
             },
             Visible {
@@ -1497,6 +1502,7 @@ mod exploration_tests {
                 state: "Waiting.".into(),
                 detail: None,
                 actions: vec![Verb::Present],
+                document: Some(2),
                 unavailable: vec![],
             },
         ];

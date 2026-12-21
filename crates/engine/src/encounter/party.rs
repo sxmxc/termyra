@@ -118,7 +118,11 @@ impl Encounter {
     pub(crate) fn sync_health(&mut self, h: &Hero, team: Option<&Household>) {
         self.mark_down(0, h.hp <= 0);
         if let Some(t) = team {
+            self.founder_back = t.founder_back;
             for (n, m) in t.active().enumerate() {
+                if let Some(a) = self.allies.get_mut(n) {
+                    a.back = m.back;
+                }
                 self.mark_down(FIRST_ALLY + n as u16, m.hero.hp <= 0)
             }
         }
@@ -231,11 +235,15 @@ impl Encounter {
         caster.points = old.checked_sub(a.cost).ok_or(Error::Exhausted)?;
         self.record(0, 0, Fact::Used(a.skill));
         self.points(old, caster.points);
+        let ward = caster.trigger(Trigger::Rescue);
         self.select(to)?;
         let recipient = actor_mut(to, founder, Some(team))?;
         let actual = recipient.heal(a.healing);
         if actual > 0 {
             self.record_actors(from, to, Fact::Heal(actual));
+            if from != to {
+                self.gear_ward(from, Trigger::Rescue, ward)?;
+            }
         }
         if a.skill != Skill::Aid {
             self.support(a.effect, a.strength, from)?

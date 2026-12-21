@@ -21,10 +21,14 @@ impl Form {
             Layout::horizontal([Fill(1), Length(if tabs.width < 48 { 16 } else { 24 })])
                 .areas(tabs);
         f.render_widget(
-            Tabs::new(["Recruit", "Company"])
-                .select(usize::from(!ui.recruits))
-                .style(t.muted)
-                .highlight_style(t.selected),
+            Tabs::new(if ui.field {
+                ["Field", "Company"]
+            } else {
+                ["Recruit", "Company"]
+            })
+            .select(usize::from(!ui.recruits))
+            .style(t.muted)
+            .highlight_style(t.selected),
             menu,
         );
         f.render_widget(
@@ -155,14 +159,20 @@ impl Form {
                 Paragraph::new(if ui.recruits {
                     "New recruits arrive after completing a contract."
                 } else {
-                    "Travelling solo. Use Left to recruit."
+                    if ui.field {
+                        "Travelling solo."
+                    } else {
+                        "Travelling solo. Use Left to recruit."
+                    }
                 })
                 .wrap(Wrap { trim: true })
                 .style(t.muted),
                 table,
             );
         }
-        let shortcuts = if ui.swap.is_some() {
+        let shortcuts = if ui.field {
+            "[G] Gear [R] Rank\n[F] Your rank [I] Info"
+        } else if ui.swap.is_some() {
             "Select a swap partner and press Enter."
         } else if ui.recruits && help.width < 40 {
             "[Enter] Hire [Right] Roster\n[I] Inspect [S] Sheet\n[F] Your rank"

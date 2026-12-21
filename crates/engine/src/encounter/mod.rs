@@ -30,6 +30,7 @@ impl Effects {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Foe {
+    curse_source: u16,
     pub level: u8,
     pub variant: Option<Variant>,
     pub maximum: i16,
@@ -96,6 +97,7 @@ pub struct Encounter {
     pub retired: Vec<(u16, String)>,
     pub boss: bool,
     serial: u16,
+    reclaim_for: Option<u16>,
     reclaimed: bool,
 }
 fn enemy<'a>(book: &'a Book, id: &str) -> Result<&'a Enemy, Error> {
@@ -207,6 +209,7 @@ impl Encounter {
             boss,
             retired: vec![],
             serial: 0,
+            reclaim_for: None,
             reclaimed: false,
         };
         b.record(0, 0, Fact::Initiative(initiative));
@@ -322,6 +325,7 @@ impl Encounter {
                 / i32::from(book.director.keeper_divisor)) as i16;
         }
         let f = Foe {
+            curse_source: 0,
             maximum,
             level,
             variant,
@@ -364,6 +368,9 @@ impl Encounter {
             self.effects.set(c, n)
         } else {
             let i = self.index(target)?;
+            if c == Condition::Curse {
+                self.foes[i].curse_source = self.focus;
+            }
             self.foes[i].effects.set(c, n)
         }
         self.record(actor, target, Fact::Applied(c, n));
@@ -374,6 +381,29 @@ impl Encounter {
         if actual > 0 {
             self.record(0, 0, Fact::Heal(actual))
         }
+    }
+    pub(crate) fn settle_curse(
+        &mut self,
+        h: &mut Hero,
+        team: Option<&mut crate::adventure::Household>,
+        book: &Book,
+    ) -> Result<(), Error> {
+        if let Some(id) = self.reclaim_for.take() {
+            let source = actor_mut(id, h, team)?;
+            let class = book
+                .classes
+                .iter()
+                .find(|c| c.id == source.class)
+                .ok_or(Error::InvalidDefinition)?;
+            if class.resource == Resource::PactCharges {
+                let old = source.points;
+                source.recover(class, 1);
+                if source.points > old {
+                    self.record_actors(id, id, Fact::Points(1));
+                }
+            }
+        }
+        Ok(())
     }
     fn hurt(&mut self, i: usize, n: i16) {
         let f = &mut self.foes[i];

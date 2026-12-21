@@ -32,8 +32,15 @@ impl Hero {
     }
 }
 impl Choice {
+    fn damage_modifier(&self) -> i16 {
+        if self.aim == Aim::All && self.modifier > 0 {
+            self.modifier / 2
+        } else {
+            self.modifier
+        }
+    }
     pub fn ordinary_damage(&self) -> Option<[i16; 2]> {
-        Some(ordinary(self.dice.as_ref()?, self.modifier))
+        Some(ordinary(self.dice.as_ref()?, self.damage_modifier()))
     }
 
     pub fn list(
@@ -186,9 +193,17 @@ impl Choice {
         };
         bonus
             + bane
-            + self.modifier
+            + self.damage_modifier()
+            + i16::from(self.mark_bonus(f, h))
             + 2 * i16::from(f.effects.get(Mark) > 0)
             + i16::from(f.effects.get(Curse) > 0)
+    }
+    fn mark_bonus(&self, f: &Foe, h: &Hero) -> u8 {
+        if self.aim == Aim::One && f.effects.get(Mark) > 0 {
+            h.trigger(Trigger::BreakMark)
+        } else {
+            0
+        }
     }
     pub fn preview(
         &self,
@@ -346,7 +361,10 @@ impl Encounter {
                 escaped = roll + bonus >= dc;
                 self.record(0, 0, Fact::Escape(roll, bonus, dc, escaped))
             }
-            Skill::Defend => self.apply(0, 0, Guard, 1)?,
+            Skill::Defend => {
+                self.apply(0, 0, Guard, 1)?;
+                self.gear_ward(self.focus, Trigger::Brace, ctx.hero.trigger(Trigger::Brace))?;
+            }
             Skill::Ability(_) | Skill::Weapon => {
                 // Feint grants the stronger Veil in technique below.
                 if a.aim == Aim::SelfOnly
@@ -399,6 +417,13 @@ impl Encounter {
         let before = ctx.hero.points;
         ctx.hero.recover(ctx.class, amount);
         self.points(before, ctx.hero.points);
+    }
+    pub(super) fn gear_ward(&mut self, from: u16, t: Trigger, n: u8) -> Result<(), Error> {
+        if self.effects.get(Ward) < n {
+            self.record_actors(from, self.focus, Fact::Gear(t, n));
+            self.support(Effect::Ward, n, from)?;
+        }
+        Ok(())
     }
     pub(super) fn support(&mut self, e: Effect, strength: u8, source: u16) -> Result<(), Error> {
         let mut grant = |c, n| {
@@ -484,6 +509,10 @@ impl Encounter {
             .roll(ctx.rng, crit)
             + a.flat(&self.foes[i], ctx.hero, self, affinity);
         let n = adjust(raw, affinity);
+        let extra = a.mark_bonus(&self.foes[i], ctx.hero);
+        if extra > 0 && n > 0 {
+            self.record(0, id, Fact::Gear(Trigger::BreakMark, extra));
+        }
         if self.foes[i].effects.take(Mark) > 0 {
             self.record(0, id, Fact::Expired(Mark));
         }
@@ -495,6 +524,11 @@ impl Encounter {
         if a.effect == Effect::Interrupt && self.foes[i].intent.channel() {
             self.foes[i].intent = Intent::Interrupted;
             self.record(0, id, Fact::Interrupted);
+            let gain = ctx.hero.trigger(Trigger::Disrupt);
+            if a.aim == Aim::One && gain > 0 && ctx.hero.points < ctx.class.capacity {
+                self.record(0, 0, Fact::Gear(Trigger::Disrupt, gain));
+                self.recover(ctx, gain);
+            }
             if ctx.class.resource == Resource::Inspiration {
                 self.recover(ctx, 1)
             }
@@ -503,7 +537,7 @@ impl Encounter {
         if self.foes[i].hp == 0 {
             if cursed && !self.reclaimed {
                 self.reclaimed = true;
-                self.recover(ctx, 1)
+                self.reclaim_for = Some(self.foes[i].curse_source);
             }
             return Ok(());
         }

@@ -287,6 +287,10 @@ pub(super) async fn load(
                 }
                 p.mode = play::ScreenMode::Inventory;
                 let mut ui = play::company::CompanyUi::new(data, old.as_ref());
+                if matches!(p.scene.state, protocol::play::PlayState::Expedition { .. }) {
+                    ui.field = true;
+                    ui.recruits = false;
+                }
                 if let Some((id, _)) = p.pack.take().and_then(|v| v.data.member) {
                     ui.recruits = false;
                     let n = ui.rows().position(|m| m.key == id).unwrap_or(0);

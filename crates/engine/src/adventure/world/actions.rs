@@ -157,8 +157,8 @@ impl Expedition {
             _ => None,
         }
     }
-    fn difficulty(&self, t: &Attempt) -> i16 {
-        t.dc - i16::from(self.support() || self.spec.followup) * 2
+    fn difficulty(&self, t: &Attempt, action: Verb) -> i16 {
+        t.dc - i16::from(matches!(action, Move | Free) && self.any(|s| s.helped == Some(true))) * 2
     }
     pub fn observe_entity(&self, b: &Book, slot: usize) -> Option<Observation> {
         let (r, o, s) = self.contact(slot)?;
@@ -338,12 +338,14 @@ impl Expedition {
                     .find(|o| o.state.as_ref().is_some_and(|a| &a.key == key))
             })
             .and_then(|o| b.entity(&o.id));
-        let terms = state.reference.is_some();
+        let terms = state
+            .reference
+            .is_some_and(|i| room.objects[usize::from(i)].tried.contains(&Read));
         let hazard = state.disabled.is_some();
         let heard = self.heard();
         let before = self.complete();
         let forfeited = self.forced_objective() || v == Force && self.relevant_force(room, slot);
-        let assisted = self.support() || self.spec.followup;
+        let assisted = self.any(|s| s.helped == Some(true));
         let check = matches!(v, Move | Free | Calm | Help | Persuade | Secure | Disarm)
             || v == Investigate && !heard;
         let target = if v == Free {
@@ -357,7 +359,7 @@ impl Expedition {
             Secure => Disarm,
             _ => v,
         };
-        let difficulty = test.map(|t| self.difficulty(t));
+        let difficulty = test.map(|t| self.difficulty(t, exam.unwrap_or(v)));
         if check {
             let t = test.ok_or(Error::InvalidDefinition)?;
             let index = *b
@@ -369,7 +371,7 @@ impl Expedition {
                 hero,
                 origin,
                 help,
-                (&t.skill, index, self.difficulty(t)),
+                (&t.skill, index, self.difficulty(t, v)),
                 out,
             );
         }
@@ -421,11 +423,7 @@ impl Expedition {
             }
             Investigate => {
                 obj.state.as_mut().ok_or(Error::InvalidDefinition)?.proven = Some(true);
-                text = if heard {
-                    "The traces match the witness’s account.".into()
-                } else {
-                    test.ok_or(Error::InvalidDefinition)?.success.clone()
-                };
+                text = test.ok_or(Error::InvalidDefinition)?.success.clone();
                 out.followup.push(
                     self.spec
                         .conclusion(b)
@@ -518,13 +516,11 @@ impl Expedition {
             _ => return Err(Error::Unavailable),
         }
         // Support changes the odds. Only failed, still-open approaches reopen.
-        if !assisted && self.support() {
+        if !assisted && self.any(|s| s.helped == Some(true)) {
             for a in self.rooms.iter_mut().flat_map(|room| &mut room.objects) {
                 if let Some(s) = &a.state {
                     a.tried.retain(|v| match v {
                         Move => s.cleared != Some(false),
-                        Disarm => s.disabled != Some(false),
-                        Persuade => s.disposition != Some(Disposition::Unwilling),
                         _ => true,
                     });
                 }
@@ -542,9 +538,11 @@ impl Expedition {
                     2
                 };
                 self.gold = self.gold.checked_add(out.gold.into()).ok_or(Error::Limit)?;
-                out.followup
-                    .push("Bounty due on return. Extra loot remains here.".into());
-            } else {
+                if hero.hp > 0 {
+                    out.followup
+                        .push("Bounty due on return. Check the room for loot.".into());
+                }
+            } else if hero.hp > 0 {
                 out.followup.push("Bounty due on return.".into())
             }
         }
@@ -590,7 +588,7 @@ impl Expedition {
             return None;
         }
         Some(match self.spec.goal {
-            Goal::Negotiate => format!("Both sides signed. {}", self.spec.proposal(b)?),
+            Goal::Negotiate => "Both sides signed the agreement.".into(),
             Goal::Investigate => self.spec.conclusion(b)?.into(),
             Goal::Explore => self.route()?.label().into(),
             _ => format!("{} · complete", self.spec.task(b)?),
@@ -623,8 +621,14 @@ impl Expedition {
             };
         }
         if self.spec.goal == Goal::Negotiate
-            && self.instances().any(|o| {
-                o.state.as_ref().is_some_and(|s| self.targeted(s)) && o.tried.contains(&Talk)
+            && self.rooms.iter().any(|r| {
+                r.objects.iter().any(|o| {
+                    o.state.as_ref().is_some_and(|s| {
+                        self.targeted(s)
+                            && s.reference
+                                .is_some_and(|i| r.objects[usize::from(i)].tried.contains(&Read))
+                    })
+                })
             })
         {
             return Some(self.spec.proposal(b)?.to_owned());

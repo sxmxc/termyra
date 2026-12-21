@@ -288,7 +288,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 5;
+    pub const SAVE_VERSION: u32 = 6;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -698,6 +698,7 @@ impl Game {
                         },
                     )?
                 };
+                b.settle_curse(&mut self.hero, self.company.as_mut(), book)?;
                 if !b.quick_spent && result != Some(BattleResult::Escaped) {
                     b.advance(&mut self.hero, book, &mut run.combat, self.company.as_mut())?;
                     result = if b.wiped() {

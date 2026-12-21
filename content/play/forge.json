@@ -209,6 +209,10 @@
     }
   ],
   "modifiers": [
+    {"name": "Exacting", "slots": ["Main", "Hands", "Ring"], "effect": {"On": ["BreakMark", 4]}, "weight": 4, "suffix": false},
+    {"name": "Stalwart", "slots": ["Off", "Body", "Head", "Ring"], "effect": {"On": ["Brace", 3]}, "weight": 4, "suffix": false},
+    {"name": "Merciful", "slots": ["Neck", "Hands", "Back", "Main"], "effect": {"On": ["Rescue", 3]}, "weight": 4, "suffix": false},
+    {"name": "Resonant", "slots": ["Main", "Ring", "Feet"], "effect": {"On": ["Disrupt", 1]}, "weight": 4, "suffix": false},
     {
       "name": "Keen",
       "slots": [
@@ -768,12 +772,10 @@
       "base": "graveblade",
       "family": "crypt",
       "effects": [
+        {"On": ["BreakMark", 4]},
         "Spell",
         {
           "Hunt": "moth"
-        },
-        {
-          "Skill": "history"
         },
         "Frail"
       ]
@@ -827,6 +829,7 @@
       "base": "derrick",
       "family": "mine",
       "effects": [
+        {"On": ["Brace", 3]},
         "Guard",
         {
           "Skill": "medicine"
@@ -856,6 +859,7 @@
       "base": "cantor",
       "family": "archive",
       "effects": [
+        {"On": ["Rescue", 3]},
         "Spell",
         {
           "Skill": "deception"
@@ -885,6 +889,7 @@
       "base": "pruners",
       "family": "glasshouse",
       "effects": [
+        {"On": ["Disrupt", 1]},
         "Guard",
         {
           "Skill": "nature"

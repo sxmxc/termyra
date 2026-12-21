@@ -127,6 +127,7 @@ const INFO: &[&str] = &[
     "exits",
     "map",
     "help",
+    "company",
     "inventory",
     "equipment",
     "compare",
@@ -422,6 +423,9 @@ impl Play {
             return None;
         }
         let line = normalize(self.prompt.line());
+        if line == "company" {
+            return Some(self.company_request());
+        }
         if !is_sheet(&line) {
             return None;
         }
@@ -577,6 +581,9 @@ impl Play {
             return Err("Outside dungeon".into());
         };
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
+        if line == "company" {
+            return Ok(None);
+        }
         if verb == "lead" && arg.is_empty() && !e.party.is_empty() {
             self.prompt.scout = e.party.iter().position(|m| m.0 == e.lead);
             return Ok(None);
@@ -787,15 +794,14 @@ impl Play {
             }
             return Ok(Some(m));
         }
+        let mut document_slot = None;
         let mut key = None;
         let v = match verb {
             "talk" | "ask" => {
-                arg = arg
-                    .strip_prefix("to ")
-                    .unwrap_or(arg)
-                    .split(" about ")
-                    .next()
-                    .unwrap_or(arg);
+                arg = arg.strip_prefix("to ").unwrap_or(arg);
+                if arg.contains(" about ") {
+                    return Err("Ask a person directly. Topics are unavailable.".into());
+                }
                 Verb::Talk
             }
             "help" | "aid" => Verb::Help,
@@ -814,6 +820,7 @@ impl Play {
                     if !item.unavailable.iter().any(|(v, _)| *v == Verb::Read) {
                         return Err("That isn’t a document.".into());
                     }
+                    document_slot = Some(slot);
                     arg = person;
                 }
                 Verb::Present
@@ -870,6 +877,9 @@ impl Play {
         }
         let i = target(&e.objects, noun_phrase(arg), v)?;
         let o = &e.objects[i];
+        if document_slot.is_some_and(|n| o.document.map(usize::from) != Some(n)) {
+            return Err("That document does not concern this person.".into());
+        }
         let v = o
             .actions
             .iter()

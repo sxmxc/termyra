@@ -85,7 +85,7 @@ impl Incident {
                         && population.index(100) < usize::from(b.director.danger_percent)
                 }
                 Some(Frequency::Assistance) => {
-                    followup || population.index(100) < usize::from(b.director.assistance_percent)
+                    population.index(100) < usize::from(b.director.assistance_percent)
                 }
             };
             if included {
@@ -193,7 +193,7 @@ impl Incident {
 }
 impl Director<'_> {
     pub(in crate::adventure) fn issue(&self, board: &mut Board, recent: &[String]) {
-        let mut goals = vec![];
+        let mut advertised: Vec<Offer> = vec![];
         for entry in &mut board.entries {
             let s = &mut entry.spec;
             let mut rng = Stream::new(s.seed ^ 0xce83);
@@ -205,6 +205,7 @@ impl Director<'_> {
                 .collect();
             let n = rng.index(settings.len().max(1));
             settings.rotate_left(n);
+            let mut choices = vec![];
             for setting in settings {
                 let mut pool: Vec<_> = self
                     .0
@@ -214,23 +215,38 @@ impl Director<'_> {
                     .collect();
                 let n = rng.index(pool.len().max(1));
                 pool.rotate_left(n);
-                if let Some((event, g)) = pool
-                    .into_iter()
-                    .filter_map(|c| {
-                        Some((c, c.plan(self.0, setting, s.seed, s.followup)?.objective))
-                    })
-                    .min_by_key(|(c, g)| (recent.contains(&c.id), goals.contains(&g.change)))
-                {
-                    s.setting.clone_from(&setting.id);
-                    s.incident.clone_from(&event.id);
-                    s.goal = g.change;
-                    s.targets.clone_from(&g.targets);
-                    if !recent.contains(&event.id) {
-                        break;
-                    }
+                for event in pool {
+                    let Some(plan) = event.plan(self.0, setting, s.seed, s.followup) else {
+                        continue;
+                    };
+                    let mut candidate = s.clone();
+                    candidate.setting.clone_from(&setting.id);
+                    candidate.incident.clone_from(&event.id);
+                    candidate.goal = plan.objective.change;
+                    candidate.targets.clone_from(&plan.objective.targets);
+                    choices.push(candidate);
                 }
             }
-            goals.push(s.goal);
+            // Stable ties retain the seeded rotation. A repeated approach
+            // costs more than a new assignment involving familiar people.
+            if let Some(best) = choices.into_iter().min_by_key(|c| {
+                let mut penalty = 5 * u16::from(recent.contains(&c.incident));
+                for old in &advertised {
+                    if c.goal == old.goal {
+                        penalty += 6;
+                        if c.task(self.0) == old.task(self.0) {
+                            penalty += 8;
+                        }
+                    }
+                    penalty += 4 * u16::from(c.incident == old.incident)
+                        + 2 * u16::from(c.targets == old.targets)
+                        + u16::from(c.setting == old.setting);
+                }
+                penalty
+            }) {
+                *s = best;
+            }
+            advertised.push(s.clone());
         }
     }
     pub(in crate::adventure) fn populate_incident(

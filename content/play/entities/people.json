@@ -8,7 +8,7 @@
     "dialogue": ["We can see the way out from here."],
     "reply": ["That was our last dry shirt."],
     "accounts": {
-      "dial": ["We heard the ticking start again after the crew left."]
+      "dial": ["We heard the ticking start again after we sealed the timer."]
     },
     "blocked": ["Three knocks come from the survey crew trapped behind the {subject}."],
     "trapped_dialogue": ["Three of us in here. Mind the loose stones!"]
@@ -30,7 +30,7 @@
     "aliases": ["carrier"],
     "observation": ["A porter has planted both feet in front of the cargo."],
     "after": ["The porter steps away from the cargo."],
-    "dialogue": ["No handover without the right papers."],
+    "dialogue": ["Why should I trust you with this cargo?"],
     "persuade": {
       "skill": "persuasion",
       "dc": 12,
@@ -47,12 +47,12 @@
     "aliases": ["bidder", "buyers"],
     "observation": ["The bidders crowd round the lot, numbered cards held high."],
     "after": ["The bidders lower their cards and make way."],
-    "dialogue": ["The sale stands unless you can show a prior claim."],
+    "dialogue": ["Give us one good reason to stop the sale."],
     "persuade": {
       "skill": "deception",
       "dc": 14,
       "success": "The bidders withdraw their bids. The lot is yours to collect.",
-      "failure": "One bidder asks to see the original claim. The others close ranks."
+      "failure": "The bidders close ranks around the lot."
     }
   },
   {

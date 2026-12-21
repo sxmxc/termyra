@@ -126,6 +126,14 @@ pub enum BattleResult {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub enum Trigger {
+    BreakMark,
+    Brace,
+    Rescue,
+    Disrupt,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Fact {
     Initiative(i16),
     Used(Skill),
@@ -140,6 +148,7 @@ pub enum Fact {
     Expired(Condition),
     Intent(Intent),
     Interrupted,
+    Gear(Trigger, u8),
     Fizzle,
     Summon,
     Defeated,

@@ -552,6 +552,20 @@ impl Game {
                 .filter(|s| s.found && s.room.is_none())
                 .cloned()
                 .collect();
+            if let Some(team) = &mut self.company {
+                for m in &mut team.members {
+                    if m.kit.stacks.iter().any(|s| s.found) {
+                        finds.extend(m.kit.stacks.iter().filter(|s| s.found).cloned());
+                        m.kit.stacks.retain(|s| !(lost && s.found));
+                        for s in &mut m.kit.stacks {
+                            s.found = false;
+                        }
+                        if lost {
+                            m.kit.apply(b, &mut m.hero)?;
+                        }
+                    }
+                }
+            }
             for id in prior.pack.iter().skip(old.packed_at_home) {
                 finds.push(Stack {
                     roll: None,
@@ -720,7 +734,19 @@ impl Game {
         let mut rng =
             Stream::new(r.spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
         let p = &b.forge.pools;
+        let contested = match c {
+            Command::Decide(_) => old.rooms[r.position].enemy.as_ref().is_some_and(|id| {
+                b.enemies
+                    .iter()
+                    .any(|e| &e.id == id && e.rank == Rank::Elite)
+            }),
+            Command::Interact(n, _) if !prize => {
+                room.objects[usize::from(n)].requires.is_some() || room.lower
+            }
+            _ => false,
+        };
         let roll = rng.index(100)
+            + usize::from(contested) * usize::from(p.source) * 2
             + usize::from(r.spec.threat) * usize::from(p.threat)
             + source.min(2) * usize::from(p.source);
         let pool = if roll >= usize::from(p.rare)
@@ -781,7 +807,7 @@ impl Game {
     /// Equipped loans keep their founder key. Displacing a loan puts it
     /// straight back in the founder's pack in the same transaction.
     fn outfit(&mut self, b: &Book, member: u64, key: u32, slot: Option<bool>) -> Result<(), Error> {
-        if self.context != Context::Home {
+        if !self.can_outfit(member) {
             return Err(Error::Unavailable);
         }
         let m = self
@@ -794,9 +820,7 @@ impl Game {
             let idx = pack
                 .stacks
                 .iter()
-                .position(|s| {
-                    s.key == key && s.worn.is_none() && !s.found && s.room.is_none() && s.count == 1
-                })
+                .position(|s| s.key == key && s.worn.is_none() && s.room.is_none() && s.count == 1)
                 .ok_or(Error::Unavailable)?;
             m.kit.stacks.push(pack.stacks.remove(idx));
         }

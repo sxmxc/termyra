@@ -20,7 +20,7 @@
     ],
     "employers": [
       {
-        "request": "The survey office needs its papers.",
+        "request": "The survey office needs its property back.",
         "goals": [
           {
             "change": "Recover",
@@ -51,7 +51,7 @@
     ],
     "employers": [
       {
-        "request": "The watch needs the papers its escort carried.",
+        "request": "The watch needs its missing delivery.",
         "goals": [
           {
             "change": "Recover",
@@ -388,7 +388,7 @@
     ],
     "employers": [
       {
-        "request": "The auditors want their books returned.",
+        "request": "The auditors want their property returned.",
         "goals": [
           {
             "change": "Recover",

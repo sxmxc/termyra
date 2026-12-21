@@ -231,9 +231,22 @@ impl Game {
         self.company = Some(team);
         Ok(())
     }
+    pub fn field_management(&self) -> bool {
+        matches!(&self.context,Context::Dungeon(r) if r.encounter.is_none() && self.hero.hp>0)
+    }
+    pub fn can_outfit(&self, key: u64) -> bool {
+        self.context == Context::Home
+            || self.field_management()
+                && self
+                    .company
+                    .as_ref()
+                    .is_some_and(|t| t.active().any(|m| m.key() == key))
+    }
     pub(super) fn manage_company(&mut self, b: &Book, action: CompanyAction) -> Result<(), Error> {
         use CompanyAction::*;
-        if self.context != Context::Home {
+        if self.context != Context::Home
+            && !(self.field_management() && matches!(action,Rank(k) if k==0 || self.can_outfit(k)))
+        {
             return Err(Error::Unavailable);
         }
         let team = self.company.as_mut().ok_or(Error::Unavailable)?;
