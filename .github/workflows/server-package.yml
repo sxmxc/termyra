@@ -41,5 +41,9 @@ jobs:
           if git rev-parse --verify --quiet "refs/tags/bundle-$id"; then exit 1; fi
           tar -xOzf "${files[0]}" termyra-server/release.json > "$RUNNER_TEMP/manifest.json"
           if jq -e '.versions | any(contains("-"))' "$RUNNER_TEMP/manifest.json" >/dev/null; then PRERELEASE=true; fi
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          jq -er --arg repo "$repo" --arg archive "${files[0]}" \
+            --arg download "$repo/releases/download/bundle-$id" \
+            -f "$GITHUB_WORKSPACE/.github/bundle-notes.jq" "$RUNNER_TEMP/manifest.json" > "$RUNNER_TEMP/notes.md"
           gh release create "bundle-$id" --target "$GITHUB_SHA" --title "Termyra Server $id" \
-            --prerelease="$PRERELEASE" --latest=false --notes-file "$RUNNER_TEMP/manifest.json" *.tar.gz *.sha256
+            --prerelease="$PRERELEASE" --latest=false --notes-file "$RUNNER_TEMP/notes.md" *.tar.gz *.sha256
