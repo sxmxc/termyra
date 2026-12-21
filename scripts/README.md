@@ -172,7 +172,9 @@ Run service-free Rust behavior tests including shared preview tests. Choose a pa
 
 Use `just verify --help` for modes. Choose tools for Node configuration, PKI and safety tests or wasm for adapter syntax and WASM Clippy. Use build-web for optimized packaging. Neither lint nor packaging launches Chromium.
 
-For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures. The ci selection also runs tooling, migration, workspace, browser build, social and deployment checks. Hosted CI uses `node scripts/check.mjs --ci-system` for the workspace and client portion, with lint and deployment on separate runners.
+For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures.
+
+Use `just verify ci` to run static and tooling checks, Clippy, browser and native builds, migrations and Rust workspace tests with disposable PostgreSQL and Mailpit. Hosted Verify runs lint in parallel with `node scripts/check.mjs --ci-system`. Client journeys and deployment are separate local commands.
 
 ### just test-integration
 

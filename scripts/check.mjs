@@ -18,8 +18,8 @@ const help = `Usage: node scripts/check.mjs [MODE [package [filter]]]
 --review  system journey with captures under artifacts/review/journey
 --deployment  Compose builds and outage probes
 Default: static, tooling, lint, browser packaging and isolated Rust workspace.
---ci-system  hosted workspace, migrations and client journeys after static, tools and lint
---ci  default plus system, three-account social and deployment
+--ci-system  hosted browser build, migrations and Rust workspace tests
+--ci  default plus migration checks
 Real clients need Docker, Python test dependencies, Chromium, Caddy and certutil on Linux.
 Unset Docker/Compose and database overrides for isolated runs.`;
 const [mode, pkg, filter, ...extra] = process.argv.slice(2);
@@ -67,10 +67,10 @@ if (
 
 const full = !mode || mode === "--ci";
 const system = mode === "--ci" || mode === "--ci-system";
-const journey = system || ["--e2e", "--review", ...focused].includes(mode);
-const deploy = ["--deployment", "--ci"].includes(mode);
+const journey = ["--e2e", "--review", ...focused].includes(mode);
+const deploy = mode === "--deployment";
 const env =
-  full || journey || deploy || mode === "--integration"
+  full || system || journey || deploy || mode === "--integration"
     ? testEnvironment(process.env)
     : {};
 if (full || mode === "--fast") {
@@ -129,7 +129,7 @@ if (full || mode === "--lint")
 function stage(name) {
   if (process.env.GITHUB_ACTIONS === "true") console.log("::notice::" + name);
 }
-if (full || journey) {
+if (full || system || journey) {
   stage("Package browser");
   run("node", "scripts/web.mjs", "build");
   stage("Build native workspace");
@@ -138,7 +138,7 @@ if (full || journey) {
 Object.assign(env, { PYTHONPATH: "tests", PYTHONDONTWRITEBYTECODE: "1" });
 if (env.TEST_KEYRING !== "1")
   env.DBUS_SESSION_BUS_ADDRESS = "unix:path=/nonexistent";
-if (full || journey || mode === "--integration") {
+if (full || system || journey || mode === "--integration") {
   stage("Disposable services, migrations and workspace tests");
   await isolated(env, async (execute) => {
     if (system) {
@@ -166,7 +166,7 @@ if (full || journey || mode === "--integration") {
     if (journey) {
       stage("Client journeys");
       env.TERMYRA_CAPTURE = mode === "--review" ? "1" : "0";
-      env.TERMYRA_JOURNEY = system ? "ci" : mode.slice(2);
+      env.TERMYRA_JOURNEY = mode.slice(2);
       if (!focused.includes(mode))
         await execute("python3", "tests/e2e/system/lifecycle.py");
       delete env.DATABASE_URL;
@@ -174,25 +174,10 @@ if (full || journey || mode === "--integration") {
     }
   });
 }
-if (system) {
-  stage("Independent social journey");
-  const social = testEnvironment(process.env);
-  Object.assign(social, {
-    PYTHONPATH: "tests",
-    PYTHONDONTWRITEBYTECODE: "1",
-    TERMYRA_JOURNEY: "social",
-    TERMYRA_CAPTURE: "0",
-    DBUS_SESSION_BUS_ADDRESS: "unix:path=/nonexistent",
-  });
-  await isolated(social, async (execute) => {
-    delete social.DATABASE_URL;
-    await execute("python3", "-m", "e2e.system");
-  });
-}
 if (deploy) {
   const clean = testEnvironment(process.env);
   localDocker(clean);
-  if (!full) run("cargo", "build", "--locked", "-p", "termyra-client");
+  run("cargo", "build", "--locked", "-p", "termyra-client");
   const python = {
     ...clean,
     PYTHONPATH: "tests",

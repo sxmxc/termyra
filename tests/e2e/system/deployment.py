@@ -111,18 +111,11 @@ MAIL_UI_PORT={ui}
             assert b"PostgreSQL database cluster dump complete" in dump.read_bytes()
         finally:
             settings.write_bytes(configured)
-        metadata, registries = json.loads(run("node","--input-type=module","-e",
-            '''import {buildArgs, components, imageNames, imageRegistry} from "./scripts/lib/versions.mjs";
-            const registries = Object.fromEntries(components.map(app => [imageNames[app], imageRegistry(app)]));
-            console.log(JSON.stringify([buildArgs(), registries]))''',
+        metadata = json.loads(run("node","--input-type=module","-e",
+            'import {buildArgs} from "./scripts/lib/versions.mjs"; console.log(JSON.stringify(buildArgs()))',
             stdout=subprocess.PIPE))
         for name in ("accounts","realm","web"):
             build=["-f","apps/web/Dockerfile"] if name=="web" else ["-f","config/docker/Dockerfile","--target",name]
-            # Hosted verification can read public dependency layers. Only
-            # the tag workflow writes the cache or publishes images.
-            if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_ARCH") == "X64":
-                scope = "web" if name == "web" else "amd64"
-                build.extend(["--cache-from", f"type=registry,ref={registries[name]}:buildcache-{scope}"])
             image=f"{project}-{name}:infra"
             run("docker","build",*build,*metadata,"-t",image,".")
             labels=json.loads(run("docker","image","inspect","-f","{{json .Config.Labels}}",image,stdout=subprocess.PIPE))

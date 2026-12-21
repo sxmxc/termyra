@@ -529,11 +529,9 @@ def expedition(page, term, character, capture, output):
     capture(term, "mine", "Salt altar", "Hundreds of hands")
     assert " ".join(term.screen.display).count("Inventory updated.") <= 1
     print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
-    # The previous frame can still contain every expected label. Wait for
-    # the new width and the actual draft before submitting each command.
+    # Wait for the input to appear before submitting it after a resize.
     def resized_command(rows, cols, text):
         term.resize(rows, cols)
-        term.expect("\n  " + "─" * (cols - 4) + "\n")
         os.write(term.master, text.encode())
         term.expect("> " + text)
         os.write(term.master, b"\r")

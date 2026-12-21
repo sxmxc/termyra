@@ -179,15 +179,25 @@ def realm_checks(cookie):
                         headers={"Cookie":cookie,"X-Account-Request":"1"})
         with urlopen(request,context=TLS,timeout=5) as response:
             return response.read().decode()
-    def enter(realm,secret,version=2):
-        with connect("wss://"+ORIGIN[8:]+"/realms/"+realm+"/ws",ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
-            ws.send(json.dumps({"version":version,"ticket":secret}))
-            return json.loads(ws.recv(timeout=6))["type"]
-    token=ticket()
-    assert enter("normal",token,1)=="incompatible"
-    assert enter("hardcore",token)=="rejected"
-    with ThreadPoolExecutor(2) as workers:
-        assert sorted(workers.map(lambda _:enter("normal",token),range(2)))==["entered","rejected"]
+    def connection(realm):
+        return connect(f"wss://{ORIGIN[8:]}/realms/{realm}/ws", ssl=TLS, origin=ORIGIN, open_timeout=5)
+
+    def redeem(ws, secret, version=2):
+        ws.send(json.dumps({"version": version, "ticket": secret}))
+        return json.loads(ws.recv(timeout=6))["type"]
+
+    def enter(realm, secret, version=2):
+        with connection(realm) as ws:
+            return redeem(ws, secret, version)
+
+    token = ticket()
+    assert enter("normal", token, 1) == "incompatible"
+    assert enter("hardcore", token) == "rejected"
+    # Race redemption on established sockets so TLS setup cannot stagger the requests.
+    with connection("normal") as first, connection("normal") as second:
+        with ThreadPoolExecutor(2) as workers:
+            results = workers.map(redeem, (first, second), (token, token))
+            assert sorted(results) == ["entered", "rejected"]
     token=ticket()
     import hashlib
     digest=hashlib.sha256(token.encode()).hexdigest()
@@ -211,7 +221,7 @@ def realm_checks(cookie):
         ws.socket.shutdown(socket.SHUT_RDWR)
     assert enter("normal",interrupted)=="rejected"
     token=ticket()
-    with connect("wss://"+ORIGIN[8:]+"/realms/normal/ws",ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
+    with connection("normal") as ws:
         ws.send(json.dumps({"version":2,"ticket":token}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
         for version,after,error in [(1,"","incompatible"),(9,"-1","invalid"),(9,"",None)]:
