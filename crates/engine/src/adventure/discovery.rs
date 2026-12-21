@@ -39,6 +39,7 @@ pub struct FeatureDefinition {
     pub observation: String,
     pub detail: String,
     pub technique: Option<Technique>,
+    pub inscription: Option<String>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
@@ -121,38 +122,11 @@ pub enum Key {
     Brass,
     Iron,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Verb {
-    Talk,
-    Help,
-    Threaten,
-    Persuade,
-    Secure,
-    Resolve,
-    Examine,
-    Read,
-    Search,
-    Investigate,
-    Consecrate,
-    Silence,
-    Vent,
-    Interpret,
-    Sneak,
-    Brace,
-    Open,
-    Close,
-    Pick,
-    Unlock,
-    Force,
-    Disarm,
-    Move,
-    Pull,
-    Pray,
-    Take,
-    Loot,
-}
+pub use tactics::Verb;
 #[derive(Clone, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Object {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<State>,
     pub id: String,
     pub examined: bool,
     pub locked: bool,
@@ -224,7 +198,11 @@ impl Object {
         {
             actions.push(Search)
         }
-        if self.open && !self.collected && matches!(kind, Kind::Chest | Kind::Rubble | Kind::Clue) {
+        if self.open
+            && !self.collected
+            && (kind != Kind::Chest || self.reward > 0)
+            && matches!(kind, Kind::Chest | Kind::Rubble | Kind::Clue)
+        {
             actions.push(Loot)
         }
         actions.retain(|v| !self.tried.contains(v) || matches!(v, Open | Close));
@@ -243,6 +221,9 @@ impl Object {
     pub fn available(&self, def: &FeatureDefinition, keys: &[Key]) -> Vec<Verb> {
         use Verb::*;
         let mut actions = self.actions(def.kind, keys);
+        if def.inscription.is_some() && !self.tried.contains(&Read) {
+            actions.push(Read)
+        }
 
         if self.open
             || self.collected
@@ -301,7 +282,7 @@ pub enum Alternative {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
-    Job,
+    Assignment,
     Keeper,
     Accord,
     Survey,
@@ -310,7 +291,7 @@ pub enum Route {
 impl Route {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Job => "Assignment complete",
+            Self::Assignment => "Assignment complete",
             Self::Keeper => "keeper defeated",
             Self::Accord => "accord signed",
             Self::Survey => "survey delivered",
@@ -382,10 +363,8 @@ impl Expedition {
         self.route().is_some()
     }
     pub fn route(&self) -> Option<Route> {
-        if self.field.as_ref().is_some_and(|f| f.solved) {
-            Some(Route::Job)
-        } else if self.spec.case_only {
-            None
+        if self.spec.goal != Goal::Explore {
+            self.fulfilled().then_some(Route::Assignment)
         } else if self.boss_defeated {
             Some(Route::Keeper)
         } else if self.accord {
@@ -436,6 +415,31 @@ impl Expedition {
             })
     }
 
+    pub(super) fn roll_check(
+        &mut self,
+        hero: &Hero,
+        origin: &Background,
+        help: &std::collections::BTreeMap<String, String>,
+        (skill, index, dc): (&str, usize, i16),
+        out: &mut Outcome,
+    ) {
+        let bonus = origin.check(hero, skill, hero.attributes[index], self.trail.len());
+        let edge = Edge {
+            advantage: help.contains_key(skill),
+            disadvantage: false,
+        };
+        let mut roll = edge.check(&mut self.checks, bonus, dc);
+        if origin.luck && !self.luck_used && roll.kept + bonus < dc {
+            self.luck_used = true;
+            out.rerolled = Some(roll);
+            roll = edge.check(&mut self.checks, bonus, dc);
+        }
+        out.check = Some((
+            skill.into(),
+            hero.skills.get(skill).copied().unwrap_or_default(),
+            roll,
+        ));
+    }
     pub(super) fn interact(
         &mut self,
         book: &Book,
@@ -448,25 +452,36 @@ impl Expedition {
         use Verb::*;
         let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
 
-        let obj = self
-            .rooms
-            .get_mut(self.position)
-            .and_then(|r| r.objects.get_mut(usize::from(slot)))
-            .ok_or(Error::Unavailable)?;
+        let mut out = Outcome {
+            rerolled: None,
+            trap_save: None,
+            followup: vec![],
+            verb,
+            text: String::new(),
+            participants: None,
+            check: None,
+            damage: 0,
+            gold: 0,
+            discovery: false,
+        };
+
+        let slot = usize::from(slot);
+        if !self.actions(book, slot).is_some_and(|a| a.contains(&verb))
+            || verb == Pray && hero.hp >= hero.max_hp
+        {
+            return Err(Error::Unavailable);
+        }
+        let obj = &self.rooms[self.position].objects[slot];
+        if obj.state.is_some() {
+            self.act_on_entity(book, hero, slot, help, origin, &mut out)?;
+            return Ok(out);
+        }
         let def = f
             .objects
             .iter()
             .find(|o| o.id == obj.id)
             .ok_or(Error::InvalidDefinition)?;
         let kind = def.kind;
-        if !obj.available(def, &self.keys).contains(&verb)
-            || (verb == Pray && hero.hp >= hero.max_hp)
-        {
-            return Err(Error::Unavailable);
-        }
-        if !matches!(verb, Open | Close) {
-            obj.tried.push(verb)
-        }
         let technique = def.technique.as_ref().filter(|t| t.verb == verb);
         let trap = f.hazard(obj);
         let skill = match verb {
@@ -491,38 +506,34 @@ impl Expedition {
             Pray => Some(("religion", 3, 10)),
             _ => None,
         };
-        let check = skill.map(|(skill, index, dc)| {
-            let training = hero.skills.get(skill).copied().unwrap_or(0);
-            let roll = Edge {
-                advantage: help.contains_key(skill),
-                disadvantage: false,
-            }
-            .check(
-                &mut self.checks,
-                origin.check(hero, skill, hero.attributes[index], self.trail.len()),
-                dc,
-            );
-            (skill.to_owned(), training, roll)
-        });
-        let success = check.as_ref().is_none_or(|(_, _, r)| {
-            matches!(r.degree(false), Degree::Success | Degree::Exceptional)
-        });
-        let mut out = Outcome {
-            rerolled: None,
-            trap_save: None,
-            followup: vec![],
-            verb,
-            text: String::new(),
-            participants: None,
-            check,
-            damage: 0,
-            gold: 0,
-            discovery: false,
-        };
+        if let Some(test) = skill {
+            self.roll_check(hero, origin, help, test, &mut out)
+        }
+        let success = out
+            .check
+            .as_ref()
+            .is_none_or(|(_, _, r)| r.kept + r.bonus >= r.target);
+        let obj = &mut self.rooms[self.position].objects[slot];
+        if !matches!(verb, Open | Close) {
+            obj.tried.push(verb)
+        }
         let mut neutralize = None;
         let mut reveal = None;
         out.text = if !success {
-            technique.map_or_else(|| "That doesn’t work.".into(), |t| t.failure.clone())
+            technique.map_or_else(
+                || {
+                    match verb {
+                        Pick => "The pick slips out of the lock.",
+                        Disarm => "The catch slips.",
+                        Force | Move => "It holds fast.",
+                        Investigate | Search => "You find no further clues.",
+                        Pray => "No light answers your prayer.",
+                        _ => "Your attempt fails.",
+                    }
+                    .into()
+                },
+                |t| t.failure.clone(),
+            )
         } else {
             match verb {
                 Examine => {
@@ -547,7 +558,7 @@ impl Expedition {
                     if verb == Investigate {
                         obj.examined = true
                     }
-                    format!("{} {key:?} key revealed.", def.detail)
+                    format!("{} A key slips out of the fold ({key:?}).", def.detail)
                 }
                 Take => {
                     obj.collected = true;
@@ -588,7 +599,9 @@ impl Expedition {
                 }
                 Open => {
                     obj.open = true;
-                    if obj.collected {
+                    if obj.reward == 0 {
+                        "The lid swings open.".into()
+                    } else if obj.collected {
                         "The chest is empty.".into()
                     } else {
                         "Coins inside.".into()
@@ -617,8 +630,11 @@ impl Expedition {
                         format!("The shrine restores {healed} HP.")
                     }
                 }
-                Talk | Help | Threaten | Persuade | Secure | Resolve | Pull | Read
-                | Investigate => {
+                Read if def.inscription.is_some() => {
+                    def.inscription.clone().ok_or(Error::InvalidDefinition)?
+                }
+                Talk | Help | Threaten | Persuade | Secure | Calm | Present | Free | Pull
+                | Read | Investigate => {
                     return Err(Error::Unavailable);
                 }
             }

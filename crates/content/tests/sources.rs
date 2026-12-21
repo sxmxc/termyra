@@ -218,7 +218,11 @@ fn invalid_family_references_and_sizes() {
             "/0/objects/1/aliases",
             json!(["\u{1b}"]),
         ),
-        ("play/director.json", "/causes/0/skill", json!("missing")),
+        (
+            "play/incidents/accidents.json",
+            "/0/causes/0/witness",
+            json!("missing"),
+        ),
         ("play/director.json", "/guard_limit", json!(4)),
         ("play/director.json", "/budget/0", json!(0)),
         ("play/director.json", "/keeper_divisor", json!(0)),
@@ -237,7 +241,7 @@ fn invalid_family_references_and_sizes() {
         ),
         ("play/disciplines/starting.json", "/0/recovery", json!(20)),
         ("play/field.json", "/conditions/0/attack", json!(-10)),
-        ("play/field.json", "/force/condition", json!(2)),
+        ("play/entities/objects.json", "/8/force/condition", json!(2)),
         ("play/field.json", "/traits/pack_mule/travel/0", json!(0)),
         (
             "play/progression.json",
@@ -263,8 +267,12 @@ fn invalid_family_references_and_sizes() {
             "/relics/0/effects",
             json!(["Frail", "Guard"]),
         ),
-        ("play/field.json", "/cases/0/skill", json!("missing")),
-        ("play/field.json", "/hazards/0/warning", json!("\u{1b}")),
+        ("play/incidents/trade.json", "/0/skill", json!("missing")),
+        (
+            "play/entities/objects.json",
+            "/7/observation/0",
+            json!("\u{1b}"),
+        ),
         ("play/release.json", "/sizes/1", json!([4, 90])),
     ] {
         let tree = Tree::new();
@@ -293,16 +301,20 @@ fn content_only_danger_toggle_changes_available_actions() {
         let book = termyra_content::load_play(&tree.0, data).unwrap();
         let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
-        let mut game = Game::new("tin_bell".into(), hero, 5, &book);
+        let mut game = (0..128)
+            .map(|seed| Game::new("tin_bell".into(), hero.clone(), seed, &book))
+            .find(|g| g.board().unwrap()[0].spec.incident == "detention")
+            .unwrap();
         game.apply(&book, Command::Depart(0)).unwrap();
-        let Context::Dungeon(r) = game.context else {
+        let Context::Dungeon(mut r) = game.context else {
             panic!()
         };
-        let field = r.field.as_ref().unwrap();
         assert_eq!(
-            (0..r.rooms.len()).any(|i| field
-                .contact(&book, &r.spec, i)
-                .is_some_and(|c| c.actions.contains(&Verb::Secure))),
+            (0..r.rooms.len()).any(|i| {
+                r.position = i;
+                (0..r.rooms[i].objects.len())
+                    .any(|n| r.actions(&book, n).unwrap().contains(&Verb::Secure))
+            }),
             chance == 100
         );
     }
@@ -321,7 +333,6 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
             .unwrap()
             .push(json!({"id":2,"name":"Chill","attack":-2,"description":"Shivering."}));
         v["traits"]["restless"]["initiative"] = json!(3);
-        v["force"] = json!({"condition":2});
     });
     tree.edit("play/loot/tonics.json", |v| {
         v[1]["healing"] = json!(0);
@@ -381,4 +392,295 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
             .unwrap_err()
             .contains("invalid tonic")
     );
+}
+
+#[test]
+fn reject_incompatible_incident_and_unbound_narration() {
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    for (file, path, value) in [
+        ("incidents/trade", "/0/cargo/0", json!("missing")),
+        (
+            "incidents/trade",
+            "/0/employers/0/goals/0",
+            json!("Negotiate"),
+        ),
+        (
+            "incidents/trade",
+            "/0/assistance/0/frightened/0",
+            json!("porter"),
+        ),
+        (
+            "incidents/accidents",
+            "/0/causes/0/witness",
+            json!("courier"),
+        ),
+        (
+            "entities/people",
+            "/0/observation/0",
+            json!("Behind the {unbound}."),
+        ),
+        (
+            "entities/objects",
+            "/0/observation/0",
+            json!("Behind the {subject}."),
+        ),
+    ] {
+        let name = format!("play/{file}.json");
+        let prior = fs::read(tree.0.join(&name)).unwrap();
+        tree.edit(&name, |v| *v.pointer_mut(path).unwrap() = value);
+        assert!(
+            termyra_content::load_play(&tree.0, creation.data()).is_err(),
+            "{file} {path}"
+        );
+        fs::write(tree.0.join(name), prior).unwrap();
+    }
+}
+
+#[test]
+fn author_without_new_dispatch() {
+    use engine::{adventure::*, combat::Hero};
+    use std::collections::BTreeSet;
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    tree.edit("play/director.json", |v| {
+        v["danger_percent"] = json!(100);
+        v["assistance_percent"] = json!(100);
+    });
+    tree.edit("play/families/mine.json", |v| {
+        for (n, x) in v[0]["objects"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .enumerate()
+        {
+            if x["kind"] == "Chest" {
+                x["id"] = json!(format!("locker_{}", x["id"].as_str().unwrap()));
+                x["name"] = json!(format!("Iron locker {n}"));
+                x["observation"] = json!("An iron locker stands on short legs.");
+            }
+        }
+    });
+    tree.edit("play/entities/objects.json",|v|{
+        let rows=v.as_array_mut().unwrap();
+        rows.push(json!({"id":"parcel","name":"parcel","aliases":[],"property":"Portable","observation":["A wax seal closes the parcel."]}));
+        rows.push(json!({"id":"schedule","name":"loading order","aliases":[],"property":"Readable","observation":["An order bears two seals."],"reading":"Millers load before noon. Weavers load after noon."}));
+        rows.iter_mut().find(|x|x["id"]=="alarm_wire").unwrap()["force"]=json!({"damage":2,"drain":1});
+    });
+    tree.edit("play/entities/people.json",|v|{
+        let rows=v.as_array_mut().unwrap();
+        rows.push(json!({"id":"reeve","name":"reeve","property":"Speaker","aliases":[],"observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],"dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]}));
+        rows.push(json!({"id":"foal","name":"foal","property":"Frightened","aliases":[],"observation":["A foal shies."],"after":["The foal nuzzles your hand."],"test":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}}));
+        rows.push(json!({"id":"smith","name":"smith","property":"Speaker","aliases":[],"observation":["A smith watches."],"dialogue":["I heard a saw."]}));
+    });
+    tree.edit("play/entities/evidence.json",|v|{
+        v.as_array_mut().unwrap().push(json!({"id":"kerf","name":"kerf","property":"Evidence","aliases":[],"observation":["A narrow cut marks the post."],"test":{"skill":"investigation","dc":11,"success":"You match the teeth.","failure":"The marks are too faint."}}));
+    });
+    tree.edit("play/incidents/trade.json", |v| {
+        v[2]["dispute"]["document"] = json!("schedule");
+    });
+    tree.edit("play/incidents/accidents.json",|v|{
+        let mut incident=v[0].clone();
+        incident["id"]=json!("depot");
+        incident["families"]=json!(["mine","glasshouse"]);
+        incident["cargo"]=json!(["parcel"]);
+        incident["custody"]=json!(["Loose","Locked",{"Held":"porter"},{"Blocked":"grille"}]);
+        incident["assistance"]=json!([{"speaker":"reeve","frightened":["foal","mare"]}]);
+        incident["causes"]=json!([{"evidence":"kerf","witness":"smith","weight":1,"conclusion":"A saw cut the roof post."}]);
+        incident["employers"]=json!([{"request":"The postmaster reports a missing parcel.","goals":["Recover"]},{"request":"The builders lost contact.","goals":["Rescue","Investigate"]}]);
+        v.as_array_mut().unwrap().push(incident);
+    });
+    let b = termyra_content::load_play(&tree.0, data).unwrap();
+    tree.edit("play/entities/people.json", |v| {
+        v.as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|x| x["id"] == "reeve")
+            .unwrap()["dialogue"] = json!(["Please settle my {subject}.", "Mind my {subject}."]);
+    });
+    let edited = termyra_content::load_play(&tree.0, data).unwrap();
+    let (actor, grants) = data
+        .resolve(&data.recommend("human", "mage", None).unwrap())
+        .unwrap();
+    let hero = Hero::initialize(
+        &actor,
+        &grants,
+        1,
+        b.classes.iter().find(|x| x.id == "mage").unwrap(),
+        &b.gear,
+    )
+    .unwrap();
+    fn locate(g: &mut Game, id: &str) -> u8 {
+        let Context::Dungeon(r) = &mut g.context else {
+            panic!()
+        };
+        let (i, n) = r
+            .rooms
+            .iter()
+            .enumerate()
+            .find_map(|(i, x)| x.objects.iter().position(|o| o.id == id).map(|n| (i, n)))
+            .unwrap();
+        r.position = i;
+        n as u8
+    }
+    fn act(g: &mut Game, b: &Book, id: &str, v: Verb) -> Outcome {
+        let n = locate(g, id);
+        let result = g.apply(b, Command::Interact(n, v)).unwrap();
+        let Event::Interaction(o) = &result[0] else {
+            panic!()
+        };
+        o.clone()
+    }
+    let mut custody = BTreeSet::new();
+    let mut settled = BTreeSet::new();
+    let mut goals = BTreeSet::new();
+    let mut read = false;
+    let mut locker = false;
+    let mut routes = BTreeSet::new();
+    for seed in 0..1024 {
+        let board = Game::new("tin_bell".into(), hero.clone(), seed, &b);
+        for offer in board.board().unwrap() {
+            let mut g = board.clone();
+            if !read && offer.spec.incident == "rota" {
+                g.apply(&b, Command::Depart(offer.id)).unwrap();
+                assert!(
+                    act(&mut g, &b, "schedule", Verb::Read)
+                        .text
+                        .contains("before noon")
+                );
+                read = true;
+            }
+            if offer.spec.incident != "depot" {
+                continue;
+            }
+            let mut other = Game::new("tin_bell".into(), hero.clone(), seed, &edited);
+            g.apply(&b, Command::Depart(offer.id)).unwrap();
+            other.apply(&edited, Command::Depart(offer.id)).unwrap();
+            assert_eq!(g, other);
+            let Context::Dungeon(r) = &g.context else {
+                panic!()
+            };
+            let animal = if r
+                .rooms
+                .iter()
+                .flat_map(|x| &x.objects)
+                .any(|o| o.id == "foal")
+            {
+                "foal"
+            } else {
+                "mare"
+            };
+            assert_ne!(
+                act(&mut g, &b, "reeve", Verb::Talk).text,
+                act(&mut other, &edited, "reeve", Verb::Talk).text
+            );
+            let result = act(&mut g, &b, animal, Verb::Calm);
+            assert_eq!(result, act(&mut other, &edited, animal, Verb::Calm));
+            assert_eq!(g, other);
+            if result.discovery {
+                assert!(
+                    act(&mut g, &b, "reeve", Verb::Talk)
+                        .text
+                        .contains("quiet again")
+                );
+                let slot = locate(&mut g, "reeve");
+                let Context::Dungeon(r) = &g.context else {
+                    panic!()
+                };
+                assert!(
+                    r.observe_entity(&b, slot.into())
+                        .unwrap()
+                        .state
+                        .contains("loose knot")
+                );
+                settled.insert(animal);
+            }
+            let hp = g.hero.hp;
+            act(&mut g, &b, "alarm_wire", Verb::Force);
+            assert_eq!(g.hero.hp, hp - 2);
+            let goal = offer.spec.goal;
+            goals.insert(format!("{goal:?}"));
+            match goal {
+                Goal::Investigate => {
+                    assert!(
+                        act(&mut g, &b, "smith", Verb::Talk)
+                            .text
+                            .contains("heard a saw")
+                    );
+                    assert!(
+                        act(&mut g, &b, "kerf", Verb::Investigate).followup[0]
+                            .contains("roof post")
+                    );
+                }
+                Goal::Recover => {
+                    let slot = locate(&mut g, "parcel");
+                    let Context::Dungeon(r) = &g.context else {
+                        panic!()
+                    };
+                    let objects = &r.rooms[r.position].objects;
+                    let Some(State::Cargo { holder }) = objects[slot as usize].state else {
+                        panic!()
+                    };
+                    match holder.map(|i| &objects[usize::from(i)]) {
+                        None => {
+                            custody.insert("loose");
+                        }
+                        Some(h) if h.locked => {
+                            custody.insert("locked");
+                            if h.id.starts_with("locker_") {
+                                let n = holder.unwrap();
+                                assert!(r.actions(&b, n.into()).unwrap().contains(&Verb::Pick));
+                                g.apply(&b, Command::Interact(n, Verb::Pick)).unwrap();
+                                locker = true;
+                            }
+                            continue;
+                        }
+                        Some(h) if h.id == "porter" => {
+                            custody.insert("held");
+                            act(&mut g, &b, "porter", Verb::Talk);
+                            act(&mut g, &b, "porter", Verb::Threaten);
+                        }
+                        Some(_) => {
+                            custody.insert("blocked");
+                            let n = holder.unwrap();
+                            g.apply(&b, Command::Interact(n, Verb::Force)).unwrap();
+                        }
+                    }
+                    act(&mut g, &b, "parcel", Verb::Take);
+                }
+                Goal::Rescue => {
+                    let n = locate(&mut g, "crew");
+                    let Context::Dungeon(r) = &g.context else {
+                        panic!()
+                    };
+                    let Some(State::Captive { barrier }) =
+                        r.rooms[r.position].objects[n as usize].state
+                    else {
+                        panic!()
+                    };
+                    if act(&mut g, &b, "crew", Verb::Free).discovery {
+                        routes.insert("lift");
+                    } else {
+                        g.apply(&b, Command::Interact(barrier, Verb::Force))
+                            .unwrap();
+                        routes.insert("force");
+                    }
+                }
+                _ => panic!(),
+            }
+            assert!(matches!(&g.context,Context::Dungeon(r) if r.complete()));
+            assert!(g.valid_world(&b));
+            if read
+                && locker
+                && settled.len() == 2
+                && custody.len() == 4
+                && goals.len() == 3
+                && routes.len() == 2
+            {
+                return;
+            }
+        }
+    }
+    panic!("{read} {locker} {settled:?} {custody:?} {goals:?} {routes:?}");
 }

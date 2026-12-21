@@ -31,7 +31,7 @@ pub(super) struct Pools {
 struct Quality {
     patrol: u8,
     cache: u8,
-    job: u8,
+    assignment: u8,
     keeper: u8,
     threat: u8,
     thresholds: [u8; 4],
@@ -43,7 +43,7 @@ impl Default for Quality {
         Self {
             patrol: 6,
             cache: 12,
-            job: 12,
+            assignment: 12,
             keeper: 40,
             threat: 5,
             thresholds: [35, 85, 112, 130],
@@ -200,7 +200,7 @@ impl Forge {
             return Err("invalid treasure pools".into());
         }
         let q = &self.tuning;
-        if [q.patrol, q.cache, q.job, q.keeper]
+        if [q.patrol, q.cache, q.assignment, q.keeper]
             .into_iter()
             .any(|v| v > 60)
             || q.threat > 10
@@ -317,7 +317,7 @@ impl Forge {
     ) -> Option<Box<Workmanship>> {
         let slot = d.slot?;
         let weight = |a: &Affix| {
-            let relevant = matches!(&a.effect,Effect::Skill(k) if spec.case(book).is_some_and(|c| c.skill == *k))
+            let relevant = matches!(&a.effect,Effect::Skill(k) if spec.incident(book).is_some_and(|c| c.skill == *k))
                 || matches!(&a.effect,Effect::Hunt(k) if Some(k.as_str()) == spec.boss(book));
             usize::from(a.weight)
                 * if relevant {
@@ -336,7 +336,7 @@ impl Forge {
             0 => "trail",
             1 if keeper => "keeper",
             1 => "patrol",
-            32 => "job",
+            32 => "bounty",
             _ => "cache",
         };
         let mut item = Workmanship {
@@ -371,7 +371,7 @@ impl Forge {
             _ if keeper => q.keeper,
             0 => 0,
             1 => q.patrol,
-            32 => q.job,
+            32 => q.assignment,
             _ => q.cache,
         };
         let score =

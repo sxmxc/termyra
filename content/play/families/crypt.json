@@ -88,7 +88,7 @@
         ],
         "detail": "The tear marks form letters above a loose stone in the plinth.",
         "technique": {
-          "verb": "Interpret",
+          "verb": "interpret",
           "skill": "history",
           "dc": 15,
           "success": "The epitaph names the stone that hides the reliquary.",
@@ -104,13 +104,14 @@
           "seal",
           "relic"
         ],
+        "inscription": "The tiny letters read, ‘Name the dead and let them sleep.’",
         "detail": "The seal bears the words of a funeral rite.",
         "technique": {
-          "verb": "Consecrate",
+          "verb": "consecrate",
           "skill": "religion",
           "dc": 10,
           "success": "The funeral rite stills the curses throughout the crypt.",
-          "failure": "The seal crumbles before you finish the rite.",
+          "failure": "The wax cracks before you finish the rite.",
           "neutralizes": "Grave curse"
         }
       }

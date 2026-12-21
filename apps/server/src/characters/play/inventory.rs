@@ -460,13 +460,8 @@ fn project_page(
                 r.earned,
                 r.used
             ));
-            if let Some(job) = r.assignment(b) {
-                journal.push(job);
-                if let Some(field) = &r.field
-                    && !field.note().is_empty()
-                {
-                    journal.push(field.note());
-                }
+            if let Some(assignment) = r.assignment(b) {
+                journal.push(assignment);
             } else if let Some(f) = r.spec.definition(b) {
                 journal.push(match r.alternative {
                     _ if r.complete() => {
@@ -494,6 +489,7 @@ fn project_page(
                 });
             }
             let family = r.spec.definition(b).ok_or(Error::Unavailable)?;
+            journal.extend(r.note(b));
             let mut visits = String::from("First visits");
             for &index in &r.trail {
                 let room = r.rooms.get(index).ok_or(Error::Unavailable)?;

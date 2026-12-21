@@ -15,7 +15,7 @@ use ratatui::{
 pub(in crate::accounts::view) fn duration(c: Condition, n: u8) -> String {
     use Condition::*;
     match c {
-        Ward => format!("Absorb {n}"),
+        Ward => format!("Absorb {n} until recipient’s next turn"),
         Armor => format!("+{n} AC"),
         Burn => format!("{n} main action{}", if n == 1 { "" } else { "s" }),
         Regrowth => format!("{n} turn start{}", if n == 1 { "" } else { "s" }),
@@ -57,8 +57,18 @@ fn short(b: &Combat, id: u16) -> String {
     }
 }
 pub(in crate::accounts::view) use crate::accounts::play::battle::{effect, rider};
+fn lost_target(b: &Combat, f: &Opponent) -> bool {
+    matches!(
+        f.intent,
+        Intent::Cover | Intent::Mend | Intent::Rally | Intent::Banner
+    ) && f.target != 0
+        && !b.foes.iter().any(|v| v.id == f.target && v.hp > 0)
+}
 fn intent(b: &Combat, f: &Opponent) -> String {
     use Intent::*;
+    if lost_target(b, f) {
+        return "Target lost · action will fail".into();
+    }
     let target = short(b, f.target);
     match f.intent {
         Cover => format!("Shield {target} (+{} AC until they act)", f.cover),
@@ -623,6 +633,8 @@ impl Play {
                         "Down".into()
                     } else if inactive || self.playback.is_some() {
                         "-".into()
+                    } else if lost_target(b, v) {
+                        "Target lost".into()
                     } else if v.intent == Intent::Interrupted {
                         "Stopped".into()
                     } else if matches!(v.intent, Intent::Cover | Intent::Mend | Intent::Rally) {

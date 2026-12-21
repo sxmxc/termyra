@@ -359,8 +359,14 @@ impl Game {
 
 impl Expedition {
     pub fn return_xp(&self, b: &Book) -> Result<u32, Error> {
+        let (completion, bonus) = self.settlement_xp(b)?;
+        self.earned
+            .checked_add(completion + bonus)
+            .ok_or(Error::Limit)
+    }
+    pub fn settlement_xp(&self, b: &Book) -> Result<(u32, u32), Error> {
         if !self.complete() {
-            return Ok(self.earned);
+            return Ok((0, 0));
         }
         let p = &b.progression;
         let completion = *p
@@ -373,8 +379,6 @@ impl Expedition {
             .filter(|f| self.helped(f))
             .and_then(|f| f.relief.as_ref())
             .map_or(0, |r| u32::from(r.bonus));
-        self.earned
-            .checked_add(u32::from(completion) + relief)
-            .ok_or(Error::Limit)
+        Ok((u32::from(completion), relief))
     }
 }

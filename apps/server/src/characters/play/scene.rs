@@ -11,7 +11,7 @@ pub(super) fn command(action: Move) -> Command {
         Lead(id) => Command::Lead(id),
         Company(op) => Command::Company(op),
         Inventory(op) => Command::Inventory(op),
-        Interact(i, v) => Command::Interact(i, domain(v)),
+        Interact(i, v) => Command::Interact(i, v),
         Depart(id) => Command::Depart(id),
         North => Command::Walk(Direction::North),
         South => Command::Walk(Direction::South),
@@ -100,11 +100,11 @@ pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> 
                 xp,
                 completed,
             } => log.push(format!(
-                "{} · +{gold} gold · +{xp} XP",
+                "{} · +{gold} g · +{xp} XP",
                 if *completed {
                     "Complete"
                 } else {
-                    "Withdrew without a bounty"
+                    "Withdrew · no bounty"
                 }
             )),
             Event::Pocketed(key) => log.push(format!("You pocket the {key:?} key.")),
@@ -248,11 +248,7 @@ pub fn project(
                     let index = destinations.len();
                     destinations.push(wire::Destination {
                         family: f.title.clone(),
-                        objective: e
-                            .spec
-                            .other_terms(book)
-                            .or_else(|| e.spec.brief(book))
-                            .unwrap_or_else(|| f.objective.clone()),
+                        objective: e.spec.brief(book).ok_or(Error::Unavailable)?,
                         boss: if e.spec.followup {
                             "Absent".into()
                         } else {
@@ -366,9 +362,16 @@ pub fn project(
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
             let mut exploration = known(book, run, events)?;
             exploration.party = party(game, book)?;
-            exploration.force = game
-                .preview_force(book)
-                .map(|(slot, hp, effect)| wire::ForcePreview { slot, hp, effect });
+            exploration.risks = (0..exploration.objects.len())
+                .filter_map(|slot| {
+                    let (hp, effect) = game.preview_force(book, slot)?;
+                    Some(wire::ForcePreview {
+                        slot: slot as u8,
+                        hp,
+                        effect,
+                    })
+                })
+                .collect();
             if let Some(t) = &game.company
                 && !exploration.party.is_empty()
             {
@@ -387,6 +390,7 @@ pub fn project(
                     .collect()
             }
             if hero.hp == 0 {
+                exploration.risks.clear();
                 exploration.objects.clear()
             }
             let lead_full = exploration
@@ -540,10 +544,10 @@ pub fn project(
                     }
                     if !open
                         && !loose
-                        && exploration
-                            .objects
-                            .iter()
-                            .any(|o| o.actions.contains(&wire::Verb::Take))
+                        && exploration.objects.iter().any(|o| {
+                            o.actions.contains(&wire::Verb::Take)
+                                && o.aliases.iter().any(|a| a == "key")
+                        })
                         && room.gold == 0
                         && (room.tonic.is_none()
                             || game.load(book).is_ok_and(|n| n >= game.capacity()))
@@ -734,42 +738,6 @@ pub fn project(
 }
 
 use protocol::play::{self as wire, Exploration, Link, Visible};
-macro_rules! verbs {
- ($($v:ident),*)=>{
- fn domain(v:wire::Verb)->Verb{match v{$(wire::Verb::$v=>Verb::$v),*}}
- fn public(v:Verb)->wire::Verb{match v{$(Verb::$v=>wire::Verb::$v),*}}
- }
-}
-verbs!(
-    Investigate,
-    Consecrate,
-    Talk,
-    Help,
-    Threaten,
-    Persuade,
-    Secure,
-    Resolve,
-    Silence,
-    Vent,
-    Interpret,
-    Sneak,
-    Brace,
-    Examine,
-    Read,
-    Search,
-    Open,
-    Close,
-    Pick,
-    Unlock,
-    Force,
-    Disarm,
-    Move,
-    Pull,
-    Pray,
-    Take,
-    Loot
-);
-
 fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration, Error> {
     let here = &run.rooms[run.position];
     let relative = |p: Place| [p.0 - here.at.0, p.1 - here.at.1];
@@ -840,7 +808,21 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
         }
     }
     let mut objects = vec![];
-    for o in &here.objects {
+    for (slot, o) in here.objects.iter().enumerate() {
+        if o.state.is_some() {
+            let d = book.entity(&o.id).ok_or(Error::Unavailable)?;
+            let view = run.observe_entity(book, slot).ok_or(Error::Unavailable)?;
+            objects.push(Visible {
+                key: None,
+                name: d.name.clone(),
+                aliases: d.aliases.clone(),
+                state: view.state,
+                detail: view.detail,
+                actions: view.actions,
+                unavailable: view.unavailable,
+            });
+            continue;
+        }
         let f = family.ok_or(Error::Unavailable)?;
         let d = f
             .objects
@@ -848,7 +830,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             .find(|d| d.id == o.id)
             .ok_or(Error::Unavailable)?;
         let mut aliases = d.aliases.clone();
-        let available = o.available(d, &run.keys);
+        let available = run.actions(book, slot).ok_or(Error::Unavailable)?;
         let technique = d.technique.as_ref().filter(|t| o.tried.contains(&t.verb));
         let mut state = if o.locked {
             aliases.push("lock".into());
@@ -871,6 +853,9 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
                     format!("A {key} lies beside the {}.", d.name.to_lowercase())
                 }
                 Kind::Clue => technique.ok_or(Error::Unavailable)?.success.clone(),
+                Kind::Chest if o.reward == 0 => {
+                    format!("The {} stands open.", d.name.to_lowercase())
+                }
                 Kind::Rubble | Kind::Chest => {
                     if d.kind == Kind::Rubble {
                         aliases.push("compartment".into())
@@ -913,22 +898,8 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             state,
             detail: (o.examined && !o.open && !o.collected && technique.is_none())
                 .then(|| d.detail.clone()),
-            actions: available.into_iter().map(public).collect(),
-        });
-    }
-    if let Some(c) = run.contact(book) {
-        let mut aliases = vec![c.alias];
-        let mut name = c.name;
-        if let Some(subject) = c.subject {
-            aliases.push(std::mem::replace(&mut name, subject))
-        }
-        objects.push(Visible {
-            name,
-            aliases,
-            key: None,
-            state: c.state,
-            detail: c.detail,
-            actions: c.actions.into_iter().map(public).collect(),
+            actions: available,
+            unavailable: vec![],
         });
     }
     let boss = book
@@ -939,7 +910,7 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
     let outcome = events.iter().find_map(|e| {
         if let Event::Interaction(o) = e {
             Some(wire::ResultView {
-                verb: public(o.verb),
+                verb: o.verb,
                 discovery: o.discovery,
                 gold: o.gold,
                 damage: o.damage,
@@ -956,17 +927,20 @@ fn known(book: &Book, run: &Expedition, events: &[Event]) -> Result<Exploration,
             None
         }
     });
+    let (completion_xp, bonus_xp) = run.settlement_xp(book).map_err(|_| Error::Unavailable)?;
     Ok(Exploration {
         recent: vec![],
         withdrawal: !run.complete(),
         terms: run.terms(book),
-        force: None,
+        risks: vec![],
+        completion_xp,
+        bonus_xp,
         members: vec![],
         scouts: vec![],
         lead: run.lead,
         party: vec![],
         rooms,
-        dungeon: if let Some(case) = run.spec.case(book) {
+        dungeon: if let Some(case) = run.spec.incident(book) {
             case.title.clone()
         } else {
             run.spec.name.clone()
@@ -1538,7 +1512,7 @@ mod tests {
                 assert!(!objective(&survey).contains("walk back to E"));
                 survey.position = 0;
                 assert!(!survey.complete());
-                survey.spec.case_only = false;
+                survey.spec.goal = Goal::Explore;
                 assert!(survey.complete());
                 assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty)));
             }

@@ -128,6 +128,10 @@ fn generate_and_reconstruct() {
             let links = r.links.as_ref().unwrap();
             edges += links.len();
             for o in &r.objects {
+                if o.state.is_some() {
+                    assert!(book.entity(&o.id).is_some());
+                    continue;
+                }
                 let d = f.objects.iter().find(|d| d.id == o.id).unwrap();
                 if d.kind == Kind::Gate || d.kind == Kind::Lever {
                     let barrier = if d.kind == Kind::Gate {
@@ -358,6 +362,7 @@ fn discover_backtrack_and_unlock_once() {
                 r.objects
                     .iter()
                     .enumerate()
+                    .filter(|(_, o)| o.state.is_none())
                     .map(move |(slot, o)| (i, slot as u8, o.id.clone()))
             })
             .collect();
@@ -406,6 +411,13 @@ fn discover_backtrack_and_unlock_once() {
                         sample.apply(&book, act(Unlock)).unwrap();
                     }
                     sample.apply(&book, act(Open)).unwrap();
+                    if dungeon(&sample).rooms[i].objects[slot as usize].reward == 0 {
+                        rejected(&mut sample, &book, act(Loot));
+                        assert!(dungeon(&sample).rooms[i].objects.iter().any(
+                            |o| matches!(o.state,Some(State::Cargo{holder:Some(n)}) if n==slot)
+                        ));
+                        continue;
+                    }
                     let mut all = sample.clone();
                     let Context::Dungeon(run) = &mut all.context else {
                         unreachable!()
@@ -1023,7 +1035,7 @@ fn seeded_room_loot_is_stable_and_recoverable() {
     )
     .unwrap();
     let mut save = serde_json::to_value(&g).unwrap();
-    save["board"]["entries"][0]["spec"] = serde_json::json!({"level":1,"family":"mine","name":"Cinderdeep","seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
+    save["board"]["entries"][0]["spec"] = serde_json::json!({"level":1,"family":"mine","name":"Cinderdeep","incident":"post","goal":"Explore","followup":false,"seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
     let mut g: Game = serde_json::from_value(save).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
     let mut replay = g.clone();
@@ -1292,11 +1304,22 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
         }
         // Compare the same pack at first contact, before its armor expires.
         let contact = |safe: bool| {
-            let mut state = saved.clone();
-            let field = &mut state["context"]["Dungeon"]["field"];
-            field["alarm"] = true.into();
-            field["safe"] = safe.into();
-            let mut g: Game = serde_json::from_value(state).unwrap();
+            let mut g: Game = serde_json::from_value(saved.clone()).unwrap();
+            let Context::Dungeon(run) = &mut g.context else {
+                panic!()
+            };
+            run.rooms[0].objects.push(Object {
+                id: "alarm_wire".into(),
+                state: Some(State::Danger { disabled: safe }),
+                ..Default::default()
+            });
+            run.rooms[0].objects.push(Object {
+                id: "porter".into(),
+                state: Some(State::Custodian {
+                    disposition: Disposition::Intimidated,
+                }),
+                ..Default::default()
+            });
             enter_guard(&mut g, &book);
             dungeon(&g).encounter.clone().unwrap()
         };
@@ -1589,7 +1612,12 @@ fn promotion_choices_resume_and_cap_every_path() {
                         _ => panic!("expected tactical event"),
                     };
                     assert_eq!(records[0].3, Fact::Used(Skill::Ability(skill.id)));
-                    let cost = skill.cost - u8::from(skill.unlock == Some(5));
+                    let discount = skill
+                        .mastery
+                        .iter()
+                        .filter(|&&l| l <= attempt.hero.level)
+                        .count() as u8;
+                    let cost = skill.cost.saturating_sub(discount);
                     if cost > 0 {
                         assert_eq!(records[1].3, Fact::Points(-i16::from(cost)))
                     }
@@ -1638,7 +1666,8 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     assert_eq!(g.xp, 0);
     let mut win = g.clone();
     if let Context::Dungeon(r) = &mut win.context {
-        r.field.as_mut().unwrap().solved = true;
+        r.spec.goal = Goal::Explore;
+        r.boss_defeated = true;
     }
     win.apply(&b, Command::Extract).unwrap();
     assert_eq!(win.xp, 62);
@@ -2165,7 +2194,11 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
                 let id = game
                     .board()?
                     .iter()
-                    .find(|o| o.spec.family == family && o.spec.threat >= 2)?
+                    .find(|o| {
+                        o.spec.family == family
+                            && o.spec.threat >= 2
+                            && o.spec.goal != Goal::Explore
+                    })?
                     .id;
                 Some((game, id))
             })
@@ -2199,21 +2232,18 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         run.boss_defeated = true;
         assert!(!run.complete());
         run.boss_defeated = false;
-        // A previously issued contract still pays the original family alternatives.
-        let mut saved = serde_json::to_value(&run.spec).unwrap();
-        saved.as_object_mut().unwrap().remove("case_only");
-        run.spec = serde_json::from_value(saved).unwrap();
+        run.spec.goal = Goal::Explore;
         assert!(run.complete() && !run.boss_defeated);
         let label = run.route().unwrap().label();
         let bounty = run.spec.bounty;
-        assert!(run.assignment(&book).unwrap().contains(label));
+        assert_eq!(run.ending(&book).unwrap(), label);
         let gold = game.gold;
         game.apply(&book, Command::Extract).unwrap();
         assert!(game.gold > gold);
         let receipt = game.inventory.receipt.as_ref().unwrap();
         assert_eq!(receipt.bounty, bounty);
         let story = receipt.story.as_ref().unwrap();
-        assert!(story.contains(label) && story.contains("Unfinished assignment"));
+        assert!(story.contains(label) && !story.contains("Unfinished assignment"));
         rejected(&mut game, &book, Command::Extract);
     }
 }
@@ -2224,10 +2254,10 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     let (mut game, id) = (0..128)
         .find_map(|seed| {
             let game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
-            let offer = game.board()?.iter().find(|e| {
-                e.spec.family == "crypt"
-                    && Director::new(&book).situation(&e.spec).unwrap().mission == Mission::Audit
-            })?;
+            let offer = game
+                .board()?
+                .iter()
+                .find(|e| e.spec.family == "crypt" && e.spec.goal == Goal::Investigate)?;
             let id = offer.id;
             Some((game, id))
         })
@@ -2253,18 +2283,16 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     assert_eq!(receipt.bounty, 0);
     assert!(receipt.story.as_ref().unwrap().contains("No bounty"));
     rejected(&mut withdrawal, &book, Command::Extract);
-    let slot = field_site(&mut game, &book, "job").unwrap();
-    let (_, _, cost) = game.preview_force(&book).unwrap();
-    let events = game
-        .apply(&book, Command::Interact(slot, Verb::Force))
+    let witness = site(&mut game, |s| s == State::Witness).unwrap();
+    game.apply(&book, Command::Interact(witness, Verb::Talk))
         .unwrap();
-    let Event::Interaction(out) = &events[0] else {
-        unreachable!()
-    };
-    assert!(!cost.contains(&out.text));
-    let outcome = out.text.clone();
+    assert!(!dungeon(&game).complete());
+    let slot = site(&mut game, |s| matches!(s, State::Evidence { .. })).unwrap();
+    game.apply(&book, Command::Interact(slot, Verb::Investigate))
+        .unwrap();
+    let outcome = dungeon(&game).ending(&book).unwrap();
     let run = dungeon(&game);
-    assert_eq!(run.route(), Some(Route::Job));
+    assert_eq!(run.route(), Some(Route::Assignment));
     assert_eq!(run.terms(&book).unwrap(), outcome);
     let bounty = run.spec.bounty;
     game.apply(&book, Command::Extract).unwrap();
@@ -2366,10 +2394,10 @@ fn keeper_campaign() {
                     .unwrap();
             }
         }
-        // Exercise the original Keeper benchmark with offers issued before case terms.
+        // Hold the benchmark objective constant across generated incidents.
         let mut snapshot = serde_json::to_value(&g).unwrap();
         for offer in snapshot["board"]["entries"].as_array_mut().unwrap() {
-            offer["spec"].as_object_mut().unwrap().remove("case_only");
+            offer["spec"]["goal"] = "Explore".into();
         }
         g = serde_json::from_value(snapshot).unwrap();
         let goal = (g.hero.level / 4).min(5);
@@ -2452,89 +2480,6 @@ fn keeper_campaign() {
 }
 
 #[test]
-fn composed_contracts_and_force_replay() {
-    let (b, h) = setup();
-    let mut families = BTreeSet::new();
-    let mut situations = BTreeSet::new();
-    let mut proofs = BTreeSet::new();
-    let mut forces = BTreeSet::new();
-    for seed in 0..128 {
-        let game = Game::new("tin_bell".into(), h.clone(), seed, &b);
-        for entry in game.board().unwrap() {
-            let s = &entry.spec;
-            let plan = Director::new(&b).situation(s).unwrap();
-            families.insert(s.family.clone());
-            let mut g = game.clone();
-            g.apply(&b, Command::Depart(entry.id)).unwrap();
-            let run = dungeon(&g);
-            let keeper = run
-                .rooms
-                .iter()
-                .find(|r| r.enemy.as_deref() == Some(s.boss(&b).unwrap()))
-                .map(|r| r.at);
-            if plan.mission == Mission::Direct && s.case(&b).unwrap().goal == Goal::Negotiate {
-                assert!(plan.witness);
-            }
-            let mut sites = vec![];
-            for (i, room) in run.rooms.iter().enumerate() {
-                if let Some(c) = run.field.as_ref().unwrap().contact(&b, s, i) {
-                    route_avoiding(&run.rooms, run.rooms[0].at, room.at, keeper);
-                    sites.push((i, c.alias));
-                }
-            }
-            assert_eq!(
-                sites.len(),
-                1 + usize::from(plan.witness) + usize::from(plan.danger)
-            );
-            if s.family == "crypt" && s.case.as_deref() == Some("counterfeit") {
-                let new_mission = situations.insert(format!("{:?}", plan.mission));
-                let new_proof = proofs.insert(format!("{:?}", plan.proof));
-                if new_mission || new_proof {
-                    println!(
-                        "Twice Buried seed {seed} offer {}: {} / {:?} / {:?} / {sites:?}",
-                        entry.id, plan.cause.name, plan.mission, plan.proof
-                    );
-                }
-            }
-            for (i, alias) in sites {
-                if alias == "witness" || forces.contains(&alias) {
-                    continue;
-                }
-                let mut copy = g.clone();
-                let Context::Dungeon(r) = &mut copy.context else {
-                    unreachable!()
-                };
-                r.position = i;
-                copy.hero.hp = 1;
-                let before = copy.clone();
-                let (slot, hp, text) = copy.preview_force(&b).unwrap();
-                assert_eq!(before, copy);
-                assert_eq!(hp, 0);
-                assert_eq!(text.contains("forfeit the prize"), alias == "job");
-                let cmd = Command::Interact(slot, Verb::Force);
-                let mut resumed: Game =
-                    serde_json::from_slice(&serde_json::to_vec(&copy).unwrap()).unwrap();
-                let events = copy.apply(&b, cmd).unwrap();
-                assert_eq!(events, resumed.apply(&b, cmd).unwrap());
-                assert_eq!(copy, resumed);
-                assert!(
-                    matches!(&events[0],Event::Interaction(o) if format!("{} The lead contracts Fever. Attacks -1.",o.followup.join(" ")) == text)
-                );
-                assert_eq!(copy.hero.hp, hp);
-                assert!(text.contains("The lead contracts Fever"));
-                assert!(copy.hero.health.condition.is_some());
-                rejected(&mut copy, &b, cmd);
-                forces.insert(alias);
-            }
-        }
-    }
-    assert_eq!(
-        (families.len(), situations.len(), proofs.len(), forces.len()),
-        (5, 3, 3, 2)
-    );
-}
-
-#[test]
 fn injured_sentry_honors_forecast_then_changes_one_attack() {
     use engine::{encounter::Encounter, resolution::Stream};
     let (book, hero) = setup();
@@ -2599,220 +2544,22 @@ fn injured_sentry_honors_forecast_then_changes_one_attack() {
 
 // Isolate field decisions from travel and combat. The board, layout, rolls
 // and offers are generated normally. Reachability is checked separately.
-fn field_site(g: &mut Game, book: &Book, alias: &str) -> Option<u8> {
+fn site(g: &mut Game, matches: impl Fn(State) -> bool) -> Option<u8> {
     let Context::Dungeon(r) = &mut g.context else {
-        unreachable!()
+        panic!()
     };
-    let i = (0..r.rooms.len()).find(|&i| {
-        r.field
-            .as_ref()
-            .unwrap()
-            .contact(book, &r.spec, i)
-            .is_some_and(|c| c.alias == alias)
-    })?;
-    r.position = i;
-    Some(r.rooms[i].objects.len() as u8)
-}
-#[test]
-fn exhausted_field_guidance_tracks_legal_actions() {
-    let (book, hero) = setup();
-    let mut exhausted = false;
-    let mut reopened = false;
-    let mut forced = false;
-    for seed in 0..64 {
-        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
-        game.apply(&book, Command::Depart(2)).unwrap();
-        let job = field_site(&mut game, &book, "job").unwrap();
-        let resolve = Command::Interact(job, Verb::Resolve);
-        game.apply(&book, resolve).unwrap();
-        if dungeon(&game).complete() {
-            continue;
-        }
-        rejected(&mut game, &book, resolve);
-        if dungeon(&game)
-            .contact(&book)
-            .unwrap()
-            .actions
-            .contains(&Verb::Investigate)
-        {
-            let events = game
-                .apply(&book, Command::Interact(job, Verb::Investigate))
-                .unwrap();
-            let Event::Interaction(result) = &events[0] else {
-                unreachable!()
-            };
-            if dungeon(&game)
-                .contact(&book)
-                .unwrap()
-                .actions
-                .contains(&Verb::Resolve)
-            {
-                assert!(result.discovery && !result.text.contains("resolve job"));
-                let events = game.apply(&book, resolve).unwrap();
-                assert!(matches!(&events[0],Event::Interaction(o) if o.check.is_none()));
-                reopened = true;
-            } else if !result.discovery {
-                assert!(!result.text.to_lowercase().contains("resolve job"));
-                rejected(&mut game, &book, resolve);
-                exhausted = true;
-            }
-        }
-        if !dungeon(&game).complete()
-            && let Some(h) = field_site(&mut game, &book, "danger")
-        {
-            game.apply(&book, Command::Interact(h, Verb::Secure))
-                .unwrap();
-            let run = dungeon(&game);
-            let view = run.contact(&book).unwrap();
-            if view.actions.contains(&Verb::Force) {
-                assert!(!view.actions.contains(&Verb::Secure));
-                let objective = run.assignment(&book).unwrap();
-                assert!(
-                    !objective.contains("secure danger") && !objective.contains("force danger")
-                );
-                assert!(objective.len() <= 160);
-                forced = true;
-            }
-        }
-    }
-    assert!(exhausted && reopened && forced);
-}
-
-#[test]
-fn twice_buried_changes_resolution() {
-    let (book, hero) = setup();
-    for (seed, id, site, action) in [
-        (5, 0, "danger", Verb::Force),
-        (7, 0, "witness", Verb::Help),
-        (13, 3, "job", Verb::Investigate),
-    ] {
-        let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
-        g.apply(&book, Command::Depart(id)).unwrap();
-        assert_eq!(dungeon(&g).spec.case.as_deref(), Some("counterfeit"));
-        let slot = field_site(&mut g, &book, site).unwrap();
-        if site == "witness" {
-            g.apply(&book, Command::Interact(slot, Verb::Talk)).unwrap();
-        }
-        let events = g.apply(&book, Command::Interact(slot, action)).unwrap();
-        if site == "witness" {
-            // The widow declines this roll. A history check is still available
-            // at the base difficulty without credit for testimony or support.
-            assert!(
-                matches!(&events[0],Event::Interaction(o) if o.check.as_ref().is_some_and(|(_,_,r)|r.kept+r.bonus<r.target))
-            );
-            assert!(!dungeon(&g).field.as_ref().unwrap().note().contains("proof"));
-        }
-        let job = field_site(&mut g, &book, "job").unwrap();
-        let result = g
-            .apply(&book, Command::Interact(job, Verb::Resolve))
-            .unwrap();
-        let Event::Interaction(out) = &result[0] else {
-            panic!()
-        };
-        assert_eq!(
-            out.check.is_some(),
-            site == "witness",
-            "{events:?} {result:?}"
-        );
-        if let Some((skill, _, roll)) = &out.check {
-            assert_eq!(skill, "history");
-            assert_eq!(roll.target, 14);
-        }
-        assert!(dungeon(&g).complete(), "{events:?} {result:?}");
-        assert_eq!(g.hero.health.condition.is_some(), site == "danger");
-    }
-}
-
-#[test]
-fn proof_and_referral_survive_handoff() {
-    let (book, h) = setup();
-    let mut referred = false;
-    let mut penalty = false;
-    for seed in 0..128 {
-        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &book);
-        let mut inv = Inventory::default();
-        inv.origin = serde_json::from_value(
-            serde_json::json!({"skills":[],"training_bonus":2,"traits":[{"skills":{"history":-2,"investigation":-2,"insight":2,"intimidation":2}}],"luck":false}),
-        )
-        .unwrap();
-        g.inventory = inv;
-        g.apply(&book, Command::Depart(0)).unwrap();
-        let site = |g: &mut Game, alias: &str| field_site(g, &book, alias);
-        let Some(witness) = site(&mut g, "witness") else {
-            continue;
-        };
-        g.apply(&book, Command::Interact(witness, Verb::Talk))
-            .unwrap();
-        g.apply(&book, Command::Interact(witness, Verb::Help))
-            .unwrap();
-        let job = site(&mut g, "job").unwrap();
-        if dungeon(&g)
-            .contact(&book)
-            .unwrap()
-            .actions
-            .contains(&Verb::Investigate)
-        {
-            let events = g
-                .apply(&book, Command::Interact(job, Verb::Investigate))
-                .unwrap();
-            let Event::Interaction(out) = &events[0] else {
-                panic!()
-            };
-            let (_, _, roll) = out.check.as_ref().unwrap();
-            assert_eq!(
-                roll.bonus,
-                g.hero.check_bonus("investigation", g.hero.attributes[3]) - 2
-            );
-            assert!(out.followup.iter().any(|s| s.contains("traits")));
-            penalty = true;
-        }
-        g.apply(&book, Command::Interact(job, Verb::Resolve))
-            .unwrap();
-        if !dungeon(&g).field.as_ref().unwrap().solved {
-            continue;
-        }
-        g.apply(&book, Command::Extract).unwrap();
-        let Some(id) = g
-            .board()
-            .unwrap()
+    for (i, room) in r.rooms.iter().enumerate() {
+        if let Some(n) = room
+            .objects
             .iter()
-            .find(|e| e.spec.followup)
-            .map(|e| e.id)
-        else {
-            continue;
-        };
-        assert!(
-            g.inventory
-                .receipt
-                .as_ref()
-                .unwrap()
-                .story
-                .as_ref()
-                .unwrap()
-                .contains("referral")
-        );
-        let mut resumed: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
-        resumed.apply(&book, Command::Depart(id)).unwrap();
-        let witness = site(&mut resumed, "witness").unwrap();
-        resumed
-            .apply(&book, Command::Interact(witness, Verb::Talk))
-            .unwrap();
-        assert!(
-            dungeon(&resumed)
-                .field
-                .as_ref()
-                .unwrap()
-                .note()
-                .contains("proof found")
-        );
-        referred = true;
-        if penalty {
-            break;
+            .position(|o| o.state.is_some_and(&matches))
+        {
+            r.position = i;
+            return Some(n as u8);
         }
     }
-    assert!(penalty && referred);
+    None
 }
-
 #[test]
 fn treatment_tools_and_training_are_distinct() {
     let data = termyra_content::load(ROOT).unwrap();
@@ -3038,11 +2785,12 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
         )
         .unwrap();
         g.apply(&b, Command::Depart(0)).unwrap();
-        let Some(slot) = field_site(&mut g, &b, "danger") else {
+        let Some(slot) = site(&mut g, |s| matches!(s, State::Danger { .. })) else {
             continue;
         };
-        let name = dungeon(&g).contact(&b).unwrap().name;
-        if !matches!(name.as_str(), "gas pump" | "pollen sac") {
+        let r = dungeon(&g);
+        let name = r.rooms[r.position].objects[slot as usize].id.clone();
+        if b.entity(&name).unwrap().treats != Some(1) {
             continue;
         }
         for ally in [false, true] {
@@ -3060,18 +2808,12 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                 lead.health.condition = sick.then_some((1, -1));
                 let hp = lead.hp;
                 let before = run.clone();
-                let (_, after, preview) = run.preview_force(&b).unwrap();
+                let (after, preview) = run.preview_force(&b, slot.into()).unwrap();
                 assert_eq!(run, before);
                 let events = run.apply(&b, Command::Interact(slot, Verb::Force)).unwrap();
-                assert!(
-                    matches!(&events[0],Event::Interaction(o) if format!("{}{}",o.followup.join(" "), if !sick {" The lead contracts Fever. Attacks -1."} else {""}) == preview)
-                );
+                assert!(matches!(&events[0],Event::Interaction(o) if o.damage==1));
                 assert_eq!(after, hp - 1);
-                assert!(preview.contains(if sick {
-                    "Fever persists"
-                } else {
-                    "The lead contracts Fever"
-                }));
+                assert!(preview.contains("Fever") && preview.contains("-1"));
                 assert!(!preview.contains("cured"));
                 let check = |game: &Game| {
                     let lead = if ally {
@@ -3092,11 +2834,11 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
                 }
             }
         }
-        if covered.len() == 8 {
+        if covered.len() == 4 {
             break;
         }
     }
-    assert_eq!(covered.len(), 8, "{covered:?}");
+    assert_eq!(covered.len(), 4, "{covered:?}");
 }
 
 #[test]
@@ -3254,29 +2996,32 @@ fn independent_force_costs_and_pure_treatments() {
             ..Default::default()
         },
     ] {
-        b.guide.force = exposure;
-        let mut g = Game::new("tin_bell".into(), h.clone(), 13, &b);
+        let mut g = (0..100)
+            .find_map(|seed| {
+                let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+                g.apply(&b, Command::Depart(2)).unwrap();
+                site(&mut g, |s| matches!(s, State::Danger { .. }))?;
+                Some(g)
+            })
+            .unwrap();
         g.pack = vec!["brine".into(); 2];
-        g.apply(&b, Command::Depart(2)).unwrap();
         g.hero.points = 1;
-        let job = field_site(&mut g, &b, "job").unwrap();
-        let (_, hp, preview) = g.preview_force(&b).unwrap();
+        let assignment = site(&mut g, |s| matches!(s, State::Danger { .. })).unwrap();
+        let r = dungeon(&g);
+        let id = &r.rooms[r.position].objects[assignment as usize].id;
+        b.entities.iter_mut().find(|d| d.id == *id).unwrap().force = Some(exposure);
+        let cost = b.entity(id).unwrap().force.as_ref().unwrap();
+        let (hp, preview) = g.preview_force(&b, assignment.into()).unwrap();
         let before = g.hero.hp;
-        g.apply(&b, Command::Interact(job, Verb::Force)).unwrap();
+        g.apply(&b, Command::Interact(assignment, Verb::Force))
+            .unwrap();
         assert_eq!(
             (hp, g.hero.hp, g.hero.points),
-            (
-                before - i16::from(b.guide.force.damage),
-                hp,
-                1 - b.guide.force.drain
-            )
+            (before - i16::from(cost.damage), hp, 1 - cost.drain)
         );
-        assert_eq!(preview.contains("Chill"), b.guide.force.condition.is_some());
-        assert_eq!(
-            g.hero.health.condition.map(|c| c.0),
-            b.guide.force.condition
-        );
-        if b.guide.force.condition.is_some() {
+        assert_eq!(preview.contains("Chill"), cost.condition.is_some());
+        assert_eq!(g.hero.health.condition.map(|c| c.0), cost.condition);
+        if cost.condition.is_some() {
             g.apply(&b, drink).unwrap();
             assert!(g.hero.health.condition.is_none());
         }
@@ -3380,4 +3125,602 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
             reach == Reach::Any
         );
     }
+}
+
+/// A matching contract is selected through the real board. Move the active
+/// position to isolate each operation from navigation and encounter outcomes.
+#[test]
+fn world_routes_replay_and_settle_once() {
+    use State::*;
+    use Verb::*;
+    let (book, hero) = setup();
+    let mut examples = BTreeSet::new();
+    let mut families = BTreeSet::new();
+    let mut outcomes = BTreeSet::new();
+    let mut alarms = 0;
+    for seed in 0..160 {
+        let board = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        for offer in board.board().unwrap() {
+            let mut game = board.clone();
+            game.apply(&book, Command::Depart(offer.id)).unwrap();
+            assert!(game.valid_world(&book));
+            let r = dungeon(&game);
+            assert!(!r.complete());
+            let s = &offer.spec;
+            families.insert(s.family.clone());
+            let act = |g: &mut Game, n, v| {
+                let cmd = Command::Interact(n, v);
+                let mut saved: Game =
+                    serde_json::from_slice(&serde_json::to_vec(g).unwrap()).unwrap();
+                let result = g.apply(&book, cmd).unwrap();
+                assert_eq!(result, saved.apply(&book, cmd).unwrap());
+                assert_eq!(*g, saved);
+                assert!(saved.valid_world(&book), "{seed} {:?} {v:?}", s.goal);
+                let Event::Interaction(o) = &result[0] else {
+                    panic!()
+                };
+                o.clone()
+            };
+            let mut how = String::new();
+            let last = match s.goal {
+                Goal::Explore => continue,
+                Goal::Recover => {
+                    let slot = site(&mut game, |x| matches!(x, Cargo { .. })).unwrap();
+                    let r = dungeon(&game);
+                    let i = r.position;
+                    let o = &r.rooms[i].objects[slot as usize];
+                    let Some(Cargo { holder }) = o.state else {
+                        panic!()
+                    };
+                    let initial = r.observe_entity(&book, slot.into()).unwrap().state;
+                    let obstacle = match holder.map(|n| r.rooms[i].objects[n as usize].state) {
+                        None => "loose",
+                        Some(None) => "chest",
+                        Some(Some(Custodian { .. })) => "held",
+                        Some(Some(Obstacle { .. })) => "blocked",
+                        _ => panic!(),
+                    };
+                    if let Some(n) = holder {
+                        let h = &r.rooms[i].objects[n as usize];
+                        let state = h.state;
+                        let key = h.requires;
+                        rejected(&mut game, &book, Command::Interact(slot, Take));
+                        match state {
+                            Some(Custodian { .. }) => {
+                                rejected(&mut game, &book, Command::Interact(n, Persuade));
+                                act(&mut game, n, Talk);
+                                act(&mut game, n, Threaten);
+                                alarms += 1;
+                            }
+                            Some(Obstacle { .. }) => {
+                                act(&mut game, n, Force);
+                            }
+                            None => {
+                                let Context::Dungeon(r) = &mut game.context else {
+                                    panic!()
+                                };
+                                let (j, k) = r
+                                    .rooms
+                                    .iter()
+                                    .enumerate()
+                                    .find_map(|(j, r)| {
+                                        r.objects
+                                            .iter()
+                                            .position(|o| o.key.is_some() && o.key == key)
+                                            .map(|k| (j, k as u8))
+                                    })
+                                    .unwrap();
+                                r.position = j;
+                                assert!(act(&mut game, k, Read).check.is_none());
+                                act(&mut game, k, Take);
+                                let Context::Dungeon(r) = &mut game.context else {
+                                    panic!()
+                                };
+                                r.position = i;
+                                assert!(act(&mut game, n, Unlock).check.is_none());
+                                act(&mut game, n, Open);
+                            }
+                            _ => panic!(),
+                        }
+                    }
+                    let outcome = act(&mut game, slot, Take);
+                    assert!(outcome.check.is_none());
+                    let r = dungeon(&game);
+                    let after = r.observe_entity(&book, slot.into()).unwrap();
+                    assert!(!after.actions.contains(&Take));
+                    assert!(after.state.contains("company custody"));
+                    if s.task(&book).unwrap() == "Recover the dispatch" && examples.insert(obstacle)
+                    {
+                        println!(
+                            "board {seed}/{} {} · {} · {} → {}",
+                            offer.id,
+                            s.family,
+                            format_args!("{} {}.", s.brief(&book).unwrap(), s.task(&book).unwrap()),
+                            initial,
+                            outcome.text
+                        );
+                    }
+                    (slot, Take)
+                }
+                Goal::Negotiate => {
+                    let deed = site(&mut game, |s| s == Document).unwrap();
+                    let r = dungeon(&game);
+                    let actors: Vec<_> = r.rooms[r.position]
+                        .objects
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, o)| matches!(o.state, Some(Party { .. })))
+                        .map(|(i, _)| i as u8)
+                        .collect();
+                    assert_eq!(actors.len(), 2);
+                    act(&mut game, deed, Read);
+                    for n in &actors {
+                        assert!(!dungeon(&game).complete());
+                        rejected(&mut game, &book, Command::Interact(*n, Present));
+                        let o = act(&mut game, *n, Talk);
+                        assert!(o.followup[0].contains("terms"));
+                        if seed % 2 == 0 {
+                            act(&mut game, *n, Persuade);
+                        }
+                        let r = dungeon(&game);
+                        if r.actions(&book, (*n).into()).unwrap().contains(&Present) {
+                            act(&mut game, *n, Present);
+                        }
+                    }
+                    (actors[1], Present)
+                }
+                Goal::Prevent | Goal::Contain => {
+                    let n = site(&mut game, |s| matches!(s, Danger { .. })).unwrap();
+                    let o = act(&mut game, n, Disarm);
+                    if !dungeon(&game).complete() {
+                        assert!(!o.discovery);
+                        rejected(&mut game, &book, Command::Interact(n, Secure));
+                        let (hp, _) = game.preview_force(&book, n.into()).unwrap();
+                        act(&mut game, n, Force);
+                        assert_eq!(hp, game.hero.hp);
+                    }
+                    (n, Disarm)
+                }
+                Goal::Rescue => {
+                    let n = site(&mut game, |s| matches!(s, Captive { .. })).unwrap();
+                    let r = dungeon(&game);
+                    let Some(Captive { barrier }) = r.rooms[r.position].objects[n as usize].state
+                    else {
+                        panic!()
+                    };
+                    let o = act(&mut game, n, Free);
+                    if !dungeon(&game).complete() {
+                        rejected(&mut game, &book, Command::Interact(barrier, Move));
+                        act(&mut game, barrier, Force);
+                    } else {
+                        assert!(o.discovery)
+                    }
+                    (n, Free)
+                }
+                Goal::Investigate => {
+                    let witness = site(&mut game, |s| s == Witness).unwrap();
+                    let unknown = dungeon(&game).note(&book);
+                    assert!(unknown.is_empty());
+                    let n = site(&mut game, |s| matches!(s, Evidence { .. })).unwrap();
+                    if seed % 2 == 0 {
+                        let first = act(&mut game, n, Investigate);
+                        if !first.discovery {
+                            rejected(&mut game, &book, Command::Interact(n, Investigate));
+                        }
+                    }
+                    if !dungeon(&game).complete() {
+                        site(&mut game, |s| s == Witness);
+                        let account = act(&mut game, witness, Talk);
+                        assert!(!dungeon(&game).complete());
+                        site(&mut game, |s| matches!(s, Evidence { .. }));
+                        let proof = act(&mut game, n, Investigate);
+                        assert!(proof.check.is_none());
+                        assert!(!account.text.contains(&proof.followup[0]));
+                        how = proof.followup[0].clone();
+                    }
+                    (n, Investigate)
+                }
+            };
+            assert_eq!(dungeon(&game).route(), Some(Route::Assignment));
+            rejected(&mut game, &book, Command::Interact(last.0, last.1));
+            if outcomes.insert((s.incident.clone(), format!("{:?}", s.goal))) {
+                println!(
+                    "board {seed}/{} {} · {} {how}",
+                    offer.id,
+                    s.family,
+                    format_args!("{} {}.", s.brief(&book).unwrap(), s.task(&book).unwrap())
+                );
+            }
+            let xp = dungeon(&game).return_xp(&book).unwrap();
+            game.apply(&book, Command::Extract).unwrap();
+            assert_eq!(game.inventory.receipt.as_ref().unwrap().bounty, s.bounty);
+            assert_eq!(game.xp, u64::from(xp));
+            rejected(&mut game, &book, Command::Extract);
+        }
+    }
+    assert_eq!(families.len(), 5);
+    assert!(examples.len() == 4 && alarms > 0);
+    assert!(outcomes.iter().filter(|(id, _)| id == "collapse").count() >= 3);
+}
+
+#[test]
+fn optional_assistance_reactions_and_revisit() {
+    let (b, h) = setup();
+    let mut results = BTreeSet::new();
+    for seed in 0..512 {
+        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+        g.apply(&b, Command::Depart(0)).unwrap();
+        let Some(n) = site(&mut g, |s| matches!(s, State::Animal { .. })) else {
+            continue;
+        };
+        let r = dungeon(&g);
+        let i = r.position;
+        let Some(p) = r
+            .passages(i)
+            .iter()
+            .find(|p| {
+                p.barrier == Barrier::Open
+                    && r.rooms
+                        .iter()
+                        .any(|t| t.at == r.rooms[i].at.step(p.dir) && t.enemy.is_none())
+                    && r.rooms[i].enemy.is_none()
+            })
+            .copied()
+        else {
+            continue;
+        };
+        let actor = r.rooms[i]
+            .objects
+            .iter()
+            .position(|o| o.state == Some(State::Handler { subject: n }))
+            .unwrap() as u8;
+        let id = r.rooms[i].objects[n as usize].id.clone();
+        let initial = r.observe_entity(&b, n.into()).unwrap().state;
+        let speech = g.apply(&b, Command::Interact(actor, Verb::Talk)).unwrap();
+        assert!(
+            matches!(&speech[0],Event::Interaction(o) if o.text.contains(&b.entity(&id).unwrap().name))
+        );
+        let events = g.apply(&b, Command::Interact(n, Verb::Calm)).unwrap();
+        let Event::Interaction(o) = &events[0] else {
+            panic!()
+        };
+        let success = o.discovery;
+        assert!(!dungeon(&g).complete());
+        rejected(&mut g, &b, Command::Interact(n, Verb::Help));
+        if success {
+            g.apply(&b, Command::Interact(actor, Verb::Talk)).unwrap();
+        }
+        let at = dungeon(&g).rooms[i].at;
+        g.apply(&b, Command::Walk(p.dir)).unwrap();
+        let mut resumed: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        assert!(resumed.valid_world(&b));
+        let r = dungeon(&resumed);
+        let back = r
+            .passages(r.position)
+            .into_iter()
+            .find(|p| r.rooms[r.position].at.step(p.dir) == at)
+            .unwrap()
+            .dir;
+        resumed.apply(&b, Command::Walk(back)).unwrap();
+        let after = dungeon(&resumed).observe_entity(&b, n.into()).unwrap();
+        assert!(!after.actions.contains(&Verb::Calm));
+        assert_ne!(after.state, initial);
+        if results.insert((id, success)) {
+            println!("board {seed}/0 · {} → {}", o.text, after.state)
+        }
+        if results.len() == 4 {
+            break;
+        }
+    }
+    assert_eq!(results.len(), 4);
+}
+
+/// Matched patrols. Advance the builds with normal promotions, then isolate
+/// approach and formation by controlling only the entrance to each fight.
+/// No rest, tonics, healing between fights, generated gear or forced rolls.
+#[test]
+fn consecutive_elementalist_openings() {
+    use engine::encounter::Choice;
+    let creation = termyra_content::load(ROOT).unwrap();
+    let data = creation.data();
+    let b = termyra_content::load_play(ROOT, data).unwrap();
+    let build = data.recommend("human", "mage", None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let class = b.classes.iter().find(|c| c.id == "mage").unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let variations = ["no slow", "attune one", "discount"].map(|change| {
+        let mut book = termyra_content::load_play(ROOT, data).unwrap();
+        let spell = book
+            .classes
+            .iter_mut()
+            .find(|c| c.id == "mage")
+            .unwrap()
+            .skills
+            .iter_mut()
+            .find(|a| a.name == "Hail")
+            .unwrap();
+        match change {
+            "no slow" => spell.effect = engine::combat::Effect::None,
+            "attune one" => spell.rider = Some(engine::combat::Rider::Attune(1)),
+            _ => spell.mastery = vec![10],
+        }
+        assert!(spell.valid_shape());
+        (change, book)
+    });
+    let vitality = |g: &Game| {
+        i32::from(g.hero.hp)
+            + g.company
+                .as_ref()
+                .unwrap()
+                .active()
+                .map(|m| i32::from(m.hero.hp))
+                .sum::<i32>()
+    };
+    let mut samples = std::collections::BTreeMap::new();
+    let mut packs = BTreeSet::new();
+    for pair in [false, true] {
+        let mut template = (0..256)
+            .find_map(|seed| {
+                let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &b);
+                g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+                    .unwrap();
+                ["warrior", "cleric", "mage", "bard"]
+                    .iter()
+                    .all(|&k| {
+                        g.company
+                            .as_ref()
+                            .unwrap()
+                            .candidates
+                            .iter()
+                            .any(|m| m.hero.class == k)
+                    })
+                    .then_some(g)
+            })
+            .unwrap();
+        template
+            .initialize_inventory(
+                &b,
+                &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+                &actor,
+            )
+            .unwrap();
+        template.gold = 30;
+        let mut ids = vec![0];
+        for k in ["warrior", "cleric", if pair { "mage" } else { "bard" }] {
+            let t = template.company.as_ref().unwrap();
+            let key = t
+                .candidates
+                .iter()
+                .find(|m| m.hero.class == k)
+                .unwrap()
+                .key();
+            template
+                .apply(
+                    &b,
+                    Command::Company(CompanyAction::Hire(key, t.fee(&b).unwrap())),
+                )
+                .unwrap();
+            ids.push(key);
+        }
+        template.xp = 4000;
+        for m in &mut template.company.as_mut().unwrap().members {
+            m.xp = 4000
+        }
+        for id in ids {
+            for next in 2..=if id == 0 { 14 } else { 7 } {
+                let h = if id == 0 {
+                    &template.hero
+                } else {
+                    &template
+                        .company
+                        .as_ref()
+                        .unwrap()
+                        .members
+                        .iter()
+                        .find(|m| m.key() == id)
+                        .unwrap()
+                        .hero
+                };
+                let choices = b.progression.choices(h, 4000, &b).unwrap();
+                let choice = choices
+                    .iter()
+                    .find(|p| p.0 == 3 && h.class == "mage")
+                    .unwrap_or(&choices[0]);
+                template
+                    .apply(
+                        &b,
+                        Command::Company(CompanyAction::Advance(id, next, choice.0)),
+                    )
+                    .unwrap();
+            }
+        }
+        template
+            .apply(&b, Command::Company(CompanyAction::Rank(0)))
+            .unwrap();
+        for seed in 0..60 {
+            let mut initial = Game::new("tin_bell".into(), template.hero.clone(), seed, &b);
+            initial.inventory = template.inventory.clone();
+            initial.company = template.company.clone();
+            initial.apply(&b, Command::Depart(3)).unwrap();
+            let r = dungeon(&initial);
+            let leads: Vec<_> = r
+                .rooms
+                .iter()
+                .enumerate()
+                .filter_map(|(i, t)| {
+                    let kind = t.enemy.as_deref()?;
+                    if Some(kind) == r.spec.boss(&b) {
+                        return None;
+                    }
+                    let from = r.rooms.iter().enumerate().find_map(|(j, a)| {
+                        r.passages(j)
+                            .into_iter()
+                            .find(|p| p.barrier == Barrier::Open && a.at.step(p.dir) == t.at)
+                            .map(|p| (j, p.dir))
+                    })?;
+                    Some((i, from))
+                })
+                .take(3)
+                .collect();
+            assert_eq!(leads.len(), 3);
+            for (approach, b) in ["hail", "interrupt", "guard", "focus"]
+                .map(|a| (a, &b))
+                .into_iter()
+                .chain(variations.iter().map(|(a, x)| (*a, x)))
+            {
+                let mut g = initial.clone();
+                for &(i, (from, dir)) in &leads {
+                    let Context::Dungeon(run) = &mut g.context else {
+                        panic!()
+                    };
+                    run.position = from;
+                    let start = vitality(&g);
+                    let mana = g.hero.points;
+                    g.apply(b, Command::Walk(dir)).unwrap();
+                    let battle = dungeon(&g).encounter.as_ref().unwrap();
+                    let cold = battle
+                        .foes
+                        .iter()
+                        .filter(|f| {
+                            b.enemies
+                                .iter()
+                                .any(|e| e.id == f.kind && e.weak == Some(Element::Cold))
+                        })
+                        .count();
+                    let lineup = battle
+                        .foes
+                        .iter()
+                        .map(|f| f.kind.clone())
+                        .collect::<Vec<_>>();
+                    packs.insert((r.spec.family.clone(), lineup));
+                    let stats = samples
+                        .entry((pair, cold * 2 >= battle.foes.len(), approach))
+                        .or_insert([0i32; 7]);
+                    stats[0] += 1;
+                    loop {
+                        let battle = dungeon(&g).encounter.as_ref().unwrap();
+                        assert_eq!(battle.room as usize, i);
+                        assert!(battle.round < 40);
+                        if battle.wiped() {
+                            break;
+                        }
+                        let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
+                        let rules = b.classes.iter().find(|d| d.id == h.class).unwrap();
+                        let choices = Choice::list(h, rules, b, &[]).unwrap();
+                        let legal = |a: &&Choice| a.reason(battle, h).is_none();
+                        let casting = if approach == "guard"
+                            && battle.round == 1
+                            && battle
+                                .living()
+                                .any(|f| matches!(f.intent, Intent::Crush | Intent::Surface))
+                        {
+                            choices
+                                .iter()
+                                .filter(legal)
+                                .find(|a| a.skill == Skill::Defend)
+                        } else {
+                            choices.iter().filter(legal).find(|a| {
+                                a.name
+                                    == match approach {
+                                        "hail" | "guard" | "no slow" | "attune one"
+                                        | "discount" => "Hail",
+                                        "interrupt" => "Starfall",
+                                        _ => "",
+                                    }
+                            })
+                        };
+                        let a = casting.unwrap_or_else(|| {
+                            choices
+                                .iter()
+                                .filter(legal)
+                                .filter(|a| a.aim == Aim::One && a.dice.is_some())
+                                .max_by_key(|a| a.dice.as_ref().unwrap().range()[1] + a.modifier)
+                                .unwrap()
+                        });
+                        if a.name == "Hail" {
+                            stats[5] += 1;
+                        }
+                        let targets = if a.aim == Aim::One {
+                            [battle.living().min_by_key(|f| f.hp).unwrap().id, 0]
+                        } else {
+                            [0; 2]
+                        };
+                        let cmd = Decision {
+                            encounter: battle.room,
+                            skill: a.skill,
+                            targets,
+                        };
+                        let result = g.apply(b, Command::Decide(cmd)).unwrap();
+                        if let Event::Victory(end) = &result[0] {
+                            stats[1] += 1;
+                            stats[2] += i32::from(end.round == 1);
+                            stats[3] += start - vitality(&g);
+                            stats[4] += i32::from(mana) - i32::from(g.hero.points);
+                            stats[6] += end.round as i32;
+                            break;
+                        }
+                    }
+                    if dungeon(&g).encounter.is_some() {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "{} different packs. (dual, majority cold weak, policy): starts wins first-round HP-loss founder-mana Hails rounds",
+        packs.len()
+    );
+    for (key, row) in &samples {
+        println!("{key:?} {row:?}")
+    }
+    assert_eq!(samples.len(), 28);
+    assert!(packs.len() > 10);
+    assert_eq!(
+        packs
+            .iter()
+            .map(|(family, _)| family)
+            .collect::<BTreeSet<_>>()
+            .len(),
+        5
+    );
+    for pair in [false, true] {
+        for cold in [false, true] {
+            let actual = samples[&(pair, cold, "hail")];
+            let discounted = samples[&(pair, cold, "discount")];
+            assert!(
+                actual[5] < discounted[5],
+                "Mastery must change sustained area casting"
+            );
+        }
+    }
+}
+
+#[test]
+fn loading_rejects_forged_custody_and_discovery() {
+    let (book, hero) = setup();
+    for seed in 0..64 {
+        let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        g.apply(&book, Command::Depart(0)).unwrap();
+        let Some(n) = site(&mut g, |state| {
+            matches!(state, State::Cargo { holder: Some(_) })
+        }) else {
+            continue;
+        };
+        let Context::Dungeon(r) = &mut g.context else {
+            panic!()
+        };
+        let o = &mut r.rooms[r.position].objects[usize::from(n)];
+        o.state = Some(State::Cargo { holder: None });
+        assert!(!g.valid_world(&book));
+        let Context::Dungeon(r) = &mut g.context else {
+            panic!()
+        };
+        let o = &mut r.rooms[r.position].objects[usize::from(n)];
+        o.state = Some(State::Evidence { proven: true });
+        o.tried.push(Verb::Investigate);
+        assert!(!g.valid_world(&book));
+        return;
+    }
+    panic!("no guarded subject")
 }

@@ -89,7 +89,7 @@
         ],
         "detail": "A purse hangs just beyond your reach.",
         "technique": {
-          "verb": "Brace",
+          "verb": "brace",
           "skill": "nature",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
@@ -109,7 +109,7 @@
         ],
         "detail": "The exhaust wheel draws fumes away from the growing beds.",
         "technique": {
-          "verb": "Vent",
+          "verb": "vent",
           "skill": "medicine",
           "dc": 10,
           "success": "Clean air fills the beds. The gardeners stagger outside.",

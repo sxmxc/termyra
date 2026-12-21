@@ -614,27 +614,19 @@ impl Game {
                 }
             }
             let mut story = None;
-            if let Some(field) = &old.field
-                && let Some(case) = old.spec.case(b)
-            {
-                let outcome = match old.route() {
-                    Some(Route::Job) => {
-                        field.ending(b, &old.spec).ok_or(Error::InvalidDefinition)?
-                    }
-                    Some(route) if !lost => format!(
-                        "Bounty paid · {}. Unfinished assignment · {}.",
-                        route.label(),
-                        old.spec.task(b).ok_or(Error::InvalidDefinition)?
-                    ),
-                    _ => format!(
+            if let Some(case) = old.spec.incident(b) {
+                let outcome = if !lost && old.complete() {
+                    old.ending(b).ok_or(Error::InvalidDefinition)?
+                } else {
+                    format!(
                         "Unfinished assignment · {}. No bounty.",
                         old.spec.task(b).ok_or(Error::InvalidDefinition)?
-                    ),
+                    )
                 };
                 story = Some(format!("{} / {outcome}", case.title));
                 if !lost
                     && old.route().is_some()
-                    && field.earned_referral(b, &old.spec)
+                    && old.earned_referral()
                     && Director::new(b).referral(&old.spec)
                 {
                     inv.account.referred = true;
@@ -689,9 +681,11 @@ impl Game {
             )?;
         }
         let room = &r.rooms[r.position];
-        let prize = matches!(c, Command::Interact(_, Verb::Resolve))
-            && r.field.as_ref().is_some_and(|f| f.solved)
-            && !old.field.as_ref().is_some_and(|f| f.solved);
+        let prize = matches!(c, Command::Interact(..))
+            && r.route() == Some(Route::Assignment)
+            && !old.complete()
+            && !old.forced_objective()
+            && !r.forced_objective();
         let source = match c {
             _ if prize => 32,
             Command::Walk(_) if !old.rooms[r.position].visited && room.enemy.is_none() => 0,

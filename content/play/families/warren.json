@@ -88,7 +88,7 @@
         ],
         "detail": "Tins rattle above a gap beneath the barricade.",
         "technique": {
-          "verb": "Sneak",
+          "verb": "sneak",
           "skill": "acrobatics",
           "dc": 15,
           "success": "You slip past the rattling tins to the supply cache.",
@@ -106,7 +106,7 @@
         ],
         "detail": "A lightly tensioned wire leads to the spring blades.",
         "technique": {
-          "verb": "Silence",
+          "verb": "silence",
           "skill": "stealth",
           "dc": 10,
           "success": "You cut the alarm line. The spring blades fall slack.",

@@ -87,9 +87,9 @@
         "aliases": [
           "debris"
         ],
-        "detail": "A purse hangs just beyond your reach.",
+        "detail": "A purse hangs from the top shelf of the leaning rack.",
         "technique": {
-          "verb": "Brace",
+          "verb": "brace",
           "skill": "arcana",
           "dc": 15,
           "success": "You brace the shelves and reach the purse.",
@@ -100,13 +100,15 @@
         "id": "ferry_bell",
         "kind": "Clue",
         "name": "Ferry bell",
-        "observation": "Mist beads on a ferry bell.",
+        "observation": "Mist dulls the brass of a ferry bell.",
         "aliases": [
-          "bell"
+          "bell",
+          "prayer"
         ],
+        "inscription": "The prayer reads, ‘Bring us home.’",
         "detail": "The boatmen’s prayer circles the rim.",
         "technique": {
-          "verb": "Consecrate",
+          "verb": "consecrate",
           "skill": "performance",
           "dc": 10,
           "success": "The bell sounds. Lanterns approach through the thinning fog.",

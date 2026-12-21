@@ -261,6 +261,13 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             && let PlayState::Expedition { exploration, .. } = &p.scene.state
         {
             lines.push(Line::styled(&exploration.objective, t.title));
+            lines.push(Line::styled(
+                format!(
+                    "Field {} XP · Completion {} XP · Bonus {} XP",
+                    p.scene.earned, exploration.completion_xp, exploration.bonus_xp
+                ),
+                t.ink,
+            ));
         }
         let receipt = b.receipt.as_ref().filter(|_| d == Receipt);
         let lost = receipt.is_some_and(|r| r.lost);

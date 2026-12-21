@@ -296,3 +296,37 @@ pub enum Variant {
     Armored,
     Frenzied,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verb {
+    Talk,
+    Help,
+    Threaten,
+    Persuade,
+    Secure,
+    Calm,
+    Free,
+    Present,
+    Investigate,
+    Consecrate,
+    Silence,
+    Vent,
+    Interpret,
+    Sneak,
+    Brace,
+    Examine,
+    Read,
+    Search,
+    Open,
+    Close,
+    Pick,
+    Unlock,
+    Force,
+    Disarm,
+    Move,
+    Pull,
+    Pray,
+    Take,
+    Loot,
+}

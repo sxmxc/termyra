@@ -66,8 +66,8 @@ impl Board {
                     level: level
                         .saturating_add_signed(book.director.level_offsets[usize::from(base)])
                         .clamp(1, 20),
-                    case: None,
-                    case_only: false,
+                    incident: String::new(),
+                    goal: Goal::Explore,
                     followup: false,
                     seed,
                     family: f.id.clone(),
@@ -106,10 +106,8 @@ impl Game {
             self.hero.level,
         );
         let inv = &mut self.inventory;
-        if let Context::Dungeon(run) = &self.context
-            && let Some(id) = &run.spec.case
-        {
-            inv.recent.insert(0, id.clone());
+        if let Context::Dungeon(run) = &self.context {
+            inv.recent.insert(0, run.spec.incident.clone());
             inv.recent.truncate(Director::new(book).memory());
         }
         Director::new(book).issue(&mut self.board, &inv.recent);

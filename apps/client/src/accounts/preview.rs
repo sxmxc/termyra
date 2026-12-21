@@ -133,7 +133,9 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             recent: vec![],
             terms: None,
             withdrawal: false,
-            force: None,
+            risks: vec![],
+            completion_xp: 0,
+            bonus_xp: 0,
             scouts: vec![],
             lead: 0,
             party: vec![],
@@ -148,6 +150,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             keys: vec!["Brass key".into()],
             objects: vec![
                 Visible {
+                    unavailable: vec![],
                     key: Some("Brass key".into()),
                     name: "Rusted chest".into(),
                     aliases: vec!["chest".into()],
@@ -156,6 +159,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     actions: vec![Verb::Examine, Verb::Pick, Verb::Force],
                 },
                 Visible {
+                    unavailable: vec![],
                     key: Some("Brass key".into()),
                     name: "Choir gate".into(),
                     aliases: vec!["gate".into()],
@@ -870,21 +874,42 @@ mod tests {
     }
 
     #[test]
+    fn settlement_and_company_controls_fit() {
+        for (w, h) in [(80, 24), (40, 24), (120, 36)] {
+            let company = render(&fixture("company-07"), w, h);
+            for marker in ["Company", "[G] Gear", "[M] Shop", "[S] Sheet", "[A]"] {
+                assert!(company.contains(marker), "{marker} {company}");
+            }
+            let bag = render(&fixture("company-27"), w, h);
+            for marker in ["Field 12 XP", "Completion 50 XP", "Bonus 0 XP", "Extract"] {
+                assert!(bag.contains(marker), "{marker} {bag}");
+            }
+        }
+    }
+    #[test]
     fn force_decision_is_local_and_specific() {
-        for (scene, action, target) in [
-            ("company-53", "danger", "tripwire"),
-            ("company-54", "job", "red spores"),
-        ] {
+        for scene in ["company-53", "company-54"] {
             let mut f = fixture(scene);
+            let p = f.play_mut().unwrap();
+            let protocol::play::PlayState::Expedition { exploration: e, .. } = &p.scene.state
+            else {
+                unreachable!()
+            };
+            let action = e.objects[e.risks[0].slot as usize].name.clone();
+            let target = action.as_str();
             for (w, h) in [(80, 24), (112, 30), (48, 26)] {
                 let screen = render(&f, w, h);
                 for text in [
                     target,
                     "Rowan Vale",
-                    "13",
-                    "Fever",
+                    "HP",
+                    "extra prize",
                     "Cancel",
-                    if action == "job" { "forfeit" } else { "-1." },
+                    if scene == "company-53" {
+                        "Fever"
+                    } else {
+                        "Force"
+                    },
                 ] {
                     assert!(screen.contains(text), "{text}: {screen}");
                 }
@@ -1429,6 +1454,72 @@ mod exploration_tests {
             })
         ));
         assert!(enter(p, "talk to the merchant").is_none());
+    }
+    #[test]
+    fn contract_verbs_use_visible_targets_and_prerequisites() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        e.objects = vec![
+            Visible {
+                key: None,
+                name: "dispatch".into(),
+                aliases: vec!["letter".into()],
+                state: "Held by the porter.".into(),
+                detail: None,
+                actions: vec![Verb::Examine],
+                unavailable: vec![(Verb::Take, "Held by the porter.".into())],
+            },
+            Visible {
+                key: None,
+                name: "porter".into(),
+                aliases: vec![],
+                state: "A porter waits.".into(),
+                detail: None,
+                actions: vec![Verb::Talk],
+                unavailable: vec![(Verb::Persuade, "Hear them first.".into())],
+            },
+            Visible {
+                key: None,
+                name: "deed".into(),
+                aliases: vec![],
+                state: "Two seals.".into(),
+                detail: Some("Hours.".into()),
+                actions: vec![],
+                unavailable: vec![(Verb::Read, "Hours.".into())],
+            },
+            Visible {
+                key: None,
+                name: "Millers".into(),
+                aliases: vec![],
+                state: "Waiting.".into(),
+                detail: None,
+                actions: vec![Verb::Present],
+                unavailable: vec![],
+            },
+        ];
+        for (line, why) in [
+            ("take the letter", "Held by the porter"),
+            ("persuade porter", "Hear them first"),
+            ("resolve job", "Unknown command"),
+        ] {
+            assert!(enter(p, line).is_none());
+            assert!(
+                p.prompt.feedback.as_deref().unwrap().contains(why),
+                "{:?}",
+                p.prompt.feedback
+            );
+        }
+        for (line, n, v) in [
+            ("talk to the porter", 1, Verb::Talk),
+            ("show the deed to the Millers", 3, Verb::Present),
+        ] {
+            assert!(
+                matches!(enter(p,line),Some(CharacterCommand::Play{action:Some(Move::Interact(k,a)),..}) if n==k && a==v)
+            );
+        }
     }
     #[test]
     fn commands_require_exact_visible_targets() {

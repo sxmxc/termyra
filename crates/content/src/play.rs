@@ -60,6 +60,8 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .map_err(|_| "play/progression.json: invalid enemy growth, thresholds, XP, class, specialization or skill")?;
     let mut book = Book {
         guide,
+        entities: list!("entities", Entity),
+        incidents: list!("incidents", Incident),
         director: read(&root.join("director.json"))?,
         forge: read(&root.join("forge.json"))?,
         progression,
@@ -76,8 +78,9 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         enemies: list!("enemies", Enemy),
     };
     book.guide
-        .prepare(&book.families, creation, &book.director)
+        .prepare(creation, &book.director)
         .map_err(|e| format!("{}: {e}", root.join("field.json").display()))?;
+    book.validate_world()?;
     for f in &mut book.families {
         for t in f.objects.iter_mut().filter_map(|o| o.technique.as_mut()) {
             let stat = creation
@@ -133,7 +136,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
             .any(|l| !label(&l.name) || !label(&l.description))
         || !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 14
+        || r.version != 15
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

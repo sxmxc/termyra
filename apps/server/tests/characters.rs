@@ -410,6 +410,15 @@ async fn expedition_resume(pool: PgPool) {
         visible,
         serde_json::to_string(&play(&first, &world, id, None).await.unwrap()).unwrap()
     );
+    // Set the two-foe budget before generation. Threat changes the seeded
+    // trap and cache placement that must still match on reconnect.
+    sqlx::query(
+        "UPDATE play_states SET state=jsonb_set(state, '{board,entries,0,spec,threat}', '2')
+         WHERE realm='west' AND owner=1",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     let command = Some((0, Move::Depart(tavern.board.contracts[0].id)));
     let (a, b) = tokio::join!(
         play(&first, &world, id, command),
@@ -455,7 +464,6 @@ async fn expedition_resume(pool: PgPool) {
     };
     let dest = run.rooms[0].at.step(dir);
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
-    run.spec.threat = 2;
     game.hero.hp = game.hero.max_hp - 1;
     game.pack = vec!["rowan".into()];
     run.rooms.iter_mut().find(|r| r.at == dest).unwrap().enemy =
@@ -595,7 +603,21 @@ async fn expedition_settlement(pool: PgPool) {
             let Context::Dungeon(run) = &mut game.context else {
                 panic!()
             };
-            run.field.as_mut().unwrap().solved = true;
+            let book = game_content::load_play("../../content", s.catalog()).unwrap();
+            *run = (0..200)
+                .find_map(|seed| {
+                    let mut sample = Game::new(game.home.clone(), game.hero.clone(), seed, &book);
+                    if sample.board()?[0].spec.goal != engine::adventure::Goal::Explore {
+                        return None;
+                    }
+                    sample.apply(&book, Command::Depart(0)).ok()?;
+                    let Context::Dungeon(r) = sample.context else {
+                        return None;
+                    };
+                    Some(r)
+                })
+                .unwrap();
+            run.boss_defeated = true;
             run.gold = 7;
             game.pack.push("rowan".into());
             Move::Extract
@@ -732,26 +754,47 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         .await
         .unwrap();
     let mut game = load_expedition(&pool).await;
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    // Pick a generated site deterministically. Never replace an existing room's objects.
+    let (context, i, n) = (0..64)
+        .find_map(|seed| {
+            let mut fixture =
+                engine::adventure::Game::new(game.home.clone(), game.hero.clone(), seed, &book);
+            fixture.company = game.company.clone();
+            fixture.inventory = game.inventory.clone();
+            fixture
+                .apply(&book, engine::adventure::Command::Depart(0))
+                .unwrap();
+            let engine::adventure::Context::Dungeon(run) = &fixture.context else {
+                panic!()
+            };
+            let family = run.spec.definition(&book)?;
+            let (i, n) = run.rooms.iter().enumerate().find_map(|(i, room)| {
+                room.objects
+                    .iter()
+                    .position(|o| {
+                        family
+                            .objects
+                            .iter()
+                            .any(|d| d.id == o.id && d.kind == engine::adventure::Kind::Rubble)
+                    })
+                    .map(|n| (i, n as u8))
+            })?;
+            Some((fixture.context, i, n))
+        })
+        .unwrap();
+    game.context = context;
     let engine::adventure::Context::Dungeon(run) = &mut game.context else {
         panic!()
     };
-    let book = game_content::load_play("../../content", s.catalog()).unwrap();
-    let family = run.spec.definition(&book).unwrap();
-    let rubble = family
-        .objects
-        .iter()
-        .find(|d| d.kind == engine::adventure::Kind::Rubble)
-        .unwrap();
-    run.rooms[0].objects = vec![engine::adventure::Object {
-        id: rubble.id.clone(),
-        ..Default::default()
-    }];
+    run.position = i;
+    run.rooms[i].visited = true;
     save_expedition(&pool, &game).await;
     let state = "SELECT state::text FROM play_states WHERE realm='west' AND owner=1";
     let before: String = sqlx::query_scalar(state).fetch_one(&pool).await.unwrap();
     for invalid in [
         Move::Interact(220, Verb::Search),
-        Move::Interact(0, Verb::Loot),
+        Move::Interact(n, Verb::Loot),
     ] {
         assert!(
             play(&session, &world, id, Some((1, invalid)))
@@ -766,7 +809,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
             .await
             .unwrap()
     );
-    let search = Some((1, Move::Interact(0, Verb::Search)));
+    let search = Some((1, Move::Interact(n, Verb::Search)));
     let (a, b) = tokio::join!(
         play(&session, &world, id, search),
         play(&session, &world, id, search)
@@ -783,7 +826,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
             &session,
             &world,
             id,
-            Some((2, Move::Interact(0, Verb::Search)))
+            Some((2, Move::Interact(n, Verb::Search)))
         )
         .await
         .is_err()
@@ -791,6 +834,10 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
     let saved = load_expedition(&pool).await;
     let revised = || {
         let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
+        book.entities[0]
+            .observation
+            .push("A different view.".into());
+        book.incidents[0].employers[0].request = "The village needs help.".into();
         for family in &mut book.families {
             for room in &mut family.rooms {
                 room.description = "A new inscription catches the light.".into();

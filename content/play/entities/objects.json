@@ -1,0 +1,193 @@
+[
+  {
+    "id": "dispatch",
+    "name": "dispatch",
+    "property": "Portable",
+    "aliases": [
+      "letter",
+      "packet",
+      "package"
+    ],
+    "observation": [
+      "A red thread binds a sealed dispatch.",
+      "A dispatch bears the postmaster’s wax seal."
+    ]
+  },
+  {
+    "id": "records",
+    "name": "payroll ledger",
+    "property": "Portable",
+    "aliases": [
+      "records",
+      "book"
+    ],
+    "observation": [
+      "A ledger lies open at the last payday."
+    ]
+  },
+  {
+    "id": "medicine",
+    "name": "medicine",
+    "property": "Portable",
+    "aliases": [
+      "bottle",
+      "remedy"
+    ],
+    "observation": [
+      "A blue bottle of medicine glints in the dust."
+    ]
+  },
+  {
+    "id": "relic",
+    "name": "silver reliquary",
+    "property": "Portable",
+    "aliases": [
+      "relic",
+      "lot"
+    ],
+    "observation": [
+      "A silver reliquary bears a little door of green glass."
+    ]
+  },
+  {
+    "id": "deed",
+    "name": "disputed deed",
+    "property": "Readable",
+    "aliases": [
+      "rota",
+      "document"
+    ],
+    "observation": [
+      "Two seals hang from a disputed deed."
+    ],
+    "reading": "The loading bay goes to the Millers before noon and the Weavers after noon."
+  },
+  {
+    "id": "beam",
+    "name": "fallen beam",
+    "property": "Obstruction",
+    "aliases": [
+      "timber"
+    ],
+    "observation": [
+      "A fallen beam pins the lower end of a ladder."
+    ],
+    "after": [
+      "The beam rests on its side. The ladder is clear."
+    ],
+    "test": {
+      "skill": "athletics",
+      "dc": 13,
+      "success": "You lever the beam off the ladder.",
+      "failure": "The beam rolls back into its groove."
+    },
+    "force": {
+      "damage": 2
+    },
+    "forced": "You wrench the beam off the ladder. Splinters bite into your palms."
+  },
+  {
+    "id": "grille",
+    "name": "iron grille",
+    "property": "Obstruction",
+    "aliases": [
+      "bars",
+      "barrier"
+    ],
+    "observation": [
+      "An iron grille has slipped off its runners."
+    ],
+    "after": [
+      "The passage past the iron grille is clear."
+    ],
+    "test": {
+      "skill": "engineering",
+      "dc": 12,
+      "success": "You guide the grille back onto its runners and slide it aside.",
+      "failure": "The lower runner buckles. The grille jams."
+    },
+    "force": {
+      "damage": 1,
+      "drain": 1
+    },
+    "forced": "You heave the grille sideways, tearing it off the runners."
+  },
+  {
+    "id": "charge",
+    "name": "demolition charge",
+    "property": "Hazard",
+    "aliases": [
+      "bomb",
+      "fuse",
+      "explosive"
+    ],
+    "observation": [
+      "A demolition charge ticks beneath a coil of fuse."
+    ],
+    "after": [
+      "The charge is silent. The fuse lies loose."
+    ],
+    "test": {
+      "skill": "engineering",
+      "dc": 13,
+      "success": "You pull the firing pin. The ticking stops.",
+      "failure": "The firing pin sticks. The timer keeps ticking."
+    },
+    "force": {
+      "damage": 3
+    },
+    "forced": "You rip the fuse out. A spark burns through your glove."
+  },
+  {
+    "id": "dust",
+    "name": "spore vent",
+    "property": "Hazard",
+    "aliases": [
+      "dust",
+      "spores"
+    ],
+    "observation": [
+      "Red dust spills through the slats of a spore vent."
+    ],
+    "treats": 1,
+    "after": [
+      "The vent is sealed. Dust settles on the floor."
+    ],
+    "test": {
+      "skill": "nature",
+      "dc": 12,
+      "success": "You pack the vent with wet moss. The air clears.",
+      "failure": "Dry moss blows back through the slats."
+    },
+    "force": {
+      "damage": 1,
+      "condition": 1
+    },
+    "forced": "You drive a plank across the vent, catching a faceful of spores."
+  },
+  {
+    "id": "alarm_wire",
+    "name": "alarm wire",
+    "property": "Hazard",
+    "aliases": [
+      "wire",
+      "alarm"
+    ],
+    "observation": [
+      "A taut alarm wire runs to a row of little bells."
+    ],
+    "after": [
+      "The wire hangs slack."
+    ],
+    "test": {
+      "skill": "sleight_of_hand",
+      "dc": 11,
+      "success": "You cushion the bells and cut the wire.",
+      "failure": "A knot slips. The wire pulls taut again."
+    },
+    "force": {
+      "damage": 1
+    },
+    "forced": "You tear out the wire. A loose end lashes your wrist."
+  }
+]

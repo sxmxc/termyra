@@ -11,28 +11,33 @@ fn mechanical(mut book: Value) -> Option<Value> {
         c.as_object_mut()?.remove("description");
         c.as_object_mut()?.remove("name");
     }
-    for case in book["guide"]["cases"].as_array_mut()? {
+    for entity in book["entities"].as_array_mut()? {
         for field in [
-            "title",
-            "premise",
-            "subject",
+            "observation",
+            "after",
+            "dialogue",
+            "reply",
+            "reading",
             "forced",
-            "site",
-            "introduction",
-            "testimony",
-            "evidence",
-            "result",
-            "audit",
-            "perimeter",
         ] {
-            case.as_object_mut()?.remove(field);
+            entity.as_object_mut()?.remove(field);
+        }
+        if let Some(test) = entity["test"].as_object_mut() {
+            test.remove("success");
+            test.remove("failure");
         }
     }
-    for hazard in book["guide"]["hazards"].as_array_mut()? {
-        hazard.as_object_mut()?.remove("warning");
-    }
-    for cause in book["director"]["causes"].as_array_mut()? {
-        cause.as_object_mut()?.remove("name");
+    for incident in book["incidents"].as_array_mut()? {
+        incident.as_object_mut()?.remove("title");
+        for c in incident["causes"].as_array_mut()? {
+            c.as_object_mut()?.remove("conclusion");
+        }
+        for e in incident["employers"].as_array_mut()? {
+            e.as_object_mut()?.remove("request");
+        }
+        if let Some(d) = incident["dispute"].as_object_mut() {
+            d.remove("proposal");
+        }
     }
     for family in book["families"].as_array_mut()? {
         for field in ["title", "passage", "objective"] {
@@ -49,6 +54,9 @@ fn mechanical(mut book: Value) -> Option<Value> {
         for object in family["objects"].as_array_mut()? {
             object.as_object_mut()?.remove("observation");
             object.as_object_mut()?.remove("detail");
+            if object["inscription"].is_string() {
+                object["inscription"] = true.into();
+            }
             if let Some(technique) = object["technique"].as_object_mut() {
                 technique.remove("success");
                 technique.remove("failure");
@@ -158,22 +166,9 @@ mod tests {
         let book = game_content::load_play("../../content", creation.data()).unwrap();
         let original = serde_json::to_value(book).unwrap();
         let mut edited = original.clone();
-        // Persisted catalogue 12 predates these observations.
-        let mut prior = original.clone();
-        for case in prior["guide"]["cases"].as_array_mut().unwrap() {
-            for key in ["premise", "subject", "forced", "site", "introduction"] {
-                case.as_object_mut().unwrap().remove(key);
-            }
-        }
-        for family in prior["families"].as_array_mut().unwrap() {
-            for object in family["objects"].as_array_mut().unwrap() {
-                object.as_object_mut().unwrap().remove("observation");
-            }
-        }
-        assert_eq!(compatible(prior, original.clone()), Some(false));
         edited["guide"]["trait_text"]["restless"][0] = "New wording.".into();
         edited["guide"]["conditions"][0]["description"] = "New wording.".into();
-        edited["guide"]["cases"][0]["testimony"] = "Revised dialogue.".into();
+        edited["entities"][0]["dialogue"] = "Revised dialogue.".into();
         edited["families"][0]["rooms"][0]["description"] = "Rain falls.".into();
         edited["recruitment"]["policy"]["fee"] = 123.into();
         edited["market"]["listings"][0]["price"] = 123.into();
@@ -187,6 +182,8 @@ mod tests {
             "/families/0/rooms/0/id",
             "/enemies/1/hp",
             "/guide/conditions/0/attack",
+            "/entities/0/property",
+            "/incidents/0/employers/0/goals",
             "/release/version",
         ] {
             let mut invalid = edited.clone();

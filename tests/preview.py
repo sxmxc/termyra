@@ -116,8 +116,10 @@ def check(scene, rows, width, height, reference):
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
     if scene in FIELD:
-        marker = ["widow", "tripwire", "red spores", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "FORCE DANGER", "FORCE JOB","Cures Fever","save"][FIELD.index(scene)]
+        marker = ["detonation crew", "spore vent", "iron grille", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "USE FORCE", "USE FORCE","Cures Fever","save"][FIELD.index(scene)]
         assert marker in text, (scene, marker, rows)
+        if scene in ("company-53","company-54"):
+            assert ("spore vent" if scene=="company-53" else "iron grille") in text and "[Esc] Cancel" in text
         return
     if scene in ADVANCED:
         label = ["Strength","Shield Wall","Recommended","PROPOSED","Mythic","ABANDON EXPEDITION"][ADVANCED.index(scene)]
@@ -326,7 +328,7 @@ def review_index():
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
         if scene==FIELD[0]:
-            html.append('<h2 id="field">P5 · Dynamic adventures and itemization</h2><p>Witness testimony, danger, an investigation, recovered equipment and Force confirmations. Both clients use the same realm projections.</p>')
+            html.append('<h2 id="field">World interactions and itemization</h2><p>Witness testimony, danger, a rescue, recovered equipment and Force confirmations. Both clients use the same realm projections.</p>')
         if scene=="company-01":
             html.append('<h2 id="company">Company · 40 reference pairs and six additional scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
         if scene=="inventory-01":
@@ -341,7 +343,7 @@ def review_index():
                 continue
             title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
             if scene in FIELD:
-                title = ["Witness testimony", "Warren tripwire", "Failed investigation", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force job","Companion treatment","Trap save"][FIELD.index(scene)]
+                title = ["Witness testimony", "Spore vent", "Blocked passage", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force the grille","Companion treatment","Trap save"][FIELD.index(scene)]
             if scene in ADVANCED:
                 title = ["Level 20 attributes","Guardian capstone","Companion catch-up","Derrick Harness comparison","Mythic contract","Expedition abandonment"][ADVANCED.index(scene)]
             if scene in COMPANY:

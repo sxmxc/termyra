@@ -44,8 +44,8 @@ pub(super) fn fixture(n: u8) -> Form {
         46 => "return",
         47 => "witness",
         48 | 53 => "danger",
-        49 | 54 => "job",
-        50 | 51 => "solved",
+        49 | 54 => "obstacle",
+        50 | 51 => "rescue_site",
         52 => "field_return",
         _ => unreachable!(),
     };
@@ -154,11 +154,14 @@ pub(super) fn fixture(n: u8) -> Form {
         9 => &[Down],
         10 => &[Char('r')],
         53 | 54 => {
-            p.prompt.replace(if n == 53 {
-                "force danger".into()
-            } else {
-                "force job".into()
-            });
+            let protocol::play::PlayState::Expedition { exploration: e, .. } = &p.scene.state
+            else {
+                unreachable!()
+            };
+            p.prompt.replace(format!(
+                "force {}",
+                e.objects[e.risks[0].slot as usize].name
+            ));
             &[Enter]
         }
         14 => &[Char('b')],

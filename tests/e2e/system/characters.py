@@ -399,7 +399,7 @@ def mine_offer(character, slot):
     # contract inputs are selected. Both clients follow the generated exits.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+", character) and slot in (0, 1)
-    spec = '{"level":1,"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+    spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","goal":"Explore","followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
     assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' AND s.revision=0 RETURNING 1""", normal=True) == "1"
@@ -526,6 +526,7 @@ def expedition(page, term, character, capture, output):
     print("Equipment persisted through terminal handoff", flush=True)
     os.write(term.master,b"\x1b")
     term.expect("Exits ")
+    print("Native expedition", "\n".join(row.split("│")[1].strip() for row in term.screen.display if "│" in row),flush=True)
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
@@ -593,6 +594,7 @@ def expedition(page, term, character, capture, output):
     if any("VICTORY" in line for line in term.screen.display):
         os.write(term.master,b"\r")
         term.expect("Exits ")
+    print("Native expedition", "\n".join(row.split("│")[1].strip() for row in term.screen.display if "│" in row),flush=True)
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
@@ -694,11 +696,11 @@ def focused(stack, journey, restart):
     if journey=="gameplay":
         from .private import sql
         # Reuse the same public inputs for a second run on this private realm.
-        spec = '{"level":1,"family":"mine","name":"Cinderdeep","seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+        spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","goal":"Explore","followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
         def issue(offer):
             assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
               WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
-        issue(json.dumps(dict(json.loads(spec),seed=1289,case="marks")))
+        issue(json.dumps(dict(json.loads(spec),seed=62,incident="mint",goal="Investigate")))
         def state():
             return json.loads(sql("SELECT state::text FROM play_states",normal=True))
         def command(line):
@@ -711,6 +713,7 @@ def focused(stack, journey, restart):
                 return " ".join(row.split("│")[1].strip() for row in rows if "│" in row)
             for _ in range(100):
                 if text in message():
+                    print("Browser DM",message().split("> ")[-1].strip(),flush=True)
                     return
                 page.wait_for_timeout(50)
             raise AssertionError((text,message()))
@@ -760,38 +763,42 @@ def focused(stack, journey, restart):
         press(page,"Escape")
         time.sleep(1.05)
         press(page,"b")
-        visible(page,"Investigate guild fraud")
+        visible(page,"Investigate the mint shortage")
         press(page,"Enter")
         visible(page,"PREPARE EXPEDITION")
         press(page,"d")
-        visible(page,"apprentice")
-        command("talk to apprentice")
-        visible(page,"They say I stamped")
-        command("help the apprentice")
-        dm("You can count on me")
+        visible(page,"clerk")
+        command("west")
+        dm("Fine brass filings")
+        command("investigate filings")
+        dm("source of the metal")
         command("east")
-        visible(page,"guild fraud")
-        command("investigate guild fraud")
-        dm("found a lead")
+        visible(page,"clerk")
+        command("talk to clerk")
+        dm("weighed a full bag")
         time.sleep(1.05)
-        command("resolve guild fraud")
-        dm("A prize lies here")
-        assert any(s.get("roll") and " job " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
+        command("west")
+        dm("Last attempt on the brass filings")
+        command("investigate filings")
+        dm("weights were shaved")
+        dm("Bounty due on return")
+        assert any(s.get("roll") and " bounty " in s["roll"]["origin"] for s in state()["inventory"]["stacks"])
         command("return")
         visible(page,"Return for 10 gold?")
         press(page,"y")
+        visible(page,"The Tin Bell")
         visible(page,"Complete")
+        assert state()["inventory"]["receipt"]["bounty"]==10,state()["inventory"]["receipt"]
         lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"]["followup"])
-        assert lead_offer["family"]=="mine" and lead_offer["case"]!="marks"
-        assert state()["inventory"]["receipt"]["bounty"]==10
-        print("Witness help, failed investigation, alternative resolution, gear prize, referral and exact buyback passed",flush=True)
+        assert lead_offer["family"]=="mine" and lead_offer["incident"]!="mint"
+        print("Witness corroboration, failed investigation, changed approach, gear prize, referral and exact buyback passed",flush=True)
         press(page,"Escape")
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
-        issue(json.dumps(dict(lead_offer,**dict(json.loads(spec),seed=7802),case="collapse")))
+        issue(json.dumps(dict(json.loads(spec),seed=7802,followup=True,incident="collapse",goal="Rescue")))
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"i")
@@ -854,7 +861,7 @@ def focused(stack, journey, restart):
         assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(state,'{pack}',(state->'pack') || '["brine"]'::jsonb),
             '{company,members,1,hero,health}','{"wounds":0,"condition":[1,-1],"exhausted":false}') RETURNING 1""",normal=True)=="1"
         press(page,"d")
-        visible(page,"trapped crew")
+        visible(page,"survey crew")
         before=state()
         recipient=before["company"]["members"][1]
         assert recipient["hero"]["hp"]==recipient["hero"]["max_hp"]
@@ -908,7 +915,7 @@ def focused(stack, journey, restart):
         visible(page,"FIELD JOURNAL")
         press(page,"ArrowRight")
         visible(page,"Receipt 1 of 2")
-        visible(page,"Borrowed Seal")
+        visible(page,"mint shortage")
         press(page,"ArrowRight")
         visible(page,"Receipt 2 of 2")
         visible(page,"Pit Helmet")
@@ -926,9 +933,9 @@ def focused(stack, journey, restart):
             command(direction)
         onward()
         visible(page,"Salt altar")
-        command("secure the cracked beam")
-        dm("salvage four gold")
-        assert state()["context"]["Dungeon"]["field"]["safe"]
+        command("secure the alarm wire")
+        dm("New foes lose 1 initiative")
+        assert any(o.get("state")=={"Danger":{"disabled":True}} for r in state()["context"]["Dungeon"]["rooms"] for o in r["objects"])
         time.sleep(1.05)
         command("pray altar")
         visible(page,"vs DC")
@@ -984,14 +991,20 @@ def focused(stack, journey, restart):
         press(page,"Escape")
         command("take all")
         visible(page,"You collect")
-        for direction in reversed(back):
+        for step,direction in enumerate(reversed(back)):
             before_move=state()["context"]["Dungeon"]["position"]
             command(direction)
             assert state()["context"]["Dungeon"]["position"]!=before_move
+            if step==0:
+                dm("The wire hangs slack.")
+                before_repeat=state()
+                command("secure alarm wire")
+                visible(page,"Already done.")
+                assert state()==before_repeat
         command("return")
         visible(page,"forfeit 10 gold bounty")
         press(page,"y")
-        visible(page,"Withdrew without a bounty")
+        visible(page,"Withdrew · no bounty")
         assert state()["inventory"]["receipt"]["bounty"]==0
         time.sleep(1.05)
         press(page,"m")

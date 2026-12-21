@@ -23,13 +23,8 @@
   "memory": 4,
   "placement": 22,
   "danger_percent": 80,
-  "witness_percent": 75,
+  "assistance_percent": 75,
   "followup_percent": 85,
   "alert_room": 4,
-  "guard_limit": 2,
-  "causes": [
-    { "name": "Tampered seals", "skill": "investigation", "weight": 3 },
-    { "name": "Broken supports", "skill": "engineering", "weight": 2 },
-    { "name": "Conflicting orders", "skill": "insight", "weight": 3 }
-  ]
+  "guard_limit": 2
 }

@@ -150,7 +150,9 @@ fn verb_name(v: Verb) -> &'static str {
         Verb::Threaten => "threaten",
         Verb::Persuade => "persuade",
         Verb::Secure => "secure",
-        Verb::Resolve => "resolve",
+        Verb::Calm => "calm",
+        Verb::Free => "free",
+        Verb::Present => "present",
         Verb::Examine => "examine",
         Verb::Investigate => "investigate",
         Verb::Consecrate => "pray",
@@ -262,13 +264,15 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         if action != "examine" && !o.actions.iter().any(|v| verb_name(*v) == action) {
             continue;
         }
-        let noun = if action == "take" { "key" } else { &o.name };
+        let noun = if action == "take" && o.aliases.iter().any(|a| a == "key") {
+            "key"
+        } else {
+            &o.name
+        };
         words.push(format!("{stem} {article}{}", noun.to_ascii_lowercase()));
         if !noun_phrase(fragment).is_empty() {
             for alias in &o.aliases {
-                if !matches!(alias.as_str(), "job" | "witness" | "danger") {
-                    words.push(format!("{stem} {article}{}", alias.to_ascii_lowercase()))
-                }
+                words.push(format!("{stem} {article}{}", alias.to_ascii_lowercase()))
             }
         }
     }
@@ -711,7 +715,7 @@ impl Play {
             "help" | "?" => {
                 Some(concat!("N S E W · look · exits · map · objective · i · score · / chat · help <verb>. ",
                   "Examine, search, investigate, read, open, close, pull, move, turn, repair, sneak, pray, ",
-                  "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, resolve, force, loot, take, drink, return.").into())
+                  "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, calm, free, present, force, loot, take, drink, return.").into())
             }
             _ if verb == "help" && !environmental || verb == "?" => Some(help(arg).into()),
             _ => None,
@@ -798,7 +802,22 @@ impl Play {
             "persuade" | "negotiate" => Verb::Persuade,
             "threaten" => Verb::Threaten,
             "secure" => Verb::Secure,
-            "resolve" => Verb::Resolve,
+            "calm" | "soothe" => Verb::Calm,
+            "free" | "release" | "rescue" => Verb::Free,
+            "present" | "show" => {
+                if let Some((document, person)) = arg.split_once(" to ") {
+                    let slot = target(&e.objects, noun_phrase(document), Verb::Read)?;
+                    let item = &e.objects[slot];
+                    if item.actions.contains(&Verb::Read) {
+                        return Err("You haven’t read that yet.".into());
+                    }
+                    if !item.unavailable.iter().any(|(v, _)| *v == Verb::Read) {
+                        return Err("That isn’t a document.".into());
+                    }
+                    arg = person;
+                }
+                Verb::Present
+            }
             "look" | "l" | "examine" | "x" | "inspect" => Verb::Examine,
             "investigate" => Verb::Investigate,
             "turn" => Verb::Vent,
@@ -809,9 +828,9 @@ impl Play {
             "open" => Verb::Open,
             "close" => Verb::Close,
             "pick" => Verb::Pick,
-            "force" => Verb::Force,
+            "force" | "break" => Verb::Force,
             "disarm" => Verb::Disarm,
-            "move" => Verb::Move,
+            "move" | "clear" => Verb::Move,
             "pray" => Verb::Pray,
             "pull" | "push" => Verb::Pull,
             "take" | "get" => Verb::Take,
@@ -873,24 +892,21 @@ impl Play {
             ));
         }
         if !o.actions.contains(&v) {
-            self.prompt.feedback = Some(if v == Verb::Examine {
-                observation(o)
-            } else {
-                format!("You can’t do that here. {}", o.state)
-            });
+            self.prompt.feedback = Some(
+                if let Some((_, why)) = o.unavailable.iter().find(|(a, _)| *a == v) {
+                    format!("{} · {why}", o.name)
+                } else if v == Verb::Examine
+                    || matches!(v, Verb::Talk | Verb::Read) && o.detail.is_some()
+                {
+                    observation(o)
+                } else {
+                    format!("{} · Cannot {}. {}", o.name, verb_name(v), o.state)
+                },
+            );
             return Ok(None);
         }
-        if v == Verb::Force
-            && o.aliases
-                .iter()
-                .any(|a| matches!(a.as_str(), "job" | "danger"))
-        {
-            let preview = e
-                .force
-                .as_ref()
-                .filter(|p| usize::from(p.slot) == i)
-                .ok_or("Force unavailable. Refresh the scene.")?;
-            self.prompt.confirm = Some(Move::Interact(preview.slot, v));
+        if v == Verb::Force && e.risks.iter().any(|p| usize::from(p.slot) == i) {
+            self.prompt.confirm = Some(Move::Interact(i as u8, v));
             return Ok(None);
         }
         Ok(Some(Move::Interact(i as u8, v)))
@@ -943,7 +959,7 @@ fn help(arg: &str) -> &'static str {
         "read" => "Read a journal or inscription to uncover what it hides.",
         "disarm" => "Disarm <target> attempts to make it safe. A failed trap check can trigger it.",
         "pull" | "push" => "Pull lever to operate a mechanism.",
-        "move" => "Move debris with Athletics. Check for traps first.",
+        "move" => "Move <obstacle> to try to clear it.",
         "pray" => "Pray at <target> to attempt a religious rite.",
         "drink" => {
             "Drink the last packed tonic if useful. Use a matching treatment even at full HP."
@@ -954,14 +970,14 @@ fn help(arg: &str) -> &'static str {
         "inventory" | "i" | "eq" | "equipment" | "character" | "score" | "status" => {
             "Use i for equipment and supplies or score for your character sheet."
         }
-        "resolve" => {
-            "Resolve <target> attempts the assignment at its site. Failure can raise an alarm."
-        }
-        "secure" => "Secure <target> attempts to bring a danger under control.",
-        "talk" | "ask" => "Talk to <person> to hear what they have to say.",
-        "help" | "aid" => "Help <person> offers assistance.",
-        "persuade" => "Persuade <person> seeks cooperation or agreement.",
-        "threaten" => "Threaten <person> risks trust and raises an alarm.",
+        "talk" | "ask" => "Talk to <actor> to hear their account.",
+        "help" | "aid" => "Help <actor> when they are in distress.",
+        "persuade" | "negotiate" => "Persuade <actor> to seek their cooperation.",
+        "threaten" => "Threaten <actor> to demand compliance. This can alert guards.",
+        "secure" => "Secure <danger> to make the site safer.",
+        "free" => "Free <actor> to clear a restraint.",
+        "calm" => "Calm <actor> to settle a frightened creature.",
+        "present" => "Present <participant> to show a document you have read.",
         "force" => {
             "Force <target> risks traps or injury. Check the consequences before forcing a site."
         }

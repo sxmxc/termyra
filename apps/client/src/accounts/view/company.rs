@@ -17,7 +17,9 @@ impl Form {
     ) {
         let [tabs, body, notice] = Layout::vertical([Length(1), Fill(1), Length(1)]).areas(area);
         let active = ui.data.rows.iter().filter(|m| m.position.is_some()).count() + 1;
-        let [menu, summary] = Layout::horizontal([Fill(1), Length(24)]).areas(tabs);
+        let [menu, summary] =
+            Layout::horizontal([Fill(1), Length(if tabs.width < 48 { 16 } else { 24 })])
+                .areas(tabs);
         f.render_widget(
             Tabs::new(["Recruit", "Company"])
                 .select(usize::from(!ui.recruits))
@@ -26,7 +28,14 @@ impl Form {
             menu,
         );
         f.render_widget(
-            Line::styled(format!("{active}/4 active   {} g", p.scene.gold), t.warning),
+            Line::styled(
+                if tabs.width < 48 {
+                    format!("{active}/4 · {} g", p.scene.gold)
+                } else {
+                    format!("{active}/4 active   {} g", p.scene.gold)
+                },
+                t.warning,
+            ),
             summary,
         );
         let [left, right] = if body.width >= 68 {
@@ -53,8 +62,12 @@ impl Form {
         } else {
             0
         };
-        let [formation, table, help] =
-            Layout::vertical([Length(ranks), Fill(1), Length(2)]).areas(list);
+        let [formation, table, help] = Layout::vertical([
+            Length(ranks),
+            Fill(1),
+            Length(if list.width < 40 { 3 } else { 2 }),
+        ])
+        .areas(list);
         if ranks > 0 {
             let mut lines = vec![Line::styled("FORMATION", t.title)];
             for back in [false, true] {
@@ -94,7 +107,12 @@ impl Form {
                 "Reserve".into()
             };
             Line::styled(
-                format!("{:<17} {:<9} {role}", m.name, m.class),
+                if table.width < 40 {
+                    let n = usize::from(table.width.saturating_sub(22));
+                    format!("{:<n$.n$} {:<10.10} {role}", m.name, m.class)
+                } else {
+                    format!("{:<17} {:<9} {role}", m.name, m.class)
+                },
                 if ui.swap == Some(m.key) {
                     t.warning
                 } else {
@@ -144,17 +162,18 @@ impl Form {
                 table,
             );
         }
-        f.render_widget(
-            Paragraph::new(if ui.swap.is_some() {
-                "Select a swap partner and press Enter."
-            } else if ui.recruits {
-                "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Your rank"
-            } else {
-                "[Enter] Deploy / reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [I] Info [S] Sheet"
-            })
-            .style(t.title),
-            help,
-        );
+        let shortcuts = if ui.swap.is_some() {
+            "Select a swap partner and press Enter."
+        } else if ui.recruits && help.width < 40 {
+            "[Enter] Hire [Right] Roster\n[I] Inspect [S] Sheet\n[F] Your rank"
+        } else if ui.recruits {
+            "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Your rank"
+        } else if help.width < 40 {
+            "[Enter] Deploy/reserve [I] Info\n[X] Swap [M] Shop [R] Rank\n[D] Dismiss [G] Gear [S] Sheet"
+        } else {
+            "[Enter] Deploy/reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [I/S] Info"
+        };
+        f.render_widget(Paragraph::new(shortcuts).style(t.title), help);
         if let Some(m) = ui.selected_member() {
             let skills = m
                 .skills
@@ -234,7 +253,16 @@ impl Form {
                 "command".into(),
             ));
         } else {
-            let text = if ui.message.is_empty() {
+            let text = if ui.message.is_empty() && notice.width < 58 {
+                if ui.data.founder.choices.is_empty() {
+                    format!(
+                        "[L] Lv {} · {} XP  [A] Member",
+                        ui.data.founder.level, p.scene.xp
+                    )
+                } else {
+                    "[L] LEVEL UP   [A] Member".into()
+                }
+            } else if ui.message.is_empty() {
                 format!(
                     "{} [L] {} Lv {}  {}/{} XP  [A] Advance member",
                     if ui.data.founder.choices.is_empty() {

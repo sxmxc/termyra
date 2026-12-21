@@ -138,7 +138,12 @@ fn floors(graph: &mut Graph, dist: &[usize], boss: usize, seed: u64) -> Result<V
     Ok(lower)
 }
 
-fn feature(f: &Family, kind: Kind, rng: &mut Stream, avoid: Option<&str>) -> Result<Object, Error> {
+pub(super) fn feature(
+    f: &Family,
+    kind: Kind,
+    rng: &mut Stream,
+    avoid: Option<&str>,
+) -> Result<Object, Error> {
     let mut candidates: Vec<_> = f
         .objects
         .iter()
@@ -297,21 +302,13 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             i != boss && rooms[i].objects.is_empty() && graph[i].len() == 1 && dist[i] >= 2
         })
         .collect();
-    let situation = Director::new(book).situation(spec);
+
     let mut optional = vec![];
     for (chance, barrier, kind) in [
         (rules.gate, Barrier::Locked, Kind::Gate),
         (rules.secret, Barrier::Hidden, Kind::Lever),
     ] {
-        // A local guide opens the side paths. A containment crew keeps
-        // the route to the danger open, including normally locked leaves.
-        if spec.followup && situation.is_some()
-            || barrier == Barrier::Locked
-                && situation
-                    .as_ref()
-                    .is_some_and(|s| s.mission == Mission::Contain)
-            || topology.index(100) >= usize::from(chance)
-        {
+        if spec.followup || topology.index(100) >= usize::from(chance) {
             continue;
         }
         let Some(leaf) = choose(&mut leaves, &mut topology) else {
@@ -357,24 +354,8 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let mut guards: Vec<_> = (1..n)
         .filter(|i| *i != boss && !optional.contains(i))
         .collect();
-    if situation
-        .as_ref()
-        .is_some_and(|s| s.proof == Proof::Testimony)
-        && guards.len() > 1
-    {
-        // Leave the entrance approaches open to the witness.
-        let distant: Vec<_> = guards.iter().copied().filter(|&i| dist[i] > 1).collect();
-        if !distant.is_empty() {
-            guards = distant;
-        }
-    } else if situation.is_none()
-        && spec.case(book).is_some_and(|c| c.goal == Goal::Investigate)
-        && guards.len() > 1
-    {
-        // The first open neighbour in BFS order is the audit site.
-        if let Some(&first) = graph[0].first() {
-            guards.retain(|i| *i != first)
-        }
+    if spec.followup && guards.iter().any(|&i| dist[i] > 1) {
+        guards.retain(|&i| dist[i] > 1);
     }
     for _ in 0..1 + usize::from(spec.threat) + (n - 5) / 8 {
         let Some(i) = choose(&mut guards, &mut encounters) else {
@@ -453,5 +434,6 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         rooms[boss].gold = 0;
         rooms[boss].tonic = None;
     }
+    Director::new(book).populate_incident(spec, &mut rooms, boss)?;
     Ok(rooms)
 }

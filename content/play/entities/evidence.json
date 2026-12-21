@@ -1,0 +1,92 @@
+[
+  {
+    "id": "strut",
+    "name": "broken strut",
+    "property": "Evidence",
+    "aliases": [],
+    "observation": [
+      "Pale grooves cross a broken strut."
+    ],
+    "test": {
+      "skill": "engineering",
+      "dc": 12,
+      "success": "Parallel tooth marks end halfway across the wood.",
+      "failure": "Splinters obscure the deepest marks."
+    }
+  },
+  {
+    "id": "post",
+    "name": "split post",
+    "property": "Evidence",
+    "aliases": [],
+    "observation": [
+      "A split post smells of river mud."
+    ],
+    "test": {
+      "skill": "nature",
+      "dc": 12,
+      "success": "The grain is swollen right through the break.",
+      "failure": "You can’t tell when the post got wet."
+    }
+  },
+  {
+    "id": "coins",
+    "name": "stamped coins",
+    "property": "Evidence",
+    "aliases": [],
+    "observation": [
+      "A row of coins bears the guild stamp."
+    ],
+    "test": {
+      "skill": "investigation",
+      "dc": 12,
+      "success": "The crown faces backwards on every coin.",
+      "failure": "The stamps blur together under a crust of dirt."
+    }
+  },
+  {
+    "id": "filings",
+    "name": "brass filings",
+    "property": "Evidence",
+    "aliases": [],
+    "observation": [
+      "Fine brass filings glitter in a weighing pan."
+    ],
+    "test": {
+      "skill": "perception",
+      "dc": 12,
+      "success": "The shavings fit fresh cuts on the standard weights.",
+      "failure": "You can’t place the source of the metal."
+    }
+  },
+  {
+    "id": "dial",
+    "name": "clock dial",
+    "property": "Evidence",
+    "aliases": [],
+    "observation": [
+      "Two sets of scratches mark the rim of a clock dial."
+    ],
+    "test": {
+      "skill": "engineering",
+      "dc": 12,
+      "success": "The second marks cut through the crew’s seal.",
+      "failure": "You cannot separate old scratches from new ones."
+    }
+  },
+  {
+    "id": "compost",
+    "name": "compost sample",
+    "property": "Evidence",
+    "aliases": [],
+    "observation": [
+      "White threads lace a clump of fresh compost."
+    ],
+    "test": {
+      "skill": "nature",
+      "dc": 12,
+      "success": "Red spores burst from a thread at the heart of the clump.",
+      "failure": "The threads crumble at a touch."
+    }
+  }
+]

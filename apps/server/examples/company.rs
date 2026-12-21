@@ -227,7 +227,7 @@ fn main() {
         .dir;
     let at = r.rooms[0].at.step(dir);
     // This settlement preview uses the family Keeper alternative.
-    r.spec.case_only = false;
+    r.spec.goal = Goal::Explore;
     let boss = r.spec.boss(&b).unwrap().to_string();
     r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
     let events = g.apply(&b, Command::Walk(dir)).unwrap();
@@ -365,57 +365,63 @@ fn main() {
 
 fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creation::Build) {
     let mut found = [false; 3];
-    for seed in 0..1024 {
+    for seed in 0..4096 {
+        if found == [true; 3] {
+            return;
+        }
         let mut g = Game::new(base.home.clone(), base.hero.clone(), seed, b);
         g.inventory = base.inventory.clone();
         g.inventory.origin = b.guide.background(build);
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);
-        if let Some(c) = r.contact(b) {
-            let slot = r.rooms[0].objects.len() as u8;
-            if c.alias == "witness" && !found[0] {
-                let events = g.apply(b, Command::Interact(slot, Verb::Talk)).unwrap();
-                out["witness"] = scene(&g, b, &events, false);
-                found[0] = true;
-                continue;
-            } else if c.alias == "danger" && !found[1] {
-                let events = g.apply(b, Command::Interact(slot, Verb::Examine)).unwrap();
-                out["danger"] = scene(&g, b, &events, false);
-                found[1] = true;
-                continue;
-            }
-        }
-        let r = run(&mut g);
-        let Some(dir) = r
-            .passages(0)
+        let Some((i, n, state)) = r
+            .rooms
             .iter()
-            .find(|p| {
-                let at = r.rooms[0].at.step(p.dir);
-                r.rooms.iter().enumerate().any(|(i, a)| {
-                    a.at == at
-                        && a.enemy.is_none()
-                        && r.field
-                            .as_ref()
-                            .unwrap()
-                            .contact(b, &r.spec, i)
-                            .is_some_and(|v| {
-                                v.alias == "job" && v.actions.contains(&Verb::Investigate)
-                            })
+            .enumerate()
+            .filter(|(_, room)| room.enemy.is_none())
+            .find_map(|(i, room)| {
+                room.objects.iter().enumerate().find_map(|(slot, o)| {
+                    let state = o.state?;
+                    match state {
+                        State::Witness if !found[0] => {}
+                        State::Danger { .. } if !found[1] && b.entity(&o.id)?.treats.is_some() => {}
+                        State::Obstacle { .. } if !found[2] && r.spec.goal == Goal::Rescue => {}
+                        _ => return None,
+                    }
+                    Some((i, slot as u8, state))
                 })
             })
-            .map(|p| p.dir)
         else {
             continue;
         };
-        g.apply(b, Command::Walk(dir)).unwrap();
-        let r = run(&mut g);
-        let slot = r.rooms[r.position].objects.len() as u8;
+        r.position = i;
+        r.rooms[i].visited = true;
         let e = g
-            .apply(b, Command::Interact(slot, Verb::Investigate))
+            .apply(
+                b,
+                Command::Interact(
+                    n,
+                    if state == State::Witness {
+                        Verb::Talk
+                    } else {
+                        Verb::Examine
+                    },
+                ),
+            )
             .unwrap();
         let discovery = scene(&g, b, &e, false);
-        let e = g.apply(b, Command::Interact(slot, Verb::Resolve)).unwrap();
+        if state == State::Witness {
+            out["witness"] = discovery;
+            found[0] = true;
+            continue;
+        }
+        if matches!(state, State::Danger { .. }) {
+            out["danger"] = discovery;
+            found[1] = true;
+            continue;
+        }
+        let e = g.apply(b, Command::Interact(n, Verb::Move)).unwrap();
         if !run(&mut g).complete() {
             continue;
         }
@@ -430,8 +436,8 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         };
         if !found[2] {
             out["find_key"] = json!(s.key);
-            out["job"] = discovery;
-            out["solved"] = scene(&g, b, &e, false);
+            out["obstacle"] = discovery;
+            out["rescue_site"] = scene(&g, b, &e, false);
             out["finds"] = pack(&g, b, false, None);
             let e = g.apply(b, Command::Extract).unwrap();
             out["field_return"] = scene(&g, b, &e, false);

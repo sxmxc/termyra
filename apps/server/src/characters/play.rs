@@ -61,6 +61,7 @@ impl World {
     fn resume(&self, state: &str, release: &[u8]) -> Result<Game, Error> {
         let game: Game = decode(state)?;
         if release != self.digest
+            || !game.valid_world(&self.book)
             || game.release != self.book.release.version
             || game.company.is_none()
             || std::iter::once(&game.hero)

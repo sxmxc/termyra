@@ -8,6 +8,8 @@ pub use progression::*;
 pub use recovery::{Affliction, Exposure, Health};
 mod director;
 pub use director::*;
+mod world;
+pub use world::*;
 mod field;
 pub use field::*;
 mod forge;
@@ -57,6 +59,8 @@ pub struct Tonic {
 #[serde(deny_unknown_fields)]
 pub struct Book {
     pub guide: Guide,
+    pub entities: Vec<Entity>,
+    pub incidents: Vec<Incident>,
     pub director: Settings,
     pub forge: Forge,
     pub progression: Progression,
@@ -75,16 +79,10 @@ pub struct Book {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
     pub level: u8,
-    /// Offers issued before case-specific bounties included the family alternatives.
-    #[serde(default)]
-    pub case_only: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub case: Option<String>,
-    #[serde(default)]
+    pub incident: String,
+    pub goal: Goal,
     pub followup: bool,
-    #[serde(default)]
     pub family: String,
-    #[serde(default)]
     pub name: String,
     pub seed: u64,
     pub size: u8,
@@ -94,8 +92,7 @@ pub struct Offer {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
     pub company_percent: u16,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub field: Option<Field>,
+    pub luck_used: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alternative: Option<Alternative>,
     #[serde(default)]
@@ -287,7 +284,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 4;
+    pub const SAVE_VERSION: u32 = 5;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -362,41 +359,47 @@ impl Game {
             .iter()
             .find(|t| t.id == *id && t.usable(&self.hero, class))
     }
-    /// Project only the current field contact. Use the same interaction,
-    /// condition and stabilization rules on a disposable copy.
-    pub fn preview_force(&self, book: &Book) -> Option<(u8, i16, String)> {
+    /// Project known costs without forecasting a check or revealing a hidden trap.
+    pub fn preview_force(&self, b: &Book, slot: usize) -> Option<(i16, String)> {
         let Context::Dungeon(run) = &self.context else {
             return None;
         };
-        if run.encounter.is_some() || !run.contact(book)?.actions.contains(&Verb::Force) {
+        if run.encounter.is_some() || !run.actions(b, slot)?.contains(&Verb::Force) {
             return None;
         }
-        let slot = u8::try_from(run.rooms.get(run.position)?.objects.len()).ok()?;
-        let mut copy = self.clone();
-        let prior_condition =
-            crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut())
-                .ok()?
-                .health
-                .condition;
-        let (Event::Interaction(out), _) = copy
-            .resolve(book, Command::Interact(slot, Verb::Force), false)
+        let obj = run.rooms.get(run.position)?.objects.get(slot)?;
+        b.entity(&obj.id)?.force.as_ref()?;
+        let mut projected = self.clone();
+        let (Event::Interaction(out), _) = projected
+            .resolve(
+                b,
+                Command::Interact(u8::try_from(slot).ok()?, Verb::Force),
+                false,
+            )
             .ok()?
         else {
             return None;
         };
         let lead =
-            crate::encounter::actor_mut(run.lead, &mut copy.hero, copy.company.as_mut()).ok()?;
-        // Predict costs only. A successful search can reveal previously unknown evidence.
-        let mut preview = out.followup.join(" ");
-        if prior_condition != lead.health.condition
-            && let Some(c) = lead.health.active(book)
-        {
-            preview.push_str(&format!(
-                " The lead contracts {}. Attacks {:+}.",
-                c.name, c.attack
-            ))
+            crate::encounter::actor_mut(run.lead, &mut projected.hero, projected.company.as_mut())
+                .ok()?;
+        let mut effect = out
+            .followup
+            .into_iter()
+            .filter(|s| s.ends_with("resource points."))
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !run.complete() && run.relevant_force(&run.rooms[run.position], slot) {
+            effect.push_str(" No extra prize for forced work.")
         }
-        Some((slot, lead.hp, preview))
+        if let Some(c) = lead.health.active(b) {
+            effect.push_str(&format!(" {}. Attacks {:+}.", c.name, c.attack));
+        }
+        if effect.is_empty() {
+            effect.push_str("You risk injury.")
+        }
+        let effect = effect.trim().to_owned();
+        Some((lead.hp, effect))
     }
     /// Resolve on a bounded copy so any validation or arithmetic failure also rolls back RNG.
     pub fn apply(&mut self, book: &Book, command: Command) -> Result<Vec<Event>, Error> {
@@ -420,6 +423,9 @@ impl Game {
             && let Some(room) = run.rooms.get_mut(run.position)
         {
             for o in &mut room.objects {
+                if o.state.is_some() {
+                    continue;
+                }
                 let def = f
                     .objects
                     .iter()
@@ -618,7 +624,7 @@ impl Game {
                 self.context = Context::Dungeon(Box::new(Expedition {
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
-                    field: Director::new(book).place(&spec, &rooms)?,
+                    luck_used: false,
                     alternative: if spec.followup {
                         None
                     } else {
@@ -803,17 +809,18 @@ impl Game {
                     .at
                     .step(dir);
                 let challenge = run.challenge();
-                let (position, room) = run
+                let position = run
                     .rooms
-                    .iter_mut()
-                    .enumerate()
-                    .find(|(_, r)| r.at == at)
+                    .iter()
+                    .position(|r| r.at == at)
                     .ok_or(Error::Unavailable)?;
                 let exit = run.position;
                 run.position = position;
                 if !run.trail.contains(&position) {
                     run.trail.push(position)
                 }
+                let pressure = run.pressure(book);
+                let room = &mut run.rooms[position];
                 let revisit = room.visited;
                 if !room.visited {
                     let scout = std::iter::once(&self.hero)
@@ -863,12 +870,7 @@ impl Game {
                                 &mut run.combat,
                                 self.company.as_mut(),
                                 &run.previous_patrol,
-                                (
-                                    run.field
-                                        .as_ref()
-                                        .map_or(0, |f| f.pressure(book, run.trail.len())),
-                                    self.inventory.origin.initiative(),
-                                ),
+                                (pressure, self.inventory.origin.initiative()),
                             )?;
                             if id != run.spec.boss(book).ok_or(Error::InvalidDefinition)? {
                                 run.previous_patrol =
@@ -938,13 +940,8 @@ impl Game {
                 } else {
                     member_origin
                 };
-                let field = usize::from(slot) == run.rooms[run.position].objects.len();
                 let prior_condition = lead.health.condition;
-                let mut outcome = if field {
-                    run.field_action(book, lead, verb, &help, &origin)?
-                } else {
-                    run.interact(book, lead, slot, verb, &help, &origin)?
-                };
+                let mut outcome = run.interact(book, lead, slot, verb, &help, &origin)?;
                 if (outcome.discovery
                     || outcome.check.as_ref().is_some_and(|(_, _, roll)| {
                         matches!(roll.degree(false), Degree::Success | Degree::Exceptional)
@@ -957,7 +954,7 @@ impl Game {
                         .checked_add(u32::from(book.progression.discovery))
                         .ok_or(Error::Limit)?;
                 }
-                if field && outcome.damage > 0 {
+                if outcome.trap_save.is_none() && outcome.damage > 0 {
                     let mut loss = format!("Lost {} HP.", outcome.damage);
                     if prior_condition == lead.health.condition
                         && let Some(c) = lead.health.active(book)
@@ -970,25 +967,21 @@ impl Game {
                     let adjustment = origin.adjustment(skill, run.trail.len());
                     if adjustment != 0 {
                         let subject = skill.replace('_', " ");
-                        outcome.followup.push(if adjustment < 0 {
-                            format!("Your traits make {subject} harder.")
-                        } else {
-                            match skill.as_str() {
-                                "religion" => "You recognize the cadence of the old rites.".into(),
-                                "engineering" => {
-                                    "Experience tells you where the strain falls.".into()
-                                }
-                                "medicine" => "You recognize the signs from past injuries.".into(),
-                                "investigation" => {
-                                    "Small discrepancies stand out to your trained eye.".into()
-                                }
-                                _ => format!("Your experience with {subject} helps here."),
-                            }
-                        })
+                        outcome
+                            .followup
+                            .push(format!("Field training · {subject} {adjustment:+}."));
                     }
                 }
-                if supported && let Some((skill, _, _)) = &outcome.check {
-                    outcome.participants = leader.map(|name| (name, help.get(skill).cloned()));
+                if supported {
+                    outcome.participants = leader.map(|name| {
+                        (
+                            name,
+                            outcome
+                                .check
+                                .as_ref()
+                                .and_then(|(skill, _, _)| help.get(skill).cloned()),
+                        )
+                    });
                 }
                 if lead.hp == 0 && supported {
                     lead.hp = 1;

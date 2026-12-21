@@ -71,6 +71,9 @@ fn main() {
             for &i in &known {
                 run(&mut game).position = i;
                 for (j, o) in run(&mut game).rooms[i].objects.clone().iter().enumerate() {
+                    if o.state.is_some() {
+                        continue;
+                    }
                     let def = f.objects.iter().find(|v| v.id == o.id).unwrap();
                     let command = |v| Command::Interact(j as u8, v);
                     if large && def.kind == Kind::Lever && !scenes.contains_key("explore-map") {

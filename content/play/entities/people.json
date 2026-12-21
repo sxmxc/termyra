@@ -1,0 +1,293 @@
+[
+  {
+    "id": "crew",
+    "name": "survey crew",
+    "property": "Restrained",
+    "aliases": [
+      "workers",
+      "surveyor"
+    ],
+    "observation": [
+      "Three knocks come from the survey crew trapped behind the {subject}."
+    ],
+    "after": [
+      "The crew climbs out on a rope of knotted sleeves."
+    ],
+    "dialogue": [
+      "Three of us in here. Mind the loose stones!"
+    ],
+    "reply": [
+      "That was our last dry shirt."
+    ]
+  },
+  {
+    "id": "prisoners",
+    "name": "hostages",
+    "property": "Restrained",
+    "aliases": [
+      "prisoners",
+      "captives"
+    ],
+    "observation": [
+      "The hostages press their faces against a gap in the {subject}."
+    ],
+    "after": [
+      "The hostages file through the gap and head for daylight."
+    ],
+    "dialogue": [
+      "We can see you. We can’t get through."
+    ],
+    "reply": [
+      "We know the way out."
+    ]
+  },
+  {
+    "id": "porter",
+    "name": "porter",
+    "property": "Custodian",
+    "aliases": [
+      "carrier"
+    ],
+    "observation": [
+      "A porter has planted both feet in front of the cargo."
+    ],
+    "after": [
+      "The porter steps away from the cargo."
+    ],
+    "dialogue": [
+      "No handover without the right papers."
+    ],
+    "test": {
+      "skill": "persuasion",
+      "dc": 12,
+      "success": "The porter accepts your credentials and steps aside.",
+      "failure": "The porter wants a countersign you can’t supply."
+    }
+  },
+  {
+    "id": "bidders",
+    "name": "bidders",
+    "property": "Custodian",
+    "aliases": [
+      "bidder",
+      "buyers"
+    ],
+    "observation": [
+      "The bidders crowd round the lot, numbered cards held high."
+    ],
+    "after": [
+      "The bidders lower their cards and make way."
+    ],
+    "dialogue": [
+      "The sale stands unless you can show a prior claim."
+    ],
+    "test": {
+      "skill": "deception",
+      "dc": 14,
+      "success": "The bidders withdraw their bids. The lot is yours to collect.",
+      "failure": "One bidder asks to see the original claim. The others close ranks."
+    }
+  },
+  {
+    "id": "millers",
+    "name": "Miller family",
+    "property": "Participant",
+    "aliases": [
+      "millers",
+      "families",
+      "miller"
+    ],
+    "observation": [
+      "The Miller family has brought a stack of unpaid bills."
+    ],
+    "after": [
+      "The Millers have signed the rota."
+    ],
+    "dialogue": [
+      "Our flour has to be on the road by noon."
+    ],
+    "test": {
+      "skill": "persuasion",
+      "dc": 13,
+      "success": "The Millers sign for the mornings.",
+      "failure": "The Millers want the terms in writing."
+    }
+  },
+  {
+    "id": "weavers",
+    "name": "Weaver family",
+    "property": "Participant",
+    "aliases": [
+      "weavers",
+      "families",
+      "weaver"
+    ],
+    "observation": [
+      "The Weaver family waits beside a handcart of cloth."
+    ],
+    "after": [
+      "The Weavers have signed the rota."
+    ],
+    "dialogue": [
+      "We need the whole afternoon to load the carts."
+    ],
+    "test": {
+      "skill": "insight",
+      "dc": 12,
+      "success": "You account for loading time. The Weavers sign for the afternoons.",
+      "failure": "The Weavers insist on a written guarantee."
+    }
+  },
+  {
+    "id": "courier",
+    "name": "courier",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A courier holds out a handful of oats."
+    ],
+    "after": [
+      "The courier gathers up the reins."
+    ],
+    "dialogue": [
+      "Can you calm the {subject}? A whistle set her off.",
+      "Easy now. Will you help me settle the {subject}?"
+    ],
+    "reply": [
+      "Thanks. I’ll lend a hand with the heavy work.",
+      "She’ll stand now. You can count on an extra pair of hands."
+    ]
+  },
+  {
+    "id": "driver",
+    "name": "carter",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A carter tries to untangle a lead rope."
+    ],
+    "after": [
+      "The carter coils the rope."
+    ],
+    "dialogue": [
+      "The {subject} nearly pulled my arm off. Can you settle her?"
+    ],
+    "reply": [
+      "I owe you one. Let me help."
+    ]
+  },
+  {
+    "id": "mule",
+    "name": "mule",
+    "property": "Frightened",
+    "aliases": [
+      "animal"
+    ],
+    "observation": [
+      "A frightened mule tugs at her halter."
+    ],
+    "after": [
+      "The mule noses a handful of oats.",
+      "The mule stands quietly on a slack rein."
+    ],
+    "test": {
+      "skill": "animal_handling",
+      "dc": 11,
+      "success": "The mule lowers her head. Her ears relax.",
+      "failure": "The mule shies away, hooves scraping stone."
+    }
+  },
+  {
+    "id": "mare",
+    "name": "mare",
+    "property": "Frightened",
+    "aliases": [
+      "horse",
+      "animal"
+    ],
+    "observation": [
+      "A grey mare rolls her eyes and stamps."
+    ],
+    "after": [
+      "The mare rests her chin against your shoulder."
+    ],
+    "test": {
+      "skill": "animal_handling",
+      "dc": 13,
+      "success": "The mare breathes out and lets you touch her neck.",
+      "failure": "The mare snaps at your sleeve and backs away."
+    }
+  },
+  {
+    "id": "foreman",
+    "name": "foreman",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A foreman binds a cut on one hand."
+    ],
+    "dialogue": [
+      "I heard sawing after the last shift. Thought it was repairs."
+    ]
+  },
+  {
+    "id": "miner",
+    "name": "miner",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A miner wrings water from a woollen cap."
+    ],
+    "dialogue": [
+      "The posts were dry at noon. By dusk I was ankle deep."
+    ]
+  },
+  {
+    "id": "apprentice",
+    "name": "apprentice",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "An apprentice is rubbing ink off both thumbs."
+    ],
+    "dialogue": [
+      "I saw the die maker working by candlelight after the mint closed."
+    ]
+  },
+  {
+    "id": "clerk_witness",
+    "name": "clerk",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A clerk counts and recounts a handful of coppers."
+    ],
+    "dialogue": [
+      "I weighed a full bag yesterday. This morning it came up light."
+    ]
+  },
+  {
+    "id": "sapper",
+    "name": "sapper",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A sapper with scorched cuffs flinches at every sound."
+    ],
+    "dialogue": [
+      "The detonation crew left before sundown. Then I heard the timer start again."
+    ]
+  },
+  {
+    "id": "gardener",
+    "name": "gardener",
+    "property": "Speaker",
+    "aliases": [],
+    "observation": [
+      "A gardener has tied damp linen over her mouth."
+    ],
+    "dialogue": [
+      "Every bed I spread that new compost on went red overnight."
+    ]
+  }
+]

@@ -332,7 +332,7 @@ impl Play {
             f.render_widget(Line::styled("> ", t.title), prefix);
             if let Some(action) = self.prompt.confirm {
                 if let Move::Interact(slot, protocol::play::Verb::Force) = action {
-                    let Some(p) = e.force.as_ref().filter(|p| p.slot == slot) else {
+                    let Some(p) = e.risks.iter().find(|p| p.slot == slot) else {
                         return;
                     };
                     let o = &e.objects[usize::from(slot)];
@@ -376,12 +376,19 @@ impl Play {
                     true,
                 );
                 let warning = s.ailments.join(", ");
+                let (completion, bonus) = if action == Move::Extract {
+                    (e.completion_xp, e.bonus_xp)
+                } else {
+                    (0, 0)
+                };
                 let text = format!(
-                    "{warning}\n{} / {} rooms explored\n{}\n{} XP earned / {} gold carried / {}\n{}\n\n{}",
+                    "{warning}\n{} / {} rooms explored\n{}\nField {} XP · Completion {} XP · Bonus {} XP\n{} gold carried / {}\n{}\n\n{}",
                     e.dungeon,
                     e.rooms.len(),
                     e.objective,
                     s.earned,
+                    completion,
+                    bonus,
                     e.carried,
                     if e.keys.len() == 1 {
                         "1 key expires".to_owned()

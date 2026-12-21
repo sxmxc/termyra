@@ -1494,10 +1494,7 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Attune": 4},
-        "mastery": [
-          10
-        ]
+        "rider": {"Attune": 4}
       },
       {
         "id": 7,

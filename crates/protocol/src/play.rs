@@ -1,9 +1,9 @@
-//! Gameplay v25 carries contract levels and authoritative foe profiles.
+//! Gameplay v26 carries room interactions, scoped risks and settlement XP.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 25;
+pub const PLAY_VERSION: u16 = 26;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -257,7 +257,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 25);
+        assert_eq!(PLAY_VERSION, 26);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -305,37 +305,7 @@ pub struct Destination {
     pub boss: String,
     pub warning: String,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Verb {
-    Talk,
-    Help,
-    Threaten,
-    Persuade,
-    Secure,
-    Resolve,
-    Investigate,
-    Consecrate,
-    Silence,
-    Vent,
-    Interpret,
-    Sneak,
-    Brace,
-    Examine,
-    Read,
-    Search,
-    Open,
-    Close,
-    Pick,
-    Unlock,
-    Force,
-    Disarm,
-    Move,
-    Pull,
-    Pray,
-    Take,
-    Loot,
-}
+pub use tactics::Verb;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Visible {
@@ -345,6 +315,8 @@ pub struct Visible {
     pub state: String,
     pub detail: Option<String>,
     pub actions: Vec<Verb>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<(Verb, String)>,
 }
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Link {
@@ -388,8 +360,9 @@ pub struct Exploration {
     pub withdrawal: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terms: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub force: Option<ForcePreview>,
+    pub risks: Vec<ForcePreview>,
+    pub completion_xp: u32,
+    pub bonus_xp: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scouts: Vec<[i16; 4]>,
     /// Owned companion keys in deployed order, excluding the player.
@@ -414,16 +387,17 @@ impl Exploration {
     fn valid(&self) -> bool {
         let safe = |s: &String| !s.is_empty() && s.len() <= 160 && !s.chars().any(char::is_control);
         let point = |p: &[i16; 2]| p.iter().all(|v| v.unsigned_abs() <= 22);
-        self.force.as_ref().is_none_or(|p| {
-            p.hp >= 0
-                && safe(&p.effect)
-                && self.objects.get(usize::from(p.slot)).is_some_and(|o| {
-                    o.actions.contains(&Verb::Force)
-                        && o.aliases
-                            .iter()
-                            .any(|a| matches!(a.as_str(), "job" | "danger"))
-                })
-        }) && self.recent.len() <= 4
+        self.risks.len() <= self.objects.len()
+            && self.risks.iter().enumerate().all(|(i, p)| {
+                p.hp >= 0
+                    && safe(&p.effect)
+                    && !self.risks[..i].iter().any(|q| q.slot == p.slot)
+                    && self
+                        .objects
+                        .get(usize::from(p.slot))
+                        .is_some_and(|o| o.actions.contains(&Verb::Force))
+            })
+            && self.recent.len() <= 4
             && self.recent.iter().all(safe)
             && self.terms.as_ref().is_none_or(safe)
             && safe(&self.dungeon)
@@ -440,6 +414,12 @@ impl Exploration {
                     && safe(&o.state)
                     && o.detail.as_ref().is_none_or(safe)
                     && o.aliases.iter().all(safe)
+                    && o.unavailable.len() <= 8
+                    && o.unavailable.iter().enumerate().all(|(i, (v, why))| {
+                        safe(why)
+                            && !o.actions.contains(v)
+                            && !o.unavailable[..i].iter().any(|(a, _)| a == v)
+                    })
             })
             && self.links.len() <= 44
             && self.links.iter().all(|(a, b, _)| {
