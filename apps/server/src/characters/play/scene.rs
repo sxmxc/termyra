@@ -321,6 +321,9 @@ pub fn project(
                 services.extend([Service::Company, Service::Recruit])
             }
             services.push(Service::Merchant);
+            if !game.story.quests.is_empty() || !game.story.discoveries.is_empty() {
+                services.push(Service::Journal);
+            }
             let description = game
                 .board()
                 .and_then(|entries| entries.iter().find(|e| e.spec.followup))
@@ -623,6 +626,13 @@ pub fn project(
     {
         for part in story.split(" / ") {
             log.push(part.into())
+        }
+        if book
+            .progression
+            .next(&game.hero)
+            .is_some_and(|xp| game.xp >= u64::from(xp))
+        {
+            log.push("Level up available [L]".into());
         }
     }
     if let PlayState::Expedition { exploration, .. } = &state {
@@ -1267,6 +1277,9 @@ fn combat(
 
 fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::StoryView {
     let mut view = protocol::play::StoryView::default();
+    if game.context != Context::Home && !game.field_management() {
+        return view;
+    }
     let s = &book.stories;
     let name = |p: &story::Person| match &p.title {
         Some(t) => format!("{} · {t}", p.name),

@@ -272,7 +272,10 @@ impl Play {
                 if let PlayState::Tavern(t) = &self.scene.state
                     && !t.board.contracts.is_empty()
                 {
-                    out.extend([("Up/Down", "Browse", false), ("Enter", "Prepare", false)])
+                    out.extend([("Up/Down", "Browse", false), ("Enter", "Prepare", false)]);
+                    if t.board.contracts.iter().any(|c| c.story) {
+                        out.push(("S", "Story", false));
+                    }
                 }
                 out.extend([
                     ("C", "Sheet", false),
@@ -435,23 +438,16 @@ impl Play {
         }
         use ScreenMode::*;
         if self.exploring() {
-            if key == KeyCode::Enter
-                && !self.prompt.expanded
-                && self.prompt.confirm.is_none()
-                && self.prompt.scout.is_none()
-            {
-                let line = self.prompt.line().trim().to_ascii_lowercase();
-                if line == "people" || line == "journal" && !self.scene.story.journal.is_empty() {
-                    self.reading.people = line == "people";
-                    self.reading.journal = line == "journal";
-                    self.prompt.clear();
-                    return None;
-                }
-            }
             let inspect = self.sheet_command(key);
             let action = self.command(key);
             if !self.query.is_empty() {
-                return Some(self.bag_request());
+                match self.query.as_str() {
+                    "equipment" | "eq" => self.sheet_tab = 4,
+                    "inventory" | "i" => self.sheet_tab = 7,
+                    _ => return Some(self.bag_request()),
+                }
+                self.query.clear();
+                return Some(self.inspect());
             }
             if inspect.is_some() {
                 return inspect;
@@ -515,6 +511,10 @@ impl Play {
                 }
                 self.mode = match t.services.get(self.service)? {
                     Service::Recruit | Service::Company => return Some(self.company_request()),
+                    Service::Journal => {
+                        self.reading.journal = true;
+                        return None;
+                    }
                     Service::Merchant => return Some(self.inventory_request(true)),
                     Service::Board => Board,
                     Service::Rest => Rest,
@@ -523,6 +523,10 @@ impl Play {
                 return None;
             }
             (PlayState::Tavern(t), Board) => {
+                if key == KeyCode::Char('s') {
+                    self.contract = t.board.contracts.iter().position(|c| c.story)?;
+                    return None;
+                }
                 if !t.board.contracts.is_empty()
                     && !navigation::navigate(key, &mut self.contract, t.board.contracts.len())
                     && key == KeyCode::Enter
@@ -582,6 +586,7 @@ pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
             "Character sheet",
             "Inspect attributes, training and equipment.",
         ),
+        Service::Journal => ('j', "Journal", "Review undertakings and discoveries."),
         Service::Recruit => ('h', "Recruit", "Meet available candidates."),
     }
 }

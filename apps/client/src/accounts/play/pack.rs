@@ -303,6 +303,12 @@ impl Pack {
             _ => self.dialog = Some(Dialog::Choose),
         }
     }
+    fn default_recipient(&self) -> usize {
+        let member = self.data.member.as_ref().map(|m| m.0);
+        self.selected()
+            .and_then(|r| r.treatments.iter().position(|t| t.id == member))
+            .unwrap_or_default()
+    }
     pub fn input(&mut self, key: KeyCode) -> Option<Move> {
         use Dialog::*;
         use KeyCode::*;
@@ -386,7 +392,11 @@ impl Pack {
                         return None;
                     }
                     self.dialog = Some(self.actions().get(self.choice)?.1);
-                    self.choice = 0;
+                    self.choice = if self.dialog == Some(Drink) {
+                        self.default_recipient()
+                    } else {
+                        0
+                    };
                     return None;
                 }
                 Choose => {
@@ -478,6 +488,7 @@ impl Pack {
             Char('c') if self.selected()?.slot.is_some() => self.dialog = Some(Compare),
             Char('t') if self.selected()?.loose => self.dialog = Some(Take),
             Char('u') if self.selected()?.tonic.is_some() && !self.selected()?.loose => {
+                self.choice = self.default_recipient();
                 self.dialog = Some(Drink)
             }
             _ => {}

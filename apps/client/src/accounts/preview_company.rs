@@ -162,7 +162,6 @@ pub(super) fn fixture(n: u8) -> Form {
         p.pack = Some(pack)
     }
     let keys: &[KeyCode] = match n {
-        3 | 11 => &[Char('i')],
         4..=6 => &[Enter],
         8 => &[Char('x'), End, Enter],
         9 => &[Down],
@@ -193,7 +192,6 @@ pub(super) fn fixture(n: u8) -> Form {
             p.battle.row = 2;
             &[Enter]
         }
-        43 => &[Char('a'), End],
         45 => &[Char('b'), End],
         46 => {
             p.prompt.replace("abandon".into());
@@ -222,6 +220,27 @@ pub(super) fn fixture(n: u8) -> Form {
             p.resume_battle(&old)
         }
         _ => {}
+    }
+    if matches!(n, 3 | 11 | 43) {
+        let key = if n == 3 { "candidate" } else { "member" };
+        let mut live = inspection::Live::new(serde_json::from_value(data[key].clone()).unwrap());
+        if n != 3 {
+            let ui = p.company.as_ref().unwrap();
+            let m = ui.selected_member().unwrap();
+            live.data.name = m.name.clone();
+            live.data.level = m.growth.level;
+            live.data.combat.as_mut().unwrap().xp = m.xp;
+            live.party = Some(inspection::Party {
+                directory: ui.data.clone(),
+                member: Some(m.key),
+                field: false,
+            });
+        }
+        if n == 43 {
+            live.tab = 6;
+            live.input(End);
+        }
+        roster.live = Some(Box::new(live));
     }
     if matches!(n, 29 | 30) {
         let mut live =

@@ -1628,9 +1628,13 @@ mod exploration_tests {
                 })
             ));
         }
-        assert!(
-            matches!(enter(p, "i"),Some(CharacterCommand::Bag{offset:0,revision,..}) if revision==p.scene.revision)
-        );
+        for (line, tab) in [("i", 7), ("inventory", 7), ("eq", 4), ("equipment", 4)] {
+            assert!(
+                matches!(enter(p,line),Some(CharacterCommand::Character { member: None, revision: Some(revision), .. }) if revision == p.scene.revision)
+            );
+            assert_eq!(p.sheet_tab, tab);
+            assert!(p.query.is_empty());
+        }
     }
     #[test]
     fn map_restores_drafts_and_keys_are_specific() {

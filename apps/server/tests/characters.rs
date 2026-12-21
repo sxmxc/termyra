@@ -1027,6 +1027,7 @@ async fn expedition_company(pool: PgPool) {
     let mut state = engine::adventure::Game::new(saved.hero, 13, &book);
     state.inventory = saved.inventory;
     state.initialize_company(&book, id).unwrap();
+    state.pack.push("rowan".into());
     state.gold = 16;
     save_expedition(&pool, &state).await;
     for rev in 0..3 {
@@ -1058,6 +1059,11 @@ async fn expedition_company(pool: PgPool) {
             .unwrap();
         assert!(bag.valid());
         assert_eq!(bag.member, Some((member.key(), member.name.clone())));
+        let tonic = bag.rows.iter().find(|r| r.tonic.is_some()).unwrap();
+        assert_eq!(tonic.treatments.len(), 4);
+        assert_eq!(tonic.treatments[0].id, None);
+        assert!(tonic.treatments.iter().any(|v| v.id == Some(member.key())));
+        assert_eq!(bag.rows.iter().filter(|v| v.key == tonic.key).count(), 1);
         let prices = a
             .member_bag(&world, id, "3", 0, member.key(), true)
             .await

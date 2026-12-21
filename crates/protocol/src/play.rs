@@ -40,6 +40,7 @@ pub enum Service {
     Rest,
     Sheet,
     Recruit,
+    Journal,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

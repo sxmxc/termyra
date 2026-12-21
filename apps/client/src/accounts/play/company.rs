@@ -22,7 +22,6 @@ pub struct CompanyUi {
     pub message: String,
     pub scroll: std::cell::Cell<usize>,
     pub typing: bool,
-    pub details: bool,
 }
 #[cfg(test)]
 #[test]
@@ -66,7 +65,6 @@ impl CompanyUi {
             message: String::new(),
             scroll: Default::default(),
             typing: false,
-            details: false,
         };
         if let Some(member) = old.and_then(Self::selected_member) {
             let found = ui.rows().position(|m| m.key == member.key);
@@ -288,24 +286,6 @@ impl Play {
             }
             return None;
         }
-        if ui.details {
-            match key {
-                Char('s' | 'S') => return Some(self.inspect()),
-                Esc | Char('i' | 'I') => {
-                    ui.details = false;
-                    return None;
-                }
-                Enter | Char('g' | 'G' | 'a' | 'A' | 'r' | 'R') => ui.details = false,
-                _ => return None,
-            }
-        } else if matches!(key, Char('i' | 'I'))
-            && ui.selected_member().is_some()
-            && ui.confirm.is_none()
-            && ui.swap.is_none()
-        {
-            ui.details = true;
-            return None;
-        }
         if key == Esc {
             if ui.confirm.take().is_none() && ui.swap.take().is_none() {
                 self.company = None;
@@ -327,7 +307,7 @@ impl Play {
             self.sheet_tab = 6;
             return Some(self.inspect());
         }
-        if matches!(key, Char('s' | 'S')) && ui.selected_member().is_some() {
+        if matches!(key, Char('s' | 'S' | 'i' | 'I')) && ui.selected_member().is_some() {
             return Some(self.inspect());
         }
         if matches!(key, Char('g' | 'G')) && !ui.recruits && ui.selected_member().is_some() {

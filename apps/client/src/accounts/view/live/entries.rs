@@ -668,6 +668,8 @@ impl Live {
         );
         let restriction = if party.field {
             "Advance at the Tin Bell."
+        } else if self.fixed_benefit() {
+            "Enter to receive this level."
         } else {
             "Enter to review. Advancement is permanent."
         };

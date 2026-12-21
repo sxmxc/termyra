@@ -90,7 +90,7 @@ impl Play {
         let mut labels = vec!["Lv", "Rooms", "Threat", "Bounty"];
         if !compact {
             widths.insert(0, Percentage(43));
-            labels.insert(0, "Contract")
+            labels.insert(0, "Adventure")
         }
         let header = Row::new(labels).style(t.muted);
         let rows = board.contracts.iter().map(|c| {
@@ -106,7 +106,11 @@ impl Play {
                 } else {
                     c.level.to_string()
                 }),
-                TableCell::from(format!("~{}", c.rooms)),
+                TableCell::from(if c.story {
+                    c.rooms.to_string()
+                } else {
+                    format!("~{}", c.rooms)
+                }),
                 TableCell::from(tier(c.threat)).style(color),
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
             ];
@@ -193,7 +197,13 @@ impl Play {
                 t.title,
             ),
             Line::styled(
-                format!("{} · ~{} rooms · {} gold", d.family, c.rooms, c.bounty),
+                format!(
+                    "{} · {}{} rooms · {} gold",
+                    d.family,
+                    if c.story { "" } else { "~" },
+                    c.rooms,
+                    c.bounty
+                ),
                 t.warning,
             ),
             Line::styled(d.objective.clone(), t.ink),
@@ -252,7 +262,13 @@ impl Play {
             ));
         }
         let inner = if wide {
-            panel(f, left, t, "CONTRACT", false)
+            panel(
+                f,
+                left,
+                t,
+                if c.story { "STORY" } else { "CONTRACT" },
+                false,
+            )
         } else {
             left
         };

@@ -57,10 +57,19 @@ impl Play {
         let story = &self.scene.story;
         if let Some(d) = &story.dialogue {
             let area = panel(f, area, t, &d.speaker, true);
+            let selected = d.responses.get(self.reading.reply);
+            let preview = Paragraph::new(match selected {
+                Some((_, text, Some(skill))) => format!("[{skill}] {text}"),
+                Some((_, text, None)) => text.clone(),
+                None => "[Enter] Leave".into(),
+            })
+            .wrap(Wrap { trim: true })
+            .style(t.title);
+            let depth = preview.line_count(area.width) as u16;
             let [body, options, detail] = Layout::vertical([
                 Fill(1),
                 Length((d.responses.len() as u16).min(area.height / 3)),
-                Length(3),
+                Length(depth.max(2).min(area.height / 2)),
             ])
             .areas(area);
             let mut lines = vec![];
@@ -91,24 +100,22 @@ impl Play {
                 .iter()
                 .enumerate()
                 .map(|(i, (_, label, skill))| {
-                    format!(
-                        "{}. {}{label}",
-                        i + 1,
-                        skill.as_ref().map_or(String::new(), |s| format!("[{s}] "))
-                    )
+                    let prefix = format!("{}. ", i + 1);
+                    let Some(skill) = skill else {
+                        return format!("{prefix}{label}");
+                    };
+                    let full = format!("{prefix}[{skill}] {label}");
+                    if unicode_width::UnicodeWidthStr::width(full.as_str()) + 2
+                        > usize::from(options.width)
+                    {
+                        format!("{prefix}[*] {label}")
+                    } else {
+                        full
+                    }
                 })
                 .collect();
             self.choices(f, options, t, choices, self.reading.reply);
-            f.render_widget(
-                Paragraph::new(
-                    d.responses
-                        .get(self.reading.reply)
-                        .map_or("[Enter] Leave", |r| r.1.as_str()),
-                )
-                .wrap(Wrap { trim: true })
-                .style(t.title),
-                detail,
-            );
+            f.render_widget(preview, detail);
         } else if self.reading.journal {
             let area = panel(f, area, t, "JOURNAL", true);
             let lines = story

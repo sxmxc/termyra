@@ -101,6 +101,9 @@ impl Play {
         scroll: &Cell<usize>,
     ) {
         let s = &self.scene;
+        let ready = s
+            .next
+            .is_some_and(|n| s.xp.parse::<u64>().is_ok_and(|x| x >= u64::from(n)));
         let chat = &self.social;
         let full = area.width >= 76 && area.height >= 20;
         let [services, hero, history, people] = if full {
@@ -173,19 +176,15 @@ impl Play {
                 let (key, name, _) = service_info(*s);
                 let note = match s {
                     protocol::play::Service::Board => {
-                        format!("{} contracts", home.board.contracts.len())
+                        let stories = home.board.contracts.iter().filter(|c| c.story).count();
+                        if stories == 0 {
+                            format!("{} contracts", home.board.contracts.len())
+                        } else {
+                            format!("{stories} story")
+                        }
                     }
                     protocol::play::Service::Rest => rest_cost(home),
-                    protocol::play::Service::Sheet
-                        if self.scene.next.is_some_and(|n| {
-                            self.scene
-                                .xp
-                                .parse::<u64>()
-                                .is_ok_and(|x| x >= u64::from(n))
-                        }) =>
-                    {
-                        "Level up [L]".into()
-                    }
+                    protocol::play::Service::Sheet if ready => "Level up [L]".into(),
                     _ => String::new(),
                 };
                 Line::from(vec![
@@ -209,7 +208,17 @@ impl Play {
                 .set(crate::Targets::new(choices, state.offset(), 1));
         }
         if !home.party.is_empty() {
-            let info = panel(f, hero, t, "COMPANY", false);
+            let info = panel(
+                f,
+                hero,
+                t,
+                if ready {
+                    "COMPANY · LEVEL UP [L]"
+                } else {
+                    "COMPANY"
+                },
+                false,
+            );
             let mut lines = vec![Line::styled(
                 format!(
                     "{} gold  /  {}",
@@ -242,7 +251,17 @@ impl Play {
             }
             f.render_widget(Paragraph::new(lines), info);
         } else {
-            let info = panel(f, hero, t, "CHARACTER", false);
+            let info = panel(
+                f,
+                hero,
+                t,
+                if ready {
+                    "CHARACTER · LEVEL UP [L]"
+                } else {
+                    "CHARACTER"
+                },
+                false,
+            );
             let [name, _, bars, _, stats] =
                 Layout::vertical([Length(1), Length(1), Length(2), Length(1), Fill(1)]).areas(info);
             let class = format!("Lv {} {}", s.level, row.class.as_deref().unwrap_or(""));

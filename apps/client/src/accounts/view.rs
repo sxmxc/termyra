@@ -98,7 +98,13 @@ impl Form {
                 commands.extend([
                     (
                         "Enter",
-                        if l.can_advance() { "Review" } else { "Inspect" },
+                        if l.fixed_benefit() {
+                            "Level up"
+                        } else if l.can_advance() {
+                            "Review"
+                        } else {
+                            "Inspect"
+                        },
                         false,
                     ),
                     ("Esc", "Back", false),

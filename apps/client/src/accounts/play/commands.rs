@@ -136,6 +136,8 @@ const INFO: &[&str] = &[
     "map",
     "help",
     "company",
+    "people",
+    "journal",
     "inventory",
     "equipment",
     "compare",
@@ -661,6 +663,17 @@ impl Play {
         else {
             return Err("Outside dungeon".into());
         };
+        if line == "people" {
+            self.reading.people = true;
+            return Ok(None);
+        }
+        if line == "journal" {
+            if self.scene.story.journal.is_empty() {
+                return Err("No undertakings or discoveries yet.".into());
+            }
+            self.reading.journal = true;
+            return Ok(None);
+        }
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
         let verb = canonical(verb);
         if line == "company" {
@@ -849,7 +862,7 @@ impl Play {
                     .join(" / "),
             ),
             "help" | "?" => {
-                Some(concat!("N S E W · look · exits · map · objective · actions <target> · company · i · score · / chat · help <verb>. ",
+                Some(concat!("N S E W · look · exits · map · objective · actions <target> · people · journal · company · i · score · / chat · help <verb>. ",
                   "Examine, search, investigate, read, open, close, pull, move, turn, repair, sneak, pray, ",
                   "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, calm, free, present, force, loot, take, drink, return.").into())
             }
@@ -1118,6 +1131,8 @@ fn help(arg: &str) -> &'static str {
             "Use i for equipment and supplies or score for your character sheet."
         }
         "talk" | "ask" => "Talk to <actor> to hear their account.",
+        "people" => "List people available for conversation in this room.",
+        "journal" => "Review your undertakings and discoveries.",
         "company" => "Company opens field ranks and equipment for deployed companions.",
         "help" | "aid" => "Help <actor> when they are in distress.",
         "persuade" | "negotiate" => "Persuade <actor> to seek their cooperation.",

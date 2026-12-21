@@ -95,7 +95,7 @@ def check(scene, rows, width, height, reference):
     text = "\n".join(rows)
     markers = {
         "version": ["TERMYRA / VERSION", "Revision", "Target"],
-        "tavern": ["ADVENTURERS", "SERVICES", "Free / 8h"],
+        "tavern": ["ADVENTURERS", "[Services]", "People", "Free / 8h"],
         "pact": ["Pact Charges"],
         "board": ["EXPEDITIONS", "READINESS", "CONTRACT"],
         "class": ["Glass Comet"],
@@ -126,12 +126,12 @@ def check(scene, rows, width, height, reference):
         assert label in text, (scene,label,rows)
         return
     if scene in COMPANY:
-        label = ["TAVERN", "RECRUITMENT", "Review hire", "Fee 0 g", "Fee 8 g",
-                 "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "MANAGE COMPANION",
+        label = ["TAVERN", "RECRUITMENT", "OTTIE QUICKREED", "Fee 0 g", "Fee 8 g",
+                 "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "2/5 Deployed",
                  "LOADOUT", "PROPOSED", "Fully rested" if width==80 else "READINESS", "PREPARE EXPEDITION", "Exits",
                  "CHOOSE A LEAD", "YOUR TURN", "CHOOSE TARGET", "PRAYERS", "BENEDICTION",
                  "0/14", "RESCUE", "1/14", "VICTORY", "ROOM CACHE", "RETURN TO THE TAVERN",
-                 "EXTRACTED", "LEVEL UP", "guardian", "Orla Reed", "SELL?", "Stored",
+                 "EXTRACTED", "ADVANCEMENT", "guardian", "Orla Reed", "SELL?", "Stored",
                  "FIELD JOURNAL", "FLEE TO", "RECOVERY", "PERMANENT DEATH",
                  "Dismiss", "Solo", "assists"][COMPANY.index(scene)]
         assert label in text, (scene,label,rows)

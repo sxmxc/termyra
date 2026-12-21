@@ -230,7 +230,9 @@ fn project_page(
         rows.push(Row {
             custody: member.filter(|_| !market && !receipt).map(|_| {
                 use protocol::inventory::Custody;
-                if s.key >= TONIC_KEY {
+                if tonic.is_some() {
+                    Custody::Pack
+                } else if s.key >= TONIC_KEY {
                     Custody::Personal
                 } else if s.worn.is_some() {
                     Custody::Loan
@@ -332,7 +334,7 @@ fn project_page(
                 let mut options = vec![project(
                     None,
                     acting.map_or_else(|| "Player".into(), |m| m.name.clone()),
-                    hero,
+                    acting.map_or(&g.hero, |m| &m.hero),
                 )?];
                 if run.is_none_or(|r| r.encounter.is_none())
                     && let Some(team) = &g.company
@@ -366,24 +368,30 @@ fn project_page(
                     add(item, false, None)?
                 }
             }
-        } else {
-            for (n, t) in b.tonics.iter().enumerate() {
-                let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
-                if count > 0 {
-                    add(
-                        &Stack {
-                            roll: None,
-                            key: TONIC_KEY + n as u32,
-                            item: t.id.clone(),
-                            room: None,
-                            count,
-                            worn: None,
-                            found: false,
+        }
+        for (n, t) in b.tonics.iter().enumerate() {
+            let count = g.pack.iter().filter(|id| **id == t.id).count() as u8;
+            if count > 0 {
+                add(
+                    &Stack {
+                        roll: None,
+                        // Personal equipment also uses the high bit. In the
+                        // member view drinking targets the tonic index, never a
+                        // market key. Keep the market's canonical sale keys.
+                        key: if member.is_some() && !market {
+                            u32::MAX - n as u32
+                        } else {
+                            TONIC_KEY + n as u32
                         },
-                        false,
-                        None,
-                    )?
-                }
+                        item: t.id.clone(),
+                        room: None,
+                        count,
+                        worn: None,
+                        found: false,
+                    },
+                    false,
+                    None,
+                )?
             }
         }
     }

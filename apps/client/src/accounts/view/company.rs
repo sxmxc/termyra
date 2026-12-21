@@ -124,7 +124,7 @@ impl Form {
             table,
             &mut state,
         );
-        if ui.confirm.is_none() && !ui.typing && !ui.details {
+        if ui.confirm.is_none() && !ui.typing {
             for (n, m) in rows
                 .iter()
                 .enumerate()
@@ -142,13 +142,6 @@ impl Form {
                     &m.name,
                 )
             }
-            if !ui.field {
-                p.social.targets.borrow_mut().push((
-                    menu,
-                    "Switch company tab".into(),
-                    "Right".into(),
-                ));
-            }
         }
         if rows.is_empty() {
             f.render_widget(
@@ -158,7 +151,7 @@ impl Form {
                     if ui.field {
                         "Travelling solo."
                     } else {
-                        "Travelling solo. Use Left to recruit."
+                        "Travelling solo. Visit Recruit [H] at the tavern."
                     }
                 })
                 .wrap(Wrap { trim: true })
@@ -167,17 +160,17 @@ impl Form {
             );
         }
         let shortcuts = if ui.field {
-            "[G] Gear [R] Rank\n[F] Your rank [I] Info"
+            "[G] Gear [R] Rank\n[F] Your rank [S] Sheet"
         } else if ui.swap.is_some() {
             "Select a swap partner and press Enter."
         } else if ui.recruits && help.width < 40 {
-            "[Enter] Hire\n[I] Inspect [S] Sheet"
+            "[Enter] Hire\n[S] Sheet"
         } else if ui.recruits {
-            "[Enter] Hire   [I] Inspect   [S] Sheet"
+            "[Enter] Hire   [S] Sheet"
         } else if help.width < 40 {
-            "[Enter] Deploy/reserve [I] Info\n[X] Swap [M] Shop [R] Rank\n[D] Dismiss [G] Gear [S] Sheet"
+            "[Enter] Deploy/reserve\n[X] Swap [M] Shop [R] Rank\n[D] Dismiss [G] Gear [S] Sheet"
         } else {
-            "[Enter] Deploy/reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [I/S] Info"
+            "[Enter] Deploy/reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
         };
         f.render_widget(Paragraph::new(shortcuts).style(t.title), help);
         if let Some(m) = ui.selected_member() {
@@ -267,79 +260,6 @@ impl Form {
                 "[S] Sheet  [A] Advancement  [Esc] Back".into()
             };
             f.render_widget(Line::styled(text, t.warning), notice)
-        }
-        if ui.details
-            && let Some(m) = ui.selected_member()
-        {
-            let r = modal(f, f.area(), t, 68.min(area.width), 17.min(area.height));
-            let inner = panel(
-                f,
-                r,
-                t,
-                if m.candidate {
-                    "RECRUITMENT"
-                } else {
-                    "MANAGE COMPANION"
-                },
-                true,
-            );
-            let active = ui.data.rows.iter().filter(|m| m.position.is_some()).count();
-            let role = if m.candidate {
-                format!(
-                    "Hire for {} g into {}",
-                    ui.data.fee,
-                    if active < 3 {
-                        "active party"
-                    } else {
-                        "reserve"
-                    }
-                )
-            } else if m.position.is_none() {
-                "Reserve".into()
-            } else if m.back {
-                "Back rank".into()
-            } else {
-                "Front rank".into()
-            };
-            let skills = m
-                .skills
-                .iter()
-                .map(|(k, v)| format!("{k} {v:+}"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            let lines = vec![
-                Line::styled(
-                    format!(
-                        "{}   Lv {} {} / {}",
-                        m.name, m.growth.level, m.race, m.class
-                    ),
-                    t.title,
-                ),
-                Line::styled(format!("{}   {}", m.background, m.personality), t.ink),
-                t.divider(inner.width.into()),
-                Line::styled(
-                    format!(
-                        "HP {}/{}   AC {}   {} {}   XP {}",
-                        m.hp, m.max, m.ac, m.points, m.resource, m.xp
-                    ),
-                    t.success,
-                ),
-                Line::styled(format!("Skills   {skills}"), t.ink),
-                Line::styled(format!("Equipment   {}", m.kit.join(", ")), t.ink),
-                Line::styled(role, t.warning),
-                Line::styled(
-                    if ui.field {
-                        "[G] Gear   [R] Change rank"
-                    } else if m.candidate {
-                        "[Enter] Review hire"
-                    } else {
-                        "[G] Gear   [A] Advance   [R] Change rank"
-                    },
-                    t.title,
-                ),
-                Line::styled("[S] Full sheet   [Esc] Back", t.title),
-            ];
-            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
         }
         if let Some((_, question)) = &ui.confirm {
             let height = 11;

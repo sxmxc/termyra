@@ -139,6 +139,14 @@ impl Live {
                 .as_ref()
                 .is_some_and(|p| !p.field && p.growth().is_some_and(|g| !g.choices.is_empty()))
     }
+    pub fn fixed_benefit(&self) -> bool {
+        self.can_advance()
+            && self
+                .party
+                .as_ref()
+                .and_then(Party::growth)
+                .is_some_and(|g| g.choices.len() == 1 && g.choices[0].0 != 6)
+    }
     pub fn tabs(&self) -> usize {
         if self.party.is_some() { 8 } else { 6 }
     }
@@ -185,7 +193,7 @@ impl Live {
                 _ => {}
             }
         }
-        if self.tab == 6 && self.popup && key == Enter && !party.field {
+        if self.tab == 6 && (self.popup || self.fixed_benefit()) && key == Enter && !party.field {
             let growth = party.growth()?;
             let choice = growth.choices.get(self.selected())?;
             self.popup = false;
