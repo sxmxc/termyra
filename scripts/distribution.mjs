@@ -224,12 +224,15 @@ function assemble(local) {
         }));
       } else put(file, readFileSync(file));
     }
-    put("justfile", recipes());
-    put("SOURCE.txt", [
-      "Operator files " + repository + "/tree/" + revision,
-      ...Object.entries(images).map(([name, info]) => name + " " + repository + "/tree/" + info.revision),
-    ].join("\n") + "\n");
-    put("release.json", JSON.stringify(manifest, null, 2) + "\n");
+    const generated = {
+      justfile: recipes(),
+      "SOURCE.txt": [
+        "Operator files " + repository + "/tree/" + revision,
+        ...Object.entries(images).map(([name, info]) => name + " " + repository + "/tree/" + info.revision),
+      ].join("\n") + "\n",
+      "release.json": JSON.stringify(manifest, null, 2) + "\n",
+    };
+    for (const [file, data] of Object.entries(generated)) put(file, data);
     execFileSync("just", ["--summary"], { cwd: root });
     const archive = execFileSync("tar", [
       "--sort=name",
@@ -250,14 +253,12 @@ function assemble(local) {
       .trim()
       .split("\n")
       .filter((file) => !file.endsWith("/"));
-    const allowed = [...files, "justfile", "release.json"].map(
-      (file) => "termyra-server/" + file,
+    const expected = new Set(
+      [...files, ...Object.keys(generated)].map((file) => "termyra-server/" + file),
     );
-    if (
-      contents.length !== allowed.length ||
-      contents.some((file) => !allowed.includes(file))
-    )
-      throw Error("Unexpected archive contents");
+    for (const file of contents)
+      if (!expected.delete(file)) throw Error("Unexpected or duplicate archive file: " + file);
+    if (expected.size) throw Error("Missing archive files: " + [...expected].join(", "));
     const hash = sha(archive);
     const name =
       "termyra-server-" +
