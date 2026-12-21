@@ -110,9 +110,11 @@ Use names from the description. `examine the statue`, `look at the statue` and `
 
 Examination is safe. Other actions can involve a check, and a failed attempt may close off that approach. Type `help search` or `help` followed by another verb for its meaning. Depending on what you see, you can also `turn`, `repair`, `sneak past` or `pray at` something. For a tool and target, use a phrase such as `use a key on the door`.
 
-### Field jobs
+### Field interactions
 
-`objective` combines the assignment with what you’ve learned. You can address people by their descriptions, as in `talk to the merchant`. Other verbs include `help`, `persuade` and `threaten`. Use `investigate` to study evidence, `secure` to tackle a danger and `resolve` with the name of the subject to attempt the assignment. Review the cost before confirming force. Open the journal with **J** in your pack.
+Use `objective` to review the employer’s terms. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use Tab for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
+
+Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. When the assignment is complete, `return` shows field XP, completion XP, bonuses and bounty before you decide. Check the room cache before leaving. Open the journal with **J** in your pack.
 
 ### Keeper contracts
 
@@ -175,12 +177,12 @@ During exploration type `effects`, `conditions` or `effects Nim` with a deployed
 
 | Condition | Consequence | What to do |
 | --- | --- | --- |
-| Fever | −1 to weapon and ability attack rolls | Rest upstairs at the tavern. Drink Pearl brine, even at full HP. In combat the acting member drinks. Outside combat you drink. |
+| Fever | −1 to weapon and ability attack rolls | Rest upstairs at the tavern. Drink Pearl brine, even at full HP. In combat the acting member drinks. Outside combat select yourself or a conscious deployed companion. |
 | Exhaustion | −1 on skill checks after escape | Rest upstairs at the tavern. |
 | Wounds | −1 to saves per wound, up to −2 | Rescue fallen allies with H before victory or escape. Anyone still down rallies with 1 HP and a wound. Rest before leaving again. |
 | Downed | Cannot act | Rescue while allies stand. When nobody can act, roll death saves with Enter. Three successes stabilize the party. Three failures mean defeat. |
 
-Using force at an assignment site or danger costs 1 HP and causes Fever. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Resting upstairs treats everyone, including reserves.
+Review the projected cost before confirming force on an obstruction or danger. Costs depend on the target. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Resting upstairs treats everyone, including reserves.
 
 Pearl brine restores up to 3 HP and cures Fever even at full HP. Type `drink pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack choose Drink, use **Left/Right** to select a conscious deployed recipient, review the changes and press **Enter** to consume or **Esc** to cancel. In combat only the acting member can drink.
 

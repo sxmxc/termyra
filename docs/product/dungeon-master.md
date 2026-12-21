@@ -1,21 +1,44 @@
 # Authoring adventures
 
-Start with [Director](../../crates/engine/src/adventure/director.rs) and [director.json](../../content/play/director.json). The realm loads a validated [play book](../../crates/content/src/play.rs). Follow the [authoring and release procedure](../../content/README.md) for validation and compatibility.
+These examples include hidden circumstances. For player controls see [exploration](../playing.md#field-interactions). The realm loads a validated [play book](../../crates/content/src/play.rs). Follow [play compatibility](../../content/README.md#play-compatibility) when changing an existing catalogue.
 
-1. Board generation draws families and seeds. `Director::issue` prefers compatible [cases](../../content/play/field.json) outside the most recent four departures, then goals absent earlier on the board. Increase `memory` to six to discourage repeats over a longer run. A small pool permits repeats.
-2. `situation` replays a separate seed stream. Cause weights are relative. Optional danger and witness chances are 80% and 75%. Without danger, containment falls back to direct work. The Director guarantees a counterpart for direct negotiation. Without a witness, evidence is physical. Keep the cause and undiscovered people private. Show the premise and requested outcome on the board. Use the case’s `audit` subject for a report and `perimeter` location for a cordon. Keep testimony factual so it remains true after an attempt. Testimony moves guards away from the entrance where possible. Containment skips locked branches.
-3. [Generation](../../crates/engine/src/adventure/generation.rs) builds the map. `Director::place` delegates to [Field](../../crates/engine/src/adventure/field.rs) on open routes excluding the keeper. `placement` varies the candidate window. The current window covers up to 22 eligible rooms. One extra draw weight per five candidates goes to the earliest eligible site. Witness and danger windows grow on longer paths. The job always exists. An audit accepts proof and a cordon accepts a stopped danger without a final roll. Failed checks leave Force available.
-4. Distinct visited rooms, alarm and safety determine pressure. An alarm or an unresolved danger at `alert_room` alerts new contacts. Safety overrides both. `guard_limit` caps armored attackers in eligible patrols. No clock ticks or rewrites of committed plans. [Settlement](../../crates/engine/src/adventure/inventory.rs) records the successful route. Friendly completions have an 85% seeded referral chance via `followup_percent`. The guide opens side paths and provides proof on conversation. New offers pin `case_only` at issue. Its absence preserves existing family terms on boards and in expeditions.
+## Build an incident
+
+Start with a physical situation in [accidents](../../content/play/incidents/accidents.json) or [trade](../../content/play/incidents/trade.json). Use stable IDs and lists of compatible choices. Every combination in a pool must make sense in **every** listed family. Add a new array file in the same directory or extend an existing one.
+
+1. Choose a short noun phrase for `title`, including the article, and a relevant equipment `skill`. Choose families where the people, objects and activity belong. A collapsed support works in a mine or a vaulted archive.
+2. Add the circumstances independently of payment. For example, `"captives":["crew"], "barriers":["grille","beam"]` puts a crew behind one obstacle. Add `"cargo":["dispatch"], "custody":["Loose","Locked",{"Held":"porter"},{"Blocked":"grille"}]` for a separate recoverable item. Locked uses the local chest and key. Never require an item from behind its own lock.
+3. For an investigation, bind an observation to its witness and a conclusion to its evidence. One entry from the collapse pool is `{"evidence":"strut","witness":"foreman","conclusion":"Someone sawed through a support before the roof fell.","weight":2}`. The other entry has weight one. Keep the witness's account true for that entry, even if encountered after proof.
+4. Give employers only public information. For example, `{"request":"The survey office lost contact when the roof fell.","goals":["Rescue","Recover","Investigate"]}`. Another employer can request a different subset. Each goal requires its corresponding component. Negotiate requires a dispute with two distinct participants, a readable document and proposed terms. Prevent and Contain require a local danger. Explore uses the family's Keeper terms and needs another option for referrals.
+5. Add optional relationships such as `{"speaker":"courier","frightened":["mule","mare"]}` in `assistance`. The speaker and selected subject appear together. The subject can be helped before anyone asks.
+
+The [Director](../../crates/engine/src/adventure/world/compose.rs) draws cause, possessions, barriers, danger and help before choosing an employer and goal. It prefers incidents outside recent departures, then goals missing on the board. The offer pins its seed, incident and goal. The private plan can be reconstructed without storing a second copy of the world. Placement uses open routes before the Keeper, favors less crowded rooms and keeps related entities together. Check optional rates, placement, memory and referral chance in [director.json](../../content/play/director.json). The default optional danger and assistance rates are 80% and 75%.
+
+## Define what players can interact with
+
+[People](../../content/play/entities/people.json), [objects](../../content/play/entities/objects.json) and [evidence](../../content/play/entities/evidence.json) share an entity format. These are complete example entries from the disposable authoring test.
+
+```json
+[
+  {"id":"reeve","name":"reeve","property":"Speaker","aliases":[],
+   "observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],
+   "dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]},
+  {"id":"foal","name":"foal","property":"Frightened","aliases":[],
+   "observation":["A foal shies."],"after":["The foal nuzzles your hand."],
+   "test":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}},
+  {"id":"parcel","name":"parcel","property":"Portable","aliases":[],
+   "observation":["A wax seal closes the parcel."]},
+  {"id":"schedule","name":"loading order","property":"Readable","aliases":[],
+   "observation":["An order bears two seals."],"reading":"Millers load before noon. Weavers load after noon."}
+]
+```
+
+Use the reeve and foal as assistance, the parcel as cargo and the schedule as the loading dispute's document. To add an environmental feature, copy the alarm wire in objects, change its ID and text, then include that ID in `dangers`. A Hazard needs a test, an observation before and after, force costs and a `forced` line. For example, `"force":{"damage":2,"drain":1}` costs up to two HP and one class point. Use a defined condition ID for illness and `treats` for a cure on careful success. To add a conventional locked container, add a Chest to [family objects](../../content/play/families/mine.json). An optional `inscription` makes an ordinary feature readable. BookPage already has key discovery behavior.
+
+Use one to twelve complete variants per applicable list. Names and aliases take up to 24 bytes, observations and dialogue up to 100 after expansion, check responses up to 96. Only `{subject}` is supported, for a handler's animal or a captive's barrier. Ordinary witnesses have no subject. Write restrained actors' initial lines for the obstruction in place and replies for freedom. Keep unknown evidence out of public text. A private seed, room and slot select wording. Changing the number of lines leaves gameplay draws untouched.
+
+The [engine](../../crates/engine/src/adventure/world/actions.rs) owns eligibility, checks, consequences and retries. Define new instances in JSON. A genuinely new operation needs engine rules, projection, shared command handling and tests. Run `just test content`. The [temporary content tests](../../crates/content/tests/sources.rs) exercise these extensions through the production loader and engine. Review all possible pairings for plausibility, grammar and unintended spoilers. Structural validation cannot check the meaning of prose.
 
 ## Patrols
 
 A separate seeded draw per room picks a weighted, level-eligible inhabitant. Threat sets the elite chance and the budget scaled by the deployed company. The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10. Add one for Alarm, Mend or Cover and adjust by the level difference from the contract (minimum cost two). A Keeper reserves seven points, reduced to one from Deadly or with Banner. The remaining budget buys eligible allies from its own list. An affordable elite escort takes priority from Dire, or from Mythic when the lead is elite. Other choices favor variety across successive patrols and roles within the group. A repeated ally ID permits another copy. See [combat growth](mechanics.md#class-techniques).
-
-## Examples for a new release
-
-- Append `{"name":"Forged invoices","skill":"investigation","weight":2}` to causes. A matching background can turn a conversation into proof.
-- Append `{"family":"mine","name":"ore tripwire","skill":"sleight_of_hand","effect":"Snare","warning":"Cut the wire to disarm linked traps."}` to field hazards. Each family and peril pair must be unique.
-- Copy the rat in [mine enemies](../../content/play/enemies/mine.json) as `ore_rat`, name it Ore Rat, set allies to `["beetle"]` and add its ID to [mine inhabitants](../../content/play/families/mine.json). Weight controls selection. Reuse the validated pattern.
-- Append `{"name":"Honed","slots":["Main"],"effect":"Edge","weight":1,"suffix":false}` to [Forge](../../content/play/forge.json) modifiers. It competes with Keen on eligible weapons. Duplicate effects cannot stack. Treasure picks the base first. Forge adds source and per-threat bonuses to a 0–99 draw. Raising the second threshold from 85 to 90 makes a second modifier less likely. Check eligible relics separately. Relevance multiplies matching skill and bane weights.
-
-Run `just test content`. The temporary-data test `content_only_danger_toggle_changes_available_actions` changes only danger chance between zero and 100. Seed 5, offer 0 gains a playable Secure action.

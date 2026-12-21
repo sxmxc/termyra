@@ -97,6 +97,7 @@ export function loadContent() {
     disciplines: list('play/disciplines'), packages: list('equipment/packages'),
     races: list('races'), backgrounds: list('backgrounds'), traits: list('traits/starting'),
     skills: list('skills'), proficiencies: list('proficiencies'), field: read('play/field.json'),
+    entities: list('play/entities'), incidents: list('play/incidents'),
     enemies: list('play/enemies'), families: list('play/families'),
     treasures: list('play/treasures'), forge: read('play/forge.json'),
   };

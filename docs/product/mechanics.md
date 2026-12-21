@@ -12,13 +12,13 @@ A saving throw reacts to danger. Add the attribute modifier and class save profi
 
 ## Character identity
 
-Each check consumes one approach per site. The lead uses the named skill and attribute. A trained standing ally can give advantage. A matching racial or background specialty adds two once. Humans retain their extra training choice. Starting traits add their listed paired effects. Pack Mule adds six carrying weight and loses one on checks from the fifth distinct room. Restless and Deep Sleeper exchange initiative for medicine and survival. Iron Memory and Unburdened trade history and investigation against insight and intimidation. Unyielding trades agility for athletics. Active bonuses apply to objects, family techniques, witnesses, jobs and dangers. Halfling luck rerolls the first failed field check once per expedition across the party. These specialties grant no damage resistance, immunity or spells.
+Each check consumes one approach per site. The lead uses the named skill and attribute. A trained standing ally can give advantage. A matching racial or background specialty adds two once. Humans retain their extra training choice. Starting traits add their listed paired effects. Pack Mule adds six carrying weight and loses one on checks from the fifth distinct room. Restless and Deep Sleeper exchange initiative for medicine and survival. Iron Memory and Unburdened trade history and investigation against insight and intimidation. Unyielding trades agility for athletics. Active bonuses apply to objects, family techniques, actors, obstacles and dangers. Halfling luck rerolls the first failed field check once per expedition across the party. These specialties grant no damage resistance, immunity or spells.
 
 ## Companions and resources
 
 Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
 
-Save format 4 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
+Save format 5 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
 
 ## Exploration
 
@@ -26,7 +26,7 @@ Maps use the three size bands and independent threat tiers. A seeded path grows 
 
 Guard count starts at one plus tier plus one per eight rooms beyond five, capped by available ordinary sites. Guarded drops provide 1–5 gold and a possible tonic. The boss also carries a tonic. Early unguarded caches involve a trap or a check. Family data sets cache bounds and trap damage. Extraction retains collected loot. Only completion pays the bounty.
 
-Examination describes physical evidence. Passive Perception compares 10 plus the scout’s complete Perception modifier before active bonuses with each trap's notice target. Search rolls Perception against 10 even on a safe mechanism. Investigation uses Intelligence against 15, reduced to 10 after examination. Disarming uses Sleight of Hand against the trap target. Picking and altar prayer use DC 10, physical force and moving obstacles use DC 15. The appropriate skill rank and attribute apply once. Failed approaches persist. An altar can heal 2 HP. Family techniques can expose a cache safely or neutralize one hazard type throughout the expedition.
+Examination describes physical evidence. Passive Perception compares 10 plus the scout’s complete Perception modifier before active bonuses with each trap's notice target. Search rolls Perception against 10 even on a safe mechanism. Investigation uses Intelligence against 15, reduced to 10 after examination. Disarming uses Sleight of Hand against the trap target. Picking and altar prayer use DC 10, forcing locks and moving ordinary rubble use DC 15. The appropriate skill rank and attribute apply once. Failed approaches persist. An altar can heal 2 HP. Family techniques can expose a cache safely or neutralize one hazard type throughout the expedition.
 
 ## Combat
 
@@ -61,13 +61,13 @@ At safety, advance manually or, after path selection, review a recommended batch
 
 ## Recovery
 
-Fever subtracts one from weapon and ability attack rolls. Pearl brine heals up to 3 HP and cures the drinker’s Fever, even at full HP. Outside combat you can treat a conscious deployed companion. Forcing a gas or spore hazard clears the air but causes or preserves Fever. Securing it successfully cures Fever. Escape exhausts the active party (−1 on skill checks). Anyone still down at victory or escape recovers with 1 HP and another wound. Each wound costs one on saves, capped at two. Rest clears all three conditions across the roster.
+Fever subtracts one from weapon and ability attack rolls. Pearl brine heals up to 3 HP and cures the drinker’s Fever, even at full HP. Outside combat you can treat a conscious deployed companion. Forcing a spore vent clears the air but causes or preserves Fever. Securing it successfully cures Fever. Escape exhausts the active party (−1 on skill checks). Anyone still down at victory or escape recovers with 1 HP and another wound. Each wound costs one on saves, capped at two. Rest clears all three conditions across the roster.
 
 Three death save successes stabilize a wiped company. Three failures mean defeat. Normal recovery costs expedition spoils. Permanent Hardcore death archives the company. On Hardcore a companion with at least three untreated wounds dies at settlement and returns loaned items. See [recovery](../playing.md#recovery).
 
 ## Class techniques
 
-Level one retains the signature and three starting skills. Starting HP equals the maximum class hit die plus the Constitution modifier. Each promotion adds the rounded-up average roll plus the modifier, with a minimum gain of one HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Level 3 techniques cost one less at 7 and two less at 14. Level 5 techniques cost one less at 10. Level 11 adds the second advanced class action. Levels 6 and 18 have no dedicated unlock. Level 9 and 17 raise proficiency alongside 5 and 13.
+Level one retains the signature and three starting skills. Starting HP equals the maximum class hit die plus the Constitution modifier. Each promotion adds the rounded-up average roll plus the modifier, with a minimum gain of one HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Level 3 techniques cost one less at 7 and two less at 14. Level 5 techniques cost one less at 10 except Hail, which stays at two Mana. Level 11 adds the second advanced class action. Levels 6 and 18 have no dedicated unlock. Level 9 and 17 raise proficiency alongside 5 and 13.
 
 Entries show base cost in the class resource, targets, damage or healing and primary effect. Review the current cost in Abilities. Named actions with a pair target require two living foes.
 
@@ -121,25 +121,25 @@ The skill gains +2 at level 5 and a further +2 at 15. The first feature applies 
 
 Base equipment contributes while worn. A carried tool adds one to its listed skill, once per skill regardless of copies. Dropping or storing it removes the bonus. Personal keepsakes have no implicit effect. [Goods](../../content/play/goods/) specify the slot, proficiency and effect.
 
-A family table chooses a base. Material adjusts weight (minimum one) and resale. A separate source draw adds five per threat, six for a patrol, twelve for cache or job and forty for keeper. Scores below 35, 85, 112 and 130 give zero through three affixes respectively. Legendary has four and grants the family keeper bane if missing. A matching authored unique takes priority on keeper, cache or job scores of 90 or more. A rare base pool does not guarantee a rare roll.
+A family table chooses a base. Material adjusts weight (minimum one) and resale. A separate source draw adds five per threat, six for a patrol, twelve for cache or assignment and forty for keeper. Scores below 35, 85, 112 and 130 give zero through three affixes respectively. Legendary has four and grants the family keeper bane if missing. A matching authored unique takes priority on keeper, cache or assignment scores of 90 or more. A rare base pool does not guarantee a rare roll.
 
 The strongest generated skill bonus per skill applies (+1 or +2). Generated weapon, magic and armor bonuses each cap at +1 over the base gear. Repeated banes add damage only once per foe. Cursed armor and magic penalties add together. Natural attributes stay unchanged. Only one affix appears in the short name. Inspection shows the remaining effects. Equipment persists as a keyed unit through extraction, loan, storage, sale and buyback. Ordinary stackable goods keep their existing rules. All thresholds and prices remain provisional.
 
 ## Contracts and settlement
 
-The board chooses a compatible case by seeded rotation, preferring IDs outside the last four departures recorded on return, then goals absent from earlier offers. Placement follows open links from the entrance without passing the keeper. The placement window varies by map size and mission. Negotiations place the counterpart beyond the entrance. Three separate sites support 12 stories, six job types and ten dangers. Keeper encounters and optional accords remain independent of new case bounties. A referral replaces one offer with a job in the same family without the keeper or the older objectives.
+The [Director](dungeon-master.md) selects a compatible incident, then an employer and a goal. A departure leaves the other circumstances in place. Only the advertised objective or a listed Keeper alternative earns the bounty. A referral offers another assignment in the same family without the Keeper. A completed return with cooperation, corroborated evidence, a participant's agreement or an unforced rescue has an 85% seeded referral chance.
 
-Help needs 11, persuasion 13 (8 on referrals), investigation 10 and securing danger 12. Job DC starts at 14, less two for proof, less three for support or referral, plus one for alarm. Successful rescue grants support, containment slows foes, prevention clears alarm and investigation proves the case. Proof or recovery pays six extra gold instead of two. A successful job check produces one equipment prize. Negotiated terms and forced solutions skip the prize. A failed job alerts enemies. Force takes one HP and inflicts fever under the current recovery rules.
-
-| Family | Effects when secured |
+| Assignment | Required state |
 | --- | --- |
-| Crypt | Silence linked traps or recover one class point |
-| Warren | Remove an unseen patrol and its loot or disable linked traps |
-| Mine | Clear prior fever or salvage four gold |
-| Archive | Salvage four gold or drive off an unseen patrol |
-| Glasshouse | Clear prior fever or stop linked traps |
+| Recovery | The company has taken custody of the subject. It travels separately from equipment and trade goods. |
+| Rescue | The obstruction restraining the actor is clear. Acting on the captive or the obstruction shares an attempt. |
+| Investigation | Physical evidence establishes the conclusion. An applicable account allows a fresh, deterministic investigation. |
+| Negotiation | Both participants agree to the proposed terms. Reading a document alone earns no signature. |
+| Prevention or containment | The local hazard is disabled. |
 
-An alarm or a fourth distinct room outside the crypt gives new foes +1 initiative. A secured site overrides this with −1. New summons share contact pressure. Once per enemy, a plain attack can become a known heal for a hurt ally, a brace below one-third health or an alarm against superior numbers. Existing intent, capacity and target rules still apply. Escape preserves the encounter. The job record, recent cases, community favor and special-stock discount are private. Eight receipts retain narrative detail. The discount survives receipt rotation.
+An accessible handover or pickup needs no check. Entity checks use their defined skill and DC. Local support or a referral reduces the DC by two, once. Gaining support through animal handling or friendly cooperation can reopen failed physical, safety and persuasion checks when it improves the odds. A new leader alone cannot retry a spent approach. Intimidation alerts new contacts. An active danger does so from the fourth distinct room. Alert gives new foes +1 initiative. Disabling the danger overrides this with −1. At threat 2 or higher an alerted mixed patrol can prepare up to two armored heavy attacks. Escape preserves existing encounters.
+
+Non-Keeper completion grants six field gold for recovery, investigation or a heard witness account, otherwise two. A gear prize stays in the room cache. Forcing the required obstruction or danger costs the lead the listed exposure and forfeits the extra gold and prize. An unrelated intervention leaves the reward intact. Standing allies can stabilize a fallen lead. Extraction pays the bounty, field XP, completion XP and any earned local aid bonus once. Withdrawal keeps field XP and carried spoils. The private journal retains eight earlier receipts. Special-stock discounts survive receipt rotation.
 
 ### Keeper contracts
 
@@ -151,20 +151,8 @@ Glass Garden and Drowned Archive place the writ and altar independently on reach
 
 Helping the Gardeners or Boatmen requires the family's clue technique on the upper floor. The attempt is shared by the party. Success neutralizes the corresponding hazard. Only completing the contract and extracting awards the additional 10 XP and records one favor with that community. The board and subsequent greetings reflect past help. Favors belong to the player.
 
-The two highest offers on new boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer 56 and 80 gold respectively. From Deadly a company at 160% or above can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. On previously issued offers the crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
+The two highest offers on new boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer 56 and 80 gold respectively. From Deadly a company at 160% or above can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. On Keeper offers the crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
 
 On Dire and Mythic, eligible patrols can spend spare points on an elite escort. Only Mythic allows a second elite beside an elite lead. The Director then favors new escorts and distinct roles. Summons must qualify at the contract level. The Bell Widow starts calling Silk Echo at level three. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
 
 At threat 3 and above, half of rare rolls in families with advanced loot use that pool. Orla stocks one of each per player. Wirewalker Grips cost 140, Derrick Harness 260, Apothecary Mantle 360 and Cantor Mask 480 gold. Each sells for 25. The ordinary resale rule remains half price rounded down.
-
-### Resolution and rewards
-
-Direct negotiations always have a witness. Audits name the subject of the report. A cordon secures a perimeter without implying rescue or recovery. The job can now appear deeper along an open route. [Placement and authoring](dungeon-master.md) describe the weights.
-
-The server filters attempted actions before projecting eligible interactions. A successful Help or Persuade closes rival approaches except for an outstanding direct negotiation. Threats close cooperation. A failed Secure leaves Force as the remaining intervention. Proof for an audit or safety for a cordon reopens a failed Resolve without a roll. Other bonuses cannot restore a spent attempt. Forced completion forfeits the prize and bonus and has its own receipt.
-
-The [Director](dungeon-master.md) combines a case with a cause, objective, proof route and optional sites. A lead with a matching background can obtain proof by talking. The lead's inclusive check modifier combines attribute, training, gear and path effects with applicable specialty, trait and exhaustion adjustments. Overlapping specialties count once. Rerolls and assistance remain separate dice.
-
-For new offers the named assignment alone earns the bounty. A successful audit establishes evidence, a cordon secures the perimeter and a direct mission completes its stated outcome. A negotiated agreement can also come through persuasion. Previously issued offers retain their listed alternatives in order after the assignment itself (Keeper, accord, survey, patrol). The receipt records unfinished work. Force on the job raises alarm and forfeits its bonus gold and prize. Force on a danger applies that site's effect. Both cost one HP and inflict fever. A standing ally can stabilize the lead.
-
-Unsecured dangers now include the crypt. At four distinct rooms or on alarm, mixed ordinary formations from threat 2 can open with up to two armored foes preparing interruptible heavy attacks. Safety gives new enemies −1 initiative and avoids this extra defense. Standing friendly witnesses may earn a keeper-free referral. The next guide offers proof on Talk and opens optional routes. The private record stays bounded. Older boards keep their release rules.

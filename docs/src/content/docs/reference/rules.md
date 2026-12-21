@@ -31,6 +31,6 @@ A miss still spends the cost. Flat healing attached to an attack resolves indepe
 
 ## Contracts and settlement
 
-New contracts pay for the named assignment. Previously issued offers retain any listed alternatives. Payment occurs once on extraction. Using force at the assignment site forfeits the prize and bonus gold.
+The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
 
 Return from the entrance after exploring to keep field spoils without a bounty. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.

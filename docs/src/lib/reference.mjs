@@ -76,15 +76,9 @@ export function reference() {
   return { pages, release: data.release.version };
 }
 
-function conditionPage({ progression, field, goods }, { add, ref }) {
-  const { force } = field;
-  const exposure = [
-    force.damage && 'lose up to ' + force.damage + ' HP',
-    force.drain && 'lose up to ' + force.drain + ' class points',
-    force.condition && 'contract ' + required(field.conditions.find(c => c.id === force.condition), 'force condition').name,
-  ].filter(Boolean);
+function conditionPage({ progression, field, goods, entities }, { add, ref }) {
   const rows = [
-    ['Default cost of forcing a job or danger', exposure.join(', ') || 'None'],
+    ['Using force', 'Check the confirmation for injuries, lost points and exposure. Costs depend on the obstacle.'],
     ['Traps', 'A triggered trap calls for a save. Inspect the hazard to check what is at stake.'],
     ['Exhaustion', 'Escaping battle gives the active party −1 to skill checks until rest.'],
     ['Wounds', 'Rescue a fallen companion with H before victory or escape. Anyone still down rallies at 1 HP and takes a wound. Each wound subtracts 1 from saving throws, capped at −2. Death saves are separate.'],
@@ -93,7 +87,7 @@ function conditionPage({ progression, field, goods }, { add, ref }) {
   for (const c of field.conditions) {
     rows.push([c.name, c.description + ' Attack rolls ' + (c.attack >= 0 ? '+' : '') + c.attack + ' until treated.'],
       ['Treatment for ' + c.name, [...goods.values()].filter(g => g.treats === c.id).map(g => ref('equipment', g.id))],
-      ['Secure to cure ' + c.name, field.hazards.filter(h => h.treats === c.id).map(h => h.name)]);
+      ['Secure to cure ' + c.name, [...entities.values()].filter(h => h.treats === c.id).map(h => h.name)]);
   }
   add('conditions', 'Conditions and effects',
     'Type effects while exploring, press C in combat or select a condition on the character sheet and press Enter. Rest at the inn treats the whole roster, including reserves. One illness can persist after combat. A new illness replaces it. In battle, treatment uses the acting member’s quick action. Between fights choose a conscious deployed companion with Left/Right.', rows, '', [{
@@ -150,8 +144,6 @@ function classPages(data, { add, ref, refs, link }) {
       if (a.mastery) rows.push(['Cost drops by one at levels', a.mastery]);
       if (a.effect !== 'None') rows.push(['Effect', link('conditions', effect(a, data.progression))]);
       if (a.rider && !(a.rider.Quarry && !a.damage)) rows.push(['Path benefit', rider(a)]);
-      if (level === 3) rows.push(['Mastery', 'Cost drops by one at level 7 and again at 14.']);
-      if (level === 5) rows.push(['Mastery', 'Cost drops by one at level 10.']);
       rows.push(['See also', link('rules', 'Attacks, defenses and healing')]);
       add(action.to, action.title, 'Base values before training, equipment and combat effects.', rows, parent.title);
     }
@@ -246,7 +238,7 @@ function originPages(data, { add, ref, refs, matching, link }) {
 }
 
 function bestiary(data, { add, ref, refs, matching }) {
-  const { families, enemies, field } = data;
+  const { families, enemies, incidents, entities } = data;
   const growth = data.progression.difficulty;
   const ranks = ['Minion', 'Standard', 'Elite', 'Keeper'];
   for (const f of families.values()) {
@@ -259,7 +251,7 @@ function bestiary(data, { add, ref, refs, matching }) {
           consequence.Condition ? required(data.field.conditions.find(c => c.id === consequence.Condition), name).name : consequence.Damage ? 'lose ' + consequence.Damage + ' HP' : 'lose up to ' + consequence.Drain + ' class points';
         return name + ' · ' + label(save) + ' DC 10 · on failure, ' + effect;
       })],
-      ['Field hazards', field.hazards.filter(h => h.family === f.id).map(h => label(h.name))],
+      ['Field hazards', [...new Set([...incidents.values()].filter(i => i.families.includes(f.id)).flatMap(i => i.dangers ?? []))].map(id => label(required(entities.get(id), id).name))],
     ]);
   }
   for (const e of enemies.values()) {
