@@ -345,11 +345,12 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
     metrics["xp"] = json!(g.xp - xp);
     metrics["wounds"] = json!(g.hero.health.wounds);
     metrics["defeat"] = json!(u8::from(result["status"] == "defeat"));
-    let party =
-        std::iter::once(&g.hero).chain(g.company.iter().flat_map(|t| t.active()).map(|m| &m.hero));
-    metrics["companyHp"] = json!(party.clone().map(|h| i32::from(h.hp)).sum::<i32>());
-    metrics["companyPoints"] = json!(party.clone().map(|h| u32::from(h.points)).sum::<u32>());
-    metrics["companyWounds"] = json!(party.map(|h| u32::from(h.health.wounds)).sum::<u32>());
+    let party = || {
+        std::iter::once(&g.hero).chain(g.company.iter().flat_map(|t| t.active()).map(|m| &m.hero))
+    };
+    metrics["companyHp"] = json!(party().map(|h| i32::from(h.hp)).sum::<i32>());
+    metrics["companyPoints"] = json!(party().map(|h| u32::from(h.points)).sum::<u32>());
+    metrics["companyWounds"] = json!(party().map(|h| u32::from(h.health.wounds)).sum::<u32>());
     result["metrics"] = metrics;
     result["strategy"] = json!(if explore {
         "explore"
