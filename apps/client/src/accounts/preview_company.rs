@@ -121,7 +121,21 @@ pub(super) fn fixture(n: u8) -> Form {
             31..=33 => "market",
             _ => "paid",
         };
-        let mut pack = Pack::new(serde_json::from_value(data[key].clone()).unwrap());
+        // The exported market is the assembled client view. Decode its
+        // complete rows in bounded pages just like a connected session.
+        let mut page = data[key].clone();
+        let rows = page["rows"].take();
+        let mut bag = None::<protocol::inventory::Bag>;
+        for chunk in rows.as_array().unwrap().chunks(protocol::inventory::PAGE) {
+            page["rows"] = Value::Array(chunk.to_vec());
+            let next: protocol::inventory::Bag = serde_json::from_value(page.clone()).unwrap();
+            if let Some(current) = &mut bag {
+                current.rows.extend(next.rows);
+            } else {
+                bag = Some(next);
+            }
+        }
+        let mut pack = Pack::new(bag.unwrap());
         match n {
             12 | 13 => {
                 pack.rows[0] = pack.list().len() - 1;

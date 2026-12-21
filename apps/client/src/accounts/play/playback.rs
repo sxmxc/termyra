@@ -82,7 +82,7 @@ impl Play {
         }
         if let Some(ui) = &mut self.company
             && ui.message.is_empty()
-            && self.scene.log.len() > 1
+            && !self.scene.log.is_empty()
         {
             ui.message = self.scene.log[0].clone();
         }

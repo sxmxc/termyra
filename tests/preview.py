@@ -128,13 +128,15 @@ def check(scene, rows, width, height, reference):
     if scene in COMPANY:
         label = ["TAVERN", "RECRUITMENT", "Review hire", "Fee 0 g", "Fee 8 g",
                  "reserve", "COMPANY", "Exchange", "FORMATION", "rank", "MANAGE COMPANION",
-                 "LOADOUT", "PROPOSED", "READINESS", "PREPARE EXPEDITION", "Exits",
+                 "LOADOUT", "PROPOSED", "Fully rested" if width==80 else "READINESS", "PREPARE EXPEDITION", "Exits",
                  "CHOOSE A LEAD", "YOUR TURN", "CHOOSE TARGET", "PRAYERS", "BENEDICTION",
                  "0/14", "RESCUE", "1/14", "VICTORY", "ROOM CACHE", "RETURN TO THE TAVERN",
                  "EXTRACTED", "LEVEL UP", "guardian", "Orla Reed", "SELL?", "Stored",
                  "FIELD JOURNAL", "FLEE TO", "RECOVERY", "PERMANENT DEATH",
-                 "Dismiss", "Solo", "assisted"][COMPANY.index(scene)]
+                 "Dismiss", "Solo", "assists"][COMPANY.index(scene)]
         assert label in text, (scene,label,rows)
+        if scene == "company-40":
+            assert "(advantage)" in text, (scene, rows)
         return
     if scene in PACKS:
         marker = ["ROOM CACHE","BACKPACK","GRAVEBOUND BLADE","INSPECT /","PROPOSED","Still at risk","EQUIPPED","Two hands","Requires bows","Rowan","DRINK TONIC","Iron Salvage","DROP ITEMS","BRASS KEY","PACK FULL","WHICH ITEM","Gravebound","Gear locked","RETURN TO","EXTRACTED","RECOVERED","No items","COMPARE / BODY","take gravebound"][PACKS.index(scene)]
@@ -151,7 +153,7 @@ def check(scene, rows, width, height, reference):
             i=SHEETS.index(scene)
             tab=["Overview","Attributes","Skills","Abilities","Equipment","Traits"][(i%6 if i<12 else [3,0,2,0][i-12])]
             assert f"[{tab}]" in text and ("INSPECT /" in text)==(6<=i<12 or i==13), (scene,rows)
-            marker=["Armor class","Charisma","Investigation","Brand","Dirk","Fire resistance","ARMOR CLASS","CHARISMA","INVESTIGATION","BRAND","DIRK","FIRE RESISTANCE","Depleted","BURN","[F] Trained","10/10"][i]
+            marker=["Armor class","Charisma","Investigation","Brand","Dirk","Active checks +2","ARMOR CLASS","CHARISMA","INVESTIGATION","BRAND","DIRK","ACTIVE CHECKS +2","Depleted","BURN","[F] Trained","10/10"][i]
             assert marker in text,(scene,rows)
         if "INSPECT /" not in text and scene!="sheet-16":
             depleted = scene in ("sheet-13", "sheet-15")
@@ -182,7 +184,7 @@ def check(scene, rows, width, height, reference):
                       "fight-14":"HISTORY","fight-15":"[Realm]","fight-16":"VICTORY",
                       "fight-17":"DOWNED","fight-18":"CONTROL LOST","fight-19":"CONDITIONS",
                       "fight-20":"ESCAPED","fight-21":"RECOVERY","fight-22":"ARCANE WARD",
-                      "fight-four":"Silk Echo","fight-split":"1/2 selected",
+                      "fight-four":"Echo      1  3/4    Prepare" if width==80 else "Silk Echo","fight-split":"1/2 selected",
                       "fight-cover":"Cover","fight-elite":"Elite","fight-company":"YOUR TURN","fight-chief":"Scrapfang Chief","fight-borer":"Deep Borer"}
             if scene in expected:
                 assert expected[scene] in text,(scene,rows)

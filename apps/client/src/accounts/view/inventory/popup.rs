@@ -605,6 +605,16 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     format!("{} / {}", r.quality, r.description),
                     t.ink,
                 ));
+                if next.is_none() {
+                    lines.push(Line::styled(
+                        if r.requirement.is_empty() || slot == 1 {
+                            "Incompatible with the current loadout.".into()
+                        } else {
+                            format!("Requires {} training.", r.requirement)
+                        },
+                        t.danger,
+                    ));
+                }
                 lines.push(line("", "CURRENT", "PROPOSED", 0));
                 lines.push(line(
                     "Item",
@@ -655,32 +665,25 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     }
                 }
                 lines.push(t.divider(w.into()));
-                lines.push(if next.is_none() {
-                    Line::styled(
-                        if r.requirement.is_empty() || slot == 1 {
-                            "Incompatible with the current loadout.".into()
-                        } else {
-                            format!("Requires {} training.", r.requirement)
-                        },
-                        t.danger,
-                    )
-                } else if r.two && r.worn.is_none() && current.off != "Empty" {
-                    Line::styled(
-                        format!("Two hands. {} is unequipped.", current.off),
-                        t.title,
-                    )
-                } else if r.slot == Some(7) && r.worn.is_none() {
-                    Line::styled("Left / Right selects Ring I or II.", t.title)
-                } else {
-                    Line::styled(
-                        if r.properties.is_empty() {
-                            &*r.description
-                        } else {
-                            &*r.properties
-                        },
-                        t.title,
-                    )
-                });
+                if next.is_some() {
+                    lines.push(if r.two && r.worn.is_none() && current.off != "Empty" {
+                        Line::styled(
+                            format!("Two hands. {} is unequipped.", current.off),
+                            t.title,
+                        )
+                    } else if r.slot == Some(7) && r.worn.is_none() {
+                        Line::styled("Left / Right selects Ring I or II.", t.title)
+                    } else {
+                        Line::styled(
+                            if r.properties.is_empty() {
+                                &*r.description
+                            } else {
+                                &*r.properties
+                            },
+                            t.title,
+                        )
+                    });
+                }
                 lines.push(Line::styled(
                     if b.combat {
                         "Equipment locked during combat.".into()
