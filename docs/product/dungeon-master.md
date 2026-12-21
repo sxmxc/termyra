@@ -14,6 +14,8 @@ Start with the people and property a place can support. Keep the world usable fo
 
 The [Director](../../crates/engine/src/adventure/world/compose.rs) uses separate draws for population, incident consequences and physical placement. It compares feasible offers across populations for each family. Repeated tasks, approaches, target keys, populations and incidents incur bounded penalties. Recent incident history also counts. Seeded order breaks ties. The offer pins the population, event, seed and required outcomes. Room slots identify instances even when names repeat. Only the goal's named targets count for settlement. The [rules reference](mechanics.md#contracts-and-settlement) lists the required states.
 
+For assigned groups on ordinary jobs, compare open paths that avoid the Keeper. Count steps plus the fewest patrols on a shortest path. At higher threat, sample up to one site per tier including the first, cap scores at that sample size and keep sites at least as challenging as the best sample. Room capacity, seeded order and occupancy still matter. Referrals retain their approach preference.
+
 ## Define what players can interact with
 
 [People](../../content/play/entities/people.json), [objects](../../content/play/entities/objects.json) and [evidence](../../content/play/entities/evidence.json) share a format. These are sample entries from the [temporary authoring test](../../crates/content/tests/sources.rs).
@@ -21,11 +23,11 @@ The [Director](../../crates/engine/src/adventure/world/compose.rs) uses separate
 ```json
 [
   {"id":"reeve","name":"reeve","aliases":[],
-   "observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],
+   "observation":["A reeve holds a lead."],"after":["The lead hangs slack."],
    "dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]},
   {"id":"foal","name":"foal","aliases":[],
    "observation":["A foal shies."],"after":["The foal nuzzles your hand."],
-   "calm":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}},
+   "calm":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal shies away."}},
   {"id":"parcel","name":"parcel","aliases":[],"portable":true,
    "observation":["A wax seal closes the parcel."]},
   {"id":"schedule","name":"loading order","aliases":[],
@@ -33,9 +35,11 @@ The [Director](../../crates/engine/src/adventure/world/compose.rs) uses separate
 ]
 ```
 
-In the handlers group use `{"key":"client","choose":["reeve"],"subject":"traveller"}` alongside `{"key":"traveller","choose":["foal","mare"],"needs_help":true}`. The same action helps either actor. The reeve can react even if the player helped before talking. Put the parcel in the supplies pool. To share a site with a custodian, add a member with a persuasion check and use its key in `Local`. That person can also have an account of an event. In the loading group replace the deed with the schedule. Each participant's `reference` points at the group member holding the document. Each can accept the site's `proposal` independently. Keep the proposal consistent with the reading and avoid quoting it in opening dialogue.
+In the handlers group use `{"key":"client","choose":["reeve"],"subject":"traveller"}` alongside `{"key":"traveller","choose":["foal","mare"],"needs_help":true}`. The same action helps either actor. The reeve can react even if the player helped before talking. Put the parcel in the supplies pool. To share a site with a custodian, add a member with a check using the persuasion skill and use its key in `Local`. That person can also have an account of an event. In the loading group replace the deed with the schedule. Each participant's `reference` points at the group member holding the document. Each can accept the site's `proposal` independently. Keep the proposal consistent with the reading and avoid quoting it in opening dialogue.
 
 To add an environmental feature, copy the alarm wire under a fresh ID and include it in the signal group's choices. Use `disarm`, observations before and after, `force` costs and a `forced` response. For example, `"force":{"damage":2,"drain":1}` costs up to two HP and one resource point. Use a valid condition ID for illness or `treats` for a cure on careful success. A `shift` check lets a physical obstacle move. Use `blocked` and `trapped_dialogue` only for restricted access. For an ordinary lock use a Chest in [family objects](../../content/play/families/mine.json). An optional `inscription` makes a feature readable. BookPage already has key discovery behavior.
+
+Use observations for visible features, success and failure for events, and `after` for what remains on a later visit. Name physical features before an action uses them. Add aliases for visible components. A hidden trigger gains its alias on detection. Check `actions <target>` before and after failure and after a change of circumstances.
 
 Names and aliases allow 24 bytes. Provide one to twelve observations per applicable list, each up to 100 bytes after expansion. Check responses allow 96 bytes. Bind `{subject}` to a local member or, in a blocked observation, the actual obstruction. Accounts have no substitutions. The private seed, room and slot select wording independently of gameplay draws. Review every pairing for grammar and unintended spoilers. Validation cannot check the meaning of prose.
 
@@ -43,4 +47,4 @@ The [engine](../../crates/engine/src/adventure/world/actions.rs) owns eligibilit
 
 ## Patrols
 
-A separate seeded draw per room picks a weighted, level-eligible inhabitant. Threat sets the elite chance and the budget scaled by the deployed company. The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10. Add one for Alarm, Mend or Cover and adjust by the level difference from the contract (minimum cost two). A Keeper reserves seven points, reduced to one from Deadly or with Banner. The remaining budget buys eligible allies from its own list. An affordable elite escort takes priority from Dire, or from Mythic when the lead is elite. Other choices favor variety across successive patrols and roles within the group. A repeated ally ID permits another copy. See [combat growth](mechanics.md#class-techniques).
+Rotate among the least used level-eligible leads before applying the rank draw, adjacency preference and authored weights. Threat sets the elite chance and the budget scaled by the deployed company. The lead is guaranteed. Minions, standard enemies and elites cost 3, 5 and 10. Add one for Alarm, Mend or Cover and adjust by the level difference from the contract (minimum cost two). A Keeper reserves seven points, reduced to one from Deadly or with Banner. The remaining budget buys eligible allies from its own list. Elite escorts become eligible from Dire, or from Mythic when the lead is elite. Patrols compare legal combinations within `variety_slack` points of the best spend. Prefer avoiding the last lineup and frequently encountered combinations, comparing IDs including duplicates regardless of order. Spending, overlap and roles break ties. A repeated ally ID permits another copy. See [combat growth](mechanics.md#class-techniques).

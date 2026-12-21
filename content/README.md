@@ -35,7 +35,7 @@ The realm binds one canonical creation catalogue by digest. Keep IDs stable with
 
 Use the [Director guide](../docs/product/dungeon-master.md) for incident selection, objectives, evidence, witness placement, danger, pressure and referrals. Family JSON owns rooms, routes and traps. The play release owns board tiers. Keep identifiers stable and increment the release when changing behavior.
 
-[play/release.json](play/release.json) pins play release 16 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+[play/release.json](play/release.json) pins play release 17 to creation version 1. Keep it separate from character releases. Each other directory under play contains JSON arrays. The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [Locations](play/locations/taverns.json) define taverns. Select a default in the release or override it per realm with starting_location.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at 5 and 20 for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](../docs/playing.md#tactical-combat). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. Legacy snapshots lacking one can strike unarmed for d4. No item is granted on load.
@@ -45,9 +45,9 @@ Use the [Director guide](../docs/product/dungeon-master.md) for incident selecti
 
 ### Play compatibility
 
-The published [play 12 to 13 update](../docs/deployment.md#independent-updates) belongs to realm 0.11.0. Play 16 uses save 6 and requires fresh realm data.
+The published [play 12 to 13 update](../docs/deployment.md#independent-updates) belongs to realm 0.11.0. Play 17 uses save 7 and requires fresh realm data.
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 16 defines how rules and references are interpreted. Save format 6 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 17 defines how rules and references are interpreted. Save format 7 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |

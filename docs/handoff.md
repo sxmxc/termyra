@@ -1,14 +1,14 @@
 # Engineering handoff
 
-The owner accepted the opening P6 mechanics at 38cab74. P6 remains open pending owner review of the gameplay overhaul. Preserve the [prior approvals](../TODO.md#closed-work), independent P4 and P5 evaluations and owner reference packs.
+The owner accepted the opening P6 mechanics at 38cab74. P6 is complete under conditional authorization after focused verification of the V20 corrections. Preserve the [prior approvals](../TODO.md#closed-work), independent P4 and P5 evaluations and owner reference packs.
 
 ## Compatibility
 
-Pair client 0.15.0 with realm 0.14.0 for gameplay 27, inspection 16 and inventory 24. Accounts remains 0.3.0. Play 16 uses creation 1 and save 6. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software.
+Pair client 0.16.0 with realm 0.15.0 for gameplay 27, inspection 16 and inventory 24. Accounts remains 0.3.0. Play 17 uses creation 1 and save 7 for patrol history and pending protection. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software.
 
 ## Next work
 
-Review [generated incidents](product/dungeon-master.md), conditional gear, field loans, optional exploration, settlement and successive encounters with the owner against the independent P6 findings. P7 remains unstarted.
+P7 remains unstarted. See the [roadmap](roadmap.md#p7--community-challenges-and-history) before choosing work. Longer-term design concerns remain in the [backlog](../TODO.md#future-design-options).
 
 ## Open verification
 

@@ -11,8 +11,8 @@
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | Accepted |
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
-| P6 | RPG Depth and Player Experience | Awaiting owner review of contracts, equipment, company tactics and expedition risk |
-| P7 | Community, challenges and history | P10-01, P12-01 |
+| P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
+| P7 | Community, challenges and history | Unstarted · P10-01, P12-01 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
@@ -27,9 +27,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-The [player experience work](../TODO.md#closed-work) remains accepted under the owner’s conditional authorization. Awaiting owner review of contracts, equipment, company tactics and expedition risk.
-
-Use the independent evaluation to review [incident generation](product/dungeon-master.md), actor knowledge, world interactions, settlement and tactical resource use on both clients. P7 remains unstarted.
+P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. P7 is unstarted.
 
 Campaign design follows improvements to the underlying game. The setting, story and structure remain undecided. Neither a five-act story nor a fully procedural narrative is approved. An overworld, multiple settlements and faction reputation are also open questions.
 

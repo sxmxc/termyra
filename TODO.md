@@ -2,14 +2,10 @@
 
 See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
-## P6 — RPG Depth and Player Experience
-
-- [ ] Review the [P6 experience](docs/roadmap.md#p6--rpg-depth-and-player-experience) with the owner against the independent findings. Confirm contract variety, conditional gear, field loans, exploration incentives, settlement and tactical variety on both clients before closing P6.
-
-Future design options
+## Future design options
 
 - [ ] Revisit campaign structure after gameplay improvements. Decide how the setting, recurring characters, companion involvement and lasting choices relate to procedural adventures.
-- [ ] Consider ways to earn Expert and Master proficiency, retraining, companion relationships and personal development, deeper specializations, independent player summons, persistent alternate forms, campaign economics and long-term balance in future design.
+- [ ] Consider ways to earn Expert and Master proficiency, retraining, companion relationships and personal development, deeper specializations, independent player summons, persistent alternate forms, and long-term balance in future design. The economy, reasons to seek late-game equipment, progression incentives and sustained replayability remain open.
 
 ## P7 — Community, challenges and history
 
@@ -29,6 +25,8 @@ Future design options
 - [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify macOS and Linux ARM64 native builds and both image platforms, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
 
 ## Closed work
+
+P6 closed under conditional authorization after focused verification of interaction discovery, vocabulary, patrol diversity, protection timing, narration, assignment exposure and presentation. The independent V20 evaluation of 5edf92514c80 recorded 16 completions and four withdrawals. Its HOLD cited opaque alternatives and repeated patrols. Entertainment scored 6/10, replayability and willingness to continue 5/10 each, economy and command discovery 4/10 each. The corrective checks carry no new score.
 
 The owner accepted the opening P6 mechanics at 38cab74. The corrections and focused checks satisfy the owner’s conditions for mechanical closure. GitHub Pages is published.
 

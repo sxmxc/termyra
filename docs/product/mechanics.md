@@ -36,7 +36,7 @@ Attack rolls use d20 plus proficiency and the weapon or class modifier, includin
 
 ### Effects and timing
 
-Reapplying an effect refreshes it. A smaller ward or shorter regeneration cannot replace stronger protection. Unrelated party actions consume no duration. Temporary effects end with the encounter.
+Guard, Ward and Counter expire at the recipient’s next turn after a foe acts. If no foe has acted, they survive one turn start and expire at the following one. Only a stronger grant renews this window. Combat effects clear after the encounter. A shorter regeneration cannot replace a longer one.
 
 | Effect | Trigger and outcome |
 | --- | --- |
@@ -45,8 +45,8 @@ Reapplying an effect refreshes it. A smaller ward or shorter regeneration cannot
 | Weaken / Veil | Disadvantage on the affected actor’s next attack or the next attack against the veiled actor respectively. Weaken covers all targets of one attack. |
 | Curse | +1 damage per hit until the target takes two turns. Brand replaces the prior curse. |
 | Slow / Armor | Slow moves the foe to the end of the next round. Armor adds the shown AC until the foe acts. |
-| Guard | Incoming attacks have disadvantage. Blocks heavy blows until the defender’s next turn. |
-| Ward / Counter | Absorb the remaining ward before HP. Counter returns 2 on the first hit survived. Both expire at the recipient’s next turn. |
+| Guard | Incoming attacks have disadvantage. Blocks heavy blows while active. |
+| Ward / Counter | Damage spends Ward before HP. Counter returns 2 on the first hit survived. |
 | Burn / Regrowth | Burn costs 1 HP at the end of each affected main action. Cleanse removes it. Regrowth heals 2 at each affected turn start. |
 
 Hallow and Beacon can protect a healthy recipient. Rescue targets a fallen ally. Interrupt cancels a channel.
@@ -157,6 +157,6 @@ Helping the Gardeners or Boatmen requires the family's clue technique on the upp
 
 The two highest offers on new boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer 56 and 80 gold respectively. From Deadly a company at 160% or above can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. On Keeper offers the crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
 
-On Dire and Mythic, eligible patrols can spend spare points on an elite escort. Only Mythic allows a second elite beside an elite lead. The Director then favors new escorts and distinct roles. Summons must qualify at the contract level. The Bell Widow starts calling Silk Echo at level three. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
+On Dire and Mythic, eligible patrols can spend spare points on an elite escort. Only Mythic allows a second elite beside an elite lead. The Director compares full patrols across the expedition and can leave up to three extra points unused to avoid repetition. Summons must qualify at the contract level. The Bell Widow starts calling Silk Echo at level three. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
 
 At threat 3 and above, half of rare rolls in families with advanced loot use that pool. Orla stocks one of each per player. Wirewalker Grips cost 140, Derrick Harness 260, Apothecary Mantle 360 and Cantor Mask 480 gold. Each sells for 25. The ordinary resale rule remains half price rounded down.

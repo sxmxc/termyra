@@ -9,7 +9,7 @@ Select a character or choose Quick or Custom creation. Pick a race and class, re
 
 At the tavern, **B** opens the board. Compare assignments with the arrows. **Enter** opens preparation, **D** accepts the contract and **Esc** goes back.
 
-Type commands and press **Enter**. Use `look` for your surroundings, `help` for commands and `objective` to review the assignment. Act directly on visible people and objects with verbs such as `talk`, `read`, `move`, `take` or `help`. **Tab** completes names and **Up** recalls a command. During combat, use the numbered categories and arrows to select actions.
+Type commands and press **Enter**. Use `look` for your surroundings, `help` for commands and `objective` to review the assignment. Act directly on visible people and objects with verbs such as `talk`, `read`, `move`, `take` or `help`. Use `actions <target>` to review remaining options, risks and requirements, even after a failure. **Tab** completes verbs and names and **Up** recalls a command. During combat, use the numbered categories and arrows to select actions.
 
 Use `return` to settle. Withdrawing at the entrance after travelling keeps collected spoils without a bounty. You can disconnect and select the same character later to resume.
 

@@ -17,7 +17,7 @@ Saving throws use the indicated attribute, class save proficiency when applicabl
 
 ## Reading opposition
 
-Contract level sets the usual enemy level. Threat affects the size and composition of patrols. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
+Contract level sets the usual enemy level. Threat affects the size and composition of patrols. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. New boards keep easier work available as harder offers appear. Experienced companions increase opposition when deployed. Reserve members, wounds and equipment do not change the budget.
 
 Compare LV, HP and the announced intention. Inspect an opponent for armor, conditions, rank, visible variants and what you have discovered. Minions are less durable than standard enemies and elites. A defender can protect an ally, a controller can disrupt actions and a support enemy can heal or rally others. Roles describe behavior. Rank governs growth.
 
@@ -25,7 +25,7 @@ Compare LV, HP and the announced intention. Inspect an opponent for armor, condi
 
 Initiative uses Dexterity. A living front rank screens the rear. Melee attacks from behind that screen lose 2 accuracy and damage. Ranged attacks avoid the penalty.
 
-Meet armor class with a d20 plus proficiency and the weapon or class modifier, adjusted by gear, training and conditions. A natural 1 misses. A natural 20 hits and doubles the damage dice. Weakness adds half the damage rounded down. Resistance halves it with a minimum of 1. Immunity cancels it. Wards absorb damage last.
+Meet armor class with a d20 plus proficiency and the weapon or class modifier, adjusted by gear, training and conditions. A natural 1 misses. A natural 20 hits and doubles the damage dice. Weakness adds half the damage rounded down. Resistance halves it with a minimum of 1. Immunity cancels it. Wards absorb damage last. Guard, Ward and Counter expire at the recipient’s next turn after a foe acts. If no foe has acted, they survive one turn start and expire at the following one. Only a stronger grant renews this window. Combat effects clear after the encounter.
 
 Attacks against all foes use half the positive damage modifier, rounded down. Accuracy keeps the full modifier. A miss still spends the cost. Flat healing attached to an attack resolves independently. A support technique can benefit a healthy target if it improves protection. Use Rescue for a fallen ally.
 

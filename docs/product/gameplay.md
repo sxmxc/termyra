@@ -6,7 +6,7 @@ The [current runtime](../architecture/system.md) supports private solo and compa
 
 Players should see actions and their effects in order, with the relevant health, resources and conditions visible at each step. Both clients offer local pacing, detail and accessibility settings. Reconnecting shows the current saved scene. Presentation never advances play. Use character names, distinguish speech from narration and keep mechanical costs, targets and consequences explicit. Identify the wearer and where replaced gear will go before a transfer.
 
-The opening mechanics are accepted. The [remaining design work](../roadmap.md#p6--rpg-depth-and-player-experience) comes before a campaign decision. Existing expedition memory places no requirement on future campaign structure.
+[P6](../roadmap.md#p6--rpg-depth-and-player-experience) is accepted under conditional authorization. Campaign design still requires a separate decision. Existing expedition memory places no requirement on future campaign structure.
 
 ## Entering play
 

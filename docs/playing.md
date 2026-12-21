@@ -68,7 +68,7 @@ Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** 
 
 Press **B** to browse contracts. Use the arrows or click a row to compare the assignment, estimated size, danger and bounty. **Enter** opens preparation. **D** accepts and departs. **Esc** backs out.
 
-The Dungeon Master describes what you can see. Type a command and press **Enter**. `look` repeats the surroundings, `objective` reviews your assignment and `help` lists the vocabulary. **Tab** completes names and **Up** recalls a command. See [exploration controls](#exploration-commands).
+The Dungeon Master describes what you can see. Type a command and press **Enter**. `look` repeats the surroundings, `objective` reviews your assignment and `help` lists the vocabulary. Use `actions <target>` to review remaining options, risks and requirements, even after a failure. **Tab** completes verbs and names and **Up** recalls a command. See [exploration controls](#exploration-commands).
 
 In combat the prompt gives way to [action categories](#tactical-combat). Press **1** through **5** to browse them, use the arrows to select and **Enter** to confirm. **Esc** backs out of a choice.
 
@@ -94,7 +94,7 @@ Rare and better gear can reward consuming a Mark, interrupting a channel, defend
 
 ## Exploration commands
 
-The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned Archive contracts. The room estimate is approximate. Compare the contract level with your own. It sets the usual level of opposition. Threat describes how much opposition can appear together, including specialists and elites. Bringing more experienced companions allows larger groups. Reserves stay out of the calculation. Resting or changing equipment leaves the offer intact.
+The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned Archive contracts. The room estimate is approximate. Compare the contract level with your own. It sets the usual level of opposition. Threat describes how much opposition can appear together, including specialists and elites. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. Bringing more experienced companions allows larger groups. Reserves stay out of the calculation. Resting or changing equipment leaves the offer intact.
 
 | Intent | Commands |
 | --- | --- |
@@ -112,7 +112,7 @@ Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited 
 
 Use names from the description. `examine the statue`, `look at the statue` and `x statue` mean the same thing. Short names work when they identify one target. If two objects match, use a full name or the number in the question.
 
-Examination is safe. Other actions can involve a check, and a failed attempt may close off that approach. Type `help search` or `help` followed by another verb for its meaning. Depending on what you see, you can also `turn`, `repair`, `sneak past` or `pray at` something. For a tool and target, use a phrase such as `use a key on the door`.
+Examination is safe. Read a document to learn its contents. A detected trigger names the object it belongs to. Use `seal` for `secure`, `intimidate` for `threaten` and `withdraw` for `return`. Page Up and Page Down scroll long confirmations. Other actions can involve a check, and a failed attempt may close off that approach. Type `help search` or `help` followed by another verb for its meaning. Depending on what you see, you can also `turn`, `repair`, `sneak past` or `pray at` something. For a tool and target, use a phrase such as `use a key on the door`.
 
 ### Field interactions
 
@@ -176,6 +176,8 @@ Purchases go to the player’s pack. Review the selected recipient, slot and dis
 Read live events from top to bottom. Use Page Up and Page Down to review, then End to return to the latest events. In chat, focus the tabs first. Use **L** for combat history.
 
 Press **J** inside your pack to read recent expedition summaries, newest first. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **I** then **R** at the tavern opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
+
+Guard, Ward and Counter expire at the recipient’s next turn after a foe acts. If no foe has acted, they survive one turn start and expire at the following one. Only a stronger grant renews this window. Combat effects clear after the encounter.
 
 ## Recovery
 

@@ -92,7 +92,7 @@ function conditionPage({ progression, field, goods, entities }, { add, ref }) {
   add('conditions', 'Conditions and effects',
     'Type effects while exploring, press C in combat or select a condition on the character sheet and press Enter. Rest at the inn treats the whole roster, including reserves. One illness can persist after combat. A new illness replaces it. In battle, treatment uses the acting member’s quick action. Between fights choose a conscious deployed companion with Left/Right.', rows, '', [{
     title: 'Combat effects', headers: ['Effect', 'Consequence'],
-    note: 'Reapplying refreshes an effect. A weaker ward or shorter regeneration cannot replace stronger protection. Other actors’ turns do not spend your duration. Combat effects clear after the encounter.',
+    note: 'Guard, Ward and Counter expire at the recipient’s next turn after a foe acts. If no foe has acted, they survive one turn start and expire at the following one. Only a stronger grant renews this window. Combat effects clear after the encounter. A shorter regeneration cannot replace a longer one.',
     rows: [
       ['Root', 'Cancels the next Crush or Surface. Ordinary attacks still land.'],
       ['Mark', 'Adds 2 damage to the next hit.'],
@@ -102,9 +102,9 @@ function conditionPage({ progression, field, goods, entities }, { add, ref }) {
       ['Curse', 'Adds 1 damage per hit for two target turns. Brand replaces the old curse.'],
       ['Slow', 'Moves the foe to the end of the next round.'],
       ['Armor', 'Adds the displayed defense until the foe acts.'],
-      ['Guard', 'Attacks have disadvantage and heavy blows are blocked until your next turn.'],
-      ['Ward', 'Absorbs damage before HP until the recipient’s next turn.'],
-      ['Counter', 'Returns 2 damage on the first hit survived before your next turn.'],
+      ['Guard', 'Attacks have disadvantage and heavy blows are blocked while active.'],
+      ['Ward', 'Absorbs damage before HP until spent or expired.'],
+      ['Counter', 'Returns 2 damage on the first hit survived.'],
       ['Burn', 'Sing inflicts Burn for ' + progression.burn_turns + ' main actions. Lose ' + progression.burn_hp + ' HP after each. Cleanse removes it.'],
       ['Regrowth', 'Restores ' + progression.regrowth_hp + ' HP at each affected turn start.'],
     ],
