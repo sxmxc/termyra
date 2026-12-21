@@ -132,7 +132,7 @@ test-integration package='' filter='':
 # Run tooling, WASM lint or a real journey. See just verify --help
 [group('verification')]
 verify scope='--help':
-    node scripts/check.mjs {{if scope == '--help' { '--help' } else if scope =~ '^(tools|wasm|gameplay|characters|social|auth|e2e|review|ci)$' { '--' + scope } else { error('Invalid verification selection') }}}
+    node scripts/check.mjs {{if scope == '--help' { '--help' } else if scope =~ '^(tools|wasm|story|gameplay|characters|social|auth|e2e|review|ci)$' { '--' + scope } else { error('Invalid verification selection') }}}
 
 # Build isolated images and exercise remote outages
 [group('verification')]

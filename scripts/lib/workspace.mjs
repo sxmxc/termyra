@@ -16,10 +16,13 @@ function reviewIssues() {
   const found = [];
   for (const name of entries(root)) {
     const file = join(root, name);
-    if (name === "journey" && stat(file)?.isDirectory()) {
+    if ((name === "journey" || name === "p7") && stat(file)?.isDirectory()) {
+      const allowed = name === "journey"
+        ? /^[a-z0-9.-]+\.(html|png)$/
+        : /^(?:(?:native|reserve|index)\.html|(?:narrow|check|journal|departure|pier)\.png)$/;
       for (const child of entries(file)) {
         const path = join(file, child);
-        if (!stat(path)?.isFile() || !/^[a-z0-9.-]+\.(html|png)$/.test(child))
+        if (!stat(path)?.isFile() || !allowed.test(child))
           found.push(path);
       }
     } else if (

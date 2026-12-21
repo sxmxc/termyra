@@ -28,7 +28,7 @@ def free_port():
 
 
 @contextmanager
-def process(args, *, database=False, terminal=None, **settings):
+def process(args, *, database=False, terminal=None, cwd=None, **settings):
     env = {k:v for k,v in os.environ.items() if not k.endswith(("_TEST_URL","_SERVICE_KEY","_DB_PASSWORD"))}
     env.update(settings)
     if args[0]=="target/debug/termyra" and "SERVER_ADDR" not in settings:
@@ -37,7 +37,7 @@ def process(args, *, database=False, terminal=None, **settings):
     if not database:
         env.pop("DATABASE_URL", None)
         env.pop("POSTGRES_PASSWORD", None)
-    with subprocess.Popen(args, start_new_session=True, env=env, stdin=terminal, stdout=terminal, stderr=terminal) as child:
+    with subprocess.Popen(args, cwd=cwd, start_new_session=True, env=env, stdin=terminal, stdout=terminal, stderr=terminal) as child:
         try:
             yield child
         finally:
@@ -81,6 +81,16 @@ class Terminal:
         self.screen.resize(lines=rows, columns=cols)
         termios.tcsetwinsize(self.slave, (rows, cols))
         self.child.send_signal(signal.SIGWINCH)
+
+    def resize_and_wait(self, rows, cols):
+        """Send the next key after the resize redraw, including split PTY writes."""
+        self.resize(rows, cols)
+        deadline = time.monotonic() + 5
+        assert select.select([self.master], [], [], 5)[0], "No resize redraw"
+        self.read()
+        while select.select([self.master], [], [], 0.1)[0]:
+            self.read()
+            assert time.monotonic() < deadline, "Resize redraw did not settle"
 
     def read(self):
         data = os.read(self.master, 65536)

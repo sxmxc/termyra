@@ -531,7 +531,7 @@ def expedition(page, term, character, capture, output):
     print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
     # Wait for the input to appear before submitting it after a resize.
     def resized_command(rows, cols, text):
-        term.resize(rows, cols)
+        term.resize_and_wait(rows, cols)
         os.write(term.master, text.encode())
         term.expect("> " + text)
         os.write(term.master, b"\r")
@@ -673,7 +673,7 @@ def expedition(page, term, character, capture, output):
     visible(page, "The Tin Bell")
     press(page,"i")
     visible(page, "BACKPACK")
-    press(page,"e")
+    press(page,"k")
     visible(page, "EQUIPPED")
     assert ("Pit Helmet" in frame()) == completed
     print("Reopened equipment after", "completion" if completed else "rescue", flush=True)
@@ -704,12 +704,15 @@ def focused(stack, journey, restart):
     page.get_by_label("Password",exact=True).fill(password)
     press(page,"Enter")
     visible(page,"Available")
-    term=secure.Terminal(stack,"127.0.0.1:8080")
+    term=secure.Terminal(stack,"127.0.0.1:8080", **({"NO_COLOR":"1"} if journey=="story" else {}))
     term.expect("Account online")
     os.write(term.master,f"l{name}\r{password}\r".encode())
     term.expect("Ashenfall","Available")
     os.write(term.master,b"1")
     term.expect("No active characters.")
+    if journey == "story":
+        from .story import exercise_story
+        return exercise_story(page, term, restart)
     exercise(page,term,secure.capture,secure.OUT,journey)
     if journey=="gameplay":
         from .private import sql
@@ -887,15 +890,19 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         press(page,"l")
         visible(page,"ADVANCEMENT")
-        press(page,"Enter")
+        visible(page,"[Enter] Level up")
         founder=sql("SELECT creation->'draft'->>'name' FROM characters",normal=True)
         visible(page,founder)
-        visible(page,"[Enter] Confirm")
         press(page,"Enter")
         visible(page,f"{founder} Lv 2")
         press(page,"Escape")
         press(page,"h")
         visible(page,"RECRUITMENT")
+        candidates=state()["company"]
+        press(page,"Escape")
+        press(page,"h")
+        visible(page,"RECRUITMENT")
+        assert state()["company"]==candidates
         assert state()["hero"]["level"]==2
         for fee,size in [(0,2),(8,3)]:
             press(page,"Enter")
@@ -908,6 +915,13 @@ def focused(stack, journey, restart):
         visible(page,"[G] Gear")
         press(page,"s")
         visible(page,"Character sheet")
+        press(page,"l")
+        visible(page,"ADVANCEMENT")
+        for key, role in [("q","1/3 Founder"),("e","2/3 Deployed"),("e","3/3 Deployed")]:
+            time.sleep(1.05)
+            press(page,key)
+            visible(page,role)
+            visible(page,"ADVANCEMENT")
         press(page,"Escape")
         visible(page,"[G] Gear")
         time.sleep(1.05)
@@ -923,7 +937,14 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         press(page,"g")
         visible(page,"Pit Helmet")
+        visible(page,"Pearl brine")
         press(page,"End")
+        for _ in range(12):
+            if re.search(r"> [^\n]*Pit Helmet", page.locator("pre").text_content()):
+                break
+            press(page,"ArrowUp")
+        else:
+            raise AssertionError("Loanable helmet missing from the member inventory")
         press(page,"c")
         visible(page,"COMPARE / HEAD")
         press(page,"Enter")

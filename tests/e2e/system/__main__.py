@@ -94,12 +94,22 @@ https://{$ALTERNATE_HOST} {
     )
     servers = {}
 
+    story = os.getenv("TERMYRA_JOURNEY") == "story"
+    if story:
+        import shutil
+        catalogue = shutil.copytree("content", Path(directory, "content"), symlinks=True)
+        stories = catalogue / "play/stories"
+        stories.mkdir(exist_ok=True)
+        for fixture in ("conversation.json", "crossing.json"):
+            shutil.copyfile(Path("crates/content/tests/fixtures", fixture), stories / fixture)
+
     def start_realm(realm):
         addr = os.environ[realm.upper() + "_LISTEN"]
         dns = "realm-" + realm
         child = stack.enter_context(
             process(
-                ["target/debug/termyra-server"],
+                [str(Path("target/debug/termyra-server").resolve())],
+                cwd=directory if story else None,
                 database=True,
                 **identity(dns),
                 ACCOUNT_INTERNAL_URL="https://accounts:"
@@ -140,7 +150,7 @@ https://{$ALTERNATE_HOST} {
         raise AssertionError("Normal realm did not register")
 
     journey = os.getenv("TERMYRA_JOURNEY")
-    if journey in ("gameplay", "characters", "social"):
+    if journey in ("story", "gameplay", "characters", "social"):
         sessions.start(stack)
         # Accounts readiness precedes realm registration. Both clients
         # need Ashenfall available on their first directory read.

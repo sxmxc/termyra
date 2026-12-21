@@ -306,6 +306,32 @@ mod tests {
         assert!(l.management(KeyCode::Enter, p).is_none());
     }
     #[test]
+    fn replacing_an_occupied_slot_and_equipping_from_inventory_agree() {
+        use KeyCode::*;
+        use protocol::inventory::InventoryAction;
+        let mut f = fixture(12);
+        let inventory = f.play_mut().unwrap().pack.as_mut().unwrap();
+        let mut slot = inventory.clone();
+        slot.tab = 5;
+        assert!(slot.worn(0).is_some());
+        for key in [Enter, Down, Enter, Enter] {
+            assert!(slot.input(key).is_none());
+        }
+        assert!(inventory.input(Char('c')).is_none());
+        for pack in [&slot, &*inventory] {
+            assert!(pack.dialog == Some(Dialog::Compare));
+            assert_eq!(pack.selected().unwrap().name, "Gravebound Blade");
+            assert!(pack.selected().unwrap().proposed.is_some());
+        }
+        let wearer = slot.data.member.as_ref().unwrap().0;
+        let op = slot.input(Enter);
+        assert_eq!(op, inventory.input(Enter));
+        assert!(
+            matches!(op,Some(protocol::play::Move::Inventory(InventoryAction::Outfit(id,_,Some(false)))) if id==wearer)
+        );
+    }
+
+    #[test]
     fn member_navigation_skips_candidates_and_keeps_the_tab() {
         let mut f = fixture(30);
         let r = f.roster.as_mut().unwrap();

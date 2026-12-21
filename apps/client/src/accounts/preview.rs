@@ -876,6 +876,38 @@ mod tests {
     }
 
     #[test]
+    fn shared_sheet_previews_include_the_selected_subject() {
+        for (w, h) in [(80, 24), (112, 30)] {
+            for (scene, marker) in [
+                ("company-03", "OTTIE QUICKREED"),
+                ("company-11", "2/5 Deployed"),
+                ("company-29", "ADVANCEMENT"),
+                ("company-30", "guardian"),
+                ("company-43", "Recommended"),
+            ] {
+                let view = render(&fixture(scene), w, h);
+                assert!(view.contains(marker), "{scene} {marker} {view}");
+            }
+            let mut tavern = fixture("tavern");
+            let view = render(&tavern, w, h);
+            assert!(
+                view.contains("[Services]") && view.contains("People"),
+                "{view}"
+            );
+            let play = tavern.play_mut().unwrap();
+            let revision = play.scene.revision.clone();
+            assert!(play.input(KeyCode::Right).is_none());
+            assert!(play.input(KeyCode::Enter).is_none());
+            assert_eq!(play.scene.revision, revision);
+            let people = render(&tavern, w, h);
+            assert!(
+                people.contains("[People]") && people.contains("No one is available to talk."),
+                "{people}"
+            );
+        }
+    }
+
+    #[test]
     fn settlement_and_company_controls_fit() {
         for (w, h) in [(80, 24), (40, 24), (120, 36)] {
             let company = render(&fixture("company-07"), w, h);
