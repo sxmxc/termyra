@@ -67,7 +67,7 @@ Three death save successes stabilize a wiped company. Three failures mean defeat
 
 ## Class techniques
 
-Level one retains the signature and three starting skills. Starting HP equals the maximum class hit die plus the Constitution modifier. Each promotion adds the rounded-up average roll plus the modifier, with a minimum gain of one HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Level 3 techniques cost one less at 7 and two less at 14. Level 5 techniques cost one less at 10 except Hail, which stays at two Mana. Level 11 adds the second advanced class action. Levels 6 and 18 have no dedicated unlock. Level 9 and 17 raise proficiency alongside 5 and 13.
+Level one retains the signature and three starting skills. Starting HP equals the maximum class hit die plus the Constitution modifier. Each promotion adds the rounded-up average roll plus the modifier, with a minimum gain of one HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Level 3 techniques cost one less at 7 and two less at 14. Level 5 techniques cost one less at 10 except Hail, which stays at three Mana. Level 11 adds the second advanced class action. Levels 6 and 18 have no dedicated unlock. Level 9 and 17 raise proficiency alongside 5 and 13.
 
 Entries show base cost in the class resource, targets, damage or healing and primary effect. Review the current cost in Abilities. Named actions with a pair target require two living foes.
 
@@ -113,7 +113,7 @@ The skill gains +2 at level 5 and a further +2 at 15. The first feature applies 
 | Warlock · Infernal | intimidation · Spell / Strike | Ash Pact · 2 · one · 3d8 Radiant · Expose | Cinder Rain · 2 · all · 4d6 Radiant · Interrupt | Spend up to 3 HP, leaving at least 1. |
 | Warlock · Eldritch | arcana · Spell / Guard | Fold Space · 2 · pair · d8 Void · Slow | Event Horizon · 2 · all · 3d8 Void · Entangle | Curse surviving targets on hit. |
 | Warlock · Necromancer | religion · Vitality / Spell | Bone Choir · 2 · pair · d6 Void · Leech | Dead March · 2 · all · 4d6 Void · Leech | +5 damage after a foe falls in this encounter. |
-| Mage · Elementalist | arcana · Spell / Spell | Hail · 2 · all · d6 Cold · Slow | Whiteout · 2 · all · 4d6 Cold · Entangle | +4 damage before elemental weakness. |
+| Mage · Elementalist | arcana · Spell / Spell | Hail · 3 · all · d6 Cold · Slow | Whiteout · 4 · all · 4d6 Cold · Entangle | +4 damage before elemental weakness. |
 | Mage · Illusionist | deception · Guard / Spell | False Twin · 2 · self · Veil | Mirror Maze · 2 · all · 3d8 Arcane · Slow | Veil each ally against the next attack. |
 | Mage · Battlemage | engineering · Strike / Spell | Rune Parry · 2 · self · Iron | Spell Edge · 2 · one · 6d8 Slashing · Expose | Add positive weapon power to damage or guard on parry. |
 
@@ -121,7 +121,11 @@ The skill gains +2 at level 5 and a further +2 at 15. The first feature applies 
 
 Base equipment contributes while worn. A carried tool adds one to its listed skill, once per skill regardless of copies. Dropping or storing it removes the bonus. Personal keepsakes have no implicit effect. [Goods](../../content/play/goods/) specify the slot, proficiency and effect.
 
-A family table chooses a base. Material adjusts weight (minimum one) and resale. A separate source draw adds five per threat, six for a patrol, twelve for cache or assignment and forty for keeper. Scores below 35, 85, 112 and 130 give zero through three affixes respectively. Legendary has four and grants the family keeper bane if missing. A matching authored unique takes priority on keeper, cache or assignment scores of 90 or more. A rare base pool does not guarantee a rare roll.
+All-foe attacks halve positive flat ability power for damage, rounding down. Hit chance, dice, condition bonuses and elemental adjustments are unchanged. On the first direct kill of a cursed enemy, the Warlock who applied that curse recovers one Pact charge.
+
+Rare and better rolls can carry one conditional effect. The strongest equipped value per trigger applies once per action. A single-target hit consuming Mark adds damage before affinity. Defend grants Ward to the wearer. Actual healing of another ally grants Ward to that ally. A single-target channel interruption restores one point to the wearer up to capacity. Ward keeps the higher value. Removing gear ends future activations.
+
+A family table chooses a base. Elite leads and lower-floor or key-protected caches add twice the source increment to that draw. Keepers always use rare or eligible advanced pools. Material adjusts weight (minimum one) and resale. A separate source draw adds five per threat, six for a patrol, twelve for cache or assignment and forty for keeper. Scores below 35, 85, 112 and 130 give zero through three affixes respectively. Legendary has four and grants the family keeper bane if missing. A matching authored unique takes priority on keeper, cache or assignment scores of 90 or more. A rare base pool does not guarantee a rare roll.
 
 The strongest generated skill bonus per skill applies (+1 or +2). Generated weapon, magic and armor bonuses each cap at +1 over the base gear. Repeated banes add damage only once per foe. Cursed armor and magic penalties add together. Natural attributes stay unchanged. Only one affix appears in the short name. Inspection shows the remaining effects. Equipment persists as a keyed unit through extraction, loan, storage, sale and buyback. Ordinary stackable goods keep their existing rules. All thresholds and prices remain provisional.
 
@@ -137,7 +141,7 @@ The [Director](dungeon-master.md) chooses a local population, applies a compatib
 | Negotiation | Both participants agree to the proposed terms. Reading a document alone earns no signature. |
 | Prevention or containment | The local hazard is disabled. |
 
-An accessible handover or pickup needs no check. Entity checks use their defined skill and DC. Local support or a referral reduces the DC by two, once. Gaining support through animal handling or friendly cooperation can reopen failed physical, safety and persuasion checks when it improves the odds. A new leader alone cannot retry a spent approach. Intimidation alerts new contacts. An active danger does so from the fourth distinct room. Alert gives new foes +1 initiative. Once the danger is disabled new foes receive −1 instead. At threat 2 or higher an alerted mixed patrol can prepare up to two armored heavy attacks. Escape preserves existing encounters.
+An accessible handover or pickup needs no check. Entity checks use their defined skill and DC. Assisting a handler reduces Move and Free difficulty by two and reopens failed attempts on uncleared obstructions. Agreements and referrals grant no general check bonus. A new leader alone cannot retry a spent approach. Intimidation alerts new contacts. An active danger does so from the fourth distinct room. Alert gives new foes +1 initiative. Once the danger is disabled new foes receive −1 instead. At threat 2 or higher an alerted mixed patrol can prepare up to two armored heavy attacks. Escape preserves existing encounters.
 
 Non-Keeper completion grants six field gold for recovery, investigation or a heard witness account, otherwise two. A gear prize stays in the room cache. Forcing the required obstruction or danger costs the lead the listed exposure and forfeits the extra gold and prize. An unrelated intervention leaves the reward intact. Standing allies can stabilize a fallen lead. Extraction pays the bounty, field XP, completion XP and any earned local aid bonus once. Withdrawal keeps field XP and carried spoils. The private journal retains eight earlier receipts. Special-stock discounts survive receipt rotation.
 

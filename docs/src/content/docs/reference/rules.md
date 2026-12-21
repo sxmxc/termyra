@@ -27,10 +27,10 @@ Initiative uses Dexterity. A living front rank screens the rear. Melee attacks f
 
 Meet armor class with a d20 plus proficiency and the weapon or class modifier, adjusted by gear, training and conditions. A natural 1 misses. A natural 20 hits and doubles the damage dice. Weakness adds half the damage rounded down. Resistance halves it with a minimum of 1. Immunity cancels it. Wards absorb damage last.
 
-A miss still spends the cost. Flat healing attached to an attack resolves independently. A support technique can benefit a healthy target if it improves protection. Use Rescue for a fallen ally.
+Attacks against all foes use half the positive damage modifier, rounded down. Accuracy keeps the full modifier. A miss still spends the cost. Flat healing attached to an attack resolves independently. A support technique can benefit a healthy target if it improves protection. Use Rescue for a fallen ally.
 
 ## Contracts and settlement
 
-The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
+The board lists what earns payment. Actions on people and objects count as soon as the world meets those terms. Extraction pays once. During exploration use `company` for ranks and equipment. A loan remains at risk if it was found on this trip. Forcing a required obstruction or danger forfeits the extra prize and bonus gold.
 
 Return from the entrance after exploring to keep field spoils without a bounty. Abandoning sacrifices those spoils. Rescue preserves earned encounter and discovery XP. Check the receipt at the inn before choosing your next expedition.

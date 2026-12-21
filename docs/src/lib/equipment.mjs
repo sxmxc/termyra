@@ -72,6 +72,15 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
       const foe = ref('enemies', value.Hunt);
       return link(foe.to, '+' + forge.bane_damage + ' weapon damage against ' + foe.title);
     }
+    if (value.On) {
+      const [kind, strength] = value.On;
+      return required({
+        BreakMark: 'Single-target hit consuming Mark adds ' + strength + ' damage',
+        Brace: 'Defend grants the wearer Ward ' + strength,
+        Rescue: 'Healing another ally grants them Ward ' + strength,
+        Disrupt: 'Single-target interrupt restores ' + strength + ' class point to the wearer',
+      }[kind], 'conditional effect ' + kind);
+    }
     const n = forge.modifier_strength;
     return required({ Edge: '+' + n + ' weapon power', Spell: '+' + n + ' magic', Guard: '+' + n + ' AC',
       Frail: '−' + n + ' AC', Heavy: '−' + n + ' magic' }[value], 'modifier ' + value);
@@ -90,7 +99,7 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
           return [m.name, signed(required(m.weight, m.name + ' weight')), m.value, refs('equipment', m.bases)];
         }) },
       { title: 'Modifiers', headers: ['Name', 'Slots', 'Benefit'],
-        note: 'Only the strongest generated bonus per skill applies. Generated weapon, magic and armor bonuses each cap at +' + forge.modifier_strength + ' over base. Repeated banes count once per enemy. Penalties add together.',
+        note: 'Only the strongest generated bonus per skill applies. Generated weapon, magic and armor bonuses each cap at +' + forge.modifier_strength + ' over base. Repeated banes count once per enemy. Conditional effects start at Rare. Only the strongest of each type applies, once per action. Penalties add together.',
         rows: forge.modifiers.map(m => [m.name, m.slots.map(slot), bonus(m.effect)]) },
       { title: 'Unique equipment', headers: ['Name', 'Base', 'Family', 'Properties'],
         rows: forge.relics.map(r => [r.name, ref('equipment', r.base), ref('families', r.family),

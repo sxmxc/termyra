@@ -86,7 +86,11 @@ Left and Right switch between recruitment and the roster. Enter reviews deployme
 
 Use **S** to inspect a candidate or companion. From the roster, **G** compares gear from your pack with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to your pack. Make room before dismissal. Personal kit stays with its owner. Check the replacement list before confirming, especially when a weapon occupies both hands. Esc returns to the selected companion.
 
+Type `company` between fights. Choose a deployed companion and press **G** to compare, lend or remove equipment. Use **R** for their rank and **F** for yours. Recruit, deploy, advance and dismiss at the tavern. A find stays at risk even when lent. Check the journal for loose items and carried finds before returning.
+
 Type `lead` during exploration to see your party and `lead <name>` to change who faces checks and hazards. Use your character’s name or `lead player` to switch back. Reserves stay in town. Other trained adventurers can grant advantage. Changing lead never restores a spent approach. In combat the highlighted member acts. Front ranks screen the back. Melee attacks from behind an ally take a two-point penalty. Use **H** to rescue a downed ally. Choose a recipient for support with Up and Down, then press Enter. A surviving party can finish the battle even when you fall.
+
+Rare and better gear can reward consuming a Mark, interrupting a channel, defending or healing a companion. Compare the strongest bonus for each trigger before swapping. All-foe attacks retain accuracy but apply only half of positive damage modifiers. Check the next enemy intention before spending your remaining points.
 
 ## Exploration commands
 
@@ -98,7 +102,7 @@ The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned
 | Observe | `look` or `l`, `look at the altar`, `examine` or `x`, `inspect`, `search`, `investigate`, `read inscription`. Repeat an examination to recall details. |
 | Interact | `open chest 2`, `close chest`, `unlock door with key`, `use key on gate`, `pick lock`, `force door`, `disarm trap`, `move debris`, `pull lever`, `push lever`, `pray`. Use the full name or a numbered match when asked. |
 | Collect | `take key`, `get gold`, `take all` for loose supplies and safe open containers, `loot chest` or `loot compartment` for revealed contents, `drink` for a tonic. Keys expire with this run. |
-| Review | `inventory` or `i`, `equipment` or `eq`, `character`, `score`, `status`, `objective` or `objectives`, `help`, `?`, `help search`. |
+| Review | `company`, `inventory` or `i`, `equipment` or `eq`, `character`, `score`, `status`, `objective` or `objectives`, `help`, `?`, `help search`. |
 | Leave | `return`, `extract` or `abandon` as described in [withdrawal](#journal-and-withdrawal). Y confirms and Esc cancels. Esc then L from an empty prompt releases control and keeps the expedition. |
 | Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/mute Name`, `/unmute Name`. Away from home you see a realm count and can address known contacts. |
 
@@ -113,6 +117,8 @@ Examination is safe. Other actions can involve a check, and a failed attempt may
 ### Field interactions
 
 Use `objective` to review the employer’s terms. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use Tab for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
+
+After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Deeper caches, locks and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. A Keeper draws from rare or advanced bases. Quality still varies.
 
 Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. When the assignment is complete, `return` shows field XP, completion XP, bonuses and bounty before you decide. Check the room cache before leaving. Open the journal with **J** in your pack.
 
@@ -140,7 +146,7 @@ Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** fo
 
 Compare [starting techniques and resource costs](https://sxmxc.github.io/termyra/reference/classes/) by class. Press **2** in combat to check the current cost for your character.
 
-Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. A Warlock regains one Pact charge on the first cursed kill in each battle. Mana lasts until rest.
+Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. The Warlock who cursed the first cursed foe killed by a direct attack regains one Pact charge, even if a companion lands the blow. Mana lasts until rest.
 
 **More → Flee** shows the destination and odds. Failure costs a turn. Escape keeps the expedition active. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. **Hardcore death is permanent.**
 

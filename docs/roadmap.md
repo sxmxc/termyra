@@ -11,7 +11,7 @@
 | P4 | Complete playable RPG from private company recruitment through manual expeditions, trade, advancement, settlement and repeat departure on both clients | Accepted |
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
-| P6 | RPG Depth and Player Experience | Awaiting owner review of world interactions and procedural adventures |
+| P6 | RPG Depth and Player Experience | Awaiting owner review of contracts, equipment, company tactics and expedition risk |
 | P7 | Community, challenges and history | P10-01, P12-01 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
@@ -27,7 +27,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-The [player experience work](../TODO.md#closed-work) remains accepted under the owner’s conditional authorization. Awaiting owner review of world interactions and procedural adventures.
+The [player experience work](../TODO.md#closed-work) remains accepted under the owner’s conditional authorization. Awaiting owner review of contracts, equipment, company tactics and expedition risk.
 
 Use the independent evaluation to review [incident generation](product/dungeon-master.md), actor knowledge, world interactions, settlement and tactical resource use on both clients. P7 remains unstarted.
 

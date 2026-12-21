@@ -4,7 +4,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P6 — RPG Depth and Player Experience
 
-- [ ] Review the [P6 experience](docs/roadmap.md#p6--rpg-depth-and-player-experience) with the owner against the independent findings. Confirm player agency, discovery, settlement and tactical variety on both clients before closing P6.
+- [ ] Review the [P6 experience](docs/roadmap.md#p6--rpg-depth-and-player-experience) with the owner against the independent findings. Confirm contract variety, conditional gear, field loans, exploration incentives, settlement and tactical variety on both clients before closing P6.
 
 Future design options
 
