@@ -1,3 +1,4 @@
+import { summarize } from "./lib/analysis.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -51,15 +52,15 @@ const manifest = {
   play: JSON.parse(readFileSync("content/play/release.json")).version,
   save: Number(readFileSync("crates/engine/src/adventure/mod.rs", "utf8").match(/SAVE_VERSION: u32 = (\d+)/)[1]),
   content: digest(["content"]),
-  diagnostic: digest(["scripts/analyze.mjs", "crates/content/tests/analyze.rs", "crates/content/tests/analysis", "justfile"]),
+  diagnostic: digest(["scripts/analyze.mjs", "scripts/lib/analysis.mjs", "crates/content/tests/analyze.rs", "crates/content/tests/analysis", "justfile"]),
   engine: digest(["crates/engine/src", "crates/content/src", "crates/game-types/src", "Cargo.lock"]),
   rust: execFileSync("rustc", ["-V"], { encoding: "utf8" }).trim(),
   command: "just analyze " + args.join(" "), mode,
   start: offer === undefined ? 0 : +input,
   count: mode === "combat" ? 32 : offer === undefined ? +(input ?? 10000) : 1,
   offer: offer === undefined ? null : +offer,
-  plan: mode === "combat" ? "Last offer, patrol and Keeper, levels 1/10/20, sizes 1/4, targeted vs area, 200 decisions" :
-    "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Review ranks <100 offer floor(r/5)%4.",
+  plan: mode === "combat" ? "Mage seeds 0..31, other founders 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/4. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
+    "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Contract, force and extended exploration share initial state.",
   ranks: mode === "combat" ? [] : ranks,
 };
 writeFileSync(dir + "/manifest.json", JSON.stringify(manifest));
@@ -68,4 +69,5 @@ execFileSync("cargo", ["test", "--release", "--locked", "-p", "termyra-content",
   env: { ...process.env, TERMYRA_ANALYSIS: dir },
   stdio: "inherit",
 });
+await summarize(dir);
 console.log(readFileSync(dir + "/summary.md", "utf8"));

@@ -72,7 +72,7 @@ function buildIssues() {
           }
           for (const child of entries(root)) {
             const path = join(root, child);
-            if (!/^(manifest\.json|records\.jsonl|failures\.jsonl|summary\.md)$/.test(child) ||
+            if (!/^(aggregate\.json|manifest\.json|records\.jsonl|failures\.jsonl|summary\.md)$/.test(child) ||
                 !stat(path)?.isFile()) found.push(path);
           }
         }

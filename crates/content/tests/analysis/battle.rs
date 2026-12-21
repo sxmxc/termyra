@@ -1,6 +1,73 @@
 use super::*;
 use std::collections::BTreeSet;
 
+fn tactical(g: &Game, b: &Book) -> Option<(Command, u8, bool)> {
+    let d = run(g);
+    let battle = d.encounter.as_ref()?;
+    let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
+    let rules = b.classes.iter().find(|c| c.id == h.class)?;
+    let choices = battle.choices(h, rules, b, &[]).ok()?;
+    let decide = |a: &Choice, targets| {
+        (
+            Command::Decide(Decision {
+                encounter: battle.room,
+                skill: a.skill,
+                targets,
+            }),
+            a.cost,
+            a.aim == Aim::All,
+        )
+    };
+    for a in &choices {
+        if h.points < a.cost || a.quick && battle.quick_spent {
+            continue;
+        }
+        if let Some((id, _)) = battle
+            .ally_choices(a, &g.hero, g.company.as_ref())
+            .into_iter()
+            .find(|(_, n)| *n >= 4 || a.skill == Skill::Aid)
+        {
+            return Some(decide(a, [id, 1]));
+        }
+    }
+    let foe = battle.living().max_by_key(|f| {
+        (
+            f.intent.channel(),
+            f.effects.get(Condition::Mark) > 0,
+            -f.hp,
+        )
+    })?;
+    if foe.intent == Intent::Crush
+        && foe.target == battle.actor()
+        && h.hp * 2 < h.max_hp
+        && battle.round % 2 == 1
+    {
+        return Some(decide(
+            choices.iter().find(|a| a.skill == Skill::Defend)?,
+            [0, 0],
+        ));
+    }
+    let a = choices
+        .iter()
+        .filter(|a| a.aim == Aim::One && a.dice.is_some() && a.reason(battle, h).is_none())
+        .max_by_key(|a| {
+            let (chance, range) = a.preview(battle, h, foe, &d.knowledge).unwrap();
+            (
+                foe.intent.channel() && a.effect == engine::combat::Effect::Interrupt,
+                i32::from(chance) * i32::from(range[0] + range[1]),
+            )
+        })?;
+    Some(decide(a, [foe.id, 0]))
+}
+
+fn totals(g: &Game) -> (i32, i32) {
+    std::iter::once(&g.hero)
+        .chain(g.company.iter().flat_map(|t| t.active()).map(|m| &m.hero))
+        .fold((0, 0), |(hp, p), h| {
+            (hp + i32::from(h.hp), p + i32::from(h.points))
+        })
+}
+
 pub fn strike(g: &Game, b: &Book, area: bool) -> Option<(Command, u8, bool)> {
     let battle = run(g).encounter.as_ref()?;
     if battle.wiped() {
@@ -9,14 +76,17 @@ pub fn strike(g: &Game, b: &Book, area: bool) -> Option<(Command, u8, bool)> {
     let target = battle.living().min_by_key(|v| v.hp)?;
     let h = g.acting_companion().map_or(&g.hero, |m| &m.hero);
     let rules = b.classes.iter().find(|c| c.id == h.class)?;
-    let choices = Choice::list(h, rules, b, &[]).ok()?;
+    let choices = battle.choices(h, rules, b, &[]).ok()?;
     let a = choices
         .iter()
         .filter(|a| {
             (a.aim == Aim::One || area && a.aim == Aim::All && battle.living().count() > 1)
                 && a.dice.is_some()
                 && a.reason(battle, h).is_none()
-                && !(target.kind == "echo" && a.element == Some(Element::Void))
+                && !b
+                    .enemies
+                    .iter()
+                    .any(|e| e.id == target.kind && e.immune.is_some() && e.immune == a.element)
         })
         .max_by_key(|a| (a.aim == Aim::All, a.ordinary_damage().unwrap()[1]))?;
     let all = a.aim == Aim::All;
@@ -36,8 +106,12 @@ fn contact(mut g: Game, b: &Book, keeper: bool) -> Option<Game> {
     let Context::Dungeon(r) = &mut g.context else {
         return None;
     };
-    let dir = r.passages(0).into_iter().find(|p| r.can_walk(p.dir))?.dir;
-    let at = r.rooms[0].at.step(dir);
+    let dir = r
+        .passages(r.position)
+        .into_iter()
+        .find(|p| r.can_walk(p.dir))?
+        .dir;
+    let at = r.rooms[r.position].at.step(dir);
     let boss = r.spec.boss(b)?;
     let lead = r
         .rooms
@@ -53,20 +127,46 @@ fn contact(mut g: Game, b: &Book, keeper: bool) -> Option<Game> {
 pub fn compare(g: &Game, b: &Book, key: &Value, out: &mut Output) {
     for keeper in [false, true] {
         let start = contact(g.clone(), b, keeper);
-        for area in [false, true] {
-            let mut row = key.clone();
-            row["keeper"] = json!(keeper);
-            row["area"] = json!(area);
-            if let Some(start) = &start {
-                fight(start.clone(), b, area, &mut row)
-            } else {
-                row["status"] = json!("no contact")
+        for strategy in ["focused", "area", "tactical"] {
+            for synergy in [false, true] {
+                let mut row = key.clone();
+                row["keeper"] = json!(keeper);
+                row["area"] = json!(strategy == "area");
+                row["strategy"] = json!(strategy);
+                row["profile"] = json!(if synergy { "synergy" } else { "starting" });
+                let Some(mut state) = start.clone() else {
+                    row["status"] = json!("no contact");
+                    out.save(row);
+                    continue;
+                };
+                if synergy {
+                    // Arrange resolved bonuses directly, independent of loot luck.
+                    state.hero.triggers = vec![
+                        (Trigger::BreakMark, 4),
+                        (Trigger::Brace, 3),
+                        (Trigger::Rescue, 3),
+                        (Trigger::Disrupt, 1),
+                    ];
+                }
+                let mut first = row.clone();
+                let end = fight(state, b, strategy, &mut first);
+                let won = first["status"] == "win";
+                out.save(first);
+                if !keeper
+                    && won
+                    && let Some(second) = contact(end, b, true)
+                {
+                    row["strategy"] = json!(format!("{strategy}-followup"));
+                    row["keeper"] = json!(true);
+                    fight(second, b, strategy, &mut row);
+                    out.save(row);
+                }
             }
-            out.save(row)
         }
     }
 }
-fn fight(mut g: Game, b: &Book, area: bool, row: &mut Value) {
+fn fight(mut g: Game, b: &Book, strategy: &str, row: &mut Value) -> Game {
+    let (hp, points) = totals(&g);
     let initial = run(&g).encounter.as_ref().unwrap().clone();
     row["start"] = json!(initial);
     let mut records: Vec<_> = initial.log.iter().copied().collect();
@@ -79,7 +179,11 @@ fn fight(mut g: Game, b: &Book, area: bool, row: &mut Value) {
             status = "defeat".into();
             break;
         }
-        let Some((cmd, n, all)) = strike(&g, b, area) else {
+        let Some((cmd, n, all)) = (if strategy == "tactical" {
+            tactical(&g, b)
+        } else {
+            strike(&g, b, strategy == "area")
+        }) else {
             status = "blocked".into();
             break;
         };
@@ -131,5 +235,26 @@ fn fight(mut g: Game, b: &Book, area: bool, row: &mut Value) {
     row["status"] = json!(status);
     row["stats"] = json!({"rounds":records.last().map(|r|r.0),"player":decisions.len(),"enemy":enemy,"before":before,"damage":damage,"healing":healing,"cost":cost,"casts":casts});
     row["decisions"] = json!(decisions);
+    let (after, remaining) = totals(&g);
+    row["stats"]["netHpLoss"] = json!(hp - after);
+    row["stats"]["remaining"] = json!(remaining);
+    row["stats"]["recovered"] = json!(
+        records
+            .iter()
+            .filter_map(|r| if let Fact::Points(n) = r.3 {
+                Some(i32::from(n.max(0)))
+            } else {
+                None
+            })
+            .sum::<i32>()
+    );
+    row["stats"]["activations"] = json!(
+        records
+            .iter()
+            .filter(|r| matches!(r.3, Fact::Gear(..)))
+            .count()
+    );
+    row["stats"]["startPoints"] = json!(points);
     row["records"] = json!(records);
+    g
 }

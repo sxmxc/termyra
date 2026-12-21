@@ -58,92 +58,98 @@ fn analyze() {
     let data = creation.data();
     let book = termyra_content::load_play(root, data).unwrap();
     let b = &book;
-    let class = b.classes.iter().find(|c| c.id == "mage").unwrap();
-    let build = data.recommend("human", &class.id, None).unwrap();
-    let (actor, grants) = data.resolve(&build).unwrap();
-    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
-    let items: Vec<_> = grants.iter().map(|v| v.item.clone()).collect();
-    let prepare = |seed, level, size| -> Result<Game, Error> {
-        let mut g = Game::new(b.release.starting_location.clone(), hero.clone(), seed, b);
-        g.initialize_inventory(b, &items, &actor)?;
-        g.inventory.origin = b.guide.background(&build);
-        g.initialize_company(b, engine::CharacterId(1.try_into().unwrap()))?;
-        train(&mut g, b, level, size)?;
-        // Generate the measured board at the trained level, with untouched board stream.
-        let mut home = Game::new(g.home, g.hero, seed, b);
-        home.company = g.company;
-        home.inventory = g.inventory;
-        home.xp = g.xp;
-        Ok(home)
-    };
-    for seed in p.start..p.start + p.count {
-        let profiles = if p.mode == "combat" {
-            vec![(1, 1), (1, 4), (10, 1), (10, 4), (20, 1), (20, 4)]
-        } else {
-            let r = p.ranks[seed as usize];
-            vec![(1 + (r % 20) as u8, 1 + (r / 20 % 4) as u8)]
+    for class in b
+        .classes
+        .iter()
+        .filter(|c| p.mode == "combat" || c.id == "mage")
+    {
+        let seeds = if class.id == "mage" { p.count } else { 4 };
+        let build = data.recommend("human", &class.id, None).unwrap();
+        let (actor, grants) = data.resolve(&build).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+        let items: Vec<_> = grants.iter().map(|v| v.item.clone()).collect();
+        let prepare = |seed, level, size| -> Result<Game, Error> {
+            let mut g = Game::new(b.release.starting_location.clone(), hero.clone(), seed, b);
+            g.initialize_inventory(b, &items, &actor)?;
+            g.inventory.origin = b.guide.background(&build);
+            g.initialize_company(b, engine::CharacterId(1.try_into().unwrap()))?;
+            train(&mut g, b, level, size)?;
+            // Generate the measured board at the trained level, with untouched board stream.
+            let mut home = Game::new(g.home, g.hero, seed, b);
+            home.company = g.company;
+            home.inventory = g.inventory;
+            home.xp = g.xp;
+            Ok(home)
         };
-        for (level, size) in profiles {
-            let mut key = json!({"seed":seed,"level":level,"size":size});
-            key["build"] = json!(build);
-            let game = match prepare(seed, level, size) {
-                Ok(g) => g,
-                Err(e) => {
-                    key["status"] = json!(format!("fixture {e:?}"));
-                    out.save(key);
-                    continue;
-                }
-            };
-            assert_eq!(game.hero.level, level);
-            assert_eq!(
-                game.company.as_ref().unwrap().active().count() + 1,
-                usize::from(size)
-            );
-            key["party"] = json!(
-                std::iter::once(&game.hero)
-                    .chain(game.company.as_ref().unwrap().active().map(|m| &m.hero))
-                    .map(|h| (&h.class, h.level, &h.path))
-                    .collect::<Vec<_>>()
-            );
-            out.count("boards");
-            let entries = game.board().unwrap();
-            for entry in entries {
-                if p.offer.is_some_and(|v| v != entry.id)
-                    || p.mode == "combat" && entry != entries.last().unwrap()
-                {
-                    continue;
-                }
-                out.count("offers");
-                let mut row = key.clone();
-                row["id"] = json!(entry.id);
-                row["spec"] = json!(entry.spec);
-                let mut g = game.clone();
-                if let Err(e) = g.apply(b, Command::Depart(entry.id)) {
-                    row["status"] = json!(format!("departure {e:?}"));
-                    out.save(row);
-                    continue;
-                }
-                if p.mode == "combat" {
-                    out.count("departures");
-                    battle::compare(&g, b, &row, &mut out);
-                    continue;
-                }
+        for seed in p.start..p.start + seeds {
+            let profiles = if p.mode == "combat" {
+                vec![(1, 1), (1, 4), (10, 1), (10, 4), (20, 1), (20, 4)]
+            } else {
                 let r = p.ranks[seed as usize];
-                let d = run(&g);
-                row["rank"] = json!(r);
-                row["task"] = json!(d.spec.task(b));
-                row["brief"] = json!(d.spec.brief(b));
-                row["rooms"] = json!(d.rooms);
-                row["alternative"] = json!(d.alternative);
-                row["company_percent"] = json!(d.company_percent);
-                row["status"] = json!("departed");
-                out.save(row);
-                if r < 1000 || p.offer.is_some() {
-                    for force in [false, true] {
-                        let mut result = trace::play(g.clone(), b, force);
-                        result["seed"] = json!(seed);
-                        result["id"] = json!(entry.id);
-                        out.save(result)
+                vec![(1 + (r % 20) as u8, 1 + (r / 20 % 4) as u8)]
+            };
+            for (level, size) in profiles {
+                let mut key = json!({"seed":seed,"level":level,"size":size});
+                key["build"] = json!(build);
+                let game = match prepare(seed, level, size) {
+                    Ok(g) => g,
+                    Err(e) => {
+                        key["status"] = json!(format!("fixture {e:?}"));
+                        out.save(key);
+                        continue;
+                    }
+                };
+                assert_eq!(game.hero.level, level);
+                assert_eq!(
+                    game.company.as_ref().unwrap().active().count() + 1,
+                    usize::from(size)
+                );
+                key["party"] = json!(
+                    std::iter::once(&game.hero)
+                        .chain(game.company.as_ref().unwrap().active().map(|m| &m.hero))
+                        .map(|h| (&h.class, h.level, &h.path))
+                        .collect::<Vec<_>>()
+                );
+                out.count("boards");
+                let entries = game.board().unwrap();
+                for entry in entries {
+                    if p.offer.is_some_and(|v| v != entry.id)
+                        || p.mode == "combat" && entry != entries.last().unwrap()
+                    {
+                        continue;
+                    }
+                    out.count("offers");
+                    let mut row = key.clone();
+                    row["id"] = json!(entry.id);
+                    row["spec"] = json!(entry.spec);
+                    let mut g = game.clone();
+                    if let Err(e) = g.apply(b, Command::Depart(entry.id)) {
+                        row["status"] = json!(format!("departure {e:?}"));
+                        out.save(row);
+                        continue;
+                    }
+                    if p.mode == "combat" {
+                        out.count("departures");
+                        battle::compare(&g, b, &row, &mut out);
+                        continue;
+                    }
+                    let r = p.ranks[seed as usize];
+                    let d = run(&g);
+                    row["rank"] = json!(r);
+                    row["task"] = json!(d.spec.task(b));
+                    row["brief"] = json!(d.spec.brief(b));
+                    row["rooms"] = json!(d.rooms);
+                    row["alternative"] = json!(d.alternative);
+                    row["company_percent"] = json!(d.company_percent);
+                    row["status"] = json!("departed");
+                    out.save(row);
+                    if r < 1000 || p.offer.is_some() {
+                        for (force, explore) in [(false, false), (true, false), (false, true)] {
+                            let mut result = trace::play(g.clone(), b, force, explore);
+                            result["seed"] = json!(seed);
+                            result["id"] = json!(entry.id);
+                            out.save(result)
+                        }
                     }
                 }
             }

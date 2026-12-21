@@ -141,7 +141,79 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     None
 }
 
-pub fn play(mut g: Game, b: &Book, force: bool) -> Value {
+fn optional(g: &Game, b: &Book) -> Option<Command> {
+    use Verb::*;
+    let d = run(g);
+    let here = &d.rooms[d.position];
+    if g.hero.hp * 2 < g.hero.max_hp && g.available_tonic(b).is_some() {
+        return Some(Command::Drink);
+    }
+    if g.hero.hp * 3 < g.hero.max_hp || g.load(b).ok()? >= g.capacity() {
+        return None;
+    }
+    let f = d.spec.definition(b)?;
+    for (i, o) in here.objects.iter().enumerate() {
+        if o.state.is_some() || o.collected {
+            continue;
+        }
+        let def = f.objects.iter().find(|def| def.id == o.id)?;
+        if !matches!(
+            def.kind,
+            Kind::Chest | Kind::BookPage | Kind::Clue | Kind::Rubble
+        ) {
+            continue;
+        }
+        let actions = d.actions(b, i)?;
+        for v in [
+            Disarm, Unlock, Read, Take, Loot, Open, Pick, Move, Search, Force,
+        ] {
+            if actions.contains(&v) {
+                return Some(Command::Interact(i as u8, v));
+            }
+        }
+    }
+    d.rooms
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| !r.visited)
+        .filter_map(|(i, r)| {
+            let value = r.objects.iter().any(|o| {
+                f.objects.iter().any(|v| {
+                    v.id == o.id && matches!(v.kind, Kind::Chest | Kind::Rubble | Kind::Clue)
+                })
+            });
+            Some(((value, r.lower, r.enemy.is_some()), walk(d, i)?))
+        })
+        .max_by_key(|(rank, _)| *rank)
+        .map(|(_, cmd)| cmd)
+}
+
+fn remote_key(d: &Expedition, b: &Book, key: Key) -> Option<Command> {
+    if d.keys.contains(&key) {
+        return None;
+    }
+    for (i, room) in d.rooms.iter().enumerate() {
+        for (n, o) in room.objects.iter().enumerate() {
+            if o.key == Some(key) && !o.collected {
+                if i != d.position {
+                    return walk(d, i);
+                }
+                let actions = d.actions(b, n)?;
+                return [Verb::Read, Verb::Take, Verb::Loot, Verb::Open]
+                    .into_iter()
+                    .find(|v| actions.contains(v))
+                    .map(|v| Command::Interact(n as u8, v));
+            }
+        }
+    }
+    None
+}
+pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
+    let gold = g.gold;
+    let xp = g.xp;
+    let mut fights = None;
+    let mut metrics = json!({});
+    let mut key_trip = None;
     let mut steps = vec![];
     let mut failed = 0;
     let mut result = json!({"force":force,"status":"limit"});
@@ -155,14 +227,45 @@ pub fn play(mut g: Game, b: &Book, force: bool) -> Value {
             .iter()
             .find(|r| r.id == room.archetype)
             .unwrap();
-        let cmd = if let Some(enc) = &d.encounter {
-            if enc.wiped() {
-                result["status"] = json!("defeat");
-                break;
-            }
+        if d.complete() {
+            fights.get_or_insert(d.battles);
+        }
+        metrics["visited"] = json!(d.trail.len());
+        metrics["optionalFights"] = json!(d.battles - fights.unwrap_or(d.battles));
+        metrics["containers"] = json!(g.inventory.opened.len());
+        metrics["supplies"] = json!(d.used);
+        let cmd = if g.hero.hp == 0 && d.encounter.as_ref().is_none_or(|e| e.wiped()) {
+            Some(Command::DeathSave)
+        } else if d.encounter.is_some() {
             battle::strike(&g, b, false).map(|v| v.0)
+        } else if (room.gold > 0
+            || room
+                .objects
+                .iter()
+                .any(|o| o.open && !o.collected && o.state.is_none())
+            || g.inventory.stacks.iter().any(|s| s.room == Some(at)))
+            && g.clone().apply(b, Command::Take).is_ok()
+        {
+            Some(Command::Take)
+        } else if explore && d.complete() {
+            Some(optional(&g, b).unwrap_or(Command::Extract))
         } else {
-            choose(d, b, force)
+            if key_trip.is_none()
+                && !force
+                && room
+                    .objects
+                    .iter()
+                    .any(|o| o.locked && o.tried.contains(&Verb::Pick))
+            {
+                key_trip = room
+                    .objects
+                    .iter()
+                    .find_map(|o| o.requires.filter(|k| o.locked && !d.keys.contains(k)));
+            }
+            key_trip = key_trip.filter(|k| !d.keys.contains(k));
+            key_trip
+                .and_then(|key| remote_key(d, b, key))
+                .or_else(|| choose(d, b, force))
         };
         let Some(cmd) = cmd else {
             result["status"] = json!("blocked");
@@ -217,11 +320,44 @@ pub fn play(mut g: Game, b: &Book, force: bool) -> Value {
                 step["events"] = json!(events);
                 steps.push(step);
                 if g.context == Context::Home {
+                    if matches!(cmd, Command::DeathSave) {
+                        result["status"] = json!("defeat");
+                    }
                     break;
                 }
             }
         }
     }
+    if let Some(receipt) = &g.inventory.receipt {
+        let equipment:Vec<_>=receipt.finds.iter().filter_map(|s|s.roll.as_ref().map(|v| json!({"item":s.item,"quality":v.quality,"effects":v.triggers().collect::<Vec<_>>()}))).collect();
+        metrics["collected"] = json!(equipment.len());
+        metrics["retained"] = json!(if receipt.lost { 0 } else { equipment.len() });
+        metrics["lost"] = json!(if receipt.lost { equipment.len() } else { 0 });
+        metrics["conditional"] = json!(
+            equipment
+                .iter()
+                .filter(|v| !v["effects"].as_array().unwrap().is_empty())
+                .count()
+        );
+        result["equipment"] = json!(equipment);
+    }
+    metrics["gold"] = json!(g.gold - gold);
+    metrics["xp"] = json!(g.xp - xp);
+    metrics["wounds"] = json!(g.hero.health.wounds);
+    metrics["defeat"] = json!(u8::from(result["status"] == "defeat"));
+    let party =
+        std::iter::once(&g.hero).chain(g.company.iter().flat_map(|t| t.active()).map(|m| &m.hero));
+    metrics["companyHp"] = json!(party.clone().map(|h| i32::from(h.hp)).sum::<i32>());
+    metrics["companyPoints"] = json!(party.clone().map(|h| u32::from(h.points)).sum::<u32>());
+    metrics["companyWounds"] = json!(party.map(|h| u32::from(h.health.wounds)).sum::<u32>());
+    result["metrics"] = metrics;
+    result["strategy"] = json!(if explore {
+        "explore"
+    } else if force {
+        "force"
+    } else {
+        "contract"
+    });
     result["final_hp"] = json!(g.hero.hp);
     result["final_points"] = json!(g.hero.points);
     result["steps"] = json!(steps);
