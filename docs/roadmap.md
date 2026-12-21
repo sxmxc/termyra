@@ -12,7 +12,7 @@
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
-| P7 | Campaigns, Class Identity and Company Progression | Unstarted · P7-01–07 |
+| P7 | Campaigns, Class Identity and Company Progression | Foundation in progress · P7-01–07 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
@@ -30,6 +30,8 @@ The owner accepted the opening mechanics at 38cab74. The follow-up corrections a
 P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. P7 is unstarted.
 
 ## P7 · Campaigns, Class Identity and Company Progression
+
+The shared sheet, private conversations and explicit expeditions are available for authoring and review. Production campaigns remain unwritten.
 
 Give the company a place in the world, authored stories worth pursuing, meaningful advancement, deliberate equipment goals and reasons to keep taking procedural work. Follow the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression), [canon](design/narrative/README.md) and [deliverables](../TODO.md#p7--campaigns-class-identity-and-company-progression).
 

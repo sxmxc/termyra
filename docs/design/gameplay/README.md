@@ -27,11 +27,11 @@ At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×
 
 ### Tavern
 
-Return to the Tin Bell when home. Resume an active expedition directly in its committed context. Give the left three fifths to location identity, a brief description and a **Services** list. Place the selected service hint below the list on the CLI and align concise summaries with rows on the web. Keep identity, class, ancestry, level, HP, class resource, armor, gold, party or solo status, conditions and recovery on the right.
+Return to the Tin Bell when home. Resume an active expedition directly in its committed context. Give the left three fifths to location identity, a brief description and **Services** and **People** tabs. Place the selected service hint below the list on the CLI and align concise summaries with rows on the web. Keep identity, class, ancestry, level, HP, class resource, armor, gold, party or solo status, conditions and recovery on the right.
 
 B opens the board. R opens available rest options, C the live sheet and I inventory when available. Allow arrow selection and Enter. Selecting a service never spends a resource. Explain recovery effects and any cost before commitment. Return to the same service. Keep offers off the home screen.
 
-### Dungeon board
+### Adventure board
 
 Show comparable rows with dungeon identity, available level or difficulty guidance, known scope, threat and potential bounty. Keep the selected objective, known inhabitants, conditions and preparation advice distinct from readiness. Show actual party, HP, resources, supplies and relevant risk including permanent death. Distinguish estimates from guarantees. Omit undisclosed fields and explain unknown scope where useful.
 
@@ -86,11 +86,11 @@ Keep difficulty independent of readiness. Reference art grants no authority to a
 
 ## Private character inspection
 
-Use the supplied Termyra Sheet Pack for the six tabs and inspection overlays. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
+Use the supplied Termyra Sheet Pack for the six inspection tabs and overlays. During private management add Inventory and Advancement and show the selected member and company position above the tabs. Keep candidate inspection read-only. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
 
 ## Corrective sequence and acceptance
 
-Use Termyra-Company-Pack.zip for the integrated journey. Preserve the exploration editor, combat actions, six-tab sheet and inventory. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review. P4-INFRA is complete.
+Use Termyra-Company-Pack.zip for the integrated journey. Preserve the exploration editor, combat actions and shared sheet. Keep services and private party above public chat and presence. Show the selected actor, rank, recipient and cost before confirmation. Compare both clients against all 40 pairs at final review. P4-INFRA is complete.
 
 Preserve the six-tab sheet for inspection. Confirm changes separately. Review affected scenes on both clients with the following evidence.
 

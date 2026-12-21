@@ -4,11 +4,11 @@ The owner accepted the opening P6 mechanics at 38cab74. P6 is complete under con
 
 ## Compatibility
 
-Pair client 0.17.0 with realm 0.16.0 for gameplay 27, inspection 17 and inventory 24. Accounts remains 0.3.0. Play 18 uses creation 1 and save 8. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software. Remove retired starting_location settings.
+Pair client 0.18.0 with realm 0.17.0 for gameplay 28, inspection 17 and inventory 24. Accounts remains 0.3.0. Play 19 uses creation 1 and save 9. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software. Remove retired starting_location settings.
 
 ## Next work
 
-P7 is [planned](roadmap.md#p7--campaigns-class-identity-and-company-progression). Implementation is unstarted. Use the [world canon](design/narrative/README.md) and [P7-01–02](../TODO.md#p7--campaigns-class-identity-and-company-progression) for the first playable sequence. Choose the pilot founder arc and demonstrate later consequences before authoring the remaining campaigns. Public lore belongs in the World section. Keep campaign designs outside Starlight.
+The [P7 foundation](roadmap.md#p7--campaigns-class-identity-and-company-progression) awaits owner review. Use `just verify story` for a disposable cross-client example. No production campaigns or people are loaded. Wait for owner direction on writing and class equipment. Use the [world canon](design/narrative/README.md) and [P7-01–02](../TODO.md#p7--campaigns-class-identity-and-company-progression) for the first playable sequence. Choose the pilot founder arc and demonstrate later consequences before authoring the remaining campaigns. Public lore belongs in the World section. Keep campaign designs outside Starlight.
 
 ## Open verification
 

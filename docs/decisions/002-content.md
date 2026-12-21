@@ -10,6 +10,4 @@ Accepted for character content and adventure construction. The development agent
 
 ## Current construction boundary
 
-[Generated and explicit coordinates](../../crates/engine/src/adventure/layout.rs) share room construction. Play still starts from a board offer. Its family, allowed name, size, Keeper, seed and incident plan govern population. Resume regenerates the initial layout to validate saved references. A referral has specific placement and reward rules.
-
-When a real story needs different inputs, change departure and validation together. Reuse the expedition, interaction, combat, settlement and recovery paths. Do not fabricate procedural offers, employers or referrals to represent stories. Authored campaigns remain planned.
+[Generated and explicit coordinates](../../crates/engine/src/adventure/layout.rs) share room construction. The Director supplies procedural offers with family, Keeper, incident, seed and referral constraints. [Explicit adventures](../../content/README.md#stories) supply their own identity, rooms, connections, placements and destination. Departure pins the source and seed. Resume reconstructs that source to check saved references. Both use the same expedition, exploration, combat, inventory, withdrawal, death and settlement paths. The board derives available stories from private facts independently of generated offers.

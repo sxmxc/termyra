@@ -58,7 +58,7 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 - **Overview** explains defenses, attacks and conditions. On narrow screens use **End** to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
 - **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. **F** includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
 - **Abilities** shows combat costs, actions, target requirements and ordinary damage before enemy modifiers. Affordable means you have the resource. You still need a legal combat decision and targets.
-- **Equipment** distinguishes applied gear, carried possessions and packed supplies. Use the existing inventory or combat actions to drink tonics. **Traits** shows knowledge, class features and field effects.
+- **Equipment** distinguishes applied gear, carried possessions and packed supplies. In Inventory, choose Drink and use Left/Right to review eligible recipients. In combat only the acting member can drink. **Traits** shows knowledge, class features and field effects.
 
 ## First expedition
 
@@ -68,7 +68,11 @@ The Tin Bell in Lastbridge is your home in every realm. Each realm has its own p
 
 Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** your inventory and **G** your company. **R** reviews recovery. A second **R** confirms it.
 
-Press **B** to browse contracts. Use the arrows or click a row to compare the assignment, estimated size, danger and bounty. **Enter** opens preparation. **D** accepts and departs. **Esc** backs out.
+Switch between Services and People with Left and Right. People lists private contacts when available. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. In exploration use `people` between fights.
+
+When you have undertakings or discoveries, **J** at the tavern or `journal` in exploration reviews what you have learned. Your expedition receipts remain in the pack. No authored campaigns ship with this build.
+
+Press **B** for the Adventure board. **S** jumps to the first Story row when present. Talking or accepting a task leaves departure up to you. Use the arrows or click a row to compare the assignment, estimated size, danger and bounty. **Enter** opens preparation. **D** accepts and departs. **Esc** backs out.
 
 The Dungeon Master describes what you can see. Type a command and press **Enter**. `look` repeats the surroundings, `objective` reviews your assignment and `help` lists the vocabulary. Use `actions <target>` to review remaining options, risks and requirements, even after a failure. **Tab** completes verbs and names and **Up** recalls a command. See [exploration controls](#exploration-commands).
 
@@ -84,9 +88,9 @@ Open the character sheet with **C**. Use **Q/E** to change members without losin
 
 Temperament describes a companion’s personality. It has no effect on rolls or loyalty.
 
-Press **H** at the tavern to meet five private candidates. Use **I** for details and **S** for the sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
+Press **H** at the tavern to meet five private candidates. Use **S** for the read-only candidate sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
 
-Press **G** at the tavern to manage the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `hire Kelda` or `reserve Brunn`.
+Press **G** at the tavern to manage the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `reserve Brunn` in Company or `hire Kelda` in Recruit.
 
 Use **S** to inspect a candidate or companion. From the roster, **G** compares gear from your pack with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to your pack. Make room before dismissal. Personal kit stays with its owner. Check the replacement list before confirming, especially when a weapon occupies both hands. Esc returns to the selected companion.
 
@@ -158,9 +162,9 @@ Warriors and Paladins gain one point on a weapon attack, free class attack or De
 
 Compare a back-slot implement before changing it. A Spellbook adds one to Arcana, a Glass Focus to Investigation and a Travel Lute to Performance. A Lockpick, Field Journal or Herb Pouch works from the pack, adding one to Sleight of Hand, Investigation or Medicine respectively. Spare copies give no further bonus. Check item details before selling or storing a tool.
 
-Open **I** at the tavern or from a controlled sheet. In exploration type `inventory` or `i`. **Left/Right** changes category, **Up/Down** selects a row and **Enter** opens actions. **E** shows worn slots, **I** returns to the pack, **S** opens the sheet and **L** lists loose items here. **Esc** cancels. In a dialog, use **Page Up/Down** to read overflow. On the browser, select tabs and rows with the pointer. Scroll with the wheel.
+Open **I** at the tavern or from a controlled sheet. In exploration type `inventory` or `i`. **Tab** changes category, **Up/Down** selects a row and **Enter** opens actions. **Left/Right** switches sheet tabs. **K** shows worn slots, **I** returns to the pack and **L** opens Advancement. Use **Q/E** to review the same item for another member when available. Select an eligible companion and confirm Equip to lend loose equipment. In the field type `loot` to list loose items here. **Esc** cancels. In a dialog, use **Page Up/Down** to read overflow. On the browser, select tabs and rows with the pointer. Scroll with the wheel.
 
-- In the room cache press **:** or click **Command**. Type an item command, use **Tab** to complete it or **Up/Down** for history. **Enter** submits and **Esc** returns to selection. Details distinguish the item's own effects from your resulting totals. Starting implements occupy Back when worn. They give no extra bonus and your abilities work without them. A slot and stack number identify the exact worn copy on the sheet.
+- In the room cache press **:** or click **Command**. Type an item command, use **Tab** to complete it or **Up/Down** for history. **Enter** submits and **Esc** returns to selection. Details distinguish the item's own effects from your resulting totals. Starting implements occupy Back when worn. They give no extra bonus and your abilities work without them. In Equipment select a worn slot and choose Replace to compare items from your pack.
 - Type `loot` to check the current room. Inspect a find before taking it. Try `inspect gravebound blade`, `compare warhammer`, `get sword`, `take 2 iron`, `drop 2 iron`, `drink rowan` or `use healing tonic`. Partial names work. Choose between matches with arrows and Enter. Use Left/Right on take and drop confirmations to adjust the quantity. Drop only unworn items in a dungeon. Return to the room to retrieve them.
 - Use **C** to compare equipment. Try `wield sword`, `wear mail coat`, `equip ring`, `remove main hand` or `unequip shield`. A comparison of worn gear previews removal. Enter confirms the proposed change. Two-handed weapons return the shield to your pack. Choose Ring I or II with Left/Right. A blocked comparison explains missing training or an occupied hand. Equipment requirements follow your class training.
 - Weight includes worn items once. Your limit is 20 plus twice your Strength score. Each tonic weighs one. Materials and valuables share a tab with personal possessions. Keys weigh nothing. **Take all** takes available gold and collects what fits in saved room order, including parts of stacks. Manage your pack and retry for leftovers.
@@ -208,7 +212,7 @@ When nobody can act, press Enter to roll death saves until three successes or fa
 
 ## Level up
 
-Press **L** at the tavern or in the character sheet for Advancement. From Company, **A** selects the highlighted member’s Advancement tab. Use Up and Down to compare options and Enter to review. Check the name and level before pressing Enter to commit. Esc cancels. Manual choices advance one level. After choosing a path, Recommended can apply multiple earned levels together. Review the proposed attributes before confirming. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
+Press **L** at the tavern or in the character sheet for Advancement. From Company, **A** selects the highlighted member’s Advancement tab. Use Up and Down to compare options and Enter to review a choice. Check the name and level before pressing Enter to commit. For a single fixed benefit, Enter levels up immediately. In the field you can review advancement and must return to the tavern to advance. Esc cancels. Manual choices advance one level. After choosing a path, Recommended can apply multiple earned levels together. Review the proposed attributes before confirming. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
 
 ## Social tavern
 
