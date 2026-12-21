@@ -5,6 +5,9 @@ use protocol::play::{ChoiceView, Contract, DungeonBoard, PlayState, Service, Tav
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
+        Talk(id) => Command::Talk(id),
+        Reply(id) => Command::Reply(id),
+        Leave => Command::Leave,
         Parley => Command::Parley,
         Lead(id) => Command::Lead(id),
         Company(op) => Command::Company(op),
@@ -29,6 +32,7 @@ pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> 
     let mut log = vec![];
     for event in events {
         match event {
+            Event::Dialogue(_) => {}
             Event::HealthChanged(name, old, new) => {
                 if old.condition != new.condition {
                     if let Some(c) = old.active(book) {
@@ -686,6 +690,7 @@ pub fn project(
         }
     }
     let scene = Scene {
+        story: story_view(game, book, events),
         ailments,
         fatal: if hard {
             Some(book.progression.fatal_wounds)
@@ -1549,4 +1554,72 @@ mod tests {
         println!("Largest discovered scene {largest} bytes");
         assert!(largest <= protocol::MAX_SERVER_MESSAGE_BYTES);
     }
+}
+
+fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::StoryView {
+    let mut view = protocol::play::StoryView::default();
+    let s = &book.stories;
+    let name = |p: &story::Person| match &p.title {
+        Some(t) => format!("{} · {t}", p.name),
+        None => p.name.clone(),
+    };
+    for p in s.people.iter().filter(|p| game.present(p)) {
+        let label = if game.story.met.contains(&p.id) {
+            name(p)
+        } else {
+            p.introduction.clone().unwrap_or_else(|| name(p))
+        };
+        view.people.push((p.id, label, p.description.clone()));
+    }
+    if let Some((p, n)) = game.conversation(book) {
+        view.dialogue = Some(protocol::play::Dialogue {
+            speaker: name(p),
+            narration: n.narration.clone(),
+            speech: n
+                .variants
+                .iter()
+                .find(|v| v.when.allows(game))
+                .map_or(&n.text, |v| &v.text)
+                .clone(),
+            responses: game
+                .responses(book)
+                .into_iter()
+                .map(|r| {
+                    (
+                        r.id,
+                        r.label.clone(),
+                        r.check.as_ref().map(|c| c.skill.clone()),
+                    )
+                })
+                .collect(),
+            roll: events.iter().find_map(|e| match e {
+                Event::Dialogue(Some(r)) => {
+                    Some((r.kept, r.bonus, r.target, r.kept + r.bonus >= r.target))
+                }
+                _ => None,
+            }),
+        })
+    }
+    for q in &s.quests {
+        if let Some(outcome) = game.story.quests.get(&q.id)
+            && let Some(c) = s.campaigns.iter().find(|c| c.id == q.campaign)
+            && let Some(ch) = c.chapters.iter().find(|ch| ch.id == q.chapter)
+        {
+            let mut title = format!("{} / {} / {}", c.title, ch.title, q.title);
+            let status = if let Some(end) = q.outcomes.iter().find(|v| Some(v.id) == *outcome) {
+                title.push_str(" · ");
+                title.push_str(&end.text);
+                "Completed"
+            } else {
+                "Active"
+            };
+            view.journal.push((status.into(), title));
+        }
+    }
+    for x in &s.discoveries {
+        if game.story.discoveries.contains(&x.id) {
+            view.journal.push(("Discovery".into(), x.text.clone()));
+        }
+    }
+    view
 }

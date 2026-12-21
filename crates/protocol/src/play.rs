@@ -7,6 +7,9 @@ pub const PLAY_VERSION: u16 = 28;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Talk(u32),
+    Reply(u32),
+    Leave,
     Parley,
     Lead(u16),
     Company(tactics::CompanyAction),
@@ -115,6 +118,8 @@ pub struct FinalFoe(pub u16, pub i16, pub i16, pub Vec<(Condition, u8)>);
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
+    #[serde(default)]
+    pub story: StoryView,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ailments: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -174,6 +179,7 @@ impl Scene {
             }
         };
         valid_end
+            && self.story.valid()
             && (1..=20).contains(&self.level)
             && number(&self.revision)
             && self.ailments.len() <= 4
@@ -678,6 +684,65 @@ impl Combat {
                     && a.previews
                         .iter()
                         .all(|&(id, ch, [lo, hi])| living(id) && ch <= 10000 && lo >= 0 && hi >= lo)
+            })
+    }
+}
+
+/// Only the current character's visible contacts, knowledge and replies.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoryView {
+    pub people: Vec<(u32, String, String)>,
+    pub dialogue: Option<Dialogue>,
+    pub journal: Vec<(String, String)>,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dialogue {
+    pub speaker: String,
+    pub narration: Option<String>,
+    pub speech: String,
+    pub roll: Option<(i16, i16, i16, bool)>,
+    pub responses: Vec<(u32, String, Option<String>)>,
+}
+impl StoryView {
+    fn valid(&self) -> bool {
+        let text = |v: &str, n: usize| {
+            !v.is_empty() && v.len() <= n && v.trim() == v && !v.chars().any(char::is_control)
+        };
+        self.people.len() <= 32
+            && self
+                .people
+                .iter()
+                .enumerate()
+                .all(|(i, (id, name, description))| {
+                    *id > 0
+                        && text(name, 110)
+                        && text(description, 160)
+                        && !self.people[..i].iter().any(|p| p.0 == *id)
+                })
+            && self.journal.len() <= 128
+            && self
+                .journal
+                .iter()
+                .all(|(k, v)| text(k, 16) && text(v, 330))
+            && self.dialogue.as_ref().is_none_or(|d| {
+                text(&d.speaker, 110)
+                    && text(&d.speech, 800)
+                    && d.narration.as_ref().is_none_or(|v| text(v, 400))
+                    && d.roll.is_none_or(|(n, b, dc, _)| {
+                        (1..=20).contains(&n) && (-100..=100).contains(&b) && (1..=30).contains(&dc)
+                    })
+                    && d.responses.len() <= 12
+                    && d.responses
+                        .iter()
+                        .enumerate()
+                        .all(|(i, (id, label, skill))| {
+                            *id > 0
+                                && text(label, 120)
+                                && skill.as_ref().is_none_or(|s| text(s, 48))
+                                && !d.responses[..i].iter().any(|r| r.0 == *id)
+                        })
             })
     }
 }

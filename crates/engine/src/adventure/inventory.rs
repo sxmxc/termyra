@@ -145,7 +145,7 @@ impl Inventory {
     pub fn worn(&self, slot: Slot) -> Option<&Stack> {
         self.stacks.iter().find(|s| s.worn == Some(slot))
     }
-    fn insert(&mut self, b: &Book, mut s: Stack) -> Result<(), Error> {
+    pub(super) fn insert(&mut self, b: &Book, mut s: Stack) -> Result<(), Error> {
         let limit = b.good(&s.item)?.stack.max(1);
         if limit > 1 {
             for other in self

@@ -459,6 +459,22 @@ impl Client {
             return false;
         }
         if let Some(p) = self.form.play_mut() {
+            if let Some(i) = key
+                .strip_prefix("story:")
+                .and_then(|s| s.parse::<usize>().ok())
+            {
+                if let Some(d) = &p.scene.story.dialogue {
+                    if i >= d.responses.len() {
+                        return false;
+                    }
+                    p.reading.reply = i;
+                } else if p.reading.people && i < p.scene.story.people.len() {
+                    p.reading.person = i;
+                } else {
+                    return false;
+                }
+                return self.key("Enter");
+            }
             if let Some(ui) = &mut p.pack
                 && let Some(i) = key
                     .strip_prefix("profile:")

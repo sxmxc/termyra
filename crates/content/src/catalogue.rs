@@ -3,6 +3,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 fn mechanical(mut book: Value) -> Option<Value> {
+    story_prose(&mut book["stories"])?;
     book["guide"].as_object_mut()?.remove("trait_text");
     for c in book["guide"]["conditions"].as_array_mut()? {
         c.as_object_mut()?.remove("description");
@@ -196,4 +197,44 @@ mod tests {
         }
         assert_eq!(compatible_play(edited, original), None);
     }
+}
+
+/// IDs and traversal order remain significant. Strip only prose on known
+/// definition shapes, never requirements, checks, effects or future fields.
+fn story_prose(s: &mut Value) -> Option<()> {
+    for p in s["people"].as_array_mut()? {
+        for k in ["name", "introduction", "description", "title"] {
+            p.as_object_mut()?.remove(k);
+        }
+        for r in p["topics"].as_array_mut()? {
+            r.as_object_mut()?.remove("label");
+        }
+    }
+    for n in s["nodes"].as_array_mut()? {
+        for k in ["text", "narration"] {
+            n.as_object_mut()?.remove(k);
+        }
+        for v in n["variants"].as_array_mut()? {
+            v.as_object_mut()?.remove("text");
+        }
+        for r in n["responses"].as_array_mut()? {
+            r.as_object_mut()?.remove("label");
+        }
+    }
+    for c in s["campaigns"].as_array_mut()? {
+        c.as_object_mut()?.remove("title");
+        for ch in c["chapters"].as_array_mut()? {
+            ch.as_object_mut()?.remove("title");
+        }
+    }
+    for q in s["quests"].as_array_mut()? {
+        q.as_object_mut()?.remove("title");
+        for e in q["outcomes"].as_array_mut()? {
+            e.as_object_mut()?.remove("text");
+        }
+    }
+    for d in s["discoveries"].as_array_mut()? {
+        d.as_object_mut()?.remove("text");
+    }
+    Some(())
 }

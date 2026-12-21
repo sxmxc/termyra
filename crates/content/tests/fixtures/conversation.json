@@ -1,0 +1,32 @@
+{
+  "campaigns": [
+    {"id":1, "title":"The workshop", "chapters":[{"id":1, "title":"Repairs"}]}
+  ],
+  "quests":[
+    {"id":2,"campaign":1,"chapter":1,"title":"Diagnose the broken press",
+     "outcomes":[{"id":1,"text":"Found the fault."},{"id":2,"text":"Asked for help."}]}
+  ],
+  "discoveries":[{"id":3,"text":"The screw is bent."}],
+  "decisions":[4],
+  "people":[
+    {"id":5,"name":"Printer","description":"Ink stains both sleeves.","tavern":true,
+     "greetings":[{"when":{"all":[{"met":5}]},"next":11},{"next":10}],
+     "topics":[
+       {"id":20,"label":"What do you print?","next":12},
+       {"id":21,"label":"I can help.","next":13,"effects":[{"accept":2}]},
+       {"id":22,"label":"Show me the press.","next":14,"when":{"all":[{"active":2}]},"check":{"skill":"investigation","dc":13,"failure":15}},
+       {"id":23,"label":"How is the repair going?","next":16,"when":{"all":[{"discovered":3}]}}
+     ]}
+  ],
+  "nodes":[
+    {"person":5,"id":10,"text":"The press is broken."},
+    {"person":5,"id":11,"text":"Back again?"},
+    {"person":5,"id":12,"text":"Labels, mostly."},
+    {"person":5,"id":13,"text":"Thank you."},
+    {"person":5,"id":14,"text":"What did you find?","responses":[
+      {"id":24,"label":"The screw is bent.","next":16,"effects":[{"discover":3},{"finish":[2,1]},{"gold":2}]}]},
+    {"person":5,"id":15,"text":"Any ideas?","responses":[
+      {"id":25,"label":"Let's call a mechanic.","next":16,"effects":[{"decide":4},{"finish":[2,2]}]}]},
+    {"person":5,"id":16,"text":"The shop will open tomorrow."}
+  ]
+}

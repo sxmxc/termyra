@@ -76,7 +76,10 @@ impl Play {
     }
     pub fn present(&mut self, old: &Self) {
         self.battle.feedback = 0;
-        if self.settings.event_speed == Speed::Instant || self.scene.revision == old.scene.revision
+        if self.reading_story()
+            || old.reading_story()
+            || self.settings.event_speed == Speed::Instant
+            || self.scene.revision == old.scene.revision
         {
             return;
         }

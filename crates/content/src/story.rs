@@ -1,0 +1,194 @@
+//! Stories may be divided by scene or by character. References are resolved
+//! only after every source has been collected and sorted.
+use super::*;
+use engine::adventure::{Book, story::*};
+
+pub(super) fn load_stories(root: &Path) -> Result<Stories, String> {
+    let dir = root.join("stories");
+    let mut all = Stories::default();
+    if !dir.try_exists().map_err(|e| e.to_string())? {
+        return Ok(all);
+    }
+    let files = entries(&dir)?;
+    if files.len() > 128 {
+        return Err("play/stories: at most 128 files".into());
+    }
+    for file in files {
+        if file.extension().is_none_or(|s| s != "json") {
+            return Err(format!("{}: expected JSON", file.display()));
+        }
+        let s: Stories = read(&file)?;
+        all.people.extend(s.people);
+        all.nodes.extend(s.nodes);
+        all.campaigns.extend(s.campaigns);
+        all.quests.extend(s.quests);
+        all.discoveries.extend(s.discoveries);
+        all.decisions.extend(s.decisions);
+    }
+    macro_rules! order {
+        ($rows:expr,$limit:expr) => {{
+            $rows.sort_by_key(|r| r.id);
+            unique($rows.iter().map(|r| r.id), $limit).map_err(|id| {
+                format!(
+                    "play/stories {}: duplicate, zero or excessive ID {id}",
+                    stringify!($rows)
+                )
+            })?;
+        }};
+    }
+    order!(all.people, 32);
+    order!(all.nodes, 2048);
+    order!(all.campaigns, 16);
+    order!(all.quests, 64);
+    order!(all.discoveries, 64);
+    all.decisions.sort_unstable();
+    unique(all.decisions.iter().copied(), 512)
+        .map_err(|id| format!("play/stories: invalid decision {id}"))?;
+    Ok(all)
+}
+fn unique(ids: impl Iterator<Item = u32>, limit: usize) -> Result<(), u32> {
+    let mut seen = BTreeSet::new();
+    for id in ids {
+        if id == 0 || !seen.insert(id) || seen.len() > limit {
+            return Err(id);
+        }
+    }
+    Ok(())
+}
+fn text(t: &str, n: usize) -> bool {
+    !t.is_empty() && t.len() <= n && t.trim() == t && !t.chars().any(char::is_control)
+}
+pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
+    let s = &b.stories;
+    let quest = |id: u32| s.quests.iter().find(|q| q.id == id);
+    let outcome = |id: u32, n: u32| quest(id).is_some_and(|q| q.outcomes.iter().any(|v| v.id == n));
+    let discovery = |id: &u32| s.discoveries.iter().any(|x| x.id == *id);
+    let person = |id: u32| s.people.iter().find(|p| p.id == id);
+    let skill = |k: &String| d.skills.iter().any(|v| v.id == *k);
+    let fact = |f: &Fact| match f {
+        Fact::Met(id) => person(*id).is_some(),
+        Fact::Discovered(id) => discovery(id),
+        Fact::Decided(id) => s.decisions.contains(id),
+        Fact::Active(id) => quest(*id).is_some(),
+        Fact::Outcome(id, n) => outcome(*id, *n),
+        Fact::Class(k) | Fact::CompanionClass(k) => d.classes.iter().any(|v| v.id == *k),
+        Fact::Race(k) => d.races.iter().any(|v| v.id == *k),
+        Fact::Trait(k) => d.traits.iter().any(|v| v.id == *k),
+        Fact::Background(k) => d.backgrounds.iter().any(|v| v.id == *k),
+        Fact::Path(k) => d.specializations.iter().any(|v| v.id == *k),
+        Fact::Level(n) => (1..=20).contains(n),
+        Fact::Item(k) => b.good(k).is_ok(),
+        Fact::Trained(k) => skill(k),
+    };
+    let ok = |w: &Requirements| {
+        w.all.len() + w.any.len() + w.none.len() <= 24
+            && w.all.iter().chain(&w.any).chain(&w.none).all(fact)
+            && !w.all.iter().any(|f| w.none.contains(f))
+            && (w.any.is_empty() || w.any.iter().any(|f| !w.none.contains(f)))
+    };
+    for c in &s.campaigns {
+        if !text(&c.title, 60)
+            || !ok(&c.when)
+            || c.chapters.is_empty()
+            || unique(c.chapters.iter().map(|x| x.id), 32).is_err()
+            || !c.chapters.iter().all(|x| text(&x.title, 60))
+        {
+            return Err(format!("invalid campaign {}", c.id));
+        }
+    }
+    for q in &s.quests {
+        if !text(&q.title, 80)
+            || !ok(&q.when)
+            || q.when
+                .all
+                .iter()
+                .any(|f| matches!(f,Fact::Active(id)|Fact::Outcome(id,_) if *id==q.id))
+            || !s
+                .campaigns
+                .iter()
+                .any(|c| c.id == q.campaign && c.chapters.iter().any(|a| a.id == q.chapter))
+            || q.outcomes.is_empty()
+            || unique(q.outcomes.iter().map(|o| o.id), 16).is_err()
+            || !q.outcomes.iter().all(|o| text(&o.text, 100))
+        {
+            return Err(format!("invalid quest {}", q.id));
+        }
+    }
+    for x in &s.discoveries {
+        if !text(&x.text, 100) {
+            return Err(format!("invalid discovery {}", x.id));
+        }
+    }
+    let destination = |id: u32, owner: u32| s.nodes.iter().any(|n| n.id == id && n.person == owner);
+    let mut ids = BTreeSet::new();
+    let mut choices = |p: &Person, rows: &[Response]| -> Result<(), String> {
+        if rows.len() > 12 {
+            return Err(format!("too many choices for {}", p.id));
+        }
+        for r in rows {
+            let mut updates = BTreeSet::new();
+            if r.id == 0
+                || !ids.insert(r.id)
+                || !text(&r.label, 120)
+                || !ok(&r.when)
+                || !destination(r.next, p.id)
+                || r.check.as_ref().is_some_and(|c| {
+                    !skill(&c.skill)
+                        || !(1..=30).contains(&c.dc)
+                        || c.failure == r.next
+                        || !destination(c.failure, p.id)
+                })
+                || r.effects.len() > 8
+                || !r.effects.iter().all(|e| match e {
+                    Effect::Accept(id) => quest(*id).is_some() && updates.insert(*id),
+                    Effect::Finish(id, n) => outcome(*id, *n) && updates.insert(*id),
+                    Effect::Discover(id) => discovery(id),
+                    Effect::Decide(id) => s.decisions.contains(id),
+                    Effect::Take(k) | Effect::Give(k) => {
+                        p.entity.is_none()
+                            && b.good(k).is_ok()
+                            && !b.tonics.iter().any(|t| t.id == *k)
+                    }
+                    Effect::Gold(n) | Effect::Xp(n) => p.entity.is_none() && *n > 0,
+                })
+            {
+                return Err(format!("invalid response {} for person {}", r.id, p.id));
+            }
+        }
+        Ok(())
+    };
+    for p in &s.people {
+        if !ok(&p.when)
+            || !text(&p.name, 48)
+            || !text(&p.description, 160)
+            || p.title.as_ref().is_some_and(|v| !text(v, 48))
+            || p.introduction.as_ref().is_some_and(|v| !text(v, 48))
+            || !p.tavern && p.entity.is_none()
+            || p.entity
+                .as_ref()
+                .is_some_and(|k| !b.entities.iter().any(|e| e.id == *k))
+            || !(1..=16).contains(&p.greetings.len())
+            || !p.greetings.iter().enumerate().all(|(i, g)| {
+                ok(&g.when)
+                    && destination(g.next, p.id)
+                    && g.when.unconditional() == (i + 1 == p.greetings.len())
+            })
+        {
+            return Err(format!("invalid person or greeting {}", p.id));
+        }
+        choices(p, &p.topics)?;
+    }
+    for n in &s.nodes {
+        let p = person(n.person).ok_or_else(|| format!("unknown person at node {}", n.id))?;
+        if !text(&n.text, 800)
+            || n.narration.as_ref().is_some_and(|v| !text(v, 400))
+            || n.variants.len() > 16
+            || !n.variants.iter().all(|v| ok(&v.when) && text(&v.text, 800))
+            || n.end && !n.responses.is_empty()
+        {
+            return Err(format!("invalid node {}", n.id));
+        }
+        choices(p, &n.responses)?;
+    }
+    Ok(())
+}

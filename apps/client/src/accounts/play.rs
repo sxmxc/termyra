@@ -5,6 +5,7 @@ mod commands;
 pub(super) mod company;
 pub(super) mod pack;
 mod playback;
+mod story;
 pub(super) use commands::check_text;
 use protocol::{
     play::{Move, PlayState, Scene, Service},
@@ -36,6 +37,7 @@ pub(super) struct Play {
     pub scene: Box<Scene>,
     pub sheet: Sheet,
     pub mode: ScreenMode,
+    pub reading: story::Reading,
     pub service: usize,
     pub sheet_tab: usize,
     pub contract: usize,
@@ -63,6 +65,7 @@ impl Play {
             scene,
             sheet,
             mode: ScreenMode::Main,
+            reading: Default::default(),
             service: 0,
             sheet_tab: 0,
             contract: 0,
@@ -120,6 +123,13 @@ impl Play {
                 ("X", "Skip", false),
                 ("P", "Settings", false),
             ]);
+        }
+        if self.reading_story() {
+            if !self.reading.journal {
+                out.extend([("Up/Down", "Select", false), ("Enter", "Choose", false)]);
+            }
+            out.extend([("PgUp/Dn", "Read", false), ("Esc", "Back", false)]);
+            return;
         }
         if let Some(u) = &self.company {
             if u.typing {
@@ -425,6 +435,19 @@ impl Play {
         }
         use ScreenMode::*;
         if self.exploring() {
+            if key == KeyCode::Enter
+                && !self.prompt.expanded
+                && self.prompt.confirm.is_none()
+                && self.prompt.scout.is_none()
+            {
+                let line = self.prompt.line().trim().to_ascii_lowercase();
+                if line == "people" || line == "journal" && !self.scene.story.journal.is_empty() {
+                    self.reading.people = line == "people";
+                    self.reading.journal = line == "journal";
+                    self.prompt.clear();
+                    return None;
+                }
+            }
             let inspect = self.sheet_command(key);
             let action = self.command(key);
             if !self.query.is_empty() {
@@ -444,6 +467,22 @@ impl Play {
             KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
             k => k,
         };
+        if self.mode == Main && matches!(self.scene.state, PlayState::Tavern(_)) {
+            if matches!(key, KeyCode::Left | KeyCode::Right) {
+                self.reading.people = !self.reading.people;
+                return None;
+            }
+            if key == KeyCode::Char('j') && !self.scene.story.journal.is_empty() {
+                self.reading.journal = true;
+                return None;
+            }
+            if self.reading.people {
+                if !matches!(key, KeyCode::Char(_)) {
+                    return self.read_input(key);
+                }
+                self.reading.people = false;
+            }
+        }
         if key == KeyCode::Esc {
             self.mode = match self.mode {
                 Main => Menu,

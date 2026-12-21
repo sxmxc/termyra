@@ -580,7 +580,9 @@ impl play::Play {
             }
             out.push(button);
         }
-        if self.company.is_some()
+        if self.reading_story()
+            || self.reading.people
+            || self.company.is_some()
             || self.pack.is_some()
             || self.combat().is_some()
             || self.social.focus != social::Focus::Game

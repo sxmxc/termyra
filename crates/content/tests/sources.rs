@@ -766,3 +766,118 @@ fn author_without_new_dispatch() {
     }
     panic!("{read} {locker} {settled:?} {custody:?} {goals:?} {routes:?}");
 }
+
+#[test]
+fn private_conversation_replay_and_editorial_limits() {
+    use engine::{
+        adventure::{Command::*, Game},
+        combat::Hero,
+        creation::Draft,
+    };
+    let tree = Tree::new();
+    let path = tree.0.join("play/stories");
+    fs::create_dir(&path).unwrap();
+    fs::write(
+        path.join("print.json"),
+        include_str!("fixtures/conversation.json"),
+    )
+    .unwrap();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    let read = || termyra_content::load_play(&tree.0, data);
+    let book = read().unwrap();
+    let class = &book.classes[0];
+    let player = data
+        .review(Draft {
+            name: "Sable".into(),
+            pronouns: None,
+            build: data.recommend(&data.races[0].id, &class.id, None).unwrap(),
+        })
+        .unwrap();
+    let hero = Hero::initialize(
+        player.actor(),
+        player.grants(),
+        player.level(),
+        class,
+        &book.gear,
+    )
+    .unwrap();
+    let mut outcomes = std::collections::BTreeSet::new();
+    for seed in 0..100 {
+        let mut g = Game::new(hero.clone(), seed, &book);
+        let board = g.board().unwrap().to_vec();
+        g.apply(&book, Talk(5)).unwrap();
+        assert_eq!(g.story.conversation, Some((5, 10)));
+        let before = g.clone();
+        for cmd in [Reply(24), Reply(22), Depart(board[0].id)] {
+            assert!(g.apply(&book, cmd).is_err());
+            assert_eq!(g, before);
+        }
+        for cmd in [Reply(20), Reply(20), Reply(21), Leave, Talk(5)] {
+            g.apply(&book, cmd).unwrap();
+        }
+        assert_eq!(g.story.conversation, Some((5, 11)));
+        let mut copy: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        assert_eq!(g.apply(&book, Reply(22)), copy.apply(&book, Reply(22)));
+        assert_eq!(g, copy);
+        let success = g.story.conversation == Some((5, 14));
+        let attempts = g.story.clone();
+        for cmd in [Leave, Talk(5), Reply(22)] {
+            g.apply(&book, cmd).unwrap();
+        }
+        assert_eq!(attempts, g.story);
+        let commit = Reply(if success { 24 } else { 25 });
+        g.apply(&book, commit).unwrap();
+        let expected = if success { 1 } else { 2 };
+        outcomes.insert(expected);
+        assert_eq!(g.story.quests[&2], Some(expected));
+        assert_eq!(g.gold, if success { 2 } else { 0 });
+        g.apply(&book, Leave).unwrap();
+        g.apply(&book, Talk(5)).unwrap();
+        let before = g.clone();
+        for cmd in [commit, Reply(21), Reply(22)] {
+            assert!(g.apply(&book, cmd).is_err());
+            assert_eq!(g, before);
+        }
+        assert_eq!(g.responses(&book).iter().any(|r| r.id == 23), success);
+        g.apply(&book, Leave).unwrap();
+        assert_eq!(g.board().unwrap(), board);
+        let progress = g.story.clone();
+        g.apply(&book, Depart(board[0].id)).unwrap();
+        let engine::adventure::Context::Dungeon(run) = &g.context else {
+            panic!()
+        };
+        let Some(path) = run.passages(0).into_iter().find(|p| {
+            run.can_walk(p.dir)
+                && run
+                    .rooms
+                    .iter()
+                    .any(|r| r.at == run.rooms[0].at.step(p.dir) && r.enemy.is_none())
+        }) else {
+            outcomes.remove(&expected);
+            continue;
+        };
+        g.apply(&book, Walk(path.dir)).unwrap();
+        g.apply(&book, Abandon).unwrap();
+        assert_eq!(g.story, progress);
+        assert!(g.valid_world(&book));
+        if outcomes.len() == 2 {
+            break;
+        }
+    }
+    assert_eq!(outcomes.len(), 2);
+    let compare = || termyra_content::compatible_play(json!(book), json!(read().unwrap()));
+    tree.edit("play/stories/print.json", |v| {
+        v["nodes"][0]["text"] = "Rewritten.".into();
+        v["nodes"].as_array_mut().unwrap().reverse();
+    });
+    assert_eq!(compare(), Some(false));
+    tree.edit("play/stories/print.json", |v| {
+        v["people"][0]["topics"][2]["check"]["dc"] = 14.into()
+    });
+    assert_eq!(compare(), None);
+    tree.edit("play/stories/print.json", |v| {
+        v["people"][0]["topics"][2]["next"] = 99.into()
+    });
+    assert!(read().unwrap_err().contains("response 22"));
+}

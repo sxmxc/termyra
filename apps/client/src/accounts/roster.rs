@@ -619,6 +619,7 @@ pub(super) async fn load(
                         play.social = old.social.clone();
                         play.prompt = old.prompt.clone();
                         play.prompt.confirm = None;
+                        play.continue_reading(old);
                         play.archive(&old.scene);
                         play.resume_battle(old);
                         if let Some(live) = current.and_then(|r| r.live.as_ref())

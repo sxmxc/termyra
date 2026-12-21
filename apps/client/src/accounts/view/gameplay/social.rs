@@ -143,45 +143,67 @@ impl Play {
             log.push(Line::styled(s.description.clone(), t.muted))
         }
         tavern::reading(f, intro, log, scroll, t);
-        f.render_widget(Line::styled("SERVICES", t.muted), label);
-        let list = List::new(home.services.iter().map(|s| {
-            let (key, name, _) = service_info(*s);
-            let note = match s {
-                protocol::play::Service::Board => {
-                    format!("{} contracts", home.board.contracts.len())
-                }
-                protocol::play::Service::Rest => rest_cost(home),
-                protocol::play::Service::Sheet
-                    if self.scene.next.is_some_and(|n| {
-                        self.scene
-                            .xp
-                            .parse::<u64>()
-                            .is_ok_and(|x| x >= u64::from(n))
-                    }) =>
-                {
-                    "Level up [L]".into()
-                }
-                _ => String::new(),
+        let label = if label.height == 0 { title } else { label };
+        let text = if self.reading.people {
+            " Services   [People]"
+        } else {
+            "[Services]   People "
+        };
+        f.render_widget(Line::styled(text, t.title), label);
+        if chat.focus == Focus::Game {
+            let (offset, name, key) = if self.reading.people {
+                (0, "Services", "ArrowLeft")
+            } else {
+                (12, "People", "ArrowRight")
             };
-            Line::from(vec![
-                Span::raw(format!("[{}] {name}", key.to_ascii_uppercase())),
-                Span::styled(
-                    format!(
-                        "{note:>width$}",
-                        width = (choices.width as usize).saturating_sub(6 + name.len())
+            chat.targets.borrow_mut().push((
+                Rect::new(label.x + offset, label.y, 8, 1),
+                name.into(),
+                key.into(),
+            ));
+        }
+        if self.reading.people {
+            self.contacts(f, choices, t);
+        } else {
+            let list = List::new(home.services.iter().map(|s| {
+                let (key, name, _) = service_info(*s);
+                let note = match s {
+                    protocol::play::Service::Board => {
+                        format!("{} contracts", home.board.contracts.len())
+                    }
+                    protocol::play::Service::Rest => rest_cost(home),
+                    protocol::play::Service::Sheet
+                        if self.scene.next.is_some_and(|n| {
+                            self.scene
+                                .xp
+                                .parse::<u64>()
+                                .is_ok_and(|x| x >= u64::from(n))
+                        }) =>
+                    {
+                        "Level up [L]".into()
+                    }
+                    _ => String::new(),
+                };
+                Line::from(vec![
+                    Span::raw(format!("[{}] {name}", key.to_ascii_uppercase())),
+                    Span::styled(
+                        format!(
+                            "{note:>width$}",
+                            width = (choices.width as usize).saturating_sub(6 + name.len())
+                        ),
+                        t.muted,
                     ),
-                    t.muted,
-                ),
-            ])
-        }))
-        .highlight_symbol("> ")
-        .highlight_style(t.selected);
-        let mut state =
-            ListState::default().with_selected((chat.focus == Focus::Game).then_some(self.service));
-        f.render_stateful_widget(list, choices, &mut state);
-        #[cfg(target_arch = "wasm32")]
-        self.targets
-            .set(crate::Targets::new(choices, state.offset(), 1));
+                ])
+            }))
+            .highlight_symbol("> ")
+            .highlight_style(t.selected);
+            let mut state = ListState::default()
+                .with_selected((chat.focus == Focus::Game).then_some(self.service));
+            f.render_stateful_widget(list, choices, &mut state);
+            #[cfg(target_arch = "wasm32")]
+            self.targets
+                .set(crate::Targets::new(choices, state.offset(), 1));
+        }
         if !home.party.is_empty() {
             let info = panel(f, hero, t, "COMPANY", false);
             let mut lines = vec![Line::styled(

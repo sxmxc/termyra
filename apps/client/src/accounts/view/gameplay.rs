@@ -14,6 +14,7 @@ use protocol::{
     roster::CharacterRow,
 };
 use std::cell::Cell;
+mod story;
 mod tavern;
 
 fn deployment(s: &Scene) -> String {
@@ -91,6 +92,9 @@ impl Play {
         row: &CharacterRow,
         scroll: &Cell<usize>,
     ) {
+        if self.reading_story() {
+            return self.story_panel(frame, area, t);
+        }
         if matches!(self.mode, ScreenMode::Main)
             && matches!(self.scene.state, PlayState::Expedition { .. })
             && (self.exploring() || area.width >= 64 && area.height >= 17)

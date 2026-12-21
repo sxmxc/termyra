@@ -348,6 +348,9 @@ impl Game {
     /// Check immutable placement and relationship identity against the pinned
     /// seed. A changed state must have the corresponding accepted action.
     pub fn valid_world(&self, b: &Book) -> bool {
+        if !self.valid_story(b) {
+            return false;
+        }
         if !self.board.entries.iter().all(|e| e.spec.valid_offer(b)) {
             return false;
         }

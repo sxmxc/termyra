@@ -32,6 +32,9 @@ struct Tradeoff {
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Background {
+    pub(super) race: String,
+    pub(super) background: String,
+    pub(super) selected: Vec<String>,
     training_bonus: i16,
     skills: Vec<String>,
     traits: Vec<Tradeoff>,
@@ -92,6 +95,9 @@ impl Guide {
     pub fn background(&self, build: &Build) -> Background {
         let race = self.races.get(&build.race);
         Background {
+            race: build.race.clone(),
+            background: build.background.clone(),
+            selected: build.traits.clone(),
             training_bonus: self.training_bonus,
             skills: race
                 .into_iter()

@@ -379,7 +379,8 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
 }
 impl Play {
     pub fn exploring(&self) -> bool {
-        self.battle.previous.is_none()
+        !self.reading_story()
+            && self.battle.previous.is_none()
             && self.mode == ScreenMode::Main
             && self.scene.hp > 0
             && matches!(self.scene.state, PlayState::Expedition { .. })

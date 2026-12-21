@@ -2,6 +2,7 @@
 mod catalogue;
 pub use catalogue::compatible_play;
 mod play;
+mod story;
 pub use play::load_play;
 mod validate;
 use engine::content::*;

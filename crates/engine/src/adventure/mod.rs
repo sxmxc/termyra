@@ -4,6 +4,7 @@ mod company;
 mod progression;
 mod recovery;
 mod settlement;
+pub mod story;
 pub use company::*;
 pub use progression::*;
 pub use recovery::{Affliction, Exposure, Health};
@@ -60,6 +61,7 @@ pub struct Tonic {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Book {
+    pub stories: story::Stories,
     pub guide: Guide,
     pub entities: Vec<Entity>,
     pub incidents: Vec<Incident>,
@@ -156,6 +158,7 @@ pub enum Context {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "board::Saved")]
 pub struct Game {
+    pub story: story::Knowledge,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub company: Option<Household>,
     pub inventory: Inventory,
@@ -173,6 +176,9 @@ pub struct Game {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Command {
+    Talk(u32),
+    Reply(u32),
+    Leave,
     Parley,
     Lead(u16),
     Company(CompanyAction),
@@ -192,6 +198,7 @@ pub enum Command {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
+    Dialogue(Option<Roll>),
     HealthChanged(String, Health, Health),
     Accord(String),
     Leading(String),
@@ -290,7 +297,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 8;
+    pub const SAVE_VERSION: u32 = 9;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -329,6 +336,7 @@ impl Game {
         let mut opportunities = Stream::new(seed);
         Self {
             version: Self::SAVE_VERSION,
+            story: story::Knowledge::new(seed),
             inventory: Inventory::default(),
             record: ExpeditionRecord::default(),
             company: None,
@@ -416,6 +424,16 @@ impl Game {
             return Err(Error::InvalidDefinition);
         }
         let mut candidate = self.clone();
+        if self.story.conversation.is_some()
+            || matches!(
+                command,
+                Command::Talk(_) | Command::Reply(_) | Command::Leave
+            )
+        {
+            let event = candidate.speak(book, command)?;
+            *self = candidate;
+            return Ok(vec![event]);
+        }
         let mut events = vec![];
         if matches!(command, Command::Take)
             && let Context::Dungeon(run) = &mut candidate.context

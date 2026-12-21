@@ -107,6 +107,7 @@ impl Release {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Saved {
+    story: story::Knowledge,
     inventory: Inventory,
     record: ExpeditionRecord,
     company: Option<Household>,
@@ -139,6 +140,7 @@ impl TryFrom<Saved> for Game {
             xp,
             seconds,
             opportunities,
+            story,
         } = saved;
         if version != Self::SAVE_VERSION
             || (!matches!(context, Context::Home) && !board.entries.is_empty())
@@ -190,6 +192,7 @@ impl TryFrom<Saved> for Game {
             xp,
             seconds,
             opportunities,
+            story,
         })
     }
 }

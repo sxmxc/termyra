@@ -386,6 +386,9 @@ impl Form {
             return Action::Stay;
         }
         if let Some(p) = self.play_mut() {
+            if p.reading_story() {
+                return p.read_input(key).map_or(Action::Stay, Action::Send);
+            }
             if p.battle.popup.is_some()
                 && p.social.focus == social::Focus::Game
                 && key == KeyCode::Char('/')
