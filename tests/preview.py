@@ -119,7 +119,7 @@ def check(scene, rows, width, height, reference):
         marker = ["weighed a full bag", "spore vent", "fallen beam", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "USE FORCE", "USE FORCE","Cures Fever","save"][FIELD.index(scene)]
         assert marker in text, (scene, marker, rows)
         if scene in ("company-53","company-54"):
-            assert ("spore vent" if scene=="company-53" else "iron grille") in text and "[Esc] Cancel" in text
+            assert ("spore vent" if scene=="company-53" else "fallen beam") in text and "[Esc] Cancel" in text
         return
     if scene in ADVANCED:
         label = ["Strength","Shield Wall","Recommended","PROPOSED","Mythic","ABANDON EXPEDITION"][ADVANCED.index(scene)]
