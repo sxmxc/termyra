@@ -263,7 +263,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             && g.clone().apply(b, Command::Take).is_ok()
         {
             Some(Command::Take)
-        } else if explore && d.complete() {
+        } else if explore && fights.is_some() {
             let equip = g.inventory.stacks.iter().find(|s| {
                 field_gear.is_none()
                     && s.found
@@ -279,7 +279,9 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
                 field_gear = Some(s.title(b.good(&s.item).unwrap()));
                 Some(Command::Inventory(InventoryAction::Equip(s.key, false)))
             } else {
-                Some(optional(&g, b).unwrap_or(Command::Extract))
+                // A delivered survey only counts at the entrance. Leaving to
+                // explore must not send us straight back on the next step.
+                optional(&g, b).or_else(|| choose(d, b, force))
             }
         } else {
             if key_trip.is_none()
