@@ -331,23 +331,56 @@ impl Form {
         if let Some(r) = &mut self.roster
             && let Some(sheet) = &mut r.live
         {
-            if !sheet.popup
-                && matches!(key, KeyCode::Char('i' | 'I'))
-                && let roster::Mode::Play(p) = &r.mode
+            if let roster::Mode::Play(p) = &mut r.mode
+                && sheet.party.is_some()
             {
-                r.live = None;
-                if let Some(ui) = &p.company {
-                    if let Some(m) = ui.selected_member().filter(|m| !m.candidate) {
-                        return Action::Send(p.recipient_request(false, Some(m.key)));
+                use KeyCode::*;
+                let dialog = p.pack.as_ref().is_some_and(|u| u.dialog.is_some());
+                if !dialog && let Some(cmd) = sheet.management(key, p) {
+                    return Action::Send(cmd);
+                }
+                if !sheet.popup && !dialog && matches!(key, Char('k' | 'K')) {
+                    sheet.tab = 4;
+                    if let Some(pack) = &mut p.pack {
+                        pack.tab = 5;
                     }
                     return Action::Stay;
                 }
-                if p.pack.is_some() {
+                if !sheet.popup && !dialog && matches!(key, Char('i' | 'I')) {
+                    sheet.tab = 7;
+                }
+                if sheet.possessions()
+                    && (dialog
+                        || !matches!(
+                            key,
+                            Left | Right
+                                | Esc
+                                | Char('q' | 'Q' | 'e' | 'E' | 'l' | 'L' | 's' | 'S')
+                        ))
+                {
+                    if key == Tab && sheet.tab == 4 {
+                        return Action::Stay;
+                    }
+                    let key = if key == Tab { Right } else { key };
+                    if let Some(cmd) = p.input(key) {
+                        return Action::Send(cmd);
+                    }
+                    if let Some(pack) = &p.pack {
+                        sheet.tab = if pack.tab == 5 { 4 } else { 7 };
+                    }
                     return Action::Stay;
                 }
-                return Action::Send(p.bag_request());
-            }
-            if sheet.input(key) {
+                if sheet.input(key) {
+                    p.pack = None;
+                    r.live = None;
+                } else if let Some(pack) = &mut p.pack {
+                    if sheet.tab == 4 {
+                        pack.tab = 5;
+                    } else if pack.tab == 5 {
+                        pack.tab = 0;
+                    }
+                }
+            } else if sheet.input(key) {
                 r.live = None
             }
             return Action::Stay;

@@ -289,14 +289,9 @@ pub fn project(
                     bounty: e.spec.bounty,
                 });
             }
-            let mut services = vec![
-                Service::Board,
-                Service::Rest,
-                Service::Sheet,
-                Service::Inventory,
-            ];
+            let mut services = vec![Service::Board, Service::Rest, Service::Sheet];
             if game.company.is_some() {
-                services.push(Service::Company)
+                services.extend([Service::Company, Service::Recruit])
             }
             services.push(Service::Merchant);
             let description = game

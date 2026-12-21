@@ -155,7 +155,7 @@ def exercise(stack):
     both("Escape")
     both("b")
     both("ArrowDown")
-    pair(8,"DUNGEON BOARD")
+    pair(8,"ADVENTURE BOARD")
     both("Enter")
     wait("Depart")
     both("d")

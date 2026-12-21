@@ -210,6 +210,8 @@ pub(super) async fn load(
     let mut selected_sheet = None;
     let mut refreshed = None;
     let mut members = vec![];
+    let mut inspected = None;
+    let mut managed = None;
     let mut pages = vec![];
     let mut requests = 0usize;
     #[cfg(not(target_arch = "wasm32"))]
@@ -269,6 +271,41 @@ pub(super) async fn load(
                 let Mode::Play(p) = &mut next.mode else {
                     return Err(Failure::Rejected);
                 };
+                if let Some((report, member)) = inspected.take() {
+                    if let Some(updated) = refreshed.take() {
+                        *p = updated;
+                    }
+                    if p.sheet.id != id || p.scene.revision != revision {
+                        return Err(Failure::Rejected);
+                    }
+                    let mut ui = play::company::CompanyUi::new(data, p.company.as_ref());
+                    ui.field =
+                        matches!(p.scene.state, protocol::play::PlayState::Expedition { .. });
+                    let party = inspection::Party {
+                        directory: ui.data.clone(),
+                        member,
+                        field: ui.field,
+                    };
+                    if party.position().is_none() {
+                        return Err(Failure::Rejected);
+                    }
+                    if p.company.is_some() {
+                        p.company = Some(ui);
+                    }
+                    let live = if let Some(mut live) = next.live.take() {
+                        live.refresh(report, party);
+                        live
+                    } else {
+                        let mut live = inspection::Live::new(report);
+                        live.party = Some(party);
+                        live.tab = std::mem::take(&mut p.sheet_tab);
+                        Box::new(live)
+                    };
+                    command = p.recipient_request(false, member);
+                    next.live = Some(live);
+                    managed = Some(next);
+                    continue;
+                }
                 if let Some(pack) = p.pack.as_ref().filter(|u| u.cycle_wearer) {
                     let current = pack.data.member.as_ref().map(|v| v.0);
                     let mut owners = std::iter::once(None).chain(
@@ -282,7 +319,7 @@ pub(super) async fn load(
                     continue;
                 }
                 let old = p.company.take();
-                if let Some(updated) = refreshed {
+                if let Some(updated) = refreshed.take() {
                     *p = updated
                 }
                 if p.sheet.id != id || p.scene.revision != revision {
@@ -290,6 +327,14 @@ pub(super) async fn load(
                 }
                 p.mode = play::ScreenMode::Inventory;
                 let mut ui = play::company::CompanyUi::new(data, old.as_ref());
+                if old.is_none()
+                    && let protocol::play::PlayState::Tavern(home) = &p.scene.state
+                {
+                    ui.recruits = matches!(
+                        home.services.get(p.service),
+                        Some(protocol::play::Service::Recruit)
+                    );
+                }
                 if matches!(p.scene.state, protocol::play::PlayState::Expedition { .. }) {
                     ui.field = true;
                     ui.recruits = false;
@@ -352,7 +397,11 @@ pub(super) async fn load(
                     continue;
                 }
                 data.rows = pages;
-                let mut next = current.ok_or(Failure::Rejected)?.clone();
+                let sheet_request = managed.is_some();
+                let mut next = match managed.take() {
+                    Some(r) => r,
+                    None => current.ok_or(Failure::Rejected)?.clone(),
+                };
                 next.serial = request;
                 let Mode::Play(p) = &mut next.mode else {
                     return Err(Failure::Rejected);
@@ -373,8 +422,14 @@ pub(super) async fn load(
                     }
                     return Ok(next);
                 }
-                let previous = p.pack.take();
-                if let Some(updated) = refreshed {
+                let previous = p.pack.take().or_else(|| {
+                    if sheet_request && let Mode::Play(old) = &current?.mode {
+                        old.pack.clone()
+                    } else {
+                        None
+                    }
+                });
+                if let Some(updated) = refreshed.take() {
                     *p = updated
                 }
                 if p.sheet.id != id || p.scene.revision != revision {
@@ -424,6 +479,26 @@ pub(super) async fn load(
                     ui.tab = 0;
                     ui.resolve(&format!("equip {}", name.to_ascii_lowercase()));
                     ui.message = format!("Bought {name}. Review before equipping.");
+                }
+                if sheet_request {
+                    if let Some(live) = &next.live {
+                        if live.tab == 4 {
+                            ui.tab = 5;
+                        } else if ui.tab == 5 {
+                            ui.tab = 0;
+                        }
+                        if current.is_some_and(
+                            |r| matches!(&r.mode,Mode::Play(old) if old.scene.revision==revision),
+                        ) {
+                            ui.message.clear();
+                        }
+                    }
+                    p.pack = Some(ui);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    for event in events {
+                        p.social.receive(event, &id);
+                    }
+                    return Ok(next);
                 }
                 p.mode = play::ScreenMode::Inventory;
                 p.company = None;
@@ -481,7 +556,11 @@ pub(super) async fn load(
                 return Err(Failure::Rejected);
             }
             (
-                CharacterCommand::Character { id, revision, .. },
+                CharacterCommand::Character {
+                    id,
+                    revision,
+                    member,
+                },
                 CharacterReply::Character { request: n, data },
             ) if n == request
                 && old.is_some_and(|o| o.id == id)
@@ -493,6 +572,20 @@ pub(super) async fn load(
             {
                 let mut next = current.ok_or(Failure::Rejected)?.clone();
                 next.serial = request;
+                if let Mode::Play(original) = &next.mode {
+                    let p = refreshed.as_ref().unwrap_or(original);
+                    if matches!(
+                        p.scene.state,
+                        protocol::play::PlayState::Tavern(_)
+                            | protocol::play::PlayState::Expedition { .. }
+                    ) && !p.company.as_ref().is_some_and(|u| u.recruits)
+                        && (p.pack.is_none() || next.live.is_some())
+                    {
+                        inspected = Some((*data, member));
+                        command = p.company_request();
+                        continue;
+                    }
+                }
                 next.live = Some(Box::new(inspection::Live::new(*data)));
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Mode::Play(p) = &mut next.mode {
@@ -528,6 +621,20 @@ pub(super) async fn load(
                         play.prompt.confirm = None;
                         play.archive(&old.scene);
                         play.resume_battle(old);
+                        if let Some(live) = current.and_then(|r| r.live.as_ref())
+                            && let Some(party) = &live.party
+                        {
+                            play.company = old.company.clone();
+                            play.mode = old.mode;
+                            play.service = old.service;
+                            command = CharacterCommand::Character {
+                                id,
+                                revision: Some(play.scene.revision.clone()),
+                                member: party.member,
+                            };
+                            refreshed = Some(Box::new(play));
+                            continue;
+                        }
                         if old.company.is_some() {
                             command = play.company_request();
                             refreshed = Some(Box::new(play));
@@ -609,6 +716,7 @@ pub(super) async fn load(
                 if let Mode::Play(p) = &mut next.mode {
                     p.query.clear();
                     if let Some(new) = refreshed {
+                        next.live = None;
                         *p = new
                     }
                 }
@@ -726,7 +834,7 @@ mod gameplay_tests {
             })
         ));
         assert!(
-            matches!(r.input(Char('i')),Some(CharacterCommand::Bag{offset:0,revision,..}) if revision=="12")
+            matches!(r.input(Char('i')),Some(CharacterCommand::Character{member:None,revision:Some(revision),..}) if revision=="12")
         );
         for key in [Char('r'), Esc, Esc, Esc, Char('r')] {
             assert!(r.input(key).is_none())

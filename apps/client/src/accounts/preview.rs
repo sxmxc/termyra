@@ -335,7 +335,7 @@ pub(super) fn fixture(name: &str) -> Form {
             15 => 2,
             _ => 0,
         };
-        l.rows = [0, 5, 3, if n == 13 { 3 } else { 2 }, 0, 2];
+        l.rows = [0, 5, 3, if n == 13 { 3 } else { 2 }, 0, 2, 0, 0];
         if name == "sheet-initiative" {
             l.rows[0] = 1;
         }
@@ -1426,7 +1426,7 @@ mod exploration_tests {
         p.company = Some(play::company::CompanyUi::new(directory, Some(ui)));
         assert!(tests::render(&f, 100, 30).contains("Nell"));
         assert!(
-            matches!(f.play_mut().unwrap().input(KeyCode::Char('g')), Some(CharacterCommand::Bag{member: Some(key), ..}) if key == id)
+            matches!(f.play_mut().unwrap().input(KeyCode::Char('g')), Some(CharacterCommand::Character{member: Some(key), ..}) if key == id)
         );
     }
     #[test]

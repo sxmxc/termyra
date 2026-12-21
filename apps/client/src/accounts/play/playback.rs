@@ -28,31 +28,7 @@ impl Play {
             return;
         }
         let mut drink = None;
-        if let Some(ui) = &old.company
-            && let Some((id, index)) = ui.promotion
-            && let Some((name, growth)) = ui.growth(id)
-            && let Some(step) = growth.choices.get(index)
-            && let Some((_, after)) = self.company.as_ref().and_then(|c| c.growth(id))
-            && after.level == step.1
-        {
-            let who = if id == 0 { &self.player } else { name };
-            self.scene.log = vec![
-                format!("{who} reached level {}.", after.level),
-                format!(
-                    "Max HP {} → {} · Proficiency +{} → +{}",
-                    step.2[0], step.2[1], step.3[0], step.3[1]
-                ),
-            ];
-            if !step.4.is_empty() {
-                self.scene.log.push(step.4.clone())
-            }
-            self.scene.log.extend(
-                step.5
-                    .iter()
-                    .filter(|a| a.level <= after.level)
-                    .map(|a| format!("{who} learned {}.", a.name)),
-            );
-        } else if let Some(pack) = &old.pack
+        if let Some(pack) = &old.pack
             && pack.dialog == Some(pack::Dialog::Drink)
             && let Some(item) = pack.selected()
             && let Some(target) = item.treatments.get(pack.choice)

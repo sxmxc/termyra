@@ -3,7 +3,7 @@ use crate::accounts::play::{Play, company::CompanyUi};
 use ratatui::{
     Frame,
     layout::{Constraint::*, Layout},
-    widgets::{List, ListState, Tabs},
+    widgets::{List, ListState},
 };
 
 impl Form {
@@ -21,14 +21,7 @@ impl Form {
             Layout::horizontal([Fill(1), Length(if tabs.width < 48 { 16 } else { 24 })])
                 .areas(tabs);
         f.render_widget(
-            Tabs::new(if ui.field {
-                ["Field", "Company"]
-            } else {
-                ["Recruit", "Company"]
-            })
-            .select(usize::from(!ui.recruits))
-            .style(t.muted)
-            .highlight_style(t.selected),
+            Line::styled(if ui.recruits { "Recruit" } else { "Company" }, t.title),
             menu,
         );
         f.render_widget(
@@ -131,7 +124,7 @@ impl Form {
             table,
             &mut state,
         );
-        if ui.confirm.is_none() && ui.promotion.is_none() && !ui.typing && !ui.details {
+        if ui.confirm.is_none() && !ui.typing && !ui.details {
             for (n, m) in rows
                 .iter()
                 .enumerate()
@@ -178,9 +171,9 @@ impl Form {
         } else if ui.swap.is_some() {
             "Select a swap partner and press Enter."
         } else if ui.recruits && help.width < 40 {
-            "[Enter] Hire [Right] Roster\n[I] Inspect [S] Sheet\n[F] Your rank"
+            "[Enter] Hire\n[I] Inspect [S] Sheet"
         } else if ui.recruits {
-            "[Enter] Hire   [Right] Roster\n[I] Inspect   [S] Sheet   [F] Your rank"
+            "[Enter] Hire   [I] Inspect   [S] Sheet"
         } else if help.width < 40 {
             "[Enter] Deploy/reserve [I] Info\n[X] Swap [M] Shop [R] Rank\n[D] Dismiss [G] Gear [S] Sheet"
         } else {
@@ -266,32 +259,12 @@ impl Form {
                 "command".into(),
             ));
         } else {
-            let text = if ui.field && ui.message.is_empty() {
-                "[S] Sheet  [Esc] Back".into()
-            } else if ui.message.is_empty() && notice.width < 58 {
-                if ui.data.founder.choices.is_empty() {
-                    format!(
-                        "[L] Lv {} · {} XP  [A] Member",
-                        ui.data.founder.level, p.scene.xp
-                    )
-                } else {
-                    "[L] LEVEL UP   [A] Member".into()
-                }
-            } else if ui.message.is_empty() {
-                format!(
-                    "{} [L] {} Lv {}  {}/{} XP  [A] Advance member",
-                    if ui.data.founder.choices.is_empty() {
-                        ""
-                    } else {
-                        "LEVEL UP"
-                    },
-                    p.player,
-                    ui.data.founder.level,
-                    p.scene.xp,
-                    ui.data.founder.next.map_or("cap".into(), |n| n.to_string()),
-                )
-            } else {
+            let text = if !ui.message.is_empty() {
                 ui.message.clone()
+            } else if ui.recruits {
+                "[S] Candidate sheet  [Esc] Back".into()
+            } else {
+                "[S] Sheet  [A] Advancement  [Esc] Back".into()
             };
             f.render_widget(Line::styled(text, t.warning), notice)
         }
@@ -368,126 +341,8 @@ impl Form {
             ];
             f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
         }
-        if let Some((id, n)) = ui.promotion
-            && ui.confirm.is_none()
-            && let Some((name, growth)) = ui.growth(id)
-        {
-            let name = if id == 0 { &p.player } else { name };
-            let Some(step) = growth.choices.get(n) else {
-                return;
-            };
-            let r = modal(f, f.area(), t, 76.min(area.width), 20.min(area.height));
-            let inner = panel(
-                f,
-                r,
-                t,
-                if growth.level == 4 {
-                    "SPECIALIZATION"
-                } else {
-                    "LEVEL UP"
-                },
-                true,
-            );
-            let [body, hint] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
-            let xp = ui
-                .data
-                .rows
-                .iter()
-                .find(|m| m.key == id)
-                .map_or_else(|| p.scene.xp.clone(), |m| m.xp.to_string());
-            let mut lines = vec![
-                Line::styled(
-                    format!(
-                        "{name}    Lv {} > {}     XP {xp} / {}",
-                        growth.level,
-                        step.1,
-                        growth.next.unwrap_or_default()
-                    ),
-                    t.title,
-                ),
-                Line::styled(
-                    format!(
-                        "Max HP   {:>3} > {:<3}      Proficiency   +{} > +{}",
-                        step.2[0], step.2[1], step.3[0], step.3[1]
-                    ),
-                    t.success,
-                ),
-                t.divider(body.width.into()),
-            ];
-            lines.push(Line::styled(
-                if growth.level == 4 {
-                    "CHOOSE A PATH"
-                } else {
-                    "TRAINING OPTIONS"
-                },
-                t.title,
-            ));
-            for (i, v) in growth.choices.iter().enumerate() {
-                let selected = i == n;
-                let batch = format!("Through level {} · {}", v.1, v.4);
-                let label = if v.1 > growth.level + 1 {
-                    &batch
-                } else if v.4.is_empty() {
-                    "Continue training"
-                } else {
-                    &v.4
-                };
-                lines.push(Line::styled(
-                    format!("{} {label}", if selected { ">" } else { " " }),
-                    if selected { t.selected } else { t.ink.into() },
-                ));
-            }
-            lines.push(t.divider(body.width.into()));
-            if step.5.is_empty() {
-                lines.push(Line::styled("COMPANY READINESS", t.title));
-                for m in ui.data.rows.iter().filter(|m| m.position.is_some()) {
-                    lines.push(Line::styled(
-                        format!(
-                            "{:<18} Lv {:>2}    HP {:>3}/{:<3}    {}",
-                            m.name,
-                            m.growth.level,
-                            m.hp,
-                            m.max,
-                            if m.growth.choices.is_empty() {
-                                "Training current"
-                            } else {
-                                "Ready to advance"
-                            }
-                        ),
-                        t.ink,
-                    ));
-                }
-            }
-            for ability in &step.5 {
-                lines.push(Line::styled(
-                    format!(
-                        "L{} {} · {} {} · {} {}",
-                        ability.level,
-                        ability.name,
-                        ability.cost,
-                        ability.resource,
-                        crate::accounts::play::company::target_label(ability.aim),
-                        gameplay::battle::effect(
-                            ability.effect,
-                            ability.strength,
-                            ability.regrowth_hp
-                        )
-                    ),
-                    t.success,
-                ));
-                if let Some(extra) = ability.rider {
-                    lines.push(Line::styled(gameplay::battle::rider(extra), t.ink));
-                }
-            }
-            lines.push(Line::styled("Permanent on confirmation", t.warning));
-            f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), body);
-            f.render_widget(
-                Line::styled("[Up/Dn] Choice  [Enter] Review  [Esc] Later", t.title),
-                hint,
-            );
-        }
         if let Some((_, question)) = &ui.confirm {
-            let height = if ui.promotion.is_some() { 17 } else { 11 };
+            let height = 11;
             let r = modal(f, f.area(), t, 58.min(area.width), height.min(area.height));
             let inner = panel(f, r, t, "CONFIRM", true);
             let [text, actions] = Layout::vertical([Fill(1), Length(1)]).areas(inner);

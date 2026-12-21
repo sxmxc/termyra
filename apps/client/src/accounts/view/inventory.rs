@@ -128,7 +128,11 @@ impl Form {
                         if ui.dialog.is_none() {
                             self.tabs.borrow_mut().push((
                                 Rect::new(x, tabs.y, label.len() as u16, 1),
-                                n,
+                                if self.roster.as_ref().is_some_and(|r| r.live.is_some()) {
+                                    n + 8
+                                } else {
+                                    n
+                                },
                                 label.clone(),
                             ))
                         }

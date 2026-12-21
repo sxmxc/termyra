@@ -19,7 +19,6 @@ pub struct CompanyUi {
     pub selected: usize,
     pub confirm: Option<(Op, String)>,
     pub swap: Option<u64>,
-    pub promotion: Option<(u64, usize)>,
     pub message: String,
     pub scroll: std::cell::Cell<usize>,
     pub typing: bool,
@@ -64,7 +63,6 @@ impl CompanyUi {
             selected: old.map_or(0, |u| u.selected),
             confirm: None,
             swap: None,
-            promotion: None,
             message: String::new(),
             scroll: Default::default(),
             typing: false,
@@ -82,11 +80,6 @@ impl CompanyUi {
         } else {
             ui.selected = 0;
         }
-        if let Some((id, _)) = old.and_then(|u| u.promotion)
-            && ui.growth(id).is_some_and(|(_, g)| !g.choices.is_empty())
-        {
-            ui.promotion = Some((id, 0));
-        }
         ui
     }
     pub fn rows(&self) -> impl Iterator<Item = &Member> {
@@ -98,16 +91,6 @@ impl CompanyUi {
     pub fn selected_member(&self) -> Option<&Member> {
         self.rows().nth(self.selected)
     }
-    pub fn growth(&self, id: u64) -> Option<(&str, &protocol::company::Growth)> {
-        if id == 0 {
-            return Some(("Player", &self.data.founder));
-        }
-        self.data
-            .rows
-            .iter()
-            .find(|m| m.key == id && !m.candidate)
-            .map(|m| (m.name.as_str(), &m.growth))
-    }
     pub fn title(&self) -> &'static str {
         if self.recruits {
             "RECRUITMENT"
@@ -118,13 +101,6 @@ impl CompanyUi {
     fn choose(&mut self, key: KeyCode, gold: u64) {
         use KeyCode::*;
         self.message.clear();
-        if matches!(key, Left | Right | Tab) {
-            self.recruits = !self.recruits;
-            self.selected = 0;
-            self.scroll.set(0);
-            self.swap = None;
-            return;
-        }
         if selection::scroll(key, &self.scroll) {
             return;
         }
@@ -133,7 +109,7 @@ impl CompanyUi {
             self.scroll.set(0);
             return;
         }
-        if key == Char('f') {
+        if !self.recruits && key == Char('f') {
             self.confirm = Some((
                 Op::Rank(0),
                 format!(
@@ -238,7 +214,15 @@ impl CompanyUi {
     }
     fn typed(&mut self, line: &str, gold: u64) {
         let (verb, name) = line.split_once(' ').unwrap_or((line, ""));
-        self.recruits = matches!(verb, "hire" | "recruit");
+        if self.recruits != matches!(verb, "hire" | "recruit") {
+            self.message = if self.recruits {
+                "Manage members in Company."
+            } else {
+                "Hire candidates in Recruit."
+            }
+            .into();
+            return;
+        }
         let found: Vec<_> = self
             .rows()
             .enumerate()
@@ -281,10 +265,7 @@ impl Play {
             && ui.swap.is_none()
             && matches!(
                 key,
-                Left | Right
-                    | Tab
-                    | Enter
-                    | Char('d' | 'D' | 'm' | 'M' | 'a' | 'A' | 'l' | 'L' | ':')
+                Left | Right | Tab | Enter | Char('d' | 'D' | 'm' | 'M' | ':')
             )
         {
             ui.message = "Recruit and deploy at the tavern.".into();
@@ -319,24 +300,14 @@ impl Play {
             }
         } else if matches!(key, Char('i' | 'I'))
             && ui.selected_member().is_some()
-            && ui.promotion.is_none()
             && ui.confirm.is_none()
             && ui.swap.is_none()
         {
             ui.details = true;
             return None;
         }
-        if key == Esc && ui.confirm.is_none() && ui.promotion.take().is_some() {
-            return None;
-        }
         if key == Esc {
-            if ui.confirm.take().is_some() {
-                if let Some((id, _)) = ui.promotion
-                    && ui.growth(id).is_some_and(|(_, g)| g.choices.len() == 1)
-                {
-                    ui.promotion = None
-                }
-            } else if ui.swap.take().is_none() {
+            if ui.confirm.take().is_none() && ui.swap.take().is_none() {
                 self.company = None;
                 self.mode = ScreenMode::Main
             }
@@ -349,70 +320,23 @@ impl Play {
                 action: Some(Move::Company(op)),
             });
         }
-        if let Some((id, mut selected)) = ui.promotion {
-            let (name, growth) = ui.growth(id)?;
-            let name = if id == 0 { &self.player } else { name };
-            if key == Enter {
-                let step = growth.choices.get(selected)?;
-                ui.confirm = Some((
-                    Op::Advance(id, growth.level + 1, step.0),
-                    format!(
-                        "Advance {name} to level {}? Permanent.\nHP {} > {}   Proficiency +{} > +{}\n{}\n{}",
-                        step.1,
-                        step.2[0],
-                        step.2[1],
-                        step.3[0],
-                        step.3[1],
-                        step.4,
-                        step.5
-                            .iter()
-                            .filter(|a| a.level <= step.1)
-                            .map(|a| format!(
-                                "L{} {} / {} {} / {} {} {}",
-                                a.level,
-                                a.name,
-                                a.cost,
-                                a.resource,
-                                target_label(a.aim),
-                                battle::effect(a.effect, a.strength, a.regrowth_hp),
-                                a.rider.map_or_else(String::new, battle::rider)
-                            ))
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    ),
-                ));
-            } else {
-                navigation::navigate(key, &mut selected, growth.choices.len());
-                ui.promotion = Some((id, selected));
-            }
-            return None;
-        }
-        if matches!(key, Char('l' | 'L' | 'a' | 'A')) {
-            let id = if matches!(key, Char('l' | 'L')) {
-                0
-            } else {
-                ui.selected_member().filter(|m| !m.candidate)?.key
-            };
-            let (_, growth) = ui.growth(id)?;
-            if growth.choices.is_empty() {
-                ui.message = growth
-                    .next
-                    .map_or("Level cap".into(), |n| format!("Next level at {n} XP."));
-            } else {
-                let fixed = growth.choices.len() == 1;
-                ui.promotion = Some((id, 0));
-                if fixed {
-                    return self.company_input(Enter);
-                }
-            }
-            return None;
+        if matches!(key, Char('a' | 'A' | 'l' | 'L'))
+            && !ui.recruits
+            && ui.selected_member().is_some()
+        {
+            self.sheet_tab = 6;
+            return Some(self.inspect());
         }
         if matches!(key, Char('s' | 'S')) && ui.selected_member().is_some() {
             return Some(self.inspect());
         }
-        if matches!(key, Char('g' | 'G' | 'm' | 'M')) && !ui.recruits {
+        if matches!(key, Char('g' | 'G')) && !ui.recruits && ui.selected_member().is_some() {
+            self.sheet_tab = 7;
+            return Some(self.inspect());
+        }
+        if matches!(key, Char('m' | 'M')) && !ui.recruits {
             let id = ui.selected_member()?.key;
-            return Some(self.recipient_request(matches!(key, Char('m' | 'M')), Some(id)));
+            return Some(self.recipient_request(true, Some(id)));
         }
         if key == Char(':') && ui.swap.is_none() {
             ui.typing = true;

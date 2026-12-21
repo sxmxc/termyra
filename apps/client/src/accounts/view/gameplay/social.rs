@@ -151,7 +151,7 @@ impl Play {
                     format!("{} contracts", home.board.contracts.len())
                 }
                 protocol::play::Service::Rest => rest_cost(home),
-                protocol::play::Service::Company
+                protocol::play::Service::Sheet
                     if self.scene.next.is_some_and(|n| {
                         self.scene
                             .xp

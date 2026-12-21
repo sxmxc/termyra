@@ -137,7 +137,7 @@ impl Form {
     }
     pub(super) fn select_row(&mut self, i: usize) {
         match &mut self.roster {
-            Some(r) if r.live.is_some() => {
+            Some(r) if r.live.as_ref().is_some_and(|l| !l.possessions()) => {
                 if let Some(l) = &mut r.live {
                     l.select(i)
                 }
@@ -145,7 +145,7 @@ impl Form {
             Some(r) => match &mut r.mode {
                 Mode::Create(e) => e.focus = i,
                 Mode::List => r.selected = i,
-                Mode::Play(p) if p.company.is_some() => {
+                Mode::Play(p) if p.company.is_some() && p.pack.is_none() => {
                     if let Some(ui) = &mut p.company
                         && ui.confirm.is_none()
                         && i < ui.rows().count()
@@ -290,6 +290,25 @@ impl Form {
         } else {
             self.body_controls(lines, out);
         }
+        if live.is_some_and(|l| !l.popup)
+            && !self.tabs.borrow().is_empty()
+            && let Some((y, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, s)| s.contains("[Q] [E]"))
+            && let Some((prefix, _)) = line.split_once("[Q] [E]")
+        {
+            for (offset, key, label) in [(0, "q", "Previous member"), (4, "e", "Next member")] {
+                out.push(Control::button(
+                    label,
+                    prefix.width() + offset,
+                    y,
+                    3,
+                    Target::Key(key.into()),
+                    false,
+                ));
+            }
+        }
         for (area, i, label) in self.tabs.borrow().iter() {
             out.push(Control::button(
                 label,
@@ -321,7 +340,7 @@ impl Form {
                     e.focus
                 } else {
                     if let Mode::Play(p) = &r.mode
-                        && live.is_none()
+                        && live.is_none_or(|l| l.possessions())
                         && let Some(pack) = &p.pack
                     {
                         if pack.dialog.is_some() {

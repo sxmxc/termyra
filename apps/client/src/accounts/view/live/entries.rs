@@ -39,6 +39,7 @@ impl Live {
             3 => d.combat.as_ref().map(abilities).unwrap_or_default(),
             4 => equipment(d),
             5 => traits(d),
+            6 => self.advancement(),
             _ => d
                 .combat
                 .as_ref()
@@ -649,4 +650,78 @@ fn traits(d: &Report) -> Vec<Entry> {
         ))
     }
     entries
+}
+
+impl Live {
+    fn advancement(&self) -> Vec<Entry> {
+        let Some(party) = &self.party else {
+            return vec![];
+        };
+        let Some(g) = party.growth() else {
+            return vec![];
+        };
+        let xp = self.data.combat.as_ref().map_or(0, |c| c.xp);
+        let progress = format!(
+            "{} · {xp} / {} XP",
+            self.data.name,
+            g.next.map_or("cap".into(), |n| n.to_string())
+        );
+        let restriction = if party.field {
+            "Advance at the Tin Bell."
+        } else {
+            "Enter to review. Advancement is permanent."
+        };
+        if g.choices.is_empty() {
+            return vec![Entry::new(
+                [
+                    g.path.as_deref().unwrap_or(&self.data.class),
+                    &g.level.to_string(),
+                    "—",
+                ],
+                progress,
+                "",
+                if g.next.is_some() {
+                    "More experience needed."
+                } else {
+                    "Level cap reached."
+                },
+                if party.field { restriction } else { "" },
+            )];
+        }
+        g.choices
+            .iter()
+            .map(|step| {
+                let label = if step.4.is_empty() {
+                    "Continue training"
+                } else {
+                    &step.4
+                };
+                let mut detail = format!(
+                    "Max HP {} → {} · Proficiency +{} → +{}",
+                    step.2[0], step.2[1], step.3[0], step.3[1]
+                );
+                for a in &step.5 {
+                    detail.push_str(&format!(
+                        " · L{} {} / {} {} / {} / {}",
+                        a.level,
+                        a.name,
+                        a.cost,
+                        a.resource,
+                        crate::accounts::play::company::target_label(a.aim),
+                        effect(a.effect, a.strength, a.regrowth_hp)
+                    ));
+                    if let Some(r) = a.rider {
+                        detail.push_str(&format!(" / {}", gameplay::battle::rider(r)));
+                    }
+                }
+                Entry::new(
+                    [label, &step.1.to_string(), &step.2[1].to_string()],
+                    &progress,
+                    format!("{label} · Level {} → {}", g.level, step.1),
+                    detail,
+                    restriction,
+                )
+            })
+            .collect()
+    }
 }

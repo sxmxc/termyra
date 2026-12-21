@@ -187,7 +187,7 @@ pub(super) fn fixture(n: u8) -> Form {
         19 => &[Char('1')],
         20 => &[Char('2'), Down, Down],
         23 => &[Char('h')],
-        29 | 30 => &[Char('l')],
+
         35 => {
             p.battle.panel = Panel::More;
             p.battle.row = 2;
@@ -223,6 +223,21 @@ pub(super) fn fixture(n: u8) -> Form {
         }
         _ => {}
     }
+    if matches!(n, 29 | 30) {
+        let mut live =
+            inspection::Live::new(serde_json::from_value(data["advanced"].clone()).unwrap());
+        let directory = p.company.take().unwrap().data;
+        live.data.level = directory.founder.level;
+        live.data.name = p.player.clone();
+        live.data.combat.as_mut().unwrap().xp = p.scene.xp.parse().unwrap();
+        live.party = Some(inspection::Party {
+            directory,
+            member: None,
+            field: false,
+        });
+        live.tab = 6;
+        roster.live = Some(Box::new(live));
+    }
     if n == 41 || n == 42 {
         let mut live =
             inspection::Live::new(serde_json::from_value(data["advanced"].clone()).unwrap());
@@ -233,4 +248,69 @@ pub(super) fn fixture(n: u8) -> Form {
         roster.live = Some(Box::new(live));
     }
     f
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use protocol::roster::CharacterCommand;
+    #[test]
+    fn advancement_is_private_and_requires_review() {
+        let mut f = fixture(30);
+        let r = f.roster.as_mut().unwrap();
+        let roster::Mode::Play(p) = &r.mode else {
+            panic!()
+        };
+        let l = r.live.as_mut().unwrap();
+        assert!(l.can_advance());
+        let party = l.party.as_ref().unwrap();
+        assert!(party.members().flatten().all(|id| {
+            party
+                .directory
+                .rows
+                .iter()
+                .any(|m| m.key == id && !m.candidate)
+        }));
+        assert!(l.management(KeyCode::Enter, p).is_none());
+        l.input(KeyCode::Enter);
+        assert!(matches!(
+            l.management(KeyCode::Enter, p),
+            Some(CharacterCommand::Play {
+                action: Some(protocol::play::Move::Company(
+                    protocol::company::CompanyAction::Advance(0, _, _)
+                )),
+                ..
+            })
+        ));
+        l.party.as_mut().unwrap().field = true;
+        l.input(KeyCode::Enter);
+        assert!(l.management(KeyCode::Enter, p).is_none());
+    }
+    #[test]
+    fn member_navigation_skips_candidates_and_keeps_the_tab() {
+        let mut f = fixture(30);
+        let r = f.roster.as_mut().unwrap();
+        let roster::Mode::Play(p) = &r.mode else {
+            panic!()
+        };
+        let l = r.live.as_mut().unwrap();
+        let data: Value =
+            serde_json::from_str(include_str!("../../../../tests/support/company.json")).unwrap();
+        l.party.as_mut().unwrap().directory =
+            serde_json::from_value(data["roster4"].clone()).unwrap();
+        l.tab = 4;
+        let expected = l.party.as_ref().unwrap().members().last().unwrap();
+        assert!(expected.is_some());
+        assert!(
+            matches!(l.management(KeyCode::Char('q'),p),Some(CharacterCommand::Character{member,..}) if member==expected)
+        );
+        let mut party = l.party.clone().unwrap();
+        party.member = expected;
+        l.refresh(l.data.clone(), party);
+        assert_eq!(l.tab, 4);
+        assert!(matches!(
+            l.management(KeyCode::Char('e'), p),
+            Some(CharacterCommand::Character { member: None, .. })
+        ));
+    }
 }

@@ -71,9 +71,9 @@ impl Play {
         frame.render_widget(
             Line::styled(
                 if area.width >= 54 {
-                    "DUNGEON BOARD  /  Available expeditions"
+                    "ADVENTURE BOARD  /  Available expeditions"
                 } else {
-                    "Dungeon board"
+                    "Adventure board"
                 },
                 t.title,
             ),

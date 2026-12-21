@@ -1,9 +1,9 @@
-//! Gameplay v27 carries room interactions, scoped risks and settlement XP.
+//! Gameplay v28 carries room interactions, scoped risks and settlement XP.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 27;
+pub const PLAY_VERSION: u16 = 28;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -35,7 +35,7 @@ pub enum Service {
     Board,
     Rest,
     Sheet,
-    Inventory,
+    Recruit,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -257,7 +257,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 27);
+        assert_eq!(PLAY_VERSION, 28);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#

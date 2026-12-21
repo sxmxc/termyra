@@ -37,6 +37,7 @@ pub(super) struct Play {
     pub sheet: Sheet,
     pub mode: ScreenMode,
     pub service: usize,
+    pub sheet_tab: usize,
     pub contract: usize,
 
     #[cfg(target_arch = "wasm32")]
@@ -63,6 +64,7 @@ impl Play {
             sheet,
             mode: ScreenMode::Main,
             service: 0,
+            sheet_tab: 0,
             contract: 0,
 
             #[cfg(target_arch = "wasm32")]
@@ -126,8 +128,17 @@ impl Play {
             if u.confirm.is_some() {
                 return out.extend([("Enter", "Confirm", false), ("Esc", "Cancel", false)]);
             }
+            if u.recruits {
+                return out.extend([
+                    ("Up/Down", "Select", false),
+                    ("Enter", "Hire", false),
+                    ("S", "Sheet", false),
+                    (":", "Command", false),
+                    ("Esc", "Back", false),
+                ]);
+            }
             return out.extend([
-                ("Left/Right", "Tabs", false),
+                ("Up/Down", "Select", false),
                 ("Enter", "Choose", false),
                 ("S", "Sheet", false),
                 ("G", "Gear", false),
@@ -289,7 +300,7 @@ impl Play {
             self.playback_input(key);
             return None;
         }
-        if self.company.is_some() {
+        if self.company.is_some() && self.pack.is_none() {
             return self.company_input(key);
         }
         if self.typing() {
@@ -446,6 +457,14 @@ impl Play {
         }
         let action = match (&self.scene.state, self.mode) {
             (PlayState::Tavern(t), Main) => {
+                self.sheet_tab = match key {
+                    KeyCode::Char('l') => 6,
+                    KeyCode::Char('i') => 7,
+                    _ => 0,
+                };
+                if self.sheet_tab != 0 {
+                    return Some(self.inspect());
+                }
                 if navigation::navigate(key, &mut self.service, t.services.len()) {
                     return None;
                 }
@@ -456,12 +475,11 @@ impl Play {
                         .position(|s| key == KeyCode::Char(service_info(*s).0))?;
                 }
                 self.mode = match t.services.get(self.service)? {
-                    Service::Company => return Some(self.company_request()),
+                    Service::Recruit | Service::Company => return Some(self.company_request()),
                     Service::Merchant => return Some(self.inventory_request(true)),
                     Service::Board => Board,
                     Service::Rest => Rest,
                     Service::Sheet => return Some(self.inspect()),
-                    Service::Inventory => return Some(self.bag_request()),
                 };
                 return None;
             }
@@ -503,11 +521,11 @@ impl Play {
 }
 pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
     match s {
-        Service::Company => ('g', "Company / Recruit", "Review recruits and formation."),
+        Service::Company => ('g', "Company", "Manage the roster and formation."),
         Service::Merchant => ('m', "Merchant / Storage", "Trade or store equipment."),
         Service::Board => (
             'b',
-            "Dungeon board",
+            "Adventure board",
             "Compare private contracts and prepare an expedition.",
         ),
         Service::Rest => (
@@ -520,6 +538,6 @@ pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
             "Character sheet",
             "Inspect attributes, training and equipment.",
         ),
-        Service::Inventory => ('i', "Inventory", "Review carried items and supplies."),
+        Service::Recruit => ('h', "Recruit", "Meet available candidates."),
     }
 }

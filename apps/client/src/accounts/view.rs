@@ -65,6 +65,22 @@ impl Form {
         } else if let Some(r) = &self.roster {
             use super::roster::Mode;
             if let Some(l) = &r.live {
+                if l.possessions() {
+                    return vec![
+                        ("Left/Right", "Tab", false),
+                        ("Enter", "Choose", false),
+                        if l.tab == 4 {
+                            ("I", "Inventory", false)
+                        } else {
+                            ("K", "Equipment", false)
+                        },
+                        ("C", "Compare", false),
+                        ("Esc", "Back", false),
+                    ];
+                }
+                if l.popup && l.can_advance() {
+                    return vec![("Enter", "Confirm", false), ("Esc", "Cancel", false)];
+                }
                 if l.popup {
                     return vec![("Up/Down", "Browse", false), ("Esc", "Back", false)];
                 }
@@ -73,13 +89,20 @@ impl Form {
                 } else {
                     commands.extend([("Left/Right", "Tab", false), ("Up/Down", "Browse", false)])
                 }
-                if l.tab == 4 && matches!(r.mode, Mode::Play(_)) {
+                if l.tab == 4 && l.party.is_some() {
                     commands.push(("I", "Inventory", false))
                 }
                 if l.tab == 2 {
                     commands.push(("F", if l.all { "Trained" } else { "All" }, false))
                 }
-                commands.extend([("Enter", "Inspect", false), ("Esc", "Back", false)]);
+                commands.extend([
+                    (
+                        "Enter",
+                        if l.can_advance() { "Review" } else { "Inspect" },
+                        false,
+                    ),
+                    ("Esc", "Back", false),
+                ]);
                 return commands;
             }
             if let Mode::Create(editor) = &r.mode {

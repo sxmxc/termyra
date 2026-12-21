@@ -18,7 +18,9 @@
       "board",
       "rest",
       "sheet",
-      "inventory"
+      "company",
+      "recruit",
+      "merchant"
     ],
     "board": {
       "contracts": [

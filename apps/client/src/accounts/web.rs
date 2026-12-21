@@ -415,14 +415,34 @@ impl Client {
             }
             return false;
         }
-        if let Some(l) = self.form.roster.as_mut().and_then(|r| r.live.as_mut()) {
+        if let Some(r) = self.form.roster.as_mut()
+            && let Some(l) = &mut r.live
+        {
             if !l.popup
                 && let Some(i) = key
                     .strip_prefix("profile:")
                     .and_then(|n| n.parse::<usize>().ok())
-                    .filter(|i| *i < 6)
             {
-                l.tab = i;
+                if let roster::Mode::Play(p) = &mut r.mode
+                    && let Some(pack) = &mut p.pack
+                    && l.party.is_some()
+                {
+                    if pack.dialog.is_some() {
+                        return false;
+                    }
+                    if (8..13).contains(&i) && l.tab == 7 {
+                        pack.tab = i - 8;
+                        return false;
+                    }
+                    if i == 4 {
+                        pack.tab = 5;
+                    } else if pack.tab == 5 {
+                        pack.tab = 0;
+                    }
+                }
+                if i < l.tabs() {
+                    l.tab = i;
+                }
                 return false;
             }
             if controls::key(key).is_none() {

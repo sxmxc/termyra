@@ -9,13 +9,15 @@ use ratatui::{
     widgets::{Cell, Row, Table, TableState, Tabs},
 };
 
-const TABS: [&str; 6] = [
+const TABS: [&str; 8] = [
     "Overview",
     "Attributes",
     "Skills",
     "Abilities",
     "Equipment",
     "Traits",
+    "Advance",
+    "Inventory",
 ];
 impl Form {
     pub(super) fn live(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
@@ -27,21 +29,42 @@ impl Form {
         };
         let area = area.centered(Length(area.width.min(124)), Fill(1));
         let roomy = area.height >= 19;
-        let [_, tabs, _, body] = Layout::vertical([
-            Length(u16::from(roomy)),
+        let [selector, tabs, _, body] = Layout::vertical([
+            Length(u16::from(roomy || l.party.is_some())),
             Length(1),
             Length(u16::from(roomy)),
             Fill(1),
         ])
         .areas(area);
+        if let Some(party) = &l.party {
+            let position = party.position().unwrap_or_default() + 1;
+            let total = party.members().count();
+            let ready = party.growth().is_some_and(|g| !g.choices.is_empty());
+            let keys = if total > 1 { "[Q] [E] " } else { "" };
+            let flag = if ready { " [L] Ready" } else { "" };
+            f.render_widget(
+                Line::styled(
+                    format!(
+                        "{keys}{position}/{total} {}{flag} · {} Lv {}",
+                        party.role(),
+                        d.name,
+                        d.level
+                    ),
+                    t.title,
+                ),
+                selector,
+            );
+        }
         let names = match tabs.width {
-            0..=42 => ["Bio", "Stat", "Skl", "Act", "Kit", "Ftr"],
-            43..=63 => ["Info", "Stats", "Skills", "Powers", "Gear", "Traits"],
+            0..=42 => ["Bio", "Stat", "Skl", "Act", "Kit", "Ftr", "Lv", "Bag"],
+            43..=79 if l.party.is_some() || tabs.width < 64 => [
+                "Info", "Stats", "Skills", "Powers", "Gear", "Traits", "Lv", "Bag",
+            ],
             _ => TABS,
         };
-        let gap = if tabs.width >= 100 {
+        let gap = if tabs.width >= 114 {
             "     "
-        } else if tabs.width >= 69 {
+        } else if tabs.width >= 99 {
             "   "
         } else {
             " "
@@ -49,7 +72,7 @@ impl Form {
         let tabs = tabs.centered(Length(tabs.width.saturating_sub(2)), Length(1));
         #[cfg(target_arch = "wasm32")]
         let mut x = tabs.x;
-        let labels = names
+        let labels = names[..l.tabs()]
             .iter()
             .enumerate()
             .map(|(i, name)| {
@@ -60,7 +83,7 @@ impl Form {
                 };
                 #[cfg(target_arch = "wasm32")]
                 {
-                    if !l.popup {
+                    if !l.popup && !self.roster.as_ref().is_some_and(|r|matches!(&r.mode,super::super::roster::Mode::Play(p) if p.pack.as_ref().is_some_and(|u|u.dialog.is_some()))) {
                         self.tabs.borrow_mut().push((
                             Rect::new(x, tabs.y, label.len() as u16, 1),
                             i,
@@ -81,6 +104,14 @@ impl Form {
                 .highlight_style(t.selected),
             tabs,
         );
+        if l.possessions()
+            && let Some(r) = &self.roster
+            && let super::super::roster::Mode::Play(p) = &r.mode
+            && let Some(pack) = &p.pack
+            && let Some(row) = r.page.rows.get(r.selected)
+        {
+            return self.inventory(f, body, t, p, pack, row);
+        }
         let wide = body.width >= 74 && body.height >= 16;
         let [main, side] = Layout::horizontal([
             Fill(1),
@@ -119,6 +150,11 @@ impl Form {
                 "LOADOUT".into(),
                 "Read only".into(),
                 vec!["ITEM", "TYPE", "STATUS"],
+            ),
+            6 => (
+                "ADVANCEMENT".into(),
+                format!("Lv {}", d.level),
+                vec!["TRAINING", "LEVEL", "HP"],
             ),
             5 => (
                 "TRAITS & ORIGINS".into(),
@@ -257,7 +293,7 @@ impl Form {
                 Rect::new(area.right(), area.y, 1, 1),
             );
         }
-        if !l.popup {
+        if !l.popup && !self.roster.as_ref().is_some_and(|r|matches!(&r.mode,super::super::roster::Mode::Play(p) if p.pack.as_ref().is_some_and(|u|u.dialog.is_some()))) {
             for (i, row) in entries
                 .iter()
                 .enumerate()
@@ -422,6 +458,16 @@ fn inspect(f: &mut Frame<'_>, t: &Theme, l: &Live, row: &Entry) {
         lines.insert(0, Line::styled(row.cells.join(" / "), t.ink))
     }
     gameplay::reading(f, body, lines, &l.scroll, t);
-    f.render_widget(Line::styled("[Up/Down] Browse", t.title), foot);
+    f.render_widget(
+        Line::styled(
+            if l.can_advance() {
+                "[Enter] Confirm"
+            } else {
+                "[Up/Down] Browse"
+            },
+            t.title,
+        ),
+        foot,
+    );
     f.render_widget(Line::styled("[Esc] Back", t.title).right_aligned(), foot);
 }

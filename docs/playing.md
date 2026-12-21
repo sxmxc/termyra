@@ -80,11 +80,13 @@ Use `/version` in the tavern, exploration or combat to see the client build and 
 
 ## Company
 
+Open the character sheet with **C**. Use **Q/E** to change members without losing the tab. **I** opens Inventory and **K** selects Equipment. Use Tab to filter inventory, Enter for item actions and **C** for comparison. In Equipment select a slot and press Enter to review replacements. Merchant storage remains at the Tin Bell.
+
 Temperament describes a companion’s personality. It has no effect on rolls or loyalty.
 
-Press **G** at the tavern to meet five private candidates. Use **I** for details and **S** for the sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
+Press **H** at the tavern to meet five private candidates. Use **I** for details and **S** for the sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
 
-Left and Right switch between recruitment and the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `hire Kelda` or `reserve Brunn`.
+Press **G** at the tavern to manage the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `hire Kelda` or `reserve Brunn`.
 
 Use **S** to inspect a candidate or companion. From the roster, **G** compares gear from your pack with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to your pack. Make room before dismissal. Personal kit stays with its owner. Check the replacement list before confirming, especially when a weapon occupies both hands. Esc returns to the selected companion.
 
@@ -206,7 +208,7 @@ When nobody can act, press Enter to roll death saves until three successes or fa
 
 ## Level up
 
-At the tavern open Company with **G**. Press **L** for yourself or switch to the roster and press **A** for the selected companion. Use Up and Down to compare options and Enter to review. A single fixed improvement opens directly for review. Check the name and level before pressing Enter to commit. Esc cancels. Manual choices advance one level. After choosing a path, Recommended can apply multiple earned levels together. Review the proposed attributes before confirming. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
+Press **L** at the tavern or in the character sheet for Advancement. From Company, **A** selects the highlighted member’s Advancement tab. Use Up and Down to compare options and Enter to review. Check the name and level before pressing Enter to commit. Esc cancels. Manual choices advance one level. After choosing a path, Recommended can apply multiple earned levels together. Review the proposed attributes before confirming. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
 
 ## Social tavern
 

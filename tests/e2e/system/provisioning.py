@@ -119,7 +119,7 @@ def exercise(tool, snapshot, root):
             os.write(term.master, b"\r")
             term.expect("The Tin Bell", "Safe location")
             os.write(term.master, b"b")
-            term.expect("DUNGEON BOARD", "Prepare")
+            term.expect("ADVENTURE BOARD", "Prepare")
             print("Native tavern and board")
             os.write(term.master, b"\x1b")
             term.expect("The Tin Bell", "Safe location")
