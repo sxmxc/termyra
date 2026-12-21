@@ -13,7 +13,7 @@
   },
   {
     "id": "depot",
-    "families": ["mine", "archive", "warren"],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "sites": ["goods", "signal", "handlers"],
     "locals": []
   },

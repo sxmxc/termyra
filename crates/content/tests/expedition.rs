@@ -3152,6 +3152,7 @@ fn world_routes_replay_and_settle_once() {
     use Verb::*;
     let (book, hero) = setup();
     let mut examples = BTreeSet::new();
+    let mut keeper_contracts = BTreeSet::new();
     let mut families = BTreeSet::new();
     let mut outcomes = BTreeSet::new();
     let mut alarms = 0;
@@ -3180,7 +3181,10 @@ fn world_routes_replay_and_settle_once() {
             };
             let mut how = String::new();
             let last = match s.goal {
-                Goal::Explore => continue,
+                Goal::Explore => {
+                    keeper_contracts.insert(s.family.clone());
+                    continue;
+                }
                 Goal::Recover => {
                     let slot = site(&mut game, |x| s.targets.contains(&x.key)).unwrap();
                     let r = dungeon(&game);
@@ -3369,6 +3373,10 @@ fn world_routes_replay_and_settle_once() {
         }
     }
     assert_eq!(families.len(), 5);
+    assert_eq!(
+        keeper_contracts, families,
+        "every family must offer its Keeper routes"
+    );
     assert!(examples.len() == 4 && alarms > 0);
     assert!(outcomes.iter().filter(|(id, _)| id == "collapse").count() >= 3);
 }
@@ -4001,4 +4009,85 @@ fn defend_uses_only_the_strongest_worn_ward_once() {
         1
     );
     assert_eq!(g, replay);
+}
+
+#[test]
+fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
+    let (b, h) = setup();
+    let warlock = b
+        .classes
+        .iter()
+        .find(|c| c.resource == Resource::PactCharges)
+        .unwrap();
+    let brand = warlock
+        .skills
+        .iter()
+        .find(|a| a.effect == engine::combat::Effect::Curse)
+        .unwrap();
+    for seed in 0..128 {
+        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+        g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
+            .unwrap();
+        let Some(id) = g
+            .company
+            .as_ref()
+            .unwrap()
+            .candidates
+            .iter()
+            .find(|m| m.hero.class == warlock.id)
+            .map(Member::key)
+        else {
+            continue;
+        };
+        g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
+            .unwrap();
+        g.company.as_mut().unwrap().members[0].hero.points = 0;
+        g.hero.points = 0;
+        g.apply(&b, Command::Depart(0)).unwrap();
+        enter_guard(&mut g, &b);
+        let battle = dungeon(&g).encounter.as_ref().unwrap();
+        if battle.actor() == 0 {
+            continue;
+        }
+        let room = battle.room;
+        let source = battle.actor();
+        let target = battle.living().next().unwrap().id;
+        let act = |skill, targets| {
+            Command::Decide(Decision {
+                encounter: room,
+                skill,
+                targets,
+            })
+        };
+        g.apply(&b, act(Skill::Ability(brand.id), [target, 0]))
+            .unwrap();
+        g.apply(&b, act(Skill::Defend, [0, 0])).unwrap();
+        let Context::Dungeon(d) = &mut g.context else {
+            panic!()
+        };
+        let fight = d.encounter.as_mut().unwrap();
+        if fight.actor() != 0 || fight.foes[0].effects.get(Condition::Curse) == 0 {
+            continue;
+        }
+        fight.foes[0].hp = 1;
+        g.hero.weapon_modifier = 20;
+        let mut restored: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+        let strike = act(Skill::Weapon, [target, 0]);
+        let events = g.apply(&b, strike).unwrap();
+        assert_eq!(events, restored.apply(&b, strike).unwrap());
+        assert_eq!(g, restored);
+        let credit = (source, source, Fact::Points(1));
+        let credited = |r: &Record| (r.1, r.2, r.3) == credit;
+        if !match &events[0] {
+            Event::Victory(e) => e.log.iter().any(credited),
+            Event::Combat(_, log) => log.iter().any(credited),
+            _ => false,
+        } {
+            continue;
+        }
+        assert_eq!(g.company.unwrap().members[0].hero.points, 1);
+        assert_eq!(g.hero.points, 0);
+        return;
+    }
+    panic!("no ally curse credited");
 }
