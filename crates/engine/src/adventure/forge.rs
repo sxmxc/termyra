@@ -10,7 +10,6 @@ pub struct Forge {
     value_per_effect: u8,
     modifier_strength: u8,
     pub(super) pools: Pools,
-    #[serde(default)]
     tuning: Quality,
     pub materials: Vec<Material>,
     pub modifiers: Vec<Affix>,
@@ -37,20 +36,6 @@ struct Quality {
     thresholds: [u8; 4],
     unique: u8,
     relevance: u8,
-}
-impl Default for Quality {
-    fn default() -> Self {
-        Self {
-            patrol: 6,
-            cache: 12,
-            assignment: 12,
-            keeper: 40,
-            threat: 5,
-            thresholds: [35, 85, 112, 130],
-            unique: 90,
-            relevance: 5,
-        }
-    }
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -3,9 +3,12 @@ mod board;
 mod company;
 mod progression;
 mod recovery;
+mod settlement;
 pub use company::*;
 pub use progression::*;
 pub use recovery::{Affliction, Exposure, Health};
+use settlement::Exit;
+pub use settlement::{ExpeditionRecord, Receipt};
 mod director;
 pub use director::*;
 mod world;
@@ -16,7 +19,7 @@ mod forge;
 pub use forge::*;
 mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};
-pub use board::{Board, Opportunity, Service};
+pub use board::{Board, Opportunity};
 pub use inventory::*;
 mod discovery;
 mod generation;
@@ -39,7 +42,6 @@ pub struct Location {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Release {
-    pub starting_location: String,
     pub version: u32,
     pub creation_version: u32,
     pub sizes: Vec<[u8; 2]>,
@@ -72,7 +74,7 @@ pub struct Book {
     pub treasures: Vec<Treasure>,
     pub families: Vec<Family>,
     pub tonics: Vec<Tonic>,
-    pub locations: Vec<Location>,
+    pub tavern: Location,
     pub release: Release,
     pub classes: Vec<Discipline>,
     pub gear: Vec<Gear>,
@@ -157,10 +159,10 @@ pub struct Game {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub company: Option<Household>,
     pub inventory: Inventory,
+    pub record: ExpeditionRecord,
     board: Board,
     pub version: u32,
     pub release: u32,
-    pub home: String,
     pub hero: Hero,
     pub context: Context,
     pub pack: Vec<String>,
@@ -288,7 +290,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 7;
+    pub const SAVE_VERSION: u32 = 8;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -323,24 +325,15 @@ impl Game {
         })
     }
     pub const REST_SECONDS: u32 = 28_800;
-    /// Normal realms recover a fallen solo character without expedition spoils.
-    pub fn revive(&mut self, book: &Book) -> Result<(), Error> {
-        if !matches!(self.context, Context::Fallen) {
-            return Err(Error::Unavailable);
-        }
-        recovery::rally(&mut self.hero, self.company.as_mut(), book, false)?;
-        self.return_home(book)?;
-        Ok(())
-    }
-    pub fn new(home: String, hero: Hero, seed: u64, book: &Book) -> Self {
+    pub fn new(hero: Hero, seed: u64, book: &Book) -> Self {
         let mut opportunities = Stream::new(seed);
         Self {
             version: Self::SAVE_VERSION,
             inventory: Inventory::default(),
+            record: ExpeditionRecord::default(),
             company: None,
             release: book.release.version,
-            home,
-            board: Board::generate(&mut opportunities, book, 0, hero.level),
+            board: Board::generate(&mut opportunities, book, 0, hero.level, &[]),
             hero,
             context: Context::Home,
             gold: 0,
@@ -513,7 +506,7 @@ impl Game {
         if matches!(self.context, Context::Dungeon(_))
             && !matches!(candidate.context, Context::Dungeon(_))
         {
-            candidate.settle_health(book, hardcore, &mut events)?;
+            candidate.finish_recovery(book, hardcore, &mut events)?;
         }
         *self = candidate;
         Ok(events)
@@ -545,34 +538,21 @@ impl Game {
             if let Some(b) = &mut run.encounter {
                 b.record(0, 0, Fact::Save(roll.kept));
             }
-            if count == 3 {
-                self.xp = self
-                    .xp
-                    .checked_add(u64::from(run.earned))
-                    .ok_or(Error::Limit)?;
-                if let Some(team) = &mut self.company {
-                    team.award(run.earned)?;
-                }
-                self.pack.truncate(run.packed_at_home);
-            }
-            let result = if count < 3 {
-                None
-            } else if success {
-                recovery::rally(&mut self.hero, self.company.as_mut(), book, false)?;
-                self.return_home(book)?;
-                Some(Fate::Stabilized)
+            let event = if count == 3 {
+                let fate = if success {
+                    Fate::Stabilized
+                } else {
+                    Fate::Died
+                };
+                self.settle(book, Exit::Defeat(fate, roll))?
             } else {
-                self.context = Context::Fallen;
-                Some(Fate::Died)
-            };
-            return Ok((
                 Event::Saved {
                     roll,
-                    result,
+                    result: None,
                     saves,
-                },
-                6,
-            ));
+                }
+            };
+            return Ok((event, 6));
         }
         if matches!(command, Command::Drink) {
             let tonic = self.available_tonic(book).ok_or(Error::Unavailable)?;
@@ -625,6 +605,8 @@ impl Game {
                     .map(|entry| &entry.spec)
                     .ok_or(Error::Unavailable)?
                     .clone();
+                self.record.archive();
+                self.inventory.opened.clear();
                 self.board.entries.clear();
                 let rooms = layout::generate(book, &spec)?;
                 let mut root = Stream::new(spec.seed ^ 0xc4b19635);
@@ -900,19 +882,20 @@ impl Game {
                 ))
             }
             (Context::Dungeon(run), Command::Interact(slot, verb)) if run.encounter.is_none() => {
-                let member_origin = run
-                    .lead
-                    .checked_sub(crate::encounter::FIRST_ALLY)
-                    .and_then(|n| {
-                        self.company
-                            .as_ref()?
-                            .active()
-                            .nth(n as usize)?
-                            .build
-                            .as_ref()
-                    })
-                    .map(|build| book.guide.background(build))
-                    .unwrap_or_default();
+                let origin = if run.lead == 0 {
+                    self.inventory.origin.clone()
+                } else {
+                    let index = run
+                        .lead
+                        .checked_sub(crate::encounter::FIRST_ALLY)
+                        .ok_or(Error::Unavailable)?;
+                    let member = self
+                        .company
+                        .as_ref()
+                        .and_then(|t| t.active().nth(index as usize))
+                        .ok_or(Error::Unavailable)?;
+                    member.kit.origin.clone()
+                };
                 let mut help = std::collections::BTreeMap::new();
                 let mut leader = None;
                 if let Some(team) = &self.company {
@@ -944,11 +927,6 @@ impl Game {
                 let lead =
                     crate::encounter::actor_mut(run.lead, &mut self.hero, self.company.as_mut())?;
 
-                let origin = if run.lead == 0 {
-                    self.inventory.origin.clone()
-                } else {
-                    member_origin
-                };
                 let prior_condition = lead.health.condition;
                 let mut outcome = run.interact(book, lead, slot, verb, &help, &origin)?;
                 if (outcome.discovery
@@ -1051,46 +1029,10 @@ impl Game {
             (Context::Dungeon(run), Command::Abandon)
                 if run.encounter.is_none() && run.rooms.iter().skip(1).any(|r| r.visited) =>
             {
-                let xp = run.earned;
-                self.pack.truncate(run.packed_at_home);
-                self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
-                if let Some(t) = &mut self.company {
-                    t.award(xp)?
-                }
-                self.return_home(book)?;
-                Ok((Event::Abandoned(xp), 0))
+                Ok((self.settle(book, Exit::Abandon)?, 0))
             }
-            (Context::Dungeon(run), Command::Extract)
-                if run.encounter.is_none()
-                    && (run.complete()
-                        || (run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited))) =>
-            {
-                let completed = run.complete();
-                let bounty = if completed {
-                    u32::from(run.spec.bounty)
-                } else {
-                    0
-                };
-                let gold = run.gold.checked_add(bounty).ok_or(Error::Limit)?;
-                let xp = run.return_xp(book)?;
-                self.gold = self.gold.checked_add(u64::from(gold)).ok_or(Error::Limit)?;
-                let total = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
-                if let Some(team) = &mut self.company {
-                    team.award(xp)?;
-                    if completed {
-                        team.refresh(book, total)?;
-                    }
-                }
-                self.xp = total;
-                self.return_home(book)?;
-                Ok((
-                    Event::Returned {
-                        gold,
-                        xp,
-                        completed,
-                    },
-                    0,
-                ))
+            (Context::Dungeon(run), Command::Extract) if run.encounter.is_none() => {
+                Ok((self.settle(book, Exit::Extract)?, 0))
             }
             _ => Err(Error::Unavailable),
         }

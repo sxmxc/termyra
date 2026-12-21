@@ -868,7 +868,7 @@ def focused(stack, journey, restart):
         press(page,"y")
         visible(page,"The Tin Bell")
         visible(page,"Complete")
-        assert state()["inventory"]["receipt"]["bounty"]==10,state()["inventory"]["receipt"]
+        assert state()["record"]["receipt"]["bounty"]==10,state()["record"]["receipt"]
         lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"]["followup"])
         assert lead_offer["family"]=="mine" and lead_offer["incident"]!="mint"
         print("Witness corroboration, failed investigation, changed approach, gear prize, referral and exact buyback passed",flush=True)
@@ -1131,7 +1131,7 @@ def focused(stack, journey, restart):
         visible(page,"forfeit 10 gold bounty")
         press(page,"y")
         visible(page,"Withdrew · no bounty")
-        assert state()["inventory"]["receipt"]["bounty"]==0
+        assert state()["record"]["receipt"]["bounty"]==0
         time.sleep(1.05)
         press(page,"m")
         visible(page,"Orla Reed")

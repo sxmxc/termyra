@@ -94,7 +94,7 @@ impl Roster<'_> {
                         .find(|m| m.key() == key)
                 })
                 .ok_or(Error::Unavailable)?;
-            snapshot.draft.build = m.build.clone().ok_or(Error::Unavailable)?;
+            snapshot.draft.build = m.build.clone();
             snapshot.draft.name.clone_from(&m.name);
             snapshot.draft.pronouns = None;
             snapshot.actor = m.actor.clone();
@@ -158,16 +158,43 @@ fn subject_report(
         &initial
     };
     let scores = hero.attributes;
+    let race = d
+        .races
+        .iter()
+        .find(|x| x.id == build.race)
+        .ok_or(Error::Unavailable)?;
+    let bg = d
+        .backgrounds
+        .iter()
+        .find(|x| x.id == build.background)
+        .ok_or(Error::Unavailable)?;
+    let mut class_name = d
+        .classes
+        .iter()
+        .find(|x| x.id == build.class)
+        .ok_or(Error::Unavailable)?
+        .display_name
+        .clone();
+    if let Some(path) = &hero.path {
+        class_name.push_str(&format!(" / {path}"));
+    }
+    let package = d
+        .packages
+        .iter()
+        .find(|x| x.id == build.package)
+        .ok_or(Error::Unavailable)?
+        .display_name
+        .clone();
     let mut r = Report {
         id: s.id.0.to_string(),
         revision: None,
         name: s.draft.name.clone(),
         pronouns: s.draft.pronouns.clone(),
         level: hero.level,
-        race: "Race unknown".into(),
-        class: "Class N/A".into(),
-        background: "Unknown background".into(),
-        package: "Unknown package".into(),
+        race: race.display_name.clone(),
+        class: class_name,
+        background: bg.display_name.clone(),
+        package,
         attributes: std::array::from_fn(|i| {
             Score(
                 build.allocation.purchased[i],
@@ -181,42 +208,12 @@ fn subject_report(
         boosts: vec![],
         skills: vec![],
         items: vec![],
-        knowledge: None,
+        knowledge: Some(bg.starting_knowledge.clone()),
         pending: vec![],
         traits: vec![],
         combat: None,
     };
     {
-        let race = d
-            .races
-            .iter()
-            .find(|x| x.id == build.race)
-            .ok_or(Error::Unavailable)?;
-        let bg = d
-            .backgrounds
-            .iter()
-            .find(|x| x.id == build.background)
-            .ok_or(Error::Unavailable)?;
-        r.race = race.display_name.clone();
-        r.class = d
-            .classes
-            .iter()
-            .find(|x| x.id == build.class)
-            .ok_or(Error::Unavailable)?
-            .display_name
-            .clone();
-        if let Some(path) = &hero.path {
-            r.class.push_str(&format!(" / {path}"));
-        }
-        r.background = bg.display_name.clone();
-        r.package = d
-            .packages
-            .iter()
-            .find(|x| x.id == build.package)
-            .ok_or(Error::Unavailable)?
-            .display_name
-            .clone();
-        r.knowledge = Some(bg.starting_knowledge.clone());
         for (text, source) in book
             .guide
             .training(build)
@@ -288,10 +285,8 @@ fn subject_report(
         let worn = x.worn.is_some();
         let id = &x.item;
         let state = if x.found { "Found" } else { "Secured" };
-        let slot = x
-            .worn
-            .map_or_else(String::new, |slot| format!(" {slot:?} worn"));
-        let source = format!("{state} x{} #{}{slot}", x.count, x.key);
+        let slot = x.worn.map_or_else(String::new, |slot| format!(" {slot:?}"));
+        let mut source = format!("{state} x{} #{}{slot}", x.count, x.key);
         let gear = book
             .gear
             .iter()
@@ -314,16 +309,30 @@ fn subject_report(
                 Equipment::Heavy(n) => Gear::Armor("Heavy".into(), n, 0),
                 Equipment::Shield(n) => Gear::Shield(n),
             });
-        let mut entry = item(d, id, source, true, gear);
-        if let Ok(g) = book.good(id) {
-            entry.0 = x.title(g);
-            if worn {
-                let properties = inventory::properties(book, g);
-                if !properties.is_empty() {
-                    entry.1 = entry.1.replace(" worn", &format!(" / {properties} worn"));
-                }
+        let good = book.good(id).map_err(|_| Error::Unavailable)?;
+        if worn {
+            let properties = inventory::properties(book, good);
+            if !properties.is_empty() {
+                source.push_str(&format!(" / {properties}"));
             }
         }
+        let needs = good
+            .requires
+            .iter()
+            .map(|key| {
+                d.proficiencies
+                    .iter()
+                    .find(|p| p.id == *key)
+                    .map(|p| p.display_name.clone())
+                    .ok_or(Error::Unavailable)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let entry = Item(
+            x.title(good),
+            source,
+            needs,
+            gear.or_else(|| worn.then_some(Gear::Accessory)),
+        );
         r.items.push(entry);
     }
     if let Some(g) = game {
@@ -333,7 +342,6 @@ fn subject_report(
                     format!("{key:?} key"),
                     "Expedition".into(),
                     vec![],
-                    true,
                     Some(Gear::Key),
                 ))
             }
@@ -352,7 +360,6 @@ fn subject_report(
                 tonic.name.clone(),
                 "Pack".into(),
                 vec![],
-                true,
                 Some(Gear::Tonic(tonic.description(&book.guide), count)),
             ));
         }
@@ -369,7 +376,7 @@ fn subject_report(
     let mut armor = 10 + modifier(scores[1]);
     let mut shield = 0;
     for item in &r.items {
-        match &item.4 {
+        match &item.3 {
             Some(Gear::Armor(_, base, dex)) => armor = base + dex,
             Some(Gear::Shield(n)) => shield = *n,
             _ => {}
@@ -392,39 +399,18 @@ fn subject_report(
     r.combat = Some(stats);
     if r.items.len() > 64 {
         let total = r.items.len();
-        r.items.retain(|i| i.4.is_some() || i.1.ends_with(" worn"));
+        r.items.retain(|i| i.3.is_some());
         let n = total - r.items.len();
         if n > 0 {
             r.items.push(Item(
                 format!("{n} carried stacks"),
                 "Open inventory for details".into(),
                 vec![],
-                true,
                 None,
             ))
         }
     }
     Ok(r)
-}
-fn item(d: &Definitions, id: &str, source: String, owned: bool, gear: Option<Gear>) -> Item {
-    let def = d.items.iter().find(|i| i.id == id);
-    let needs = def
-        .into_iter()
-        .flat_map(|i| &i.required_proficiencies)
-        .map(|key| {
-            d.proficiencies
-                .iter()
-                .find(|p| p.id == *key)
-                .map_or_else(|| "Unknown proficiency".into(), |p| p.display_name.clone())
-        })
-        .collect();
-    Item(
-        def.map_or_else(|| "Unknown item".into(), |i| i.display_name.clone()),
-        source,
-        needs,
-        owned,
-        gear,
-    )
 }
 fn statistics(
     h: &Hero,
@@ -598,7 +584,7 @@ mod tests {
                     inventory: grants.iter().map(|g| g.item.clone()).collect(),
                     grants,
                 };
-                let mut game = Game::new(book.release.starting_location.clone(), hero, 2, &book);
+                let mut game = Game::new(hero, 2, &book);
                 game.initialize_inventory(&book, &s.inventory, &s.actor)
                     .unwrap();
                 game.apply(&book, Command::Depart(3)).unwrap();

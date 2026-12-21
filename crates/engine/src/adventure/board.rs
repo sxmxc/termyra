@@ -2,25 +2,6 @@
 //! rest and reconnect. Only a resolved expedition replaces the collection.
 use super::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Service {
-    Board,
-    Rest,
-    Sheet,
-    Inventory,
-}
-
-impl Location {
-    pub fn services(&self) -> &'static [Service] {
-        &[
-            Service::Board,
-            Service::Rest,
-            Service::Sheet,
-            Service::Inventory,
-        ]
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Opportunity {
     pub id: u32,
@@ -34,7 +15,7 @@ pub struct Board {
 }
 
 impl Board {
-    pub(super) fn from_offers(offers: impl IntoIterator<Item = Offer>, start: u32) -> Self {
+    fn from_offers(offers: impl IntoIterator<Item = Offer>, start: u32) -> Self {
         let mut next = start;
         let entries = offers
             .into_iter()
@@ -47,7 +28,13 @@ impl Board {
         Self { next, entries }
     }
 
-    pub(super) fn generate(rng: &mut Stream, book: &Book, start: u32, level: u8) -> Self {
+    pub(super) fn generate(
+        rng: &mut Stream,
+        book: &Book,
+        start: u32,
+        level: u8,
+        recent: &[String],
+    ) -> Self {
         let tiers = &book.release.board_tiers;
         let mut families: Vec<_> = book.families.iter().collect();
         let offset = rng.index(families.len());
@@ -85,7 +72,7 @@ impl Board {
             }),
             start,
         );
-        Director::new(book).issue(&mut board, &[]);
+        Director::new(book).issue(&mut board, recent);
         board
     }
 }
@@ -100,19 +87,13 @@ impl Game {
             .next
             .checked_add(Release::MAX_OFFERS)
             .ok_or(Error::Limit)?;
-        self.release = book.release.version;
         self.board = Board::generate(
             &mut self.opportunities,
             book,
             self.board.next,
             self.hero.level,
+            &self.record.recent,
         );
-        let inv = &mut self.inventory;
-        if let Context::Dungeon(run) = &self.context {
-            inv.recent.insert(0, run.spec.incident.clone());
-            inv.recent.truncate(Director::new(book).memory());
-        }
-        Director::new(book).issue(&mut self.board, &inv.recent);
         self.context = Context::Home;
         Ok(())
     }
@@ -124,12 +105,13 @@ impl Release {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Saved {
     inventory: Inventory,
+    record: ExpeditionRecord,
     company: Option<Household>,
     version: u32,
     release: u32,
-    home: String,
     hero: Hero,
     context: Context,
     board: Board,
@@ -146,11 +128,11 @@ impl TryFrom<Saved> for Game {
         let Saved {
             version,
             release,
-            home,
             hero,
             context,
             board,
             inventory,
+            record,
             company,
             pack,
             gold,
@@ -197,11 +179,11 @@ impl TryFrom<Saved> for Game {
         Ok(Game {
             version,
             release,
-            home,
             hero,
             context,
             board,
             inventory,
+            record,
             company,
             pack,
             gold,

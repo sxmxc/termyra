@@ -180,9 +180,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let lower = if f.accord.is_some() {
         floors(&mut graph, &dist, boss, spec.seed)?
     } else {
-        dist.iter()
-            .map(|d| f.accord.is_some() && *d >= dist[boss].div_ceil(2))
-            .collect()
+        vec![false; n]
     };
     let dist = distances(&graph);
     let mut rooms: Vec<Room> = Vec::with_capacity(n);
@@ -248,7 +246,6 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         });
     }
     // Reserve evidence sites before assigning optional barriers.
-    // Older contracts keep the original stair placement and draw order.
     let mut witness = None;
     if f.accord.is_some() {
         // Each floor is connected to the stair. The keeper is a furthest
@@ -265,26 +262,6 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
             .objects
             .push(feature(f, Kind::Shrine, &mut flavor, None)?);
         witness = Some(altar);
-    } else if f.accord.is_some() {
-        let mut i = boss;
-        loop {
-            let j = *graph[i]
-                .iter()
-                .find(|&&j| dist[j] + 1 == dist[i])
-                .ok_or(Error::InvalidDefinition)?;
-            if !rooms[j].lower {
-                rooms[j].objects.push(Object {
-                    key: Some(rules.key),
-                    ..feature(f, Kind::BookPage, &mut flavor, None)?
-                });
-                rooms[i]
-                    .objects
-                    .push(feature(f, Kind::Shrine, &mut flavor, None)?);
-                witness = Some(i);
-                break;
-            }
-            i = j;
-        }
     }
     if f.relief.is_some() {
         let site = {

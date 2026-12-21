@@ -359,7 +359,13 @@ impl Game {
 
 impl Expedition {
     pub fn return_xp(&self, b: &Book) -> Result<u32, Error> {
-        let (completion, bonus) = self.settlement_xp(b)?;
+        if !self.complete() {
+            return Ok(self.earned);
+        }
+        self.completion_xp(b)
+    }
+    pub(super) fn completion_xp(&self, b: &Book) -> Result<u32, Error> {
+        let (completion, bonus) = self.completion_rewards(b)?;
         self.earned
             .checked_add(completion + bonus)
             .ok_or(Error::Limit)
@@ -368,6 +374,9 @@ impl Expedition {
         if !self.complete() {
             return Ok((0, 0));
         }
+        self.completion_rewards(b)
+    }
+    fn completion_rewards(&self, b: &Book) -> Result<(u32, u32), Error> {
         let p = &b.progression;
         let completion = *p
             .completion

@@ -17,13 +17,16 @@ fn directory(g: &Game, b: &Book) -> Value {
     json!(page)
 }
 fn pack(g: &Game, b: &Book, shop: bool, m: Option<&Member>) -> Value {
+    // Validate each wire page before assembling the client view.
     let mut page = project_bag(g, b, "1", 0, shop, m).unwrap();
+    assert!(page.valid());
     while page.more {
         let next = project_bag(g, b, "1", page.rows.len(), shop, m).unwrap();
+        assert!(next.valid());
+        assert_eq!(next.revision, page.revision);
         page.more = next.more;
         page.rows.extend(next.rows)
     }
-    assert!(page.valid());
     json!(page)
 }
 fn run(g: &mut Game) -> &mut Expedition {
@@ -49,7 +52,7 @@ fn main() {
     let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
     let mut g = (1..1000)
         .find_map(|seed| {
-            let mut g = Game::new(b.release.starting_location.clone(), hero.clone(), seed, &b);
+            let mut g = Game::new(hero.clone(), seed, &b);
             g.initialize_company(&b, founder()).unwrap();
             let c = &g.company.as_ref().unwrap().candidates;
             (c[1].hero.class == "cleric" && c[0].hero.class == "warrior").then_some(g)
@@ -95,7 +98,7 @@ fn main() {
         copy.hero = m.hero.clone();
         copy.inventory = m.kit.clone();
         copy.pack.clear();
-        let build = m.build.clone().unwrap();
+        let build = m.build.clone();
         let (actor, grants) = d.resolve(&build).unwrap();
         let s = Inspection {
             id: founder(),
@@ -355,8 +358,8 @@ fn main() {
         }
         if hard {
             assert_eq!(copy.context, Context::Fallen)
-        } else if copy.context == Context::Fallen {
-            copy.revive(&b).unwrap();
+        } else {
+            assert_eq!(copy.context, Context::Home);
         }
         out[if hard { "memorial" } else { "rescue" }] = scene(&copy, &b, &events, hard);
     }
@@ -369,7 +372,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         if found == [true; 3] {
             return;
         }
-        let mut g = Game::new(base.home.clone(), base.hero.clone(), seed, b);
+        let mut g = Game::new(base.hero.clone(), seed, b);
         g.inventory = base.inventory.clone();
         g.inventory.origin = b.guide.background(build);
         g.initialize_company(b, founder()).unwrap();

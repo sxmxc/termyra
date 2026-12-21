@@ -85,7 +85,7 @@ fn editorial_changes_preserve_generation_and_streams() {
     }
     for seed in 0..12 {
         let start = |b: &Book| {
-            let mut game = Game::new(b.release.starting_location.clone(), hero.clone(), seed, b);
+            let mut game = Game::new(hero.clone(), seed, b);
             game.apply(b, Command::Depart(0)).unwrap();
             game
         };
@@ -100,7 +100,7 @@ fn generate_and_reconstruct() {
     let mut examples = BTreeSet::new();
     let mut layouts = BTreeSet::new();
     for seed in 0..256 {
-        let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
+        let mut game = Game::new(hero.clone(), seed, &book);
         game.apply(&book, Command::Depart((seed % 4) as u32))
             .unwrap();
         let run = dungeon(&game);
@@ -253,7 +253,7 @@ fn every_kit_enters_combat() {
                 hero.hp,
                 class.hit_die as i16 + engine::modifier(player.actor().attributes[2])
             );
-            let mut game = Game::new("inn".into(), hero, 13, &book);
+            let mut game = Game::new(hero, 13, &book);
             let ids = player
                 .grants()
                 .iter()
@@ -297,12 +297,47 @@ fn every_kit_enters_combat() {
     }
 }
 #[test]
+fn narrative_collisions_preserve_boards_layouts_and_draws() {
+    let (book, hero) = setup();
+    let (mut edited, _) = setup();
+    edited.tavern.name = "Renamed".into();
+    for d in &mut edited.entities {
+        d.name = "Same subject".into();
+    }
+    for i in &mut edited.incidents {
+        i.title = "Same incident".into();
+    }
+    for seed in 0..128 {
+        let mut a = Game::new(hero.clone(), seed, &book);
+        let mut b = Game::new(hero.clone(), seed, &edited);
+        assert_eq!(a, b);
+        for id in [seed as u32 % 4, 4] {
+            for (game, defs) in [(&mut a, &book), (&mut b, &edited)] {
+                game.apply(defs, Command::Depart(id)).unwrap();
+            }
+            assert_eq!(a, b);
+            for (game, defs) in [(&mut a, &book), (&mut b, &edited)] {
+                let Context::Dungeon(r) = &mut game.context else {
+                    panic!()
+                };
+                r.rooms[1].visited = true;
+                game.apply(defs, Command::Abandon).unwrap();
+            }
+            assert_eq!(a.board(), b.board());
+            // Receipts deliberately retain the wording at settlement.
+            b.record = a.record.clone();
+            assert_eq!(a, b);
+        }
+    }
+}
+
+#[test]
 fn private_board_compatibility_and_non_mutating_reads() {
     let (mut book, hero) = setup();
-    let original = Game::new("tin_bell".into(), hero.clone(), 42, &book);
+    let original = Game::new(hero.clone(), 42, &book);
     let mut game: Game = serde_json::from_value(serde_json::to_value(&original).unwrap()).unwrap();
     assert_eq!(game, original);
-    assert_eq!(game, Game::new("tin_bell".into(), hero.clone(), 42, &book));
+    assert_eq!(game, Game::new(hero.clone(), 42, &book));
     for _ in 0..5 {
         assert_eq!(game.board(), original.board());
     }
@@ -312,9 +347,12 @@ fn private_board_compatibility_and_non_mutating_reads() {
     assert_eq!(game.seconds, u64::from(Game::REST_SECONDS));
     rejected(&mut game, &book, Command::Depart(99));
     book.release.board_tiers = vec![2, 0, 1, 0, 3, 2];
-    let game = Game::new("tin_bell".into(), hero, 91, &book);
+    let game = Game::new(hero, 91, &book);
     let last = game.board().unwrap()[5].clone();
     let mut saved = serde_json::to_value(game).unwrap();
+    let mut obsolete = saved.clone();
+    obsolete["home"] = "removed".into();
+    assert!(serde_json::from_value::<Game>(obsolete).is_err());
     saved["board"]["entries"].as_array_mut().unwrap().reverse();
     let mut game: Game = serde_json::from_value(saved).unwrap();
     game.apply(&book, Command::Depart(last.id)).unwrap();
@@ -328,8 +366,14 @@ fn discover_backtrack_and_unlock_once() {
     use Verb::*;
     let (book, hero) = setup();
     let mut coverage = BTreeSet::new();
+    let (mut unresolved, _) = setup();
+    for f in &mut unresolved.families {
+        for t in f.objects.iter_mut().filter_map(|d| d.technique.as_mut()) {
+            t.attribute = None;
+        }
+    }
     for seed in 0..512 {
-        let mut game = Game::new("inn".into(), hero.clone(), seed, &book);
+        let mut game = Game::new(hero.clone(), seed, &book);
         let offers = game.board().unwrap();
         assert_eq!(
             offers
@@ -393,6 +437,9 @@ fn discover_backtrack_and_unlock_once() {
                 Kind::Clue | Kind::Rubble => def.technique.as_ref().unwrap().verb,
                 Kind::Chest => Search,
             };
+            if def.technique.is_some() {
+                rejected(&mut sample, &unresolved, act(verb));
+            }
             let events = sample.apply(&book, act(verb)).unwrap();
             assert_eq!(events, resumed.apply(&book, act(verb)).unwrap());
             assert_eq!(sample, resumed);
@@ -508,7 +555,7 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
             })
             .unwrap();
         let hero = Hero::initialize(p.actor(), p.grants(), 1, c, &book.gear).unwrap();
-        let mut g = Game::new("inn".into(), hero, 13, &book);
+        let mut g = Game::new(hero, 13, &book);
         g.pack = vec!["brine".into(), "rowan".into()];
         g.apply(&book, Command::Depart(0)).unwrap();
         if let Context::Dungeon(r) = &mut g.context {
@@ -579,7 +626,7 @@ fn escape_keeps_the_pending_round_and_never_grants_a_second_opening() {
     let (book, hero) = setup();
     let mut outcomes = [false; 2];
     for seed in 1..=64 {
-        let mut g = Game::new("inn".into(), hero.clone(), seed, &book);
+        let mut g = Game::new(hero.clone(), seed, &book);
         g.apply(&book, Command::Depart(0)).unwrap();
         enter_guard(&mut g, &book);
         let r = dungeon(&g);
@@ -630,7 +677,7 @@ fn escape_keeps_the_pending_round_and_never_grants_a_second_opening() {
 fn bell_echoes_wait_for_next_round_and_obey_cap() {
     use engine::{encounter::Encounter, resolution::Stream};
     let (book, hero) = setup();
-    let mut g = Game::new("inn".into(), hero, 13, &book);
+    let mut g = Game::new(hero, 13, &book);
     g.apply(&book, Command::Depart(0)).unwrap();
     g.hero.hp = 200;
     g.hero.max_hp = 200;
@@ -728,7 +775,7 @@ fn support_respects_disclosure_and_heals_injuries() {
             ("cook", Intent::Rally),
             ("widow", Intent::Mend),
         ] {
-            let mut g = Game::new("inn".into(), hero.clone(), 13, &book);
+            let mut g = Game::new(hero.clone(), 13, &book);
             g.apply(&book, Command::Depart(0)).unwrap();
             let Context::Dungeon(r) = &mut g.context else {
                 panic!()
@@ -827,7 +874,7 @@ fn depleted_kits_can_damage_echoes_and_face_the_widow() {
         let mut wins = [0; 3];
         for (scenario, total) in wins.iter_mut().enumerate() {
             for seed in 1..=6 {
-                let mut g = Game::new("inn".into(), hero.clone(), seed, &book);
+                let mut g = Game::new(hero.clone(), seed, &book);
                 g.apply(&book, Command::Depart(0)).unwrap();
                 let mut stream = Stream::new(seed);
                 if scenario == 1 {
@@ -963,7 +1010,7 @@ fn inventory_transactions_and_extraction() {
     let (actor, grants) = d.resolve(&build).unwrap();
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
-    let mut g = Game::new("tin_bell".into(), h, 42, &b);
+    let mut g = Game::new(h, 42, &b);
     let ids = [
         "sword",
         "round_shield",
@@ -1030,7 +1077,7 @@ fn seeded_room_loot_is_stable_and_recoverable() {
         &b.gear,
     )
     .unwrap();
-    let mut g = Game::new("tin_bell".into(), h, 13, &b);
+    let mut g = Game::new(h, 13, &b);
     g.initialize_inventory(
         &b,
         &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
@@ -1078,7 +1125,7 @@ fn seeded_room_loot_is_stable_and_recoverable() {
         loss.apply(&b, Command::DeathSave).unwrap();
     }
     assert_eq!(loss.hero.ac, old);
-    assert!(loss.inventory.receipt.as_ref().unwrap().lost);
+    assert!(loss.record.receipt.as_ref().unwrap().lost);
     let return_dir = dungeon(&g).rooms[dungeon(&g).position]
         .links
         .as_ref()
@@ -1106,7 +1153,7 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
         .unwrap();
     let class = b.classes.iter().find(|c| c.id == "ranger").unwrap();
     let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
-    let mut g = Game::new("tin_bell".into(), hero, 17, &b);
+    let mut g = Game::new(hero, 17, &b);
     let ids = grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>();
     g.initialize_inventory(&b, &ids, &actor).unwrap();
     g.pack = vec!["rowan".into(); 3];
@@ -1163,7 +1210,7 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
 fn merchant_custody_quotes_and_replay() {
     use Trade::*;
     let (book, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 42, &book);
+    let mut g = Game::new(h, 42, &book);
     let market = &book.market;
     let listing = |id: &str| market.listings.iter().position(|l| l.item == id).unwrap() as u32;
     let op = |k, key, n, p| Command::Inventory(InventoryAction::Trade(k, key, n, p));
@@ -1216,7 +1263,7 @@ fn merchant_custody_quotes_and_replay() {
 fn private_company_recruitment_and_formation() {
     use CompanyAction::*;
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 33, &b);
+    let mut g = Game::new(h, 33, &b);
     let founder = engine::CharacterId(1.try_into().unwrap());
     let mut other = g.clone();
     g.initialize_company(&b, founder).unwrap();
@@ -1224,6 +1271,12 @@ fn private_company_recruitment_and_formation() {
         .initialize_company(&b, engine::CharacterId(2.try_into().unwrap()))
         .unwrap();
     let team = g.company.as_ref().unwrap().clone();
+    let mut invalid = serde_json::to_value(&g).unwrap();
+    invalid["company"]["candidates"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("build");
+    assert!(serde_json::from_value::<Game>(invalid).is_err());
     let ids: Vec<_> = team.candidates.iter().map(Member::key).collect();
     assert_eq!(ids.len(), 5);
     g.apply(&b, Command::Rest).unwrap();
@@ -1261,7 +1314,7 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
     let mut blocked = false;
     let mut defended = false;
     for seed in 1..=12 {
-        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let mut game = Game::new(hero.clone(), seed, &book);
         game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
             .unwrap();
         game.gold = 30;
@@ -1389,7 +1442,7 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
 fn company_manual_turns_rescue_and_reconnect() {
     use CompanyAction::*;
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    let mut g = Game::new(h, 37, &b);
     g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
         .unwrap();
     g.gold = 30;
@@ -1554,7 +1607,7 @@ fn company_manual_turns_rescue_and_reconnect() {
 #[test]
 fn loan_is_unique_and_returns_on_dismissal() {
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 75, &b);
+    let mut g = Game::new(h, 75, &b);
     g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
@@ -1602,7 +1655,7 @@ fn promotion_choices_resume_and_cap_every_path() {
             })
             .unwrap();
         let h = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
-        let mut game = Game::new("tin_bell".into(), h, 13, &book);
+        let mut game = Game::new(h, 13, &book);
         game.initialize_inventory(
             &book,
             &player
@@ -1726,7 +1779,7 @@ fn promotion_choices_resume_and_cap_every_path() {
 fn earned_experience_survives_rescue_and_pays_reserves_once() {
     use CompanyAction::*;
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    let mut g = Game::new(h, 37, &b);
     g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
         .unwrap();
     g.gold = 24;
@@ -1773,22 +1826,73 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
             break;
         }
     }
-    if g.context == Context::Fallen {
-        g.revive(&b).unwrap()
-    }
+    assert_eq!(g.context, Context::Home);
     rejected(&mut g, &b, Command::DeathSave);
     assert_eq!((g.gold, g.xp), (0, 12));
     let t = g.company.unwrap();
     assert!(t.active().all(|m| m.xp == 12));
     assert_eq!(t.members[3].xp, 6);
-    let receipt = g.inventory.receipt.unwrap();
+    let receipt = g.record.receipt.unwrap();
     assert_eq!((receipt.xp, receipt.bounty), (12, 0));
+}
+
+#[test]
+fn same_failed_save_revives_only_on_normal_and_forfeits_completed_work() {
+    let (b, h) = setup();
+    for seed in 0..128 {
+        let mut normal = Game::new(h.clone(), seed, &b);
+        let Some(id) = normal
+            .board()
+            .unwrap()
+            .iter()
+            .find(|e| e.spec.goal == Goal::Explore)
+            .map(|e| e.id)
+        else {
+            continue;
+        };
+        normal.apply(&b, Command::Depart(id)).unwrap();
+        normal.hero.hp = 0;
+        let Context::Dungeon(r) = &mut normal.context else {
+            panic!()
+        };
+        r.boss_defeated = true;
+        r.saves = [2, 0];
+        r.earned = 9;
+        r.gold = 15;
+        let mut hard = normal.clone();
+        hard.apply_in_realm(&b, Command::DeathSave, true).unwrap();
+        if hard.context != Context::Fallen {
+            continue;
+        }
+        normal
+            .apply_in_realm(&b, Command::DeathSave, false)
+            .unwrap();
+        assert_eq!(normal.context, Context::Home);
+        assert!(normal.hero.hp > 0 && normal.board().is_some());
+        assert_eq!(hard.hero.hp, 0);
+        for game in [&mut normal, &mut hard] {
+            let result = game.record.receipt.as_ref().unwrap();
+            assert!(result.lost);
+            assert_eq!(
+                (result.gold, result.bounty, game.gold, game.xp),
+                (15, 0, 0, 9)
+            );
+            rejected(game, &b, Command::DeathSave);
+            rejected(game, &b, Command::Extract);
+            assert_eq!(
+                *game,
+                serde_json::from_value::<Game>(serde_json::to_value(&*game).unwrap()).unwrap()
+            );
+        }
+        return;
+    }
+    panic!("no fatal save sampled");
 }
 
 #[test]
 fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 42, &b);
+    let mut g = Game::new(h, 42, &b);
     g.pack.push("rowan".into());
     g.apply(&b, Command::Depart(0)).unwrap();
     rejected(&mut g, &b, Command::Abandon);
@@ -1804,13 +1908,13 @@ fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
     rejected(&mut g, &b, Command::Abandon);
     assert_eq!(g.pack, ["rowan"]);
     assert_eq!((g.gold, g.xp), (0, 18));
-    let r = g.inventory.receipt.as_ref().unwrap();
+    let r = g.record.receipt.as_ref().unwrap();
     assert!(r.abandoned && r.lost);
     assert_eq!(r.finds[0].item, "brine");
     assert_eq!(r.bounty, 0);
     g.apply(&b, Command::Depart(4)).unwrap();
     let saved: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
-    let inv = saved.inventory;
+    let inv = saved.record;
     assert!(inv.journal[0].contains("Abandoned"));
     assert_eq!(inv.previous[0].finds[0].item, "brine");
     assert_eq!(inv.previous[0].xp, 18);
@@ -1819,7 +1923,7 @@ fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
 #[test]
 fn resource_supply_caps_and_spends_quick_once() {
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 13, &b);
+    let mut g = Game::new(h, 13, &b);
     let cap = b
         .classes
         .iter()
@@ -1866,7 +1970,7 @@ fn resource_supply_caps_and_spends_quick_once() {
 #[test]
 fn untreated_wounds_follow_rules_and_loans_survive() {
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    let mut g = Game::new(h, 37, &b);
     g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
@@ -1924,7 +2028,7 @@ fn accord_signs_lead_to_evidence_or_witnesses_without_crossing_a_gate() {
     let mut remote = 0;
     let mut separated = 0;
     for seed in 0..96 {
-        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let mut game = Game::new(hero.clone(), seed, &book);
         game.apply(&book, Command::Depart(0)).unwrap();
         let Context::Dungeon(r) = &mut game.context else {
             panic!()
@@ -2078,7 +2182,7 @@ fn measure_encounters(size: usize, level: u8, tier: u32, keeper: bool) {
             let (actor, grants) = data.resolve(&build).unwrap();
             let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
             for seed in 1..=6 {
-                let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+                let mut g = Game::new(hero.clone(), seed, &book);
                 g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 g.gold = 30;
@@ -2279,7 +2383,7 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
     for family in ["crypt", "warren"] {
         let (mut game, id) = (0..64)
             .find_map(|seed| {
-                let game = Game::new("inn".into(), hero.clone(), seed, &book);
+                let game = Game::new(hero.clone(), seed, &book);
                 let id = game
                     .board()?
                     .iter()
@@ -2329,9 +2433,9 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         let gold = game.gold;
         game.apply(&book, Command::Extract).unwrap();
         assert!(game.gold > gold);
-        let receipt = game.inventory.receipt.as_ref().unwrap();
+        let receipt = game.record.receipt.as_ref().unwrap();
         assert_eq!(receipt.bounty, bounty);
-        let story = receipt.story.as_ref().unwrap();
+        let story = &receipt.story;
         assert!(story.contains(label) && !story.contains("Unfinished assignment"));
         rejected(&mut game, &book, Command::Extract);
     }
@@ -2342,7 +2446,7 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     let (book, hero) = setup();
     let (mut game, id) = (0..128)
         .find_map(|seed| {
-            let game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+            let game = Game::new(hero.clone(), seed, &book);
             let offer = game
                 .board()?
                 .iter()
@@ -2368,9 +2472,9 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     let mut withdrawal = game.clone();
     withdrawal.apply(&book, Command::Extract).unwrap();
     assert_eq!(withdrawal.gold, before + 3);
-    let receipt = withdrawal.inventory.receipt.as_ref().unwrap();
+    let receipt = withdrawal.record.receipt.as_ref().unwrap();
     assert_eq!(receipt.bounty, 0);
-    assert!(receipt.story.as_ref().unwrap().contains("No bounty"));
+    assert!(receipt.story.contains("No bounty"));
     rejected(&mut withdrawal, &book, Command::Extract);
     let witness = site(&mut game, |s| s.knows).unwrap();
     game.apply(&book, Command::Interact(witness, Verb::Talk))
@@ -2385,9 +2489,9 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     assert_eq!(run.terms(&book).unwrap(), outcome);
     let bounty = run.spec.bounty;
     game.apply(&book, Command::Extract).unwrap();
-    let receipt = game.inventory.receipt.as_ref().unwrap();
+    let receipt = game.record.receipt.as_ref().unwrap();
     assert_eq!(receipt.bounty, bounty);
-    assert!(receipt.story.as_ref().unwrap().contains(&outcome));
+    assert!(receipt.story.contains(&outcome));
     rejected(&mut game, &book, Command::Extract);
 }
 
@@ -2400,7 +2504,7 @@ fn keeper_campaign() {
     let build = data.recommend("human", &class.id, None).unwrap();
     let (actor, grants) = data.resolve(&build).unwrap();
     let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
-    let mut g = Game::new("tin_bell".into(), hero, 37, &b);
+    let mut g = Game::new(hero, 37, &b);
     g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
         .unwrap();
     g.initialize_inventory(
@@ -2572,7 +2676,7 @@ fn keeper_campaign() {
 fn injured_sentry_honors_forecast_then_changes_one_attack() {
     use engine::{encounter::Encounter, resolution::Stream};
     let (book, hero) = setup();
-    let mut game = Game::new("inn".into(), hero, 13, &book);
+    let mut game = Game::new(hero, 13, &book);
     game.apply(&book, Command::Depart(0)).unwrap();
     let e = book.enemies.iter().find(|e| e.id == "sentry").unwrap();
     let Context::Dungeon(run) = &mut game.context else {
@@ -2661,7 +2765,7 @@ fn treatment_tools_and_training_are_distinct() {
     let (actor, grants) = d.resolve(&build).unwrap();
     let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
     let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
-    let mut g = Game::new("tin_bell".into(), hero, 37, &book);
+    let mut g = Game::new(hero, 37, &book);
     g.initialize_inventory(
         &book,
         &["spellbook", "field_journal", "lockpick"].map(String::from),
@@ -2698,7 +2802,7 @@ fn treatment_tools_and_training_are_distinct() {
 #[test]
 fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 37, &b);
+    let mut g = Game::new(h, 37, &b);
     g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
         .unwrap();
     let team = g.company.as_ref().unwrap();
@@ -2739,7 +2843,7 @@ fn companion_treatment_is_scoped_and_cannot_bypass_combat() {
 #[test]
 fn root_waits_for_heavy_strike_across_company_actions() {
     let (book, h) = setup();
-    let mut game = Game::new("tin_bell".into(), h, 37, &book);
+    let mut game = Game::new(h, 37, &book);
     game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
         .unwrap();
     let team = game.company.as_ref().unwrap();
@@ -2808,7 +2912,7 @@ fn full_health_support_has_real_targets() {
             .find(|a| a.name == name)
             .unwrap();
         assert!(choice.availability(None, &h).is_none());
-        let mut game = Game::new("tin_bell".into(), h.clone(), 37, &book);
+        let mut game = Game::new(h.clone(), 37, &book);
         game.initialize_company(&book, engine::CharacterId(3.try_into().unwrap()))
             .unwrap();
         let t = game.company.as_ref().unwrap();
@@ -2861,7 +2965,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
     let (b, h) = setup();
     let mut covered = BTreeSet::new();
     for seed in 0..512 {
-        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+        let mut g = Game::new(h.clone(), seed, &b);
         g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
             .unwrap();
         let t = g.company.as_ref().unwrap();
@@ -2935,7 +3039,7 @@ fn trap_saves_resolve_only_the_authored_consequence() {
     let (book, h) = setup();
     let mut outcomes = BTreeSet::new();
     for seed in 0..512 {
-        let mut game = Game::new("tin_bell".into(), h.clone(), seed, &book);
+        let mut game = Game::new(h.clone(), seed, &book);
         game.apply(&book, Command::Depart(0)).unwrap();
         let family = dungeon(&game).spec.definition(&book).unwrap();
         let chest = family
@@ -2996,7 +3100,7 @@ fn generated_patrols_pin_levels_variants_and_company_at_departure() {
         hero.hp = 500;
         hero.max_hp = 500;
         for seed in 1..=12 {
-            let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+            let mut g = Game::new(hero.clone(), seed, &book);
             let offers = g.board().unwrap();
             assert_eq!(offers[0].spec.level, level.saturating_sub(3).max(1));
             assert_eq!(offers[1].spec.level, level);
@@ -3087,7 +3191,7 @@ fn independent_force_costs_and_pure_treatments() {
     ] {
         let mut g = (0..100)
             .find_map(|seed| {
-                let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+                let mut g = Game::new(h.clone(), seed, &b);
                 g.apply(&b, Command::Depart(2)).unwrap();
                 site(&mut g, |s| s.disabled.is_some())?;
                 Some(g)
@@ -3116,7 +3220,7 @@ fn independent_force_costs_and_pure_treatments() {
         }
         rejected(&mut g, &b, drink);
     }
-    let mut g = Game::new("tin_bell".into(), h, 13, &b);
+    let mut g = Game::new(h, 13, &b);
     g.pack = vec!["brine".into()];
     g.apply(&b, Command::Depart(0)).unwrap();
     enter_guard(&mut g, &b);
@@ -3175,7 +3279,7 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
             e.reach = reach;
             e.pattern = vec![Intent::Distract];
         }
-        let mut g = Game::new("tin_bell".into(), h, 13, &b);
+        let mut g = Game::new(h, 13, &b);
         g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
             .unwrap();
         let team = g.company.as_ref().unwrap();
@@ -3220,7 +3324,7 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
 fn replacement_danger_uses_its_own_observations_and_result() {
     let (mut book, hero) = setup();
     for seed in 0..100 {
-        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let mut game = Game::new(hero.clone(), seed, &book);
         let Some(offer) = game
             .board()
             .unwrap()
@@ -3269,7 +3373,7 @@ fn world_routes_replay_and_settle_once() {
     let mut outcomes = BTreeSet::new();
     let mut alarms = 0;
     for seed in 0..160 {
-        let board = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let board = Game::new(hero.clone(), seed, &book);
         for offer in board.board().unwrap() {
             let mut game = board.clone();
             game.apply(&book, Command::Depart(offer.id)).unwrap();
@@ -3517,7 +3621,7 @@ fn world_routes_replay_and_settle_once() {
             }
             let xp = dungeon(&game).return_xp(&book).unwrap();
             game.apply(&book, Command::Extract).unwrap();
-            assert_eq!(game.inventory.receipt.as_ref().unwrap().bounty, s.bounty);
+            assert_eq!(game.record.receipt.as_ref().unwrap().bounty, s.bounty);
             assert_eq!(game.xp, u64::from(xp));
             rejected(&mut game, &book, Command::Extract);
         }
@@ -3536,7 +3640,7 @@ fn optional_assistance_reactions_and_revisit() {
     let (b, h) = setup();
     let mut results = BTreeSet::new();
     for seed in 0..512 {
-        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+        let mut g = Game::new(h.clone(), seed, &b);
         g.apply(&b, Command::Depart(0)).unwrap();
         let Some(n) = site(&mut g, |s| s.helped.is_some()) else {
             continue;
@@ -3659,7 +3763,7 @@ fn consecutive_elementalist_openings() {
     for pair in [false, true] {
         let mut template = (0..256)
             .find_map(|seed| {
-                let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &b);
+                let mut g = Game::new(hero.clone(), seed, &b);
                 g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 ["warrior", "cleric", "mage", "bard"]
@@ -3736,7 +3840,7 @@ fn consecutive_elementalist_openings() {
             .apply(&b, Command::Company(CompanyAction::Rank(0)))
             .unwrap();
         for seed in 0..60 {
-            let mut initial = Game::new("tin_bell".into(), template.hero.clone(), seed, &b);
+            let mut initial = Game::new(template.hero.clone(), seed, &b);
             initial.inventory = template.inventory.clone();
             initial.company = template.company.clone();
             initial.apply(&b, Command::Depart(3)).unwrap();
@@ -3898,7 +4002,7 @@ fn consecutive_elementalist_openings() {
 fn loading_rejects_forged_custody_and_discovery() {
     let (book, hero) = setup();
     for seed in 0..64 {
-        let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let mut g = Game::new(hero.clone(), seed, &book);
         g.apply(&book, Command::Depart(0)).unwrap();
         let Some(n) = site(&mut g, |state| state.source.is_some()) else {
             continue;
@@ -3933,7 +4037,7 @@ fn incident_facts_and_contracts_vary_independently() {
     let mut optional = false;
     let mut joint = false;
     for seed in 0..4096 {
-        let board = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let board = Game::new(hero.clone(), seed, &book);
         for e in board.board().unwrap() {
             let spec = &e.spec;
             if !matches!(spec.setting.as_str(), "works" | "counting") {
@@ -4075,7 +4179,7 @@ fn incident_facts_and_contracts_vary_independently() {
 #[test]
 fn field_loans_follow_the_find_through_displacement_and_settlement() {
     let (b, h) = setup();
-    let mut g = Game::new("tin_bell".into(), h, 75, &b);
+    let mut g = Game::new(h, 75, &b);
     g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
         .unwrap();
     let id = g.company.as_ref().unwrap().candidates[0].key();
@@ -4139,7 +4243,7 @@ fn field_loans_follow_the_find_through_displacement_and_settlement() {
             kit.stacks.iter().filter(|s| s.key == found.key).count(),
             usize::from(matches!(action, Command::Extract))
         );
-        assert_eq!(end.inventory.receipt.unwrap().finds.len(), 1);
+        assert_eq!(end.record.receipt.unwrap().finds.len(), 1);
     }
 }
 
@@ -4147,7 +4251,7 @@ fn field_loans_follow_the_find_through_displacement_and_settlement() {
 fn defend_uses_only_the_strongest_worn_ward_once() {
     let (b, mut h) = setup();
     h.triggers = vec![(Trigger::Brace, 2), (Trigger::Brace, 3)];
-    let mut g = Game::new("tin_bell".into(), h, 75, &b);
+    let mut g = Game::new(h, 75, &b);
     g.apply(&b, Command::Depart(0)).unwrap();
     enter_guard(&mut g, &b);
     let cmd = Command::Decide(Decision {
@@ -4185,7 +4289,7 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
         .find(|a| a.effect == engine::combat::Effect::Curse)
         .unwrap();
     for seed in 0..128 {
-        let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
+        let mut g = Game::new(h.clone(), seed, &b);
         g.initialize_company(&b, engine::CharacterId(5.try_into().unwrap()))
             .unwrap();
         let Some(id) = g

@@ -1,4 +1,6 @@
 //! Load one deterministic release before accepting connections. No runtime file reads.
+mod catalogue;
+pub use catalogue::compatible_play;
 mod play;
 pub use play::load_play;
 mod validate;
@@ -28,6 +30,13 @@ impl Registry {
     pub fn data(&self) -> &Definitions {
         &self.definitions
     }
+}
+
+fn valid_key(key: &str) -> bool {
+    (1..=48).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
 fn read<T: DeserializeOwned>(file: &Path) -> Result<T, String> {
@@ -140,11 +149,7 @@ impl Origins {
             }
             for value in values {
                 let key = id(&value);
-                if !(1..=48).contains(&key.len())
-                    || !key
-                        .bytes()
-                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-                {
+                if !valid_key(key) {
                     return Err(format!("{}: invalid id {key:?}", path.display()));
                 }
                 if let Some(first) = index.insert(key.to_owned(), path.clone()) {

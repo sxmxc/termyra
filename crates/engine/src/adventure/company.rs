@@ -16,11 +16,8 @@ pub struct RecruitmentPolicy {
 }
 #[derive(Debug, Serialize, Deserialize)]
 struct Template {
-    #[serde(default)]
-    build: Option<crate::creation::Build>,
+    build: crate::creation::Build,
     race: String,
-    class: String,
-    background: String,
     names: Vec<String>,
     actor: Actor,
     grants: Vec<Grant>,
@@ -59,9 +56,7 @@ impl Recruitment {
                 let (actor, grants) = data.resolve(&build).map_err(|_| Error::InvalidDefinition)?;
                 builds.push(Template {
                     race: race.display_name.clone(),
-                    class: class.id.clone(),
-                    background: build.background.clone(),
-                    build: Some(build),
+                    build,
                     names: names.clone(),
                     actor,
                     grants,
@@ -73,12 +68,10 @@ impl Recruitment {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Member {
-    #[serde(default)]
-    pub build: Option<crate::creation::Build>,
+    pub build: crate::creation::Build,
     pub id: CompanionId,
     pub name: String,
     pub race: String,
-    pub background: String,
     pub temperament: String,
     pub hero: Hero,
     pub actor: Actor,
@@ -121,7 +114,11 @@ impl Household {
         self.candidates.clear();
         for (i, group) in defs.policy.groups.iter().enumerate() {
             let class = &group[self.stream.index(group.len())];
-            let pool: Vec<_> = defs.builds.iter().filter(|t| &t.class == class).collect();
+            let pool: Vec<_> = defs
+                .builds
+                .iter()
+                .filter(|t| &t.build.class == class)
+                .collect();
             if pool.is_empty() {
                 return Err(Error::InvalidDefinition);
             }
@@ -166,9 +163,7 @@ impl Household {
                     return Err(Error::InvalidDefinition);
                 }
             }
-            if let Some(build) = &t.build {
-                kit.origin = b.guide.background(build);
-            }
+            kit.origin = b.guide.background(&t.build);
             kit.apply(b, &mut hero)?;
             let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
             self.next = self.next.checked_add(1).ok_or(Error::Limit)?;
@@ -178,7 +173,6 @@ impl Household {
                 id,
                 name: name.clone(),
                 race: t.race.clone(),
-                background: t.background.clone(),
                 temperament: traits[self.stream.index(traits.len())].clone(),
                 actor: t.actor.clone(),
                 hero,

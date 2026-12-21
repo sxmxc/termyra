@@ -26,12 +26,7 @@ fn main() {
         let hero = Hero::initialize(p.actor(), p.grants(), 1, class, &book.gear).unwrap();
         let (mut g, offer) = (0..100)
             .find_map(|seed| {
-                let g = Game::new(
-                    book.release.starting_location.clone(),
-                    hero.clone(),
-                    seed,
-                    &book,
-                );
+                let g = Game::new(hero.clone(), seed, &book);
                 let n = g
                     .board()?
                     .iter()
@@ -123,12 +118,7 @@ fn main() {
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
         let scene = (1..=1000)
             .find_map(|seed| {
-                let mut g = Game::new(
-                    book.release.starting_location.clone(),
-                    hero.clone(),
-                    seed,
-                    &book,
-                );
+                let mut g = Game::new(hero.clone(), seed, &book);
                 g.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
                     .unwrap();
                 g.initialize_inventory(

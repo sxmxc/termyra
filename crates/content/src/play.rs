@@ -73,7 +73,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         treasures: list!("treasures", Treasure),
         families: list!("families", Family),
         tonics,
-        locations: list!("locations", Location),
+        tavern: read(&root.join("tavern.json"))?,
         release,
         classes: list!("disciplines", Discipline),
         gear: list!("gear", Gear),
@@ -131,14 +131,13 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     let r = &book.release;
-    if !book.locations.iter().any(|l| l.id == r.starting_location)
-        || book
-            .locations
-            .iter()
-            .any(|l| !label(&l.name) || !label(&l.description))
-        || !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
+    if !valid_key(&book.tavern.id) || !label(&book.tavern.name) || !label(&book.tavern.description)
+    {
+        return Err("tavern.json: invalid id, name or description".into());
+    }
+    if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 17
+        || r.version != 18
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

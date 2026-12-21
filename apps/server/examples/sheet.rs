@@ -39,7 +39,7 @@ fn main() {
             inventory: grants.iter().map(|g| g.item.clone()).collect(),
             grants,
         };
-        let mut game = Game::new(book.release.starting_location.clone(), hero, 13, &book);
+        let mut game = Game::new(hero, 13, &book);
         game.initialize_inventory(&book, &s.inventory, &s.actor)
             .unwrap();
         game.gold = 24;

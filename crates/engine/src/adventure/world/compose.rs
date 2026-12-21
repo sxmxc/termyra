@@ -191,66 +191,103 @@ impl Incident {
         })
     }
 }
+impl<'a> Plan<'a> {
+    fn target(&self) -> Option<&'a str> {
+        let key = self.objective.targets.first()?;
+        self.groups
+            .iter()
+            .flat_map(|g| &g.members)
+            .find(|m| &m.placement.key == key)
+            .map(|m| m.id)
+    }
+}
+
+struct Assignment<'a> {
+    setting: &'a str,
+    incident: &'a str,
+    objective: &'a Objective,
+    subject: Option<&'a str>,
+}
+
 impl Director<'_> {
     pub(in crate::adventure) fn issue(&self, board: &mut Board, recent: &[String]) {
-        let mut advertised: Vec<Offer> = vec![];
+        let mut advertised = vec![];
         for entry in &mut board.entries {
-            let s = &mut entry.spec;
-            let mut rng = Stream::new(s.seed ^ 0xce83);
-            let mut settings: Vec<_> = self
+            self.assign(&mut entry.spec, recent, &mut advertised);
+        }
+    }
+
+    fn assign<'a>(
+        &'a self,
+        s: &mut Offer,
+        recent: &[String],
+        advertised: &mut Vec<Assignment<'a>>,
+    ) {
+        let mut rng = Stream::new(s.seed ^ 0xce83);
+        let mut settings: Vec<_> = self
+            .0
+            .settings
+            .iter()
+            .filter(|v| v.families.contains(&s.family))
+            .collect();
+        let n = rng.index(settings.len().max(1));
+        settings.rotate_left(n);
+        let mut choices = vec![];
+        let mut availability = Stream::new(s.seed ^ 0xf3a2);
+        for setting in settings {
+            let deferred = setting
+                .availability_percent
+                .is_some_and(|p| availability.index(100) >= usize::from(p));
+            let mut pool: Vec<_> = self
                 .0
-                .settings
+                .incidents
                 .iter()
-                .filter(|v| v.families.contains(&s.family))
+                .filter(|c| setting.allows(self.0, c, &s.family))
                 .collect();
-            let n = rng.index(settings.len().max(1));
-            settings.rotate_left(n);
-            let mut choices = vec![];
-            let mut availability = Stream::new(s.seed ^ 0xf3a2);
-            for setting in settings {
-                let deferred = setting
-                    .availability_percent
-                    .is_some_and(|p| availability.index(100) >= usize::from(p));
-                let mut pool: Vec<_> = self
-                    .0
-                    .incidents
-                    .iter()
-                    .filter(|c| setting.allows(self.0, c, &s.family))
-                    .collect();
-                let n = rng.index(pool.len().max(1));
-                pool.rotate_left(n);
-                for event in pool {
-                    let Some(plan) = event.plan(self.0, setting, s.seed, s.followup) else {
-                        continue;
-                    };
-                    let mut candidate = s.clone();
-                    candidate.setting.clone_from(&setting.id);
-                    candidate.incident.clone_from(&event.id);
-                    candidate.goal = plan.objective.change;
-                    candidate.targets.clone_from(&plan.objective.targets);
-                    choices.push((deferred, candidate));
-                }
+            let n = rng.index(pool.len().max(1));
+            pool.rotate_left(n);
+            for event in pool {
+                let Some(plan) = event.plan(self.0, setting, s.seed, s.followup) else {
+                    continue;
+                };
+                let subject = match plan.objective.change {
+                    Goal::Explore => None,
+                    Goal::Negotiate | Goal::Investigate => Some(event.id.as_str()),
+                    Goal::Rescue | Goal::Recover | Goal::Contain | Goal::Prevent => plan.target(),
+                };
+                choices.push((
+                    deferred,
+                    Assignment {
+                        setting: &setting.id,
+                        incident: &event.id,
+                        objective: plan.objective,
+                        subject,
+                    },
+                ));
             }
-            // Stable ties retain the seeded rotation. A repeated approach
-            // costs more than a new assignment involving familiar people.
-            if let Some((_, best)) = choices.into_iter().min_by_key(|(deferred, c)| {
-                let mut penalty = 5 * u16::from(recent.contains(&c.incident));
-                for old in &advertised {
-                    if c.goal == old.goal {
-                        penalty += 6;
-                        if c.task(self.0) == old.task(self.0) {
-                            penalty += 8;
-                        }
+        }
+        // Stable ties retain the seeded rotation. A repeated approach
+        // costs more than a new assignment involving familiar people.
+        if let Some((_, best)) = choices.into_iter().min_by_key(|(deferred, c)| {
+            let mut penalty = 5 * u16::from(recent.iter().any(|id| id == c.incident));
+            for old in advertised.iter() {
+                if c.objective.change == old.objective.change {
+                    penalty += 6;
+                    if c.subject == old.subject {
+                        penalty += 8;
                     }
-                    penalty += 4 * u16::from(c.incident == old.incident)
-                        + 2 * u16::from(c.targets == old.targets)
-                        + u16::from(c.setting == old.setting);
                 }
-                (*deferred, penalty)
-            }) {
-                *s = best;
+                penalty += 4 * u16::from(c.incident == old.incident)
+                    + 2 * u16::from(c.objective.targets == old.objective.targets)
+                    + u16::from(c.setting == old.setting);
             }
-            advertised.push(s.clone());
+            (*deferred, penalty)
+        }) {
+            s.setting = best.setting.to_owned();
+            s.incident = best.incident.to_owned();
+            s.goal = best.objective.change;
+            s.targets.clone_from(&best.objective.targets);
+            advertised.push(best);
         }
     }
     pub(in crate::adventure) fn populate_incident(
@@ -507,9 +544,12 @@ impl Board {
             s.name = f.names[Stream::new(s.seed ^ 0xa11).index(f.names.len())].clone();
         }
         s.followup = true;
-        let mut single = Board::from_offers([s.clone()], 0);
-        Director::new(b).issue(&mut single, &[previous.into()]);
-        *s = single.entries.pop().ok_or(Error::InvalidDefinition)?.spec;
+        // Referrals are independent of the regular offers and only avoid
+        // the incident that earned them.
+        Director::new(b).assign(s, &[previous.into()], &mut Vec::new());
+        if !s.valid_offer(b) {
+            return Err(Error::InvalidDefinition);
+        }
         Ok(())
     }
 }
@@ -535,15 +575,7 @@ impl Offer {
     pub fn task(&self, b: &Book) -> Option<String> {
         let c = self.incident(b)?;
         let plan = self.plan(b)?;
-        let name = || {
-            let target = self.targets.first()?;
-            let m = plan
-                .groups
-                .iter()
-                .flat_map(|g| &g.members)
-                .find(|m| &m.placement.key == target)?;
-            Some(b.entity(m.id)?.name.as_str())
-        };
+        let name = || Some(b.entity(plan.target()?)?.name.as_str());
         Some(match self.goal {
             Goal::Recover => format!("Recover the {}", name()?),
             Goal::Rescue => format!("Free the {}", name()?),

@@ -16,7 +16,6 @@ pub use scene::project;
 
 pub struct World {
     book: Book,
-    home: String,
     digest: Vec<u8>,
     realm: String,
 }
@@ -30,21 +29,11 @@ impl World {
     pub fn discipline(&self, id: &str) -> Option<&engine::combat::Discipline> {
         self.book.classes.iter().find(|c| c.id == id)
     }
-    pub async fn load(
-        pool: &PgPool,
-        realm: &str,
-        home: Option<&str>,
-        book: Book,
-    ) -> Result<Self, Error> {
-        let home = home.unwrap_or(&book.release.starting_location).to_owned();
-        if !book.locations.iter().any(|l| l.id == home) {
-            return Err(Error::Unavailable);
-        }
+    pub async fn load(pool: &PgPool, realm: &str, book: Book) -> Result<Self, Error> {
         let digest = catalogue::register(pool, realm, &book).await?;
         Ok(Self {
             realm: realm.into(),
             book,
-            home,
             digest,
         })
     }
@@ -114,7 +103,7 @@ impl Session<'_> {
             &world.book.gear,
         )
         .map_err(|_| Error::Unavailable)?;
-        let mut game = Game::new(world.home.clone(), hero, seed as u64, &world.book);
+        let mut game = Game::new(hero, seed as u64, &world.book);
         let snapshot = self.roster.snapshot(character_id(self.id)?, tx).await?;
         game.initialize_inventory(&world.book, &snapshot.inventory, &record.actor)
             .map_err(|_| Error::Unavailable)?;
@@ -177,9 +166,6 @@ impl Session<'_> {
                 events = game
                     .apply_in_realm(book, command, hard)
                     .map_err(|_| Error::RequestConflict)?;
-                if matches!(game.context, Context::Fallen) && !hard {
-                    game.revive(book).map_err(|_| Error::Unavailable)?
-                }
                 let state = json(&game)?;
                 let log = json(&events)?;
                 if matches!(game.context, Context::Fallen) {

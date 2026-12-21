@@ -12,7 +12,7 @@ type Members = BTreeMap<String, Peer>;
 pub(super) struct Hub(Arc<Mutex<Members>>);
 struct Peer {
     player: Player,
-    home: Option<String>,
+    at_tavern: bool,
     tx: mpsc::Sender<Event>,
     changed: watch::Sender<()>,
 }
@@ -29,7 +29,7 @@ fn refresh(peers: &Members) {
     }
 }
 impl Hub {
-    pub fn join(&self, player: Player, home: Option<String>) -> Membership {
+    pub fn join(&self, player: Player, at_tavern: bool) -> Membership {
         let (tx, rx) = mpsc::channel(32);
         let (changed, changes) = watch::channel(());
         let id = player.id.clone();
@@ -38,7 +38,7 @@ impl Hub {
             id.clone(),
             Peer {
                 player,
-                home,
+                at_tavern,
                 tx: tx.clone(),
                 changed,
             },
@@ -72,13 +72,13 @@ impl Drop for Membership {
     }
 }
 impl Membership {
-    pub fn move_to(&self, home: Option<String>) {
+    pub fn set_at_tavern(&self, at_tavern: bool) {
         let mut peers = self.hub.0.lock().expect("directory");
         if let Some(me) = peers.get_mut(&self.id)
             && me.tx.same_channel(&self.token)
-            && me.home != home
+            && me.at_tavern != at_tavern
         {
-            me.home = home;
+            me.at_tavern = at_tavern;
             refresh(&peers)
         }
     }
@@ -90,7 +90,7 @@ impl Membership {
         let peers=self.hub.0.lock().expect("directory");
         let me=peers.get(&self.id)?;
         let online=peers.len() as u16;
-        let players:Vec<_>=peers.values().filter(|p|me.home.is_some()&&p.home==me.home).map(|p|p.player.clone()).collect();
+        let players:Vec<_>=peers.values().filter(|p|me.at_tavern && p.at_tavern).map(|p|p.player.clone()).collect();
         let mut chunks=vec![];
         for (n,group) in players.chunks(12).enumerate(){chunks.push(Event::Presence{online,players:group.to_vec(),first:n==0})}
         if chunks.is_empty(){chunks.push(Event::Presence{online,players,first:true})}
@@ -133,11 +133,11 @@ impl Membership {
                 }
             }
             channel => {
-                if *channel == Channel::Tavern && me.home.is_none() {
+                if *channel == Channel::Tavern && !me.at_tavern {
                     return false;
                 }
                 for p in peers.values().filter(|p| {
-                    p.player.id != self.id && (*channel == Channel::Realm || p.home == me.home)
+                    p.player.id != self.id && (*channel == Channel::Realm || p.at_tavern)
                 }) {
                     let _ = p.tx.try_send(event.clone());
                 }
@@ -169,11 +169,10 @@ mod tests {
     #[tokio::test]
     async fn location_privacy_transfer_and_disconnect() {
         let hub = Hub::default();
-        let home = Some("Inn".to_string());
-        let old = hub.join(player("1"), home.clone());
-        let mut peer = hub.join(player("2"), home.clone());
-        let mut away = hub.join(player("3"), None);
-        let mut outsider = Hub::default().join(player("4"), home.clone());
+        let old = hub.join(player("1"), true);
+        let mut peer = hub.join(player("2"), true);
+        let mut away = hub.join(player("3"), false);
+        let mut outsider = Hub::default().join(player("4"), true);
         assert!(old.route(say(Channel::Tavern)));
         assert!(peer.rx.try_recv().is_ok());
         assert!(away.rx.try_recv().is_err());
@@ -182,7 +181,7 @@ mod tests {
         assert!(peer.rx.try_recv().is_ok());
         assert!(away.rx.try_recv().is_ok());
         assert!(!away.route(say(Channel::Whisper("4".into()))));
-        let new = hub.join(player("1"), home.clone());
+        let new = hub.join(player("1"), true);
         assert!(!old.route(say(Channel::Realm)));
         drop(old);
         assert!(new.route(say(Channel::Realm)));
@@ -193,9 +192,18 @@ mod tests {
         assert!(
             matches!(&peer.next().await.unwrap()[0],Event::Presence{online:2,players,..} if players.len()==1)
         );
-        away.move_to(home);
+        away.set_at_tavern(true);
+        assert!(peer.route(say(Channel::Tavern)));
+        assert!(away.rx.try_recv().is_ok());
         assert!(
             matches!(&peer.next().await.unwrap()[0],Event::Presence{online:2,players,..} if players.len()==2)
         );
+        away.set_at_tavern(false);
+        assert!(!away.route(say(Channel::Tavern)));
+        assert!(peer.route(say(Channel::Tavern)));
+        assert!(away.rx.try_recv().is_err());
+        hub.revoke("3");
+        assert!(!away.route(say(Channel::Realm)));
+        assert!(!peer.route(say(Channel::Whisper("3".into()))));
     }
 }

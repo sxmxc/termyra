@@ -70,8 +70,6 @@ pub struct Inventory {
     #[serde(default)]
     pub origin: Background,
     #[serde(default)]
-    pub(super) recent: Vec<String>,
-    #[serde(default)]
     pub account: Store,
     pub stacks: Vec<Stack>,
     next: u32,
@@ -79,34 +77,6 @@ pub struct Inventory {
 
     pub(super) skills: BTreeMap<String, i16>,
     pub opened: Vec<(usize, u8)>,
-    pub receipt: Option<Receipt>,
-    #[serde(default)]
-    pub journal: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub previous: Vec<Receipt>,
-    /// Favors recognized by each local community, independent of the keeper.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub favors: BTreeMap<String, u32>,
-}
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Receipt {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub story: Option<String>,
-    #[serde(default)]
-    pub summary: String,
-    #[serde(default)]
-    pub trail: Vec<usize>,
-    #[serde(default)]
-    pub spent: u32,
-    #[serde(default)]
-    pub abandoned: bool,
-    #[serde(default)]
-    pub xp: u32,
-    pub lost: bool,
-    pub gold: u32,
-    pub bounty: u16,
-    pub keys: Vec<Key>,
-    pub finds: Vec<Stack>,
 }
 impl Book {
     pub fn good(&self, id: &str) -> Result<&Good, Error> {
@@ -523,6 +493,56 @@ impl Game {
         }
         Ok((Event::Inventory(op), 0))
     }
+    pub(super) fn settle_possessions(
+        &mut self,
+        b: &Book,
+        old: &Expedition,
+        lost: bool,
+    ) -> Result<Vec<Stack>, Error> {
+        let inv = &mut self.inventory;
+        let mut finds: Vec<_> = inv
+            .stacks
+            .iter()
+            .filter(|s| s.found && s.room.is_none())
+            .cloned()
+            .collect();
+        if let Some(team) = &mut self.company {
+            for m in &mut team.members {
+                if m.kit.stacks.iter().any(|s| s.found) {
+                    finds.extend(m.kit.stacks.iter().filter(|s| s.found).cloned());
+                    m.kit.stacks.retain(|s| !(lost && s.found));
+                    for s in &mut m.kit.stacks {
+                        s.found = false;
+                    }
+                    if lost {
+                        m.kit.apply(b, &mut m.hero)?;
+                    }
+                }
+            }
+        }
+        for id in self.pack.iter().skip(old.packed_at_home) {
+            finds.push(Stack {
+                roll: None,
+                key: 0,
+                item: id.clone(),
+                found: true,
+                count: 1,
+                worn: None,
+                room: None,
+            })
+        }
+        inv.stacks
+            .retain(|s| s.room.is_none() && !(lost && s.found));
+        for s in &mut inv.stacks {
+            s.found = false
+        }
+        if lost {
+            inv.apply(b, &mut self.hero)?;
+            self.pack.truncate(old.packed_at_home);
+        }
+        Ok(finds)
+    }
+
     pub(super) fn after_inventory(
         &mut self,
         prior: &Game,
@@ -530,152 +550,8 @@ impl Game {
         c: Command,
     ) -> Result<(), Error> {
         let inv = &mut self.inventory;
-        if matches!(c, Command::Depart(_)) {
-            if let Some(last) = inv.receipt.take()
-                && !last.summary.is_empty()
-            {
-                inv.journal.insert(0, last.summary.clone());
-                inv.previous.insert(0, last);
-                inv.previous.truncate(8);
-                inv.journal.truncate(8);
-            }
-            inv.opened.clear()
-        }
-        let Context::Dungeon(old) = &prior.context else {
-            return Ok(());
-        };
-        let Context::Dungeon(r) = &mut self.context else {
-            let lost = !matches!(c, Command::Extract);
-            let mut finds: Vec<_> = inv
-                .stacks
-                .iter()
-                .filter(|s| s.found && s.room.is_none())
-                .cloned()
-                .collect();
-            if let Some(team) = &mut self.company {
-                for m in &mut team.members {
-                    if m.kit.stacks.iter().any(|s| s.found) {
-                        finds.extend(m.kit.stacks.iter().filter(|s| s.found).cloned());
-                        m.kit.stacks.retain(|s| !(lost && s.found));
-                        for s in &mut m.kit.stacks {
-                            s.found = false;
-                        }
-                        if lost {
-                            m.kit.apply(b, &mut m.hero)?;
-                        }
-                    }
-                }
-            }
-            for id in prior.pack.iter().skip(old.packed_at_home) {
-                finds.push(Stack {
-                    roll: None,
-                    key: 0,
-                    item: id.clone(),
-                    found: true,
-                    count: 1,
-                    worn: None,
-                    room: None,
-                })
-            }
-            if !lost && old.complete() {
-                inv.account.sold_out.clear();
-            }
-            let abandoned = matches!(c, Command::Abandon);
-            let result = if abandoned {
-                "Abandoned"
-            } else if lost {
-                "Defeat"
-            } else if old.complete() {
-                "Complete"
-            } else {
-                "Withdrew"
-            };
-            let xp = if lost { old.earned } else { old.return_xp(b)? };
-            let mut summary = format!(
-                "{} / {result} / +{xp} XP / {}{} g / rooms {}, fights {}, discoveries {}, doses {} / stacks {} {}",
-                old.spec.name,
-                if lost { "lost " } else { "+" },
-                old.gold
-                    + if old.complete() && !lost {
-                        u32::from(old.spec.bounty)
-                    } else {
-                        0
-                    },
-                old.trail.len(),
-                old.battles,
-                old.credited.len(),
-                old.used,
-                finds.len(),
-                if lost { "lost" } else { "secured" }
-            );
-            if !lost && let Some(route @ (Route::Patrol | Route::Survey)) = old.route() {
-                summary.push_str(&format!(" / {}", route.label()));
-            }
-            if old.accord {
-                summary.push_str(" / keeper spared");
-            } else if old.boss_defeated {
-                summary.push_str(" / keeper killed");
-            }
-            if let Some(f) = old.spec.definition(b)
-                && let Some(relief) = &f.relief
-            {
-                if old.relief_failed(f) {
-                    summary.push_str(" / aid failed");
-                } else if old.helped(f) && old.complete() && !lost {
-                    let standing = inv.favors.entry(f.id.clone()).or_default();
-                    *standing = standing.checked_add(1).ok_or(Error::Limit)?;
-                    summary.push_str(&format!(" / {} favor {}", relief.group, standing));
-                }
-            }
-            let mut story = None;
-            if let Some(case) = old.spec.incident(b) {
-                let outcome = if !lost && old.complete() {
-                    old.ending(b).ok_or(Error::InvalidDefinition)?
-                } else {
-                    format!(
-                        "Unfinished assignment · {}. No bounty.",
-                        old.spec.task(b).ok_or(Error::InvalidDefinition)?
-                    )
-                };
-                story = Some(format!("{} / {outcome}", case.title));
-                if !lost
-                    && old.route().is_some()
-                    && old.earned_referral()
-                    && Director::new(b).referral(&old.spec)
-                {
-                    inv.account.referred = true;
-                    self.board.refer(b, &old.spec.family, &case.id)?;
-                    summary.push_str(" / referral");
-                    if let Some(story) = &mut story {
-                        story.push_str(" / An ally sends a referral.");
-                    }
-                }
-            }
-            inv.receipt = Some(Receipt {
-                story,
-                summary,
-                abandoned,
-                trail: old.trail.clone(),
-                spent: old.used,
-                xp,
-                lost,
-                gold: old.gold,
-                bounty: if !lost && old.complete() {
-                    old.spec.bounty
-                } else {
-                    0
-                },
-                keys: old.keys.clone(),
-                finds,
-            });
-            inv.stacks
-                .retain(|s| s.room.is_none() && !(lost && s.found));
-            for s in &mut inv.stacks {
-                s.found = false
-            }
-            if lost {
-                inv.apply(b, &mut self.hero)?
-            }
+        let (Context::Dungeon(old), Context::Dungeon(r)) = (&prior.context, &mut self.context)
+        else {
             return Ok(());
         };
         if r.encounter.is_none()
@@ -891,5 +767,14 @@ impl Member {
             n.checked_add(u16::from(s.weight(b)?) * u16::from(s.count))
                 .ok_or(Error::Limit)
         })
+    }
+}
+
+impl Inventory {
+    pub(super) fn reclaim(&mut self, kit: Inventory) {
+        for mut item in kit.stacks.into_iter().filter(|s| s.key < TONIC_KEY) {
+            item.worn = None;
+            self.stacks.push(item);
+        }
     }
 }

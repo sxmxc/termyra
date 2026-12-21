@@ -489,8 +489,7 @@ impl Expedition {
                 let t = technique.ok_or(Error::InvalidDefinition)?;
                 Some((
                     t.skill.as_str(),
-                    t.attribute
-                        .map_or_else(|| if t.skill == "stealth" { 1 } else { 3 }, |a| a as usize),
+                    t.attribute.ok_or(Error::InvalidDefinition)? as usize,
                     t.dc,
                 ))
             }

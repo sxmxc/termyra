@@ -1,9 +1,7 @@
 //! Only discovered facts cross this boundary.
 use super::*;
 
-use protocol::play::{
-    ChoiceView, Contract, DungeonBoard, PlayState, Service as PublicService, Tavern,
-};
+use protocol::play::{ChoiceView, Contract, DungeonBoard, PlayState, Service, Tavern};
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
@@ -234,15 +232,11 @@ pub fn project(
             PlayState::Memorial,
         ),
         Context::Home => {
-            let home = book
-                .locations
-                .iter()
-                .find(|l| l.id == game.home)
-                .ok_or(Error::Unavailable)?;
-
+            let home = &book.tavern;
             let mut destinations = vec![];
             let mut contracts = vec![];
             for e in game.board().ok_or(Error::Unavailable)? {
+                let task = e.spec.task(book).ok_or(Error::Unavailable)?;
                 let destination = {
                     let f = e.spec.definition(book).ok_or(Error::Unavailable)?;
                     let index = destinations.len();
@@ -260,7 +254,7 @@ pub fn project(
                                 .clone()
                         },
                         warning: if let Some(side) = &f.relief {
-                            let standing = game.inventory.favors.get(&f.id).copied().unwrap_or(0);
+                            let standing = game.record.favors.get(&f.id).copied().unwrap_or(0);
                             format!(
                                 "{} / {} favor {standing} / aid +{} XP",
                                 f.warnings(),
@@ -283,14 +277,10 @@ pub fn project(
                 contracts.push(Contract {
                     referral: e.spec.followup,
                     destination,
-                    name: if let Some(task) = e.spec.task(book) {
-                        if e.spec.followup {
-                            format!("Referral: {task}")
-                        } else {
-                            task
-                        }
+                    name: if e.spec.followup {
+                        format!("Referral: {task}")
                     } else {
-                        e.spec.name.clone()
+                        task
                     },
                     id: e.id,
                     rooms,
@@ -299,20 +289,16 @@ pub fn project(
                     bounty: e.spec.bounty,
                 });
             }
-            let mut services: Vec<_> = home
-                .services()
-                .iter()
-                .map(|s| match s {
-                    Service::Board => PublicService::Board,
-                    Service::Rest => PublicService::Rest,
-                    Service::Sheet => PublicService::Sheet,
-                    Service::Inventory => PublicService::Inventory,
-                })
-                .collect();
+            let mut services = vec![
+                Service::Board,
+                Service::Rest,
+                Service::Sheet,
+                Service::Inventory,
+            ];
             if game.company.is_some() {
-                services.push(PublicService::Company)
+                services.push(Service::Company)
             }
-            services.push(PublicService::Merchant);
+            services.push(Service::Merchant);
             let description = game
                 .board()
                 .and_then(|entries| entries.iter().find(|e| e.spec.followup))
@@ -605,11 +591,7 @@ pub fn project(
     if events
         .iter()
         .any(|e| matches!(e, Event::Returned { .. } | Event::Abandoned(_)))
-        && let Some(story) = game
-            .inventory
-            .receipt
-            .as_ref()
-            .and_then(|r| r.story.as_ref())
+        && let Some(story) = game.record.receipt.as_ref().map(|r| &r.story)
     {
         for part in story.split(" / ") {
             log.push(part.into())
@@ -1287,7 +1269,7 @@ mod tests {
                 .unwrap();
             let hero =
                 Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
-            let mut game = Game::new(book.release.starting_location.clone(), hero, 13, &book);
+            let mut game = Game::new(hero, 13, &book);
             game.pack = vec!["brine".into(), "rowan".into()];
             game.apply(&book, Command::Depart(3)).unwrap();
             let Context::Dungeon(run) = &mut game.context else {
@@ -1472,12 +1454,7 @@ mod tests {
         let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
         let mut largest = 0;
         for seed in 0..32 {
-            let mut game = Game::new(
-                book.release.starting_location.clone(),
-                hero.clone(),
-                seed,
-                &book,
-            );
+            let mut game = Game::new(hero.clone(), seed, &book);
             if seed % 2 == 1 {
                 game.initialize_company(&book, engine::CharacterId(1.try_into().unwrap()))
                     .unwrap();

@@ -26,7 +26,7 @@ impl Session<'_> {
     ) -> Result<Bag, Error> {
         let g = self.private_state(w, id, revision).await?;
         let receipt = g
-            .inventory
+            .record
             .previous
             .get(usize::from(index))
             .ok_or(Error::Unavailable)?;
@@ -267,8 +267,6 @@ fn project_page(
                     r.details(d),
                     s.sale(&b.market).unwrap_or(0)
                 )
-            } else if d.description.starts_with("Channel your class") {
-                "Class keepsake.".into()
             } else {
                 d.description.clone()
             },
@@ -389,7 +387,8 @@ fn project_page(
             }
         }
     }
-    let receipt = history.or(i.receipt.as_ref());
+    let record = (recipient.is_none() || market).then_some(&g.record);
+    let receipt = history.or_else(|| record?.receipt.as_ref());
     if let Some(m) = merchant {
         for (n, l) in m
             .listings
@@ -462,8 +461,8 @@ fn project_page(
     let more = index > offset + PAGE;
     let mut journal = vec![];
     if let Some(r) = history {
-        journal.extend(r.story.iter().cloned());
-        journal.push(r.summary.replace(" finds,", " discoveries,"));
+        journal.push(r.story.clone());
+        journal.push(r.summary.clone());
         journal.push(format!("{} rooms visited", r.trail.len()));
     } else if !market && member.is_none() {
         if let Some(r) = run {
@@ -539,17 +538,11 @@ fn project_page(
             }
             journal.push(visits);
         }
-        if let Some(r) = &i.receipt
-            && !r.summary.is_empty()
-        {
-            journal.extend(r.story.iter().cloned());
-            journal.push(r.summary.replace(" finds,", " discoveries,"))
+        if let Some(r) = receipt {
+            journal.push(r.story.clone());
+            journal.push(r.summary.clone())
         }
-        journal.extend(
-            i.journal
-                .iter()
-                .map(|s| s.replace(" finds,", " discoveries,")),
-        );
+        journal.extend(record.into_iter().flat_map(|r| &r.journal).cloned());
     }
     journal.truncate(12);
     let fitting = member
@@ -569,7 +562,7 @@ fn project_page(
     }
     let carrier = recipient.filter(|_| !market);
     let page = Bag {
-        archived: i.previous.len() as u8,
+        archived: record.map_or(0, |r| r.previous.len() as u8),
         acting: acting.map(|m| (m.name.clone(), hero.class.clone(), hero.level)),
         journal,
         xp: if let Some(r) = history {
@@ -577,7 +570,7 @@ fn project_page(
         } else if let Some(r) = run {
             r.return_xp(b).map_err(|_| Error::Unavailable)?
         } else {
-            i.receipt.as_ref().map_or(0, |r| r.xp)
+            receipt.map_or(0, |r| r.xp)
         },
         member: member.map(|m| (m.key(), m.name.clone())),
         shop: merchant.map(|m| Shop {
@@ -744,7 +737,7 @@ pub fn project_company(
             race: m.race.clone(),
             class: h.class.clone(),
             personality: m.temperament.clone(),
-            background: m.background.clone(),
+            background: m.build.background.clone(),
             candidate: n < team.candidates.len(),
             position: team
                 .company

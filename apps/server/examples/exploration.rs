@@ -26,12 +26,7 @@ fn main() {
     let hero = Hero::initialize(player.actor(), player.grants(), 1, class, &book.gear).unwrap();
     let mut scenes = BTreeMap::new();
     'seeds: for seed in 0..256 {
-        let home = Game::new(
-            book.release.starting_location.clone(),
-            hero.clone(),
-            seed,
-            &book,
-        );
+        let home = Game::new(hero.clone(), seed, &book);
         for contract in home.board().unwrap() {
             let f = contract.spec.definition(&book).unwrap();
             let mut game = home.clone();

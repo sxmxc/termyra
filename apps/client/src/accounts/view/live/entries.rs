@@ -62,7 +62,7 @@ fn armor(d: &Report, c: &Statistics) -> Entry {
     let mut body = "Unarmored. Dexterity modifies your defense.".to_owned();
     let mut shield = None;
     for item in &d.items {
-        match &item.4 {
+        match &item.3 {
             Some(Gear::Armor(kind, n, dex)) => {
                 base = format!("{n} base {dex:+} DEX");
                 body = format!(
@@ -109,10 +109,10 @@ fn weapon(d: &Report, c: &Statistics) -> Entry {
     let item = d
         .items
         .iter()
-        .find(|i| matches!(i.4, Some(Gear::Weapon(_))));
+        .find(|i| matches!(i.3, Some(Gear::Weapon(_))));
     let name = item.map_or("Unarmed", |i| &i.0);
     let style = item
-        .and_then(|i| match &i.4 {
+        .and_then(|i| match &i.3 {
             Some(Gear::Weapon(s)) => Some(s.as_str()),
             _ => None,
         })
@@ -560,17 +560,16 @@ fn equipment(d: &Report) -> Vec<Entry> {
     d.items
         .iter()
         .map(|item| {
-            let (kind, state) = match item.4 {
+            let (kind, state) = match item.3 {
                 Some(Gear::Weapon(_)) => ("Weapon", "Equipped"),
                 Some(Gear::Armor(..)) => ("Armor", "Equipped"),
                 Some(Gear::Shield(_)) => ("Shield", "Equipped"),
                 Some(Gear::Key) => ("Key", "Carried"),
                 Some(Gear::Tonic(..)) => ("Tonic", "Packed"),
-                None if item.1.ends_with(" worn") => ("Accessory", "Equipped"),
-                None if !item.3 => ("Grant", "Former"),
+                Some(Gear::Accessory) => ("Accessory", "Equipped"),
                 None => ("Possession", "Carried"),
             };
-            let mut entry = match (&item.4, &d.combat) {
+            let mut entry = match (&item.3, &d.combat) {
                 (Some(Gear::Weapon(_)), Some(c)) => weapon(d, c),
                 (Some(Gear::Armor(..) | Gear::Shield(_)), Some(c)) => armor(d, c),
                 (Some(Gear::Key), _) => Entry::new(
@@ -591,21 +590,12 @@ fn equipment(d: &Report) -> Vec<Entry> {
                     [""],
                     kind,
                     state,
-                    if item.3 {
-                        "Owned. Inspect in inventory for properties."
-                    } else {
-                        "Historical grant. No longer owned."
-                    },
+                    "Owned. Inspect in inventory for properties.",
                     "",
                 ),
             };
             entry.cells = vec![item.0.clone(), kind.into(), state.into()];
-            let origin = match item.1.as_str() {
-                "Class" => &d.package,
-                "Background" => &d.background,
-                s => s,
-            };
-            entry.note += &format!(" From {origin}.");
+            entry.note += &format!(" From {}.", item.1);
             if !item.2.is_empty() {
                 entry.note += &format!(" Requires {}.", item.2.join(", "))
             }

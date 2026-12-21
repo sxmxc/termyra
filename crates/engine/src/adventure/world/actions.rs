@@ -592,13 +592,13 @@ impl Expedition {
         notes
     }
     pub fn ending(&self, b: &Book) -> Option<String> {
-        if !self.complete() {
-            return None;
-        }
+        self.route_ending(b, self.route()?)
+    }
+    pub(in crate::adventure) fn route_ending(&self, b: &Book, route: Route) -> Option<String> {
         Some(match self.spec.goal {
             Goal::Negotiate => "Both sides signed the agreement.".into(),
             Goal::Investigate => self.spec.conclusion(b)?.into(),
-            Goal::Explore => self.route()?.label().into(),
+            Goal::Explore => route.label().into(),
             _ => format!("{} · complete", self.spec.task(b)?),
         })
     }

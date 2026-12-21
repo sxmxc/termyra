@@ -12,7 +12,7 @@ fn main() {
     let (actor, grants) = d.resolve(&build).unwrap();
     let class = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
-    let mut g = Game::new(b.release.starting_location.clone(), h, 13, &b);
+    let mut g = Game::new(h, 13, &b);
     g.gold = 24;
     g.hero.hp = 8;
     let ids = ["sword", "round_shield"].map(str::to_string);
@@ -112,7 +112,7 @@ fn main() {
             .collect();
         assert_eq!(blades.len(), 2);
         for blade in blades {
-            assert_eq!(blade.4.is_some(), blade.1.contains(&format!("#{key} ")));
+            assert_eq!(blade.3.is_some(), blade.1.contains(&format!("#{key} ")));
         }
     }
     duplicate
@@ -131,15 +131,13 @@ fn main() {
         .filter(|i| i.0 == "Gravebound Blade")
         .collect();
     assert_eq!(blades.len(), 1);
-    assert!(blades[0].1.contains("#300 ") && blades[0].4.is_some());
+    assert!(blades[0].1.contains("#300 ") && blades[0].3.is_some());
     let mut loss = g.clone();
     loss.hero.hp = 0;
     while matches!(loss.context, Context::Dungeon(_)) {
         loss.apply(&b, Command::DeathSave).unwrap();
     }
-    if matches!(loss.context, Context::Fallen) {
-        loss.revive(&b).unwrap()
-    }
+    assert_eq!(loss.context, Context::Home);
     g.apply(&b, Command::Extract).unwrap();
     let result = (base, equipped, export(&g), export(&loss), sheet);
     // Fill every available weight unit with independent accessories.
@@ -147,7 +145,7 @@ fn main() {
     crowded.pack.clear();
     let limit = crowded.capacity();
     let inv = &mut crowded.inventory;
-    let receipts = inv.receipt.as_ref().unwrap().finds.len();
+    let receipts = crowded.record.receipt.as_ref().unwrap().finds.len();
     inv.stacks = (1..=limit)
         .map(|n| Stack {
             roll: None,
@@ -164,6 +162,22 @@ fn main() {
     assert_eq!(full.load, full.capacity);
     assert_eq!(full.rows.len(), usize::from(limit) + receipts);
     eprintln!("{limit} rings and {receipts} receipts");
+
+    let mut over = crowded.clone();
+    let ring = over.inventory.stacks[0].clone();
+    over.inventory.stacks.resize(65, ring);
+    for (n, stack) in over.inventory.stacks.iter_mut().enumerate() {
+        stack.key = n as u32 + 1;
+    }
+    over.inventory.stacks[0].worn = Some(Slot::Ring);
+    over.inventory.apply(&b, &mut over.hero).unwrap();
+    let compact = report(&s, d, &b, Some(&over)).unwrap();
+    assert!(compact.valid());
+    assert!(matches!(
+        compact.items[0].3,
+        Some(protocol::inspection::Gear::Accessory)
+    ));
+    assert_eq!(compact.items.len(), 2);
 
     let mut long = bag(&crowded, &b, "9223372036854775807", 0, false).unwrap();
     long.rows.truncate(5);

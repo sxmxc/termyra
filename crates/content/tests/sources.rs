@@ -194,6 +194,40 @@ fn new_definition_needs_no_manifest_entry() {
 }
 
 #[test]
+fn retired_selector_required_tuning_and_reading_capability() {
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let read = || termyra_content::load_play(&tree.0, creation.data());
+    let snapshot = || serde_json::to_value(read().unwrap()).unwrap();
+    let base = snapshot();
+    let line = |text: &str| {
+        tree.edit("play/entities/evidence.json", |v| {
+            v[0]["reading"] = json!(text)
+        })
+    };
+    line("First reading.");
+    let readable = snapshot();
+    line("Edited reading.");
+    assert_eq!(
+        termyra_content::compatible_play(readable.clone(), snapshot()),
+        Some(false)
+    );
+    assert_eq!(
+        termyra_content::compatible_play(base.clone(), readable.clone()),
+        None
+    );
+    assert_eq!(termyra_content::compatible_play(readable, base), None);
+    tree.edit("play/forge.json", |v| {
+        v.as_object_mut().unwrap().remove("tuning");
+    });
+    assert!(read().unwrap_err().contains("tuning"));
+    tree.edit("play/release.json", |v| {
+        v["starting_location"] = json!("tin_bell")
+    });
+    assert!(read().unwrap_err().contains("starting_location"));
+}
+
+#[test]
 fn invalid_family_references_and_sizes() {
     for (file, path, value) in [
         (
@@ -312,7 +346,7 @@ fn content_only_danger_toggle_changes_available_actions() {
         let class = book.classes.iter().find(|c| c.id == "mage").unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
         let mut game = (0..128)
-            .map(|seed| Game::new("tin_bell".into(), hero.clone(), seed, &book))
+            .map(|seed| Game::new(hero.clone(), seed, &book))
             .find(|g| g.board().unwrap()[0].spec.incident == "detention")
             .unwrap();
         game.apply(&book, Command::Depart(0)).unwrap();
@@ -573,7 +607,7 @@ fn author_without_new_dispatch() {
     let mut locker = false;
     let mut routes = BTreeSet::new();
     for seed in 0..1024 {
-        let board = Game::new("tin_bell".into(), hero.clone(), seed, &b);
+        let board = Game::new(hero.clone(), seed, &b);
         for offer in board.board().unwrap() {
             let mut g = board.clone();
             if !read && offer.spec.incident == "rota" {
@@ -588,7 +622,7 @@ fn author_without_new_dispatch() {
             if offer.spec.setting != "works" || offer.spec.incident == "blast" {
                 continue;
             }
-            let mut other = Game::new("tin_bell".into(), hero.clone(), seed, &edited);
+            let mut other = Game::new(hero.clone(), seed, &edited);
             g.apply(&b, Command::Depart(offer.id)).unwrap();
             other.apply(&edited, Command::Depart(offer.id)).unwrap();
             assert_eq!(g, other);

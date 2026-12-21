@@ -29,7 +29,7 @@ pub enum Stock {
 #[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct Store {
     #[serde(default)]
-    pub(super) referred: bool,
+    pub(in crate::adventure) referred: bool,
     pub storage: Vec<Stack>,
     pub sales: Vec<(Stack, u16)>,
     pub sold_out: Vec<String>,

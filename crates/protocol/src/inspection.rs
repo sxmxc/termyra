@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 16;
+pub const VERSION: u16 = 17;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
@@ -40,17 +40,12 @@ pub struct Training(
     pub Option<String>,
     pub bool,
 );
-/// Name, provenance, proficiency requirements, owned and applied effect.
+/// Current possession, provenance, proficiency requirements and equipment or supply category.
 #[derive(Clone, Serialize, Deserialize)]
-pub struct Item(
-    pub String,
-    pub String,
-    pub Vec<String>,
-    pub bool,
-    pub Option<Gear>,
-);
+pub struct Item(pub String, pub String, pub Vec<String>, pub Option<Gear>);
 #[derive(Clone, Serialize, Deserialize)]
 pub enum Gear {
+    Accessory,
     Weapon(String),
     Armor(String, i16, i16),
     Shield(i16),
@@ -147,7 +142,7 @@ impl Report {
                 safe(&i.0)
                     && safe(&i.1)
                     && i.2.iter().all(|s| safe(s))
-                    && match &i.4 {
+                    && match &i.3 {
                         Some(Gear::Tonic(s, _) | Gear::Weapon(s) | Gear::Armor(s, ..)) => safe(s),
                         _ => true,
                     }
@@ -201,6 +196,19 @@ mod tests {
 
     #[test]
     fn private_character_contract() {
+        let accessory = Item(
+            "Charm".into(),
+            "Secured".into(),
+            vec![],
+            Some(Gear::Accessory),
+        );
+        assert_eq!(
+            serde_json::to_value(accessory).unwrap(),
+            json!(["Charm", "Secured", [], "Accessory"])
+        );
+        assert!(
+            serde_json::from_value::<Item>(json!(["Charm", "Secured", [], true, null])).is_err()
+        );
         let req = CharacterRequest {
             version: VERSION,
             request: 17,
@@ -213,7 +221,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":16,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":17,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         wire["command"]["action"] = json!("rest");
         assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());

@@ -94,17 +94,16 @@ pub(super) async fn handle<'a>(
                     connection.member = None;
                 } else if let (Some(player), Some(authority)) = (&connection.player, &app.authority)
                 {
-                    let home = matches!(scene.state, protocol::play::PlayState::Tavern(_))
-                        .then(|| scene.location.clone());
+                    let at_tavern = matches!(scene.state, protocol::play::PlayState::Tavern(_));
                     if let Some(m) = &connection.member {
-                        m.move_to(home)
+                        m.set_at_tavern(at_tavern)
                     } else {
                         let mut tx = app.pool.begin().await?;
                         session
                             .lock(&mut tx)
                             .await
                             .map_err(|_| anyhow::anyhow!("character session ended"))?;
-                        connection.member = Some(authority.hub.join(player.clone(), home));
+                        connection.member = Some(authority.hub.join(player.clone(), at_tavern));
                         tx.commit().await?;
                     }
                 }

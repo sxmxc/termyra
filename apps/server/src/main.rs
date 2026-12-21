@@ -27,7 +27,6 @@ use transport::Transport;
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 struct Realm {
-    starting_location: Option<String>,
     realm: String,
     title: String,
     ruleset: Ruleset,
@@ -36,14 +35,6 @@ struct Realm {
 impl Realm {
     fn parse(bytes: &[u8]) -> Result<Self> {
         let cfg: Self = serde_json::from_slice(bytes)?;
-        ensure!(
-            cfg.starting_location
-                .as_ref()
-                .is_none_or(|s| (1..=48).contains(&s.len())
-                    && s.bytes()
-                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')),
-            "invalid starting location"
-        );
         ensure!(protocol::valid_label(&cfg.title), "invalid title");
         ensure!(
             (1..=48).contains(&cfg.realm.len())
@@ -245,11 +236,10 @@ async fn main() -> Result<()> {
     let world = termyra_server::characters::play::World::load(
         &pool,
         &cfg.realm,
-        cfg.starting_location.as_deref(),
         book,
     )
     .await
-    .map_err(|_| anyhow::anyhow!("Invalid location or incompatible gameplay release. Restore matching software or initialize a fresh installation."))?;
+    .map_err(|_| anyhow::anyhow!("Incompatible gameplay release. Restore matching software or initialize a fresh installation."))?;
     let characters = termyra_server::characters::Store::load(
         pool.clone(),
         cfg.realm.clone(),

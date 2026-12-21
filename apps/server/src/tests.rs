@@ -10,6 +10,7 @@ const NORMAL: &[u8] = include_bytes!("../../../config/realms/normal.json");
 fn closed_configuration() {
     let mut cfg: serde_json::Value = serde_json::from_slice(NORMAL).unwrap();
     for (key, value) in [
+        ("starting_location", "tin_bell"),
         ("ruleset", "normal_v2"),
         ("ruleset", "creative"),
         ("realm", "../shared"),
