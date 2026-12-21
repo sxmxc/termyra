@@ -3,7 +3,7 @@
 ## Terminal ownership
 
 - Keep raw mode, alternate screen and cursor ownership together. Pair ratatui::init with restoration after run returns, including recoverable input, draw and network errors. Restore before printing diagnostics. Preserve panic cleanup when changing initialization or panic hooks. Unwind partially completed setup.
-- Keep one reader for Crossterm events. Distinguish key presses from releases and repeats. Preserve Enter to connect, Esc to cancel or disconnect, and lowercase q or Ctrl+C to quit in the connection menu. Scope shortcuts so text entry can accept ordinary letters.
+- Keep one reader for Crossterm events. Distinguish key presses from releases and repeats. Preserve Enter to connect, Esc to cancel or disconnect, and lowercase q or Ctrl+C to quit in the diagnostic connection menu. Scope shortcuts so text entry can accept ordinary letters.
 - Use the current frame area after resize. Keep status and the recovery action visible at narrow widths. Measure terminal cells, account for combining and wide glyphs, and avoid splitting graphemes. Provide readable fallbacks for limited color or glyph support. Never interpret remote terminal escapes.
 
 ## Event loop
@@ -28,4 +28,4 @@ For creation and roster views reuse accounts/view/sheet.rs for character section
 
 The termyra-client package owns both targets under [ADR 008](../../docs/decisions/008-unified-client.md). Compile shared modules on native and wasm32. Isolate terminal events, native transport and keyring handling from browser bindings. Changes to shared presentation require the [browser checks](../web/AGENTS.md) too.
 
-Route social input before gameplay and preserve the underlying scene. Use just preview or just capture for layout changes. Use node scripts/check.mjs --social for delivery, isolation and real client integration. Keep fixtures behind the preview feature.
+Render equipment and services from typed server facts. Route social input before gameplay and preserve the underlying scene. Use just preview or just capture for layout changes. Use node scripts/check.mjs --social for delivery, isolation and real client integration. Keep fixtures behind the preview feature.

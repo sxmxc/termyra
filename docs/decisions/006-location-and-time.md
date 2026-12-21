@@ -8,7 +8,9 @@ Characters may meet at the same tavern but resume different private runs. A conn
 
 ## Decision
 
-Use stable realm-scoped references for persistent places. Separate versioned location definitions and service capabilities from realm configuration, which designates a starting location independently of the named ruleset. Keep mutable character context in realm storage. Represent a private adventure’s internal locations and temporary encounter state within its saved instance. Never infer location from presence or bake a tavern constant into navigation, persistence or wire contracts.
+The approved [world canon](../design/narrative/README.md) supersedes selectable starting locations only. Each realm has its own Tin Bell, community and persistent state. One [authored definition](../../content/play/tavern.json) supplies identity and presentation. The realm offers services according to character state. Neither configuration nor a character selects a home. Other settlements remain narrative places and adventure destinations.
+
+Persist the character’s home, private expedition or fallen context in realm storage. Keep an expedition’s rooms and temporary encounters inside its saved instance. Derive Tavern membership from authorized home state. Presence and displayed names cannot establish context.
 
 Resolve the authorized context under the controlling character epoch and valid account lease. Recheck both before mutation. Serialize competing commands, scope receipts to owner and operation, commit before reply and reject conflicting replay. Persist compatible content, engine, generator and ruleset versions, layout, seed, RNG algorithm and state, ordered commands and committed outcomes. Fail safely on incompatible versions. Rejection leaves state and random streams intact.
 
@@ -16,4 +18,4 @@ Only accepted gameplay actions can change simulation time. Operational timers fe
 
 ## Consequences
 
-A persistent context costs validation and compatibility work, including transition of existing characters. It enables direct resume without deriving gameplay from a socket, running background ticks or depending on other players. Test two owners at one place, identical presets with different starting places, concurrent admission, interrupted commits, restart replay and social outages. Defer schemas, travel, algorithms, clock units and social topology until required.
+Persistent context enables direct resume without background ticks or reliance on a socket or another player. Test two owners at one place, independent realms with identical labels, editorial renaming, departure and return, concurrent admission, interrupted commits, restart replay and social outages.

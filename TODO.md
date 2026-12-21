@@ -4,7 +4,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P7 — Campaigns, Class Identity and Company Progression
 
-Implementation is unstarted. Follow the [requirements](docs/product/requirements.md#p7--campaigns-class-identity-and-company-progression) and [engineering acceptance](docs/roadmap.md#engineering-acceptance). Work in order. Prove P7-01 and P7-02 together before broad authoring.
+Implementation is unstarted. Use the [existing construction boundary](docs/decisions/002-content.md#current-construction-boundary) for the pilot. Follow the [requirements](docs/product/requirements.md#p7--campaigns-class-identity-and-company-progression) and [engineering acceptance](docs/roadmap.md#engineering-acceptance). Work in order. Prove P7-01 and P7-02 together before broad authoring.
 
 - [ ] P7-01 **Tin Bell conversations.** Open People beside Services, distinguish inhabitants from Adventurers and select replies on both clients. Verify a shared exchange, an identity variation, a companion reaction and a changed return visit. Cancel without losing focus, drafts or progress.
 - [ ] P7-02 **Campaign state and first playable sequence.** Validate authored constraints for the shared engine and founder selection for all nine classes. Play part of [The Roads Below](docs/design/narrative/roads-below.md) and one meaningful [founder arc](docs/design/narrative/class-campaigns.md). Follow both sides of a decision through a later change in available help or action. Verify failed checks, withdrawal, replay, stale choices, concurrent retries and restart without duplicated effects or leaked facts.

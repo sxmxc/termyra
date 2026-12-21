@@ -58,11 +58,13 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 - **Overview** explains defenses, attacks and conditions. On narrow screens use **End** to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
 - **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. **F** includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
 - **Abilities** shows combat costs, actions, target requirements and ordinary damage before enemy modifiers. Affordable means you have the resource. You still need a legal combat decision and targets.
-- **Equipment** distinguishes applied gear, carried possessions, packed supplies and former grants. Use the existing inventory or combat actions to drink tonics. **Traits** shows knowledge, class features and field effects. Older adventures keep dormant traits until a compatible board refresh.
+- **Equipment** distinguishes applied gear, carried possessions and packed supplies. Use the existing inventory or combat actions to drink tonics. **Traits** shows knowledge, class features and field effects.
 
 ## First expedition
 
 ### Tavern
+
+The Tin Bell in Lastbridge is your home in every realm. Each realm has its own players and characters. Leaving on an expedition takes you out of Tavern chat until you return. Realm chat and whispers still work.
 
 Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** your inventory and **G** your company. **R** reviews recovery. A second **R** confirms it.
 

@@ -27,7 +27,7 @@ At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×
 
 ### Tavern
 
-Land at the persistent named safe location when home. Resume an active expedition directly in its committed context. Give the left three fifths to location identity, a brief description and a **Services** list. Place the selected service hint below the list on the CLI and align concise summaries with rows on the web. Keep identity, class, ancestry, level, HP, class resource, armor, gold, party or solo status, conditions and recovery on the right.
+Return to the Tin Bell when home. Resume an active expedition directly in its committed context. Give the left three fifths to location identity, a brief description and a **Services** list. Place the selected service hint below the list on the CLI and align concise summaries with rows on the web. Keep identity, class, ancestry, level, HP, class resource, armor, gold, party or solo status, conditions and recovery on the right.
 
 B opens the board. R opens available rest options, C the live sheet and I inventory when available. Allow arrow selection and Enter. Selecting a service never spends a resource. Explain recovery effects and any cost before commitment. Return to the same service. Keep offers off the home screen.
 

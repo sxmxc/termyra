@@ -4,7 +4,7 @@ Players use a keyboard-first native or browser terminal to play private, action-
 
 ## Intended flow
 
-Launch either client → authenticate or restore → choose a realm → create or select → enter the current location or resume a private adventure. New characters start at the realm’s tavern. See [approved gameplay and ownership](gameplay.md) for preparation, adventure, consequences and optional social play. Account registration, verification, login, logout and recovery work in the secure stack. Realm entry requires a one-use grant. A diagnostic handshake grants no access.
+Launch either client → authenticate or restore → choose a realm → create or select → enter the current location or resume a private adventure. New characters start at their realm’s Tin Bell, the only playable hub. See [approved gameplay and ownership](gameplay.md) for preparation, adventure, consequences and optional social play. Account registration, verification, login, logout and recovery work in the secure stack. Realm entry requires a one-use grant. A diagnostic handshake grants no access.
 
 - One account spans official realms. Each realm has persistent identity, independent state, community and a predefined versioned ruleset. No transfers, cross-realm trading, inventories or progression.
 - Allow multiple persistent characters within realm slot limits. Players explicitly choose a class. Validate names, ownership and identifying data server-side.
@@ -99,7 +99,7 @@ Each background provides a capability, possessions, knowledge, narrative identit
 
 Use traditional classes and specializations with D&D-inspired d20 checks, meaningful attributes and skills, health, mana and stamina. D&D 5e is a complexity reference only. No published ruleset is adopted wholesale. Turn-based JRPG-style combat gives the player full control of the party. Any future optional tactics must preserve that control. Target roughly two to four rounds for ordinary encounters as a balance objective, without a round cutoff. Keep persistent conditions meaningful and manageable. Resolve mechanics server-side through the deterministic headless engine using versioned data. See the [mechanics](mechanics.md) for approved resolution, resource and combat direction.
 
-Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through the guild (exact contact still open) is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
+Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through a guild contact at the Tin Bell (identity still open) is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
 
 Use the [game rules](mechanics.md) for advancement, specialization, retention and Normal recovery. Preserve issued adventures, private consequences and actual equipment rolls across reconnects and release transitions.
 

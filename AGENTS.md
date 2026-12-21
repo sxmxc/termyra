@@ -1,6 +1,6 @@
 # Termyra engineering guide
 
-Termyra is in pre-stable development. Breaking changes are permitted. Replace obsolete implementations directly. Backward compatibility, historical data migrations, deprecated aliases and compatibility adapters require an explicit product requirement or owner request. Current-version persistence, security, integrity and recovery remain mandatory. The owner will establish a supported migration and compatibility policy before stable release.
+Termyra is pre-stable. Approved product decisions supersede conflicting earlier architectural assumptions. Before adding code, decide whether to extend, simplify, replace or remove what exists. Keep each abstraction tied to a current consumer. A replacement removes superseded code, configuration, content, tests and documentation together. Compatibility layers, legacy readers and historical conversions require explicit owner direction. Protect running installations and preserve current-version integrity and recovery independently of source compatibility.
 
 ## Environment Independence
 
@@ -26,11 +26,11 @@ Follow higher-level operating instructions and the user's explicit request first
 | --- | --- |
 | How do I work here? | This guide applies throughout. Read every ancestor AGENTS.md down to each file you touch. The nearest guide refines local procedures. Cross-component changes follow all affected guides. |
 | What must players experience? | [Approved requirements](docs/product/requirements.md) govern product behavior. [Mechanics](docs/product/mechanics.md) distinguish implemented rules and provisional tuning. [P5 product direction](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization) is complete under the owner’s conditional closure authorization. |
-| Which designs are settled? | Accepted [decisions](docs/decisions/) govern architecture until explicitly superseded. [System documentation](docs/architecture/system.md) describes implementation and labels future boundaries. |
+| Which designs are settled? | Accepted [decisions](docs/decisions/) govern architecture subject to approved product decisions. [System documentation](docs/architecture/system.md) describes implementation and labels future boundaries. |
 | What comes next? | [Roadmap](docs/roadmap.md) sets milestone order. [Backlog](TODO.md) owns task state, dependencies and acceptance. [Handoff](docs/handoff.md) is a snapshot to verify. |
 | What actually happens? | Inspect source, configuration, tests and runtime evidence. Code can contain defects and tests can encode wrong assumptions. Neither overrides approved behavior. |
 
-Correct stale descriptions against verified behavior. If code violates a clear requirement, treat it as a defect. If binding sources conflict or a choice would change product behavior, security, architecture or scope beyond authorization, surface the conflict and ask for the specific decision. Continue independent work. Never settle a conflict by silently changing a requirement or test.
+Update the owning decision when superseded. In documentation-only work, identify runtime conflicts explicitly without enshrining them as requirements. If code violates a clear requirement, treat it as a defect. If binding sources conflict or a choice would change product behavior, security, architecture or scope beyond authorization, surface the conflict and ask for the specific decision. Continue independent work. Never settle a conflict by silently changing a requirement or test.
 
 ## Development workflow
 
@@ -43,9 +43,15 @@ Correct stale descriptions against verified behavior. If code violates a clear r
 | Location | Ownership and placement |
 | --- | --- |
 | [Accounts](apps/accounts/AGENTS.md) | Global account services and private SMTP delivery. |
-| [Server](apps/server/AGENTS.md) | Tokio/Axum HTTP and WebSockets, realm startup, SQLx and tracing. Tests in apps/server/src/tests.rs. |
-| [CLI](apps/client/AGENTS.md) | Ratatui/Crossterm input, connection and rendering. Inline Rust tests in apps/client/src/main.rs. |
+| [Server](apps/server/AGENTS.md) | Tokio/Axum HTTP and WebSockets, realm startup, SQLx and tracing. Unit tests in src and PostgreSQL integration in apps/server/tests. |
+| [Shared client](apps/client/AGENTS.md) | Rust controllers, Ratatui views and inline tests for both targets, Crossterm and native lifecycle, WASM bindings. |
 | [Web](apps/web/AGENTS.md) | Ratzilla platform integration and independent static image. Shared player code lives in apps/client. |
+| [Engine](crates/engine/AGENTS.md) | Reusable mechanics, deterministic execution and authoritative transitions. |
+| [Content loader](crates/content/AGENTS.md) | Rust discovery, validation, compatibility and integration tests in crates/content/tests. |
+| [Authored content](content/AGENTS.md) | Identities, narrative, relationships and configurable gameplay data. |
+| [Game types](crates/game-types/AGENTS.md) | Shared semantic inputs and facts. |
+| [Transport](crates/transport/AGENTS.md) | Verified private connections and peer metadata. |
+| [Integration tests](tests/) | Disposable service harnesses, native PTY and browser journeys under tests/e2e/system. |
 | [Protocol](crates/protocol/AGENTS.md) | Rust wire models and tests used directly on both targets. |
 | [Realm examples](config/realms/) and [migrations](migrations/) | Operator settings and ordered PostgreSQL schema changes. [Compose](compose.yaml) defines application services. Small overrides independently select Mailpit, loopback database access and HTTP publication. |
 | [Scripts](scripts/) and [CI](.github/workflows/check.yml) | Node setup, launch and verification from the root Cargo workspace. scripts/web.mjs packages the browser build. |
@@ -54,7 +60,7 @@ Correct stale descriptions against verified behavior. If code violates a clear r
 - **Accounts and realms.** Global account code owns authentication, directory and realm authorization. Realm code owns characters, adventures, rules and social state. Keep these responsibilities separate in separate account and realm databases. Never send account passwords to realms. Derive owner from the authenticated session and realm from trusted server configuration.
 - **Persistence.** Map records explicitly to domain and public types. Never expose database rows directly or use wire types as default database models. Keep SQL at the server boundary.
 - **Engine.** Use a headless Rust library accepting validated commands and returning state and structured events. No SQLx, Axum, sockets, files, authentication, rendering, system clock or mutable globals. Keep chat and presence outside simulation.
-- **Content.** Keep authored definitions and validation separate from generation and rules. Load and version content outside the engine. Pass validated data into simulation.
+- **Content.** Keep authored definitions and validation separate from generation and rules. Load and version content outside the engine. Pass validated data into simulation. Never branch gameplay logic on rendered English, narrative wording or individual authored IDs.
 
 Start with cohesive modules. Split when responsibilities change independently or a dependency boundary needs enforcement. Add a crate only with meaningful behavior and tests. Give substantial new components scoped instructions when introduced.
 

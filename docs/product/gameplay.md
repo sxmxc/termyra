@@ -12,13 +12,13 @@ Players should see actions and their effects in order, with the relevant health,
 
 Launch either terminal, authenticate or restore a session, choose an authorized realm, then create or select a character. Selection should open play directly after the server grants control. Keep inspection separate. Do not add a second connection or confirmation screen. Creation still requires its existing review.
 
-A new character begins at that realm’s designated starting tavern. On return restore the authorized context, including preparations or an unfinished private adventure. A missing definition or incompatible save requires explicit recovery. Never silently relocate, reroll or overwrite. Legacy characters receive a home on the first successful gameplay read under exclusive control.
+A new character begins at the Tin Bell in that realm. On return restore the authorized context, including preparations or an unfinished private adventure. A missing definition or incompatible save requires explicit recovery. Never silently relocate, reroll or overwrite. The first authorized read under character control initializes play when no state exists.
 
 At the tavern, inspect the company, gather information, review offers and prepare. Choose an opportunity, arrange companions and equipment, then embark. Explore, interact, make consequential decisions and fight where applicable. Resolve the outcome, return to safety if allowed, inspect changes and history, recover and prepare again.
 
 ## A working tavern
 
-Each realm initially designates one tavern. Configure a stable location key independently of name, description, NPC identities, available services, rumors, narrative variants and realm-specific settings. Service availability respects the current rules and character state. Realm configuration does not determine the [fictional setting](../design/narrative/README.md).
+The Tin Bell is the sole playable hub. Each realm has an independent community and private character saves. Service availability respects the current rules and character state. Realm configuration does not determine the [fictional setting](../design/narrative/README.md).
 
 The terminal remains compact and keyboard-first. Use short descriptions, changing opportunities, rumors and useful NPC exchanges to convey activity. Show only implemented interactions. Explain an unavailable action when a real rule prevents it. Preserve draft, focus, scroll and context on both clients.
 
@@ -32,7 +32,7 @@ The Tin Bell in Lastbridge is the permanent and only playable town hub in the ca
 | --- | --- |
 | Account and authorization | Global account service. Realm access uses a scoped grant and renewable lease. |
 | Character and company | Realm and authenticated owner. One character exclusively owns one company. It cannot be inherited, transferred or shared between characters on the same account. |
-| Tavern identity and services | Realm configuration selects a location definition. Local rules decide availability. A shared place grants no access to another character’s state. |
+| Tavern identity and services | Content defines the inn. The realm determines available services. A shared place grants no access to another character’s state. |
 | Current context | Private character state, including location or adventure and company participation. Online presence is separate. |
 | Rumors and world events | Realm-wide where applicable. Personal knowledge and resulting offers stay private. |
 | Chat and presence | Authorized realm and current location, subject to participation and visibility policy. |
@@ -78,7 +78,7 @@ Ordinary decisions have no real-time deadline. Explicit actions alone can advanc
 
 Allow realm communication with tavern chat and participation scoped to the current location. The full private game works with chat hidden or unavailable. Provide keyboard controls to show, hide, focus and leave chat. Keep chat drafts and commands separate. Present incoming messages quietly without stealing focus, interrupting creation or displacing gameplay output. Never consume turns, change RNG, advance time or require a social connection for private actions.
 
-Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels as part of release readiness. Evaluate delivery architecture before expanding community features. No IRC, external provider or new deployed service is assumed.
+Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Departure ends Tavern presence and delivery. Realm chat and whispers remain available on expeditions. Disconnect, lease loss or revocation ends all delivery. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels as part of release readiness. Evaluate delivery architecture before expanding community features. No IRC, external provider or new deployed service is assumed.
 
 ## P5 — Dynamic adventures and itemization
 

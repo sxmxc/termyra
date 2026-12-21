@@ -8,4 +8,8 @@ Accepted for character content and adventure construction. The development agent
 4. Instantiate mutable adventure state separately. The headless engine consumes validated state, compatible definitions and commands without branching on layout origin.
 5. Persistence records compatible versions, initial layout, seed and RNG state, ordered commands and saves. Resume without rerolling. Verify both paths through identical replay and rejection tests.
 
-These are design boundaries. Introduce modules and formats only as their consumers arrive.
+## Current construction boundary
+
+[Generated and explicit coordinates](../../crates/engine/src/adventure/layout.rs) share room construction. Play still starts from a board offer. Its family, allowed name, size, Keeper, seed and incident plan govern population. Resume regenerates the initial layout to validate saved references. A referral has specific placement and reward rules.
+
+When a real story needs different inputs, change departure and validation together. Reuse the expedition, interaction, combat, settlement and recovery paths. Do not fabricate procedural offers, employers or referrals to represent stories. Authored campaigns remain planned.

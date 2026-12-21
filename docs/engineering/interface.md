@@ -40,7 +40,9 @@ Check real keyboard and pointer flows on both targets. Use `just review` for a f
 
 ### Expedition scenes
 
-Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](../playing.md) describe the earlier solo loop. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
+Render the realm’s available services in order and use typed equipment categories for inspection. Keep shortcuts and labels in the shared view. Display text cannot authorize an action.
+
+Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](../playing.md) cover current solo and company play. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
 
 ## Termyra widgets
 

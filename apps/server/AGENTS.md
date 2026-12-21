@@ -15,7 +15,7 @@ Read [security and persistence](../../docs/engineering/security.md) before chang
 
 - Preserve cheap liveness and bounded database readiness. Check non-success responses as well as positive probes. A healthy HTTP listener can have an unavailable database.
 - Reject disallowed or multiple origins before upgrading. Maintain explicit admission limits and keep the semaphore permit through the entire socket lifetime. Releasing it when the HTTP response returns breaks the cap.
-- Validate each transition from upgrade through hello, welcome or incompatibility, then close. Reject malformed, oversized, repeated and out-of-order messages. Bound reads, writes and closing. Distinguish control frames from future application commands.
+- Keep diagnostic v1 hello and incompatibility separate from admitted sessions. Require a valid grant, lease and control epoch for private play. Validate revisions and deduplicate accepted commands. Reject malformed, oversized, repeated and out-of-order messages. Bound reads, writes and closing. Distinguish control frames from application commands.
 - Give spawned work a tracked owner. Cancel outstanding work on disconnect or shutdown, preserve transactional outcomes and release permits on timeout and error. Do not hold a blocking lock across an await. Test shutdown with an active socket before claiming graceful draining.
 - Use structured tracing with safe operation and correlation fields. Keep identifiers out of metric labels. Exclude raw requests, secrets and database URLs. Distinguish expected disconnects from operational failures.
 
@@ -23,4 +23,4 @@ Read [security and persistence](../../docs/engineering/security.md) before chang
 
 Run `cargo test --locked -p termyra-server closed_configuration` without a database or `node scripts/check.mjs --integration server` with the [test database prerequisites](../../docs/testing/checks.md). Use an isolated launcher for startup, probe and live-client changes. Check both clients after handshake changes. Test timeouts, resource release and rejection paths affected by the change.
 
-Keep social membership tied to the admitted owner, selected epoch and realm. Keep message bodies out of logs. Verify routing, replacement and departure using `cargo test -p termyra-server social` and the three-account journey.
+Keep social membership tied to the admitted owner, selected epoch and realm. Derive Tavern access from authorized home state, independently of display labels. Keep message bodies out of logs. Verify routing, replacement and departure using `cargo test -p termyra-server social` and the three-account journey.

@@ -10,7 +10,7 @@ Keep the ordinary uses of magic visible alongside exploitation and supernatural 
 
 The only playable town hub is the Tin Bell in Lastbridge, the founder’s home town. Its bell is ordinary tin. Save the welcome for returns that matter to the people waiting. Let friendship, jokes and unremarkable acts of care stand on their own. Edric can remember a crew’s usual table without knowing where they went. Orla has clients to keep, Mara needs a settlement both sides understand and Nett has deliveries to make. Cael can disagree with a family about rites. Ysra might teach a technique without ever recounting her loss. Visitors can come, leave or return in response to company decisions.
 
-Other settlements supply origins, clients, institutions and expedition destinations. No overworld or town management is needed. Ashenfall, Blackmarsh, Testlandia and names chosen by self-hosts identify technical realms only. Keep the configured title and [location identity](../../decisions/006-location-and-time.md) independent of fiction. The current [location catalogue](../../../content/play/locations/) also includes Ferryman’s Rest as a deployment choice. It adds no second campaign hub.
+Other settlements supply origins, clients, institutions and expedition destinations. No overworld or town management is needed. Ashenfall, Blackmarsh, Testlandia and names chosen by self-hosts identify technical realms only. The configured title and realm identity are independent of the [shared fiction](../../decisions/006-location-and-time.md).
 
 ## What happened at the Closing
 

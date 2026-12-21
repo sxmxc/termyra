@@ -49,9 +49,9 @@ Record what players understood, which consequences they noticed, what they sough
 
 P10-01 and P12-01 retain their identities outside P7. Reporting and moderation for existing social play remain [release prerequisites](../TODO.md#release-prerequisites).
 
-Tavern presence, realm chat, whispers and mute are implemented under [Social v1](architecture/system.md). Before expansion, review visibility, channels, reporting, moderation and retention. Reassess delivery architecture. The realm authorizes location membership, bounds queues and rates, expires revoked presence and stores only approved records. Keep messages separate from gameplay commands. Use validated location labels and safe text. No engine or RNG changes.
+Tavern presence, realm chat, whispers and mute are implemented under [Social v1](architecture/system.md). Before expansion, review visibility, channels, reporting, moderation and retention. Reassess delivery architecture. The realm authorizes location membership, bounds queues and rates, expires revoked presence and stores only approved records. Keep messages separate from gameplay commands. Use authorized home state for Tavern participation and validate displayed text. No engine or RNG changes.
 
-In both clients opt into chat, identify participating players, hide it and continue private play. Test multiple owners and locations, revocation, slow consumers, malicious text, outage and reconnect. No focus theft, creation interruption, cross-realm disclosure or lost gameplay turns. Guilds need separate approval.
+In both clients opt into chat, identify participating players, hide it and continue private play. Test multiple owners, departure, return and independent realms, revocation, slow consumers, malicious text, outage and reconnect. No focus theft, creation interruption, cross-realm disclosure or lost gameplay turns. Guilds need separate approval.
 
 Before implementing daily challenges, approve daily seed windows, eligibility, scoring, tie handling, disclosures and privacy. Pin challenge content and rule versions. Reuse engine replay. The server verifies outcomes, persists scoped history and deduplicates submissions. Expose private detail separately from public standings.
 
