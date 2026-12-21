@@ -1,102 +1,264 @@
-import { createReadStream, writeFileSync, appendFileSync } from "node:fs";
+import {
+  createReadStream,
+  readFileSync,
+  writeFileSync,
+  appendFileSync,
+} from "node:fs";
 import { createInterface } from "node:readline";
 
 export async function summarize(dir) {
-  const counts = Object.create(null), groups = Object.create(null);
+  const stages = JSON.parse(readFileSync(dir + "/aggregate.json", "utf8"));
+  const counts = Object.create(null),
+    groups = Object.create(null);
   function count(field, key) {
-    const table = counts[field] ??= Object.create(null);
+    const table = (counts[field] ??= Object.create(null));
     table[key] = (table[key] ?? 0) + 1;
   }
   function accumulate(key, values) {
-    const group = groups[key] ??= { samples: 0 };
+    const group = (groups[key] ??= { samples: 0 });
     group.samples++;
-    for (const [k,v] of Object.entries(values))
+    for (const [k, v] of Object.entries(values))
       if (Number.isFinite(v)) group[k] = (group[k] ?? 0) + v;
   }
-  let board = [], previous, contract, skill;
+  let board = [],
+    previous,
+    contract,
+    skill;
   function flush() {
     if (!board.length) return;
-    const repeated = fn => new Set(board.map(fn)).size < board.length;
-    count("duplicateTask", repeated(v => v.task));
-    count("duplicateBrief", repeated(v => v.brief));
-    count("duplicatePair", repeated(v => JSON.stringify([v.task,v.brief])));
-    count("repeatRecovery", board.filter(v => v.spec.goal === "Recover").length > 1);
+    const repeated = (fn) => new Set(board.map(fn)).size < board.length;
+    count(
+      "duplicateTask",
+      repeated((v) => v.task),
+    );
+    count(
+      "duplicateBrief",
+      repeated((v) => v.brief),
+    );
+    count(
+      "duplicatePair",
+      repeated((v) => JSON.stringify([v.task, v.brief])),
+    );
+    count(
+      "repeatRecovery",
+      board.filter((v) => v.spec.goal === "Recover").length > 1,
+    );
     board = [];
   }
-  for await (const line of createInterface({input:createReadStream(dir + "/records.jsonl")})) {
-    const r = JSON.parse(line), s = r.spec;
+  for await (const line of createInterface({
+    input: createReadStream(dir + "/records.jsonl"),
+  })) {
+    const r = JSON.parse(line),
+      s = r.spec;
     count("status", r.status);
     if (r.rooms) {
       if (previous !== r.seed) flush();
       previous = r.seed;
       board.push(r);
-      for (const k of ["goal","incident","family","threat","level","setting"]) count(k,s[k]);
-      count("size",r.size);
-      count("founderLevel",r.level);
-      count("company",r.party.map(([name])=>name).join("+"));
-      count("foldedPrefix",r.rooms.slice(0,5).every(({at},i)=>at[0]===i && at[1]===0));
-      const objects = r.rooms.flatMap(room => room.objects.filter(o=>o.state));
-      count("assistance",objects.some(o=>o.state.helped != null));
-      count("danger",objects.some(o=>o.state.disabled != null));
-      count("population",objects.map(o=>o.id).sort().join("+"));
-      const links = [], targets = [];
-      for (const room of r.rooms) for (const o of room.objects) {
-        if (!o.state) continue;
-        const {source,reference,owner,subject,key,knows} = o.state;
-        const at = i => room.objects[i];
-        links.push([o.id,at(source)?.id,at(reference)?.id,owner,at(subject)?.id,knows].join("/"));
-        if (s.targets.includes(key)) {
-          const gate = at(source);
-          targets.push(gate ? gate.locked ? "lock" : gate.state?.cleared != null ? "obstacle" : "custodian" : reference != null ? "document" : "direct");
+      for (const k of [
+        "goal",
+        "incident",
+        "family",
+        "threat",
+        "level",
+        "setting",
+      ])
+        count(k, s[k]);
+      count("size", r.size);
+      count("founderLevel", r.level);
+      count("company", r.party.map(([name]) => name).join("+"));
+      count(
+        "foldedPrefix",
+        r.rooms.slice(0, 5).every(({ at }, i) => at[0] === i && at[1] === 0),
+      );
+      const objects = r.rooms.flatMap((room) =>
+        room.objects.filter((o) => o.state),
+      );
+      count(
+        "assistance",
+        objects.some((o) => o.state.helped != null),
+      );
+      count(
+        "danger",
+        objects.some((o) => o.state.disabled != null),
+      );
+      count(
+        "population",
+        objects
+          .map((o) => o.id)
+          .sort()
+          .join("+"),
+      );
+      const links = [],
+        targets = [];
+      for (const room of r.rooms)
+        for (const o of room.objects) {
+          if (!o.state) continue;
+          const { source, reference, owner, subject, key, knows } = o.state;
+          const at = (i) => room.objects[i];
+          links.push(
+            [
+              o.id,
+              at(source)?.id,
+              at(reference)?.id,
+              owner,
+              at(subject)?.id,
+              knows,
+            ].join("/"),
+          );
+          if (s.targets.includes(key)) {
+            const gate = at(source);
+            targets.push(
+              gate
+                ? gate.locked
+                  ? "lock"
+                  : gate.state?.cleared != null
+                    ? "obstacle"
+                    : "custodian"
+                : reference != null
+                  ? "document"
+                  : "direct",
+            );
+          }
         }
-      }
-      count("relations",links.sort().join("+"));
-      count("structure",[s.goal,...targets.sort(),...(!targets.length?[r.alternative]:[])].join("/"));
+      count("relations", links.sort().join("+"));
+      count(
+        "structure",
+        [
+          s.goal,
+          ...targets.sort(),
+          ...(!targets.length ? [r.alternative] : []),
+        ].join("/"),
+      );
     } else if (r.steps) {
-      const route = r.strategy ?? (r.force?"force":"skill");
-      count(route+"Outcome",r.status);
-      const sequence = r.steps.filter(t=>t.command.Interact && !t.error).map(t=>t.command.Interact[1]).join(" ");
-      count(route+"Sequence",sequence+" / "+r.status);
+      const route = r.strategy;
+      count(route + "Outcome", r.status);
+      const sequence = r.steps
+        .filter((t) => t.command.Interact && !t.error)
+        .map((t) => t.command.Interact[1])
+        .join(" ");
+      count(route + "Sequence", sequence + " / " + r.status);
       for (const item of r.equipment ?? []) {
-        count(route+"Quality",item.quality);
-        for (const [kind] of item.effects) count(route+"Effect",kind);
+        count(route + "Quality", item.quality);
+        if (r.metrics.retained) {
+          count(route + "RetainedQuality", item.quality);
+          for (const [kind] of item.effects)
+            count(route + "RetainedEffect", kind);
+        }
+        for (const [kind] of item.effects) count(route + "Effect", kind);
       }
-      if (route==="contract") {contract=r;skill=sequence;}
-      if (contract?.seed===r.seed && contract.id===r.id && route==="force") {
-        const cost = v => [v.final_hp,v.final_points,v.metrics.supplies,v.metrics.wounds,v.metrics.gold,v.metrics.xp];
-        count("alternatives", JSON.stringify({differentCommands:sequence!==skill,differentCostOrReward:String(cost(contract))!==String(cost(r)),differentOutcome:contract.status!==r.status}));
+      if (route === "contract") {
+        contract = r;
+        skill = sequence;
       }
-      if (route==="explore" && contract?.status==="completed" && contract.seed===r.seed && contract.id===r.id) {
-        count("continuedOutcome",r.status);
-        if (["completed","defeat"].includes(r.status)) {
+      if (
+        contract?.seed === r.seed &&
+        contract.id === r.id &&
+        route === "force"
+      ) {
+        const cost = (v) => [
+          v.final_hp,
+          v.final_points,
+          v.metrics.supplies,
+          v.metrics.wounds,
+          v.metrics.gold,
+          v.metrics.xp,
+        ];
+        count(
+          "alternatives",
+          JSON.stringify({
+            differentCommands: sequence !== skill,
+            differentCostOrReward: String(cost(contract)) !== String(cost(r)),
+            differentOutcome: contract.status !== r.status,
+          }),
+        );
+      }
+      if (
+        route === "explore" &&
+        contract?.status === "completed" &&
+        contract.seed === r.seed &&
+        contract.id === r.id
+      ) {
+        count("continuedOutcome", r.status);
+        if (["completed", "defeat"].includes(r.status)) {
           const diff = {};
-          for (const k of Object.keys(contract.metrics)) diff[k]=r.metrics[k]-contract.metrics[k];
-          accumulate("continueMinusExtract",diff);
+          for (const k of Object.keys(contract.metrics))
+            diff[k] = r.metrics[k] - contract.metrics[k];
+          accumulate("continueMinusExtract", diff);
         }
       }
-      if (r.next && route==="contract") count("recentRepeat",r.next.some(e=>e.spec.incident===board.at(-1)?.spec.incident));
-      accumulate(route,{completed:+(r.status==="completed"),failed:r.failed_checks,hp:r.final_hp,points:r.final_points,...r.metrics});
+      if (r.next && route === "contract")
+        count(
+          "recentRepeat",
+          r.next.some((e) => e.spec.incident === board.at(-1)?.spec.incident),
+        );
+      accumulate(route, {
+        completed: +(r.status === "completed"),
+        failed: r.failed_checks,
+        hp: r.final_hp,
+        points: r.final_points,
+        ...r.metrics,
+      });
     } else if (r.stats) {
-      const strategy = r.strategy ?? (r.area?"area":"focused");
-      const metrics = {wins:+(r.status==="win"),losses:+(r.status==="defeat"),timeouts:+(r.status==="timeout"),...r.stats,incoming:r.stats.damage[1],healed:r.stats.healing[1]};
-      const profile = r.profile ?? "starting";
-      const contact = r.keeper?"keeper":"patrol";
-      accumulate([strategy,profile,r.build.class].join("/"),metrics);
+      const strategy = r.strategy;
+      const metrics = {
+        wins: +(r.status === "win"),
+        losses: +(r.status === "defeat"),
+        timeouts: +(r.status === "timeout"),
+        ...r.stats,
+        incoming: r.stats.damage[1],
+        healed: r.stats.healing[1],
+      };
+      const profile = r.profile;
+      const contact = r.keeper ? "keeper" : "patrol";
+      accumulate([strategy, profile, r.build.class].join("/"), metrics);
 
-      for (const label of ["all",r.build.class,"level "+r.level,"party "+r.size,contact,"threat "+s.threat,"foes "+r.start.foes.length,profile,[r.build.class,r.level,r.size,contact,profile].join("/")])
-        accumulate(strategy+" "+label,metrics);
+      for (const label of [
+        "all",
+        r.build.class,
+        "level " + r.level,
+        "party " + r.size,
+        contact,
+        "threat " + s.threat,
+        "foes " + r.start.foes.length,
+        profile,
+        [r.build.class, r.level, r.size, contact, profile].join("/"),
+      ])
+        accumulate(strategy + " " + label, metrics);
     }
   }
   flush();
-  const lines = ["","## Distributions and per-run means",""];
-  for (const [k,table] of Object.entries(counts)) {
-    const top = Object.entries(table).sort((a,b)=>b[1]-a[1]);
-    lines.push("- "+k+" ("+top.length+") "+top.slice(0,8).map(([name,n])=>name+" × "+n).join(", "));
+  const lines = ["", "## Distributions and per-run means", ""];
+  for (const [k, table] of Object.entries(counts)) {
+    const top = Object.entries(table).sort((a, b) => b[1] - a[1]);
+    lines.push(
+      "- " +
+        k +
+        " (" +
+        top.length +
+        ") " +
+        top
+          .slice(0, 8)
+          .map(([name, n]) => name + " × " + n)
+          .join(", "),
+    );
   }
-  for (const [k,{samples,...totals}] of Object.entries(groups)) {
+  for (const [k, { samples, ...totals }] of Object.entries(groups)) {
     if (k.includes("/")) continue;
-    lines.push("- "+k+" ("+samples+") "+Object.entries(totals).map(([name,n])=>name+" "+(n/samples).toFixed(2)).join(", "));
+    lines.push(
+      "- " +
+        k +
+        " (" +
+        samples +
+        ") " +
+        Object.entries(totals)
+          .map(([name, n]) => name + " " + (n / samples).toFixed(2))
+          .join(", "),
+    );
   }
-  writeFileSync(dir+"/aggregate.json", JSON.stringify({counts,groups},null,2));
-  appendFileSync(dir+"/summary.md",lines.join("\n")+"\n");
+  writeFileSync(
+    dir + "/aggregate.json",
+    JSON.stringify({ stages, counts, groups }, null, 2),
+  );
+  appendFileSync(dir + "/summary.md", lines.join("\n") + "\n");
 }

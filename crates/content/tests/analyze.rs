@@ -157,6 +157,9 @@ fn analyze() {
     }
     out.rows.flush().unwrap();
     out.failures.flush().unwrap();
+    let mut stages = file("aggregate.json");
+    serde_json::to_writer(&mut stages, &out.totals).unwrap();
+    stages.flush().unwrap();
     let mut summary = file("summary.md");
     writeln!(
         summary,

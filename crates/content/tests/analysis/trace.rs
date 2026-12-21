@@ -369,7 +369,19 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         }
     }
     if let Some(receipt) = &g.inventory.receipt {
-        let equipment:Vec<_>=receipt.finds.iter().filter_map(|s|s.roll.as_ref().map(|v| json!({"item":s.item,"title":s.title(b.good(&s.item).unwrap()),"quality":v.quality,"effects":v.triggers().collect::<Vec<_>>()}))).collect();
+        let equipment: Vec<_> = receipt
+            .finds
+            .iter()
+            .filter_map(|s| {
+                let roll = s.roll.as_ref()?;
+                Some(json!({
+                    "item": s.item,
+                    "title": s.title(b.good(&s.item).unwrap()),
+                    "quality": roll.quality,
+                    "effects": roll.triggers().collect::<Vec<_>>()
+                }))
+            })
+            .collect();
         metrics["collected"] = json!(equipment.len());
         metrics["retained"] = json!(if receipt.lost { 0 } else { equipment.len() });
         metrics["lost"] = json!(if receipt.lost { equipment.len() } else { 0 });
