@@ -1,0 +1,213 @@
+//! Offline diagnostics. Run through just analyze so the inputs are recorded first.
+use engine::{adventure::*, combat::*, encounter::Choice};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{BufWriter, Write},
+    path::PathBuf,
+};
+
+#[path = "analysis/battle.rs"]
+mod battle;
+#[path = "analysis/trace.rs"]
+mod trace;
+
+#[derive(Deserialize)]
+struct Plan {
+    mode: String,
+    start: u64,
+    count: u64,
+    offer: Option<u32>,
+    ranks: Vec<usize>,
+}
+
+struct Output {
+    rows: BufWriter<File>,
+    failures: BufWriter<File>,
+    totals: BTreeMap<String, usize>,
+}
+impl Output {
+    fn count(&mut self, key: &str) {
+        *self.totals.entry(key.into()).or_default() += 1;
+    }
+    fn save(&mut self, row: Value) {
+        let status = row["status"].as_str().unwrap();
+        self.count(status);
+        if !matches!(status, "departed" | "win" | "completed") {
+            writeln!(self.failures, "{row}").unwrap();
+        }
+        writeln!(self.rows, "{row}").unwrap();
+    }
+}
+
+#[test]
+#[ignore = "offline measurement via just analyze"]
+fn analyze() {
+    let dir = PathBuf::from(std::env::var_os("TERMYRA_ANALYSIS").expect("run just analyze"));
+    let p: Plan = serde_json::from_reader(File::open(dir.join("manifest.json")).unwrap()).unwrap();
+    let file = |name: &str| BufWriter::new(File::create_new(dir.join(name)).unwrap());
+    let mut out = Output {
+        rows: file("records.jsonl"),
+        failures: file("failures.jsonl"),
+        totals: BTreeMap::new(),
+    };
+    let root = "../../content";
+    let creation = termyra_content::load(root).unwrap();
+    let data = creation.data();
+    let book = termyra_content::load_play(root, data).unwrap();
+    let b = &book;
+    let class = b.classes.iter().find(|c| c.id == "mage").unwrap();
+    let build = data.recommend("human", &class.id, None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let items: Vec<_> = grants.iter().map(|v| v.item.clone()).collect();
+    let prepare = |seed, level, size| -> Result<Game, Error> {
+        let mut g = Game::new(b.release.starting_location.clone(), hero.clone(), seed, b);
+        g.initialize_inventory(b, &items, &actor)?;
+        g.inventory.origin = b.guide.background(&build);
+        g.initialize_company(b, engine::CharacterId(1.try_into().unwrap()))?;
+        train(&mut g, b, level, size)?;
+        // Generate the measured board at the trained level, with untouched board stream.
+        let mut home = Game::new(g.home, g.hero, seed, b);
+        home.company = g.company;
+        home.inventory = g.inventory;
+        home.xp = g.xp;
+        Ok(home)
+    };
+    for seed in p.start..p.start + p.count {
+        let profiles = if p.mode == "combat" {
+            vec![(1, 1), (1, 4), (10, 1), (10, 4), (20, 1), (20, 4)]
+        } else {
+            let r = p.ranks[seed as usize];
+            vec![(1 + (r % 20) as u8, 1 + (r / 20 % 4) as u8)]
+        };
+        for (level, size) in profiles {
+            let mut key = json!({"seed":seed,"level":level,"size":size});
+            key["build"] = json!(build);
+            let game = match prepare(seed, level, size) {
+                Ok(g) => g,
+                Err(e) => {
+                    key["status"] = json!(format!("fixture {e:?}"));
+                    out.save(key);
+                    continue;
+                }
+            };
+            assert_eq!(game.hero.level, level);
+            assert_eq!(
+                game.company.as_ref().unwrap().active().count() + 1,
+                usize::from(size)
+            );
+            key["party"] = json!(
+                std::iter::once(&game.hero)
+                    .chain(game.company.as_ref().unwrap().active().map(|m| &m.hero))
+                    .map(|h| (&h.class, h.level, &h.path))
+                    .collect::<Vec<_>>()
+            );
+            out.count("boards");
+            let entries = game.board().unwrap();
+            for entry in entries {
+                if p.offer.is_some_and(|v| v != entry.id)
+                    || p.mode == "combat" && entry != entries.last().unwrap()
+                {
+                    continue;
+                }
+                out.count("offers");
+                let mut row = key.clone();
+                row["id"] = json!(entry.id);
+                row["spec"] = json!(entry.spec);
+                let mut g = game.clone();
+                if let Err(e) = g.apply(b, Command::Depart(entry.id)) {
+                    row["status"] = json!(format!("departure {e:?}"));
+                    out.save(row);
+                    continue;
+                }
+                if p.mode == "combat" {
+                    out.count("departures");
+                    battle::compare(&g, b, &row, &mut out);
+                    continue;
+                }
+                let r = p.ranks[seed as usize];
+                let d = run(&g);
+                row["rank"] = json!(r);
+                row["task"] = json!(d.spec.task(b));
+                row["brief"] = json!(d.spec.brief(b));
+                row["rooms"] = json!(d.rooms);
+                row["alternative"] = json!(d.alternative);
+                row["company_percent"] = json!(d.company_percent);
+                row["status"] = json!("departed");
+                out.save(row);
+                if r < 1000 || p.offer.is_some() {
+                    for force in [false, true] {
+                        let mut result = trace::play(g.clone(), b, force);
+                        result["seed"] = json!(seed);
+                        result["id"] = json!(entry.id);
+                        out.save(result)
+                    }
+                }
+            }
+        }
+    }
+    out.rows.flush().unwrap();
+    out.failures.flush().unwrap();
+    let mut summary = file("summary.md");
+    writeln!(
+        summary,
+        "# {}\n\nPlay {}, save {}. Sampled {} seeds. Counts by stage and outcome.\n",
+        p.mode,
+        b.release.version,
+        Game::SAVE_VERSION,
+        p.count
+    )
+    .unwrap();
+    for (name, n) in out.totals {
+        writeln!(summary, "- {name} {n}").unwrap();
+    }
+    summary.flush().unwrap();
+}
+
+fn run(g: &Game) -> &Expedition {
+    let Context::Dungeon(d) = &g.context else {
+        panic!("expected departure")
+    };
+    d
+}
+fn train(g: &mut Game, b: &Book, level: u8, size: u8) -> Result<(), Error> {
+    g.gold = 100;
+    for _ in 1..size {
+        let t = g.company.as_ref().unwrap();
+        g.apply(
+            b,
+            Command::Company(CompanyAction::Hire(t.candidates[0].key(), t.fee(b)?)),
+        )?;
+    }
+    let mut ids = vec![0];
+    g.xp = 4000;
+    for m in &mut g.company.as_mut().unwrap().members {
+        m.xp = g.xp;
+        ids.push(m.key());
+    }
+    for id in ids {
+        for next in 2..=level {
+            let h = if id == 0 {
+                &g.hero
+            } else {
+                &g.company
+                    .as_ref()
+                    .unwrap()
+                    .members
+                    .iter()
+                    .find(|m| m.key() == id)
+                    .unwrap()
+                    .hero
+            };
+            let choice = b.progression.choices(h, g.xp, b)?[0].0;
+            g.apply(
+                b,
+                Command::Company(CompanyAction::Advance(id, next, choice)),
+            )?;
+        }
+    }
+    Ok(())
+}

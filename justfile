@@ -114,6 +114,11 @@ db-migrate:
 check:
     node scripts/check.mjs --fast
 
+# Measure generated boards or matched battles offline
+[group('verification')]
+analyze mode='--help' count='' offer='':
+    node scripts/analyze.mjs {{quote(mode)}} {{quote(count)}} {{quote(offer)}}
+
 # Service-free Rust tests including previews. Select engine, content, cli, protocol, accounts or transport
 [group('verification')]
 test package='' filter='':

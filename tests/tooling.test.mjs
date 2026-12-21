@@ -177,6 +177,17 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     for (const name of ["native-01-Title.png", "ratzilla-03-Realms.png", "native-company-45.png"])
       writeFileSync(join(dir, "artifacts/review", name), "generated");
     assert.equal(invoke("hygiene").status, 0);
+    const run = join(dir, "target/diagnostics/adventures-abc123");
+    mkdirSync(run, { recursive: true });
+    writeFileSync(join(run, "records.jsonl"), "sample");
+    assert.equal(invoke("hygiene").status, 0);
+    symlinkSync(join(dir, ".runtime/ca"), join(run, "summary.md"));
+    assert.equal(invoke("hygiene").status, 1);
+    rmSync(join(run, "summary.md"));
+    writeFileSync(join(run, "unexpected.json"), "keep");
+    assert.equal(invoke("clean-build").status, 1);
+    assert.equal(source(join(run, "unexpected.json")), "keep");
+    rmSync(join(run, "unexpected.json"));
     const timings = join(dir, "target/cargo-timings");
     mkdirSync(timings);
     for (const name of ["cargo-timing.html", "cargo-timing-20261220T175101511Z-eeb3137acea54706.html"])

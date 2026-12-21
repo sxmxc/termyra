@@ -150,6 +150,14 @@ The service-free commands use local tools and may populate caches or temporary f
 
 Check Markdown links, public recipes, the configuration template, binding versions, OpenAPI drift, browser module syntax and Rust formatting. Requires Git, Node and rustfmt. Gameplay tests run separately.
 
+### just analyze
+
+Run offline with Git, Node and locked Cargo release tests. `just analyze adventures` takes seeds 0–9999 and all four offers. Use `just analyze adventures 20` for the first 20 boards or `just analyze adventures 42 1` to trace one seed and zero-based offer. Rank seeds by SHA-256 of `v19/` plus decimal seed. Rank modulo 20 selects level 1–20 and consecutive blocks of 20 cycle party sizes 1–4. Ranks below 1000 and single replays try both skill-first and force-first routes, with full map knowledge, ordinary commands and a 200-command cap. A blocked search leaves solvability open.
+
+`just analyze combat` stages the last offer’s first patrol and Keeper separately on the first walkable step. Seeds 0–31, levels 1, 10 and 20 and party sizes 1 and 4 use a human mage, first recruits, starting equipment and first promotion choices with fixture funding and XP. Each pair attacks the weakest foe by maximum ordinary damage, with one strategy preferring all-foe attacks against groups. Stop at victory, wipe or 200 decisions. Counts use submitted actions and enemy intent records. Damage and healing arrays list amounts recorded against foes then allies. Cost is gross ability points.
+
+Every run creates a private directory under target/diagnostics with manifest.json, summary.md, records.jsonl and failures.jsonl (all unsuccessful rows, including defeats). Preserve integer precision for 64-bit seeds. Archive results before cleaning Cargo output.
+
 ### just test
 
 Run service-free Rust behavior tests including shared preview tests. Choose a package and optional Cargo name filter, for example `just test content generate_and_reconstruct` or `just test cli exploration_tests`. Packages are engine, content, cli, protocol, accounts (the termyra-accounts executable) and transport. Use test-integration accounts for storage and email.
@@ -204,6 +212,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 
 | Path and audience | Preferred just recipes | Direct use, prerequisites and effects |
 | --- | --- | --- |
+| scripts/analyze.mjs · developer | analyze | Offline measurements. See [usage](#just-analyze). |
 | scripts/setup.mjs · operator | setup | Node and Docker. Reconcile .env with protected backups and provision database roles, schemas and selected mail service. |
 | scripts/distribution.mjs · maintainer | image TAG, package | Validate an exact image tag or verify public manifests and assemble the runtime archive. See [publication](../docs/development.md#application-versions). |
 | scripts/lib/caddy.mjs | internal | Verify and export the gateway public root. |

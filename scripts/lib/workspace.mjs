@@ -63,6 +63,21 @@ function buildIssues() {
       return found.push(path);
     for (const name of entries(path)) {
       const file = join(path, name);
+      if (!depth && name === "diagnostics" && stat(file)?.isDirectory()) {
+        for (const run of entries(file)) {
+          const root = join(file, run);
+          if (!/^(adventures|combat)-[A-Za-z0-9]{6}$/.test(run) || !stat(root)?.isDirectory()) {
+            found.push(root);
+            continue;
+          }
+          for (const child of entries(root)) {
+            const path = join(root, child);
+            if (!/^(manifest\.json|records\.jsonl|failures\.jsonl|summary\.md)$/.test(child) ||
+                !stat(path)?.isFile()) found.push(path);
+          }
+        }
+        continue;
+      }
       if (!depth && name === "cargo-timings" && stat(file)?.isDirectory()) {
         for (const report of entries(file)) {
           const path = join(file, report);
