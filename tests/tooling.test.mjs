@@ -12,7 +12,7 @@ import { runningBuild, verifyRealmImage } from "../scripts/lib/realm.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { githubRepository, passed, proseOnly } from "../scripts/lib/verification.mjs";
+import { passed, proseOnly } from "../scripts/lib/verification.mjs";
 import { testEnvironment, validate } from "./support/isolation.mjs";
 
 test("reject ambiguous selectors and strip inherited endpoints", () => {
@@ -360,13 +360,7 @@ test("only known prose changes are eligible for reduced verification", () => {
   }
 });
 
-test("publication requires completed main push verification for the selected revision", () => {
-  for (const url of ["git@github.com:sxmxc/termyra.git", "https://github.com/sxmxc/termyra",
-    "ssh://git@github.com:22/sxmxc/termyra.git"]) {
-    assert.equal(githubRepository(url), "sxmxc/termyra");
-  }
-  assert.equal(githubRepository("/tmp/local.git"), null);
-  assert.equal(githubRepository("https://github.com.example/other/repo"), null);
+test("the prose shortcut requires a successful main push on the base revision", () => {
   const revision = "a".repeat(40);
   const run = { head_sha: revision, head_branch: "main", event: "push",
     path: ".github/workflows/check.yml", status: "completed", conclusion: "success" };

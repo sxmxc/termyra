@@ -19,18 +19,6 @@ export function changedPaths(base) {
   }
 }
 
-// Support Git's scp-style syntax and standard SSH and HTTPS URLs.
-// Never forward remote credentials or send an API token to the Git remote.
-export function githubRepository(origin) {
-  const remote = origin.replace(/^(?:[^@/]+@)?github\.com:/i, "ssh://github.com/");
-  if (!/^(?:https?|ssh|git):\/\//i.test(remote)) return null;
-  const url = new URL(remote);
-  if (url.hostname.toLowerCase() !== "github.com") return null;
-  const name = url.pathname.match(/^\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/i);
-  if (!name) throw Error("Invalid GitHub origin");
-  return name[1];
-}
-
 export function passed(run, revision) {
   return run?.head_sha === revision && run.head_branch === "main" &&
     run.event === "push" && run.path === ".github/workflows/check.yml" &&
