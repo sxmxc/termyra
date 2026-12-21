@@ -948,6 +948,19 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         assert_eq!(game, saved);
     }
     game.apply(&book, Talk(522)).unwrap();
+    let mut protected = game.clone();
+    let key = protected
+        .inventory
+        .stacks
+        .iter()
+        .find(|s| s.item == "dirk")
+        .unwrap()
+        .key;
+    protected.inventory.account.favorites.push(key);
+    let before = protected.clone();
+    assert!(protected.responses(&book).is_empty());
+    assert!(protected.apply(&book, Reply(545)).is_err());
+    assert_eq!(protected, before);
     game.apply(&book, Reply(545)).unwrap();
     assert!(
         game.inventory

@@ -276,13 +276,7 @@ impl Game {
                             })
                     }
                     Effect::Finish(id, _) => self.story.quests.get(id) == Some(&None),
-                    Effect::Take(id) => self.inventory.stacks.iter().any(|s| {
-                        s.item == *id
-                            && s.room.is_none()
-                            && s.worn.is_none()
-                            && s.roll.is_none()
-                            && !s.found
-                    }),
+                    Effect::Take(id) => self.inventory.exchange_key(id).is_some(),
                     _ => true,
                 })
         };
@@ -398,23 +392,11 @@ impl Game {
                 self.gold = self.gold.checked_add(u64::from(*n)).ok_or(Error::Limit)?
             }
             Effect::Take(item) => {
-                let i = self
+                let key = self
                     .inventory
-                    .stacks
-                    .iter()
-                    .position(|s| {
-                        s.item == *item
-                            && s.room.is_none()
-                            && s.worn.is_none()
-                            && s.roll.is_none()
-                            && !s.found
-                    })
+                    .exchange_key(item)
                     .ok_or(Error::Unavailable)?;
-                let stack = &mut self.inventory.stacks[i];
-                stack.count = stack.count.checked_sub(1).ok_or(Error::Unavailable)?;
-                if stack.count == 0 {
-                    self.inventory.stacks.remove(i);
-                }
+                self.inventory.remove_for_exchange(key, 1)?;
             }
             Effect::Give(id) => {
                 self.inventory.insert(

@@ -84,6 +84,33 @@ fn split(stacks: &mut Vec<Stack>, key: u32, count: u8) -> Result<Stack, Error> {
     })
 }
 impl Inventory {
+    /// A content choice identifies a good, never an individual instance.
+    /// Never surrender rolled, worn, loose, at-risk or protected copies.
+    pub(in crate::adventure) fn exchange_key(&self, item: &str) -> Option<u32> {
+        self.stacks
+            .iter()
+            .find(|s| {
+                s.item == item
+                    && s.room.is_none()
+                    && s.worn.is_none()
+                    && s.roll.is_none()
+                    && !s.found
+                    && !self.account.favorites.contains(&s.key)
+            })
+            .map(|s| s.key)
+    }
+
+    pub(in crate::adventure) fn remove_for_exchange(
+        &mut self,
+        key: u32,
+        count: u8,
+    ) -> Result<Stack, Error> {
+        if self.account.favorites.contains(&key) {
+            return Err(Error::Unavailable);
+        }
+        split(&mut self.stacks, key, count)
+    }
+
     fn store(&mut self, b: &Book, s: Stack) -> Result<(), Error> {
         std::mem::swap(&mut self.stacks, &mut self.account.storage);
         let result = self.insert(b, s);
@@ -180,10 +207,7 @@ impl Game {
                     }
                     fresh(t.id.clone())
                 } else {
-                    if inv.account.favorites.contains(&key) {
-                        return Err(Error::Unavailable);
-                    }
-                    split(&mut inv.stacks, key, count)?
+                    inv.remove_for_exchange(key, count)?
                 };
                 if kind == Deposit {
                     if price != 0 {
