@@ -6,7 +6,7 @@ The [current runtime](../architecture/system.md) supports private solo and compa
 
 Players should see actions and their effects in order, with the relevant health, resources and conditions visible at each step. Both clients offer local pacing, detail and accessibility settings. Reconnecting shows the current saved scene. Presentation never advances play. Use character names, distinguish speech from narration and keep mechanical costs, targets and consequences explicit. Identify the wearer and where replaced gear will go before a transfer.
 
-[P6](../roadmap.md#p6--rpg-depth-and-player-experience) is accepted under conditional authorization. Campaign design still requires a separate decision. Existing expedition memory places no requirement on future campaign structure.
+[P6](../roadmap.md#p6--rpg-depth-and-player-experience) is accepted under conditional authorization. [P7 requirements](requirements.md#p7--campaigns-class-identity-and-company-progression) extend private expedition memory with authored campaigns and company development. Implementation has not started.
 
 ## Entering play
 
@@ -18,13 +18,13 @@ At the tavern, inspect the company, gather information, review offers and prepar
 
 ## A working tavern
 
-Each realm initially designates one tavern. Configure a stable location key independently of name, description, NPC identities, available services, rumors, narrative variants and realm-specific settings. Realms sharing a preset may have different places and communities. Service availability also respects the current rules and character state. No names, lore or NPC personalities are fixed here.
+Each realm initially designates one tavern. Configure a stable location key independently of name, description, NPC identities, available services, rumors, narrative variants and realm-specific settings. Service availability respects the current rules and character state. Realm configuration does not determine the [fictional setting](../design/narrative/README.md).
 
 The terminal remains compact and keyboard-first. Use short descriptions, changing opportunities, rumors and useful NPC exchanges to convey activity. Show only implemented interactions. Explain an unavailable action when a real rule prevents it. Preserve draft, focus, scroll and context on both clients.
 
 The [tavern](../playing.md#tavern) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Rumors and richer conversations belong to future campaign work.
 
-Additional taverns, settlements, guild halls, temples, shops or camps illustrate future uses only. No travel network, continuous simulation, scripting language or plugin system is implied.
+The Tin Bell in Lastbridge is the permanent and only playable town hub in the campaign design. Other settlements provide origins, clients and adventure destinations. Keep their services accessible through the inn where applicable.
 
 ## Ownership and visibility
 
@@ -78,7 +78,7 @@ Ordinary decisions have no real-time deadline. Explicit actions alone can advanc
 
 Allow realm communication with tavern chat and participation scoped to the current location. The full private game works with chat hidden or unavailable. Provide keyboard controls to show, hide, focus and leave chat. Keep chat drafts and commands separate. Present incoming messages quietly without stealing focus, interrupting creation or displacing gameplay output. Never consume turns, change RNG, advance time or require a social connection for private actions.
 
-Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels in P7. Evaluate delivery architecture then. No IRC, external provider or new deployed service is assumed.
+Authenticate subscriptions and sends. Validate membership, message type, size, character safety and rate on the server. Reject terminal controls, render text safely, bound queues and handle slow clients. Remove presence and stop delivery on departure, disconnect, lease loss or revocation. Reauthorize on reconnect. Protect email, account credentials, private activity and undisclosed identity. Before wider release provide abuse reporting and enforceable moderation. Decide display identity, visibility defaults, blocking, sanctions, reporting escalation, retention, deletion and channels as part of release readiness. Evaluate delivery architecture before expanding community features. No IRC, external provider or new deployed service is assumed.
 
 ## P5 — Dynamic adventures and itemization
 

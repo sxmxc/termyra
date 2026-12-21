@@ -35,7 +35,7 @@ The development agent implements systems and original content under the owner’
 
 ## Characters and ownership
 
-The setting is traditional high fantasy with dark fantasy elements. Build a headless, deterministic actor model shared by players, persistent companions, NPCs, creatures and summons through composition. Keep account/session concerns outside simulation. Version data-driven content and expose authoring and validation to the owner.
+Termyra is a dark fantasy world of independent adventuring companies on the frontier. See the [approved setting](../design/narrative/README.md). Build a headless, deterministic actor model shared by players, persistent companions, NPCs, creatures and summons through composition. Keep account/session concerns outside simulation. Version data-driven content and expose authoring and validation to the owner.
 
 Each account defaults to five active slots per realm, configurable by that realm. Each character exclusively owns one adventuring company, progression, equipment, inventory, currency, personal storage, companions, reputation, knowledge and adventure history. No transfers, inheritance or shared gameplay inventory. Confirm creation once, grant starting items atomically and prevent retries from duplicating effects. Support one controlling connection per character with safe reconnect and fencing.
 
@@ -99,6 +99,40 @@ Each background provides a capability, possessions, knowledge, narrative identit
 
 Use traditional classes and specializations with D&D-inspired d20 checks, meaningful attributes and skills, health, mana and stamina. D&D 5e is a complexity reference only. No published ruleset is adopted wholesale. Turn-based JRPG-style combat gives the player full control of the party. Any future optional tactics must preserve that control. Target roughly two to four rounds for ordinary encounters as a balance objective, without a round cutoff. Keep persistent conditions meaningful and manageable. Resolve mechanics server-side through the deterministic headless engine using versioned data. See the [mechanics](mechanics.md) for approved resolution, resource and combat direction.
 
-Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through the guild (access location to be decided independently of the starting tavern) is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
+Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through the guild (exact contact still open) is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
 
 Use the [game rules](mechanics.md) for advancement, specialization, retention and Normal recovery. Preserve issued adventures, private consequences and actual equipment rolls across reconnects and release transitions.
+
+## P7 — Campaigns, Class Identity and Company Progression
+
+Approved future requirements. Implementation is unstarted. The [narrative design](../design/narrative/README.md) owns the setting and story outcomes. The [current mechanics](mechanics.md) remain the reference for play.
+
+### Conversations and company knowledge
+
+Extend the Tavern panel with **Services** and **People** tabs following Chat. People lists available inhabitants and visiting clients. Adventurers continues to show connected players. Keep recruitment, trade, rest, equipment, advancement, contracts and conversations at the Tin Bell. The board may separate **Contracts** and **Story**. Use selectable responses in the [shared compact interface](../design/gameplay/README.md). Preserve keyboard focus, return selection, readable browser controls and unrelated drafts. Reading a response must never choose it.
+
+Share the main exchange. Vary greetings, explanations, responses and companion interjections according to race, class, background, specialization, traits, training, possessions, present companions, known facts and prior choices. Let a priest greet a Paladin differently, an Elf ask about an inscription or a Gravekeeper recognise a burial custom. Allow flavour without a bonus. Avoid assumptions about ancestry, prescribing personality or writing every combination. Respect what each speaker knows. Someone already briefed should be able to act on the news.
+
+### Adventures and consequences
+
+| Work | What carries it forward |
+| --- | --- |
+| Ordinary contracts | Repeatable procedural income, equipment and advancement independent of story progress |
+| Personal requests | Short authored circumstances arising from a person, discovery or prior decision |
+| Campaign adventures | Main and founder stories with persistent participants, decisions and consequences |
+
+Use the [existing construction path](../decisions/002-content.md) for all three. Authored definitions can require inhabitants, objects, relationships, encounters, layouts and objectives while leaving compatible details to the generator. Reuse [world entities and environmental interactions](dungeon-master.md), party management, checks, combat, inventory, equipment, settlement and persistence. Validate bounded conditions and effects in versioned content. Exclude separate scenario engines, story-specific Rust handlers, unrestricted scripts and runtime generative AI.
+
+Branches may return to the same event. Carry forward rescued people, evidence custody, resources, damaged infrastructure and relationships. Change participants, information, assistance, approaches and reachable outcomes where those facts matter. Keep progress private to the character and company, even when two players are talking to the same person. The founder’s permanent class determines one [class campaign](../design/narrative/class-campaigns.md). Provide other ways to reach essential main objectives through allies, discoveries or preparation, including for solo founders.
+
+A source commissions work. A family describes the site. Lastbridge, Harrowden, Greywake, Saint Orra’s Rest, Briarholt, Dunwarren and royal representatives can offer work in several compatible families. Relationships and decisions can open new stock, intelligence and contracts without a reputation meter, special currency, travel interface or faction simulation.
+
+### Advancement, equipment and preparation
+
+Plan worthwhile decisions throughout levels 1–20 for founders and companions. Review similar level 11 abilities and the wait for level 20 specialization actions. Consider choices in ability development, class mechanics, resource recovery, Expert and Master training and retraining. Keep reserve development manageable and avoid large skill trees. Preserve the base class and existing specialization and respec constraints. Exact grants, prices and timing need balance review.
+
+Extend the [forge](../../content/play/forge.json) across all nine classes and their paths. Distinguish universal bonuses, effects that need a particular mechanic and properties restricted to a class or specialization. Show whether the intended wearer can trigger a benefit. Support ability and resource interactions alongside general and skill modifiers. Define eligibility, materials, weights and modifiers in content over reusable triggers and effects. **Mythril Blade of the Assassin** illustrates a possible roll. Mythril is canonical and a future material. Keep named items and class-themed combinations out of Rust.
+
+Merchants, discoveries, sources and optional expedition opportunities should tell players where useful equipment might turn up. Preserve uncertain finds and surprises worth changing the party for. Give gold competing uses in training, specialist supplies, information, recruitment and trade. Review consumables at early, middle and late levels. Keep rest free. Exclude hunger, wear, salaries, arbitrary expenses and extra currencies.
+
+Extend private summaries, receipts and the journal to connect accomplishments, participating members, discoveries and personal objectives to actual decisions. After the campaign and at level 20, leave room to pursue a loadout, develop a different party or take work from a new client. Avoid an achievement checklist.

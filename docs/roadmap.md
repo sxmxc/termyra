@@ -12,7 +12,7 @@
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
-| P7 | Community, challenges and history | Unstarted · P10-01, P12-01 |
+| P7 | Campaigns, Class Identity and Company Progression | Unstarted · P7-01–07 |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
@@ -29,15 +29,31 @@ The owner accepted the opening mechanics at 38cab74. The follow-up corrections a
 
 P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. P7 is unstarted.
 
-Campaign design follows improvements to the underlying game. The setting, story and structure remain undecided. Neither a five-act story nor a fully procedural narrative is approved. An overworld, multiple settlements and faction reputation are also open questions.
+## P7 · Campaigns, Class Identity and Company Progression
 
-## P7 · Community, challenges and history
+Give the company a place in the world, authored stories worth pursuing, meaningful advancement, deliberate equipment goals and reasons to keep taking procedural work. Follow the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression), [canon](design/narrative/README.md) and [deliverables](../TODO.md#p7--campaigns-class-identity-and-company-progression).
 
-Tavern presence, realm chat, whispers and mute are implemented under [Social v1](architecture/system.md). After P6, review visibility, channels, reporting, moderation and retention. Reassess delivery architecture. The realm authorizes location membership, bounds queues and rates, expires revoked presence and stores only approved records. Keep messages separate from gameplay commands. Use validated location labels and safe text. No engine or RNG changes.
+1. **Prove a playable sequence (P7-01–02).** Start at the Tin Bell. Play a main campaign sequence and one substantial founder arc through a consequential fork and a later event that plays differently. Support all nine founder classes in the design from the start. Verify both paths before expanding the story catalogue.
+2. **Connect the systems (P7-03–05).** Let discoveries bring new clients and ordinary jobs to the board. Establish progression and resource choices before tuning equipment that depends on them.
+3. **Complete the stories and company loop (P7-06–07).** Finish the main campaign and all founder arcs using the proven interactions. Integrate preparation, spending, history and goals beyond the ending.
 
-In both clients opt into chat, identify participating players, hide it and continue private play. Test multiple owners and locations, revocation, slow consumers, malicious text, outage and reconnect. No focus theft, creation interruption, cross-realm disclosure or lost gameplay turns. Guilds need separate approval. Plan high-level campaigns alongside daily challenges.
+### Engineering acceptance
 
-After P6, approve daily seed windows, eligibility, scoring, tie handling, disclosures and privacy. Pin challenge content and rule versions. Reuse engine replay. The server verifies outcomes, persists scoped history and deduplicates submissions. Expose private detail separately from public standings.
+Meet the [common guarantees](#acceptance-across-milestones) and each P7 backlog check. On both clients trace contrasting choices through settlement, interruption, restart and a later encounter. Verify that a different character at the same inn sees only their own results. Demonstrate a route through the main story for every founder, continued ordinary work at the cap and the correct Normal and Hardcore outcomes. Check each ending’s prerequisites and compatible combinations against saved facts. Keep versioned authoring examples and validation failures reproducible.
+
+### Independent evaluation
+
+Record what players understood, which consequences they noticed, what they sought or spent gold on and why they continued or stopped. Compare repetition and motivation with the [earlier findings](../TODO.md#closed-work). Report defects against the engineering checks and keep subjective findings for iteration and P8 balance. No entertainment score gates closure.
+
+## Deferred community and challenges
+
+P10-01 and P12-01 retain their identities outside P7. Reporting and moderation for existing social play remain [release prerequisites](../TODO.md#release-prerequisites).
+
+Tavern presence, realm chat, whispers and mute are implemented under [Social v1](architecture/system.md). Before expansion, review visibility, channels, reporting, moderation and retention. Reassess delivery architecture. The realm authorizes location membership, bounds queues and rates, expires revoked presence and stores only approved records. Keep messages separate from gameplay commands. Use validated location labels and safe text. No engine or RNG changes.
+
+In both clients opt into chat, identify participating players, hide it and continue private play. Test multiple owners and locations, revocation, slow consumers, malicious text, outage and reconnect. No focus theft, creation interruption, cross-realm disclosure or lost gameplay turns. Guilds need separate approval.
+
+Before implementing daily challenges, approve daily seed windows, eligibility, scoring, tie handling, disclosures and privacy. Pin challenge content and rule versions. Reuse engine replay. The server verifies outcomes, persists scoped history and deduplicates submissions. Expose private detail separately from public standings.
 
 On both clients browse history and compare an eligible daily result. Test window boundaries, duplicate delivery, fairness across compatible seeds and privacy. Operational windows never simulate a player’s turns.
 

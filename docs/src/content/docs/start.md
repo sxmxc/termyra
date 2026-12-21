@@ -14,3 +14,5 @@ Type commands and press **Enter**. Use `look` for your surroundings, `help` for 
 Use `return` to settle. Withdrawing at the entrance after travelling keeps collected spoils without a bounty. You can disconnect and select the same character later to resume.
 
 See [Playing on either client](https://sxmxc.github.io/termyra/playing/) for controls, equipment and recovery.
+
+Read about [the Blackward March](https://sxmxc.github.io/termyra/world/termyra/) and the companies that call it home.

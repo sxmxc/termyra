@@ -8,7 +8,7 @@ Pair client 0.16.1 with realm 0.15.0 for gameplay 27, inspection 16 and inventor
 
 ## Next work
 
-P7 remains unstarted. See the [roadmap](roadmap.md#p7--community-challenges-and-history) before choosing work. Longer-term design concerns remain in the [backlog](../TODO.md#future-design-options).
+P7 is [planned](roadmap.md#p7--campaigns-class-identity-and-company-progression). Implementation is unstarted. Use the [world canon](design/narrative/README.md) and [P7-01–02](../TODO.md#p7--campaigns-class-identity-and-company-progression) for the first playable sequence. Choose the pilot founder arc and demonstrate later consequences before authoring the remaining campaigns. Public lore belongs in the World section. Keep campaign designs outside Starlight.
 
 ## Open verification
 

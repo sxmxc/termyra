@@ -2,22 +2,32 @@
 
 See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
-## Future design options
+## P7 — Campaigns, Class Identity and Company Progression
 
-- [ ] Revisit campaign structure after gameplay improvements. Decide how the setting, recurring characters, companion involvement and lasting choices relate to procedural adventures.
-- [ ] Consider ways to earn Expert and Master proficiency, retraining, companion relationships and personal development, deeper specializations, independent player summons, persistent alternate forms, and long-term balance in future design. The economy, reasons to seek late-game equipment, progression incentives and sustained replayability remain open.
+Implementation is unstarted. Follow the [requirements](docs/product/requirements.md#p7--campaigns-class-identity-and-company-progression) and [engineering acceptance](docs/roadmap.md#engineering-acceptance). Work in order. Prove P7-01 and P7-02 together before broad authoring.
 
-## P7 — Community, challenges and history
+- [ ] P7-01 **Tin Bell conversations.** Open People beside Services, distinguish inhabitants from Adventurers and select replies on both clients. Verify a shared exchange, an identity variation, a companion reaction and a changed return visit. Cancel without losing focus, drafts or progress.
+- [ ] P7-02 **Campaign state and first playable sequence.** Validate authored constraints for the shared engine and founder selection for all nine classes. Play part of [The Roads Below](docs/design/narrative/roads-below.md) and one meaningful [founder arc](docs/design/narrative/class-campaigns.md). Follow both sides of a decision through a later change in available help or action. Verify failed checks, withdrawal, replay, stale choices, concurrent retries and restart without duplicated effects or leaked facts.
+- [ ] P7-03 **Contract sources and procedural work.** Unlock a source through a decision, show changed information, stock or work and exercise a personal request. Generate compatible jobs across families, reject impossible combinations and keep ordinary offers available independently of the story.
+- [ ] P7-04 **Founder and companion advancement.** Review the level 1–20 schedule, especially levels 11–20, resource recovery, Expert and Master access and retraining. Verify agreed development choices for each class and path, active and reserve members, costs and cancellation.
+- [ ] P7-05 **Equipment and pursuit.** Extend the forge across all classes and specializations. Verify universal, mechanic-dependent and restricted properties, wearer previews and actual effects. Follow a lead to an eligible reward pool, retain unexpected drops and recover the same rolled item after restart.
+- [ ] P7-06 **Campaign content.** Complete the five chapters and nine personal campaigns. Verify persistent named outcomes, alternative routes without required classes, companion contributions without extra founder arcs and reachable resolutions with different preparations.
+- [ ] P7-07 **Economy, preparation and history.** Compare competing gold uses and consumable utility across progression. Trace participation, discoveries, accomplishments and personal goals through private journals and receipts. Demonstrate purposeful post-campaign and level 20 expeditions.
 
-- [ ] Assess existing presence, tavern and realm chat, whispers and mute before extending moderation, reporting, visibility and retention. Guilds need separate approval. Prove isolation, revocation, text safety, outage tolerance and uninterrupted input.
-- [ ] Plan high-level campaigns and show scoped history and daily seed rankings. Test timing boundaries, privacy and duplicate submissions.
+## Deferred work
+
+- [ ] P10-01 Review and extend [community features](docs/roadmap.md#deferred-community-and-challenges) with visibility, retention, isolation and delivery checks. Guilds need separate approval.
+- [ ] P12-01 Daily challenges and public rankings await scoring, window and privacy decisions. Verify replay, eligibility, timing boundaries, personal history separation and duplicate submissions.
+
+Independent player summons, persistent alternate forms and deeper companion relationships remain future design options.
 
 ## P8 — Content expansion, hardening and release preparation
 
-- [ ] Expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
+- [ ] P13-01 Expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
 
 ## Release prerequisites
 
+- [ ] Before wider release, provide [abuse reporting and enforceable moderation](docs/product/gameplay.md#optional-social-play) for current social features. Verify visibility, blocking, sanctions, escalation, retention, deletion and safe handling of reports independently of community expansion.
 - [ ] OPS-01 Before public release, exercise the installed termyra client and saved preferences on a separate Windows workstation with Credential Manager available and locked. Verify private CA rejection and trusted restoration on restart. Linux PTYs cannot establish Windows behavior.
 - [ ] Investigate combined WSS intermittency if reproduced. Verify unlocked Linux Secret Service and Windows Credential Manager under OPS-01 before release.
 - [ ] OPS-02 Before public release, verify external DNS, ACME renewal, any upstream proxy and actual STARTTLS relay delivery and redemption in a controlled deployment. Requires a domain, ingress and operator-managed mail credentials. Check rate limits with actual forwarded client addresses and audit service exposure from a separate network.

@@ -59,6 +59,12 @@ export default defineConfig({
         topic('Inventory and equipment', 'inventory-and-loot'),
         topic('Recovery and conditions', 'recovery'), topic('Controls', 'display-and-navigation'),
       ] },
+      { label: 'World', items: [
+        link('Termyra and the Blackward March', 'world/termyra'),
+        link('Lastbridge and the Tin Bell', 'world/tin-bell'),
+        link('Trade, magic and faith', 'world/trade'),
+        link('Avarren and the Closing', 'world/avarren'),
+      ] },
       { label: 'Game Reference', items: [
         link('Reference index', 'reference'), ref('Rules and rolls', 'rules'),
         ref('Classes', 'classes'), ref('Specializations', 'specializations'),
