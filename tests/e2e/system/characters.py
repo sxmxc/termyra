@@ -938,14 +938,16 @@ def focused(stack, journey, restart):
         press(page,"g")
         visible(page,"Pit Helmet")
         visible(page,"Pearl brine")
-        press(page,"End")
-        for _ in range(12):
-            if re.search(r"> [^\n]*Pit Helmet", page.locator("pre").text_content()):
-                break
-            press(page,"ArrowUp")
-        else:
-            raise AssertionError("Loanable helmet missing from the member inventory")
-        press(page,"c")
+        def compare_helmet():
+            press(page,"End")
+            for _ in range(12):
+                if re.search(r"> [^\n]*Pit Helmet", page.locator("pre").text_content()):
+                    break
+                press(page,"ArrowUp")
+            else:
+                raise AssertionError("Loanable helmet missing from the member inventory")
+            press(page,"c")
+        compare_helmet()
         visible(page,"COMPARE / HEAD")
         press(page,"Enter")
         visible(page,"Inventory updated.")
@@ -989,8 +991,7 @@ def focused(stack, journey, restart):
         assert returned["context"]==before["context"]
         assert dict(helmet,worn=None) in returned["inventory"]["stacks"]
         time.sleep(1.05)
-        press(page,"End")
-        press(page,"c")
+        compare_helmet()
         visible(page,"Lend and equip")
         press(page,"Enter")
         visible(page,"Inventory updated.")
