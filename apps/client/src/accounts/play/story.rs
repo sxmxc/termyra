@@ -16,19 +16,19 @@ impl Play {
             || self.reading.people && matches!(self.scene.state, PlayState::Expedition { .. })
     }
     pub fn continue_reading(&mut self, old: &Play) {
-        if let Some(d) = &old.scene.story.dialogue {
-            if self.scene.story.dialogue.is_some() {
-                let h = &mut self.reading.history;
-                h.clone_from(&old.reading.history);
-                if let Some(n) = &d.narration {
-                    h.push(n.clone());
-                }
-                h.push(format!("{} · {}", d.speaker, d.speech));
-                if let Some(r) = d.responses.get(old.reading.reply) {
-                    h.push(format!("> {}", r.1));
-                }
-                h.drain(..h.len().saturating_sub(60));
+        if let Some(d) = &old.scene.story.dialogue
+            && self.scene.story.dialogue.is_some()
+        {
+            let h = &mut self.reading.history;
+            h.clone_from(&old.reading.history);
+            if let Some(n) = &d.narration {
+                h.push(n.clone());
             }
+            h.push(format!("{} · {}", d.speaker, d.speech));
+            if let Some(r) = d.responses.get(old.reading.reply) {
+                h.push(format!("> {}", r.1));
+            }
+            h.drain(..h.len().saturating_sub(60));
         }
         if self.scene.story.dialogue.is_some() || old.scene.story.dialogue.is_some() {
             self.reading.people = true;

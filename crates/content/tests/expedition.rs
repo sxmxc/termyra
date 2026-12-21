@@ -25,6 +25,12 @@ fn setup() -> (Book, Hero) {
     .unwrap();
     (book, hero)
 }
+fn contract_mut(r: &mut Expedition) -> &mut Offer {
+    let Mission::Contract(c) = &mut r.spec else {
+        panic!("expected procedural expedition")
+    };
+    c
+}
 fn dungeon(game: &Game) -> &Expedition {
     let Context::Dungeon(run) = &game.context else {
         panic!("expected active expedition")
@@ -105,7 +111,10 @@ fn generate_and_reconstruct() {
             .unwrap();
         let run = dungeon(&game);
         let places: Vec<_> = run.rooms.iter().map(|r| r.at).collect();
-        assert_eq!(construct(&book, &run.spec, &places).unwrap(), run.rooms);
+        assert_eq!(
+            construct(&book, run.spec.contract().unwrap(), &places).unwrap(),
+            run.rooms
+        );
         assert_eq!(
             run.rooms
                 .iter()
@@ -179,7 +188,7 @@ fn generate_and_reconstruct() {
             println!(
                 "seed {seed} offer {} {} · {} rooms · distance {length} · {loops} loops · {locked} locks · {hidden} secrets",
                 seed % 4,
-                run.spec.name,
+                run.spec.contract().unwrap().name,
                 places.len()
             );
         }
@@ -200,9 +209,9 @@ fn generate_and_reconstruct() {
         }
         let mut invalid = places.clone();
         invalid[1] = places[0];
-        assert!(construct(&book, &run.spec, &invalid).is_err());
+        assert!(construct(&book, run.spec.contract().unwrap(), &invalid).is_err());
         invalid[1] = Place(8, 8);
-        assert!(construct(&book, &run.spec, &invalid).is_err());
+        assert!(construct(&book, run.spec.contract().unwrap(), &invalid).is_err());
         layouts.insert(places);
     }
     assert!(layouts.len() > 100);
@@ -356,7 +365,7 @@ fn private_board_compatibility_and_non_mutating_reads() {
     saved["board"]["entries"].as_array_mut().unwrap().reverse();
     let mut game: Game = serde_json::from_value(saved).unwrap();
     game.apply(&book, Command::Depart(last.id)).unwrap();
-    assert_eq!(dungeon(&game).spec, last.spec);
+    assert_eq!(dungeon(&game).spec.contract(), Some(&last.spec));
     assert!(game.board().is_none());
     rejected(&mut game, &book, Command::Depart(last.id));
 }
@@ -386,7 +395,7 @@ fn discover_backtrack_and_unlock_once() {
         let id = (seed % 4) as u32;
         game.apply(&book, Command::Depart(id)).unwrap();
         let run = dungeon(&game);
-        let spec = &run.spec;
+        let spec = run.spec.contract().unwrap();
         coverage.insert((
             spec.family.clone(),
             spec.threat,
@@ -559,7 +568,7 @@ fn tactical_catalogue_replays_and_rejects_stale_targets() {
         g.pack = vec!["brine".into(), "rowan".into()];
         g.apply(&book, Command::Depart(0)).unwrap();
         if let Context::Dungeon(r) = &mut g.context {
-            r.spec.threat = 2
+            contract_mut(r).threat = 2
         }
         enter_guard(&mut g, &book);
         g.hero.points = c.capacity;
@@ -685,10 +694,10 @@ fn bell_echoes_wait_for_next_round_and_obey_cap() {
         panic!()
     };
     let e = book.enemies.iter().find(|e| e.id == "widow").unwrap();
-    r.spec.seed = 7;
-    r.spec.level = 3;
+    contract_mut(r).seed = 7;
+    contract_mut(r).level = 3;
     g.hero.level = 3;
-    r.spec.threat = 3;
+    contract_mut(r).threat = 3;
     r.position = 1;
     r.rooms[1].enemy = Some(e.id.clone());
     r.encounter = Some(Box::new(
@@ -797,8 +806,8 @@ fn support_respects_disclosure_and_heals_injuries() {
                     (b.pending.len() == 4).then_some((seed, b))
                 })
                 .expect("hero opens before support");
-            r.spec.seed = seed;
-            r.spec.threat = 3;
+            contract_mut(r).seed = seed;
+            contract_mut(r).threat = 3;
             g.hero.hp = 50;
             g.hero.max_hp = 50;
             b.initiative = 10;
@@ -1331,7 +1340,7 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
         }
         game.apply(&book, Command::Depart(0)).unwrap();
         if let Context::Dungeon(run) = &mut game.context {
-            run.spec.threat = 2;
+            contract_mut(run).threat = 2;
             for room in &mut run.rooms {
                 if room.enemy.is_some()
                     && room.enemy.as_deref() != Some(run.spec.boss(&book).unwrap())
@@ -1715,7 +1724,7 @@ fn promotion_choices_resume_and_cap_every_path() {
             assert_eq!(batch.hero.path.as_ref(), Some(path));
             batch.apply(&book, Command::Depart(0)).unwrap();
             if let Context::Dungeon(run) = &mut batch.context {
-                run.spec.threat = 2;
+                contract_mut(run).threat = 2;
             }
             enter_guard(&mut batch, &book);
             let room = dungeon(&batch).encounter.as_ref().unwrap().room;
@@ -1808,7 +1817,7 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     assert_eq!(g.xp, 0);
     let mut win = g.clone();
     if let Context::Dungeon(r) = &mut win.context {
-        r.spec.goal = Goal::Explore;
+        contract_mut(r).goal = Goal::Explore;
         r.boss_defeated = true;
     }
     win.apply(&b, Command::Extract).unwrap();
@@ -2299,7 +2308,7 @@ fn measure_encounters(size: usize, level: u8, tier: u32, keeper: bool) {
                                 book.enemies.iter().find(|e| e.id == f.kind).unwrap().cost(
                                     &book.director,
                                     f.level,
-                                    r.spec.level,
+                                    r.spec.level(),
                                 )
                             })
                             .sum::<u16>(),
@@ -2425,10 +2434,10 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         run.boss_defeated = true;
         assert!(!run.complete());
         run.boss_defeated = false;
-        run.spec.goal = Goal::Explore;
+        contract_mut(run).goal = Goal::Explore;
         assert!(run.complete() && !run.boss_defeated);
         let label = run.route().unwrap().label();
-        let bounty = run.spec.bounty;
+        let bounty = run.spec.bounty();
         assert_eq!(run.ending(&book).unwrap(), label);
         let gold = game.gold;
         game.apply(&book, Command::Extract).unwrap();
@@ -2487,7 +2496,7 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     let run = dungeon(&game);
     assert_eq!(run.route(), Some(Route::Assignment));
     assert_eq!(run.terms(&book).unwrap(), outcome);
-    let bounty = run.spec.bounty;
+    let bounty = run.spec.bounty();
     game.apply(&book, Command::Extract).unwrap();
     let receipt = game.record.receipt.as_ref().unwrap();
     assert_eq!(receipt.bounty, bounty);
@@ -3894,7 +3903,7 @@ fn consecutive_elementalist_openings() {
                         .iter()
                         .map(|f| f.kind.clone())
                         .collect::<Vec<_>>();
-                    packs.insert((r.spec.family.clone(), lineup));
+                    packs.insert((r.spec.contract().unwrap().family.clone(), lineup));
                     let stats = samples
                         .entry((pair, cold * 2 >= battle.foes.len(), approach))
                         .or_insert([0i32; 7]);

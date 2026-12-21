@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Stories {
+    pub adventures: Vec<Adventure>,
     pub people: Vec<Person>,
     pub nodes: Vec<Node>,
     pub campaigns: Vec<Campaign>,
@@ -89,6 +90,7 @@ pub struct Requirements {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Fact {
+    Completed(u32),
     Met(u32),
     Discovered(u32),
     Decided(u32),
@@ -158,6 +160,7 @@ pub struct Discovery {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Knowledge {
+    pub finished: BTreeSet<u32>,
     pub met: BTreeSet<u32>,
     pub discoveries: BTreeSet<u32>,
     pub decisions: BTreeSet<u32>,
@@ -170,6 +173,7 @@ pub struct Knowledge {
 impl Knowledge {
     pub(super) fn new(seed: u64) -> Self {
         Self {
+            finished: BTreeSet::new(),
             met: BTreeSet::new(),
             discoveries: BTreeSet::new(),
             decisions: BTreeSet::new(),
@@ -187,6 +191,7 @@ impl Requirements {
     }
     pub fn allows(&self, g: &Game) -> bool {
         let has = |f: &Fact| match f {
+            Fact::Completed(id) => g.story.finished.contains(id),
             Fact::Met(id) => g.story.met.contains(id),
             Fact::Discovered(id) => g.story.discoveries.contains(id),
             Fact::Decided(id) => g.story.decisions.contains(id),
@@ -215,13 +220,19 @@ impl Requirements {
     }
 }
 impl Game {
-    pub fn present(&self, p: &Person) -> bool {
+    pub fn present(&self, b: &Book, p: &Person) -> bool {
         self.hero.hp > 0
             && p.when.allows(self)
             && match &self.context {
                 Context::Home => p.tavern,
                 Context::Dungeon(r) if r.encounter.is_none() => {
-                    p.entity.as_ref().is_some_and(|id| {
+                    r.spec.adventure(b).is_some_and(|a| {
+                        r.rooms.get(r.position).is_some_and(|room| {
+                            a.rooms
+                                .iter()
+                                .any(|c| c.id == room.archetype && c.people.contains(&p.id))
+                        })
+                    }) || p.entity.as_ref().is_some_and(|id| {
                         r.rooms.get(r.position).is_some_and(|room| {
                             room.objects
                                 .iter()
@@ -290,7 +301,7 @@ impl Game {
                     .stories
                     .people
                     .iter()
-                    .find(|p| p.id == id && self.present(p))
+                    .find(|p| p.id == id && self.present(b, p))
                     .ok_or(Error::Unavailable)?;
                 let first = p
                     .greetings
@@ -325,7 +336,15 @@ impl Game {
                         .get(&test.skill)
                         .ok_or(Error::InvalidDefinition)?;
                     let score = |h: &Hero, i: &Inventory| {
-                        i.origin.check(h, &test.skill, h.attributes[index], 0)
+                        i.origin.check(
+                            h,
+                            &test.skill,
+                            h.attributes[index],
+                            match &self.context {
+                                Context::Dungeon(r) => r.trail.len(),
+                                _ => 0,
+                            },
+                        )
                     };
                     let mut bonus = score(&self.hero, &self.inventory);
                     if test.assist
@@ -417,7 +436,10 @@ impl Game {
     pub(super) fn valid_story(&self, b: &Book) -> bool {
         let s = &b.stories;
         let k = &self.story;
-        k.met.iter().all(|id| s.people.iter().any(|p| p.id == *id))
+        k.finished
+            .iter()
+            .all(|id| s.adventures.iter().any(|a| a.id == *id))
+            && k.met.iter().all(|id| s.people.iter().any(|p| p.id == *id))
             && k.decisions.iter().all(|id| s.decisions.contains(id))
             && k.discoveries
                 .iter()

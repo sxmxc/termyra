@@ -380,11 +380,12 @@ impl Expedition {
         let p = &b.progression;
         let completion = *p
             .completion
-            .get(usize::from(self.spec.threat))
+            .get(usize::from(self.spec.threat()))
             .ok_or(Error::InvalidDefinition)?;
         let relief = self
             .spec
-            .definition(b)
+            .contract()
+            .and_then(|c| c.definition(b))
             .filter(|f| self.helped(f))
             .and_then(|f| f.relief.as_ref())
             .map_or(0, |r| u32::from(r.bonus));

@@ -1,0 +1,27 @@
+{
+  "decisions":[501,502,503],
+  "discoveries":[{"id":510,"text":"A rope spans the channel."}],
+  "people":[
+    {"id":521,"name":"Surveyor","description":"The surveyor measures the water.","greetings":[{"next":531}]},
+    {"id":522,"name":"Rigger","tavern":true,"description":"A coil of rope hangs from one shoulder.","greetings":[{"next":532}],
+     "topics":[{"id":545,"label":"Trade the dirk for a spear.","when":{"all":[{"item":"dirk"},{"completed":550}]},"next":533,"effects":[{"take":"dirk"},{"give":"spear"}]}]}
+  ],
+  "nodes":[
+    {"person":521,"id":531,"text":"Did you see the rope?","responses":[{"id":540,"when":{"all":[{"discovered":510}]},"label":"Yes.","next":534,"effects":[{"decide":503}]}]},
+    {"person":521,"id":534,"text":"Then we can cross."},
+    {"person":522,"id":532,"text":"Need a tool?"},
+    {"person":522,"id":533,"text":"Here you go."}
+  ],
+  "adventures":[
+    {
+      "id":550,"name":"Channel survey","description":"Inspect the crossing.","objective":"Reach the pier.",
+      "level":1,"threat":0,"bounty":3,"destination":"pier","completed":501,"returned":502,
+      "rooms":[
+        {"id":"bank","at":[0,0],"name":"Bank","description":"A flat stone marks the path."},
+        {"id":"pier","at":[1,0],"name":"Pier","description":"The planks are wet.","people":[521],"discovery":510,"item":"dirk"},
+        {"id":"spur","at":[0,1],"name":"Spur","description":"There is a rustling sound.","enemy":"moth"}
+      ],
+      "connections":[["bank","pier"],["bank","spur"]]
+    }
+  ]
+}

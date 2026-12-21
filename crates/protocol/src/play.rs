@@ -16,6 +16,7 @@ pub enum Move {
     Inventory(tactics::InventoryAction),
     Decide(Decision),
     Depart(u32),
+    Story(u32),
     Interact(u8, Verb),
     North,
     South,
@@ -43,6 +44,8 @@ pub enum Service {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contract {
+    #[serde(default)]
+    pub story: bool,
     pub level: u8,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub referral: bool,
@@ -210,17 +213,20 @@ impl Scene {
                             .enumerate()
                             .all(|(i, s)| !t.services[..i].contains(s))
                         && board.destinations.iter().all(|d| {
-                            [&d.objective, &d.family, &d.boss, &d.warning]
-                                .into_iter()
-                                .all(|s| label(s))
+                            d.boss.as_ref().is_none_or(|s| label(s))
+                                && [&d.objective, &d.family, &d.warning]
+                                    .into_iter()
+                                    .all(|s| label(s))
                         })
                         && board.contracts.iter().enumerate().all(|(i, c)| {
                             label(&c.name)
                                 && usize::from(c.destination) < board.destinations.len()
-                                && (5..=22).contains(&c.rooms)
+                                && (if c.story { 2 } else { 5 }..=22).contains(&c.rooms)
                                 && (1..=20).contains(&c.level)
                                 && c.threat <= 5
-                                && !board.contracts[..i].iter().any(|d| d.id == c.id)
+                                && !board.contracts[..i]
+                                    .iter()
+                                    .any(|d| d.story == c.story && d.id == c.id)
                         })
                 }
                 PlayState::Expedition {
@@ -308,7 +314,7 @@ mod tests {
 pub struct Destination {
     pub objective: String,
     pub family: String,
-    pub boss: String,
+    pub boss: Option<String>,
     pub warning: String,
 }
 pub use tactics::Verb;

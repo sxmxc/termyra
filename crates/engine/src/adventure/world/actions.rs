@@ -42,7 +42,7 @@ impl Expedition {
         };
         let mut speech = self.line(b, r, s, lines, slot).unwrap_or_default();
         if s.knows {
-            let report = d.accounts.get(&self.spec.cause(b)?.id)?;
+            let report = d.accounts.get(&self.spec.contract()?.cause(b)?.id)?;
             if !speech.is_empty() {
                 speech.push(' ')
             }
@@ -58,7 +58,7 @@ impl Expedition {
         lines.get(rng.index(lines.len())).map(String::as_str)
     }
     fn line(&self, b: &Book, r: &Room, s: &State, lines: &[String], slot: usize) -> Option<String> {
-        let text = Self::variant(self.spec.seed, self.position, slot, lines)?;
+        let text = Self::variant(self.spec.seed(), self.position, slot, lines)?;
         Some(if text.contains("{subject}") {
             text.replace("{subject}", self.related_name(b, r, s)?)
         } else {
@@ -194,7 +194,7 @@ impl Expedition {
                 )
             }
         } else if s.proven == Some(true) {
-            self.spec.conclusion(b)?.to_owned()
+            self.spec.contract()?.conclusion(b)?.to_owned()
         } else {
             self.line(
                 b,
@@ -426,7 +426,8 @@ impl Expedition {
                 text = test.ok_or(Error::InvalidDefinition)?.success.clone();
                 out.followup.push(
                     self.spec
-                        .conclusion(b)
+                        .contract()
+                        .and_then(|c| c.conclusion(b))
                         .ok_or(Error::InvalidDefinition)?
                         .into(),
                 );
@@ -436,7 +437,7 @@ impl Expedition {
                     .as_mut()
                     .ok_or(Error::InvalidDefinition)?
                     .disposition = Some(Disposition::Intimidated);
-                text = Self::variant(self.spec.seed, self.position, slot, &d.after)
+                text = Self::variant(self.spec.seed(), self.position, slot, &d.after)
                     .ok_or(Error::InvalidDefinition)?
                     .to_owned();
             }
@@ -502,7 +503,7 @@ impl Expedition {
                                 a.tried.retain(|v| *v != Talk);
                             }
                             out.followup.push(
-                                Self::variant(self.spec.seed, self.position, i, &actor.after)
+                                Self::variant(self.spec.seed(), self.position, i, &actor.after)
                                     .ok_or(Error::InvalidDefinition)?
                                     .into(),
                             )
@@ -539,7 +540,10 @@ impl Expedition {
         if !before && self.complete() {
             if !forfeited {
                 out.gold = if self.heard()
-                    || matches!(self.spec.goal, Goal::Recover | Goal::Investigate)
+                    || self
+                        .spec
+                        .contract()
+                        .is_some_and(|c| matches!(c.goal, Goal::Recover | Goal::Investigate))
                 {
                     6
                 } else {
@@ -570,16 +574,16 @@ impl Expedition {
                 }
                 if s.knows
                     && o.tried.contains(&Talk)
-                    && let Some(c) = self.spec.cause(b)
+                    && let Some(c) = self.spec.contract().and_then(|c| c.cause(b))
                     && let Some(lines) = d.accounts.get(&c.id)
-                    && let Some(line) = Self::variant(self.spec.seed, i, n, lines)
+                    && let Some(line) = Self::variant(self.spec.seed(), i, n, lines)
                 {
                     notes.push(format!("{} reported · {}", d.name, line));
                 }
             }
         }
         if self.any(|s| s.proven == Some(true))
-            && let Some(fact) = self.spec.conclusion(b)
+            && let Some(fact) = self.spec.contract().and_then(|c| c.conclusion(b))
         {
             notes.push(fact.into())
         }
@@ -595,26 +599,36 @@ impl Expedition {
         self.route_ending(b, self.route()?)
     }
     pub(in crate::adventure) fn route_ending(&self, b: &Book, route: Route) -> Option<String> {
-        Some(match self.spec.goal {
+        Some(match self.spec.contract()?.goal {
             Goal::Negotiate => "Both sides signed the agreement.".into(),
-            Goal::Investigate => self.spec.conclusion(b)?.into(),
+            Goal::Investigate => self.spec.contract()?.conclusion(b)?.into(),
             Goal::Explore => route.label().into(),
-            _ => format!("{} · complete", self.spec.task(b)?),
+            _ => format!("{} · complete", self.spec.contract()?.task(b)?),
         })
     }
     pub fn assignment(&self, b: &Book) -> Option<String> {
-        let task = self.spec.task(b)?;
-        if self.spec.goal == Goal::Explore {
+        if let Some(a) = self.spec.adventure(b) {
+            return Some(if self.complete() {
+                format!("{} · Complete", a.objective)
+            } else {
+                a.objective.clone()
+            });
+        }
+        let task = self.spec.contract()?.task(b)?;
+        if self.spec.contract()?.goal == Goal::Explore {
             return None;
         }
         if self.complete() {
-            return Some(format!("{task} · Complete · {} gold due", self.spec.bounty));
+            return Some(format!(
+                "{task} · Complete · {} gold due",
+                self.spec.bounty()
+            ));
         }
-        let progress = match self.spec.goal {
+        let progress = match self.spec.contract()?.goal {
             Goal::Negotiate => format!(
                 "{} of {} signatures",
                 self.progress(),
-                self.spec.targets.len()
+                self.spec.contract()?.targets.len()
             ),
             Goal::Investigate if self.heard() => "Account heard, physical proof outstanding".into(),
             _ => return Some(task),
@@ -623,12 +637,12 @@ impl Expedition {
     }
     pub fn terms(&self, b: &Book) -> Option<String> {
         if self.complete() {
-            return match self.spec.goal {
+            return match self.spec.contract()?.goal {
                 Goal::Negotiate | Goal::Investigate | Goal::Explore => self.ending(b),
                 _ => None,
             };
         }
-        if self.spec.goal == Goal::Negotiate
+        if self.spec.contract()?.goal == Goal::Negotiate
             && self.rooms.iter().any(|r| {
                 r.objects.iter().any(|o| {
                     o.state.as_ref().is_some_and(|s| {
@@ -639,8 +653,11 @@ impl Expedition {
                 })
             })
         {
-            return Some(self.spec.proposal(b)?.to_owned());
+            return Some(self.spec.contract()?.proposal(b)?.to_owned());
         }
-        self.spec.other_terms(b).or_else(|| self.spec.request(b))
+        self.spec
+            .contract()?
+            .other_terms(b)
+            .or_else(|| self.spec.contract()?.request(b))
     }
 }

@@ -532,7 +532,12 @@ impl Play {
                 return None;
             }
             (PlayState::Tavern(t), Prepare) if key == KeyCode::Char('d') => {
-                Move::Depart(t.board.contracts.get(self.contract)?.id)
+                let c = t.board.contracts.get(self.contract)?;
+                if c.story {
+                    Move::Story(c.id)
+                } else {
+                    Move::Depart(c.id)
+                }
             }
             (PlayState::Tavern(_), Rest) if key == KeyCode::Char('r') => Move::Rest,
             (_, Main) if matches!(key, KeyCode::Char('c' | 'i')) => {

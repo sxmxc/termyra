@@ -18,6 +18,7 @@ pub(super) fn load_stories(root: &Path) -> Result<Stories, String> {
             return Err(format!("{}: expected JSON", file.display()));
         }
         let s: Stories = read(&file)?;
+        all.adventures.extend(s.adventures);
         all.people.extend(s.people);
         all.nodes.extend(s.nodes);
         all.campaigns.extend(s.campaigns);
@@ -35,6 +36,14 @@ pub(super) fn load_stories(root: &Path) -> Result<Stories, String> {
                 )
             })?;
         }};
+    }
+    order!(all.adventures, 32);
+    for a in &mut all.adventures {
+        a.rooms.sort_by(|x, y| x.id.cmp(&y.id));
+        for link in &mut a.connections {
+            link.sort();
+        }
+        a.connections.sort();
     }
     order!(all.people, 32);
     order!(all.nodes, 2048);
@@ -64,8 +73,16 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
     let outcome = |id: u32, n: u32| quest(id).is_some_and(|q| q.outcomes.iter().any(|v| v.id == n));
     let discovery = |id: &u32| s.discoveries.iter().any(|x| x.id == *id);
     let person = |id: u32| s.people.iter().find(|p| p.id == id);
+    let placed = |p: &Person| {
+        p.entity.is_some()
+            || s.adventures
+                .iter()
+                .flat_map(|a| &a.rooms)
+                .any(|r| r.people.contains(&p.id))
+    };
     let skill = |k: &String| d.skills.iter().any(|v| v.id == *k);
     let fact = |f: &Fact| match f {
+        Fact::Completed(id) => s.adventures.iter().any(|v| v.id == *id),
         Fact::Met(id) => person(*id).is_some(),
         Fact::Discovered(id) => discovery(id),
         Fact::Decided(id) => s.decisions.contains(id),
@@ -86,6 +103,36 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             && !w.all.iter().any(|f| w.none.contains(f))
             && (w.any.is_empty() || w.any.iter().any(|f| !w.none.contains(f)))
     };
+    for a in &s.adventures {
+        if !ok(&a.when)
+            || a.when.all.contains(&Fact::Completed(a.id))
+            || !text(&a.name, 60)
+            || !text(&a.description, 160)
+            || !text(&a.objective, 120)
+            || !(1..=20).contains(&a.level)
+            || a.threat > 5
+            || !a
+                .completed
+                .iter()
+                .chain(&a.returned)
+                .all(|id| s.decisions.contains(id))
+            || !a.rooms.iter().all(|r| {
+                valid_key(&r.id)
+                    && text(&r.name, 48)
+                    && text(&r.description, 90)
+                    && r.discovery
+                        .as_ref()
+                        .is_none_or(|n| r.at != engine::adventure::Place(0, 0) && discovery(n))
+            })
+            || a.rooms.iter().any(|r| {
+                r.people.iter().any(|id| person(*id).is_none())
+                    || unique(r.people.iter().copied(), 12).is_err()
+            })
+            || a.construct(b).is_err()
+        {
+            return Err(format!("invalid adventure {} or disconnected layout", a.id));
+        }
+    }
     for c in &s.campaigns {
         if !text(&c.title, 60)
             || !ok(&c.when)
@@ -145,11 +192,9 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                     Effect::Discover(id) => discovery(id),
                     Effect::Decide(id) => s.decisions.contains(id),
                     Effect::Take(k) | Effect::Give(k) => {
-                        p.entity.is_none()
-                            && b.good(k).is_ok()
-                            && !b.tonics.iter().any(|t| t.id == *k)
+                        !placed(p) && b.good(k).is_ok() && !b.tonics.iter().any(|t| t.id == *k)
                     }
-                    Effect::Gold(n) | Effect::Xp(n) => p.entity.is_none() && *n > 0,
+                    Effect::Gold(n) | Effect::Xp(n) => !placed(p) && *n > 0,
                 })
             {
                 return Err(format!("invalid response {} for person {}", r.id, p.id));
@@ -163,7 +208,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             || !text(&p.description, 160)
             || p.title.as_ref().is_some_and(|v| !text(v, 48))
             || p.introduction.as_ref().is_some_and(|v| !text(v, 48))
-            || !p.tavern && p.entity.is_none()
+            || !p.tavern && !placed(p)
             || p.entity
                 .as_ref()
                 .is_some_and(|k| !b.entities.iter().any(|e| e.id == *k))

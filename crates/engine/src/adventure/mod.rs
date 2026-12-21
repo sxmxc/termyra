@@ -1,4 +1,6 @@
 //! Private Dungeon Master state. Never serialize a save directly to a client.
+mod authored;
+pub use authored::*;
 mod board;
 mod company;
 mod progression;
@@ -118,7 +120,7 @@ pub struct Expedition {
     credited: Vec<(usize, u8)>,
     #[serde(default)]
     pub lead: u16,
-    pub spec: Offer,
+    pub spec: Mission,
     #[serde(default)]
     pub keys: Vec<Key>,
     pub rooms: Vec<Room>,
@@ -142,10 +144,10 @@ pub struct Expedition {
 impl Expedition {
     fn challenge(&self) -> crate::encounter::Challenge {
         crate::encounter::Challenge {
-            level: self.spec.level,
-            threat: self.spec.threat,
+            level: self.spec.level(),
+            threat: self.spec.threat(),
             company_percent: self.company_percent,
-            seed: self.spec.seed,
+            seed: self.spec.seed(),
         }
     }
 }
@@ -184,6 +186,7 @@ pub enum Command {
     Company(CompanyAction),
     Inventory(InventoryAction),
     Depart(u32),
+    Story(u32),
     Walk(Direction),
     Interact(u8, Verb),
 
@@ -596,6 +599,17 @@ impl Game {
         };
         let units = items.iter().map(|(_, n)| *n).sum::<u16>();
         let fits = self.load(book)? < self.capacity();
+        let story = if let Command::Story(id) = command {
+            let a = book
+                .stories
+                .adventures
+                .iter()
+                .find(|v| v.id == id && v.available(self))
+                .ok_or(Error::Unavailable)?;
+            Some(a.mission(self.opportunities.fork().seed()))
+        } else {
+            None
+        };
         match (&mut self.context, command) {
             (Context::Home, Command::Rest) => {
                 self.hero.rest(class);
@@ -611,28 +625,56 @@ impl Game {
                 }
                 Ok((Event::Rested, Self::REST_SECONDS.into()))
             }
-            (Context::Home, Command::Depart(id)) => {
+            (Context::Home, Command::Depart(id) | Command::Story(id)) => {
                 if self.load(book)? > self.capacity() {
                     return Err(Error::Limit);
                 }
-                let spec = self
-                    .board
-                    .entries
-                    .iter()
-                    .find(|entry| entry.id == id)
-                    .map(|entry| &entry.spec)
-                    .ok_or(Error::Unavailable)?
-                    .clone();
+                let spec = if let Some(spec) = story {
+                    spec
+                } else {
+                    Mission::Contract(
+                        self.board
+                            .entries
+                            .iter()
+                            .find(|entry| entry.id == id)
+                            .map(|entry| &entry.spec)
+                            .ok_or(Error::Unavailable)?
+                            .clone(),
+                    )
+                };
                 self.record.archive();
                 self.inventory.opened.clear();
                 self.board.entries.clear();
-                let rooms = layout::generate(book, &spec)?;
-                let mut root = Stream::new(spec.seed ^ 0xc4b19635);
+                let rooms = spec.construct(book)?;
+                if let Some(a) = spec.adventure(book) {
+                    for (i, r) in rooms.iter().enumerate() {
+                        let c = a
+                            .rooms
+                            .iter()
+                            .find(|c| c.id == r.archetype)
+                            .ok_or(Error::InvalidDefinition)?;
+                        if let Some(item) = &c.item {
+                            self.inventory.insert(
+                                book,
+                                Stack {
+                                    item: item.clone(),
+                                    key: 0,
+                                    roll: None,
+                                    worn: None,
+                                    room: Some(i),
+                                    count: 1,
+                                    found: true,
+                                },
+                            )?;
+                        }
+                    }
+                }
+                let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
                     luck_used: false,
-                    alternative: if spec.followup {
+                    alternative: if spec.contract().is_none_or(|c| c.followup) {
                         None
                     } else {
                         spec.definition(book).and_then(|f| f.alternative)
@@ -723,8 +765,7 @@ impl Game {
                         .take()
                         .ok_or(Error::Unavailable)?;
                     run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
-                    run.boss_defeated |=
-                        lead == run.spec.boss(book).ok_or(Error::InvalidDefinition)?;
+                    run.boss_defeated |= Some(lead.as_str()) == run.spec.boss(book);
                     run.rooms[run.position].cleared = Some(lead);
                     run.earned = run
                         .earned
@@ -843,6 +884,15 @@ impl Game {
                     room.observe(scout, run.spec.definition(book));
                 }
                 room.visited = true;
+                if let Some(a) = run.spec.adventure(book)
+                    && let Some(n) = a
+                        .rooms
+                        .iter()
+                        .find(|c| c.id == room.archetype)
+                        .and_then(|c| c.discovery)
+                {
+                    self.story.discoveries.insert(n);
+                }
                 if let Some(id) = &room.enemy
                     && self.hero.hp > 0
                 {
@@ -872,7 +922,7 @@ impl Game {
                                 exit,
                                 foe,
                                 challenge,
-                                id == run.spec.boss(book).ok_or(Error::InvalidDefinition)?,
+                                Some(id.as_str()) == run.spec.boss(book),
                                 &mut self.hero,
                                 book,
                                 &mut run.combat,
@@ -880,7 +930,7 @@ impl Game {
                                 &run.patrol_history,
                                 (pressure, self.inventory.origin.initiative()),
                             )?;
-                            if id != run.spec.boss(book).ok_or(Error::InvalidDefinition)? {
+                            if Some(id.as_str()) != run.spec.boss(book) {
                                 let mut ids: Vec<_> =
                                     b.foes.iter().map(|f| f.kind.clone()).collect();
                                 ids.sort();

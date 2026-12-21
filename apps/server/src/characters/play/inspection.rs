@@ -510,7 +510,7 @@ fn statistics(
         },
         release: book.release.version,
         location,
-        dungeon: run.map(|r| r.spec.name.clone()),
+        dungeon: run.and_then(|r| r.spec.name(book).map(str::to_owned)),
         carried: run.map(|r| r.gold.into()),
         gold: game.map_or(0, |g| g.gold),
         xp: game.map_or(0, |g| g.xp),

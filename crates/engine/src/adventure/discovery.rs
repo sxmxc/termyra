@@ -363,7 +363,14 @@ impl Expedition {
         self.route().is_some()
     }
     pub fn route(&self) -> Option<Route> {
-        if self.spec.goal != Goal::Explore {
+        if let Mission::Story { destination, .. } = &self.spec {
+            return self
+                .rooms
+                .iter()
+                .any(|r| r.archetype == *destination && r.visited && r.enemy.is_none())
+                .then_some(Route::Assignment);
+        }
+        if self.spec.contract()?.goal != Goal::Explore {
             self.fulfilled().then_some(Route::Assignment)
         } else if self.boss_defeated {
             Some(Route::Keeper)
@@ -396,7 +403,7 @@ impl Expedition {
         })
     }
     pub fn can_parley(&self, book: &Book) -> bool {
-        !self.spec.followup
+        self.spec.contract().is_some_and(|c| !c.followup)
             && !self.accord
             && !self.boss_defeated
             && !self.complete()
@@ -450,7 +457,6 @@ impl Expedition {
         origin: &Background,
     ) -> Result<Outcome, Error> {
         use Verb::*;
-        let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
 
         let mut out = Outcome {
             rerolled: None,
@@ -476,6 +482,7 @@ impl Expedition {
             self.act_on_entity(book, hero, slot, help, origin, &mut out)?;
             return Ok(out);
         }
+        let f = self.spec.definition(book).ok_or(Error::Unavailable)?;
         let def = f
             .objects
             .iter()

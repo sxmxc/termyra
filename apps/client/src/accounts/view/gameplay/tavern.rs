@@ -82,7 +82,7 @@ impl Play {
         let progress = if count > usize::from(visible) {
             format!("{} / {count}", self.contract + 1)
         } else {
-            format!("{count} contracts")
+            format!("{count} offers")
         };
         frame.render_widget(Line::styled(progress, t.muted).right_aligned(), position);
         let compact = area.width < 58;
@@ -101,7 +101,11 @@ impl Play {
                 _ => t.danger,
             };
             let mut cells = vec![
-                TableCell::from(c.level.to_string()),
+                TableCell::from(if c.story {
+                    format!("S{}", c.level)
+                } else {
+                    c.level.to_string()
+                }),
                 TableCell::from(format!("~{}", c.rooms)),
                 TableCell::from(tier(c.threat)).style(color),
                 TableCell::from(format!("{} g", c.bounty)).style(t.warning),
@@ -216,7 +220,15 @@ impl Play {
                 ),
                 t.ink,
             ),
-            Line::styled(format!("Lv {} / Contract {}", s.level, c.level), t.title),
+            Line::styled(
+                format!(
+                    "Lv {} / {} {}",
+                    s.level,
+                    if c.story { "Story" } else { "Contract" },
+                    c.level
+                ),
+                t.title,
+            ),
             Line::styled(format!("Suggested {}", tier(home.suggested_tier)), t.title),
             Line::styled(warning, t.warning),
         ];
@@ -338,6 +350,7 @@ mod tests {
         t.board.destinations[0].objective = "Bring back evidence of the theft.".into();
         t.board.contracts = (0..24)
             .map(|id| Contract {
+                story: false,
                 level: 10,
                 referral: false,
                 id,

@@ -357,15 +357,18 @@ impl Game {
         let Context::Dungeon(r) = &self.context else {
             return true;
         };
-        if !r.spec.valid_offer(b) || r.position >= r.rooms.len() {
+        if r.spec.contract().is_some_and(|c| !c.valid_offer(b)) || r.position >= r.rooms.len() {
             return false;
         }
-        let Ok(initial) = layout::generate(b, &r.spec) else {
+        let Ok(initial) = r.spec.construct(b) else {
             return false;
         };
         initial.len() == r.rooms.len()
             && initial.iter().zip(&r.rooms).all(|(a, z)| {
                 a.at == z.at
+                    && (r.spec.contract().is_some()
+                        || (a.links == z.links
+                            && (a.enemy == z.enemy || z.enemy.is_none() && z.cleared == a.enemy)))
                     && a.archetype == z.archetype
                     && a.objects.len() == z.objects.len()
                     && a.objects

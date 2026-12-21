@@ -148,8 +148,8 @@ fn analyze() {
                     let r = p.ranks[seed as usize];
                     let d = run(&g);
                     row["rank"] = json!(r);
-                    row["task"] = json!(d.spec.task(b));
-                    row["brief"] = json!(d.spec.brief(b));
+                    row["task"] = json!(d.spec.contract().unwrap().task(b));
+                    row["brief"] = json!(d.spec.contract().unwrap().brief(b));
                     row["layout"] = layout::measure(d, b);
                     row["rooms"] = json!(d.rooms);
                     row["alternative"] = json!(d.alternative);

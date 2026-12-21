@@ -123,6 +123,55 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     (old == new).then_some(added)
 }
 
+/// IDs and traversal order remain significant. Strip only prose on known
+/// definition shapes, never requirements, checks, effects or future fields.
+fn story_prose(s: &mut Value) -> Option<()> {
+    for a in s["adventures"].as_array_mut()? {
+        for k in ["name", "description", "objective"] {
+            a.as_object_mut()?.remove(k);
+        }
+        for room in a["rooms"].as_array_mut()? {
+            room.as_object_mut()?.remove("name");
+            room.as_object_mut()?.remove("description");
+        }
+    }
+    for p in s["people"].as_array_mut()? {
+        for k in ["name", "introduction", "description", "title"] {
+            p.as_object_mut()?.remove(k);
+        }
+        for r in p["topics"].as_array_mut()? {
+            r.as_object_mut()?.remove("label");
+        }
+    }
+    for n in s["nodes"].as_array_mut()? {
+        for k in ["text", "narration"] {
+            n.as_object_mut()?.remove(k);
+        }
+        for v in n["variants"].as_array_mut()? {
+            v.as_object_mut()?.remove("text");
+        }
+        for r in n["responses"].as_array_mut()? {
+            r.as_object_mut()?.remove("label");
+        }
+    }
+    for c in s["campaigns"].as_array_mut()? {
+        c.as_object_mut()?.remove("title");
+        for ch in c["chapters"].as_array_mut()? {
+            ch.as_object_mut()?.remove("title");
+        }
+    }
+    for q in s["quests"].as_array_mut()? {
+        q.as_object_mut()?.remove("title");
+        for e in q["outcomes"].as_array_mut()? {
+            e.as_object_mut()?.remove("text");
+        }
+    }
+    for d in s["discoveries"].as_array_mut()? {
+        d.as_object_mut()?.remove("text");
+    }
+    Some(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,44 +246,4 @@ mod tests {
         }
         assert_eq!(compatible_play(edited, original), None);
     }
-}
-
-/// IDs and traversal order remain significant. Strip only prose on known
-/// definition shapes, never requirements, checks, effects or future fields.
-fn story_prose(s: &mut Value) -> Option<()> {
-    for p in s["people"].as_array_mut()? {
-        for k in ["name", "introduction", "description", "title"] {
-            p.as_object_mut()?.remove(k);
-        }
-        for r in p["topics"].as_array_mut()? {
-            r.as_object_mut()?.remove("label");
-        }
-    }
-    for n in s["nodes"].as_array_mut()? {
-        for k in ["text", "narration"] {
-            n.as_object_mut()?.remove(k);
-        }
-        for v in n["variants"].as_array_mut()? {
-            v.as_object_mut()?.remove("text");
-        }
-        for r in n["responses"].as_array_mut()? {
-            r.as_object_mut()?.remove("label");
-        }
-    }
-    for c in s["campaigns"].as_array_mut()? {
-        c.as_object_mut()?.remove("title");
-        for ch in c["chapters"].as_array_mut()? {
-            ch.as_object_mut()?.remove("title");
-        }
-    }
-    for q in s["quests"].as_array_mut()? {
-        q.as_object_mut()?.remove("title");
-        for e in q["outcomes"].as_array_mut()? {
-            e.as_object_mut()?.remove("text");
-        }
-    }
-    for d in s["discoveries"].as_array_mut()? {
-        d.as_object_mut()?.remove("text");
-    }
-    Some(())
 }

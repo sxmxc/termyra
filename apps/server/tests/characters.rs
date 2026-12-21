@@ -413,7 +413,7 @@ async fn expedition_resume(pool: PgPool) {
     use protocol::play::Service::*;
     assert_eq!(
         tavern.services,
-        [Board, Rest, Sheet, Inventory, Company, Merchant]
+        [Board, Rest, Sheet, Company, Recruit, Merchant]
     );
     let visible = serde_json::to_string(&home).unwrap();
     assert!(!visible.contains("seed") && !visible.contains("choices"));
@@ -1238,4 +1238,58 @@ async fn expedition_incompatible_release_preserves_active_and_settled_states(poo
             prior
         );
     }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
+    use protocol::play::Move::*;
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let catalogue = || {
+        let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
+        book.stories = serde_json::from_str(include_str!(
+            "../../../crates/content/tests/fixtures/crossing.json"
+        ))
+        .unwrap();
+        book
+    };
+    let world = World::load(&pool, "west", catalogue()).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let first = roster.enter(id).await.unwrap();
+    play(&first, &world, id, None).await.unwrap();
+    for (revision, action) in [Story(550), East, Talk(521), Reply(540)]
+        .into_iter()
+        .enumerate()
+    {
+        play(&first, &world, id, Some((revision as i64, action)))
+            .await
+            .unwrap();
+    }
+    let before = load_expedition(&pool).await;
+    assert!(
+        play(&first, &world, id, Some((2, Reply(540))))
+            .await
+            .is_err()
+    );
+    assert_eq!(before, load_expedition(&pool).await);
+    drop(world);
+    let world = World::load(&pool, "west", catalogue()).await.unwrap();
+    let resumed = roster.enter(id).await.unwrap();
+    let scene = play(&resumed, &world, id, None).await.unwrap();
+    assert_eq!(scene.story.dialogue.unwrap().speech, "Then we can cross.");
+    assert!(play(&first, &world, id, Some((4, Leave))).await.is_err());
+    play(&resumed, &world, id, Some((4, Leave))).await.unwrap();
+    play(&resumed, &world, id, Some((5, Take))).await.unwrap();
+    let finish = Some((6, Extract));
+    let (a, b) = tokio::join!(
+        play(&resumed, &world, id, finish),
+        play(&resumed, &world, id, finish)
+    );
+    assert_eq!(a.unwrap().revision, "7");
+    assert_eq!(b.unwrap().revision, "7");
+    let settled = load_expedition(&pool).await;
+    assert_eq!(settled.gold, before.gold + 3);
+    assert!(settled.story.finished.contains(&550));
+    assert!(s.for_account(2).unwrap().enter(id).await.is_err());
 }

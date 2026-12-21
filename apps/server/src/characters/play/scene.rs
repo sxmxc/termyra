@@ -13,6 +13,7 @@ pub(super) fn command(action: Move) -> Command {
         Company(op) => Command::Company(op),
         Inventory(op) => Command::Inventory(op),
         Interact(i, v) => Command::Interact(i, v),
+        Story(id) => Command::Story(id),
         Depart(id) => Command::Depart(id),
         North => Command::Walk(Direction::North),
         South => Command::Walk(Direction::South),
@@ -247,7 +248,7 @@ pub fn project(
                     destinations.push(wire::Destination {
                         family: f.title.clone(),
                         objective: e.spec.brief(book).ok_or(Error::Unavailable)?,
-                        boss: if e.spec.followup {
+                        boss: Some(if e.spec.followup {
                             "Absent".into()
                         } else {
                             book.enemies
@@ -256,7 +257,7 @@ pub fn project(
                                 .ok_or(Error::Unavailable)?
                                 .name
                                 .clone()
-                        },
+                        }),
                         warning: if let Some(side) = &f.relief {
                             let standing = game.record.favors.get(&f.id).copied().unwrap_or(0);
                             format!(
@@ -279,6 +280,7 @@ pub fn project(
                     .find(|[a, b]| (*a..=*b).contains(&e.spec.size))
                     .map_or(e.spec.size, |[a, b]| (a + b) / 2);
                 contracts.push(Contract {
+                    story: false,
                     referral: e.spec.followup,
                     destination,
                     name: if e.spec.followup {
@@ -291,6 +293,27 @@ pub fn project(
                     level: e.spec.level,
                     threat: e.spec.threat,
                     bounty: e.spec.bounty,
+                });
+            }
+            for a in book.stories.adventures.iter().filter(|a| a.available(game)) {
+                let destination =
+                    u8::try_from(destinations.len()).map_err(|_| Error::Unavailable)?;
+                destinations.push(wire::Destination {
+                    family: "Story".into(),
+                    objective: a.description.clone(),
+                    boss: None,
+                    warning: a.objective.clone(),
+                });
+                contracts.push(Contract {
+                    story: true,
+                    referral: false,
+                    destination,
+                    name: a.name.clone(),
+                    id: a.id,
+                    rooms: a.rooms.len() as u8,
+                    level: a.level,
+                    threat: a.threat,
+                    bounty: a.bounty,
                 });
             }
             let mut services = vec![Service::Board, Service::Rest, Service::Sheet];
@@ -392,7 +415,13 @@ pub fn project(
                     }
                 }
             }
-            let (name, description) = {
+            let (name, description) = if matches!(run.spec, Mission::Story { .. }) {
+                let (name, desc) = run
+                    .spec
+                    .room(book, &room.archetype)
+                    .ok_or(Error::Unavailable)?;
+                (name.to_owned(), desc.to_owned())
+            } else {
                 let f = run.spec.definition(book).ok_or(Error::Unavailable)?;
                 let r = f
                     .rooms
@@ -559,11 +588,11 @@ pub fn project(
                         )
                     }
                     if run.complete() {
-                        offer(Extract, format!("Return for {} gold", run.spec.bounty))
+                        offer(Extract, format!("Return for {} gold", run.spec.bounty()))
                     } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(
                             Extract,
-                            format!("Withdraw · forfeit {} gold bounty", run.spec.bounty),
+                            format!("Withdraw · forfeit {} gold bounty", run.spec.bounty()),
                         )
                     }
                 }
@@ -738,13 +767,9 @@ fn known(
     let mut markers = vec![];
     for (i, r) in run.rooms.iter().enumerate().filter(|(_, r)| r.visited) {
         let a = relative(r.at);
-        let name = family
-            .and_then(|f| {
-                f.rooms
-                    .iter()
-                    .find(|v| v.id == r.archetype)
-                    .map(|v| &v.name)
-            })
+        let (name, _) = run
+            .spec
+            .room(book, &r.archetype)
             .ok_or(Error::Unavailable)?;
         let hint = family.and_then(|f| {
             r.objects.iter().find_map(|o| {
@@ -758,10 +783,10 @@ fn known(
                 (!o.collected && !o.open && d.kind != Kind::Gate).then(|| d.name.clone())
             })
         });
-        rooms.push((name.clone(), hint));
+        rooms.push((name.to_owned(), hint));
         let marker = if i == 0 {
             Some('E')
-        } else if family.map_or(i + 1 == run.rooms.len(), |f| r.archetype == f.lair) {
+        } else if run.spec.contract().is_some() && family.is_some_and(|f| r.archetype == f.lair) {
             Some('B')
         } else if r.objects.iter().any(|o| o.detected && o.hazard.is_some()) {
             Some('!')
@@ -935,8 +960,7 @@ fn known(
     let boss = book
         .enemies
         .iter()
-        .find(|e| Some(e.id.as_str()) == run.spec.boss(book))
-        .ok_or(Error::Unavailable)?;
+        .find(|e| Some(e.id.as_str()) == run.spec.boss(book));
     let outcome = events.iter().find_map(|e| {
         if let Event::Interaction(o) = e {
             Some(wire::ResultView {
@@ -970,10 +994,10 @@ fn known(
         lead: run.lead,
         party: vec![],
         rooms,
-        dungeon: if let Some(case) = run.spec.incident(book) {
+        dungeon: if let Some(case) = run.spec.contract().and_then(|c| c.incident(book)) {
             format!("Incident · {}", case.title)
         } else {
-            run.spec.name.clone()
+            run.spec.name(book).ok_or(Error::Unavailable)?.to_owned()
         },
         objective: if let Some(label) = run.assignment(book) {
             label
@@ -982,19 +1006,19 @@ fn known(
         {
             match goal {
                 Alternative::Survey if run.complete() => {
-                    format!("Survey ready · {} gold due", run.spec.bounty)
+                    format!("Survey ready · {} gold due", run.spec.bounty())
                 }
                 Alternative::Survey if run.rooms.iter().filter(|r| !r.visited).count() <= 1 => {
                     format!(
                         "Survey ready · walk back to E, then {} gold due",
-                        run.spec.bounty
+                        run.spec.bounty()
                     )
                 }
                 Alternative::Survey if run.trail.len() + 2 == run.rooms.len() => {
                     "One more room · unknown exits may lead to the keeper".into()
                 }
                 Alternative::Patrol if run.complete() => {
-                    format!("Patrol cleared · {} gold due", run.spec.bounty)
+                    format!("Patrol cleared · {} gold due", run.spec.bounty())
                 }
                 Alternative::Survey => format!(
                     "Map {}/{} then return or slay keeper",
@@ -1020,7 +1044,7 @@ fn known(
                 run.spec
                     .definition(book)
                     .map_or("Defeat", |f| f.objective.as_str()),
-                boss.name
+                boss.ok_or(Error::Unavailable)?.name
             )
         },
         carried: run.gold,
@@ -1146,13 +1170,7 @@ fn combat(
     let exit = run
         .rooms
         .get(b.exit)
-        .and_then(|r| {
-            run.spec
-                .definition(book)?
-                .rooms
-                .iter()
-                .find(|x| x.id == r.archetype)
-        })
+        .and_then(|r| run.spec.room(book, &r.archetype))
         .ok_or(Error::Unavailable)?;
     let party = party(game, book)?;
     let mut casts = vec![];
@@ -1242,9 +1260,77 @@ fn combat(
             .collect(),
         actions,
         records: b.log.iter().copied().collect(),
-        escape: (exit.name.clone(), bonus, dc, chance),
+        escape: (exit.0.to_owned(), bonus, dc, chance),
         saves: (h.hp == 0).then_some(run.saves),
     })
+}
+
+fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::StoryView {
+    let mut view = protocol::play::StoryView::default();
+    let s = &book.stories;
+    let name = |p: &story::Person| match &p.title {
+        Some(t) => format!("{} · {t}", p.name),
+        None => p.name.clone(),
+    };
+    for p in s.people.iter().filter(|p| game.present(book, p)) {
+        let label = if game.story.met.contains(&p.id) {
+            name(p)
+        } else {
+            p.introduction.clone().unwrap_or_else(|| name(p))
+        };
+        view.people.push((p.id, label, p.description.clone()));
+    }
+    if let Some((p, n)) = game.conversation(book) {
+        view.dialogue = Some(protocol::play::Dialogue {
+            speaker: name(p),
+            narration: n.narration.clone(),
+            speech: n
+                .variants
+                .iter()
+                .find(|v| v.when.allows(game))
+                .map_or(&n.text, |v| &v.text)
+                .clone(),
+            responses: game
+                .responses(book)
+                .into_iter()
+                .map(|r| {
+                    (
+                        r.id,
+                        r.label.clone(),
+                        r.check.as_ref().map(|c| c.skill.clone()),
+                    )
+                })
+                .collect(),
+            roll: events.iter().find_map(|e| match e {
+                Event::Dialogue(Some(r)) => {
+                    Some((r.kept, r.bonus, r.target, r.kept + r.bonus >= r.target))
+                }
+                _ => None,
+            }),
+        })
+    }
+    for q in &s.quests {
+        if let Some(outcome) = game.story.quests.get(&q.id)
+            && let Some(c) = s.campaigns.iter().find(|c| c.id == q.campaign)
+            && let Some(ch) = c.chapters.iter().find(|ch| ch.id == q.chapter)
+        {
+            let mut title = format!("{} / {} / {}", c.title, ch.title, q.title);
+            let status = if let Some(end) = q.outcomes.iter().find(|v| Some(v.id) == *outcome) {
+                title.push_str(" · ");
+                title.push_str(&end.text);
+                "Completed"
+            } else {
+                "Active"
+            };
+            view.journal.push((status.into(), title));
+        }
+    }
+    for x in &s.discoveries {
+        if game.story.discoveries.contains(&x.id) {
+            view.journal.push(("Discovery".into(), x.text.clone()));
+        }
+    }
+    view
 }
 
 #[cfg(test)]
@@ -1537,9 +1623,12 @@ mod tests {
                 assert!(!objective(&survey).contains("walk back to E"));
                 survey.position = 0;
                 assert!(!survey.complete());
-                survey.spec.goal = Goal::Explore;
+                let Mission::Contract(c) = &mut survey.spec else {
+                    panic!()
+                };
+                c.goal = Goal::Explore;
                 assert!(survey.complete());
-                assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty)));
+                assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty())));
             }
             for i in 0..n {
                 let Context::Dungeon(run) = &mut game.context else {
@@ -1554,72 +1643,4 @@ mod tests {
         println!("Largest discovered scene {largest} bytes");
         assert!(largest <= protocol::MAX_SERVER_MESSAGE_BYTES);
     }
-}
-
-fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::StoryView {
-    let mut view = protocol::play::StoryView::default();
-    let s = &book.stories;
-    let name = |p: &story::Person| match &p.title {
-        Some(t) => format!("{} · {t}", p.name),
-        None => p.name.clone(),
-    };
-    for p in s.people.iter().filter(|p| game.present(p)) {
-        let label = if game.story.met.contains(&p.id) {
-            name(p)
-        } else {
-            p.introduction.clone().unwrap_or_else(|| name(p))
-        };
-        view.people.push((p.id, label, p.description.clone()));
-    }
-    if let Some((p, n)) = game.conversation(book) {
-        view.dialogue = Some(protocol::play::Dialogue {
-            speaker: name(p),
-            narration: n.narration.clone(),
-            speech: n
-                .variants
-                .iter()
-                .find(|v| v.when.allows(game))
-                .map_or(&n.text, |v| &v.text)
-                .clone(),
-            responses: game
-                .responses(book)
-                .into_iter()
-                .map(|r| {
-                    (
-                        r.id,
-                        r.label.clone(),
-                        r.check.as_ref().map(|c| c.skill.clone()),
-                    )
-                })
-                .collect(),
-            roll: events.iter().find_map(|e| match e {
-                Event::Dialogue(Some(r)) => {
-                    Some((r.kept, r.bonus, r.target, r.kept + r.bonus >= r.target))
-                }
-                _ => None,
-            }),
-        })
-    }
-    for q in &s.quests {
-        if let Some(outcome) = game.story.quests.get(&q.id)
-            && let Some(c) = s.campaigns.iter().find(|c| c.id == q.campaign)
-            && let Some(ch) = c.chapters.iter().find(|ch| ch.id == q.chapter)
-        {
-            let mut title = format!("{} / {} / {}", c.title, ch.title, q.title);
-            let status = if let Some(end) = q.outcomes.iter().find(|v| Some(v.id) == *outcome) {
-                title.push_str(" · ");
-                title.push_str(&end.text);
-                "Completed"
-            } else {
-                "Active"
-            };
-            view.journal.push((status.into(), title));
-        }
-    }
-    for x in &s.discoveries {
-        if game.story.discoveries.contains(&x.id) {
-            view.journal.push(("Discovery".into(), x.text.clone()));
-        }
-    }
-    view
 }

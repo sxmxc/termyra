@@ -175,7 +175,7 @@ pub struct State {
     pub disposition: Option<Disposition>,
 }
 impl State {
-    fn new(d: &Entity) -> Self {
+    pub(super) fn new(d: &Entity) -> Self {
         Self {
             cleared: d.shift.as_ref().map(|_| false),
             disabled: d.disarm.as_ref().map(|_| false),
@@ -232,10 +232,15 @@ impl Expedition {
         }
     }
     fn targeted(&self, s: &State) -> bool {
-        self.spec.targets.contains(&s.key)
+        self.spec
+            .contract()
+            .is_some_and(|c| c.targets.contains(&s.key))
     }
     fn achieved(&self, r: &Room, o: &Object, s: &State) -> bool {
-        match self.spec.goal {
+        let Some(contract) = self.spec.contract() else {
+            return false;
+        };
+        match contract.goal {
             Goal::Recover => o.collected,
             Goal::Rescue => s.source.is_some_and(|n| r.cleared_obstacle(n)),
             Goal::Investigate => s.proven == Some(true),
@@ -260,12 +265,16 @@ impl Expedition {
             .sum()
     }
     pub(super) fn fulfilled(&self) -> bool {
-        !self.spec.targets.is_empty() && self.progress() == self.spec.targets.len()
+        self.spec
+            .contract()
+            .is_some_and(|c| !c.targets.is_empty() && self.progress() == c.targets.len())
     }
     pub(super) fn earned_referral(&self) -> bool {
         self.heard() && self.any(|s| s.proven == Some(true))
             || self.support()
-            || self.spec.goal == Goal::Rescue && self.fulfilled() && !self.forced_objective()
+            || self.spec.contract().is_some_and(|c| c.goal == Goal::Rescue)
+                && self.fulfilled()
+                && !self.forced_objective()
     }
     pub(super) fn relevant_force(&self, r: &Room, slot: usize) -> bool {
         r.objects.iter().enumerate().any(|(i, o)| {

@@ -40,7 +40,10 @@ fn main() {
         let Context::Dungeon(r) = &mut g.context else {
             panic!()
         };
-        r.spec.threat = 3;
+        let Mission::Contract(offer) = &mut r.spec else {
+            unreachable!()
+        };
+        offer.threat = 3;
         let e = book.enemies.iter().find(|e| e.id == lead).unwrap();
         let boss = lead == r.spec.boss(&book).unwrap();
         let mut b = (0..100)

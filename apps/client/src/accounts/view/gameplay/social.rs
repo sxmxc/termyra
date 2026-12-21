@@ -143,7 +143,11 @@ impl Play {
             log.push(Line::styled(s.description.clone(), t.muted))
         }
         tavern::reading(f, intro, log, scroll, t);
-        let label = if label.height == 0 { title } else { label };
+        let label = if label.height == 0 {
+            Rect::new(main.x + 9, services.y, main.width.saturating_sub(9), 1)
+        } else {
+            label
+        };
         let text = if self.reading.people {
             " Services   [People]"
         } else {

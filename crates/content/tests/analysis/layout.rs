@@ -30,13 +30,13 @@ pub fn measure(d: &Expedition, b: &Book) -> Value {
     let mut history = vec![];
     let mut kinds = BTreeSet::new();
     let mut roles = BTreeSet::new();
-    let budget = u16::from(b.director.budget[d.spec.threat as usize]) * d.company_percent / 100;
+    let budget = u16::from(b.director.budget[d.spec.threat() as usize]) * d.company_percent / 100;
     for (i, r) in d.rooms.iter().enumerate() {
         for s in r
             .objects
             .iter()
             .filter_map(|o| o.state.as_ref())
-            .filter(|s| d.spec.targets.contains(&s.key))
+            .filter(|s| d.spec.contract().unwrap().targets.contains(&s.key))
         {
             assert_ne!(paths[i].0, usize::MAX);
             subjects.push(json!({"distance":paths[i].0,"exposure":paths[i].1,"restricted":s.source.is_some()||s.reference.is_some()}));
@@ -54,7 +54,7 @@ pub fn measure(d: &Expedition, b: &Book) -> Value {
             roles.insert(format!("{:?}", enemy.role));
             ids.push(enemy.id.clone());
             elite |= enemy.rank == Rank::Elite;
-            spent += enemy.cost(&b.director, *level, d.spec.level);
+            spent += enemy.cost(&b.director, *level, d.spec.level());
         }
         ids.sort();
         // A lone lead with no affordable escort has no alternative at these rolled levels.

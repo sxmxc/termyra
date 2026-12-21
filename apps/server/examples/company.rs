@@ -230,7 +230,10 @@ fn main() {
         .dir;
     let at = r.rooms[0].at.step(dir);
     // This settlement preview uses the family Keeper alternative.
-    r.spec.goal = Goal::Explore;
+    let Mission::Contract(offer) = &mut r.spec else {
+        unreachable!()
+    };
+    offer.goal = Goal::Explore;
     let boss = r.spec.boss(&b).unwrap().to_string();
     r.rooms.iter_mut().find(|v| v.at == at).unwrap().enemy = Some(boss);
     let events = g.apply(&b, Command::Walk(dir)).unwrap();
@@ -378,6 +381,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);
+        let offer = r.spec.contract().unwrap();
         let Some((i, n, state)) =
             r.rooms
                 .iter()
@@ -390,14 +394,14 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
                             _ if state.knows && !found[0] => {}
                             _ if state.disabled.is_some()
                                 && !found[1]
-                                && r.spec.targets.contains(&state.key)
+                                && offer.targets.contains(&state.key)
                                 && b.entity(&o.id)?.treats.is_some() => {}
                             _ if state.cleared.is_some()
                                 && !found[2]
-                                && r.spec.goal == Goal::Rescue
+                                && offer.goal == Goal::Rescue
                                 && room.objects.iter().filter_map(|o| o.state.as_ref()).any(
                                     |s| {
-                                        r.spec.targets.contains(&s.key)
+                                        offer.targets.contains(&s.key)
                                             && s.source == Some(slot as u8)
                                     },
                                 ) => {}

@@ -69,7 +69,7 @@ impl Game {
         } else {
             old.earned
         };
-        let bounty = if completed { old.spec.bounty } else { 0 };
+        let bounty = if completed { old.spec.bounty() } else { 0 };
         let gold = old
             .gold
             .checked_add(u32::from(bounty))
@@ -93,7 +93,7 @@ impl Game {
         }
         let mut summary = format!(
             "{} / {result} / +{xp} XP / {}{} g / rooms {}, fights {}, discoveries {}, doses {} / stacks {} {}",
-            old.spec.name,
+            old.spec.name(b).ok_or(Error::InvalidDefinition)?,
             if lost { "lost " } else { "+" },
             gold,
             old.trail.len(),
@@ -111,7 +111,7 @@ impl Game {
         } else if old.boss_defeated {
             summary.push_str(" / keeper killed");
         }
-        if let Some(f) = old.spec.definition(b)
+        if let Some(f) = old.spec.contract().and_then(|c| c.definition(b))
             && let Some(relief) = &f.relief
         {
             if old.relief_failed(f) {
@@ -123,23 +123,44 @@ impl Game {
             }
         }
 
-        let case = old.spec.incident(b).ok_or(Error::InvalidDefinition)?;
-        let outcome = if let Some(route) = route.filter(|_| !lost) {
-            old.route_ending(b, route).ok_or(Error::InvalidDefinition)?
-        } else {
-            format!(
-                "Unfinished assignment · {}. No bounty.",
-                old.spec.task(b).ok_or(Error::InvalidDefinition)?
-            )
-        };
-        let mut story = format!("{} / {outcome}", case.title);
         let director = Director::new(b);
-        let referral = completed && old.earned_referral() && director.referral(&old.spec);
-        if referral {
-            self.inventory.account.referred = true;
-            summary.push_str(" / referral");
-            story.push_str(" / An ally sends a referral.");
-        }
+        let (story, referral) = if let Some(c) = old.spec.contract() {
+            let case = c.incident(b).ok_or(Error::InvalidDefinition)?;
+            let outcome = if let Some(route) = route.filter(|_| !lost) {
+                old.route_ending(b, route).ok_or(Error::InvalidDefinition)?
+            } else {
+                format!(
+                    "Unfinished assignment · {}. No bounty.",
+                    c.task(b).ok_or(Error::InvalidDefinition)?
+                )
+            };
+            let mut story = format!("{} / {outcome}", case.title);
+            let referral = completed && old.earned_referral() && director.referral(c);
+            if referral {
+                self.inventory.account.referred = true;
+                summary.push_str(" / referral");
+                story.push_str(" / An ally sends a referral.");
+            }
+            if !matches!(exit, Exit::Defeat(Fate::Died, _)) {
+                self.record.recent.insert(0, case.id.clone());
+                self.record.recent.truncate(director.memory());
+            }
+            (story, referral)
+        } else {
+            let a = old.spec.adventure(b).ok_or(Error::InvalidDefinition)?;
+            if completed {
+                if !self.story.finished.insert(a.id) {
+                    return Err(Error::Unavailable);
+                }
+                if let Some(n) = a.completed {
+                    self.story.decisions.insert(n);
+                }
+            }
+            if !lost && let Some(n) = a.returned {
+                self.story.decisions.insert(n);
+            }
+            (format!("{} / {result}", a.objective), false)
+        };
         self.record.receipt = Some(Receipt {
             story,
             summary,
@@ -154,11 +175,9 @@ impl Game {
             finds,
         });
         if !matches!(exit, Exit::Defeat(Fate::Died, _)) {
-            self.record.recent.insert(0, case.id.clone());
-            self.record.recent.truncate(director.memory());
             self.return_home(b)?;
-            if referral {
-                self.board.refer(b, &old.spec.family, &case.id)?;
+            if referral && let Some(c) = old.spec.contract() {
+                self.board.refer(b, &c.family, &c.incident)?;
             }
         }
         Ok(match exit {

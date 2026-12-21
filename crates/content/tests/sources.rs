@@ -881,3 +881,85 @@ fn private_conversation_replay_and_editorial_limits() {
     });
     assert!(read().unwrap_err().contains("response 22"));
 }
+
+#[test]
+fn explicit_layout_dialogue_custody_and_settlement() {
+    use engine::{
+        adventure::{Command::*, Context, Direction::*, Game},
+        combat::Hero,
+        creation::Draft,
+    };
+    let tree = Tree::new();
+    let path = tree.0.join("play/stories");
+    fs::create_dir(&path).unwrap();
+    fs::write(
+        path.join("crossing.json"),
+        include_str!("fixtures/crossing.json"),
+    )
+    .unwrap();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    let read = || termyra_content::load_play(&tree.0, data);
+    let book = read().unwrap();
+    let class = &book.classes[0];
+    let player = data
+        .review(Draft {
+            name: "Sable".into(),
+            pronouns: None,
+            build: data.recommend(&data.races[0].id, &class.id, None).unwrap(),
+        })
+        .unwrap();
+    let hero = Hero::initialize(
+        player.actor(),
+        player.grants(),
+        player.level(),
+        class,
+        &book.gear,
+    )
+    .unwrap();
+    let mut game = Game::new(hero, 83, &book);
+    let mut other = game.clone();
+    assert!(game.apply(&book, Talk(521)).is_err());
+    game.apply(&book, Story(550)).unwrap();
+    let mut combat = game.clone();
+    combat.apply(&book, Walk(South)).unwrap();
+    assert!(matches!(&combat.context,Context::Dungeon(r) if r.encounter.is_some()));
+    assert!(combat.apply(&book, Talk(521)).is_err());
+    for cmd in [Walk(East), Talk(521), Reply(540), Leave, Take] {
+        game.apply(&book, cmd).unwrap();
+        game = serde_json::from_value(json!(game)).unwrap();
+        assert!(game.valid_world(&book));
+    }
+    let mut lost = game.clone();
+    lost.apply(&book, Abandon).unwrap();
+    assert!(lost.story.decisions.contains(&503));
+    assert!(!lost.story.finished.contains(&550));
+    assert!(!lost.inventory.stacks.iter().any(|s| s.item == "dirk"));
+    game.apply(&book, Extract).unwrap();
+    assert_eq!(game.gold, 3);
+    assert!(game.story.finished.contains(&550));
+    assert_eq!(
+        game.story.decisions.iter().copied().collect::<Vec<_>>(),
+        [501, 502, 503]
+    );
+    let saved = game.clone();
+    for cmd in [Extract, Story(550)] {
+        assert!(game.apply(&book, cmd).is_err());
+        assert_eq!(game, saved);
+    }
+    game.apply(&book, Talk(522)).unwrap();
+    game.apply(&book, Reply(545)).unwrap();
+    assert!(
+        game.inventory
+            .stacks
+            .iter()
+            .any(|s| s.item == "spear" && !s.found)
+    );
+    assert!(!game.inventory.stacks.iter().any(|s| s.item == "dirk"));
+    other.apply(&book, Talk(522)).unwrap();
+    assert!(other.responses(&book).is_empty());
+    tree.edit("play/stories/crossing.json", |v| {
+        v["adventures"][0]["connections"] = json!([["bank", "pier"]])
+    });
+    assert!(read().unwrap_err().contains("550"));
+}

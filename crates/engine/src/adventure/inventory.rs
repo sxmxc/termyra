@@ -604,11 +604,14 @@ impl Game {
             }
             _ => return Ok(()),
         };
-        let Some(table) = b.treasures.iter().find(|t| t.id == r.spec.family) else {
+        let Some(spec) = r.spec.contract() else {
+            return Ok(());
+        };
+        let Some(table) = b.treasures.iter().find(|t| t.id == spec.family) else {
             return Ok(());
         };
         let mut rng =
-            Stream::new(r.spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
+            Stream::new(spec.seed ^ 0xeebda172 ^ (r.position as u64 * 256 + source as u64));
         let p = &b.forge.pools;
         let contested = match c {
             Command::Decide(_) => old.rooms[r.position].enemy.as_ref().is_some_and(|id| {
@@ -623,12 +626,12 @@ impl Game {
         };
         let roll = rng.index(100)
             + usize::from(contested) * usize::from(p.source) * 2
-            + usize::from(r.spec.threat) * usize::from(p.threat)
+            + usize::from(spec.threat) * usize::from(p.threat)
             + source.min(2) * usize::from(p.source);
         let pool = if roll >= usize::from(p.rare)
             || source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b)
         {
-            if r.spec.threat >= p.advanced_tier
+            if spec.threat >= p.advanced_tier
                 && !table.advanced.is_empty()
                 && rng.index(usize::from(p.advanced_one_in)) == 0
             {
@@ -658,7 +661,7 @@ impl Game {
         let count = b.good(&item)?.stack.clamp(1, 3);
         let roll = b.forge.roll(
             b.good(&item)?,
-            &r.spec,
+            spec,
             b,
             source,
             source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b),

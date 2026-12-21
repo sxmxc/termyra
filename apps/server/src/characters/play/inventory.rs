@@ -468,7 +468,7 @@ fn project_page(
         if let Some(r) = run {
             journal.push(format!(
                 "{} / {} / {} XP earned / {} doses used",
-                r.spec.name,
+                r.spec.name(b).ok_or(Error::Unavailable)?,
                 if r.complete() { "Complete" } else { "Open" },
                 r.earned,
                 r.used
@@ -501,7 +501,7 @@ fn project_page(
                     None => format!("Defeat the keeper of {}.", f.title),
                 });
             }
-            let family = r.spec.definition(b).ok_or(Error::Unavailable)?;
+
             journal.extend(r.note(b));
             let risk = founder
                 .stacks
@@ -523,12 +523,7 @@ fn project_page(
             let mut visits = String::from("First visits");
             for &index in &r.trail {
                 let room = r.rooms.get(index).ok_or(Error::Unavailable)?;
-                let name = &family
-                    .rooms
-                    .iter()
-                    .find(|v| v.id == room.archetype)
-                    .ok_or(Error::Unavailable)?
-                    .name;
+                let (name, _) = r.spec.room(b, &room.archetype).ok_or(Error::Unavailable)?;
                 if visits.len() + name.len() + 5 > 250 {
                     visits.push_str(" …");
                     break;
@@ -591,7 +586,7 @@ fn project_page(
         current: stats(hero, off, hero),
         gold: g.gold,
         carried: run.filter(|_| member.is_none()).map(|r| r.gold),
-        bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty),
+        bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty()),
         combat: run.is_some_and(|r| r.encounter.is_some()),
         spent: run.is_some_and(|r| r.encounter.as_ref().is_some_and(|e| e.quick_spent)),
         exit: run.is_some_and(|r| {

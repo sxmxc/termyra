@@ -28,7 +28,7 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     if d.complete() {
         return Some(Command::Extract);
     }
-    if d.spec.goal == Goal::Explore {
+    if d.spec.contract().unwrap().goal == Goal::Explore {
         if !force && d.alternative == Some(Alternative::Survey) {
             if d.rooms.iter().filter(|r| !r.visited).count() <= 1 {
                 return walk(d, 0);
@@ -53,11 +53,11 @@ fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     let target = |o: &Object| {
         o.state
             .as_ref()
-            .is_some_and(|s| d.spec.targets.contains(&s.key))
+            .is_some_and(|s| d.spec.contract().unwrap().targets.contains(&s.key))
     };
     let witness =
         |o: &Object| o.state.as_ref().is_some_and(|s| s.knows) && !o.tried.contains(&Talk);
-    let needs_report = d.spec.goal == Goal::Investigate
+    let needs_report = d.spec.contract().unwrap().goal == Goal::Investigate
         && !d
             .rooms
             .iter()

@@ -180,7 +180,7 @@ impl Session<'_> {
                     SELECT realm,owner,character_id,$4,$5::text::jsonb,$6::text::jsonb,$7::text::jsonb
                     FROM play_states WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(json(&action)?).bind(&log)
-                    .bind((matches!(command,Command::Depart(_)) || active.is_some() && !matches!(game.context,Context::Dungeon(_))).then_some(&state)).execute(&mut *tx).await?;
+                    .bind((matches!(command,Command::Depart(_)|Command::Story(_)) || active.is_some() && !matches!(game.context,Context::Dungeon(_))).then_some(&state)).execute(&mut *tx).await?;
                 sqlx::query("UPDATE play_states SET revision=$4,state=$5::text::jsonb,events=$6::text::jsonb WHERE realm=$1 AND owner=$2 AND character_id=$3")
                     .bind(realm).bind(owner).bind(self.id).bind(rev).bind(state).bind(log).execute(&mut *tx).await?;
             } else {
