@@ -116,7 +116,7 @@ def check(scene, rows, width, height, reference):
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
     if scene in FIELD:
-        marker = ["detonation crew", "spore vent", "iron grille", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "USE FORCE", "USE FORCE","Cures Fever","save"][FIELD.index(scene)]
+        marker = ["weighed a full bag", "spore vent", "fallen beam", "INSPECT /", "PROPOSED", "FIELD JOURNAL", "USE FORCE", "USE FORCE","Cures Fever","save"][FIELD.index(scene)]
         assert marker in text, (scene, marker, rows)
         if scene in ("company-53","company-54"):
             assert ("spore vent" if scene=="company-53" else "iron grille") in text and "[Esc] Cancel" in text
@@ -343,7 +343,7 @@ def review_index():
                 continue
             title = PACK_NAMES[PACKS.index(scene)] if scene in PACKS else scene.title()
             if scene in FIELD:
-                title = ["Witness testimony", "Spore vent", "Blocked passage", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force the grille","Companion treatment","Trap save"][FIELD.index(scene)]
+                title = ["Witness testimony", "Spore vent", "Blocked passage", "Generated equipment", "Compare the prize", "Field consequences", "Force danger", "Force the beam","Companion treatment","Trap save"][FIELD.index(scene)]
             if scene in ADVANCED:
                 title = ["Level 20 attributes","Guardian capstone","Companion catch-up","Derrick Harness comparison","Mythic contract","Expedition abandonment"][ADVANCED.index(scene)]
             if scene in COMPANY:

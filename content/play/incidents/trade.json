@@ -2,217 +2,50 @@
   {
     "id": "post",
     "title": "the lost consignment",
-    "families": [
-      "mine",
-      "archive",
-      "warren",
-      "crypt",
-      "glasshouse"
-    ],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "skill": "sleight_of_hand",
-    "employers": [
-      {
-        "request": "The postmaster lost a consignment on the lower road.",
-        "goals": [
-          "Recover"
-        ]
-      },
-      {
-        "request": "The road wardens blame the Keeper for a missing load.",
-        "goals": [
-          "Explore",
-          "Recover"
-        ]
-      }
-    ],
-    "cargo": [
-      "dispatch",
-      "medicine",
-      "records"
-    ],
-    "custody": [
-      "Loose",
-      "Locked",
-      {
-        "Held": "porter"
-      },
-      {
-        "Blocked": "grille"
-      }
-    ],
-    "assistance": [
-      {
-        "speaker": "courier",
-        "frightened": [
-          "mule",
-          "mare"
-        ]
-      },
-      {
-        "speaker": "driver",
-        "frightened": [
-          "mare",
-          "mule"
-        ]
-      }
-    ]
+    "affects": "shipment",
+    "report": "A consignment has gone missing."
   },
   {
     "id": "auction",
     "title": "the illicit sale",
-    "families": [
-      "mine",
-      "archive",
-      "warren",
-      "crypt",
-      "glasshouse"
-    ],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "skill": "deception",
-    "employers": [
-      {
-        "request": "The guild spotted its missing property in an auction list.",
-        "goals": [
-          "Recover"
-        ]
-      },
-      {
-        "request": "The bailiff traced the stolen goods to a private sale.",
-        "goals": [
-          "Recover"
-        ]
-      }
-    ],
-    "cargo": [
-      "relic",
-      "records"
-    ],
-    "custody": [
-      {
-        "Held": "bidders"
-      },
-      "Locked"
-    ],
-    "dangers": [
-      "alarm_wire"
-    ]
+    "requires": "goods",
+    "affects": "shipment",
+    "report": "Stolen goods have turned up for sale.",
+    "obstructions": ["bidders"]
   },
   {
     "id": "rota",
     "title": "the loading dispute",
-    "families": [
-      "mine",
-      "archive",
-      "warren",
-      "crypt",
-      "glasshouse"
-    ],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "skill": "persuasion",
-    "employers": [
-      {
-        "request": "A quarrel over loading hours has stopped both families’ carts. The guild wants terms.",
-        "goals": [
-          "Negotiate"
-        ]
-      },
-      {
-        "request": "The dockmaster needs both families back at work.",
-        "goals": [
-          "Negotiate"
-        ]
-      }
-    ],
-    "dispute": {
-      "parties": [
-        "millers",
-        "weavers"
-      ],
-      "document": "deed",
-      "proposal": "Millers load before noon. Weavers load after noon."
-    },
-    "assistance": [
-      {
-        "speaker": "courier",
-        "frightened": [
-          "mule",
-          "mare"
-        ]
-      },
-      {
-        "speaker": "driver",
-        "frightened": [
-          "mare",
-          "mule"
-        ]
-      }
-    ]
+    "requires": "loading",
+    "affects": "first",
+    "report": "A quarrel over loading hours has stopped the carts."
   },
   {
     "id": "mint",
     "title": "the mint shortage",
-    "families": [
-      "mine",
-      "archive",
-      "warren",
-      "crypt",
-      "glasshouse"
-    ],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "skill": "investigation",
-    "employers": [
-      {
-        "request": "The mint is short again. Its auditors need proof.",
-        "goals": [
-          "Investigate"
-        ]
-      },
-      {
-        "request": "The guild came up short on payday.",
-        "goals": [
-          "Recover",
-          "Investigate"
-        ]
-      }
-    ],
+    "requires": "audit",
+    "affects": "weighing",
+    "report": "The mint has reported another shortage.",
     "causes": [
       {
-        "evidence": "coins",
-        "witness": "apprentice",
         "conclusion": "A reversed die struck counterfeit guild coins.",
-        "weight": 1
+        "weight": 1,
+        "trace": "coins",
+        "id": "coins"
       },
       {
-        "evidence": "filings",
-        "witness": "clerk_witness",
         "conclusion": "The standard weights were shaved down.",
-        "weight": 1
-      }
-    ],
-    "cargo": [
-      "records"
-    ],
-    "custody": [
-      "Loose",
-      "Locked",
-      {
-        "Held": "porter"
-      },
-      {
-        "Blocked": "grille"
-      }
-    ],
-    "assistance": [
-      {
-        "speaker": "courier",
-        "frightened": [
-          "mule",
-          "mare"
-        ]
-      },
-      {
-        "speaker": "driver",
-        "frightened": [
-          "mare",
-          "mule"
-        ]
+        "weight": 1,
+        "trace": "filings",
+        "id": "filings"
       }
     ]
   }

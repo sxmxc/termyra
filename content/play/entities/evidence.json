@@ -2,12 +2,9 @@
   {
     "id": "strut",
     "name": "broken strut",
-    "property": "Evidence",
     "aliases": [],
-    "observation": [
-      "Pale grooves cross a broken strut."
-    ],
-    "test": {
+    "observation": ["Pale grooves cross a broken strut."],
+    "investigate": {
       "skill": "engineering",
       "dc": 12,
       "success": "Parallel tooth marks end halfway across the wood.",
@@ -17,12 +14,9 @@
   {
     "id": "post",
     "name": "split post",
-    "property": "Evidence",
     "aliases": [],
-    "observation": [
-      "A split post smells of river mud."
-    ],
-    "test": {
+    "observation": ["A split post smells of river mud."],
+    "investigate": {
       "skill": "nature",
       "dc": 12,
       "success": "The grain is swollen right through the break.",
@@ -31,28 +25,23 @@
   },
   {
     "id": "coins",
-    "name": "stamped coins",
-    "property": "Evidence",
+    "name": "roll of stamped coins",
     "aliases": [],
-    "observation": [
-      "A row of coins bears the guild stamp."
-    ],
-    "test": {
+    "observation": ["A row of coins bears the guild stamp."],
+    "investigate": {
       "skill": "investigation",
       "dc": 12,
       "success": "The crown faces backwards on every coin.",
       "failure": "The stamps blur together under a crust of dirt."
-    }
+    },
+    "portable": true
   },
   {
     "id": "filings",
     "name": "brass filings",
-    "property": "Evidence",
     "aliases": [],
-    "observation": [
-      "Fine brass filings glitter in a weighing pan."
-    ],
-    "test": {
+    "observation": ["Fine brass filings glitter in a weighing pan."],
+    "investigate": {
       "skill": "perception",
       "dc": 12,
       "success": "The shavings fit fresh cuts on the standard weights.",
@@ -62,12 +51,9 @@
   {
     "id": "dial",
     "name": "clock dial",
-    "property": "Evidence",
     "aliases": [],
-    "observation": [
-      "Two sets of scratches mark the rim of a clock dial."
-    ],
-    "test": {
+    "observation": ["Two sets of scratches mark the rim of a clock dial."],
+    "investigate": {
       "skill": "engineering",
       "dc": 12,
       "success": "The second marks cut through the crew’s seal.",
@@ -77,12 +63,9 @@
   {
     "id": "compost",
     "name": "compost sample",
-    "property": "Evidence",
     "aliases": [],
-    "observation": [
-      "White threads lace a clump of fresh compost."
-    ],
-    "test": {
+    "observation": ["White threads lace a clump of fresh compost."],
+    "investigate": {
       "skill": "nature",
       "dc": 12,
       "success": "Red spores burst from a thread at the heart of the clump.",

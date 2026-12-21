@@ -413,9 +413,12 @@ fn discover_backtrack_and_unlock_once() {
                     sample.apply(&book, act(Open)).unwrap();
                     if dungeon(&sample).rooms[i].objects[slot as usize].reward == 0 {
                         rejected(&mut sample, &book, act(Loot));
-                        assert!(dungeon(&sample).rooms[i].objects.iter().any(
-                            |o| matches!(o.state,Some(State::Cargo{holder:Some(n)}) if n==slot)
-                        ));
+                        assert!(
+                            dungeon(&sample).rooms[i]
+                                .objects
+                                .iter()
+                                .any(|o| o.state.as_ref().is_some_and(|s| s.source == Some(slot)))
+                        );
                         continue;
                     }
                     let mut all = sample.clone();
@@ -1035,7 +1038,7 @@ fn seeded_room_loot_is_stable_and_recoverable() {
     )
     .unwrap();
     let mut save = serde_json::to_value(&g).unwrap();
-    save["board"]["entries"][0]["spec"] = serde_json::json!({"level":1,"family":"mine","name":"Cinderdeep","incident":"post","goal":"Explore","followup":false,"seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
+    save["board"]["entries"][0]["spec"] = serde_json::json!({"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","targets":[],"goal":"Explore","followup":false,"seed":12710348155395669505u64,"size":12,"threat":0,"bounty":10});
     let mut g: Game = serde_json::from_value(save).unwrap();
     g.apply(&b, Command::Depart(0)).unwrap();
     let mut replay = g.clone();
@@ -1308,15 +1311,30 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
             let Context::Dungeon(run) = &mut g.context else {
                 panic!()
             };
+            // Keep all other pressure sources equal to the chosen alert state.
+            for state in run
+                .rooms
+                .iter_mut()
+                .flat_map(|r| &mut r.objects)
+                .filter_map(|o| o.state.as_mut())
+            {
+                if state.disabled.is_some() {
+                    state.disabled = Some(safe)
+                }
+            }
             run.rooms[0].objects.push(Object {
                 id: "alarm_wire".into(),
-                state: Some(State::Danger { disabled: safe }),
+                state: Some(State {
+                    disabled: Some(safe),
+                    ..State::default()
+                }),
                 ..Default::default()
             });
             run.rooms[0].objects.push(Object {
                 id: "porter".into(),
-                state: Some(State::Custodian {
-                    disposition: Disposition::Intimidated,
+                state: Some(State {
+                    disposition: Some(Disposition::Intimidated),
+                    ..State::default()
                 }),
                 ..Default::default()
             });
@@ -2283,11 +2301,11 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     assert_eq!(receipt.bounty, 0);
     assert!(receipt.story.as_ref().unwrap().contains("No bounty"));
     rejected(&mut withdrawal, &book, Command::Extract);
-    let witness = site(&mut game, |s| s == State::Witness).unwrap();
+    let witness = site(&mut game, |s| s.knows).unwrap();
     game.apply(&book, Command::Interact(witness, Verb::Talk))
         .unwrap();
     assert!(!dungeon(&game).complete());
-    let slot = site(&mut game, |s| matches!(s, State::Evidence { .. })).unwrap();
+    let slot = site(&mut game, |s| s.proven.is_some()).unwrap();
     game.apply(&book, Command::Interact(slot, Verb::Investigate))
         .unwrap();
     let outcome = dungeon(&game).ending(&book).unwrap();
@@ -2544,7 +2562,7 @@ fn injured_sentry_honors_forecast_then_changes_one_attack() {
 
 // Isolate field decisions from travel and combat. The board, layout, rolls
 // and offers are generated normally. Reachability is checked separately.
-fn site(g: &mut Game, matches: impl Fn(State) -> bool) -> Option<u8> {
+fn site(g: &mut Game, matches: impl Fn(&State) -> bool) -> Option<u8> {
     let Context::Dungeon(r) = &mut g.context else {
         panic!()
     };
@@ -2552,7 +2570,7 @@ fn site(g: &mut Game, matches: impl Fn(State) -> bool) -> Option<u8> {
         if let Some(n) = room
             .objects
             .iter()
-            .position(|o| o.state.is_some_and(&matches))
+            .position(|o| o.state.as_ref().is_some_and(&matches))
         {
             r.position = i;
             return Some(n as u8);
@@ -2785,7 +2803,7 @@ fn forced_and_secured_air_hazards_report_final_lead_health() {
         )
         .unwrap();
         g.apply(&b, Command::Depart(0)).unwrap();
-        let Some(slot) = site(&mut g, |s| matches!(s, State::Danger { .. })) else {
+        let Some(slot) = site(&mut g, |s| s.disabled.is_some()) else {
             continue;
         };
         let r = dungeon(&g);
@@ -3000,13 +3018,13 @@ fn independent_force_costs_and_pure_treatments() {
             .find_map(|seed| {
                 let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
                 g.apply(&b, Command::Depart(2)).unwrap();
-                site(&mut g, |s| matches!(s, State::Danger { .. }))?;
+                site(&mut g, |s| s.disabled.is_some())?;
                 Some(g)
             })
             .unwrap();
         g.pack = vec!["brine".into(); 2];
         g.hero.points = 1;
-        let assignment = site(&mut g, |s| matches!(s, State::Danger { .. })).unwrap();
+        let assignment = site(&mut g, |s| s.disabled.is_some()).unwrap();
         let r = dungeon(&g);
         let id = &r.rooms[r.position].objects[assignment as usize].id;
         b.entities.iter_mut().find(|d| d.id == *id).unwrap().force = Some(exposure);
@@ -3131,7 +3149,6 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
 /// position to isolate each operation from navigation and encounter outcomes.
 #[test]
 fn world_routes_replay_and_settle_once() {
-    use State::*;
     use Verb::*;
     let (book, hero) = setup();
     let mut examples = BTreeSet::new();
@@ -3165,34 +3182,43 @@ fn world_routes_replay_and_settle_once() {
             let last = match s.goal {
                 Goal::Explore => continue,
                 Goal::Recover => {
-                    let slot = site(&mut game, |x| matches!(x, Cargo { .. })).unwrap();
+                    let slot = site(&mut game, |x| s.targets.contains(&x.key)).unwrap();
                     let r = dungeon(&game);
                     let i = r.position;
                     let o = &r.rooms[i].objects[slot as usize];
-                    let Some(Cargo { holder }) = o.state else {
-                        panic!()
-                    };
+                    let holder = o.state.as_ref().unwrap().source;
                     let initial = r.observe_entity(&book, slot.into()).unwrap().state;
-                    let obstacle = match holder.map(|n| r.rooms[i].objects[n as usize].state) {
-                        None => "loose",
-                        Some(None) => "chest",
-                        Some(Some(Custodian { .. })) => "held",
-                        Some(Some(Obstacle { .. })) => "blocked",
-                        _ => panic!(),
-                    };
+                    let obstacle =
+                        match holder.map(|n| r.rooms[i].objects[n as usize].state.as_ref()) {
+                            None => "loose",
+                            Some(None) => "chest",
+                            Some(Some(State {
+                                disposition: Some(_),
+                                ..
+                            })) => "held",
+                            Some(Some(State {
+                                cleared: Some(_), ..
+                            })) => "blocked",
+                            _ => panic!(),
+                        };
                     if let Some(n) = holder {
                         let h = &r.rooms[i].objects[n as usize];
-                        let state = h.state;
+                        let state = h.state.clone();
                         let key = h.requires;
                         rejected(&mut game, &book, Command::Interact(slot, Take));
                         match state {
-                            Some(Custodian { .. }) => {
+                            Some(State {
+                                disposition: Some(_),
+                                ..
+                            }) => {
                                 rejected(&mut game, &book, Command::Interact(n, Persuade));
                                 act(&mut game, n, Talk);
                                 act(&mut game, n, Threaten);
                                 alarms += 1;
                             }
-                            Some(Obstacle { .. }) => {
+                            Some(State {
+                                cleared: Some(_), ..
+                            }) => {
                                 act(&mut game, n, Force);
                             }
                             None => {
@@ -3243,13 +3269,15 @@ fn world_routes_replay_and_settle_once() {
                     (slot, Take)
                 }
                 Goal::Negotiate => {
-                    let deed = site(&mut game, |s| s == Document).unwrap();
+                    let deed = site(&mut game, |s| s.key == "contract").unwrap();
                     let r = dungeon(&game);
                     let actors: Vec<_> = r.rooms[r.position]
                         .objects
                         .iter()
                         .enumerate()
-                        .filter(|(_, o)| matches!(o.state, Some(Party { .. })))
+                        .filter(|(_, o)| {
+                            o.state.as_ref().is_some_and(|t| s.targets.contains(&t.key))
+                        })
                         .map(|(i, _)| i as u8)
                         .collect();
                     assert_eq!(actors.len(), 2);
@@ -3270,7 +3298,7 @@ fn world_routes_replay_and_settle_once() {
                     (actors[1], Present)
                 }
                 Goal::Prevent | Goal::Contain => {
-                    let n = site(&mut game, |s| matches!(s, Danger { .. })).unwrap();
+                    let n = site(&mut game, |s| s.disabled.is_some()).unwrap();
                     let o = act(&mut game, n, Disarm);
                     if !dungeon(&game).complete() {
                         assert!(!o.discovery);
@@ -3282,12 +3310,14 @@ fn world_routes_replay_and_settle_once() {
                     (n, Disarm)
                 }
                 Goal::Rescue => {
-                    let n = site(&mut game, |s| matches!(s, Captive { .. })).unwrap();
+                    let n = site(&mut game, |s| s.key == "workers").unwrap();
                     let r = dungeon(&game);
-                    let Some(Captive { barrier }) = r.rooms[r.position].objects[n as usize].state
-                    else {
-                        panic!()
-                    };
+                    let barrier = r.rooms[r.position].objects[n as usize]
+                        .state
+                        .as_ref()
+                        .unwrap()
+                        .source
+                        .unwrap();
                     let o = act(&mut game, n, Free);
                     if !dungeon(&game).complete() {
                         rejected(&mut game, &book, Command::Interact(barrier, Move));
@@ -3298,10 +3328,10 @@ fn world_routes_replay_and_settle_once() {
                     (n, Free)
                 }
                 Goal::Investigate => {
-                    let witness = site(&mut game, |s| s == Witness).unwrap();
+                    let witness = site(&mut game, |s| s.knows).unwrap();
                     let unknown = dungeon(&game).note(&book);
                     assert!(unknown.is_empty());
-                    let n = site(&mut game, |s| matches!(s, Evidence { .. })).unwrap();
+                    let n = site(&mut game, |s| s.proven.is_some()).unwrap();
                     if seed % 2 == 0 {
                         let first = act(&mut game, n, Investigate);
                         if !first.discovery {
@@ -3309,10 +3339,10 @@ fn world_routes_replay_and_settle_once() {
                         }
                     }
                     if !dungeon(&game).complete() {
-                        site(&mut game, |s| s == Witness);
+                        site(&mut game, |s| s.knows);
                         let account = act(&mut game, witness, Talk);
                         assert!(!dungeon(&game).complete());
-                        site(&mut game, |s| matches!(s, Evidence { .. }));
+                        site(&mut game, |s| s.proven.is_some());
                         let proof = act(&mut game, n, Investigate);
                         assert!(proof.check.is_none());
                         assert!(!account.text.contains(&proof.followup[0]));
@@ -3350,7 +3380,7 @@ fn optional_assistance_reactions_and_revisit() {
     for seed in 0..512 {
         let mut g = Game::new("tin_bell".into(), h.clone(), seed, &b);
         g.apply(&b, Command::Depart(0)).unwrap();
-        let Some(n) = site(&mut g, |s| matches!(s, State::Animal { .. })) else {
+        let Some(n) = site(&mut g, |s| s.helped.is_some()) else {
             continue;
         };
         let r = dungeon(&g);
@@ -3372,7 +3402,7 @@ fn optional_assistance_reactions_and_revisit() {
         let actor = r.rooms[i]
             .objects
             .iter()
-            .position(|o| o.state == Some(State::Handler { subject: n }))
+            .position(|o| o.state.as_ref().is_some_and(|s| s.subject == Some(n)))
             .unwrap() as u8;
         let id = r.rooms[i].objects[n as usize].id.clone();
         let initial = r.observe_entity(&b, n.into()).unwrap().state;
@@ -3702,25 +3732,174 @@ fn loading_rejects_forged_custody_and_discovery() {
     for seed in 0..64 {
         let mut g = Game::new("tin_bell".into(), hero.clone(), seed, &book);
         g.apply(&book, Command::Depart(0)).unwrap();
-        let Some(n) = site(&mut g, |state| {
-            matches!(state, State::Cargo { holder: Some(_) })
-        }) else {
+        let Some(n) = site(&mut g, |state| state.source.is_some()) else {
             continue;
         };
         let Context::Dungeon(r) = &mut g.context else {
             panic!()
         };
         let o = &mut r.rooms[r.position].objects[usize::from(n)];
-        o.state = Some(State::Cargo { holder: None });
+        o.state.as_mut().unwrap().source = None;
         assert!(!g.valid_world(&book));
         let Context::Dungeon(r) = &mut g.context else {
             panic!()
         };
         let o = &mut r.rooms[r.position].objects[usize::from(n)];
-        o.state = Some(State::Evidence { proven: true });
+        o.state.as_mut().unwrap().proven = Some(true);
         o.tried.push(Verb::Investigate);
         assert!(!g.valid_world(&book));
         return;
     }
     panic!("no guarded subject")
+}
+
+/// Match actual board entries by their people, belongings, local links, trace
+/// and account. Compare the resulting jobs independently of the dungeon map.
+#[test]
+fn incident_facts_and_contracts_vary_independently() {
+    use std::collections::BTreeMap;
+    let (book, hero) = setup();
+    let mut worlds = BTreeMap::new();
+    let mut incidents = BTreeSet::new();
+    let mut matched = false;
+    let mut optional = false;
+    let mut joint = false;
+    for seed in 0..4096 {
+        let board = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        for e in board.board().unwrap() {
+            let spec = &e.spec;
+            if !matches!(spec.setting.as_str(), "works" | "counting") {
+                continue;
+            }
+            let mut g = board.clone();
+            g.apply(&book, Command::Depart(e.id)).unwrap();
+            let r = dungeon(&g);
+            let mut facts = vec![];
+            for room in &r.rooms {
+                for o in &room.objects {
+                    let Some(s) = &o.state else { continue };
+                    let link = |n: Option<u8>| n.map(|i| room.objects[i as usize].id.as_str());
+                    facts.push(format!(
+                        "{}={} owner={:?} access={:?} subject={:?} account={}",
+                        s.key,
+                        o.id,
+                        s.owner,
+                        link(s.source),
+                        link(s.subject),
+                        s.knows
+                    ))
+                }
+            }
+            facts.sort();
+            let brief = format!(
+                "{seed}/{} {} {} {}",
+                e.id,
+                spec.family,
+                spec.brief(&book).unwrap(),
+                spec.task(&book).unwrap()
+            );
+            if spec.setting == "works" && incidents.insert(spec.incident.clone()) {
+                println!("worksite {brief} {facts:?}");
+            }
+            if spec.incident == "collapse" && !matched {
+                let key = (spec.family.clone(), facts.clone());
+                if let Some((goal, prior)) = worlds.get(&key) {
+                    if *goal != spec.goal {
+                        println!("shared {prior} | {brief} {facts:?}");
+                        matched = true;
+                    }
+                } else {
+                    worlds.insert(key, (spec.goal, brief.clone()));
+                }
+            }
+            if !optional && spec.goal == Goal::Rescue && spec.incident == "collapse" {
+                let n = site(&mut g, |s| s.key == "shipment").unwrap();
+                let r = dungeon(&g);
+                let item = &r.rooms[r.position].objects[n as usize];
+                let source = item.state.as_ref().unwrap().source;
+                let Some(holder) = source else { continue };
+                let Some(controller) = r.rooms[r.position].objects[holder as usize].state.as_ref()
+                else {
+                    continue;
+                };
+                if controller.cleared.is_none() {
+                    continue;
+                }
+                let initial = r.observe_entity(&book, n.into()).unwrap();
+                assert!(!initial.actions.contains(&Verb::Take));
+                let Event::Interaction(cleared) = &g
+                    .apply(&book, Command::Interact(holder, Verb::Force))
+                    .unwrap()[0]
+                else {
+                    panic!()
+                };
+                let Event::Interaction(pickup) =
+                    &g.apply(&book, Command::Interact(n, Verb::Take)).unwrap()[0]
+                else {
+                    panic!()
+                };
+                assert!(!dungeon(&g).complete());
+                let crew = site(&mut g, |s| s.key == "workers").unwrap();
+                let r = dungeon(&g);
+                let barrier = r.rooms[r.position].objects[crew as usize]
+                    .state
+                    .as_ref()
+                    .unwrap()
+                    .source
+                    .unwrap();
+                let Event::Interaction(release) = &g
+                    .apply(&book, Command::Interact(barrier, Verb::Force))
+                    .unwrap()[0]
+                else {
+                    panic!()
+                };
+                assert!(dungeon(&g).complete() && g.valid_world(&book));
+                println!(
+                    "separate {brief} | {} | {} {:?} | {} | {} {:?}",
+                    initial.state,
+                    cleared.text,
+                    cleared.followup,
+                    pickup.text,
+                    release.text,
+                    release.followup
+                );
+                optional = true;
+            }
+            if !joint
+                && spec.incident == "mint"
+                && let Some(n) = site(&mut g, |s| s.knows && s.disposition.is_some())
+            {
+                let Event::Interaction(account) =
+                    &g.apply(&book, Command::Interact(n, Verb::Talk)).unwrap()[0]
+                else {
+                    panic!()
+                };
+                let r = dungeon(&g);
+                assert!(!r.complete());
+                assert!(
+                    r.actions(&book, n.into())
+                        .unwrap()
+                        .contains(&Verb::Persuade)
+                );
+                let trace = site(&mut g, |s| s.proven.is_some()).unwrap();
+                let Event::Interaction(proof) = &g
+                    .apply(&book, Command::Interact(trace, Verb::Investigate))
+                    .unwrap()[0]
+                else {
+                    panic!()
+                };
+                assert_eq!(dungeon(&g).complete(), spec.goal == Goal::Investigate);
+                assert!(proof.check.is_none() && g.valid_world(&book));
+                println!(
+                    "combined {brief} | {} | {} {:?}",
+                    account.text, proof.text, proof.followup
+                );
+                joint = true;
+            }
+            if matched && optional && joint && incidents.len() >= 3 {
+                return;
+            }
+        }
+    }
+    panic!("matched {matched} optional {optional} joint {joint} {incidents:?}")
 }

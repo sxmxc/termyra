@@ -375,23 +375,34 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);
-        let Some((i, n, state)) = r
-            .rooms
-            .iter()
-            .enumerate()
-            .filter(|(_, room)| room.enemy.is_none())
-            .find_map(|(i, room)| {
-                room.objects.iter().enumerate().find_map(|(slot, o)| {
-                    let state = o.state?;
-                    match state {
-                        State::Witness if !found[0] => {}
-                        State::Danger { .. } if !found[1] && b.entity(&o.id)?.treats.is_some() => {}
-                        State::Obstacle { .. } if !found[2] && r.spec.goal == Goal::Rescue => {}
-                        _ => return None,
-                    }
-                    Some((i, slot as u8, state))
+        let Some((i, n, state)) =
+            r.rooms
+                .iter()
+                .enumerate()
+                .filter(|(_, room)| room.enemy.is_none())
+                .find_map(|(i, room)| {
+                    room.objects.iter().enumerate().find_map(|(slot, o)| {
+                        let state = o.state.as_ref()?;
+                        match state {
+                            _ if state.knows && !found[0] => {}
+                            _ if state.disabled.is_some()
+                                && !found[1]
+                                && r.spec.targets.contains(&state.key)
+                                && b.entity(&o.id)?.treats.is_some() => {}
+                            _ if state.cleared.is_some()
+                                && !found[2]
+                                && r.spec.goal == Goal::Rescue
+                                && room.objects.iter().filter_map(|o| o.state.as_ref()).any(
+                                    |s| {
+                                        r.spec.targets.contains(&s.key)
+                                            && s.source == Some(slot as u8)
+                                    },
+                                ) => {}
+                            _ => return None,
+                        }
+                        Some((i, slot as u8, state.clone()))
+                    })
                 })
-            })
         else {
             continue;
         };
@@ -402,7 +413,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
                 b,
                 Command::Interact(
                     n,
-                    if state == State::Witness {
+                    if state.knows {
                         Verb::Talk
                     } else {
                         Verb::Examine
@@ -411,12 +422,12 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             )
             .unwrap();
         let discovery = scene(&g, b, &e, false);
-        if state == State::Witness {
+        if state.knows {
             out["witness"] = discovery;
             found[0] = true;
             continue;
         }
-        if matches!(state, State::Danger { .. }) {
+        if state.disabled.is_some() {
             out["danger"] = discovery;
             found[1] = true;
             continue;

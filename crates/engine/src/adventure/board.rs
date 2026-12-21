@@ -67,7 +67,9 @@ impl Board {
                         .saturating_add_signed(book.director.level_offsets[usize::from(base)])
                         .clamp(1, 20),
                     incident: String::new(),
+                    setting: String::new(),
                     goal: Goal::Explore,
+                    targets: vec![],
                     followup: false,
                     seed,
                     family: f.id.clone(),

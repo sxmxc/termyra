@@ -1,0 +1,38 @@
+[
+  {
+    "id": "works",
+    "families": ["mine", "archive", "warren", "crypt"],
+    "sites": ["supplies", "survey", "signal", "handlers"],
+    "locals": ["foreman", "miner", "sapper"]
+  },
+  {
+    "id": "convoy",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "sites": ["letters", "escort", "signal", "handlers"],
+    "locals": []
+  },
+  {
+    "id": "depot",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "sites": ["goods", "signal", "handlers"],
+    "locals": []
+  },
+  {
+    "id": "quay",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "sites": ["goods", "loading", "handlers"],
+    "locals": []
+  },
+  {
+    "id": "nursery",
+    "families": ["glasshouse", "mine", "warren"],
+    "sites": ["drugs", "handlers"],
+    "locals": ["gardener"]
+  },
+  {
+    "id": "counting",
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
+    "sites": ["mint_bags", "audit", "handlers"],
+    "locals": ["apprentice", "clerk_witness"]
+  }
+]

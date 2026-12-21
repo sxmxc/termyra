@@ -2,242 +2,71 @@
   {
     "id": "collapse",
     "title": "the cave-in",
-    "families": [
-      "mine",
-      "archive",
-      "warren",
-      "crypt"
-    ],
+    "families": ["mine", "archive", "warren", "crypt"],
     "skill": "engineering",
-    "employers": [
-      {
-        "request": "The survey office lost contact when the roof fell.",
-        "goals": [
-          "Rescue",
-          "Recover",
-          "Investigate"
-        ]
-      },
-      {
-        "request": "The foreman needs a report on last night’s collapse.",
-        "goals": [
-          "Investigate",
-          "Rescue"
-        ]
-      }
-    ],
-    "cargo": [
-      "records",
-      "dispatch"
-    ],
-    "custody": [
-      "Loose",
-      "Locked"
-    ],
-    "captives": [
-      "crew"
-    ],
-    "barriers": [
-      "grille",
-      "beam"
-    ],
+    "requires": "survey",
+    "affects": "workers",
+    "report": "The roof fell during a survey.",
+    "obstructions": ["grille", "beam"],
     "causes": [
       {
-        "evidence": "strut",
-        "witness": "foreman",
         "conclusion": "Someone sawed through a support before the roof fell.",
-        "weight": 2
+        "weight": 2,
+        "trace": "strut",
+        "id": "strut"
       },
       {
-        "evidence": "post",
-        "witness": "miner",
         "conclusion": "Floodwater split the supports from within.",
-        "weight": 1
+        "weight": 1,
+        "trace": "post",
+        "id": "post"
       }
-    ],
-    "assistance": [
-      {
-        "speaker": "courier",
-        "frightened": [
-          "mule",
-          "mare"
-        ]
-      },
-      {
-        "speaker": "driver",
-        "frightened": [
-          "mare",
-          "mule"
-        ]
-      }
-    ],
-    "dangers": [
-      "alarm_wire"
     ]
   },
   {
     "id": "blast",
     "title": "the second blast",
-    "families": [
-      "mine",
-      "warren",
-      "archive"
-    ],
+    "families": ["mine", "warren", "archive"],
     "skill": "engineering",
-    "employers": [
-      {
-        "request": "The builders heard a timer after the all-clear.",
-        "goals": [
-          "Prevent",
-          "Investigate"
-        ]
-      },
-      {
-        "request": "The watch cleared the work site but the ticking has started again.",
-        "goals": [
-          "Prevent"
-        ]
-      }
-    ],
-    "dangers": [
-      "charge"
-    ],
+    "requires": "survey",
+    "affects": "workers",
+    "report": "A timer started after the all-clear.",
+    "add": "timer",
     "causes": [
       {
-        "evidence": "dial",
-        "witness": "sapper",
         "conclusion": "Someone reset the timer after the crew sealed it.",
-        "weight": 1
-      }
-    ],
-    "assistance": [
-      {
-        "speaker": "courier",
-        "frightened": [
-          "mule",
-          "mare"
-        ]
-      },
-      {
-        "speaker": "driver",
-        "frightened": [
-          "mare",
-          "mule"
-        ]
+        "weight": 1,
+        "trace": "dial",
+        "id": "dial"
       }
     ]
   },
   {
     "id": "outbreak",
     "title": "the red dust",
-    "families": [
-      "glasshouse",
-      "mine",
-      "warren"
-    ],
+    "families": ["glasshouse", "mine", "warren"],
     "skill": "nature",
-    "employers": [
-      {
-        "request": "The infirmary reports a fever near the growing beds.",
-        "goals": [
-          "Contain",
-          "Recover"
-        ]
-      },
-      {
-        "request": "The growers want to know why the beds went red.",
-        "goals": [
-          "Investigate",
-          "Contain"
-        ]
-      }
-    ],
-    "dangers": [
-      "dust"
-    ],
+    "requires": "drugs",
+    "affects": "shipment",
+    "report": "Red dust coats the growing beds.",
+    "add": "vent",
     "causes": [
       {
-        "evidence": "compost",
-        "witness": "gardener",
         "conclusion": "The spores came in with the compost.",
-        "weight": 1
-      }
-    ],
-    "cargo": [
-      "medicine"
-    ],
-    "custody": [
-      "Loose",
-      "Locked",
-      {
-        "Held": "porter"
-      },
-      {
-        "Blocked": "grille"
-      }
-    ],
-    "assistance": [
-      {
-        "speaker": "courier",
-        "frightened": [
-          "mule",
-          "mare"
-        ]
-      },
-      {
-        "speaker": "driver",
-        "frightened": [
-          "mare",
-          "mule"
-        ]
+        "weight": 1,
+        "trace": "compost",
+        "id": "compost"
       }
     ]
   },
   {
     "id": "detention",
     "title": "the missing escorts",
-    "families": [
-      "mine",
-      "archive",
-      "warren",
-      "crypt",
-      "glasshouse"
-    ],
+    "families": ["mine", "archive", "warren", "crypt", "glasshouse"],
     "skill": "athletics",
-    "employers": [
-      {
-        "request": "The watch paid a ransom. Nobody came back.",
-        "goals": [
-          "Rescue"
-        ]
-      },
-      {
-        "request": "The watch lost an escort and the papers it carried.",
-        "goals": [
-          "Recover",
-          "Rescue"
-        ]
-      }
-    ],
-    "captives": [
-      "prisoners"
-    ],
-    "barriers": [
-      "grille",
-      "beam"
-    ],
-    "cargo": [
-      "dispatch"
-    ],
-    "custody": [
-      "Loose",
-      "Locked",
-      {
-        "Held": "porter"
-      }
-    ],
-    "dangers": [
-      "alarm_wire"
-    ]
+    "requires": "escort",
+    "affects": "workers",
+    "report": "The watch paid a ransom. Nobody came back.",
+    "obstructions": ["grille", "beam"]
   }
 ]

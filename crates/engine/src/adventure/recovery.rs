@@ -39,7 +39,10 @@ impl Exposure {
         let drain = h.points.min(self.drain);
         h.points -= drain;
         if drain > 0 {
-            out.followup.push(format!("Lost {drain} resource points."));
+            out.followup.push(format!(
+                "Lost {drain} resource point{}.",
+                if drain == 1 { "" } else { "s" }
+            ));
         }
         if let Some(id) = self.condition {
             h.health.contract(b, id)?;

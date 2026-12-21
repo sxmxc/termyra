@@ -61,6 +61,8 @@ pub struct Book {
     pub guide: Guide,
     pub entities: Vec<Entity>,
     pub incidents: Vec<Incident>,
+    pub settings: Vec<Setting>,
+    pub sites: Vec<Site>,
     pub director: Settings,
     pub forge: Forge,
     pub progression: Progression,
@@ -80,7 +82,9 @@ pub struct Book {
 pub struct Offer {
     pub level: u8,
     pub incident: String,
+    pub setting: String,
     pub goal: Goal,
+    pub targets: Vec<String>,
     pub followup: bool,
     pub family: String,
     pub name: String,
@@ -370,7 +374,11 @@ impl Game {
         let obj = run.rooms.get(run.position)?.objects.get(slot)?;
         b.entity(&obj.id)?.force.as_ref()?;
         let mut projected = self.clone();
-        let (Event::Interaction(out), _) = projected
+        let points =
+            crate::encounter::actor_mut(run.lead, &mut projected.hero, projected.company.as_mut())
+                .ok()?
+                .points;
+        let (Event::Interaction(_), _) = projected
             .resolve(
                 b,
                 Command::Interact(u8::try_from(slot).ok()?, Verb::Force),
@@ -383,12 +391,11 @@ impl Game {
         let lead =
             crate::encounter::actor_mut(run.lead, &mut projected.hero, projected.company.as_mut())
                 .ok()?;
-        let mut effect = out
-            .followup
-            .into_iter()
-            .filter(|s| s.ends_with("resource points."))
-            .collect::<Vec<_>>()
-            .join(" ");
+        let mut effect = match points.saturating_sub(lead.points) {
+            0 => String::new(),
+            1 => "Costs 1 resource point.".to_owned(),
+            n => format!("Costs {n} resource points."),
+        };
         if !run.complete() && run.relevant_force(&run.rooms[run.position], slot) {
             effect.push_str(" No extra prize for forced work.")
         }

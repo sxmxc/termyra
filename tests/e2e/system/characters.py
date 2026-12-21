@@ -399,10 +399,16 @@ def mine_offer(character, slot):
     # contract inputs are selected. Both clients follow the generated exits.
     from .private import sql
     assert re.fullmatch("[A-Za-z]+", character) and slot in (0, 1)
-    spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","goal":"Explore","followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+    spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","goal":"Explore","targets":[],"followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
     assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
       AND c.creation->'draft'->>'name'='{character}' AND s.revision=0 RETURNING 1""", normal=True) == "1"
+
+
+def dungeon_message(screen):
+    # Map and party panels share the same rows as the wrapped DM text.
+    rows = screen.partition("DUNGEON MASTER")[2].splitlines()
+    return " ".join(row.split("│")[1].strip() for row in rows if "│" in row).strip()
 
 
 def expedition(page, term, character, capture, output):
@@ -521,12 +527,12 @@ def expedition(page, term, character, capture, output):
     term.expect(character, "1/5 active", "On expedition", "Armor class")
     os.write(term.master, b"\r")
     capture(term, "mine", "Salt altar", "Hundreds of hands")
+    print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
     os.write(term.master, b"eq\r")
     term.expect("Pit Helmet","EQUIPPED")
     print("Equipment persisted through terminal handoff", flush=True)
     os.write(term.master,b"\x1b")
     term.expect("Exits ")
-    print("Native expedition", "\n".join(row.split("│")[1].strip() for row in term.screen.display if "│" in row),flush=True)
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
@@ -593,8 +599,8 @@ def expedition(page, term, character, capture, output):
         term.expect("COMBAT LOG", absent=("HISTORY",))
     if any("VICTORY" in line for line in term.screen.display):
         os.write(term.master,b"\r")
-        term.expect("Exits ")
-    print("Native expedition", "\n".join(row.split("│")[1].strip() for row in term.screen.display if "│" in row),flush=True)
+        capture(term, "mine-victory", "Exits ", "DUNGEON MASTER", "lies defeated")
+        print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
     os.write(term.master, b"\x1b")
     term.expect("Game menu")
     os.write(term.master, b"l")
@@ -696,27 +702,24 @@ def focused(stack, journey, restart):
     if journey=="gameplay":
         from .private import sql
         # Reuse the same public inputs for a second run on this private realm.
-        spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","goal":"Explore","followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
+        spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","goal":"Explore","targets":[],"followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
         def issue(offer):
             assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
               WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
-        issue(json.dumps(dict(json.loads(spec),seed=62,incident="mint",goal="Investigate")))
+        issue(json.dumps(dict(json.loads(spec),seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"])))
         def state():
             return json.loads(sql("SELECT state::text FROM play_states",normal=True))
         def command(line):
             page.get_by_label("Command",exact=True).fill(line)
             press(page,"Enter")
         def dm(text):
-            # Wrapped lines share the screen with the map and party panels.
-            def message():
-                rows=page.locator("pre").text_content().split("DUNGEON MASTER")[-1].splitlines()
-                return " ".join(row.split("│")[1].strip() for row in rows if "│" in row)
             for _ in range(100):
-                if text in message():
-                    print("Browser DM",message().split("> ")[-1].strip(),flush=True)
+                message = dungeon_message(page.locator("pre").text_content())
+                if text in message:
+                    print("Browser DM", message.split("> ")[-1].strip(), flush=True)
                     return
                 page.wait_for_timeout(50)
-            raise AssertionError((text,message()))
+            raise AssertionError((text, message))
         def trade(line):
             time.sleep(1.05)
             button(page,"Command").first.click()
@@ -768,16 +771,16 @@ def focused(stack, journey, restart):
         visible(page,"PREPARE EXPEDITION")
         press(page,"d")
         visible(page,"clerk")
-        command("west")
+        command("east")
         dm("Fine brass filings")
         command("investigate filings")
         dm("source of the metal")
-        command("east")
+        command("west")
         visible(page,"clerk")
         command("talk to clerk")
         dm("weighed a full bag")
         time.sleep(1.05)
-        command("west")
+        command("east")
         dm("Last attempt on the brass filings")
         command("investigate filings")
         dm("weights were shaved")
@@ -798,7 +801,7 @@ def focused(stack, journey, restart):
         visible(page,"1/5 active")
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
-        issue(json.dumps(dict(json.loads(spec),seed=7802,followup=True,incident="collapse",goal="Rescue")))
+        issue(json.dumps(dict(json.loads(spec),seed=7802,followup=True,setting="works",incident="collapse",goal="Rescue",targets=["workers"])))
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"i")
@@ -935,7 +938,7 @@ def focused(stack, journey, restart):
         visible(page,"Salt altar")
         command("secure the alarm wire")
         dm("New foes lose 1 initiative")
-        assert any(o.get("state")=={"Danger":{"disabled":True}} for r in state()["context"]["Dungeon"]["rooms"] for o in r["objects"])
+        assert any(o["id"]=="alarm_wire" and o["state"]["disabled"] is True for r in state()["context"]["Dungeon"]["rooms"] for o in r["objects"])
         time.sleep(1.05)
         command("pray altar")
         visible(page,"vs DC")

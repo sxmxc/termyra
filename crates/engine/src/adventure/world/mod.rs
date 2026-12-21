@@ -24,56 +24,89 @@ pub struct Incident {
     pub families: Vec<String>,
     /// Relevant skill for forged equipment.
     pub skill: String,
-    pub employers: Vec<Employer>,
+    pub requires: Option<String>,
+    pub affects: String,
+    pub report: String,
     #[serde(default)]
-    pub cargo: Vec<String>,
-    #[serde(default)]
-    pub custody: Vec<Custody>,
-    #[serde(default)]
-    pub captives: Vec<String>,
-    #[serde(default)]
-    pub barriers: Vec<String>,
-    #[serde(default)]
-    pub dangers: Vec<String>,
+    pub obstructions: Vec<String>,
+    pub add: Option<String>,
     #[serde(default)]
     pub causes: Vec<Cause>,
-    pub dispute: Option<Dispute>,
-    #[serde(default)]
-    pub assistance: Vec<Assistance>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Setting {
+    pub id: String,
+    pub families: Vec<String>,
+    pub sites: Vec<String>,
+    pub locals: Vec<String>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Employer {
     pub request: String,
-    pub goals: Vec<Goal>,
+    pub goals: Vec<Objective>,
 }
 #[derive(Debug, Serialize, Deserialize)]
-pub enum Custody {
-    Loose,
-    Locked,
-    Held(String),
-    Blocked(String),
+#[serde(deny_unknown_fields)]
+pub struct Objective {
+    pub change: Goal,
+    pub targets: Vec<String>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cause {
-    pub evidence: String,
-    pub witness: String,
+    pub id: String,
+    pub trace: String,
     pub conclusion: String,
     pub weight: u8,
 }
+/// Each group occupies one reachable room. Keys refer to instances, not definitions.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Dispute {
-    pub parties: [String; 2],
-    pub document: String,
-    pub proposal: String,
+pub struct Site {
+    pub id: String,
+    pub members: Vec<Placement>,
+    pub proposal: Option<String>,
+    #[serde(default)]
+    pub employers: Vec<Employer>,
+    pub chance: Option<Frequency>,
+    #[serde(default)]
+    pub location: LocationRule,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub enum Frequency {
+    Danger,
+    Assistance,
+}
+#[derive(Default, Debug, Serialize, Deserialize)]
+pub enum LocationRule {
+    #[default]
+    Interior,
+    Anywhere,
+    Approach,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Assistance {
-    pub speaker: String,
-    pub frightened: Vec<String>,
+pub struct Placement {
+    pub key: String,
+    pub choose: Vec<String>,
+    #[serde(default)]
+    pub access: Vec<Access>,
+    pub subject: Option<String>,
+    pub reference: Option<String>,
+    pub owner: Option<String>,
+    #[serde(default)]
+    pub needs_help: bool,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub enum Access {
+    Open,
+    Locked,
+    /// Place another entity controlling access.
+    Through(String),
+    /// Reuse an existing instance in this group.
+    Local(String),
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -81,8 +114,20 @@ pub struct Entity {
     pub id: String,
     pub name: String,
     pub aliases: Vec<String>,
-    pub property: Property,
+    #[serde(default)]
+    pub portable: bool,
+    pub investigate: Option<Attempt>,
+    pub shift: Option<Attempt>,
+    pub disarm: Option<Attempt>,
+    pub calm: Option<Attempt>,
+    pub persuade: Option<Attempt>,
     pub observation: Vec<String>,
+    #[serde(default)]
+    pub accounts: std::collections::BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub blocked: Vec<String>,
+    #[serde(default)]
+    pub trapped_dialogue: Vec<String>,
     #[serde(default)]
     pub after: Vec<String>,
     #[serde(default)]
@@ -90,7 +135,6 @@ pub struct Entity {
     #[serde(default)]
     pub reply: Vec<String>,
     pub reading: Option<String>,
-    pub test: Option<Attempt>,
     pub force: Option<Exposure>,
     pub forced: Option<String>,
     pub treats: Option<u8>,
@@ -104,40 +148,46 @@ pub struct Attempt {
     pub failure: String,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub enum Property {
-    Portable,
-    Restrained,
-    Obstruction,
-    Hazard,
-    Evidence,
-    Speaker,
-    Frightened,
-    Custodian,
-    Participant,
-    Readable,
-}
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub enum State {
-    Cargo { holder: Option<u8> },
-    Captive { barrier: u8 },
-    Obstacle { cleared: bool },
-    Danger { disabled: bool },
-    Evidence { proven: bool },
-    Witness,
-    Handler { subject: u8 },
-    Animal { frightened: bool },
-    Custodian { disposition: Disposition },
-    Party { accepted: bool },
-    Document,
-}
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Disposition {
-    Guarding,
+    Unwilling,
     Friendly,
     Intimidated,
 }
 
+/// Independent links and progress. The source stays pinned for provenance
+/// after collection. It restricts access only while the item remains here.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct State {
+    pub key: String,
+    pub owner: Option<String>,
+    pub source: Option<u8>,
+    pub subject: Option<u8>,
+    pub reference: Option<u8>,
+    pub knows: bool,
+    pub proven: Option<bool>,
+    pub cleared: Option<bool>,
+    pub disabled: Option<bool>,
+    pub helped: Option<bool>,
+    pub disposition: Option<Disposition>,
+}
+impl State {
+    fn new(d: &Entity) -> Self {
+        Self {
+            cleared: d.shift.as_ref().map(|_| false),
+            disabled: d.disarm.as_ref().map(|_| false),
+            disposition: d.persuade.as_ref().map(|_| Disposition::Unwilling),
+            ..Self::default()
+        }
+    }
+}
 impl Book {
+    pub fn site(&self, id: &str) -> Option<&Site> {
+        self.sites.iter().find(|s| s.id == id)
+    }
+    pub fn setting(&self, id: &str) -> Option<&Setting> {
+        self.settings.iter().find(|s| s.id == id)
+    }
     pub fn entity(&self, id: &str) -> Option<&Entity> {
         self.entities.iter().find(|d| d.id == id)
     }
@@ -153,87 +203,73 @@ impl Expedition {
     fn instances(&self) -> impl Iterator<Item = &Object> {
         self.rooms.iter().flat_map(|r| &r.objects)
     }
-    fn any(&self, predicate: impl Fn(State) -> bool) -> bool {
-        self.instances().filter_map(|o| o.state).any(predicate)
+    fn any(&self, predicate: impl Fn(&State) -> bool) -> bool {
+        self.instances()
+            .filter_map(|o| o.state.as_ref())
+            .any(predicate)
     }
     fn heard(&self) -> bool {
         self.instances()
-            .any(|o| o.state == Some(State::Witness) && o.tried.contains(&Verb::Talk))
-    }
-    fn read_terms(&self) -> bool {
-        self.instances()
-            .any(|o| o.state == Some(State::Document) && o.tried.contains(&Verb::Read))
+            .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Verb::Talk))
     }
     fn support(&self) -> bool {
-        self.any(|s| {
-            matches!(
-                s,
-                State::Animal { frightened: false }
-                    | State::Custodian {
-                        disposition: Disposition::Friendly
-                    }
-            )
-        })
+        self.any(|s| s.helped == Some(true) || s.disposition == Some(Disposition::Friendly))
     }
     pub(super) fn pressure(&self, b: &Book) -> i16 {
-        if self.any(|s| matches!(s, State::Danger { disabled: true })) {
-            -1
-        } else if self.any(|s| {
-            matches!(
-                s,
-                State::Custodian {
-                    disposition: Disposition::Intimidated
-                }
-            )
-        }) || self.any(|s| matches!(s, State::Danger { disabled: false }))
+        if self.any(|s| s.disabled == Some(false))
             && self.trail.len() >= Director::new(b).alert_room()
+            || self.any(|s| s.disposition == Some(Disposition::Intimidated))
+                && !self.any(|s| s.disabled == Some(true))
         {
             1
+        } else if self.any(|s| s.disabled == Some(true)) {
+            -1
         } else {
             0
         }
     }
-    pub(super) fn fulfilled(&self) -> bool {
+    fn targeted(&self, s: &State) -> bool {
+        self.spec.targets.contains(&s.key)
+    }
+    fn achieved(&self, r: &Room, o: &Object, s: &State) -> bool {
         match self.spec.goal {
-            Goal::Recover => self
-                .instances()
-                .any(|o| matches!(o.state, Some(State::Cargo { .. })) && o.collected),
-            Goal::Rescue => self.rooms.iter().any(|r| {
-                r.objects.iter().any(|o| match o.state {
-                    Some(State::Captive { barrier }) => r.cleared_obstacle(barrier),
-                    _ => false,
-                })
-            }),
-            Goal::Investigate => self.any(|s| s == State::Evidence { proven: true }),
-            Goal::Negotiate => {
-                self.instances()
-                    .filter(|o| o.state == Some(State::Party { accepted: true }))
-                    .count()
-                    == 2
-            }
-            Goal::Contain | Goal::Prevent => self.any(|s| s == State::Danger { disabled: true }),
+            Goal::Recover => o.collected,
+            Goal::Rescue => s.source.is_some_and(|n| r.cleared_obstacle(n)),
+            Goal::Investigate => s.proven == Some(true),
+            Goal::Negotiate => s.disposition == Some(Disposition::Friendly),
+            Goal::Contain | Goal::Prevent => s.disabled == Some(true),
             Goal::Explore => false,
         }
     }
+    fn progress(&self) -> usize {
+        self.rooms
+            .iter()
+            .map(|r| {
+                r.objects
+                    .iter()
+                    .filter(|o| {
+                        o.state
+                            .as_ref()
+                            .is_some_and(|s| self.targeted(s) && self.achieved(r, o, s))
+                    })
+                    .count()
+            })
+            .sum()
+    }
+    pub(super) fn fulfilled(&self) -> bool {
+        !self.spec.targets.is_empty() && self.progress() == self.spec.targets.len()
+    }
     pub(super) fn earned_referral(&self) -> bool {
-        (self.heard() && self.any(|s| s == State::Evidence { proven: true }))
+        self.heard() && self.any(|s| s.proven == Some(true))
             || self.support()
-            || self.any(|s| matches!(s, State::Party { accepted: true }))
             || self.spec.goal == Goal::Rescue && self.fulfilled() && !self.forced_objective()
     }
-    pub(super) fn relevant_force(&self, room: &Room, slot: usize) -> bool {
-        match self.spec.goal {
-            Goal::Contain | Goal::Prevent => {
-                matches!(room.objects[slot].state, Some(State::Danger { .. }))
-            }
-            Goal::Rescue => room.objects.iter().any(
-                |o| matches!(o.state,Some(State::Captive{barrier}) if usize::from(barrier)==slot),
-            ),
-            Goal::Recover => room.objects.iter().any(
-                |o| matches!(o.state,Some(State::Cargo{holder:Some(h)}) if usize::from(h)==slot),
-            ),
-            _ => false,
-        }
+    pub(super) fn relevant_force(&self, r: &Room, slot: usize) -> bool {
+        r.objects.iter().enumerate().any(|(i, o)| {
+            o.state
+                .as_ref()
+                .is_some_and(|s| self.targeted(s) && (i == slot || s.source == Some(slot as u8)))
+        })
     }
     pub(super) fn forced_objective(&self) -> bool {
         self.rooms.iter().any(|r| {
@@ -244,9 +280,20 @@ impl Expedition {
     }
 }
 impl Room {
+    fn obstructed(&self, n: u8) -> bool {
+        self.objects
+            .get(usize::from(n))
+            .is_none_or(|o| match &o.state {
+                None => !o.open,
+                Some(s) => {
+                    s.cleared == Some(false) || s.disposition == Some(Disposition::Unwilling)
+                }
+            })
+    }
     fn cleared_obstacle(&self, slot: u8) -> bool {
         self.objects
             .get(usize::from(slot))
-            .is_some_and(|o| o.state == Some(State::Obstacle { cleared: true }))
+            .and_then(|o| o.state.as_ref())
+            .is_some_and(|s| s.cleared == Some(true))
     }
 }

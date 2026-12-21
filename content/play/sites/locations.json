@@ -1,0 +1,401 @@
+[
+  {
+    "id": "supplies",
+    "members": [
+      {
+        "key": "shipment",
+        "choose": ["records", "dispatch"],
+        "access": [
+          "Open",
+          "Locked",
+          {
+            "Through": "porter"
+          },
+          {
+            "Through": "grille"
+          }
+        ],
+        "owner": "workers"
+      }
+    ],
+    "employers": [
+      {
+        "request": "The survey office needs its papers.",
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": ["shipment"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "letters",
+    "members": [
+      {
+        "key": "shipment",
+        "choose": ["dispatch"],
+        "access": [
+          "Open",
+          "Locked",
+          {
+            "Through": "porter"
+          },
+          {
+            "Through": "grille"
+          }
+        ],
+        "owner": "workers"
+      }
+    ],
+    "employers": [
+      {
+        "request": "The watch needs the papers its escort carried.",
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": ["shipment"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "goods",
+    "members": [
+      {
+        "key": "shipment",
+        "choose": ["records", "dispatch", "medicine", "relic"],
+        "access": [
+          "Open",
+          "Locked",
+          {
+            "Through": "porter"
+          },
+          {
+            "Through": "grille"
+          }
+        ]
+      }
+    ],
+    "employers": [
+      {
+        "request": "The guild wants its property back.",
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": ["shipment"]
+          }
+        ]
+      },
+      {
+        "request": "The road wardens suspect the Keeper.",
+        "goals": [
+          {
+            "change": "Explore",
+            "targets": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "drugs",
+    "members": [
+      {
+        "key": "shipment",
+        "choose": ["medicine"],
+        "access": [
+          "Open",
+          "Locked",
+          {
+            "Through": "porter"
+          },
+          {
+            "Through": "grille"
+          }
+        ]
+      }
+    ],
+    "employers": [
+      {
+        "request": "The infirmary needs its supplies.",
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": ["shipment"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "survey",
+    "members": [
+      {
+        "key": "workers",
+        "choose": ["crew"]
+      }
+    ],
+    "employers": [
+      {
+        "request": "The survey office has lost contact.",
+        "goals": [
+          {
+            "change": "Rescue",
+            "targets": ["workers"]
+          },
+          {
+            "change": "Investigate",
+            "targets": ["trace"]
+          }
+        ]
+      },
+      {
+        "request": "The foreman needs a report.",
+        "goals": [
+          {
+            "change": "Investigate",
+            "targets": ["trace"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "escort",
+    "members": [
+      {
+        "key": "workers",
+        "choose": ["prisoners"]
+      }
+    ],
+    "employers": [
+      {
+        "request": "The watch wants its people out.",
+        "goals": [
+          {
+            "change": "Rescue",
+            "targets": ["workers"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "handlers",
+    "members": [
+      {
+        "key": "client",
+        "choose": ["courier", "driver"],
+        "subject": "traveller"
+      },
+      {
+        "key": "traveller",
+        "choose": ["mule", "mare"],
+        "needs_help": true
+      }
+    ],
+    "chance": "Assistance",
+    "location": "Anywhere"
+  },
+  {
+    "id": "loading",
+    "members": [
+      {
+        "key": "contract",
+        "choose": ["deed"]
+      },
+      {
+        "key": "first",
+        "choose": ["millers"],
+        "reference": "contract"
+      },
+      {
+        "key": "second",
+        "choose": ["weavers"],
+        "reference": "contract"
+      }
+    ],
+    "proposal": "Millers load before noon. Weavers load after noon.",
+    "employers": [
+      {
+        "request": "The dockmaster needs both families back at work.",
+        "goals": [
+          {
+            "change": "Negotiate",
+            "targets": ["first", "second"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "signal",
+    "members": [
+      {
+        "key": "risk",
+        "choose": ["alarm_wire"]
+      }
+    ],
+    "location": "Approach",
+    "chance": "Danger"
+  },
+  {
+    "id": "timer",
+    "members": [
+      {
+        "key": "risk",
+        "choose": ["charge"]
+      }
+    ],
+    "location": "Approach",
+    "employers": [
+      {
+        "request": "The builders need the site made safe.",
+        "goals": [
+          {
+            "change": "Prevent",
+            "targets": ["risk"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vent",
+    "members": [
+      {
+        "key": "risk",
+        "choose": ["dust"]
+      }
+    ],
+    "location": "Approach",
+    "employers": [
+      {
+        "request": "The infirmary wants the source sealed.",
+        "goals": [
+          {
+            "change": "Contain",
+            "targets": ["risk"]
+          }
+        ]
+      },
+      {
+        "request": "The growers need to know how it spread.",
+        "goals": [
+          {
+            "change": "Investigate",
+            "targets": ["trace"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "coins",
+    "members": [
+      {
+        "key": "trace",
+        "choose": ["coins"]
+      }
+    ]
+  },
+  {
+    "id": "filings",
+    "members": [
+      {
+        "key": "trace",
+        "choose": ["filings"]
+      }
+    ]
+  },
+  {
+    "id": "strut",
+    "members": [
+      {
+        "key": "trace",
+        "choose": ["strut"]
+      }
+    ]
+  },
+  {
+    "id": "post",
+    "members": [
+      {
+        "key": "trace",
+        "choose": ["post"]
+      }
+    ]
+  },
+  {
+    "id": "dial",
+    "members": [
+      {
+        "key": "trace",
+        "choose": ["dial"]
+      }
+    ]
+  },
+  {
+    "id": "compost",
+    "members": [
+      {
+        "key": "trace",
+        "choose": ["compost"]
+      }
+    ]
+  },
+  {
+    "id": "audit",
+    "members": [
+      {
+        "key": "weighing",
+        "choose": ["weighmaster"]
+      }
+    ],
+    "employers": [
+      {
+        "request": "The mint needs proof.",
+        "goals": [
+          {
+            "change": "Investigate",
+            "targets": ["trace"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mint_bags",
+    "members": [
+      {
+        "key": "shipment",
+        "choose": ["records"],
+        "access": [
+          "Open",
+          "Locked",
+          {
+            "Through": "porter"
+          },
+          {
+            "Through": "grille"
+          }
+        ],
+        "owner": "weighing"
+      }
+    ],
+    "employers": [
+      {
+        "request": "The auditors want their books returned.",
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": ["shipment"]
+          }
+        ]
+      }
+    ]
+  }
+]

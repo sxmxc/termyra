@@ -7,19 +7,91 @@ fn draw<'a, T>(rng: &mut Stream, pool: &'a [T]) -> Option<&'a T> {
         pool.get(rng.index(pool.len()))
     }
 }
+struct Selection<'a> {
+    placement: &'a Placement,
+    id: &'a str,
+    access: Option<&'a Access>,
+    obstruction: Option<&'a String>,
+}
+impl Selection<'_> {
+    fn controller(&self) -> Option<&str> {
+        self.obstruction.map(String::as_str).or(match self.access {
+            Some(Access::Through(id)) => Some(id.as_str()),
+            _ => None,
+        })
+    }
+}
+struct Group<'a> {
+    site: &'a Site,
+    members: Vec<Selection<'a>>,
+}
 struct Plan<'a> {
-    cargo: Option<(&'a String, &'a Custody)>,
-    rescue: Option<(&'a String, &'a String)>,
-    danger: Option<&'a String>,
+    groups: Vec<Group<'a>>,
     cause: Option<&'a Cause>,
-    help: Option<(&'a String, &'a String)>,
+    local: Option<&'a String>,
     employer: &'a Employer,
-    goal: Goal,
+    objective: &'a Objective,
+}
+impl Setting {
+    fn contains(&self, b: &Book, key: &str) -> bool {
+        self.sites
+            .iter()
+            .filter_map(|id| b.site(id))
+            .flat_map(|s| &s.members)
+            .any(|m| m.key == key)
+    }
+    pub(super) fn allows(&self, b: &Book, event: &Incident, family: &str) -> bool {
+        self.families.iter().any(|f| f == family)
+            && event.families.iter().any(|f| f == family)
+            && event
+                .requires
+                .as_ref()
+                .is_none_or(|id| self.sites.contains(id))
+            && self.contains(b, &event.affects)
+    }
 }
 impl Incident {
-    // Replay only private composition draws. Neither wording nor the number
-    // of compatible narrative variants affects this stream.
-    fn plan(&self, seed: u64, cfg: &Settings, followup: bool) -> Option<Plan<'_>> {
+    pub(super) fn satisfiable(&self, b: &Book, setting: &Setting) -> bool {
+        self.plan(b, setting, 0, false).is_some() && self.plan(b, setting, 0, true).is_some()
+    }
+    fn plan<'a>(
+        &'a self,
+        b: &'a Book,
+        setting: &'a Setting,
+        seed: u64,
+        followup: bool,
+    ) -> Option<Plan<'a>> {
+        // The population draw is independent of which compatible event occurs.
+        let mut population = Stream::new(seed ^ 0x3a4c);
+        let mut groups = Vec::new();
+        let place = |population: &mut Stream, site: &'a Site| -> Option<Group<'a>> {
+            let mut members = vec![];
+            for placement in &site.members {
+                members.push(Selection {
+                    placement,
+                    id: draw(population, &placement.choose)?,
+                    access: None,
+                    obstruction: None,
+                });
+            }
+            Some(Group { site, members })
+        };
+        for id in &setting.sites {
+            let site = b.site(id)?;
+            let included = match site.chance {
+                None => true,
+                Some(Frequency::Danger) => {
+                    self.add.is_none()
+                        && population.index(100) < usize::from(b.director.danger_percent)
+                }
+                Some(Frequency::Assistance) => {
+                    followup || population.index(100) < usize::from(b.director.assistance_percent)
+                }
+            };
+            if included {
+                groups.push(place(&mut population, site)?)
+            }
+        }
         let mut rng = Stream::new(seed ^ 0xf163);
         let mut n = rng.index(
             self.causes
@@ -36,39 +108,86 @@ impl Incident {
                 false
             }
         });
-        let cargo = draw(&mut rng, &self.cargo).zip(draw(&mut rng, &self.custody));
-        let rescue = draw(&mut rng, &self.captives).zip(draw(&mut rng, &self.barriers));
-        let required = self
-            .employers
-            .iter()
-            .flat_map(|e| &e.goals)
-            .any(|g| matches!(g, Goal::Prevent | Goal::Contain));
-        let danger = if required || rng.index(100) < usize::from(cfg.danger_percent) {
-            draw(&mut rng, &self.dangers)
-        } else {
-            None
+        // Apply the event to one existing instance. Displaced possessions
+        // draw their own access, regardless of what caused the separation.
+        let mut affected = vec![];
+        for group in &mut groups {
+            for m in &mut group.members {
+                let direct = m.placement.key == self.affects;
+                let displaced = m.placement.owner.as_ref() == Some(&self.affects);
+                if direct {
+                    m.obstruction = draw(&mut rng, &self.obstructions)
+                }
+                if direct || displaced {
+                    affected.push(group.site);
+                }
+                if m.obstruction.is_none() && (m.placement.owner.is_none() || displaced || direct) {
+                    m.access = draw(&mut rng, &m.placement.access);
+                }
+            }
+        }
+        if let Some(id) = &self.add {
+            let site = b.site(id)?;
+            affected.push(site);
+            groups.push(place(&mut population, site)?);
+        }
+        let mut local = None;
+        if let Some(c) = cause {
+            groups.push(place(&mut population, b.site(&c.trace)?)?);
+            let knows = |id: &str| b.entity(id).is_some_and(|d| d.accounts.contains_key(&c.id));
+            if !groups
+                .iter()
+                .flat_map(|g| &g.members)
+                .any(|m| knows(m.id) || m.controller().is_some_and(knows))
+            {
+                let observers: Vec<_> = setting.locals.iter().filter(|id| knows(id)).collect();
+                local = Some(*draw(&mut rng, &observers)?);
+            }
+        }
+        groups.sort_by_key(|g| matches!(g.site.chance, Some(Frequency::Assistance)));
+        let applicable = |o: &&Objective| {
+            if o.change == Goal::Explore {
+                return !followup;
+            }
+            o.targets.iter().all(|key| {
+                groups.iter().flat_map(|g| &g.members).any(|m| {
+                    if &m.placement.key != key {
+                        return false;
+                    }
+                    let Some(d) = b.entity(m.id) else {
+                        return false;
+                    };
+                    match o.change {
+                        Goal::Explore => false,
+                        Goal::Rescue => m
+                            .obstruction
+                            .is_some_and(|id| b.entity(id).is_some_and(|v| v.shift.is_some())),
+                        Goal::Investigate => {
+                            cause.is_some_and(|c| {
+                                b.site(&c.trace)
+                                    .is_some_and(|v| v.members.iter().any(|a| a.key == *key))
+                            }) && d.investigate.is_some()
+                        }
+                        Goal::Negotiate => d.persuade.is_some() && m.placement.reference.is_some(),
+                        Goal::Recover => d.portable,
+                        Goal::Prevent | Goal::Contain => d.disarm.is_some(),
+                    }
+                })
+            })
         };
-        let help = if followup || rng.index(100) < usize::from(cfg.assistance_percent) {
-            draw(&mut rng, &self.assistance)
-                .and_then(|a| draw(&mut rng, &a.frightened).map(|t| (&a.speaker, t)))
-        } else {
-            None
-        };
-        let employer = draw(&mut rng, &self.employers)?;
-        let goals: Vec<_> = employer
-            .goals
-            .iter()
-            .copied()
-            .filter(|g| !followup || *g != Goal::Explore)
+        let employers: Vec<_> = affected
+            .into_iter()
+            .flat_map(|s| &s.employers)
+            .filter(|e| e.goals.iter().any(|o| applicable(&o)))
             .collect();
+        let employer = *draw(&mut rng, &employers)?;
+        let goals: Vec<_> = employer.goals.iter().filter(applicable).collect();
         Some(Plan {
-            cargo,
-            rescue,
-            danger,
+            groups,
             cause,
-            help,
+            local,
             employer,
-            goal: *draw(&mut rng, &goals)?,
+            objective: draw(&mut rng, &goals)?,
         })
     }
 }
@@ -77,24 +196,41 @@ impl Director<'_> {
         let mut goals = vec![];
         for entry in &mut board.entries {
             let s = &mut entry.spec;
-            let mut pool: Vec<_> = self
-                .0
-                .incidents
-                .iter()
-                .filter(|i| i.families.contains(&s.family))
-                .collect();
             let mut rng = Stream::new(s.seed ^ 0xce83);
-            let n = rng.index(pool.len().max(1));
-            pool.rotate_left(n);
-            if let Some((c, g)) = pool
-                .into_iter()
-                .filter_map(|c| Some((c, c.plan(s.seed, &self.0.director, s.followup)?.goal)))
-                .min_by_key(|(c, g)| (recent.contains(&c.id), goals.contains(g)))
-            {
-                s.incident.clone_from(&c.id);
-                s.goal = g;
-                goals.push(g);
+            let mut settings: Vec<_> = self
+                .0
+                .settings
+                .iter()
+                .filter(|v| v.families.contains(&s.family))
+                .collect();
+            let n = rng.index(settings.len().max(1));
+            settings.rotate_left(n);
+            for setting in settings {
+                let mut pool: Vec<_> = self
+                    .0
+                    .incidents
+                    .iter()
+                    .filter(|c| setting.allows(self.0, c, &s.family))
+                    .collect();
+                let n = rng.index(pool.len().max(1));
+                pool.rotate_left(n);
+                if let Some((event, g)) = pool
+                    .into_iter()
+                    .filter_map(|c| {
+                        Some((c, c.plan(self.0, setting, s.seed, s.followup)?.objective))
+                    })
+                    .min_by_key(|(c, g)| (recent.contains(&c.id), goals.contains(&g.change)))
+                {
+                    s.setting.clone_from(&setting.id);
+                    s.incident.clone_from(&event.id);
+                    s.goal = g.change;
+                    s.targets.clone_from(&g.targets);
+                    if !recent.contains(&event.id) {
+                        break;
+                    }
+                }
             }
+            goals.push(s.goal);
         }
     }
     pub(in crate::adventure) fn populate_incident(
@@ -103,13 +239,9 @@ impl Director<'_> {
         rooms: &mut [Room],
         boss: usize,
     ) -> Result<(), Error> {
-        use State::*;
         let b = self.0;
         let f = s.definition(b).ok_or(Error::InvalidDefinition)?;
-        let c = s.incident(b).ok_or(Error::InvalidDefinition)?;
-        let plan = c
-            .plan(s.seed, &b.director, s.followup)
-            .ok_or(Error::InvalidDefinition)?;
+        let plan = s.plan(b).ok_or(Error::InvalidDefinition)?;
         let mut rng = Stream::new(s.seed ^ 0x34ab);
         let mut path = vec![0];
         let mut cursor = 0;
@@ -139,97 +271,78 @@ impl Director<'_> {
             rng: &mut rng,
             window: usize::from(b.director.placement),
         };
-        if let Some((item, custody)) = plan.cargo {
-            let i = sites.room(2, false)?;
-            let holder = match custody {
-                Custody::Loose => None,
-                Custody::Held(id) => Some(add(
-                    &mut sites.rooms[i],
-                    id,
-                    Custodian {
-                        disposition: Disposition::Guarding,
-                    },
-                )?),
-                Custody::Blocked(id) => {
-                    Some(add(&mut sites.rooms[i], id, Obstacle { cleared: false })?)
-                }
-                Custody::Locked => {
-                    // Use the family's actual container and key mechanics.
-                    let key = f.exploration.key;
-                    if !sites
-                        .path
-                        .iter()
-                        .any(|&j| sites.rooms[j].objects.iter().any(|o| o.key == Some(key)))
-                    {
-                        let j = sites.room(3, true)?;
-                        let mut page =
-                            super::super::generation::feature(f, Kind::BookPage, sites.rng, None)?;
-                        page.key = Some(key);
-                        sites.rooms[j].objects.push(page);
-                    }
-                    let existing = sites.rooms[i].objects.iter().find(|o| {
-                        f.objects
-                            .iter()
-                            .any(|d| d.id == o.id && d.kind == Kind::Chest)
-                    });
-                    let avoid = existing
-                        .filter(|o| {
-                            f.objects
-                                .iter()
-                                .any(|d| d.kind == Kind::Chest && d.id != o.id)
-                        })
-                        .map(|o| o.id.as_str());
-                    let mut chest =
-                        super::super::generation::feature(f, Kind::Chest, sites.rng, avoid)?;
-                    chest.locked = true;
-                    chest.requires = Some(key);
-                    let slot = sites.rooms[i].objects.len();
-                    sites.rooms[i].objects.push(chest);
-                    Some(slot as u8)
-                }
+        let initial = |id: &str| -> Result<State, Error> {
+            let d = b.entity(id).ok_or(Error::InvalidDefinition)?;
+            let mut state = State::new(d);
+            state.knows = plan.cause.is_some_and(|c| d.accounts.contains_key(&c.id));
+            Ok(state)
+        };
+        for group in plan.groups {
+            let need = group
+                .members
+                .iter()
+                .map(|m| {
+                    1 + usize::from(
+                        m.obstruction.is_some()
+                            || matches!(m.access, Some(Access::Through(_) | Access::Locked)),
+                    )
+                })
+                .sum::<usize>();
+            let approach = if s.followup && matches!(group.site.location, LocationRule::Approach) {
+                sites.path.iter().copied().skip(1).find(|&i| {
+                    sites.rooms[i].enemy.is_none() && sites.rooms[i].objects.len() + need <= 8
+                })
+            } else {
+                None
             };
-            add(&mut sites.rooms[i], item, Cargo { holder })?;
-        }
-        if let Some((person, block)) = plan.rescue {
-            let r = sites.select(2, false)?;
-            let barrier = add(r, block, Obstacle { cleared: false })?;
-            add(r, person, Captive { barrier })?;
-        }
-        if let Some(id) = plan.danger {
-            // A local introduction identifies a threatened approach before the first patrol.
-            let approach =
-                if s.followup {
-                    sites.path.iter().copied().skip(1).find(|&i| {
-                        sites.rooms[i].enemy.is_none() && sites.rooms[i].objects.len() < 8
-                    })
+            let i = match approach {
+                Some(i) => i,
+                None => sites.room(need, matches!(group.site.location, LocationRule::Anywhere))?,
+            };
+            let mut slots = Vec::new();
+            for m in &group.members {
+                let source = if let Some(id) = m.controller() {
+                    Some(add(&mut sites.rooms[i], id, initial(id)?)?)
+                } else if matches!(m.access, Some(Access::Locked)) {
+                    Some(sites.locked_container(i, f)?)
                 } else {
                     None
                 };
-            let i = match approach {
-                Some(i) => i,
-                None => sites.room(1, false)?,
+                let mut state = initial(m.id)?;
+                if plan.cause.is_some_and(|c| c.trace == group.site.id)
+                    && b.entity(m.id).is_some_and(|d| d.investigate.is_some())
+                {
+                    state.proven = Some(false);
+                }
+                state.key.clone_from(&m.placement.key);
+                state.source = source;
+                state.owner.clone_from(&m.placement.owner);
+                state.helped = m.placement.needs_help.then_some(false);
+                slots.push(add(&mut sites.rooms[i], m.id, state)?);
+            }
+            let local = |key: &String| {
+                group
+                    .members
+                    .iter()
+                    .position(|m| &m.placement.key == key)
+                    .map(|j| slots[j])
+                    .ok_or(Error::InvalidDefinition)
             };
-            add(&mut sites.rooms[i], id, Danger { disabled: false })?;
-        }
-        if let Some(d) = &c.dispute {
-            let r = sites.select(3, false)?;
-            add(r, &d.document, Document)?;
-            for id in &d.parties {
-                add(r, id, Party { accepted: false })?;
+            for (m, &n) in group.members.iter().zip(&slots) {
+                let state = sites.rooms[i].objects[usize::from(n)]
+                    .state
+                    .as_mut()
+                    .ok_or(Error::InvalidDefinition)?;
+                state.subject = m.placement.subject.as_ref().map(local).transpose()?;
+                state.reference = m.placement.reference.as_ref().map(local).transpose()?;
+                if let Some(Access::Local(key)) = m.access {
+                    state.source = Some(local(key)?)
+                }
             }
         }
-        if let Some(cause) = plan.cause {
-            add(
-                sites.select(1, false)?,
-                &cause.evidence,
-                Evidence { proven: false },
-            )?;
-            add(sites.select(1, true)?, &cause.witness, Witness)?;
-        }
-        if let Some((speaker, animal)) = plan.help {
-            let r = sites.select(2, true)?;
-            let subject = add(r, animal, Animal { frightened: true })?;
-            add(r, speaker, Handler { subject })?;
+        if let Some(id) = plan.local {
+            let i = sites.room(1, true)?;
+            add(&mut sites.rooms[i], id, initial(id)?)?;
         }
         Ok(())
     }
@@ -241,6 +354,38 @@ struct Sites<'a> {
     window: usize,
 }
 impl Sites<'_> {
+    fn locked_container(&mut self, i: usize, f: &Family) -> Result<u8, Error> {
+        // Use the family's actual container and key mechanics.
+        let key = f.exploration.key;
+        if !self
+            .path
+            .iter()
+            .any(|&j| self.rooms[j].objects.iter().any(|o| o.key == Some(key)))
+        {
+            let j = self.room(3, true)?;
+            let mut page = super::super::generation::feature(f, Kind::BookPage, self.rng, None)?;
+            page.key = Some(key);
+            self.rooms[j].objects.push(page);
+        }
+        let existing = self.rooms[i].objects.iter().find(|o| {
+            f.objects
+                .iter()
+                .any(|d| d.id == o.id && d.kind == Kind::Chest)
+        });
+        let avoid = existing
+            .filter(|o| {
+                f.objects
+                    .iter()
+                    .any(|d| d.kind == Kind::Chest && d.id != o.id)
+            })
+            .map(|o| o.id.as_str());
+        let mut chest = super::super::generation::feature(f, Kind::Chest, self.rng, avoid)?;
+        chest.locked = true;
+        chest.requires = Some(key);
+        let slot = self.rooms[i].objects.len();
+        self.rooms[i].objects.push(chest);
+        Ok(slot as u8)
+    }
     fn room(&mut self, need: usize, entry: bool) -> Result<usize, Error> {
         let mut eligible: Vec<_> = self
             .path
@@ -265,10 +410,6 @@ impl Sites<'_> {
                     .count()
             })
             .ok_or(Error::InvalidDefinition)
-    }
-    fn select(&mut self, n: usize, entry: bool) -> Result<&mut Room, Error> {
-        let i = self.room(n, entry)?;
-        Ok(&mut self.rooms[i])
     }
 }
 fn add(r: &mut Room, id: &str, state: State) -> Result<u8, Error> {
@@ -317,34 +458,58 @@ impl Board {
     }
 }
 impl Offer {
+    fn plan<'a>(&self, b: &'a Book) -> Option<Plan<'a>> {
+        let setting = b.setting(&self.setting)?;
+        let event = self.incident(b)?;
+        if !setting.allows(b, event, &self.family) {
+            return None;
+        }
+        event.plan(b, setting, self.seed, self.followup)
+    }
+    pub(super) fn cause<'a>(&self, b: &'a Book) -> Option<&'a Cause> {
+        self.plan(b)?.cause
+    }
+    pub(super) fn proposal<'a>(&self, b: &'a Book) -> Option<&'a str> {
+        b.setting(&self.setting)?
+            .sites
+            .iter()
+            .filter_map(|id| b.site(id))
+            .find_map(|s| s.proposal.as_deref())
+    }
     pub fn task(&self, b: &Book) -> Option<String> {
         let c = self.incident(b)?;
-        let plan = c.plan(self.seed, &b.director, self.followup)?;
-        let name = |id: &str| b.entity(id).map(|e| e.name.as_str());
+        let plan = self.plan(b)?;
+        let name = || {
+            let target = self.targets.first()?;
+            let m = plan
+                .groups
+                .iter()
+                .flat_map(|g| &g.members)
+                .find(|m| &m.placement.key == target)?;
+            Some(b.entity(m.id)?.name.as_str())
+        };
         Some(match self.goal {
-            Goal::Recover => format!("Recover the {}", name(plan.cargo?.0)?),
-            Goal::Rescue => format!("Free the {}", name(plan.rescue?.0)?),
+            Goal::Recover => format!("Recover the {}", name()?),
+            Goal::Rescue => format!("Free the {}", name()?),
             Goal::Investigate => format!("Investigate {}", c.title),
-            Goal::Contain => format!("Contain the {}", name(plan.danger?)?),
-            Goal::Prevent => format!("Disable the {}", name(plan.danger?)?),
+            Goal::Contain => format!("Contain the {}", name()?),
+            Goal::Prevent => format!("Disable the {}", name()?),
             Goal::Negotiate => format!("Settle {}", c.title),
             Goal::Explore => "Defeat the Keeper".into(),
         })
     }
-    pub fn request<'a>(&self, b: &'a Book) -> Option<&'a str> {
-        Some(
-            &self
-                .incident(b)?
-                .plan(self.seed, &b.director, self.followup)?
-                .employer
-                .request,
-        )
+    pub fn request(&self, b: &Book) -> Option<String> {
+        Some(format!(
+            "{} {}",
+            self.incident(b)?.report,
+            self.plan(b)?.employer.request
+        ))
     }
     pub fn brief(&self, b: &Book) -> Option<String> {
         let request = self.request(b)?;
         Some(match self.other_terms(b) {
             Some(terms) => format!("{request} {terms}"),
-            None => request.into(),
+            None => request,
         })
     }
     pub fn other_terms(&self, b: &Book) -> Option<String> {
@@ -361,22 +526,15 @@ impl Offer {
         Some(format!("Defeat the Keeper{alternative}."))
     }
     pub(super) fn conclusion<'a>(&self, b: &'a Book) -> Option<&'a str> {
-        Some(
-            &self
-                .incident(b)?
-                .plan(self.seed, &b.director, self.followup)?
-                .cause?
-                .conclusion,
-        )
+        Some(&self.cause(b)?.conclusion)
     }
     pub(super) fn valid_offer(&self, b: &Book) -> bool {
         (5..=22).contains(&self.size)
             && self
                 .definition(b)
                 .is_some_and(|f| f.names.contains(&self.name))
-            && self
-                .incident(b)
-                .and_then(|c| c.plan(self.seed, &b.director, self.followup))
-                .is_some_and(|p| p.goal == self.goal)
+            && self.plan(b).is_some_and(|p| {
+                p.objective.change == self.goal && p.objective.targets == self.targets
+            })
     }
 }

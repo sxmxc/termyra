@@ -837,7 +837,7 @@ async fn expedition_discovery_retry_and_release_pin(pool: PgPool) {
         book.entities[0]
             .observation
             .push("A different view.".into());
-        book.incidents[0].employers[0].request = "The village needs help.".into();
+        book.incidents[0].report = "The village needs help.".into();
         for family in &mut book.families {
             for room in &mut family.rooms {
                 room.description = "A new inscription catches the light.".into();

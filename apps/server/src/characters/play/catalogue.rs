@@ -14,6 +14,8 @@ fn mechanical(mut book: Value) -> Option<Value> {
     for entity in book["entities"].as_array_mut()? {
         for field in [
             "observation",
+            "blocked",
+            "trapped_dialogue",
             "after",
             "dialogue",
             "reply",
@@ -22,9 +24,14 @@ fn mechanical(mut book: Value) -> Option<Value> {
         ] {
             entity.as_object_mut()?.remove(field);
         }
-        if let Some(test) = entity["test"].as_object_mut() {
-            test.remove("success");
-            test.remove("failure");
+        for v in entity["accounts"].as_object_mut()?.values_mut() {
+            *v = Value::Bool(true)
+        }
+        for action in ["shift", "calm", "disarm", "investigate", "persuade"] {
+            if let Some(test) = entity[action].as_object_mut() {
+                test.remove("success");
+                test.remove("failure");
+            }
         }
     }
     for incident in book["incidents"].as_array_mut()? {
@@ -32,11 +39,12 @@ fn mechanical(mut book: Value) -> Option<Value> {
         for c in incident["causes"].as_array_mut()? {
             c.as_object_mut()?.remove("conclusion");
         }
-        for e in incident["employers"].as_array_mut()? {
+        incident.as_object_mut()?.remove("report");
+    }
+    for site in book["sites"].as_array_mut()? {
+        site.as_object_mut()?.remove("proposal");
+        for e in site["employers"].as_array_mut()? {
             e.as_object_mut()?.remove("request");
-        }
-        if let Some(d) = incident["dispute"].as_object_mut() {
-            d.remove("proposal");
         }
     }
     for family in book["families"].as_array_mut()? {
@@ -182,8 +190,8 @@ mod tests {
             "/families/0/rooms/0/id",
             "/enemies/1/hp",
             "/guide/conditions/0/attack",
-            "/entities/0/property",
-            "/incidents/0/employers/0/goals",
+            "/entities/0/portable",
+            "/sites/0/members/0/choose",
             "/release/version",
         ] {
             let mut invalid = edited.clone();

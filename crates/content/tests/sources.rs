@@ -220,7 +220,7 @@ fn invalid_family_references_and_sizes() {
         ),
         (
             "play/incidents/accidents.json",
-            "/0/causes/0/witness",
+            "/0/causes/0/trace",
             json!("missing"),
         ),
         ("play/director.json", "/guard_limit", json!(4)),
@@ -399,22 +399,26 @@ fn reject_incompatible_incident_and_unbound_narration() {
     let tree = Tree::new();
     let creation = load(&tree.0).unwrap();
     for (file, path, value) in [
-        ("incidents/trade", "/0/cargo/0", json!("missing")),
+        ("sites/locations", "/0/members/0/choose/0", json!("missing")),
         (
-            "incidents/trade",
-            "/0/employers/0/goals/0",
+            "sites/locations",
+            "/0/employers/0/goals/0/change",
             json!("Negotiate"),
         ),
+        ("sites/locations", "/6/members/1/choose/0", json!("porter")),
         (
-            "incidents/trade",
-            "/0/assistance/0/frightened/0",
-            json!("porter"),
+            "sites/locations",
+            "/7/members/1/reference",
+            json!("missing"),
         ),
+        ("sites/locations", "/0/members/0/owner", json!("missing")),
+        ("settings/populations", "/0/locals/0", json!("courier")),
         (
             "incidents/accidents",
-            "/0/causes/0/witness",
-            json!("courier"),
+            "/0/causes/0/trace",
+            json!("handlers"),
         ),
+        ("incidents/accidents", "/0/affects", json!("unknown")),
         (
             "entities/people",
             "/0/observation/0",
@@ -464,32 +468,46 @@ fn author_without_new_dispatch() {
     });
     tree.edit("play/entities/objects.json",|v|{
         let rows=v.as_array_mut().unwrap();
-        rows.push(json!({"id":"parcel","name":"parcel","aliases":[],"property":"Portable","observation":["A wax seal closes the parcel."]}));
-        rows.push(json!({"id":"schedule","name":"loading order","aliases":[],"property":"Readable","observation":["An order bears two seals."],"reading":"Millers load before noon. Weavers load after noon."}));
+        rows.push(json!({"id":"parcel","name":"parcel","aliases":[],"portable":true,"observation":["A wax seal closes the parcel."]}));
+        rows.push(json!({"id":"schedule","name":"loading order","aliases":[],"observation":["An order bears two seals."],"reading":"Millers load before noon. Weavers load after noon."}));
         rows.iter_mut().find(|x|x["id"]=="alarm_wire").unwrap()["force"]=json!({"damage":2,"drain":1});
     });
     tree.edit("play/entities/people.json",|v|{
         let rows=v.as_array_mut().unwrap();
-        rows.push(json!({"id":"reeve","name":"reeve","property":"Speaker","aliases":[],"observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],"dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]}));
-        rows.push(json!({"id":"foal","name":"foal","property":"Frightened","aliases":[],"observation":["A foal shies."],"after":["The foal nuzzles your hand."],"test":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}}));
-        rows.push(json!({"id":"smith","name":"smith","property":"Speaker","aliases":[],"observation":["A smith watches."],"dialogue":["I heard a saw."]}));
+        rows.push(json!({"id":"reeve","name":"reeve","aliases":[],"observation":["A reeve holds a lead."],"after":["The reeve ties a loose knot."],"dialogue":["Can you help my {subject}?"],"reply":["My thanks. The {subject} is quiet again."]}));
+        rows.push(json!({"id":"foal","name":"foal","aliases":[],"observation":["A foal shies."],"after":["The foal nuzzles your hand."],"calm":{"skill":"animal_handling","dc":9,"success":"The foal settles.","failure":"The foal bolts away."}}));
+        rows.push(json!({"id":"smith","name":"smith","aliases":[],"observation":["A smith watches."],"dialogue":["I keep tools for the crew."],"accounts":{"strut":["I heard a saw."]},"after":["The smith hands over the work order."],"persuade":{"skill":"persuasion","dc":9,"success":"The smith lets you pass.","failure":"The smith wants a receipt."}}));
     });
     tree.edit("play/entities/evidence.json",|v|{
-        v.as_array_mut().unwrap().push(json!({"id":"kerf","name":"kerf","property":"Evidence","aliases":[],"observation":["A narrow cut marks the post."],"test":{"skill":"investigation","dc":11,"success":"You match the teeth.","failure":"The marks are too faint."}}));
+        v.as_array_mut().unwrap().push(json!({"id":"kerf","name":"kerf","aliases":[],"observation":["A narrow cut marks the post."],"investigate":{"skill":"investigation","dc":11,"success":"You match the teeth.","failure":"The marks are too faint."}}));
     });
-    tree.edit("play/incidents/trade.json", |v| {
-        v[2]["dispute"]["document"] = json!("schedule");
+    // Change stock and relationships only. Keep every production event intact.
+    tree.edit("play/sites/locations.json", |v| {
+        for site in v.as_array_mut().unwrap() {
+            match site["id"].as_str().unwrap() {
+                "loading" => site["members"][0]["choose"] = json!(["schedule"]),
+                "handlers" => {
+                    site["members"][0]["choose"] = json!(["reeve"]);
+                    site["members"][1]["choose"] = json!(["foal", "mare"]);
+                }
+                "supplies" => {
+                    site["members"][0]["choose"] = json!(["parcel"]);
+                    site["members"][0]["access"][2] = json!({"Local":"keeper"});
+                    site["members"]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({"key":"keeper","choose":["smith"]}));
+                }
+                "strut" => site["members"][0]["choose"] = json!(["kerf"]),
+                _ => {}
+            }
+        }
     });
-    tree.edit("play/incidents/accidents.json",|v|{
-        let mut incident=v[0].clone();
-        incident["id"]=json!("depot");
-        incident["families"]=json!(["mine","glasshouse"]);
-        incident["cargo"]=json!(["parcel"]);
-        incident["custody"]=json!(["Loose","Locked",{"Held":"porter"},{"Blocked":"grille"}]);
-        incident["assistance"]=json!([{"speaker":"reeve","frightened":["foal","mare"]}]);
-        incident["causes"]=json!([{"evidence":"kerf","witness":"smith","weight":1,"conclusion":"A saw cut the roof post."}]);
-        incident["employers"]=json!([{"request":"The postmaster reports a missing parcel.","goals":["Recover"]},{"request":"The builders lost contact.","goals":["Rescue","Investigate"]}]);
-        v.as_array_mut().unwrap().push(incident);
+    tree.edit("play/settings/populations.json", |v| {
+        v[0]["families"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("glasshouse"));
     });
     let b = termyra_content::load_play(&tree.0, data).unwrap();
     tree.edit("play/entities/people.json", |v| {
@@ -535,6 +553,8 @@ fn author_without_new_dispatch() {
     let mut custody = BTreeSet::new();
     let mut settled = BTreeSet::new();
     let mut goals = BTreeSet::new();
+    let mut uses = BTreeSet::new();
+    let mut proven = false;
     let mut read = false;
     let mut locker = false;
     let mut routes = BTreeSet::new();
@@ -551,7 +571,7 @@ fn author_without_new_dispatch() {
                 );
                 read = true;
             }
-            if offer.spec.incident != "depot" {
+            if offer.spec.setting != "works" || offer.spec.incident == "blast" {
                 continue;
             }
             let mut other = Game::new("tin_bell".into(), hero.clone(), seed, &edited);
@@ -600,18 +620,31 @@ fn author_without_new_dispatch() {
             act(&mut g, &b, "alarm_wire", Verb::Force);
             assert_eq!(g.hero.hp, hp - 2);
             let goal = offer.spec.goal;
+            uses.insert(offer.spec.incident.clone());
+            if goal == Goal::Explore {
+                continue;
+            }
             goals.insert(format!("{goal:?}"));
             match goal {
                 Goal::Investigate => {
-                    assert!(
-                        act(&mut g, &b, "smith", Verb::Talk)
-                            .text
-                            .contains("heard a saw")
-                    );
-                    assert!(
-                        act(&mut g, &b, "kerf", Verb::Investigate).followup[0]
-                            .contains("roof post")
-                    );
+                    if !matches!(&g.context,Context::Dungeon(r) if r.rooms.iter().flat_map(|r|&r.objects).any(|o|o.id=="kerf"))
+                    {
+                        continue;
+                    }
+                    let statement = act(&mut g, &b, "smith", Verb::Talk);
+                    assert!(statement.text.contains("heard a saw"));
+                    let proof = act(&mut g, &b, "kerf", Verb::Investigate);
+                    assert!(proof.followup[0].contains("sawed through"));
+                    if !proven {
+                        println!(
+                            "{} {} {} {}",
+                            offer.spec.brief(&b).unwrap(),
+                            statement.text,
+                            proof.text,
+                            proof.followup[0]
+                        );
+                    }
+                    proven = true;
                 }
                 Goal::Recover => {
                     let slot = locate(&mut g, "parcel");
@@ -619,9 +652,7 @@ fn author_without_new_dispatch() {
                         panic!()
                     };
                     let objects = &r.rooms[r.position].objects;
-                    let Some(State::Cargo { holder }) = objects[slot as usize].state else {
-                        panic!()
-                    };
+                    let holder = objects[slot as usize].state.as_ref().unwrap().source;
                     match holder.map(|i| &objects[usize::from(i)]) {
                         None => {
                             custody.insert("loose");
@@ -636,10 +667,10 @@ fn author_without_new_dispatch() {
                             }
                             continue;
                         }
-                        Some(h) if h.id == "porter" => {
+                        Some(h) if h.id == "smith" => {
                             custody.insert("held");
-                            act(&mut g, &b, "porter", Verb::Talk);
-                            act(&mut g, &b, "porter", Verb::Threaten);
+                            act(&mut g, &b, "smith", Verb::Talk);
+                            act(&mut g, &b, "smith", Verb::Threaten);
                         }
                         Some(_) => {
                             custody.insert("blocked");
@@ -654,11 +685,12 @@ fn author_without_new_dispatch() {
                     let Context::Dungeon(r) = &g.context else {
                         panic!()
                     };
-                    let Some(State::Captive { barrier }) =
-                        r.rooms[r.position].objects[n as usize].state
-                    else {
-                        panic!()
-                    };
+                    let barrier = r.rooms[r.position].objects[n as usize]
+                        .state
+                        .as_ref()
+                        .unwrap()
+                        .source
+                        .unwrap();
                     if act(&mut g, &b, "crew", Verb::Free).discovery {
                         routes.insert("lift");
                     } else {
@@ -673,6 +705,8 @@ fn author_without_new_dispatch() {
             assert!(g.valid_world(&b));
             if read
                 && locker
+                && uses.len() >= 2
+                && proven
                 && settled.len() == 2
                 && custody.len() == 4
                 && goals.len() == 3
