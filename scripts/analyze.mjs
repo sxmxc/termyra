@@ -48,7 +48,7 @@ const manifest = {
   client: readFileSync("apps/client/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1],
   realm: readFileSync("apps/server/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1],
   revision: git("rev-parse", "HEAD"),
-  baseline: "f2820d0f62e6cea34c2208e805dd797a33e3c343",
+  baseline: "5edf92514c80bae43dba70bee4babc21174a279b",
   play: JSON.parse(readFileSync("content/play/release.json")).version,
   save: Number(readFileSync("crates/engine/src/adventure/mod.rs", "utf8").match(/SAVE_VERSION: u32 = (\d+)/)[1]),
   content: digest(["content"]),
@@ -59,7 +59,7 @@ const manifest = {
   start: offer === undefined ? 0 : +input,
   count: mode === "combat" ? 32 : offer === undefined ? +(input ?? 10000) : 1,
   offer: offer === undefined ? null : +offer,
-  plan: mode === "combat" ? "Mage seeds 0..31, other founders 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/4. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
+  plan: mode === "combat" ? "Mage seeds 0..31, other founders 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/2/4. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
     "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Contract, force and extended exploration share initial state.",
   ranks: mode === "combat" ? [] : ranks,
 };

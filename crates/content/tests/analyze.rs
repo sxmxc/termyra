@@ -11,6 +11,8 @@ use std::{
 
 #[path = "analysis/battle.rs"]
 mod battle;
+#[path = "analysis/layout.rs"]
+mod layout;
 #[path = "analysis/trace.rs"]
 mod trace;
 
@@ -83,7 +85,17 @@ fn analyze() {
         };
         for seed in p.start..p.start + seeds {
             let profiles = if p.mode == "combat" {
-                vec![(1, 1), (1, 4), (10, 1), (10, 4), (20, 1), (20, 4)]
+                vec![
+                    (1, 1),
+                    (1, 2),
+                    (1, 4),
+                    (10, 1),
+                    (10, 2),
+                    (10, 4),
+                    (20, 1),
+                    (20, 2),
+                    (20, 4),
+                ]
             } else {
                 let r = p.ranks[seed as usize];
                 vec![(1 + (r % 20) as u8, 1 + (r / 20 % 4) as u8)]
@@ -138,6 +150,7 @@ fn analyze() {
                     row["rank"] = json!(r);
                     row["task"] = json!(d.spec.task(b));
                     row["brief"] = json!(d.spec.brief(b));
+                    row["layout"] = layout::measure(d, b);
                     row["rooms"] = json!(d.rooms);
                     row["alternative"] = json!(d.alternative);
                     row["company_percent"] = json!(d.company_percent);

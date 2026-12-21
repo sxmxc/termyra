@@ -49,15 +49,33 @@ fn tactical(g: &Game, b: &Book) -> Option<(Command, u8, bool)> {
     }
     let a = choices
         .iter()
-        .filter(|a| a.aim == Aim::One && a.dice.is_some() && a.reason(battle, h).is_none())
+        .filter(|a| {
+            matches!(a.aim, Aim::One | Aim::All)
+                && a.dice.is_some()
+                && a.reason(battle, h).is_none()
+        })
         .max_by_key(|a| {
-            let (chance, range) = a.preview(battle, h, foe, &d.knowledge).unwrap();
+            let score = battle
+                .living()
+                .filter(|f| a.aim == Aim::All || f.id == foe.id)
+                .map(|f| {
+                    let (chance, range) = a.preview(battle, h, f, &d.knowledge).unwrap();
+                    i32::from(chance) * i32::from((range[0] + range[1]).min(2 * f.hp))
+                })
+                .sum::<i32>();
             (
                 foe.intent.channel() && a.effect == engine::combat::Effect::Interrupt,
-                i32::from(chance) * i32::from(range[0] + range[1]),
+                score,
             )
         })?;
-    Some(decide(a, [foe.id, 0]))
+    Some(decide(
+        a,
+        if a.aim == Aim::All {
+            [0, 0]
+        } else {
+            [foe.id, 0]
+        },
+    ))
 }
 
 fn totals(g: &Game) -> (i32, i32) {

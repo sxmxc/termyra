@@ -55,6 +55,38 @@ export async function summarize(dir) {
       if (previous !== r.seed) flush();
       previous = r.seed;
       board.push(r);
+      const { subjects, patrols, kinds, roles } = r.layout;
+      const forms = patrols.map((p) => JSON.stringify(p.ids));
+      const frequencies = forms.map((f) => forms.filter((x) => x === f).length);
+      const layout = {
+        repeated: +(new Set(forms).size < forms.length),
+        adjacent: +forms.some((f, i) => forms[i - 1] === f),
+        maxFrequency: Math.max(0, ...frequencies),
+        kinds,
+        roles,
+      };
+      count("peakFormation", layout.maxFrequency);
+      const labels = ["all", s.family, "tier " + s.threat, s.family + "/" + s.threat];
+      for (const label of labels) accumulate("layout " + label, layout);
+      labels.push(s.goal + "/" + s.threat);
+      const far = subjects.sort((a, b) => b.distance - a.distance)[0];
+      for (const label of labels) {
+        if (far)
+          accumulate("subject " + label, {
+            distance: far.distance,
+            immediate: +(far.distance <= 1),
+            exposure: far.exposure,
+            restricted: +subjects.some((target) => target.restricted),
+          });
+        patrols.forEach(({ budget, spent, elite, fixed }, i) => {
+          const repeated = forms.indexOf(forms[i]) < i;
+          accumulate("patrol " + label, {
+            budget, spent, elite: +elite,
+            repeat: +repeated,
+            fixedRepeat: +(fixed && repeated),
+          });
+        });
+      }
       for (const k of [
         "goal",
         "incident",
@@ -132,6 +164,7 @@ export async function summarize(dir) {
       );
     } else if (r.steps) {
       const route = r.strategy;
+      accumulate(route+" tier "+board.at(-1).spec.threat,{completed:+(r.status==="completed"),defeat:+(r.status==="defeat")});
       count(route + "Outcome", r.status);
       const sequence = r.steps
         .filter((t) => t.command.Interact && !t.error)
