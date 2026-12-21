@@ -238,7 +238,10 @@ impl Book {
                 .ok_or_else(invalid)?;
             let members = || groups.iter().flat_map(|s| &s.members);
             let keys = members().map(|m| &m.key).collect::<BTreeSet<_>>();
-            if !(1..=6).contains(&groups.len())
+            if setting
+                .availability_percent
+                .is_some_and(|p| !(1..=100).contains(&p))
+                || !(1..=6).contains(&groups.len())
                 || setting.locals.len() > 32
                 || setting
                     .locals

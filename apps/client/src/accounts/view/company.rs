@@ -149,10 +149,13 @@ impl Form {
                     &m.name,
                 )
             }
-            p.social
-                .targets
-                .borrow_mut()
-                .push((menu, "Switch company tab".into(), "Right".into()));
+            if !ui.field {
+                p.social.targets.borrow_mut().push((
+                    menu,
+                    "Switch company tab".into(),
+                    "Right".into(),
+                ));
+            }
         }
         if rows.is_empty() {
             f.render_widget(
@@ -263,7 +266,9 @@ impl Form {
                 "command".into(),
             ));
         } else {
-            let text = if ui.message.is_empty() && notice.width < 58 {
+            let text = if ui.field && ui.message.is_empty() {
+                "[S] Sheet  [Esc] Back".into()
+            } else if ui.message.is_empty() && notice.width < 58 {
                 if ui.data.founder.choices.is_empty() {
                     format!(
                         "[L] Lv {} · {} XP  [A] Member",
@@ -350,7 +355,9 @@ impl Form {
                 Line::styled(format!("Equipment   {}", m.kit.join(", ")), t.ink),
                 Line::styled(role, t.warning),
                 Line::styled(
-                    if m.candidate {
+                    if ui.field {
+                        "[G] Gear   [R] Change rank"
+                    } else if m.candidate {
                         "[Enter] Review hire"
                     } else {
                         "[G] Gear   [A] Advance   [R] Change rank"

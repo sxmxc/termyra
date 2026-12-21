@@ -96,7 +96,7 @@ def check(scene, rows, width, height, reference):
     markers = {
         "version": ["TERMYRA / VERSION", "Revision", "Target"],
         "tavern": ["ADVENTURERS", "SERVICES", "Free / 8h"],
-        "pact": ["Pact charges"],
+        "pact": ["Pact Charges"],
         "board": ["EXPEDITIONS", "READINESS", "CONTRACT"],
         "class": ["Glass Comet"],
         "class-training": ["[Training]", "Training options"],

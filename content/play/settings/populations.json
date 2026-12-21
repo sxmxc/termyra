@@ -19,6 +19,7 @@
   },
   {
     "id": "quay",
+    "availability_percent": 18,
     "families": ["archive"],
     "sites": ["loading"],
     "locals": []

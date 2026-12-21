@@ -1507,6 +1507,8 @@ mod exploration_tests {
             },
         ];
         for (line, why) in [
+            ("show the deed to the porter", "does not concern"),
+            ("ask porter about cargo", "Topics"),
             ("take the letter", "Held by the porter"),
             ("persuade porter", "Hear them first"),
             ("resolve job", "Unknown command"),

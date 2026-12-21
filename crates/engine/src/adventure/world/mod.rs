@@ -36,6 +36,9 @@ pub struct Incident {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Setting {
+    /// An uncommon setting can still supply the only viable assignment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub availability_percent: Option<u8>,
     pub id: String,
     pub families: Vec<String>,
     pub sites: Vec<String>,

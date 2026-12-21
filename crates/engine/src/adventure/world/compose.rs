@@ -206,7 +206,11 @@ impl Director<'_> {
             let n = rng.index(settings.len().max(1));
             settings.rotate_left(n);
             let mut choices = vec![];
+            let mut availability = Stream::new(s.seed ^ 0xf3a2);
             for setting in settings {
+                let deferred = setting
+                    .availability_percent
+                    .is_some_and(|p| availability.index(100) >= usize::from(p));
                 let mut pool: Vec<_> = self
                     .0
                     .incidents
@@ -224,12 +228,12 @@ impl Director<'_> {
                     candidate.incident.clone_from(&event.id);
                     candidate.goal = plan.objective.change;
                     candidate.targets.clone_from(&plan.objective.targets);
-                    choices.push(candidate);
+                    choices.push((deferred, candidate));
                 }
             }
             // Stable ties retain the seeded rotation. A repeated approach
             // costs more than a new assignment involving familiar people.
-            if let Some(best) = choices.into_iter().min_by_key(|c| {
+            if let Some((_, best)) = choices.into_iter().min_by_key(|(deferred, c)| {
                 let mut penalty = 5 * u16::from(recent.contains(&c.incident));
                 for old in &advertised {
                     if c.goal == old.goal {
@@ -242,7 +246,7 @@ impl Director<'_> {
                         + 2 * u16::from(c.targets == old.targets)
                         + u16::from(c.setting == old.setting);
                 }
-                penalty
+                (*deferred, penalty)
             }) {
                 *s = best;
             }

@@ -264,6 +264,16 @@ fn invalid_family_references_and_sizes() {
         ("play/forge.json", "/modifiers/0/weight", json!(0)),
         (
             "play/forge.json",
+            "/modifiers/0/effect",
+            json!({"On":["Brace",5]}),
+        ),
+        (
+            "play/settings/populations.json",
+            "/3/availability_percent",
+            json!(0),
+        ),
+        (
+            "play/forge.json",
             "/relics/0/effects",
             json!(["Frail", "Guard"]),
         ),

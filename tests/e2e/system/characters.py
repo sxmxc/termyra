@@ -866,6 +866,26 @@ def focused(stack, journey, restart):
         press(page,"d")
         visible(page,"survey crew")
         before=state()
+        command("company")
+        visible(page,"FORMATION")
+        visible(page,"[G] Gear")
+        assert "Recruit" not in page.locator("pre").text_content()
+        press(page,"g")
+        visible(page,"Pit Helmet")
+        press(page,"Escape")
+        visible(page,"[G] Gear")
+        assert state()==before
+        for changed in [True,False]:
+            press(page,"r")
+            visible(page,"rank?")
+            press(page,"Enter")
+            visible(page,"Company updated.")
+            after=state()
+            assert after["context"]==before["context"]
+            assert (before["company"]["members"][0]["back"]!=after["company"]["members"][0]["back"])==changed
+        press(page,"Escape")
+        visible(page,"survey crew")
+        print("Field company comparison and reversible rank changes passed",flush=True)
         recipient=before["company"]["members"][1]
         assert recipient["hero"]["hp"]==recipient["hero"]["max_hp"]
         time.sleep(1.05)

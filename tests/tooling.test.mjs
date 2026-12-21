@@ -180,6 +180,7 @@ test("workspace checks preserve unexpected files, trust state and symlink target
     const run = join(dir, "target/diagnostics/adventures-abc123");
     mkdirSync(run, { recursive: true });
     writeFileSync(join(run, "records.jsonl"), "sample");
+    writeFileSync(join(run, "aggregate.json"), "{}");
     assert.equal(invoke("hygiene").status, 0);
     symlinkSync(join(dir, ".runtime/ca"), join(run, "summary.md"));
     assert.equal(invoke("hygiene").status, 1);

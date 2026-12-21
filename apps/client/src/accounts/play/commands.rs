@@ -720,7 +720,7 @@ impl Play {
                     .join(" / "),
             ),
             "help" | "?" => {
-                Some(concat!("N S E W · look · exits · map · objective · i · score · / chat · help <verb>. ",
+                Some(concat!("N S E W · look · exits · map · objective · company · i · score · / chat · help <verb>. ",
                   "Examine, search, investigate, read, open, close, pull, move, turn, repair, sneak, pray, ",
                   "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, calm, free, present, force, loot, take, drink, return.").into())
             }
@@ -981,6 +981,7 @@ fn help(arg: &str) -> &'static str {
             "Use i for equipment and supplies or score for your character sheet."
         }
         "talk" | "ask" => "Talk to <actor> to hear their account.",
+        "company" => "Company opens field ranks and equipment for deployed companions.",
         "help" | "aid" => "Help <actor> when they are in distress.",
         "persuade" | "negotiate" => "Persuade <actor> to seek their cooperation.",
         "threaten" => "Threaten <actor> to demand compliance. This can alert guards.",
