@@ -127,7 +127,7 @@ The strongest generated skill bonus per skill applies (+1 or +2). Generated weap
 
 ## Contracts and settlement
 
-The [Director](dungeon-master.md) selects a compatible incident, then an employer and a goal. A departure leaves the other circumstances in place. Only the advertised objective or a listed Keeper alternative earns the bounty. A referral offers another assignment in the same family without the Keeper. A completed return with cooperation, corroborated evidence, a participant's agreement or an unforced rescue has an 85% seeded referral chance.
+The [Director](dungeon-master.md) chooses a local population, applies a compatible event and checks what happened to the people and their property. It draws an applicable request from the affected groups. A departure leaves the other circumstances in place. Only the advertised objective or a listed Keeper alternative earns the bounty. A referral offers another assignment in the same family without the Keeper. A completed return with cooperation, corroborated evidence, a participant's agreement or an unforced rescue has an 85% seeded referral chance.
 
 | Assignment | Required state |
 | --- | --- |
@@ -137,7 +137,7 @@ The [Director](dungeon-master.md) selects a compatible incident, then an employe
 | Negotiation | Both participants agree to the proposed terms. Reading a document alone earns no signature. |
 | Prevention or containment | The local hazard is disabled. |
 
-An accessible handover or pickup needs no check. Entity checks use their defined skill and DC. Local support or a referral reduces the DC by two, once. Gaining support through animal handling or friendly cooperation can reopen failed physical, safety and persuasion checks when it improves the odds. A new leader alone cannot retry a spent approach. Intimidation alerts new contacts. An active danger does so from the fourth distinct room. Alert gives new foes +1 initiative. Disabling the danger overrides this with −1. At threat 2 or higher an alerted mixed patrol can prepare up to two armored heavy attacks. Escape preserves existing encounters.
+An accessible handover or pickup needs no check. Entity checks use their defined skill and DC. Local support or a referral reduces the DC by two, once. Gaining support through animal handling or friendly cooperation can reopen failed physical, safety and persuasion checks when it improves the odds. A new leader alone cannot retry a spent approach. Intimidation alerts new contacts. An active danger does so from the fourth distinct room. Alert gives new foes +1 initiative. Once the danger is disabled new foes receive −1 instead. At threat 2 or higher an alerted mixed patrol can prepare up to two armored heavy attacks. Escape preserves existing encounters.
 
 Non-Keeper completion grants six field gold for recovery, investigation or a heard witness account, otherwise two. A gear prize stays in the room cache. Forcing the required obstruction or danger costs the lead the listed exposure and forfeits the extra gold and prize. An unrelated intervention leaves the reward intact. Standing allies can stabilize a fallen lead. Extraction pays the bounty, field XP, completion XP and any earned local aid bonus once. Withdrawal keeps field XP and carried spoils. The private journal retains eight earlier receipts. Special-stock discounts survive receipt rotation.
 

@@ -238,11 +238,16 @@ function originPages(data, { add, ref, refs, matching, link }) {
 }
 
 function bestiary(data, { add, ref, refs, matching }) {
-  const { families, enemies, incidents, entities } = data;
+  const { families, enemies, incidents, entities, settings, sites } = data;
   const growth = data.progression.difficulty;
   const ranks = ['Minion', 'Standard', 'Elite', 'Keeper'];
   for (const f of families.values()) {
     required(data.treasures.get(f.id), 'treasure table for ' + f.id);
+    const population = [...settings.values()].filter(s => s.families.includes(f.id));
+    const events = [...incidents.values()].filter(i => i.families.includes(f.id));
+    const groups = [...population.flatMap(s => s.sites), ...events.flatMap(i => i.add ?? [])];
+    const hazards = new Set(groups.flatMap(id => required(sites.get(id), id).members)
+      .flatMap(m => m.choose).filter(id => required(entities.get(id), id).disarm));
     add(path('families', f.id), f.title, '', [
       ['Possible names', f.names], ['Inhabitants', refs('enemies', f.inhabitants)],
       ['Keeper', ref('enemies', f.boss)],
@@ -251,7 +256,7 @@ function bestiary(data, { add, ref, refs, matching }) {
           consequence.Condition ? required(data.field.conditions.find(c => c.id === consequence.Condition), name).name : consequence.Damage ? 'lose ' + consequence.Damage + ' HP' : 'lose up to ' + consequence.Drain + ' class points';
         return name + ' · ' + label(save) + ' DC 10 · on failure, ' + effect;
       })],
-      ['Field hazards', [...new Set([...incidents.values()].filter(i => i.families.includes(f.id)).flatMap(i => i.dangers ?? []))].map(id => label(required(entities.get(id), id).name))],
+      ['Field hazards', [...hazards].map(id => label(entities.get(id).name))],
     ]);
   }
   for (const e of enemies.values()) {
