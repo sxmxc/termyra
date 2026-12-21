@@ -49,7 +49,11 @@ impl Play {
             Some(Inspect) => (
                 format!("INSPECT / {}", foe.name),
                 vec![
-                    format!("Lv {}  {:?}  {:?}", foe.level, foe.rank, foe.role),
+                    if foe.rank == Rank::Keeper {
+                        format!("Lv {}  Keeper", foe.level)
+                    } else {
+                        format!("Lv {}  {:?}  {:?}", foe.level, foe.rank, foe.role)
+                    },
                     match foe.variant {
                         Some(Variant::Armored) => format!("Armored · +{} AC included", foe.armored),
                         Some(Variant::Frenzied) => format!(
@@ -144,7 +148,7 @@ impl Play {
                             "Incoming attacks have disadvantage.".into(),
                             "Block telegraphed heavy strikes.".into(),
                             "".into(),
-                            "Until next turn  /  Main action".into(),
+                            "Until next turn after a foe acts / Main action".into(),
                         ],
                     ),
                     Skill::Flee => {
@@ -332,8 +336,8 @@ pub(in crate::accounts::view) fn explain(c: Condition) -> &'static str {
     use Condition::*;
     match c {
         Guard => "Disadvantage and heavy block",
-        Ward => "Until spent or next turn",
-        Counter => "Return 2 on first surviving hit before next turn",
+        Ward => "Until spent or next turn after a foe acts",
+        Counter => "Return 2 on first surviving hit before next turn after a foe acts",
         Weaken => "Disadvantage",
         Veil => "Incoming disadvantage",
         Expose => "-2 AC",

@@ -426,8 +426,8 @@ pub(in crate::accounts) fn effect(e: Effect, strength: u8, hp: u8) -> String {
         None => "",
         Interrupt => "Interrupt channel",
         Expose => "Expose: -2 AC next attack",
-        Iron => return format!("Ward {strength}, counter 2 until your next turn"),
-        Sanctuary => return format!("Ward {strength} until recipient’s next turn"),
+        Iron => return format!("Ward {strength}, counter 2 until next turn after a foe acts"),
+        Sanctuary => return format!("Ward {strength} until next turn after a foe acts"),
         Weaken => "Disadvantage next attack",
         Root => "Stop next Crush or Surface",
         Mark => "+2 next hit",
@@ -438,18 +438,18 @@ pub(in crate::accounts) fn effect(e: Effect, strength: u8, hp: u8) -> String {
         Curse => "+1 hit damage, 2 foe turns",
         Leech => "On hit regain 3 HP, or 5 against a cursed target",
         Slow => "Act last next round",
-        Ward => return format!("Absorb {strength} until recipient’s next turn"),
+        Ward => return format!("Absorb {strength} until next turn after a foe acts"),
     }
     .into()
 }
 pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> String {
     use protocol::play::Rider::*;
     match r {
-        Aegis => "Ward 3 (6 at level 20) until each ally’s next turn.",
+        Aegis => "Ward 3 (6 at level 20) until next turn after a foe acts.",
         Ambush(n) => return format!("+{n} damage in round one or against half-health targets."),
         Attune(n) => return format!("+{n} damage before elemental weakness."),
         Bind => "Curse surviving targets on hit.",
-        Bulwark => "Guard yourself. Ward 3 (6 with Shield Wall) until each ally’s next turn.",
+        Bulwark => "Guard yourself. Ward 3 (6 with Shield Wall) until next turn after a foe acts.",
         Cadence => "Add positive weapon power to damage or guard on parry.",
         Chorus => "Grant two turns of regrowth to the party.",
         Decoy => "Hinder the next attack against each ally.",

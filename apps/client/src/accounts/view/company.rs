@@ -237,7 +237,7 @@ impl Form {
                 Line::styled(m.growth.path.clone().unwrap_or_default(), t.warning),
                 Line::styled("TRAINING", t.title),
                 Line::styled(skills, t.ink),
-                Line::styled("PERSONAL KIT", t.title),
+                Line::styled("EQUIPMENT", t.title),
                 Line::styled(m.kit.join(", "), t.ink),
             ];
             let widget = Paragraph::new(lines).wrap(Wrap { trim: true });

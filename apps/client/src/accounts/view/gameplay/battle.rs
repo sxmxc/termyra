@@ -15,13 +15,13 @@ use ratatui::{
 pub(in crate::accounts::view) fn duration(c: Condition, n: u8) -> String {
     use Condition::*;
     match c {
-        Ward => format!("Absorb {n} until recipient’s next turn"),
+        Ward => format!("Absorb {n} until next turn after a foe acts"),
         Armor => format!("+{n} AC"),
         Burn => format!("{n} main action{}", if n == 1 { "" } else { "s" }),
         Regrowth => format!("{n} turn start{}", if n == 1 { "" } else { "s" }),
         Curse => format!("{n} turn{}", if n == 1 { "" } else { "s" }),
-        Counter => "Survived hit or next turn".into(),
-        Guard => "Until next turn".into(),
+        Counter => "First survived hit or next turn after a foe acts".into(),
+        Guard => "Until next turn after a foe acts".into(),
         Wounds => format!("{n} untreated"),
         Exhaustion => "Until treated".into(),
         Downed => "At zero HP".into(),
@@ -650,14 +650,24 @@ impl Play {
                             v.level
                         )
                     } else {
-                        format!(
-                            "{flag}{:width$.width$}{:<3}{health:8}{:<3}{intent:10} {}",
+                        let mut text = format!(
+                            "{flag}{:width$.width$}{:<3}{health:8}{:<3}{intent:10}",
                             v.name,
                             v.level,
                             v.ac,
-                            conditions(&v.effects),
                             width = w - 1
-                        )
+                        );
+                        if !v.effects.is_empty() {
+                            let effects = conditions(&v.effects);
+                            let room = usize::from(list.width).saturating_sub(text.width() + 3);
+                            if effects.width() <= room {
+                                text.push(' ');
+                                text.push_str(&effects)
+                            } else if room >= 3 {
+                                text.push_str(" [C]")
+                            }
+                        }
+                        text
                     };
                     rows.push((
                         line,

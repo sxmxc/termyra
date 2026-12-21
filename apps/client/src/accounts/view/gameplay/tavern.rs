@@ -180,7 +180,12 @@ impl Play {
         let d = &board.destinations[usize::from(c.destination)];
         let info = vec![
             Line::styled(
-                format!("Lv {} {} / {}", c.level, tier(c.threat), c.name),
+                format!(
+                    "Lv {} · {} opposition / {}",
+                    c.level,
+                    tier(c.threat),
+                    c.name
+                ),
                 t.title,
             ),
             Line::styled(

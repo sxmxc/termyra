@@ -30,6 +30,7 @@ pub struct Prompt {
     pub cursor: usize,
     pub room_scroll: std::cell::Cell<usize>,
     pub confirm: Option<Move>,
+    pub confirmation_scroll: std::cell::Cell<usize>,
     pub scout: Option<usize>,
     pub feedback: Option<String>,
     recall: Option<usize>,
@@ -49,6 +50,7 @@ impl Prompt {
         self.replace(String::new());
         self.recall = None;
         self.confirm = None;
+        self.confirmation_scroll.set(0);
         self.feedback = None;
     }
     fn recall(&mut self, older: bool) {
@@ -107,7 +109,12 @@ fn target(objects: &[Visible], arg: &str, verb: Verb) -> Result<usize, String> {
         (None, [(i, _)]) => Ok(*i),
         (Some(i), _) if (1..=candidates.len()).contains(&i) => Ok(candidates[i - 1].0),
         (None, items) if items.len() > 1 => Err(format!(
-            "Which {name}? {}",
+            "{}? {}",
+            if name.is_empty() {
+                format!("{} what", verb_name(verb))
+            } else {
+                format!("Which {name}")
+            },
             items
                 .iter()
                 .enumerate()
@@ -125,6 +132,7 @@ fn target(objects: &[Visible], arg: &str, verb: Verb) -> Result<usize, String> {
 const INFO: &[&str] = &[
     "look",
     "exits",
+    "actions",
     "map",
     "help",
     "company",
@@ -193,7 +201,60 @@ fn choice_name(m: Move) -> Option<&'static str> {
     })
 }
 fn observation(o: &Visible) -> String {
-    o.detail.as_ref().unwrap_or(&o.state).clone()
+    match &o.detail {
+        Some(detail) if *detail != o.state => format!("{} {detail}", o.state),
+        _ => o.state.clone(),
+    }
+}
+fn canonical(word: &str) -> &str {
+    match word {
+        "intimidate" => "threaten",
+        "withdraw" => "return",
+        "seal" | "contain" | "disable" => "secure",
+        _ => word,
+    }
+}
+fn approaches(e: &Exploration, i: usize) -> String {
+    let o = &e.objects[i];
+    let mut available = vec![];
+    for &v in &o.actions {
+        let label = verb_name(v);
+        if v != Verb::Examine && !available.contains(&label) {
+            available.push(label)
+        }
+    }
+    let mut text = format!(
+        "{} · {}",
+        o.name,
+        if available.is_empty() {
+            "No further actions.".into()
+        } else {
+            available.join(", ")
+        }
+    );
+    if let Some(p) = e.risks.iter().find(|p| usize::from(p.slot) == i) {
+        text.push_str(&format!(" · Force leaves {} HP. {}", p.hp, p.effect))
+    }
+    if o.actions.contains(&Verb::Threaten) {
+        text.push_str(" · Threats may alert foes.")
+    }
+    if o.actions.contains(&Verb::Disarm) && o.aliases.iter().any(|s| s == "trap") {
+        text.push_str(" · Failure can spring the trap.")
+    }
+    if let Some(key) = &o.key
+        && !o.actions.contains(&Verb::Unlock)
+    {
+        text.push_str(&format!(" · Unlock needs a {key}."))
+    }
+    for (v, why) in &o.unavailable {
+        if matches!(v, Verb::Secure | Verb::Help | Verb::Talk)
+            || *v == Verb::Read && o.detail.as_ref() == Some(why)
+        {
+            continue;
+        }
+        text.push_str(&format!(" · {} — {why}", verb_name(*v)));
+    }
+    text
 }
 fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<String> {
     let prefix = line.trim_start().to_ascii_lowercase();
@@ -209,6 +270,14 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
                 .filter(|s| !matches!(*s, "abandon" | "return"))
                 .map(str::to_owned),
         );
+        for o in &e.objects {
+            words.push(format!("actions {}", o.name.to_ascii_lowercase()));
+            for v in &o.actions {
+                if *v != Verb::Examine {
+                    words.push(format!("{} {}", verb_name(*v), o.name.to_ascii_lowercase()))
+                }
+            }
+        }
         words.extend(INFO.iter().map(|s| s.to_string()));
         return words;
     }
@@ -237,8 +306,14 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     }) {
         words.push("go".into())
     }
-    // Complete a target only after the player chose a verb. On its own,
-    // Tab never enumerates the checks supported by a particular object.
+    for o in &e.objects {
+        words.extend(o.actions.iter().map(|v| verb_name(*v).to_owned()));
+    }
+    for alias in ["intimidate", "seal", "contain", "disable", "withdraw"] {
+        if words.iter().any(|w| w == canonical(alias)) {
+            words.push(alias.into());
+        }
+    }
     words.push("examine".into());
     let (typed, rest) = prefix.split_once(' ').unwrap_or((&prefix, ""));
     let stem = match (typed, rest.split_whitespace().next()) {
@@ -253,7 +328,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         "talk to" => "talk",
         "pray at" => "pray",
         "sneak past" => "sneak",
-        _ => typed,
+        _ => canonical(typed),
     };
     let fragment = prefix.strip_prefix(stem).unwrap_or_default().trim_start();
     let article = if fragment.starts_with("the ") {
@@ -262,7 +337,9 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         ""
     };
     for o in &e.objects {
-        if action != "examine" && !o.actions.iter().any(|v| verb_name(*v) == action) {
+        if !matches!(action, "examine" | "actions")
+            && !o.actions.iter().any(|v| verb_name(*v) == action)
+        {
             continue;
         }
         let noun = if action == "take" && o.aliases.iter().any(|a| a == "key") {
@@ -472,6 +549,9 @@ impl Play {
             return None;
         }
         if let Some(action) = self.prompt.confirm {
+            if selection::scroll(key, &self.prompt.confirmation_scroll) {
+                return None;
+            }
             self.prompt.clear();
             return matches!(key, Char('y' | 'Y')).then_some(action);
         }
@@ -581,6 +661,7 @@ impl Play {
             return Err("Outside dungeon".into());
         };
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));
+        let verb = canonical(verb);
         if line == "company" {
             return Ok(None);
         }
@@ -632,6 +713,35 @@ impl Play {
             .filter(|(_, n)| n.parse::<usize>().is_ok())
             .map_or(arg, |(name, _)| name);
         let environmental = e.objects.iter().any(|o| matches_target(o, noun));
+        if !environmental
+            && matches!(noun, "belongings" | "ground" | "loose loot" | "loot")
+            && matches!(
+                verb,
+                "actions"
+                    | "search"
+                    | "look"
+                    | "examine"
+                    | "inspect"
+                    | "x"
+                    | "take"
+                    | "get"
+                    | "loot"
+            )
+        {
+            self.query = "loot".into();
+            return Ok(None);
+        }
+        if verb == "actions" || verb == "?" && environmental {
+            if arg.is_empty() {
+                self.prompt.feedback = Some("Actions <target> · Tab lists visible targets.".into())
+            } else {
+                self.prompt.feedback = Some(approaches(e, target(&e.objects, arg, Verb::Examine)?))
+            }
+            return Ok(None);
+        }
+        if verb == "bid" {
+            return Err("You can’t place bids here.".into());
+        }
         if verb == "sneak" && matches!(arg, "west" | "north" | "east" | "south") {
             return Err(format!(
                 "You can’t sneak through an exit. Check exits, then type {arg} to move."
@@ -640,8 +750,19 @@ impl Play {
         let subject = noun.rsplit_once(" on ").map_or(noun, |(_, target)| target);
         if matches!(
             verb,
-            "use" | "pay" | "open" | "look" | "examine" | "inspect" | "x" | "read"
-        ) && !subject.is_empty()
+            "use"
+                | "pay"
+                | "open"
+                | "look"
+                | "examine"
+                | "inspect"
+                | "x"
+                | "read"
+                | "search"
+                | "take"
+                | "move"
+        ) && !matches!(subject, "all" | "gold" | "key")
+            && !subject.is_empty()
             && !e.objects.iter().any(|o| matches_target(o, subject))
         {
             let mentioned = |text: &str| {
@@ -650,8 +771,15 @@ impl Play {
                         || word.trim_end_matches('s').eq_ignore_ascii_case(subject)
                 })
             };
-            if mentioned(&self.scene.description) || mentioned(&self.scene.location) {
-                return Err(format!("The {subject} is scenery. Tab completes commands."));
+            if mentioned(&self.scene.description)
+                || mentioned(&self.scene.location)
+                || e.objects
+                    .iter()
+                    .any(|o| mentioned(&o.state) || o.detail.as_deref().is_some_and(mentioned))
+            {
+                return Err(format!(
+                    "You can see {subject}, but can’t interact with it separately."
+                ));
             }
         }
         if arg.is_empty()
@@ -720,11 +848,11 @@ impl Play {
                     .join(" / "),
             ),
             "help" | "?" => {
-                Some(concat!("N S E W · look · exits · map · objective · company · i · score · / chat · help <verb>. ",
+                Some(concat!("N S E W · look · exits · map · objective · actions <target> · company · i · score · / chat · help <verb>. ",
                   "Examine, search, investigate, read, open, close, pull, move, turn, repair, sneak, pray, ",
                   "disarm, pick, unlock, use, talk, help, persuade, threaten, secure, calm, free, present, force, loot, take, drink, return.").into())
             }
-            _ if verb == "help" && !environmental || verb == "?" => Some(help(arg).into()),
+            _ if verb == "help" && !environmental || verb == "?" => Some(help(canonical(arg)).into()),
             _ => None,
         };
         if let Some(text) = info {
@@ -753,7 +881,7 @@ impl Play {
                 Some(Move::Take)
             }
             "take all" | "get all" => Some(Move::Take),
-            "return" | "extract" => Some(Move::Extract),
+            "return" | "extract" | "withdraw" => Some(Move::Extract),
             "parley" => Some(Move::Parley),
             "abandon" => Some(Move::Abandon),
             _ => None,
@@ -779,7 +907,7 @@ impl Play {
                     Move::Extract if e.markers.contains(&([0, 0], 'E')) => {
                         "Explore beyond the entrance before withdrawing."
                     }
-                    Move::Extract => &e.objective,
+                    Move::Extract => "Go back to the entrance (E) to withdraw with your finds.",
                     Move::Parley if !e.withdrawal => "Contract complete. Type return for payment.",
                     Move::Parley => &e.objective,
                     Move::Take => {
@@ -814,7 +942,10 @@ impl Play {
                 if let Some((document, person)) = arg.split_once(" to ") {
                     let slot = target(&e.objects, noun_phrase(document), Verb::Read)?;
                     let item = &e.objects[slot];
-                    if item.actions.contains(&Verb::Read) {
+                    if item.actions.contains(&Verb::Read)
+                        || item.detail.is_none()
+                            && item.unavailable.iter().any(|(v, _)| *v == Verb::Read)
+                    {
                         return Err("You haven’t read that yet.".into());
                     }
                     if !item.unavailable.iter().any(|(v, _)| *v == Verb::Read) {
@@ -903,14 +1034,18 @@ impl Play {
         }
         if !o.actions.contains(&v) {
             self.prompt.feedback = Some(
-                if let Some((_, why)) = o.unavailable.iter().find(|(a, _)| *a == v) {
-                    format!("{} · {why}", o.name)
+                if let Some((_, why)) = o
+                    .unavailable
+                    .iter()
+                    .find(|(a, _)| verb_name(*a) == verb_name(v))
+                {
+                    format!("{} · {} · {why}", o.name, verb_name(v))
                 } else if v == Verb::Examine
                     || matches!(v, Verb::Talk | Verb::Read) && o.detail.is_some()
                 {
-                    observation(o)
+                    format!("{} {}", observation(o), approaches(e, i))
                 } else {
-                    format!("{} · Cannot {}. {}", o.name, verb_name(v), o.state)
+                    format!("Cannot {}. {}", verb_name(v), approaches(e, i))
                 },
             );
             return Ok(None);
@@ -943,12 +1078,13 @@ fn similar(input: &str, word: &str) -> bool {
 fn help(arg: &str) -> &'static str {
     match arg {
         "abandon" => "Leave now. Lose field loot and bounty. Keep earned XP.",
-        "return" | "extract" => {
+        "return" | "extract" | "withdraw" => {
             "Return to settle a completed route. Withdraw at the entrance without a bounty if incomplete."
         }
         "unlock" | "pick" | "use" => {
             "Unlock <target> with <key>, use <key> on <target>, or pick <lock>."
         }
+        "actions" => "Actions <target> lists available approaches, risks and requirements.",
         "search" => "Search for hidden features with Perception. Each approach gets one attempt.",
         "investigate" => "Investigate <target> to study evidence or mechanisms. A check may fail.",
         "turn" => "Turn <object> to operate it.",
@@ -1006,15 +1142,19 @@ pub fn check_text(c: &protocol::play::Check, detailed: bool) -> String {
             if c.success { "Success" } else { "Failure" }
         );
     }
+    let extra = if c.skill_bonus == 0 {
+        String::new()
+    } else {
+        format!(" (includes skill bonus {:+})", c.skill_bonus)
+    };
     format!(
-        "{} · d20 {} {:+} = {} vs DC {} · {} (incl. skill/gear/path {:+})",
+        "{} · d20 {} {:+} = {} vs DC {} · {}{extra}",
         c.skill,
         c.die,
         c.modifier,
         c.die + c.modifier,
         c.target,
         if c.success { "Success" } else { "Failure" },
-        c.skill_bonus
     )
 }
 

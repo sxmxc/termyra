@@ -475,7 +475,7 @@ def expedition(page, term, character, capture, output):
     first = unexplored()
     command("go " + first)
     visible(page, "Salt altar")
-    command("loot")
+    command("search belongings")
     visible(page, "Pit Helmet")
     button(page,"Command").first.click()
     command("take pit helmet")
@@ -527,7 +527,13 @@ def expedition(page, term, character, capture, output):
     term.expect(character, "1/5 active", "On expedition", "Armor class")
     os.write(term.master, b"\r")
     capture(term, "mine", "Salt altar", "Hundreds of hands")
+    assert " ".join(term.screen.display).count("Inventory updated.") <= 1
     print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
+    for rows, cols in [(24,80),(32,120)]:
+        term.resize(rows,cols)
+        os.write(term.master,b"actions salt altar\r")
+        capture(term,f"approaches-{cols}", "Salt altar", "DUNGEON MASTER", "pray")
+    term.resize(24,100)
     os.write(term.master, b"eq\r")
     term.expect("Pit Helmet","EQUIPPED")
     print("Equipment persisted through terminal handoff", flush=True)
@@ -706,7 +712,11 @@ def focused(stack, journey, restart):
         def issue(offer):
             assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,0,spec}}','{offer}'::jsonb)
               WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
-        issue(json.dumps(dict(json.loads(spec),seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"])))
+        # A generated Dire rescue with independent side approaches on either
+        # side of the entrance. The rolls and consequences are real.
+        issue(json.dumps(dict(json.loads(spec),seed=898678443509785172,setting="convoy",
+            incident="detention",goal="Rescue",targets=["workers"],family="crypt",
+            name="Blackstone Ossuary",level=20,threat=4,size=22,bounty=56)))
         def state():
             return json.loads(sql("SELECT state::text FROM play_states",normal=True))
         def command(line):
@@ -730,6 +740,63 @@ def focused(stack, journey, restart):
             visible(page,"COMPARE / HEAD" if line=="buyback helmet" else "Inventory updated.")
         button(page,"Ashenfall · Available").press("Enter")
         visible(page,"1/5 active")
+        press(page,"Enter")
+        visible(page,"The Tin Bell")
+        press(page,"b")
+        visible(page,"DUNGEON BOARD")
+        press(page,"Enter")
+        visible(page,"PREPARE EXPEDITION")
+        press(page,"d")
+        visible(page,"Exits ")
+        command("north")
+        dm("porter")
+        command("talk porter")
+        dm("trust you")
+        command("persuade porter")
+        dm("countersign")
+        command("actions porter")
+        dm("threaten")
+        time.sleep(1.05)
+        command("intimidate porter")
+        dm("alerts new foes")
+        command("south")
+        dm("Back at")
+        command("south")
+        dm("alarm wire")
+        command("seal alarm wire")
+        dm("pulls taut")
+        before=state()
+        command("actions wire")
+        dm("Force leaves")
+        command("force wire")
+        visible(page,"USE FORCE")
+        page.set_viewport_size({"width":420,"height":700})
+        wait_for_canvas(page)
+        visible(page,"Cancel")
+        screenshot(page,path=secure.OUT/"force-narrow.png")
+        press(page,"Escape")
+        assert state()==before
+        page.set_viewport_size({"width":1200,"height":760})
+        command("force wire")
+        visible(page,"USE FORCE")
+        press(page,"y")
+        dm("loose end")
+        command("north")
+        dm("Back at")
+        time.sleep(1.05)
+        command("withdraw")
+        visible(page,"forfeit 56 gold bounty")
+        for part in ["Field", "Completion", "Bonus"]:
+            visible(page,part)
+        screenshot(page,path=secure.OUT/"withdraw.png")
+        press(page,"y")
+        visible(page,"Withdrew · no bounty")
+        print("Dire rescue, failed persuasion and environmental check, alternatives, Force cancel and withdrawal passed",flush=True)
+        press(page,"Escape")
+        visible(page,"Game menu")
+        press(page,"l")
+        visible(page,"1/5 active")
+        issue(json.dumps(dict(json.loads(spec),seed=498,setting="counting",incident="mint",goal="Investigate",targets=["trace"])))
         press(page,"Enter")
         visible(page,"The Tin Bell")
         press(page,"r")
@@ -781,7 +848,11 @@ def focused(stack, journey, restart):
         dm("weighed a full bag")
         time.sleep(1.05)
         command("east")
-        dm("Last attempt on the brass filings")
+        dm("Fine brass filings")
+        command("actions trigger")
+        dm("Failure can spring the trap")
+        command("actions filings")
+        dm("brass filings · investigate")
         command("investigate filings")
         dm("weights were shaved")
         dm("Bounty due on return")
@@ -956,10 +1027,12 @@ def focused(stack, journey, restart):
         press(page,"j")
         visible(page,"FIELD JOURNAL")
         press(page,"ArrowRight")
-        visible(page,"Receipt 1 of 2")
+        visible(page,"Receipt 1 of 3")
         visible(page,"mint shortage")
         press(page,"ArrowRight")
-        visible(page,"Receipt 2 of 2")
+        visible(page,"Receipt 2 of 3")
+        press(page,"ArrowRight")
+        visible(page,"Receipt 3 of 3")
         visible(page,"Pit Helmet")
         press(page,"Escape")
         press(page,"Escape")
@@ -1002,6 +1075,10 @@ def focused(stack, journey, restart):
         visible(page,"YOUR TURN")
         assert sql(query,normal=True)==before
         print("Secured mine and committed patrol survived realm restart",flush=True)
+        # Arrange the resolved Rescue equipment bonus for any possible healer.
+        assert sql("""UPDATE play_states SET state=jsonb_set(jsonb_set(jsonb_set(state,
+            '{hero,triggers}','[["Rescue",3]]'),'{company,members,0,hero,triggers}','[["Rescue",3]]'),
+            '{company,members,1,hero,triggers}','[["Rescue",3]]') RETURNING 1""",normal=True)=="1"
         seen=set()
         rescued=False
         for _ in range(100):
@@ -1015,6 +1092,7 @@ def focused(stack, journey, restart):
             if down:
                 log=state()["context"]["Dungeon"]["encounter"]["log"]
                 assert any("Heal" in row[3] for row in log)
+                assert any(row[3]=={"Applied":["Ward",3]} for row in log),log
                 rescued=True
             if rescued and len(seen)==3:
                 break
@@ -1059,6 +1137,18 @@ def focused(stack, journey, restart):
         press(page,"r")
         visible(page,"Rest complete")
         assert "health" not in state()["company"]["members"][0]["hero"]
+        # A generated Deadly investigation, five open steps to the evidence.
+        press(page,"Escape")
+        visible(page,"Game menu")
+        press(page,"l")
+        visible(page,"1/5 active")
+        offer=json.dumps(dict(json.loads(spec),seed=13104706638876267668,setting="works",
+            incident="blast",goal="Investigate",targets=["trace"],name="The Hollow Excavation",
+            level=4,threat=3,size=19,bounty=34))
+        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{board,entries,1,spec}}','{offer}'::jsonb)
+            WHERE state->>'context'='Home' RETURNING 1""",normal=True)=="1"
+        press(page,"Enter")
+        visible(page,"The Tin Bell")
         press(page,"b")
         visible(page,"DUNGEON BOARD")
         press(page,"ArrowDown")
@@ -1066,5 +1156,10 @@ def focused(stack, journey, restart):
         visible(page,"PREPARE EXPEDITION")
         press(page,"d")
         visible(page,"Exits ")
-        assert state()["context"]["Dungeon"]["spec"]["threat"]==1
+        assert state()["context"]["Dungeon"]["spec"]["threat"]==3
+        command("south")
+        visible(page,"ROUND 01")
+        battle=state()["context"]["Dungeon"]["encounter"]
+        assert len({f["kind"] for f in battle["foes"]}) >= 2
+        screenshot(page,path=secure.OUT/"mixed-patrol.png")
         print("Company victory, cache, withdrawal, sale, recovery and higher threat departure passed",flush=True)

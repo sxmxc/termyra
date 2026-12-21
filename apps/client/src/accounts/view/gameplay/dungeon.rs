@@ -10,6 +10,21 @@ use ratatui::{
     },
 };
 impl Play {
+    fn confirmation(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, text: &str) {
+        let (body, keys) = text.rsplit_once('\n').unwrap_or(("", text));
+        let keys = Paragraph::new(keys)
+            .style(t.title)
+            .wrap(Wrap { trim: true });
+        let [evidence, footer] =
+            Layout::vertical([Fill(1), Length(keys.line_count(area.width) as u16)]).areas(area);
+        let lines = body
+            .trim()
+            .lines()
+            .map(|line| Line::styled(line.to_owned(), t.warning))
+            .collect();
+        reading(f, evidence, lines, &self.prompt.confirmation_scroll, t);
+        f.render_widget(keys, footer);
+    }
     pub(super) fn dungeon(
         &self,
         f: &mut Frame<'_>,
@@ -321,7 +336,7 @@ impl Play {
                 if choices.iter().any(|c| c.action == Move::Extract) {
                     "return · help · ~ map · / chat"
                 } else {
-                    "help · examine <object> · ~ map · / chat"
+                    "help · actions <target> · ~ map · / chat"
                 }
                 .into()
             } else {
@@ -343,7 +358,7 @@ impl Play {
                         .map_or((row.name.as_str(), s.hp), |m| {
                             (m.1.as_str(), m.4.unsigned_abs())
                         });
-                    let r = modal(f, area, t, 70, 13);
+                    let r = modal(f, area, t, 70, 17);
                     let inner = panel(f, r, t, "USE FORCE", true);
                     let risk = if p.hp == 0 {
                         "DOWNED · Death saves can be fatal."
@@ -351,18 +366,13 @@ impl Play {
                         "Survives this action."
                     };
                     let text = format!(
-                        "Target: {}\nLead: {name} · HP {hp} → {}\n{risk}\n{}\n\n[Y] Force   [Esc] Cancel",
-                        o.name, p.hp, p.effect
+                        "{}\nTarget: {}\nLead: {name} · HP {hp} → {}\n{risk}\n{}\n\n[Y] Force   [Esc] Cancel",
+                        o.state, o.name, p.hp, p.effect
                     );
-                    f.render_widget(
-                        Paragraph::new(text)
-                            .style(t.warning)
-                            .wrap(Wrap { trim: true }),
-                        inner,
-                    );
+                    self.confirmation(f, inner, t, &text);
                     return;
                 }
-                let r = modal(f, area, t, 68, 16);
+                let r = modal(f, area, t, 68, 20);
                 let inner = panel(
                     f,
                     r,
@@ -375,7 +385,14 @@ impl Play {
                     },
                     true,
                 );
-                let warning = s.ailments.join(", ");
+                let mut context = s.ailments.clone();
+                if action == Move::Extract
+                    && !e.withdrawal
+                    && let Some(terms) = &e.terms
+                {
+                    context.push(terms.clone());
+                }
+                let warning = context.join(" · ");
                 let (completion, bonus) = if action == Move::Extract {
                     (e.completion_xp, e.bonus_xp)
                 } else {
@@ -404,12 +421,7 @@ impl Play {
                     },
                     self.prompt.feedback.as_deref().unwrap_or("")
                 );
-                f.render_widget(
-                    Paragraph::new(text)
-                        .wrap(Wrap { trim: true })
-                        .style(t.warning),
-                    inner,
-                );
+                self.confirmation(f, inner, t, &text);
                 return;
             }
             if self.social.focus != crate::accounts::social::Focus::Game {

@@ -889,6 +889,39 @@ mod tests {
         }
     }
     #[test]
+    fn long_return_evidence_scrolls_without_losing_the_decision() {
+        for (width, height) in [(48, 24), (80, 24), (120, 32)] {
+            let mut form = fixture("exploration");
+            let play = form.play_mut().unwrap();
+            let PlayState::Expedition { exploration, .. } = &mut play.scene.state else {
+                panic!()
+            };
+            exploration.withdrawal = false;
+            exploration.terms = Some(format!(
+                "Witness account. {}",
+                "More evidence. ".repeat(145)
+            ));
+            exploration.completion_xp = 35;
+            exploration.bonus_xp = 10;
+            play.prompt.confirm = Some(Move::Extract);
+            play.prompt.feedback = Some("Return? [Y] Yes  [Esc] Cancel".into());
+            let first = render(&form, width, height);
+            assert!(
+                first.contains("Witness account") && first.contains("Cancel"),
+                "{first}"
+            );
+            for _ in 0..20 {
+                form.dispatch(KeyCode::PageDown);
+            }
+            let last = render(&form, width, height);
+            for part in ["Field", "Completion 35", "Bonus 10", "Cancel"] {
+                assert!(last.contains(part), "{part} {last}");
+            }
+            form.dispatch(KeyCode::Esc);
+            assert!(form.play_mut().unwrap().prompt.confirm.is_none());
+        }
+    }
+    #[test]
     fn force_decision_is_local_and_specific() {
         for scene in ["company-53", "company-54"] {
             let mut f = fixture(scene);
@@ -1401,7 +1434,7 @@ mod exploration_tests {
         let mut f = fixture("explore-complete");
         let p = f.play_mut().unwrap();
         p.prompt.clear();
-        assert!(p.candidates().iter().all(|s| !s.starts_with("turn ")));
+        assert!(p.candidates().contains(&"turn exhaust wheel".into()));
         assert_ne!(p.candidates()[0], "abandon");
         assert!(enter(p, "use wheel").is_none());
         assert!(
@@ -1419,16 +1452,12 @@ mod exploration_tests {
             })
         ));
         assert!(enter(p, "return").is_none());
-        let PlayState::Expedition { exploration, .. } = &p.scene.state else {
-            panic!()
-        };
-        assert_eq!(
-            p.prompt.feedback.as_deref(),
-            Some(exploration.objective.as_str())
-        );
+        assert!(p.prompt.feedback.as_deref().unwrap().contains("entrance"));
+        assert!(enter(p, "withdraw").is_none());
+        assert!(p.prompt.feedback.as_deref().unwrap().contains("entrance"));
     }
     #[test]
-    fn observations_and_completion_keep_techniques_private() {
+    fn completion_discloses_only_applicable_techniques() {
         let mut f = fixture("exploration");
         let p = f.play_mut().unwrap();
         let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
@@ -1438,7 +1467,9 @@ mod exploration_tests {
         seal.name = "Burial seal".into();
         seal.aliases = vec!["seal".into()];
         seal.actions = vec![Verb::Consecrate, Verb::Examine];
-        assert!(p.candidates().iter().all(|line| !line.contains("pray")));
+        assert!(p.candidates().contains(&"pray burial seal".into()));
+        assert!(enter(p, "actions seal").is_none());
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("pray"));
         p.prompt.replace("look at the bur".into());
         assert_eq!(p.candidates(), ["look at the burial seal"]);
         assert!(matches!(
@@ -1528,6 +1559,42 @@ mod exploration_tests {
                 matches!(enter(p,line),Some(CharacterCommand::Play{action:Some(Move::Interact(k,a)),..}) if n==k && a==v)
             );
         }
+    }
+    #[test]
+    fn remaining_approaches_and_components() {
+        let mut f = fixture("explore-ambiguous");
+        let p = f.play_mut().unwrap();
+        let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        e.objects[0].state = "A painted cloud covers the lid.".into();
+        assert!(enter(p, "examine cloud").is_none());
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("separately"));
+        let PlayState::Expedition { exploration: e, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        e.objects[0].aliases.push("trigger".into());
+        e.objects[0].actions = vec![Verb::Disarm, Verb::Secure];
+        e.objects[1].actions = vec![Verb::Threaten, Verb::Force];
+        e.objects[1].unavailable = vec![(Verb::Persuade, "Failed.".into())];
+        for (line, slot, verb) in [
+            ("seal trigger", 0, Verb::Secure),
+            ("disarm trigger", 0, Verb::Disarm),
+            ("intimidate chest 2", 1, Verb::Threaten),
+        ] {
+            assert!(
+                matches!(enter(p,line),Some(CharacterCommand::Play{action:Some(Move::Interact(i,v)),..}) if i==slot && v==verb)
+            );
+        }
+        assert!(enter(p, "actions chest").is_none());
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("Which chest"));
+        assert!(enter(p, "actions chest 2").is_none());
+        let text = p.prompt.feedback.as_ref().unwrap();
+        assert!(text.contains("force") && text.contains("Failed"));
+        assert!(matches!(
+            enter(p, "search belongings"),
+            Some(CharacterCommand::Bag { .. })
+        ));
     }
     #[test]
     fn commands_require_exact_visible_targets() {

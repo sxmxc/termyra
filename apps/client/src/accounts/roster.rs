@@ -36,6 +36,9 @@ impl Roster {
             && !p.prompt.expanded
             && p.pack.is_none()
         {
+            if p.prompt.confirm.is_some() {
+                return p.input(key);
+            }
             let n = self.scroll.get();
             match key {
                 KeyCode::PageUp => self.scroll.set(n.saturating_add(3)),

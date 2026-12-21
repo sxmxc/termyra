@@ -75,7 +75,17 @@ pub(super) fn result(
         ),
         Block => (format!("{target} blocks {who}’s heavy strike."), t.success),
         Absorb(n) => (format!("{target}’s Ward absorbs {n} damage."), t.magic),
-        Trait(el, v) => (format!("{target} / {v:?} to {el:?}"), t.warning),
+        Trait(el, v) => (
+            format!(
+                "{target} {} {el:?} damage.",
+                match v {
+                    Affinity::Weak => "is weak to",
+                    Affinity::Resist => "resists",
+                    Affinity::Immune => "is immune to",
+                }
+            ),
+            t.warning,
+        ),
         Heal(n) if id == to => (format!("{target} +{n} HP"), t.success),
         Heal(n) => (format!("{who} heals {target} +{n} HP"), t.success),
         Points(n) => (
@@ -97,10 +107,18 @@ pub(super) fn result(
             use protocol::play::Trigger::*;
             let effect = match trigger {
                 BreakMark => "marked damage",
-                Brace | Rescue => "ward",
+                Brace => "Ward from defending",
+                Rescue => "Ward from healing",
                 Disrupt => "resource",
             };
-            (format!("{who} / gear +{n} {effect}"), t.title)
+            (
+                if id == to {
+                    format!("{who} / gear +{n} {effect}")
+                } else {
+                    format!("{who} grants {target} +{n} {effect}")
+                },
+                t.title,
+            )
         }
         Fizzle => (format!("{who} / action fizzles"), t.muted),
         Summon => (format!("{who} summons {target}"), t.warning),
@@ -223,6 +241,7 @@ pub(super) fn compact(
                 ));
                 continue;
             }
+            Fact::Applied(Condition::Ward, n) => format!("{} gains {n} Ward.", label(to)),
             Fact::Applied(c, _) if settings.combat_detail == settings::Detail::Compact => {
                 format!("{} gains {c:?}.", label(to))
             }

@@ -182,7 +182,11 @@ impl Form {
         let count = if gear {
             format!("{} worn", list.iter().flatten().count())
         } else {
-            format!("{} {}", list.len(), if loose { "loose" } else { "stacks" })
+            if loose {
+                format!("{} loose", list.len())
+            } else {
+                stack_count(list.len())
+            }
         };
         let mut block = outline(t, title, true).style(t.panel);
         if title.chars().count() + count.len() + 8 <= usize::from(main.width) {
@@ -527,12 +531,11 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
             ),
             pair(
                 "At risk",
-                format!(
-                    "{} stacks",
+                stack_count(
                     b.rows
                         .iter()
                         .filter(|r| !r.receipt && !r.loose && r.risk > 0)
-                        .count()
+                        .count(),
                 ),
                 a.width,
                 t,
@@ -541,5 +544,8 @@ fn status(f: &mut Frame<'_>, side: Rect, t: &Theme, p: &Play, ui: &Pack, row: &C
         ]),
         gold,
     )
+}
+fn stack_count(n: usize) -> String {
+    format!("{n} stack{}", if n == 1 { "" } else { "s" })
 }
 mod popup;

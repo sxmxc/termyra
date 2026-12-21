@@ -350,7 +350,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             t.divider(w.into()),
             Line::styled(
                 format!(
-                    "{} / {} STACKS",
+                    "{} / {}",
                     if lost {
                         "LOST"
                     } else if d == Receipt {
@@ -358,7 +358,7 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
                     } else {
                         "RETURN WITH"
                     },
-                    finds.len()
+                    stack_count(finds.len()).to_uppercase()
                 ),
                 if lost { t.danger } else { t.success },
             ),
