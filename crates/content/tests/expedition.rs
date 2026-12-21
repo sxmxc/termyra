@@ -1468,15 +1468,30 @@ fn company_manual_turns_rescue_and_reconnect() {
             targets: [42, 1],
         }),
     );
-    g.apply(
-        &b,
-        Command::Decide(Decision {
-            encounter: room,
-            skill: Skill::Aid,
-            targets: [0, 1],
-        }),
-    )
-    .unwrap();
+    let aid = Command::Decide(Decision {
+        encounter: room,
+        skill: Skill::Aid,
+        targets: [0, 1],
+    });
+    let rescuer = dungeon(&g).encounter.as_ref().unwrap().actor();
+    let mut equipped = g.clone();
+    for member in &mut equipped.company.as_mut().unwrap().members {
+        member.hero.triggers = vec![(Trigger::Rescue, 3)];
+    }
+    let events = equipped.apply(&b, aid).unwrap();
+    let Event::Combat(_, records) = &events[0] else {
+        panic!()
+    };
+    let grants: Vec<_> = records
+        .iter()
+        .filter(|r| matches!(r.3, Fact::Gear(..) | Fact::Applied(Condition::Ward, _)))
+        .collect();
+    assert_eq!(grants.len(), 2);
+    assert!(grants.iter().all(|r| (r.1, r.2) == (rescuer, 0)));
+    assert_eq!(grants[0].3, Fact::Gear(Trigger::Rescue, 3));
+    assert_eq!(grants[1].3, Fact::Applied(Condition::Ward, 3));
+    assert_eq!(equipped.hero.hp, 1);
+    g.apply(&b, aid).unwrap();
     assert_eq!(g.hero.hp, 1);
 }
 

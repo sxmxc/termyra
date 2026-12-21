@@ -872,6 +872,25 @@ def focused(stack, journey, restart):
         assert "Recruit" not in page.locator("pre").text_content()
         press(page,"g")
         visible(page,"Pit Helmet")
+        kit=before["company"]["members"][0]["kit"]["stacks"]
+        helmet=next(i for i in kit if i["item"]=="helm")
+        press(page,"Home")
+        for _ in range(kit.index(helmet)):
+            press(page,"ArrowDown")
+        press(page,"c")
+        visible(page,"COMPARE / HEAD")
+        visible(page,"Unequip")
+        press(page,"Enter")
+        visible(page,"Inventory updated.")
+        returned=state()
+        assert returned["context"]==before["context"]
+        assert dict(helmet,worn=None) in returned["inventory"]["stacks"]
+        time.sleep(1.05)
+        press(page,"End")
+        press(page,"c")
+        visible(page,"Lend and equip")
+        press(page,"Enter")
+        visible(page,"Inventory updated.")
         press(page,"Escape")
         visible(page,"[G] Gear")
         assert state()==before

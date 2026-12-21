@@ -146,7 +146,10 @@ def check(scene, rows, width, height, reference):
         assert "INITIATIVE" in text and "traits" in text,(scene,rows)
         return
     if scene=="sheet-fever":
-        assert "FEVER" in text and text.count("Pearl brine")==1,(scene,rows)
+        # The sheet underneath can repeat the remedy. Check the open panel,
+        # allowing the words to wrap onto successive terminal rows.
+        panel = text.split("INSPECT / FEVER", 1)[-1].split("[Esc] Back", 1)[0]
+        assert "INSPECT / FEVER" in text and panel.count("Pearl")==panel.count("brine.")==1,(scene,rows)
         return
     if scene.startswith("sheet"):
         if scene in SHEETS:
