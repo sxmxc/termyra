@@ -963,3 +963,153 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     });
     assert!(read().unwrap_err().contains("550"));
 }
+
+#[test]
+fn independent_lesson_and_rearranged_expedition() {
+    use engine::{
+        adventure::{Command::*, Direction::*, Game},
+        combat::Hero,
+        creation::Draft,
+    };
+    let tree = Tree::new();
+    let dir = tree.0.join("play/stories");
+    fs::create_dir(&dir).unwrap();
+    let lesson = include_str!("fixtures/lesson.json");
+    fs::write(dir.join("lesson.json"), lesson).unwrap();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    let read = || termyra_content::load_play(&tree.0, data).unwrap();
+    fs::write(dir.join("bay.json"), include_str!("fixtures/crossing.json")).unwrap();
+    tree.edit("play/stories/bay.json", |v| {
+        let a = &mut v["adventures"][0];
+        a["when"] = json!({"all":[{"outcome":[81,3]}]});
+        a["rooms"][2]["at"] = json!([1, 1]);
+        a["rooms"][2]["enemy"] = json!("sentry");
+        a["rooms"][1]["item"] = json!("spear");
+        a["connections"][1] = json!(["pier", "spur"]);
+        a["rooms"].as_array_mut().unwrap().reverse();
+    });
+    for (original, eligible) in [(true, "bard"), (false, "mage")] {
+        if !original {
+            fs::write(
+                dir.join("lesson.json"),
+                lesson
+                    .replace("bard", eligible)
+                    .replace("Welcome.", "Come inside."),
+            )
+            .unwrap();
+            tree.edit("play/stories/lesson.json", |v| {
+                v["nodes"].as_array_mut().unwrap().reverse();
+                v["people"].as_array_mut().unwrap().reverse();
+                v["people"][0]["topics"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!({"id":108,"label":"Any breaks?","next":95}));
+                v["nodes"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!({"id":95,"person":73,"text":"One."}));
+            });
+        }
+        let book = read();
+        for class in book.classes.iter() {
+            let player = data
+                .review(Draft {
+                    name: "Sable".into(),
+                    pronouns: None,
+                    build: data.recommend("human", &class.id, None).unwrap(),
+                })
+                .unwrap();
+            let hero = Hero::initialize(
+                player.actor(),
+                player.grants(),
+                player.level(),
+                class,
+                &book.gear,
+            )
+            .unwrap();
+            let mut g = Game::new(hero, 10, &book);
+            let locked = g.clone();
+            assert!(g.apply(&book, Story(550)).is_err());
+            assert_eq!(g, locked);
+            g.apply(&book, Talk(73)).unwrap();
+            let before = g.clone();
+            for _ in 0..2 {
+                g.apply(&book, Reply(105)).unwrap();
+            }
+            if !original {
+                g.apply(&book, Reply(108)).unwrap();
+            }
+            g.apply(&book, Leave).unwrap();
+            g.apply(&book, Talk(73)).unwrap();
+            assert_eq!(g, before);
+            g.apply(&book, Leave).unwrap();
+            g.apply(&book, Talk(70)).unwrap();
+            assert_eq!(
+                g.conversation(&book).unwrap().1.variants[0].when.allows(&g),
+                class.id == eligible
+            );
+            g.apply(&book, Reply(101)).unwrap();
+            if class.id == eligible {
+                g.apply(&book, Reply(102)).unwrap();
+                assert_eq!(g.story.quests.len(), 2);
+                g.apply(&book, Reply(104)).unwrap();
+                assert_eq!(g.story.quests[&80], Some(1));
+                assert_eq!(g.story.quests[&81], Some(3));
+            } else {
+                let before = g.clone();
+                assert!(g.apply(&book, Reply(102)).is_err());
+                assert_eq!(g, before);
+                g.apply(&book, Reply(103)).unwrap();
+                assert_eq!(g.story.quests[&81], Some(2));
+            }
+            g.apply(&book, Leave).unwrap();
+            let accepted = class.id == eligible;
+            assert_eq!(book.stories.adventures[0].available(&g), accepted);
+            assert_eq!(g.apply(&book, Story(550)).is_ok(), accepted);
+            if accepted {
+                for action in [Walk(East), Take, Extract] {
+                    g.apply(&book, action).unwrap();
+                }
+                assert!(
+                    g.inventory
+                        .stacks
+                        .iter()
+                        .any(|s| s.item == "spear" && !s.found)
+                );
+                assert_eq!(g.story.quests[&81], Some(3));
+            }
+            assert!(g.valid_world(&book));
+        }
+    }
+    let b = read();
+    let rooms = b.stories.adventures[0].construct(&b).unwrap();
+    assert!(
+        rooms[1]
+            .links
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|l| l.dir == South)
+    );
+    assert_eq!(rooms[2].enemy.as_deref(), Some("sentry"));
+    tree.edit("play/stories/lesson.json", |v| {
+        v["quests"][0]["when"] = json!({"all":[{"active":81}]});
+        v["quests"][1]["when"] = json!({"any":[{"outcome":[80,1]}]});
+    });
+    assert!(
+        termyra_content::load_play(&tree.0, data)
+            .err()
+            .unwrap()
+            .contains("cyclic prerequisites")
+    );
+    tree.edit("play/stories/lesson.json", |v| {
+        v["quests"][1]["when"] = json!({"any":[{"outcome":[80,1]},{"class":"bard"}]});
+    });
+    read();
+    for file in ["lesson.json", "bay.json"] {
+        fs::remove_file(dir.join(file)).unwrap();
+    }
+    let clean = read();
+    assert!(clean.stories.people.is_empty() && clean.stories.adventures.is_empty());
+}

@@ -366,6 +366,12 @@ impl Game {
                     for e in &r.effects {
                         self.story_effect(b, e)?;
                     }
+                    if r.effects
+                        .iter()
+                        .any(|e| matches!(e, Effect::Give(_) | Effect::Take(_)))
+                    {
+                        self.inventory.apply(b, &mut self.hero)?;
+                    }
                 }
                 self.story.conversation = Some((person, next));
             }
@@ -454,14 +460,22 @@ impl Game {
                     .iter()
                     .flat_map(|n| &n.responses)
                     .chain(s.people.iter().flat_map(|p| &p.topics))
-                    .any(|r| r.id == *id && r.check.is_some())
+                    .any(|r| {
+                        r.id == *id
+                            && r.check.is_some()
+                            && k.used.contains(id) != r.effects.is_empty()
+                    })
             })
             && k.used.iter().all(|id| {
                 s.nodes
                     .iter()
                     .flat_map(|n| &n.responses)
                     .chain(s.people.iter().flat_map(|p| &p.topics))
-                    .any(|r| r.id == *id && (r.check.is_some() || !r.effects.is_empty()))
+                    .any(|r| {
+                        r.id == *id
+                            && !r.effects.is_empty()
+                            && (r.check.is_none() || k.attempts.contains_key(id))
+                    })
             })
             && k.conversation.is_none_or(|(id, _)| {
                 k.met.contains(&id)

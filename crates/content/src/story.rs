@@ -67,6 +67,53 @@ fn unique(ids: impl Iterator<Item = u32>, limit: usize) -> Result<(), u32> {
 fn text(t: &str, n: usize) -> bool {
     !t.is_empty() && t.len() <= n && t.trim() == t && !t.chars().any(char::is_control)
 }
+// Single-valued identities and mutually exclusive quest states cannot
+// satisfy two conflicting mandatory facts at once.
+fn conflicts(a: &Fact, b: &Fact) -> bool {
+    use Fact::*;
+    match (a, b) {
+        (Class(x), Class(y))
+        | (Race(x), Race(y))
+        | (Background(x), Background(y))
+        | (Path(x), Path(y)) => x != y,
+        (Active(x), Outcome(y, _)) | (Outcome(y, _), Active(x)) => x == y,
+        (Outcome(x, left), Outcome(y, right)) => x == y && left != right,
+        _ => false,
+    }
+}
+
+// Reject closed prerequisite cycles. Treat independent facts as possible,
+// including the non-quest alternatives of an any clause.
+fn quest_dependencies(s: &Stories) -> Result<(), String> {
+    let mut reachable = BTreeSet::new();
+    loop {
+        let before = reachable.len();
+        for q in &s.quests {
+            let possible = |f: &Fact| match f {
+                Fact::Active(id) | Fact::Outcome(id, _) => reachable.contains(id),
+                _ => true,
+            };
+            let eligible = |w: &Requirements| {
+                w.all.iter().all(possible) && (w.any.is_empty() || w.any.iter().any(possible))
+            };
+            if eligible(&q.when)
+                && s.campaigns
+                    .iter()
+                    .any(|c| c.id == q.campaign && eligible(&c.when))
+            {
+                reachable.insert(q.id);
+            }
+        }
+        if before == reachable.len() {
+            break;
+        }
+    }
+    if let Some(q) = s.quests.iter().find(|q| !reachable.contains(&q.id)) {
+        return Err(format!("quest {} has cyclic prerequisites", q.id));
+    }
+    Ok(())
+}
+
 pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
     let s = &b.stories;
     let quest = |id: u32| s.quests.iter().find(|q| q.id == id);
@@ -100,8 +147,13 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
     let ok = |w: &Requirements| {
         w.all.len() + w.any.len() + w.none.len() <= 24
             && w.all.iter().chain(&w.any).chain(&w.none).all(fact)
-            && !w.all.iter().any(|f| w.none.contains(f))
-            && (w.any.is_empty() || w.any.iter().any(|f| !w.none.contains(f)))
+            && w.all
+                .iter()
+                .all(|f| !w.none.contains(f) && !w.all.iter().any(|other| conflicts(f, other)))
+            && (w.any.is_empty()
+                || w.any
+                    .iter()
+                    .any(|f| !w.none.contains(f) && !w.all.iter().any(|other| conflicts(f, other))))
     };
     for a in &s.adventures {
         if !ok(&a.when)
@@ -161,6 +213,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             return Err(format!("invalid quest {}", q.id));
         }
     }
+    quest_dependencies(s)?;
     for x in &s.discoveries {
         if !text(&x.text, 100) {
             return Err(format!("invalid discovery {}", x.id));
