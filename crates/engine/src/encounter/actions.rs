@@ -426,12 +426,7 @@ impl Encounter {
         Ok(())
     }
     pub(super) fn support(&mut self, e: Effect, strength: u8, source: u16) -> Result<(), Error> {
-        let mut grant = |c, n| {
-            if self.effects.get(c) < n {
-                self.effects.set(c, n);
-                self.record_actors(source, self.focus, Fact::Applied(c, n));
-            }
-        };
+        let mut grant = |c, n| self.grant(source, c, n);
         match e {
             Effect::Iron => {
                 grant(Counter, 2);
@@ -598,6 +593,18 @@ pub(super) fn recovery(c: &Discipline, a: &Choice) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ward_absorption_is_bounded_and_consumed_once() {
+        let mut effects = Effects::default();
+        effects.set(Ward, 4);
+        effects.set(Guard, 1);
+        assert_eq!(effects.absorb(1), (1, false));
+        assert_eq!(effects.get(Ward), 3);
+        assert_eq!(effects.absorb(6), (3, true));
+        assert_eq!(effects.get(Ward), 0);
+        assert_eq!(effects.absorb(3), (0, false));
+        assert_eq!(effects.get(Guard), 1);
+    }
     #[test]
     fn raw_floor_precedes_affinity() {
         assert_eq!(adjust(-3, None), 1);

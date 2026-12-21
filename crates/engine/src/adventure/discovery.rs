@@ -292,10 +292,10 @@ impl Route {
     pub fn label(self) -> &'static str {
         match self {
             Self::Assignment => "Assignment complete",
-            Self::Keeper => "keeper defeated",
-            Self::Accord => "accord signed",
-            Self::Survey => "survey delivered",
-            Self::Patrol => "patrol cleared",
+            Self::Keeper => "Keeper defeated",
+            Self::Accord => "Accord signed",
+            Self::Survey => "Survey delivered",
+            Self::Patrol => "All patrols cleared",
         }
     }
 }
@@ -538,7 +538,11 @@ impl Expedition {
             match verb {
                 Examine => {
                     obj.examined = true;
-                    def.detail.clone()
+                    if kind == Kind::BookPage && !obj.open {
+                        "The writing is legible on closer inspection.".into()
+                    } else {
+                        def.detail.clone()
+                    }
                 }
                 Consecrate | Silence | Vent | Interpret | Sneak | Brace => {
                     let t = technique.ok_or(Error::InvalidDefinition)?;
@@ -556,6 +560,7 @@ impl Expedition {
                     obj.open = true;
                     out.discovery = true;
                     if verb == Investigate {
+                        obj.tried.push(Read);
                         obj.examined = true
                     }
                     format!("{} A key slips out of the fold ({key:?}).", def.detail)
@@ -573,7 +578,7 @@ impl Expedition {
                 }
                 Search | Investigate if matches!(kind, Kind::Chest | Kind::Rubble) => {
                     obj.detected = true;
-                    "The mechanism is safe.".into()
+                    "You find no trap.".into()
                 }
                 Pull | Search | Investigate if kind == Kind::Lever => {
                     obj.open = true;
@@ -604,7 +609,7 @@ impl Expedition {
                     } else if obj.collected {
                         "The chest is empty.".into()
                     } else {
-                        "Coins inside.".into()
+                        "You see coins under the lid.".into()
                     }
                 }
                 Close => {

@@ -488,7 +488,9 @@ impl Forge {
             }
             if let Some(p) = prefix {
                 item.name = format!("{p} {}", item.name)
-            } else if let Some(s) = suffix {
+            } else if let Some(s) = suffix
+                && !item.name.contains(" of ")
+            {
                 item.name = format!("{} of {s}", item.name)
             }
         }

@@ -16,6 +16,15 @@ impl Effects {
     pub fn get(&self, c: Condition) -> u8 {
         self.0.iter().find(|x| x.0 == c).map_or(0, |x| x.1)
     }
+    /// Return damage intercepted and whether this hit spent the last point.
+    fn absorb(&mut self, damage: i16) -> (i16, bool) {
+        let ward = self.get(Condition::Ward);
+        let absorbed = damage.clamp(0, i16::from(ward));
+        if absorbed > 0 {
+            self.set(Condition::Ward, ward - absorbed as u8)
+        }
+        (absorbed, ward > 0 && absorbed == i16::from(ward))
+    }
     fn take(&mut self, c: Condition) -> u8 {
         let n = self.get(c);
         self.0.retain(|x| x.0 != c);
@@ -90,6 +99,8 @@ pub struct Encounter {
     pub foes: Vec<Foe>,
     pub pending: VecDeque<u16>,
     pub effects: Effects,
+    // A grant may cross one recipient turn if no foe has acted yet.
+    fresh: Vec<(u16, Condition)>,
     pub log: VecDeque<Record>,
     #[serde(default)]
     pub sequence: u64,
@@ -114,6 +125,9 @@ pub(crate) struct Challenge {
     pub seed: u64,
 }
 impl Challenge {
+    pub(crate) fn formation_stream(self, room: u8) -> Stream {
+        Stream::new(self.seed ^ 0xd117 ^ u64::from(room))
+    }
     pub(crate) fn valid(self) -> bool {
         (1..=20).contains(&self.level)
             && self.threat <= 5
@@ -124,6 +138,14 @@ impl Encounter {
     const MAX_FOES: usize = 4;
     pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
         self.challenge == challenge
+            && self.fresh.len() <= 3 * (1 + self.allies.len())
+            && self.fresh.iter().enumerate().all(|(i, &(id, c))| {
+                matches!(c, Condition::Guard | Condition::Ward | Condition::Counter)
+                    && self
+                        .effects_for(id)
+                        .is_some_and(|effects| effects.get(c) > 0)
+                    && !self.fresh[..i].contains(&(id, c))
+            })
             && (1..=Self::MAX_FOES).contains(&self.foes.len())
             && self.foes.iter().all(|f| {
                 (1..=20).contains(&f.level)
@@ -177,7 +199,7 @@ impl Encounter {
         book: &Book,
         rng: &mut Stream,
         team: Option<&mut crate::adventure::Household>,
-        previous: &[String],
+        previous: &[Vec<String>],
         (pressure, alertness): (i16, i16),
     ) -> Result<Self, Error> {
         if !challenge.valid() {
@@ -204,6 +226,7 @@ impl Encounter {
             foes: vec![],
             pending: VecDeque::new(),
             effects: Effects::default(),
+            fresh: vec![],
             log: VecDeque::new(),
             sequence: 0,
             boss,
@@ -214,7 +237,7 @@ impl Encounter {
         };
         b.record(0, 0, Fact::Initiative(initiative));
         let director = crate::adventure::Director::new(book);
-        let mut draw = Stream::new(challenge.seed ^ 0xd117 ^ u64::from(room));
+        let mut draw = challenge.formation_stream(room);
         for (enemy, level) in director.group(lead, challenge, boss, previous, &mut draw)? {
             let variant = director.variant(enemy, level, &mut draw);
             b.spawn(enemy, level, variant, book, rng, 1)?;
@@ -363,8 +386,32 @@ impl Encounter {
         self.record(id, 0, Fact::Initiative(initiative));
         Ok(())
     }
+    fn grant(&mut self, source: u16, c: Condition, n: u8) {
+        if self.effects.get(c) >= n {
+            return;
+        }
+        self.effects.set(c, n);
+        if matches!(c, Condition::Guard | Condition::Ward | Condition::Counter)
+            && !self.fresh.contains(&(self.focus, c))
+        {
+            self.fresh.push((self.focus, c));
+        }
+        self.record_actors(source, self.focus, Fact::Applied(c, n));
+    }
+    fn begin_turn_protection(&mut self) {
+        for c in [Condition::Guard, Condition::Ward, Condition::Counter] {
+            if !self.fresh.contains(&(self.focus, c)) && self.effects.take(c) > 0 {
+                self.record(0, 0, Fact::Expired(c));
+            }
+        }
+        self.fresh.retain(|(id, _)| *id != self.focus);
+    }
     fn apply(&mut self, actor: u16, target: u16, c: Condition, n: u8) -> Result<(), Error> {
         if target == 0 {
+            if matches!(c, Condition::Guard | Condition::Ward | Condition::Counter) {
+                self.grant(self.focus, c, n);
+                return Ok(());
+            }
             self.effects.set(c, n)
         } else {
             let i = self.index(target)?;

@@ -1350,8 +1350,8 @@ fn hard_crypt_patrols_vary_escort_and_telegraph_blockable_pressure() {
             defended = true;
         }
         // With the same draw, remembering this patrol should change the escort.
-        saved["context"]["Dungeon"]["previous_patrol"] =
-            serde_json::to_value(dungeon(&game)).unwrap()["previous_patrol"].take();
+        saved["context"]["Dungeon"]["patrol_history"] =
+            serde_json::to_value(dungeon(&game)).unwrap()["patrol_history"].take();
         let mut following: Game = serde_json::from_value(saved).unwrap();
         enter_guard(&mut following, &book);
         assert_ne!(
@@ -1477,6 +1477,62 @@ fn company_manual_turns_rescue_and_reconnect() {
     let mut equipped = g.clone();
     for member in &mut equipped.company.as_mut().unwrap().members {
         member.hero.triggers = vec![(Trigger::Rescue, 3)];
+    }
+    // Exercise the same rescue on either side of an enemy action,
+    // including a save before the recipient is selected.
+    for enemy_first in [false, true] {
+        let mut trial = equipped.clone();
+        let Context::Dungeon(run) = &mut trial.context else {
+            panic!()
+        };
+        let battle = run.encounter.as_mut().unwrap();
+        let next = battle.allies.iter().find(|a| a.id != rescuer).unwrap().id;
+        let foe = battle.foes[0].id;
+        battle.foes[0].intent = Intent::Brace;
+        battle.pending = VecDeque::from([rescuer, next]);
+        if enemy_first {
+            battle.pending.push_back(foe)
+        }
+        battle.pending.push_back(0);
+        trial.apply(&b, aid).unwrap();
+        let mut replay: Game =
+            serde_json::from_slice(&serde_json::to_vec(&trial).unwrap()).unwrap();
+        let defend = Command::Decide(Decision {
+            encounter: room,
+            skill: Skill::Defend,
+            targets: [0; 2],
+        });
+        assert_eq!(
+            trial.apply(&b, defend).unwrap(),
+            replay.apply(&b, defend).unwrap()
+        );
+        assert_eq!(trial, replay);
+        let battle = dungeon(&trial).encounter.as_ref().unwrap();
+        assert_eq!(battle.actor(), 0);
+        assert_eq!(
+            battle.effects.get(Condition::Ward),
+            if enemy_first { 0 } else { 3 }
+        );
+        if !enemy_first {
+            // An unspent grant expires even without a damaging attack.
+            let Context::Dungeon(run) = &mut trial.context else {
+                panic!()
+            };
+            let battle = run.encounter.as_mut().unwrap();
+            battle.pending = VecDeque::from([0, foe]);
+            battle.initiative = 100;
+            let round = battle.round;
+            trial.hero.triggers = vec![(Trigger::Brace, 1)];
+            let events = trial.apply(&b, defend).unwrap();
+            let Event::Combat(_, log) = &events[0] else {
+                panic!()
+            };
+            assert!(!log.iter().any(|r| r.3 == Fact::Applied(Condition::Ward, 1)));
+            let battle = dungeon(&trial).encounter.as_ref().unwrap();
+            assert_eq!(battle.round, round + 1);
+            assert_eq!(battle.effects.get(Condition::Ward), 0);
+            assert_eq!(battle.effects.get(Condition::Guard), 0);
+        }
     }
     let events = equipped.apply(&b, aid).unwrap();
     let Event::Combat(_, records) = &events[0] else {
@@ -3160,6 +3216,47 @@ fn melee_screens_the_rear_but_ranged_attacks_can_reach_it() {
     }
 }
 
+#[test]
+fn replacement_danger_uses_its_own_observations_and_result() {
+    let (mut book, hero) = setup();
+    for seed in 0..100 {
+        let mut game = Game::new("tin_bell".into(), hero.clone(), seed, &book);
+        let Some(offer) = game
+            .board()
+            .unwrap()
+            .iter()
+            .find(|offer| matches!(offer.spec.goal, Goal::Contain | Goal::Prevent))
+        else {
+            continue;
+        };
+        game.apply(&book, Command::Depart(offer.id)).unwrap();
+        let slot = site(&mut game, |s| s.disabled.is_some()).unwrap();
+        let run = dungeon(&game);
+        let id = &run.rooms[run.position].objects[usize::from(slot)].id;
+        let entity = book.entities.iter_mut().find(|e| e.id == *id).unwrap();
+        entity.name = "steam valve".into();
+        entity.aliases = vec!["wheel".into()];
+        entity.observation = vec!["Steam hisses around a bent wheel.".into()];
+        entity.forced = Some("You wrench the wheel shut.".into());
+        entity.after = vec!["The valve is shut.".into()];
+        book.validate_world().unwrap();
+        let before = run.observe_entity(&book, slot.into()).unwrap();
+        assert_eq!(before.state, "Steam hisses around a bent wheel.");
+        assert!(before.actions.contains(&Verb::Force));
+        let events = game
+            .apply(&book, Command::Interact(slot, Verb::Force))
+            .unwrap();
+        assert!(
+            matches!(&events[0], Event::Interaction(o) if o.text == "You wrench the wheel shut.")
+        );
+        let after = dungeon(&game).observe_entity(&book, slot.into()).unwrap();
+        assert_eq!(after.state, "The valve is shut.");
+        assert!(!after.actions.contains(&Verb::Force));
+        return;
+    }
+    panic!("no assigned hazard");
+}
+
 /// A matching contract is selected through the real board. Move the active
 /// position to isolate each operation from navigation and encounter outcomes.
 #[test]
@@ -3273,7 +3370,15 @@ fn world_routes_replay_and_settle_once() {
                     let r = dungeon(&game);
                     let after = r.observe_entity(&book, slot.into()).unwrap();
                     assert!(!after.actions.contains(&Take));
-                    assert!(after.state.contains("company custody"));
+                    assert_eq!(
+                        after.state,
+                        format!(
+                            "You have the {}.",
+                            book.entity(&r.rooms[r.position].objects[slot as usize].id)
+                                .unwrap()
+                                .name
+                        )
+                    );
                     if s.task(&book).unwrap() == "Recover the dispatch" && examples.insert(obstacle)
                     {
                         println!(
@@ -3300,12 +3405,29 @@ fn world_routes_replay_and_settle_once() {
                         .map(|(i, _)| i as u8)
                         .collect();
                     assert_eq!(actors.len(), 2);
-                    act(&mut game, deed, Read);
+                    let request = r.terms(&book);
+                    act(&mut game, deed, Examine);
+                    assert_eq!(dungeon(&game).terms(&book), request);
+                    let reading = act(&mut game, deed, Read);
+                    let known = dungeon(&game).terms(&book);
+                    assert_ne!(known, request);
+                    assert_eq!(
+                        dungeon(&game)
+                            .observe_entity(&book, deed.into())
+                            .unwrap()
+                            .detail,
+                        Some(reading.text)
+                    );
                     for n in &actors {
                         assert!(!dungeon(&game).complete());
                         rejected(&mut game, &book, Command::Interact(*n, Present));
                         let o = act(&mut game, *n, Talk);
-                        assert!(o.followup[0].contains("terms"));
+                        assert!(
+                            o.followup
+                                .iter()
+                                .all(|line| !line.contains("Proposed terms"))
+                        );
+                        assert_eq!(dungeon(&game).terms(&book), known);
                         if seed % 2 == 0 {
                             act(&mut game, *n, Persuade);
                         }
@@ -3318,9 +3440,18 @@ fn world_routes_replay_and_settle_once() {
                 }
                 Goal::Prevent | Goal::Contain => {
                     let n = site(&mut game, |s| s.disabled.is_some()).unwrap();
+                    let before = dungeon(&game).observe_entity(&book, n.into()).unwrap();
                     let o = act(&mut game, n, Disarm);
                     if !dungeon(&game).complete() {
                         assert!(!o.discovery);
+                        let view = dungeon(&game).observe_entity(&book, n.into()).unwrap();
+                        assert_eq!(view.state, before.state);
+                        assert!(view.actions.contains(&Force));
+                        assert!(
+                            view.unavailable
+                                .iter()
+                                .any(|(v, why)| *v == Disarm && why.contains("Failed"))
+                        );
                         rejected(&mut game, &book, Command::Interact(n, Secure));
                         let (hp, _) = game.preview_force(&book, n.into()).unwrap();
                         act(&mut game, n, Force);
@@ -3339,6 +3470,10 @@ fn world_routes_replay_and_settle_once() {
                         .unwrap();
                     let o = act(&mut game, n, Free);
                     if !dungeon(&game).complete() {
+                        let view = dungeon(&game)
+                            .observe_entity(&book, barrier.into())
+                            .unwrap();
+                        assert!(view.actions.contains(&Force) && !view.actions.contains(&Move));
                         rejected(&mut game, &book, Command::Interact(barrier, Move));
                         act(&mut game, barrier, Force);
                     } else {
@@ -3457,7 +3592,17 @@ fn optional_assistance_reactions_and_revisit() {
         resumed.apply(&b, Command::Walk(back)).unwrap();
         let after = dungeon(&resumed).observe_entity(&b, n.into()).unwrap();
         assert!(!after.actions.contains(&Verb::Calm));
-        assert_ne!(after.state, initial);
+        if success {
+            assert_ne!(after.state, initial)
+        } else {
+            assert_eq!(after.state, initial);
+            assert!(
+                after
+                    .unavailable
+                    .iter()
+                    .any(|(v, why)| *v == Verb::Calm && why.contains("Failed"))
+            );
+        }
         if results.insert((id, success)) {
             println!("board {seed}/0 · {} → {}", o.text, after.state)
         }

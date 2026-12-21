@@ -23,6 +23,7 @@ pub struct Settings {
     pub frenzy_percent: u8,
     pub elite_escort_tier: u8,
 
+    pub variety_slack: u8,
     pub budget: [u8; 6],
     companion_percent: u8,
     elite_percent: [u8; 6],
@@ -62,6 +63,7 @@ impl Settings {
             .iter()
             .any(|n| !(1..=10).contains(n))
             || !(1..=5).contains(&self.mend_limit)
+            || self.variety_slack > self.rank_cost[0]
             || !self.budget.is_sorted()
             || self.budget[0] < 5
             || self.budget[5] > 30
@@ -149,6 +151,7 @@ impl<'a> Director<'a> {
         s: &Offer,
         f: &Family,
         rng: &mut Stream,
+        frequency: impl Fn(&str) -> usize,
         adjacent: impl Fn(&str) -> bool,
     ) -> Result<String, Error> {
         let elite =
@@ -157,8 +160,18 @@ impl<'a> Director<'a> {
             .0
             .enemies
             .iter()
-            .filter(|e| f.inhabitants.contains(&e.id) && e.eligible(s.level))
+            .filter(|e| {
+                f.inhabitants.contains(&e.id)
+                    && e.eligible(s.level)
+                    && (e.rank != Rank::Elite
+                        || self.0.director.elite_percent[usize::from(s.threat)] > 0)
+            })
             .collect();
+        // Rotate the population before honoring a rank draw. Allow an elite
+        // to return once other leads have caught up.
+        if let Some(min) = pool.iter().map(|e| frequency(&e.id)).min() {
+            pool.retain(|e| frequency(&e.id) == min);
+        }
         if pool.iter().any(|e| (e.rank == Rank::Elite) == elite) {
             pool.retain(|e| (e.rank == Rank::Elite) == elite)
         }
@@ -191,7 +204,7 @@ impl<'a> Director<'a> {
         lead: &'a Enemy,
         c: crate::encounter::Challenge,
         boss: bool,
-        previous: &[String],
+        previous: &[Vec<String>],
         rng: &mut Stream,
     ) -> Result<Vec<(&'a Enemy, u8)>, Error> {
         let base = *self
@@ -244,6 +257,64 @@ impl<'a> Director<'a> {
         } else {
             4
         };
+        if !boss {
+            // At most eight authored escorts and three free slots. Score
+            // multisets, retaining the seeded order for ties and initiative.
+            let mut candidates = Vec::new();
+            for mask in 0..(1usize << pool.len()) {
+                if mask.count_ones() >= cap as u32 {
+                    continue;
+                }
+                let mut formation = group.clone();
+                let mut cost = 0;
+                for (i, &(enemy, level)) in pool.iter().enumerate() {
+                    if mask & (1 << i) != 0 {
+                        cost += enemy.cost(&self.0.director, level, c.level);
+                        formation.push((enemy, level));
+                    }
+                }
+                if cost <= points {
+                    candidates.push((cost, formation))
+                }
+            }
+            let best = candidates
+                .iter()
+                .map(|(cost, _)| *cost)
+                .max()
+                .unwrap_or_default();
+            return candidates
+                .into_iter()
+                .filter(|(cost, _)| {
+                    best - *cost <= u16::from(self.0.director.variety_slack)
+                        && (*cost > 0 || best == 0)
+                })
+                .min_by_key(|(cost, line)| {
+                    let mut ids: Vec<_> = line.iter().map(|(e, _)| e.id.as_str()).collect();
+                    ids.sort_unstable();
+                    let same =
+                        |old: &Vec<String>| old.iter().map(String::as_str).eq(ids.iter().copied());
+                    let recent = previous.last();
+                    let repeated = previous.iter().filter(|old| same(old)).count();
+                    let overlap = line
+                        .iter()
+                        .filter(|(e, _)| recent.is_some_and(|old| old.contains(&e.id)))
+                        .count();
+                    let duplicates = line
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, (e, _))| line[..*i].iter().any(|(a, _)| a.role == e.role))
+                        .count();
+                    (
+                        recent.is_some_and(same),
+                        repeated,
+                        (best - cost) / 2,
+                        overlap,
+                        duplicates,
+                    )
+                })
+                .map(|(_, line)| line)
+                .ok_or(Error::InvalidDefinition);
+        }
         while group.len() < cap {
             let Some((i, &(e, l))) = pool
                 .iter()
@@ -252,7 +323,7 @@ impl<'a> Director<'a> {
                 .min_by_key(|(_, (e, _))| {
                     (
                         e.rank != Rank::Elite,
-                        previous.contains(&e.id),
+                        previous.last().is_some_and(|ids| ids.contains(&e.id)),
                         group.iter().any(|(a, _)| a.role == e.role),
                     )
                 })
@@ -264,5 +335,33 @@ impl<'a> Director<'a> {
             pool.remove(i);
         }
         Ok(group)
+    }
+}
+
+impl Expedition {
+    /// Resolve a room's opening patrol without playing combat or advancing any stream.
+    pub fn patrol<'a>(
+        &self,
+        b: &'a Book,
+        i: usize,
+        history: &[Vec<String>],
+    ) -> Result<Vec<(&'a Enemy, u8)>, Error> {
+        let id = self
+            .rooms
+            .get(i)
+            .and_then(|r| r.enemy.as_ref())
+            .ok_or(Error::Unavailable)?;
+        let lead = b
+            .enemies
+            .iter()
+            .find(|e| e.id == *id && e.rank != Rank::Keeper)
+            .ok_or(Error::InvalidDefinition)?;
+        Director::new(b).group(
+            lead,
+            self.challenge(),
+            false,
+            history,
+            &mut self.challenge().formation_stream(i as u8),
+        )
     }
 }

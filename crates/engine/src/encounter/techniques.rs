@@ -36,10 +36,7 @@ impl Encounter {
         let ids = self.conscious().collect::<Vec<_>>();
         for id in ids {
             self.select(id)?;
-            if self.effects.get(condition) < amount {
-                self.effects.set(condition, amount);
-                self.record_actors(source, id, Fact::Applied(condition, amount));
-            }
+            self.grant(source, condition, amount);
         }
         self.select(source)
     }

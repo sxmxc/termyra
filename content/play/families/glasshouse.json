@@ -103,16 +103,14 @@
         "observation": "Fumes curl around an exhaust wheel.",
         "aliases": [
           "wheel",
-          "vent",
-          "beds",
-          "growing beds"
+          "exhaust"
         ],
-        "detail": "The exhaust wheel draws fumes away from the growing beds.",
+        "detail": "The wheel controls the flow of air through the vents.",
         "technique": {
           "verb": "vent",
           "skill": "medicine",
           "dc": 10,
-          "success": "Clean air fills the beds. The gardeners stagger outside.",
+          "success": "The exhaust wheel spins freely. The air is clear.",
           "failure": "The exhaust wheel jams. The fumes linger.",
           "neutralizes": "Choke gas"
         }

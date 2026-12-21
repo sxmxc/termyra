@@ -233,7 +233,9 @@
     "allies": [
       "brute",
       "slinger",
-      "captain"
+      "captain",
+      "shield",
+      "hexer"
     ],
     "weak": "Sonic",
     "resist": null,

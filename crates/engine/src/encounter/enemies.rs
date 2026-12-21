@@ -117,11 +117,7 @@ impl Encounter {
             self.select(recipient)?;
             let h = actor_mut(recipient, founder, team.as_deref_mut())?;
             if player {
-                for c in [Guard, Ward, Counter] {
-                    if self.effects.take(c) > 0 {
-                        self.record(0, 0, Fact::Expired(c))
-                    }
-                }
+                self.begin_turn_protection();
                 let n = self.effects.take(Regrowth);
                 if n > 0 {
                     self.heal(h, book.progression.regrowth_hp);
@@ -134,6 +130,7 @@ impl Encounter {
                 self.record(0, 0, Fact::Ready);
                 break;
             }
+            self.fresh.clear();
             self.pending.pop_front();
             let i = self.index(id)?;
             let e = enemy(book, &self.foes[i].kind)?;
@@ -280,12 +277,10 @@ impl Encounter {
                             <= i32::from(self.foes[i].maximum)
                                 * i32::from(book.director.frenzy_percent),
                 );
-        let ward = self.effects.take(Ward);
-        let absorbed = raw.min(i16::from(ward));
+        let (absorbed, depleted) = self.effects.absorb(raw);
         if absorbed > 0 {
-            self.effects.set(Ward, ward - absorbed as u8);
             self.record(id, 0, Fact::Absorb(absorbed));
-            if absorbed == i16::from(ward) {
+            if depleted {
                 self.record(id, 0, Fact::Expired(Ward))
             }
         }

@@ -4,7 +4,7 @@
     "name": "survey crew",
     "aliases": ["workers", "surveyor"],
     "observation": ["A survey crew waits at the foot of a ladder."],
-    "after": ["The crew climbs out on a rope of knotted sleeves."],
+    "after": ["The crew is safe on this side of the obstruction."],
     "dialogue": ["We can see the way out from here."],
     "reply": ["That was our last dry shirt."],
     "accounts": {
@@ -18,7 +18,7 @@
     "name": "escorts",
     "aliases": ["hostages", "prisoners", "captives"],
     "observation": ["The escorts keep watch by the wall."],
-    "after": ["The hostages file through the gap and head for daylight."],
+    "after": ["The escorts are free and ready to leave."],
     "dialogue": ["We know the way out."],
     "reply": ["We know the way out."],
     "blocked": ["The hostages press their faces against a gap in the {subject}."],
@@ -28,13 +28,13 @@
     "id": "porter",
     "name": "porter",
     "aliases": ["carrier"],
-    "observation": ["A porter has planted both feet in front of the cargo."],
-    "after": ["The porter steps away from the cargo."],
+    "observation": ["A porter stands watch."],
+    "after": ["The porter stands aside."],
     "dialogue": ["Why should I trust you with this cargo?"],
     "persuade": {
       "skill": "persuasion",
       "dc": 12,
-      "success": "The porter accepts your credentials and steps aside.",
+      "success": "The porter takes you at your word and steps aside.",
       "failure": "The porter wants a countersign you can’t supply."
     },
     "accounts": {
@@ -46,10 +46,10 @@
     "name": "bidders",
     "aliases": ["bidder", "buyers"],
     "observation": ["The bidders crowd round the lot, numbered cards held high."],
-    "after": ["The bidders lower their cards and make way."],
+    "after": ["The bidders keep their cards down."],
     "dialogue": ["Give us one good reason to stop the sale."],
     "persuade": {
-      "skill": "deception",
+      "skill": "persuasion",
       "dc": 14,
       "success": "The bidders withdraw their bids. The lot is yours to collect.",
       "failure": "The bidders close ranks around the lot."
@@ -77,7 +77,7 @@
     "after": ["The Weavers have signed the rota."],
     "dialogue": ["We need the whole afternoon to load the carts."],
     "persuade": {
-      "skill": "insight",
+      "skill": "persuasion",
       "dc": 12,
       "success": "You account for loading time. The Weavers sign for the afternoons.",
       "failure": "The Weavers insist on a written guarantee."

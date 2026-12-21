@@ -264,6 +264,10 @@ impl Director<'_> {
         let plan = s.plan(b).ok_or(Error::InvalidDefinition)?;
         let mut rng = Stream::new(s.seed ^ 0x34ab);
         let mut path = vec![0];
+        let mut distance = vec![usize::MAX; rooms.len()];
+        let mut exposure = vec![usize::MAX; rooms.len()];
+        distance[0] = 0;
+        exposure[0] = 0;
         let mut cursor = 0;
         while let Some(&i) = path.get(cursor) {
             cursor += 1;
@@ -276,9 +280,14 @@ impl Director<'_> {
                 let at = rooms[i].at.step(edge.dir);
                 if let Some(j) = rooms.iter().position(|r| r.at == at)
                     && j != boss
-                    && !path.contains(&j)
+                    && distance[j] > distance[i]
                 {
-                    path.push(j)
+                    if distance[j] == usize::MAX {
+                        path.push(j)
+                    }
+                    distance[j] = distance[i] + 1;
+                    exposure[j] =
+                        exposure[j].min(exposure[i] + usize::from(rooms[j].enemy.is_some()));
                 }
             }
         }
@@ -287,6 +296,11 @@ impl Director<'_> {
         }
         let mut sites = Sites {
             rooms,
+            pressure: distance
+                .iter()
+                .zip(exposure)
+                .map(|(d, e)| d.saturating_add(e))
+                .collect(),
             path,
             rng: &mut rng,
             window: usize::from(b.director.placement),
@@ -308,6 +322,10 @@ impl Director<'_> {
                     )
                 })
                 .sum::<usize>();
+            let assigned = group
+                .members
+                .iter()
+                .any(|m| s.targets.contains(&m.placement.key));
             let approach = if s.followup && matches!(group.site.location, LocationRule::Approach) {
                 sites.path.iter().copied().skip(1).find(|&i| {
                     sites.rooms[i].enemy.is_none() && sites.rooms[i].objects.len() + need <= 8
@@ -317,7 +335,11 @@ impl Director<'_> {
             };
             let i = match approach {
                 Some(i) => i,
-                None => sites.room(need, matches!(group.site.location, LocationRule::Anywhere))?,
+                None => sites.room(
+                    need,
+                    matches!(group.site.location, LocationRule::Anywhere),
+                    if assigned && !s.followup { s.threat } else { 0 },
+                )?,
             };
             let mut slots = Vec::new();
             for m in &group.members {
@@ -361,7 +383,7 @@ impl Director<'_> {
             }
         }
         if let Some(id) = plan.local {
-            let i = sites.room(1, true)?;
+            let i = sites.room(1, true, 0)?;
             add(&mut sites.rooms[i], id, initial(id)?)?;
         }
         Ok(())
@@ -370,6 +392,7 @@ impl Director<'_> {
 struct Sites<'a> {
     rooms: &'a mut [Room],
     path: Vec<usize>,
+    pressure: Vec<usize>,
     rng: &'a mut Stream,
     window: usize,
 }
@@ -382,7 +405,7 @@ impl Sites<'_> {
             .iter()
             .any(|&j| self.rooms[j].objects.iter().any(|o| o.key == Some(key)))
         {
-            let j = self.room(3, true)?;
+            let j = self.room(3, true, 0)?;
             let mut page = super::super::generation::feature(f, Kind::BookPage, self.rng, None)?;
             page.key = Some(key);
             self.rooms[j].objects.push(page);
@@ -406,7 +429,7 @@ impl Sites<'_> {
         self.rooms[i].objects.push(chest);
         Ok(slot as u8)
     }
-    fn room(&mut self, need: usize, entry: bool) -> Result<usize, Error> {
+    fn room(&mut self, need: usize, entry: bool, threat: u8) -> Result<usize, Error> {
         let mut eligible: Vec<_> = self
             .path
             .iter()
@@ -420,6 +443,19 @@ impl Sites<'_> {
         }
         let shift = self.rng.index(eligible.len());
         eligible.rotate_left(shift);
+        // Sample several reachable sites at higher threat. Cap the benefit
+        // of distance so bypasses and side branches still compete.
+        if threat > 0 {
+            let sample = usize::from(threat) + 1;
+            let score = |i: usize| self.pressure[i].min(sample);
+            let best = eligible
+                .iter()
+                .take(sample)
+                .map(|&i| score(i))
+                .max()
+                .unwrap_or_default();
+            eligible.retain(|&i| score(i) >= best);
+        }
         eligible
             .into_iter()
             .min_by_key(|&i| {

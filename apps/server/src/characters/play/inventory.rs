@@ -520,7 +520,7 @@ fn project_page(
                 .iter()
                 .filter(|s| s.room == Some(r.position))
                 .count();
-            journal.push(format!("{} g carried · {risk} found stacks including loans · {left} loose here. Return secures finds. Defeat or abandonment loses finds and field gold.",r.gold));
+            journal.push(format!("{} g carried · Finds at risk (including loans) · {risk} · {left} loose here. Return secures finds. Defeat or abandonment loses finds and field gold.",r.gold));
             let mut visits = String::from("First visits");
             for &index in &r.trail {
                 let room = r.rooms.get(index).ok_or(Error::Unavailable)?;
@@ -766,7 +766,13 @@ pub fn project_company(
                 .iter()
                 .map(|s| {
                     b.good(&s.item)
-                        .map(|d| s.title(d))
+                        .map(|d| {
+                            if s.key < TONIC_KEY {
+                                format!("{} (loan)", s.title(d))
+                            } else {
+                                s.title(d)
+                            }
+                        })
                         .map_err(|_| Error::Unavailable)
                 })
                 .collect::<Result<_, _>>()?,

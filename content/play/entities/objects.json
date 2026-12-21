@@ -37,7 +37,7 @@
   {
     "id": "beam",
     "name": "fallen beam",
-    "aliases": ["timber"],
+    "aliases": ["timber", "ladder"],
     "observation": ["A fallen beam pins the lower end of a ladder."],
     "after": ["The beam rests on its side. The ladder is clear."],
     "force": {
@@ -54,7 +54,7 @@
   {
     "id": "grille",
     "name": "iron grille",
-    "aliases": ["bars", "barrier"],
+    "aliases": ["bars", "barrier", "runner", "runners"],
     "observation": ["An iron grille has slipped off its runners."],
     "after": ["The passage past the iron grille is clear."],
     "force": {
@@ -72,13 +72,13 @@
   {
     "id": "charge",
     "name": "demolition charge",
-    "aliases": ["bomb", "fuse", "explosive"],
-    "observation": ["A demolition charge ticks beneath a coil of fuse."],
-    "after": ["The charge is silent. The fuse lies loose."],
+    "aliases": ["bomb", "fuse", "explosive", "firing pin"],
+    "observation": ["A demolition charge ticks. A fuse coils around its firing pin."],
+    "after": ["The charge is silent."],
     "force": {
       "damage": 3
     },
-    "forced": "You rip the fuse out. A spark burns through your glove.",
+    "forced": "You rip the fuse out. A spark burns your hand.",
     "disarm": {
       "skill": "engineering",
       "dc": 13,
@@ -89,26 +89,26 @@
   {
     "id": "dust",
     "name": "spore vent",
-    "aliases": ["dust", "spores"],
-    "observation": ["Red dust spills through the slats of a spore vent."],
+    "aliases": ["dust", "spores", "slats"],
+    "observation": ["Red dust spills through the loose slats of a spore vent."],
     "treats": 1,
     "after": ["The vent is sealed. Dust settles on the floor."],
     "force": {
       "damage": 1,
       "condition": 1
     },
-    "forced": "You drive a plank across the vent, catching a faceful of spores.",
+    "forced": "You slam the slats shut, catching a faceful of spores.",
     "disarm": {
       "skill": "nature",
       "dc": 12,
-      "success": "You pack the vent with wet moss. The air clears.",
-      "failure": "Dry moss blows back through the slats."
+      "success": "You ease the slats shut between gusts of spores.",
+      "failure": "A gust blows the slats open again."
     }
   },
   {
     "id": "alarm_wire",
     "name": "alarm wire",
-    "aliases": ["wire", "alarm"],
+    "aliases": ["wire", "alarm", "bells", "bell"],
     "observation": ["A taut alarm wire runs to a row of little bells."],
     "after": ["The wire hangs slack."],
     "force": {
@@ -119,7 +119,7 @@
       "skill": "sleight_of_hand",
       "dc": 11,
       "success": "You cushion the bells and cut the wire.",
-      "failure": "A knot slips. The wire pulls taut again."
+      "failure": "The wire slips and pulls taut again."
     }
   }
 ]

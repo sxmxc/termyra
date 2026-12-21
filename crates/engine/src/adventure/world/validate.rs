@@ -72,7 +72,9 @@ impl Book {
                 || d.reading.as_ref().is_some_and(|r| !text(r, 100))
                 || (danger || d.persuade.is_some() || d.calm.is_some() || !d.blocked.is_empty())
                     && d.after.is_empty()
-                || d.persuade.is_some() && d.dialogue.is_empty()
+                || d.persuade
+                    .as_ref()
+                    .is_some_and(|p| p.skill != "persuasion" || d.dialogue.is_empty())
                 || d.shift.is_some() && d.disarm.is_some()
                 || danger != d.force.is_some()
                 || danger != d.forced.is_some()

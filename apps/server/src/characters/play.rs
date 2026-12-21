@@ -228,6 +228,10 @@ impl Session<'_> {
                     if matches!(batch.first(), Some(Event::Departed)) {
                         break;
                     }
+                    // Menu acknowledgements contain no observations to recall.
+                    if matches!(batch.as_slice(), [Event::Inventory(_) | Event::Company(_)]) {
+                        continue;
+                    }
                     if let Some(line) = scene::history(&batch, hard, book)
                         .pop()
                         .filter(|s| s.len() <= 160)

@@ -98,8 +98,8 @@
       {
         "id": "dice_cup",
         "kind": "Clue",
-        "name": "Alarm line",
-        "observation": "An alarm line glints just above the ground.",
+        "name": "Blade tripline",
+        "observation": "A blade tripline glints just above the ground.",
         "aliases": [
           "alarm",
           "line"
@@ -109,8 +109,8 @@
           "verb": "silence",
           "skill": "stealth",
           "dc": 10,
-          "success": "You cut the alarm line. The spring blades fall slack.",
-          "failure": "The alarm line snaps out of reach.",
+          "success": "You cut the tripline. The spring blades fall slack.",
+          "failure": "The tripline snaps out of reach.",
           "neutralizes": "Spring blade"
         }
       }

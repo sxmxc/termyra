@@ -103,7 +103,7 @@ pub struct Expedition {
     pub battles: u16,
     /// Sorted initial patrol identities, independent of summons and display order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    previous_patrol: Vec<String>,
+    patrol_history: Vec<Vec<String>>,
     #[serde(default)]
     pub used: u32,
     #[serde(default)]
@@ -288,7 +288,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 6;
+    pub const SAVE_VERSION: u32 = 7;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -638,7 +638,7 @@ impl Game {
                         spec.definition(book).and_then(|f| f.alternative)
                     },
                     battles: 0,
-                    previous_patrol: vec![],
+                    patrol_history: vec![],
                     used: 0,
                     trail: vec![0],
                     earned: 0,
@@ -877,13 +877,14 @@ impl Game {
                                 book,
                                 &mut run.combat,
                                 self.company.as_mut(),
-                                &run.previous_patrol,
+                                &run.patrol_history,
                                 (pressure, self.inventory.origin.initiative()),
                             )?;
                             if id != run.spec.boss(book).ok_or(Error::InvalidDefinition)? {
-                                run.previous_patrol =
+                                let mut ids: Vec<_> =
                                     b.foes.iter().map(|f| f.kind.clone()).collect();
-                                run.previous_patrol.sort();
+                                ids.sort();
+                                run.patrol_history.push(ids);
                             }
                             b
                         };
@@ -975,9 +976,9 @@ impl Game {
                     let adjustment = origin.adjustment(skill, run.trail.len());
                     if adjustment != 0 {
                         let subject = skill.replace('_', " ");
-                        outcome
-                            .followup
-                            .push(format!("Field training · {subject} {adjustment:+}."));
+                        outcome.followup.push(format!(
+                            "Roll includes background {adjustment:+} to {subject}."
+                        ));
                     }
                 }
                 if supported {

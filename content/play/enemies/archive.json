@@ -199,7 +199,9 @@
     "allies": [
       "clerk",
       "seal",
-      "judge"
+      "judge",
+      "scribe",
+      "bailiff"
     ],
     "weak": "Sonic",
     "resist": "Cold",

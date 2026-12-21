@@ -228,7 +228,9 @@
     "allies": [
       "mite",
       "charge",
-      "fault"
+      "fault",
+      "driller",
+      "crusher"
     ],
     "weak": "Cold",
     "resist": "Bludgeoning",

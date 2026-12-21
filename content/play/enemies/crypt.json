@@ -233,7 +233,8 @@
     "allies": [
       "echo",
       "cantor_guard",
-      "magister"
+      "magister",
+      "knight"
     ],
     "weak": "Radiant",
     "resist": "Void",

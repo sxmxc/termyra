@@ -166,6 +166,11 @@ impl TryFrom<Saved> for Game {
         if let Context::Dungeon(run) = &context {
             let challenge = run.challenge();
             if !challenge.valid()
+                || run.patrol_history.len() > run.rooms.len()
+                || run
+                    .patrol_history
+                    .iter()
+                    .any(|ids| ids.is_empty() || ids.len() > 4 || !ids.is_sorted())
                 || run
                     .encounter
                     .iter()

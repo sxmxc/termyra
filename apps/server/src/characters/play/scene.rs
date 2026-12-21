@@ -400,7 +400,11 @@ pub fn project(
                 .map_or(hero.hp == hero.max_hp, |m| m.4 == m.5);
             if lead_full {
                 for o in &mut exploration.objects {
-                    o.actions.retain(|v| *v != wire::Verb::Pray)
+                    if o.actions.contains(&wire::Verb::Pray) {
+                        o.actions.retain(|v| *v != wire::Verb::Pray);
+                        o.unavailable
+                            .push((wire::Verb::Pray, "Already at full health.".into()))
+                    }
                 }
             }
             let (name, description) = {
@@ -737,7 +741,7 @@ pub fn project(
     Ok(scene)
 }
 
-use protocol::play::{self as wire, Exploration, Link, Visible};
+use protocol::play::{self as wire, Exploration, Link, Verb, Visible};
 fn known(
     book: &Book,
     run: &Expedition,
@@ -858,7 +862,13 @@ fn known(
                     aliases.extend(["key".into(), key.clone()]);
                     format!("A {key} lies beside the {}.", d.name.to_lowercase())
                 }
-                Kind::Clue => technique.ok_or(Error::Unavailable)?.success.clone(),
+                Kind::Clue => format!(
+                    "The {} is no longer a danger.",
+                    technique
+                        .and_then(|t| t.neutralizes.as_deref())
+                        .unwrap_or(&d.name)
+                        .to_lowercase()
+                ),
                 Kind::Chest if o.reward == 0 => {
                     format!("The {} stands open.", d.name.to_lowercase())
                 }
@@ -875,8 +885,8 @@ fn known(
                 Kind::Shrine => format!("The glow has faded from the {}.", d.name.to_lowercase()),
                 Kind::Gate => format!("The {} stands open.", d.name.to_lowercase()),
             }
-        } else if let Some(t) = technique {
-            t.failure.clone()
+        } else if technique.is_some() {
+            d.observation.clone()
         } else if d.kind == Kind::Gate {
             format!("The {} is unlocked.", d.name.to_lowercase())
         } else {
@@ -893,7 +903,7 @@ fn known(
         if o.detected
             && let Some(h) = &o.hazard
         {
-            aliases.push("trap".into());
+            aliases.extend(["trap".into(), "trigger".into(), h.clone()]);
             state.push_str(&format!(" You spot a trigger ({h})."))
         }
         objects.push(Visible {
@@ -910,11 +920,34 @@ fn known(
             name: d.name.clone(),
             aliases,
             state,
-            detail: (o.examined && !o.open && !o.collected && technique.is_none())
-                .then(|| d.detail.clone()),
-            actions: available,
+            detail: if d.kind == Kind::BookPage {
+                o.open.then(|| d.detail.clone())
+            } else if o.tried.contains(&Verb::Read) {
+                d.inscription.clone()
+            } else {
+                (o.examined && !o.open && !o.collected).then(|| d.detail.clone())
+            },
             document: None,
-            unavailable: vec![],
+            unavailable: o
+                .tried
+                .iter()
+                .filter(|v| {
+                    !matches!(v, Verb::Examine | Verb::Open | Verb::Close) && !available.contains(v)
+                })
+                .map(|&v| {
+                    (
+                        v,
+                        if v == Verb::Read {
+                            d.inscription.clone().unwrap_or_else(|| d.detail.clone())
+                        } else if o.open || o.collected {
+                            "Already done.".into()
+                        } else {
+                            "Attempt spent.".into()
+                        },
+                    )
+                })
+                .collect(),
+            actions: available,
         });
     }
     let boss = book
@@ -956,7 +989,7 @@ fn known(
         party: vec![],
         rooms,
         dungeon: if let Some(case) = run.spec.incident(book) {
-            case.title.clone()
+            format!("Incident · {}", case.title)
         } else {
             run.spec.name.clone()
         },

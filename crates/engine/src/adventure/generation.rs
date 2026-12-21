@@ -361,11 +361,22 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
         let Some(i) = choose(&mut guards, &mut encounters) else {
             break;
         };
-        let id = Director::new(book).inhabitant(spec, f, &mut encounters, |id| {
-            graph[i]
-                .iter()
-                .any(|&j| rooms[j].enemy.as_deref() == Some(id))
-        })?;
+        let id = Director::new(book).inhabitant(
+            spec,
+            f,
+            &mut encounters,
+            |id| {
+                rooms
+                    .iter()
+                    .filter(|r| r.enemy.as_deref() == Some(id))
+                    .count()
+            },
+            |id| {
+                graph[i]
+                    .iter()
+                    .any(|&j| rooms[j].enemy.as_deref() == Some(id))
+            },
+        )?;
         rooms[i].enemy = Some(id);
     }
     let mut specials = vec![Kind::Clue, Kind::Rubble, Kind::Shrine];

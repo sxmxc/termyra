@@ -201,7 +201,9 @@
     "allies": [
       "vine",
       "pollen",
-      "bloom"
+      "bloom",
+      "rose",
+      "rind"
     ],
     "weak": "Sonic",
     "resist": "Arcane",
