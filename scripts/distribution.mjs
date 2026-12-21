@@ -13,6 +13,7 @@ import { dirname, join, normalize } from "node:path";
 import {
   components,
   imageNames as names,
+  imageRegistry,
   releaseTag,
   protocols,
   read,
@@ -37,9 +38,17 @@ const versions = Object.fromEntries(
 function plan(app) {
   const v = versions[app];
   const target = names[app];
+  const registry = imageRegistry(app);
+  const builds = app === "client"
+    ? [{ id: "web", runner: "ubuntu-24.04", platforms: "linux/amd64,linux/arm64" }]
+    : [
+        { id: "amd64", runner: "ubuntu-24.04", platforms: "linux/amd64" },
+        { id: "arm64", runner: "ubuntu-24.04-arm", platforms: "linux/arm64" },
+      ];
   return {
-    image:
-      "ghcr.io/sxmxc/termyra-" + (target === "web" ? "web" : app) + ":" + v,
+    registry,
+    matrix: JSON.stringify({ include: builds }),
+    image: registry + ":" + v,
     tag: releaseTag(app, v),
     version: v,
     file: app === "client" ? "apps/web/Dockerfile" : "config/docker/Dockerfile",
@@ -71,8 +80,7 @@ function resolveImage(app, local) {
       platforms: [info.Architecture],
     };
   }
-  const { image, tag } = plan(app);
-  const repo = image.split(":")[0];
+  const { image, tag, registry: repo } = plan(app);
   const raw = execFileSync("skopeo", ["inspect", "--raw", "docker://" + image]);
   const index = JSON.parse(raw);
   const ref = repo + "@sha256:" + sha(raw);

@@ -50,7 +50,7 @@ Use `just bump client,server minor --dry-run` to preview, then omit the flag to 
 
 Owner publication from a clean, reviewed main at origin/main. Run `just release --dry-run` to see new and existing tags and local image targets. Run `just release` for all applications, `just release client,server` for a subset or `just release accounts 0.3.0` to check a single expected version. Omit the version to use the same Cargo.toml values as `just version`. An explicit version never edits files. Append `--dry-run` to preview or `--no-build` to push tags only.
 
-Requires Node 24+, Git with origin access and fetched release tags, a Git identity and permission to push tags for new releases. Local builds also require Docker with Linux containers. The client tag starts native distribution and the web image workflow. The server and accounts tags each start their own image publication. Existing tags are reused at their original revisions. The command builds and verifies the selected local images without restarting services. Check Actions separately for publication success. See [publication and recovery](../docs/development.md#application-versions).
+Requires Node 24+, Git with origin access and fetched release tags, a Git identity and permission to push tags for new releases. For new tags on GitHub, preview and publication require the latest Verify push run for that main commit to have passed. The lookup uses public access or GH_TOKEN with Actions read access. Local builds also require Docker with Linux containers. The client tag starts native distribution and the web image workflow. The server and accounts tags each start their own image publication. Existing tags are reused at their original revisions. The command builds and verifies the selected local images without restarting services. Check Actions separately for publication success. See [publication and recovery](../docs/development.md#application-versions).
 
 ### just status
 
@@ -172,7 +172,7 @@ Run service-free Rust behavior tests including shared preview tests. Choose a pa
 
 Use `just verify --help` for modes. Choose tools for Node configuration, PKI and safety tests or wasm for adapter syntax and WASM Clippy. Use build-web for optimized packaging. Neither lint nor packaging launches Chromium.
 
-For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures. The ci selection also runs tooling, migration, workspace, browser build, social and deployment checks.
+For [Linux journey prerequisites](../docs/testing/checks.md), select gameplay for focused cross-client play, characters for creation and roster management, auth for account, session and narrow browser directory checks, or social for three-account communication. Use e2e for the broader authenticated journey and review for that journey with captures. The ci selection also runs tooling, migration, workspace, browser build, social and deployment checks. Hosted CI uses `node scripts/check.mjs --ci-system` for the workspace and client portion, with lint and deployment on separate runners.
 
 ### just test-integration
 

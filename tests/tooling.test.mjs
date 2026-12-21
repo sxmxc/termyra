@@ -12,6 +12,7 @@ import { runningBuild, verifyRealmImage } from "../scripts/lib/realm.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { githubRepository, passed, proseOnly } from "../scripts/lib/verification.mjs";
 import { testEnvironment, validate } from "./support/isolation.mjs";
 
 test("reject ambiguous selectors and strip inherited endpoints", () => {
@@ -340,7 +341,40 @@ test("application tags select exactly one image and match its manifest", () => {
     const result = plan(tag);
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes("image=ghcr.io/sxmxc/termyra-" + target + ":" + version + "\n"));
+    const { include } = JSON.parse(result.stdout.match(/^matrix=(.+)$/m)[1]);
+    assert.deepEqual(include.flatMap((job) => job.platforms.split(",")), ["linux/amd64", "linux/arm64"]);
+    assert.deepEqual(include.map((job) => job.runner), app === "client"
+      ? ["ubuntu-24.04"] : ["ubuntu-24.04", "ubuntu-24.04-arm"]);
     assert.equal(plan(tag + "-wrong").status, 1);
   }
   assert.equal(plan("bundle-abcdef").status, 1);
+});
+
+test("only known prose changes are eligible for reduced verification", () => {
+  assert.ok(proseOnly(["docs/testing/checks.md", "README.md"]));
+  assert.ok(!proseOnly([]));
+  for (const file of ["docs/api/openapi.json", "docs/src/lib/client-release.mjs",
+    "content/play/release.json", "Cargo.lock", "apps/client/Cargo.toml",
+    ".github/workflows/images.yml", "tests/e2e/system/characters.py"]) {
+    assert.ok(!proseOnly(["README.md", file]));
+  }
+});
+
+test("publication requires completed main push verification for the selected revision", () => {
+  for (const url of ["git@github.com:sxmxc/termyra.git", "https://github.com/sxmxc/termyra",
+    "ssh://git@github.com:22/sxmxc/termyra.git"]) {
+    assert.equal(githubRepository(url), "sxmxc/termyra");
+  }
+  assert.equal(githubRepository("/tmp/local.git"), null);
+  assert.equal(githubRepository("https://github.com.example/other/repo"), null);
+  const revision = "a".repeat(40);
+  const run = { head_sha: revision, head_branch: "main", event: "push",
+    path: ".github/workflows/check.yml", status: "completed", conclusion: "success" };
+  assert.ok(passed(run, revision));
+  assert.ok(!passed(undefined, revision));
+  for (const change of [{ head_sha: "b".repeat(40) }, { head_branch: "other" },
+    { event: "pull_request" }, { path: ".github/workflows/docs.yml" },
+    { status: "in_progress" }, { conclusion: "failure" }, { conclusion: "cancelled" }]) {
+    assert.ok(!passed({ ...run, ...change }, revision));
+  }
 });

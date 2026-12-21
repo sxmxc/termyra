@@ -1,5 +1,8 @@
-FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS rust
+FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS chef
 WORKDIR /src
+RUN cargo install cargo-chef --locked --version 0.1.78
+
+FROM chef AS planner
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY apps/accounts apps/accounts
@@ -7,13 +10,26 @@ COPY apps/server apps/server
 COPY apps/client apps/client
 COPY apps/build_info.rs apps/build_info.rs
 COPY migrations migrations
+RUN cargo chef prepare --recipe-path /recipe.json
+
+FROM chef AS rust
+COPY --from=planner /recipe.json /
+
+FROM rust AS build-accounts
+RUN cargo chef cook --locked --release -p termyra-accounts --recipe-path /recipe.json
+COPY --from=planner /src/ ./
+ARG TERMYRA_REVISION=unknown
+ARG TERMYRA_TAGS
+ARG TERMYRA_ACCOUNTS_BUILD
+RUN cargo build --locked --release -p termyra-accounts
+
+FROM rust AS build-server
+RUN cargo chef cook --locked --release -p termyra-server --recipe-path /recipe.json
+COPY --from=planner /src/ ./
 ARG TERMYRA_REVISION=unknown
 ARG TERMYRA_TAGS
 ARG TERMYRA_SERVER_BUILD
-ARG TERMYRA_ACCOUNTS_BUILD
-RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
-    cargo build --locked --release -p termyra-server -p termyra-accounts && \
-    cp target/release/termyra-server target/release/termyra-accounts /usr/local/bin/
+RUN cargo build --locked --release -p termyra-server
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base
 WORKDIR /srv
@@ -28,7 +44,7 @@ ARG TERMYRA_ACCOUNTS_BUILD=unknown
 LABEL org.opencontainers.image.title="termyra-accounts" \
       org.opencontainers.image.version="$TERMYRA_ACCOUNTS_BUILD" \
       org.opencontainers.image.revision="$TERMYRA_REVISION"
-COPY --from=rust /usr/local/bin/termyra-accounts /usr/local/bin/
+COPY --from=build-accounts /src/target/release/termyra-accounts /usr/local/bin/
 ENTRYPOINT ["termyra-accounts"]
 FROM base AS realm
 ARG TERMYRA_REVISION=unknown
@@ -37,5 +53,5 @@ LABEL org.opencontainers.image.title="termyra-server" \
       org.opencontainers.image.version="$TERMYRA_SERVER_BUILD" \
       org.opencontainers.image.revision="$TERMYRA_REVISION"
 COPY content content
-COPY --from=rust /usr/local/bin/termyra-server /usr/local/bin/
+COPY --from=build-server /src/target/release/termyra-server /usr/local/bin/
 ENTRYPOINT ["termyra-server"]

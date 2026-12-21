@@ -529,12 +529,20 @@ def expedition(page, term, character, capture, output):
     capture(term, "mine", "Salt altar", "Hundreds of hands")
     assert " ".join(term.screen.display).count("Inventory updated.") <= 1
     print("Native DM", dungeon_message("\n".join(term.screen.display)), flush=True)
+    # The previous frame can still contain every expected label. Wait for
+    # the new width and the actual draft before submitting each command.
+    def resized_command(rows, cols, text):
+        term.resize(rows, cols)
+        term.expect("\n  " + "─" * (cols - 4) + "\n")
+        os.write(term.master, text.encode())
+        term.expect("> " + text)
+        os.write(term.master, b"\r")
+
     for rows, cols in [(24,80),(32,120)]:
-        term.resize(rows,cols)
-        os.write(term.master,b"actions salt altar\r")
+        resized_command(rows, cols, "actions salt altar")
+        term.expect("pray", absent=("> actions salt altar",))
         capture(term,f"approaches-{cols}", "Salt altar", "DUNGEON MASTER", "pray")
-    term.resize(24,100)
-    os.write(term.master, b"eq\r")
+    resized_command(24, 100, "eq")
     term.expect("Pit Helmet","EQUIPPED")
     print("Equipment persisted through terminal handoff", flush=True)
     os.write(term.master,b"\x1b")

@@ -7,6 +7,10 @@ export const imageNames = {
   server: "realm",
   client: "web",
 };
+export function imageRegistry(app) {
+  if (!components.includes(app)) throw Error("Unknown application");
+  return "ghcr.io/sxmxc/termyra-" + (app === "client" ? "web" : app);
+}
 export const read = (path) => readFileSync(path, "utf8");
 export const bundle =
   !existsSync("Cargo.toml") && existsSync("release.json")

@@ -11,12 +11,14 @@ import {
   source,
   version,
 } from "./lib/versions.mjs";
+import { githubRepository, verified } from "./lib/verification.mjs";
 import { buildImages } from "./lib/run.mjs";
 
 const usage = `Usage: just release [SERVICE[,SERVICE...] [VERSION]] [--dry-run|--no-build]
   node scripts/release.mjs accepts the same arguments.
   SERVICE: client, server, accounts or all (default). VERSION must match one manifest.
   --dry-run   Check main and tags against origin without writing or building.
+  New GitHub tags require successful Verify on the same main revision.
   By default, push missing annotated tags, then build local images at their exact tags.
   --no-build  Publish tags only. Existing remote tags never trigger a second push.`;
 
@@ -150,9 +152,15 @@ async function release() {
       "Local builds:",
       entries.map((e) => image(core, imageNames[e.app])).join(", "),
     );
+  const pending = entries.filter((e) => !e.published);
+  if (pending.length) {
+    const origin = git("remote", "get-url", "origin");
+    const repository = githubRepository(origin);
+    if (repository && !(await verified(pending[0].commit, repository, process.env.GH_TOKEN)))
+      throw Error("Verify must pass on this origin/main revision before publishing tags.");
+  }
   if (preview) return;
   if (build) execFileSync("docker", ["version"], { stdio: "ignore" });
-  const pending = entries.filter((e) => !e.published);
   for (const { app, v, tag, local, commit } of pending) {
     if (!local) git("tag", "-a", tag, "-m", "Termyra " + app + " " + v, commit);
   }
