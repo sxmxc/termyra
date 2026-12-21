@@ -319,6 +319,9 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
                 }
                 step["events"] = json!(events);
                 steps.push(step);
+                if g.context == Context::Fallen {
+                    g.revive(b).unwrap();
+                }
                 if g.context == Context::Home {
                     if matches!(cmd, Command::DeathSave) {
                         result["status"] = json!("defeat");
