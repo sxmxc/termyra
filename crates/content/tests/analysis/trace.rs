@@ -214,6 +214,8 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
     let mut fights = None;
     let mut metrics = json!({});
     let mut key_trip = None;
+    let mut field_gear = None;
+    let mut gear_uses = 0;
     let mut steps = vec![];
     let mut failed = 0;
     let mut result = json!({"force":force,"status":"limit"});
@@ -236,8 +238,22 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         metrics["supplies"] = json!(d.used);
         let cmd = if g.hero.hp == 0 && d.encounter.as_ref().is_none_or(|e| e.wiped()) {
             Some(Command::DeathSave)
-        } else if d.encounter.is_some() {
-            battle::strike(&g, b, false).map(|v| v.0)
+        } else if let Some(battle) = &d.encounter {
+            if field_gear.is_some()
+                && battle.actor() == 0
+                && battle.round == 1
+                && !battle.quick_spent
+                && g.hero.trigger(Trigger::Brace) > 0
+                && battle.living().any(|f| f.target == 0)
+            {
+                Some(Command::Decide(Decision {
+                    encounter: battle.room,
+                    skill: Skill::Defend,
+                    targets: [0; 2],
+                }))
+            } else {
+                battle::strike(&g, b, false).map(|v| v.0)
+            }
         } else if (room.gold > 0
             || room
                 .objects
@@ -248,10 +264,25 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         {
             Some(Command::Take)
         } else if explore && d.complete() {
-            Some(optional(&g, b).unwrap_or(Command::Extract))
+            let equip = g.inventory.stacks.iter().find(|s| {
+                field_gear.is_none()
+                    && s.found
+                    && s.worn.is_none()
+                    && s.room.is_none()
+                    && s.roll
+                        .as_ref()
+                        .is_some_and(|w| w.triggers().next().is_some())
+                    && g.comparison(b, InventoryAction::Equip(s.key, false))
+                        .is_ok()
+            });
+            if let Some(s) = equip {
+                field_gear = Some(s.title(b.good(&s.item).unwrap()));
+                Some(Command::Inventory(InventoryAction::Equip(s.key, false)))
+            } else {
+                Some(optional(&g, b).unwrap_or(Command::Extract))
+            }
         } else {
             if key_trip.is_none()
-                && !force
                 && room
                     .objects
                     .iter()
@@ -302,6 +333,12 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             }
             Ok(events) => {
                 for e in &events {
+                    let gear = |r: &&Record| matches!(r.3, Fact::Gear(..));
+                    gear_uses += match e {
+                        Event::Combat(_, records) => records.iter().filter(gear).count(),
+                        Event::Victory(end) => end.log.iter().filter(gear).count(),
+                        _ => 0,
+                    };
                     if let Event::Interaction(o) = e
                         && o.check
                             .as_ref()
@@ -332,7 +369,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         }
     }
     if let Some(receipt) = &g.inventory.receipt {
-        let equipment:Vec<_>=receipt.finds.iter().filter_map(|s|s.roll.as_ref().map(|v| json!({"item":s.item,"quality":v.quality,"effects":v.triggers().collect::<Vec<_>>()}))).collect();
+        let equipment:Vec<_>=receipt.finds.iter().filter_map(|s|s.roll.as_ref().map(|v| json!({"item":s.item,"title":s.title(b.good(&s.item).unwrap()),"quality":v.quality,"effects":v.triggers().collect::<Vec<_>>()}))).collect();
         metrics["collected"] = json!(equipment.len());
         metrics["retained"] = json!(if receipt.lost { 0 } else { equipment.len() });
         metrics["lost"] = json!(if receipt.lost { equipment.len() } else { 0 });
@@ -344,6 +381,8 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         );
         result["equipment"] = json!(equipment);
     }
+    result["fieldGear"] = json!(field_gear);
+    metrics["gearUses"] = json!(gear_uses);
     metrics["gold"] = json!(g.gold - gold);
     metrics["xp"] = json!(g.xp - xp);
     metrics["wounds"] = json!(g.hero.health.wounds);

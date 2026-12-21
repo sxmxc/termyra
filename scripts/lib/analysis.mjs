@@ -32,6 +32,9 @@ export async function summarize(dir) {
       board.push(r);
       for (const k of ["goal","incident","family","threat","level","setting"]) count(k,s[k]);
       count("size",r.size);
+      count("founderLevel",r.level);
+      count("company",r.party.map(([name])=>name).join("+"));
+      count("foldedPrefix",r.rooms.slice(0,5).every(({at},i)=>at[0]===i && at[1]===0));
       const objects = r.rooms.flatMap(room => room.objects.filter(o=>o.state));
       count("assistance",objects.some(o=>o.state.helped != null));
       count("danger",objects.some(o=>o.state.disabled != null));
@@ -71,7 +74,7 @@ export async function summarize(dir) {
           accumulate("continueMinusExtract",diff);
         }
       }
-      if (r.next) count("recentRepeat",r.next.some(e=>e.spec.incident===board.at(-1)?.spec.incident));
+      if (r.next && route==="contract") count("recentRepeat",r.next.some(e=>e.spec.incident===board.at(-1)?.spec.incident));
       accumulate(route,{completed:+(r.status==="completed"),failed:r.failed_checks,hp:r.final_hp,points:r.final_points,...r.metrics});
     } else if (r.stats) {
       const strategy = r.strategy ?? (r.area?"area":"focused");
@@ -79,7 +82,7 @@ export async function summarize(dir) {
       const profile = r.profile ?? "starting";
       const contact = r.keeper?"keeper":"patrol";
       accumulate([strategy,profile,r.build.class].join("/"),metrics);
-      accumulate([strategy,profile,r.build.class,r.level,r.size,r.keeper].join("/"),metrics);
+
       for (const label of ["all",r.build.class,"level "+r.level,"party "+r.size,contact,"threat "+s.threat,"foes "+r.start.foes.length,profile,[r.build.class,r.level,r.size,contact,profile].join("/")])
         accumulate(strategy+" "+label,metrics);
     }
