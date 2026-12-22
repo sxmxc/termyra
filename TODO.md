@@ -4,10 +4,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P7 — Campaigns, Class Identity and Company Progression
 
-The owner accepted the foundation for [production authoring](content/README.md#stories). The P7-02 opening of The Roads Below and The Inheritance is implemented. Review it with the six regulars in the [connected gallery](docs/testing/checks.md). Follow the [requirements](docs/product/requirements.md#p7--campaigns-class-identity-and-company-progression) and [engineering acceptance](docs/roadmap.md#engineering-acceptance) before broad authoring.
-
-- [ ] P7-01 **Tin Bell conversations.** Owner gameplay and editorial review of the six regulars. Use `just verify people` for the [connected gallery](docs/testing/checks.md).
-- [ ] P7-03 **Contract sources and procedural work.** Unlock a source through a decision, show changed information, stock or work and exercise a personal request. Generate compatible jobs across families, reject impossible combinations and keep ordinary offers available independently of the story.
+- [ ] P7-03 **Contract sources and procedural work.** Owner gameplay and editorial review of the additional contracts and personal request. Use the [connected gallery](docs/testing/checks.md) and [authoring guide](content/README.md#contract-sources).
 - [ ] P7-04 **Founder and companion advancement.** Review the level 1–20 schedule, especially levels 11–20, resource recovery, Expert and Master access and retraining. Verify agreed development choices for each class and path, active and reserve members, costs and cancellation.
 - [ ] P7-05 **Equipment and pursuit.** Extend the forge across all classes and specializations. Verify universal, mechanic-dependent and restricted properties, wearer previews and actual effects. Follow a lead to an eligible reward pool, retain unexpected drops and recover the same rolled item after restart.
 - [ ] P7-06 **Campaign content.** Complete the five chapters and nine personal campaigns. Verify persistent named outcomes, alternative routes without required classes, companion contributions without extra founder arcs and reachable resolutions with different preparations.
@@ -34,6 +31,8 @@ Independent player summons, persistent alternate forms and deeper companion rela
 - [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify macOS and Linux ARM64 native builds and both image platforms, compare cold and warm hosted build times and verify cache reuse, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
 
 ## Closed work
+
+The owner accepted the P7 foundation, P7-01 (six permanent Tin Bell inhabitants) and P7-02 (the opening of The Roads Below and the first Warlock arc, The Inheritance).
 
 P6 closed under conditional authorization after focused verification of interaction discovery, vocabulary, patrol diversity, protection timing, narration, assignment exposure and presentation. The independent V20 evaluation of 5edf92514c80 recorded 16 completions and four withdrawals. Its HOLD cited opaque alternatives and repeated patrols. Entertainment scored 6/10, replayability and willingness to continue 5/10 each, economy and command discovery 4/10 each. The corrective checks carry no new score.
 

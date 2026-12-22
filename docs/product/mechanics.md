@@ -18,7 +18,7 @@ Each check consumes one approach per site. The lead uses the named skill and att
 
 Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
 
-Save format 5 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
+Save format 11 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
 
 ## Exploration
 
@@ -131,6 +131,8 @@ The strongest generated skill bonus per skill applies (+1 or +2). Generated weap
 
 ## Contracts and settlement
 
+The four ordinary slots, including any referral, remain independent of conversations. Eligible employers can post additional contracts. Each uses a tier from this board and adds its listed premium to the base bounty. A posting can depend on a meeting, an outcome or a prior promise. The company sees the total before departure. The usual success conditions apply. A personal commission records its quest outcome only after successful extraction. Withdrawal, abandonment and defeat leave the promise open for a surviving company. The next board can offer a different site.
+
 An explicit expedition checks its destination and additional requirements on return. Only settlement retires it. A company can keep knowledge after withdrawal while losing unsecured finds. The same journal lists active quests, outcomes, discoveries and expedition results. Conversation checks remember their result. An unavailable exchange consumes neither choice nor roll.
 
 The [Director](dungeon-master.md) chooses a local population, applies a compatible event and checks what happened to the people and their property. It draws an applicable request from the affected groups. A departure leaves the other circumstances in place. Only the advertised objective or a listed Keeper alternative earns the bounty. A referral offers another assignment in the same family without the Keeper. A completed return with cooperation, corroborated evidence, a participant's agreement or an unforced rescue has an 85% seeded referral chance.
@@ -157,7 +159,7 @@ Glass Garden and Drowned Archive place the writ and altar independently on reach
 
 Helping the Gardeners or Boatmen requires the family's clue technique on the upper floor. The attempt is shared by the party. Success neutralizes the corresponding hazard. Only completing the contract and extracting awards the additional 10 XP and records one favor with that community. The board and subsequent greetings reflect past help. Favors belong to the player.
 
-The two highest offers on new boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer 56 and 80 gold respectively. From Deadly a company at 160% or above can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. On Keeper offers the crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
+The two highest ordinary offers on new boards shift one tier at level 10 and another at 15. Dire and Mythic contracts offer base bounties of 56 and 80 gold respectively. From Deadly a company at 160% or above can trigger one wave of up to two reinforcements when the keeper survives at half HP or below and slots are available. They act from the next round. The cap remains four. On Keeper offers the crypt survey requires visiting all but one room and returning to the entrance. The warren patrol requires winning a fight and leaving only the keeper. Either family also accepts a keeper kill.
 
 On Dire and Mythic, eligible patrols can spend spare points on an elite escort. Only Mythic allows a second elite beside an elite lead. The Director compares full patrols across the expedition and can leave up to three extra points unused to avoid repetition. Summons must qualify at the contract level. The Bell Widow starts calling Silk Echo at level three. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
 

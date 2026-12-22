@@ -9,7 +9,7 @@ Accepted for character content and adventure construction. The development agent
 5. Persistence records compatible versions, initial layout, seed and RNG state, ordered commands and saves. Resume without rerolling. Verify both paths through identical replay and rejection tests.
 
 6. Separate identity and presence, conversation graphs, quests, campaign membership and expedition layouts in the [catalogue](../../content/README.md#stories). Each NPC references one dialogue resource containing all its greetings and named nodes. Edit that resource directly for later appearances. A campaign can reuse a person without owning their dialogue. A placed feature references one definition and owns its local state. Rules use explicit facts and links. No sentence determines layout or grants an operation.
-7. Permit additions only when removing new lookup keys and appended choices reproduces the prior mechanics, ordered draws and references. A new campaign cannot silently restrict an existing quest. Register additions and repin saves atomically. Keep structural save compatibility independent.
+7. Permit additions only when removing new lookup keys and appended choices reproduces the prior mechanics, ordered draws and references. New chapter membership can only append fresh quests. Independent postings must leave the ordinary draw and every issued source intact. A new campaign cannot silently restrict an existing quest. Register additions and repin saves atomically. Keep structural save compatibility independent.
 
 ## Current construction boundary
 

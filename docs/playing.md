@@ -78,6 +78,8 @@ Meet the Grey Lanterns at the Tin Bell to begin The Roads Below. You can take or
 
 Press **B** for the Adventure board. **S** jumps to the first Story row when present. Talking or accepting a task leaves departure up to you. Use the arrows or click a row to compare the assignment, estimated size, danger and bounty. **Enter** opens preparation. **D** accepts and departs. **Esc** backs out.
 
+People you help may send work to the board. A personal request can appear among ordinary contracts. Read the selected offer for its origin and circumstances. If you promise to help, check the Journal after returning. An unsuccessful trip pays no bounty and leaves a promised delivery open. You can choose other work first.
+
 The Dungeon Master describes what you can see. Type a command and press **Enter**. `look` repeats the surroundings, `objective` reviews your assignment and `help` lists the vocabulary. Use `actions <target>` to review remaining options, risks and requirements, even after a failure. **Tab** completes verbs and names and **Up** recalls a command. See [exploration controls](#exploration-commands).
 
 In combat the prompt gives way to [action categories](#tactical-combat). Press **1** through **5** to browse them, use the arrows to select and **Enter** to confirm. **Esc** backs out of a choice.

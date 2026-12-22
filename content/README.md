@@ -35,7 +35,7 @@ The realm binds one canonical creation catalogue by digest. Keep IDs stable with
 
 Use the [Director guide](../docs/product/dungeon-master.md) for incident selection, objectives, evidence, witness placement, danger, pressure and referrals. Family JSON owns rooms, routes and traps. The play release owns board tiers. Keep identifiers stable and increment the release when changing behavior.
 
-[play/release.json](play/release.json) pins play release 22 to creation version 1. Keep it separate from character releases. Directories under play contain JSON arrays except for [dialogue](#people-and-dialogue). The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+[play/release.json](play/release.json) pins play release 23 to creation version 1. Keep it separate from character releases. Directories under play contain JSON arrays except for [dialogue](#people-and-dialogue). The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [The Tin Bell](play/tavern.json) supplies the only hub ID, name and description. Keep its ID stable. Every realm uses this definition.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at 5 and 20 for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](../docs/playing.md#tactical-combat). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. No item is granted on load.
@@ -45,13 +45,13 @@ Use the [Director guide](../docs/product/dungeon-master.md) for incident selecti
 
 ### Play compatibility
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 22 defines how rules and references are interpreted. Save format 11 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 23 defines how rules and references are interpreted. Save format 11 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |
 | Reworded dialogue, tavern or entity names, incident titles, room descriptions, equipment flavor, technique messages, ability display labels or Rust narration | Rebuild the affected application. New interactions use the new wording. Saved journal text can retain the original. |
 | Market prices, resale, hiring and storage upgrade fees | Rebuild realms. New quotes use current prices. Buyback keeps the recorded price. Use the original build for exact historical trade replay. |
-| Fresh independent NPCs with dialogue, standalone quests, campaigns using new quests, adventures, optional appended replies and new nodes, or previously unused enemy or equipment IDs outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
+| Fresh independent NPCs with dialogue, independent employer postings, standalone quests, campaigns or appended chapters and chapter entries using only new quests, adventures, optional appended replies and new nodes, or previously unused enemy or equipment IDs outside existing pools | Rebuild realms. Startup registers the added IDs and updates save references atomically. Removing them later is incompatible. |
 | Added or removed entity reading, entity dialogue, blocked interactions, proposals, inscriptions or accords, new adventure pools, changed weights, enemy stats, ability costs, rewards or existing item effects | Change the play release and coordinate rules and content. Ordered draws, issued contracts, active encounters and replay depend on these definitions. The current loader also fixes the skill count and unlock slots. |
 | Renamed or removed persistent references, changed ID meanings or incompatible save structures | Change the play release or save format as appropriate. Use matching software and data or [fresh initialization](../docs/deployment.md#fresh-initialization-for-incompatible-development-builds) for incompatible realms. |
 
@@ -101,6 +101,31 @@ Use [entities](play/entities/) for portable subjects, readable documents, hazard
 In [field.json](play/field.json) set training_bonus for race and background skill lists. Overlap counts once. A trait accepts signed skill adjustments, initiative, capacity and an optional travel pair of rooms visited and skill modifier. The luck flag enables the existing reroll. Keep displayed creation text consistent with the mechanic. Validation derives skill attributes and copies the current trade-off text into the play book for inspection.
 
 In [forge.json](play/forge.json) add eligible bases and families to a material. Cover each wearable family treasure, including advanced drops. Use signed weight adjustments from −3 through 3 and a value premium up to ten. Set a positive modifier draw weight, eligible slots and a typed effect. A suffix changes short naming. Skill matches to the incident and weapon banes against the keeper get five times normal weight. For a unique, choose a base in the family’s rare or advanced pool and two to four compatible effects. Use at most one conditional property per relic. An ordinary modifier can use `{"On":["Brace",3]}` in its effect field. BreakMark, Brace and Rescue accept 1–4 and Disrupt accepts 1. Only Rare and higher ordinary rolls can draw one. See [equipment rules](../docs/product/mechanics.md#equipment-and-item-generation). Copy Fault Line for an example with a magic cost. Keep IDs stable, check both wearers and sale prices, and issue a new play release for changed rules. Run `just test content` and inspect the [field examples](../scripts/README.md#company-previews).
+
+## Contract sources
+
+Edit the affected group's `employers` in [sites](play/sites/locations.json). The [Director](../docs/product/dungeon-master.md) offers only work the resulting incident supports. A survey can support a rescue under an obstruction or an investigation with evidence. A property group can request recovery of a displaced shipment. Choose local keys from the group, or the cause’s trace for an investigation. Test each pairing against the actual reports and possible subjects.
+
+For example, this additional employer belongs to the survey group. It can ask for either kind of help.
+
+```json
+{
+  "source": 1,
+  "request": "Harrowden mine office · Mara filed your freight run.",
+  "when": {"all": [{"outcome": [12, 1]}, {"discovered": 102}]},
+  "bonus": 6,
+  "goals": [
+    {"change": "Rescue", "targets": ["workers"]},
+    {"change": "Investigate", "targets": ["trace"]}
+  ]
+}
+```
+
+- Leave `source` absent for the ordinary draw. Its employer order and goals are pinned. To add independent work, use an unused positive source ID through 1024. Keep the same group and ID thereafter. The combined limit is 24 ordinary slots and independent postings, with at most 16 employers per group.
+- Write a short public `request` (64 UTF-8 bytes) explaining the connection. Include the origin. Use `npc` to show an existing person’s name or identify the commissioning office in the request itself. The offer can come from elsewhere. It does not place the employer at the inn.
+- On independent postings, use the [usual requirements](#undertakings-and-facts) in `when`. Use persistent knowledge for discoveries made in the field. The board checks eligibility at home. Omit `bonus` for base pay or add up to 80 gold to the completion bounty. Give 1–12 achievable goals.
+- For a personal job, add the request to the person’s one dialogue. Put `accept` on the answer that commits the founder. Require `active` for that quest in `when.all` and set `finish` to its quest and ending IDs. Successful extraction records that outcome. A declined request or unfinished expedition cannot record success. See [Elian](play/dialogue/elian.json), [her quest](play/quests/roads.json) and the medicine group.
+- A fresh independent posting leaves earlier draws intact. Changing the goals, conditions, source, site or compensation of an existing posting changes mechanics. Appending new quests or chapters preserves existing positions and membership. Moving a standalone quest under an existing campaign could restrict it and is incompatible.
 
 ## Stories
 
@@ -154,7 +179,7 @@ A `when` object takes optional `all`, `any` and `none` arrays, up to 24 facts to
 | examined, read, moved, disabled | Placed entity ID or, for examination and reading, feature ID. Test examination, reading, cleared obstruction or neutralized danger in this expedition |
 | item, possession | Founder’s carried good ID or unique placement number, including equipped items. Storage, loans and loose items do not qualify |
 | met, discovered, decided, completed | Person, discovery, decision or settled adventure ID respectively |
-| active, outcome | Quest ID or pair `[quest,outcome]` |
+| active, resolved, outcome | Quest ID for an open quest, quest ID for any recorded ending, or pair `[quest,outcome]` for one ending |
 
 List up to eight ordered effects as single-key objects. Use `accept` with a quest ID, `finish` with a quest and outcome pair, `discover` with a discovery ID or `decide` with a stable key. A single choice can update a given quest once. Use separate choices for acceptance and completion. Payment and exchanges require a tavern contact. If they can appear in the field too, put `{"tavern":true}` in the response’s `when.all`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
 

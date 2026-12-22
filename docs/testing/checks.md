@@ -14,7 +14,9 @@ Use `just check` for cheap static checks and `just test` for service-free Rust b
 
 Run `just capture title` to compare the static opening menu, or `just capture title 132 37` for the full grid. The client test `approved_frames_and_wraparound` pins the supplied asset and compares all scenery cells including both colors through one complete cycle and the next first frame. Use `just verify e2e` for live controls and account transitions. Check focus and transcript stability, resize at 80×24 and 100×26, and compare Reduced motion On with the first frame.
 
-For board or settlement changes compare fixed-seed records from `just analyze adventures 1000` before and after. Exercise editorial collisions, capability changes, replay and locked retries with content and server tests. Check Tavern departure, return, replacement and revocation separately from Realm broadcasts.
+For contract sources, run `just analyze adventures 10000` and `just analyze combat`. Compare ordinary outcomes and the [matched posting counts](../../scripts/README.md#just-analyze). Use the production campaign tests for actual choices, including the levy, and the connected people gallery for two founders after restart. Exercise catalogue additions and duplicate departure with `just test-integration server`.
+
+For smaller board or settlement changes compare fixed-seed records from `just analyze adventures 1000` before and after. Exercise editorial collisions, capability changes, replay and locked retries with content and server tests. Check Tavern departure, return, replacement and revocation separately from Realm broadcasts.
 
 For tactical changes run `cargo test --locked -p termyra-content --test expedition`, `cargo test --locked -p termyra-server combat_wire_budget` and `just test-integration server expedition_resume` as applicable. The last checks rollback, concurrent tonic use and handoff within a turn. See [preview commands](../../scripts/README.md#combat-previews).
 

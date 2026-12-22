@@ -8,6 +8,8 @@ Give the founder time to establish the company at the Tin Bell and share a table
 
 The first decision is whom to tell. Mara can document the request and find carriers, leaving a trail for the mine owners. Religious contacts can gather healers but will want to know whom they are treating. Private contacts can move a small shipment discreetly. Investigating alone keeps the entrance quiet and leaves Elian to find supplies. Remember who saw the letter, who was trusted with the route and what help actually left the inn.
 
+At the Tin Bell, Elian can now ask for medicine after hearing the report. The founder may hear her out, decline or promise to take a recovery job. The mine office commissions surveys after a registered lift run. The healers seek help with contaminated growing beds after taking the watch. Nett can pass on discreet dispatch work. The fitters who went after Brin need the crew’s papers from the survey office. Rationing alone gives none of those introductions. Keep the jobs separate from the fate of the Lanterns.
+
 ## II · The People Below · Levels 4–7
 
 Meet the people who sent the letter. Contamination has reached their water supply and ventilation is failing. Some Grey Lanterns may still be alive beyond the affected passages. A crew sent to clear a shaft could instead search for them. Opening a freight route brings supplies faster and shows others how to get in.

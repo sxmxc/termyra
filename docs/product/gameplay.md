@@ -84,6 +84,8 @@ Authenticate subscriptions and sends. Validate membership, message type, size, c
 
 See [current mechanics](mechanics.md#contracts-and-settlement) and [Director guide](dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
+A founder can hear a personal request under People and agree to help without departing. Check the ordinary board for work from that contact. The [contract rules](mechanics.md#contracts-and-settlement) describe how a return affects the promise.
+
 ### Adventure composition
 
 Choose a family and environment, situation, objective, opportunities, complications, inhabitants and motives together. Match conditions, secrets, rewards and possible consequences by eligibility and compatibility tags. Let these choices shape topology, placement and resolutions. For example, a mine collapse traps workers. Tool marks on damaged supports point to sabotage. Toxic air complicates rescue, an exposed seam offers silver and the outcome affects guild standing.

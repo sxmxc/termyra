@@ -48,6 +48,8 @@ Expose the operation, shield carriers, take control or bargain for legal passage
 
 ## Warlock · The Inheritance
 
+When Iven retains the book, the families can help only if the founder asks Sella about the original terms after arranging relief at the beds. Their answer establishes the witnesses. A spare dirk can instead buy a substitute when the patron holds the book. Iven keeps his coach seat and can send work from the new crew.
+
 The patron sends the founder to recover agreements. An heir named in them disputes the duty being collected. The wording passes obligations to descendants and connects the patron’s claims under the Last Service to the founder’s own pact.
 
 Deliver or conceal the relevant terms, bargain for the heir’s release, renegotiate the pact or oppose the patron. Return to the heir when the patron next demands payment. Establish who bears the cost of amending a bond and whose authority can be contested when many spirits seek release. Leave the patron’s identity responsive to the founder’s path.
