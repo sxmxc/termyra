@@ -91,6 +91,11 @@ def browser_site():
 
 def check(scene, rows, width, height, reference):
     assert len(rows) == height and all(len(row) <= width for row in rows), (scene, rows)
+    if scene == "title":
+        for marker in ["[L] Log in", "[C] Create account", "[P] Settings", "Account online", "[Enter] Select"]:
+            assert marker in "\n".join(rows), (marker,rows)
+        assert "▀▀▀▀▀▀▀" in "".join(rows) and "▥" in "".join(rows)
+        return
     if scene == "settings":
         for marker in ["SETTINGS", "Event speed", "Detailed rolls", "[Enter] Apply", "[Esc] Cancel", "[R] Restore defaults"]:
             assert marker in "\n".join(rows), (scene, marker, rows)
@@ -277,6 +282,8 @@ def capture(states, size):
                         NO_COLOR="",
                         TERM="xterm-256color",
                     )
+                    if scene == "title":
+                        env.pop("TERMYRA_ASCII")
                     if label in ("fight-default","sheet-default","settings"):
                         env.pop("TERMYRA_THEME")
                     if label in ("fight-mono","sheet-mono","inventory-mono"):
@@ -298,12 +305,12 @@ def capture(states, size):
                             (x, y)
                             for y in range(h)
                             for x in range(end)
-                            if screen.buffer[y][x].bg == "155571"
+                            if screen.buffer[y][x].bg == ("085372" if scene=="title" else "155571")
                         ]
                         assert (
                             len(selected) >= 12 and len({y for x, y in selected}) == 1
                         ), (scene, selected)
-                        assert screen.buffer[0][0].bg == "192d41"
+                        assert screen.buffer[0][0].bg == ("131c30" if scene=="title" else "192d41")
 
                     page.set_viewport_size({"width": w * 10, "height": h * 20})
                     page.goto("about:blank")
@@ -339,7 +346,7 @@ def review_index():
     if index.is_symlink():
         raise ValueError(index)
     html = [
-        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native ASCII and Ratzilla Canvas · Select an image for full size.<p><a href="#field">Dynamic adventures</a> · <a href="#company">Company</a> · <a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a> · <a href="#inventory">P4-A9 inventory</a></p>'
+        '<!doctype html><meta charset="utf-8"><title>Termyra review</title><style>body{background:#0c1521;color:#e3edf7;font:16px system-ui;margin:3%}section{display:flex;gap:1%}a{width:49%;color:#6be9e6}img{display:block;width:100%;margin-top:8px}</style><h1>Termyra · Scene comparison</h1>Deterministic fixtures · Native terminal and Ratzilla Canvas · Select an image for full size.<p><a href="#field">Dynamic adventures</a> · <a href="#company">Company</a> · <a href="#combat">Jump to tactical combat</a> · <a href="#sheet">P4-A8 character sheet</a> · <a href="#inventory">P4-A9 inventory</a></p>'
     ]
     for scene in [*(s for s in STATES if s not in SHEETS), *(s for s in SIZES if not s.startswith("sheet-")), *SHEETS, *(s for s in SIZES if s.startswith("sheet-"))]:
         if scene==FIELD[0]:
@@ -406,7 +413,7 @@ def baseline_images():
 
 
 def reference(scene, platform):
-    if scene in SIZES:
+    if scene in SIZES or scene == "title":
         return None
     key={"combat":"fight-02","abilities":"fight-03","items":"fight-05","chat":"fight-15"}.get(scene,scene)
     if key in COMPANY or key in FIGHTS or key in SHEETS or key in PACKS:

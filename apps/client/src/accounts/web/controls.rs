@@ -242,20 +242,29 @@ impl Form {
             }
             return;
         }
-        if self.screen == Screen::Menu
-            && let Some((y, x)) = lines.iter().enumerate().find_map(|(y, s)| {
-                s.find(concat!("v", env!("CARGO_PKG_VERSION")))
-                    .map(|i| (y, s[..i].width()))
-            })
-        {
+        if self.screen == Screen::Menu {
+            let layout = view::dusk::Layout::new(width as u16, lines.len() as u16);
+            for (i, (_, label)) in self.menu_items().into_iter().enumerate() {
+                let r = layout.row(i);
+                out.push(Control::button(
+                    label,
+                    r.x.into(),
+                    r.y.into(),
+                    r.width.into(),
+                    Target::Row(i),
+                    self.field == i,
+                ));
+            }
+            let r = layout.version();
             out.push(Control::button(
                 "Version",
-                x,
-                y,
-                env!("CARGO_PKG_VERSION").len() + 1,
+                r.x.into(),
+                r.y.into(),
+                r.width.into(),
                 Target::Key("v".into()),
                 false,
             ));
+            return;
         }
         let live = self.roster.as_ref().and_then(|r| r.live.as_deref());
         if let Some(r) = &self.roster
@@ -498,7 +507,7 @@ impl Form {
             .map(|s| s.chars().skip(x).take(w).collect::<String>())
             .collect();
         let row = |i: usize| body[i].trim_start_matches('>').trim();
-        if self.screen == Screen::Menu || self.account {
+        if self.account {
             let mut n = 0;
             for i in 1..h {
                 if row(i).is_empty() {

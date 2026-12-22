@@ -115,7 +115,7 @@ impl Connection {
         })
     }
     pub fn connect(&self) -> Result<Api> {
-        Api::load(self.server.clone(), self.ca.clone())
+        Api::load(&self.name, self.server.clone(), self.ca.clone())
     }
 }
 

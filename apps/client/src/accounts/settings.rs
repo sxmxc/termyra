@@ -172,7 +172,7 @@ impl Settings {
             (
                 "Reduced motion",
                 format!("{:?}", self.reduced_motion),
-                "Limit flashes. Timing stays the same.",
+                "Still menu and fewer highlights.",
             ),
             (
                 "Event speed",
@@ -256,10 +256,12 @@ impl Form {
         use KeyCode::*;
         let prefs = &mut self.preferences;
         let Some(mut draft) = prefs.draft else {
-            if matches!(key, Char('p' | 'P'))
-                && (self.screen == Screen::Menu
-                    || self.account
-                    || matches!(self.roster.as_ref(),Some(roster::Roster{mode:roster::Mode::Play(p),live:None,..}) if p.mode==play::ScreenMode::Menu || p.playback.is_some() && p.social.focus==social::Focus::Game && p.battle.popup.is_none()))
+            let selected = self.screen == Screen::Menu && key == Enter && self.field == 2;
+            if selected
+                || matches!(key, Char('p' | 'P'))
+                    && (self.screen == Screen::Menu
+                        || self.account
+                        || matches!(self.roster.as_ref(),Some(roster::Roster{mode:roster::Mode::Play(p),live:None,..}) if p.mode==play::ScreenMode::Menu || p.playback.is_some() && p.social.focus==social::Focus::Game && p.battle.popup.is_none()))
             {
                 prefs.draft = Some(prefs.saved);
                 return true;

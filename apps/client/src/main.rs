@@ -157,13 +157,16 @@ async fn main() -> Result<()> {
     }
     if let Some(profile) = preferences::connection()? {
         let mut term = ratatui::init();
-        use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};
+        use crossterm::event::{
+            DisableBracketedPaste, DisableFocusChange, EnableBracketedPaste, EnableFocusChange,
+        };
         let result = async {
-            crossterm::execute!(std::io::stdout(), EnableBracketedPaste)?;
+            crossterm::execute!(std::io::stdout(), EnableBracketedPaste, EnableFocusChange)?;
             accounts::menu(&mut term, profile).await
         }
         .await;
-        let disable = crossterm::execute!(std::io::stdout(), DisableBracketedPaste);
+        let disable =
+            crossterm::execute!(std::io::stdout(), DisableFocusChange, DisableBracketedPaste);
         ratatui::restore();
         disable?;
         return result;

@@ -101,6 +101,7 @@ impl Registration {
 }
 #[derive(Default)]
 struct Form {
+    dusk_frame: usize,
     preferences: settings::Preferences,
     registration: Registration,
     server: String,

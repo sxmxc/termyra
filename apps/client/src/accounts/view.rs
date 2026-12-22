@@ -1,4 +1,5 @@
 mod company;
+pub(super) mod dusk;
 mod editor;
 mod gameplay;
 mod inventory;
@@ -188,7 +189,7 @@ impl Form {
             }
             commands.push(("R", "Refresh", self.field == list.len()));
             commands.push(("A/Esc", "Account", self.field == list.len() + 1));
-        } else if self.screen == Screen::Menu || self.screen == Screen::SignedIn {
+        } else if self.screen == Screen::SignedIn {
             commands.push(("P", "Settings", false));
             if self.inside.is_none() {
                 commands.push(("Up/Down", "Navigate", false));
@@ -251,27 +252,12 @@ impl Form {
     }
 
     fn menu(&self, t: &Theme, w: usize, room: usize, lines: &mut Vec<Line<'static>>) {
-        let items: &[(&str, &str)] = if self.account {
-            &[
-                ("Return to realms", "Esc"),
-                ("Log out", "L"),
-                ("Log out everywhere", ""),
-                ("Quit game", "Q"),
-            ]
-        } else {
-            &[
-                ("Log in", "L"),
-                (
-                    match self.registration {
-                        Registration::Open => "Create account",
-                        Registration::Closed => "Registration closed",
-                        Registration::Invite => "Create with invite",
-                    },
-                    "C",
-                ),
-                ("Quit", "Q"),
-            ]
-        };
+        let items = &[
+            ("Return to realms", "Esc"),
+            ("Log out", "L"),
+            ("Log out everywhere", ""),
+            ("Quit game", "Q"),
+        ];
         for (i, (label, key)) in items.iter().copied().enumerate() {
             if cfg!(target_arch = "wasm32") && key == "Q" {
                 continue;
@@ -285,18 +271,14 @@ impl Form {
                 format!("[{key}]")
             };
             let marker = if self.field == i { ">" } else { " " };
-            let key_width = if self.account { 6 } else { 4 };
+            let key_width = 6;
             let rest = w - key_width - 2;
             let mut row = Line::from(vec![
                 Span::raw(format!("{marker} ")),
                 Span::styled(format!("{keys:key_width$}"), t.title),
                 Span::styled(
                     format!("{label:rest$}"),
-                    if self.account && i == 2 {
-                        t.danger
-                    } else {
-                        t.ink
-                    },
+                    if i == 2 { t.danger } else { t.ink },
                 ),
             ]);
             if self.field == i {
@@ -467,10 +449,16 @@ impl Form {
             );
             return;
         }
+        if self.screen == Screen::Menu {
+            if self.info.is_none() {
+                self.dusk(frame, title, busy, &t);
+            }
+            return;
+        }
         let inset = u16::from(area.width >= 50) * 2;
         let width = area.width - 2 * inset;
         let full = usize::from(width);
-        let menu = self.screen == Screen::Menu || self.account;
+        let menu = self.account;
         let directory = self.directory_open();
         let head = Paragraph::new(self.header(title, full, &t)).wrap(Wrap { trim: false });
         let top = head.line_count(width) as u16;
@@ -491,13 +479,11 @@ impl Form {
                 },
             ))
         }
-        if !self.server.is_empty() && self.screen != Screen::SignedIn {
-            let prefix = if self.screen == Screen::Menu {
-                "[S] Change server   "
-            } else {
-                "Server  "
-            };
-            foot.push(Line::styled(format!("{prefix}{}", self.server), t.title));
+        if !cfg!(target_arch = "wasm32")
+            && !self.server.is_empty()
+            && self.screen != Screen::SignedIn
+        {
+            foot.push(Line::styled(format!("Server  {}", self.server), t.title));
         }
         foot.push(t.divider(full));
         let mut commands = self.commands(&t, full, busy);
@@ -547,43 +533,6 @@ impl Form {
         frame.render_widget(head, Rect::new(inset, 0, width, top));
 
         frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
-        if self.screen == Screen::Menu && title == "Termyra" && area.width >= 46 && bottom >= 19 {
-            let y = 2 + area.height.saturating_sub(24) / 2;
-            let art = [
-                (r" _____", 0xb0ffefu32),
-                (r"|_   _|", 0x97ffebu32),
-                (r"  | | ___ _ __ _ __ ___  _   _ _ __ __ _", 0x7cf5e8u32),
-                (r"  | |/ _ \ '__| '_ ` _ \| | | | '__/ _` |", 0x6be9e6u32),
-                (r"  | |  __/ |  | | | | | | |_| | | | (_| |", 0x56d7e5u32),
-                (r"  \_/\___|_|  |_| |_| |_|\__, |_|  \__,_|", 0x48badau32),
-                (r"                          __/ |", 0x459cceu32),
-                (r"                         |___/", 0x428abeu32),
-            ];
-            for (n, (line, rgb)) in art.into_iter().enumerate() {
-                let color = if matches!(t.title, Color::Rgb(107, 233, 230)) {
-                    Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
-                } else {
-                    t.title
-                };
-                frame.render_widget(
-                    Line::styled(line, color),
-                    Rect::new(area.width / 2 - 21, y + n as u16, 42, 1),
-                );
-            }
-            let x = area.width / 2 - 17;
-            frame.render_widget(t.divider(34), Rect::new(x, y + 9, 34, 1));
-            let menu = Rect::new(x, y + 10, 34, 6);
-            let mut rows = Vec::new();
-            self.menu(&t, 34, 12, &mut rows);
-            frame.render_widget(Paragraph::new(rows), menu);
-            frame.render_widget(
-                Line::styled("Enter", t.selected.fg(t.title)),
-                Rect::new(x + 28, y + 11 + self.field as u16 * 2, 5, 1),
-            );
-            #[cfg(target_arch = "wasm32")]
-            self.body.set(menu);
-            return;
-        }
         let workspace = Rect::new(inset, top, width, bottom.saturating_sub(top));
         if let Some(live) = self.roster.as_ref().and_then(|r| r.live.as_deref()) {
             self.live(frame, workspace, &t, live);

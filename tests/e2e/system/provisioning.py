@@ -27,7 +27,7 @@ def quick(page, hero):
 
 def login(page, name, password):
     page.goto(ORIGIN)
-    visible(page,"* Account online")
+    visible(page,"Signed out  ● Account online")
     page.keyboard.press("l")
     page.keyboard.type(name)
     page.keyboard.press("Tab")

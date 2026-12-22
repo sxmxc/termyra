@@ -1,12 +1,14 @@
 use super::*;
 #[derive(Clone, Copy)]
-enum Depth {
+pub(super) enum Depth {
     Mono,
     Basic,
     Indexed,
     Rgb,
 }
 pub(super) struct Theme {
+    pub(super) depth: Depth,
+    pub(super) light: bool,
     pub(super) danger: Color,
     pub(super) magic: Color,
     pub(super) ink: Color,
@@ -81,6 +83,8 @@ impl Theme {
             color(0x6be9e6, 81, Color::Cyan)
         };
         Self {
+            depth,
+            light,
             panel: if dark {
                 base.bg(color(0x111f2e, 234, Color::Black))
             } else {

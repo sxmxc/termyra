@@ -215,7 +215,10 @@ impl Client {
     pub fn server_limit(&self) -> usize {
         protocol::MAX_SERVER_MESSAGE_BYTES
     }
-    pub async fn start(&mut self) {
+    pub async fn start(&mut self, origin: String) {
+        if origin.len() <= 264 && origin.is_ascii() && !origin.chars().any(char::is_control) {
+            self.form.server = origin;
+        }
         if let Ok(r) = fetch("/api/v1/title", "GET", "", false, "").await
             && r.status == 200
             && protocol::valid_label(&r.body)
@@ -347,7 +350,33 @@ impl Client {
         self.terminal = Some(DefaultTerminal::new(backend).map_err(error)?);
         Ok(())
     }
+    pub fn title_visible(&self) -> bool {
+        self.probe.is_none()
+            && self.form.screen == Screen::Menu
+            && self.form.preferences.draft.is_none()
+            && self.form.info.is_none()
+    }
+    pub fn ambient_delay(&mut self, reduced: bool) -> u32 {
+        if self.probe.is_none()
+            && let Some(size) = self.terminal.as_ref().and_then(|t| t.size().ok())
+            && self.form.animate_dusk(reduced, size.width, size.height)
+        {
+            return view::dusk::FRAME_MS as u32;
+        }
+        self.form.dusk_frame = 0;
+        0
+    }
+    // Decorative ticks only update the backend. Leave the DOM and active input alone.
+    pub fn ambient_frame(&mut self, tick: u32) -> Result<(), JsValue> {
+        self.form.dusk_frame = tick as usize % view::dusk::FRAMES;
+        if let Some(term) = &mut self.terminal {
+            term.draw(|f| self.form.render(f, &self.title, false))
+                .map_err(error)?;
+        }
+        Ok(())
+    }
     pub fn draw(&mut self, busy: bool) -> Result<String, JsValue> {
+        let menu = self.title_visible();
         let term = self
             .terminal
             .as_mut()
@@ -371,12 +400,33 @@ impl Client {
             .map_err(error)?;
         self.controls.clear();
         let mut lines = Vec::new();
-        for row in frame.buffer.content.chunks(usize::from(frame.area.width)) {
+        let layout = view::dusk::Layout::new(frame.area.width, frame.area.height);
+        for (y, row) in frame
+            .buffer
+            .content
+            .chunks(usize::from(frame.area.width))
+            .enumerate()
+        {
+            if menu && y <= usize::from(layout.footer()) {
+                lines.push(String::new());
+                continue;
+            }
             let mut line = String::new();
             for cell in row {
                 line.push_str(cell.symbol())
             }
             lines.push(line.trim_end().to_string());
+        }
+        if menu {
+            lines[0] = self.title.clone();
+            if !self.form.status.is_empty()
+                && !lines.iter().any(|line| line.contains(self.form.status))
+            {
+                lines[1] = self.form.status.into();
+            }
+            for (i, (key, label)) in self.form.menu_items().into_iter().enumerate() {
+                lines[usize::from(layout.row(i).y)] = format!("[{key}] {label}");
+            }
         }
         if let Some((_, _, active)) = &self.probe {
             self.controls.push(Control::button(
@@ -392,7 +442,18 @@ impl Client {
                 .controls(&lines, &mut self.controls, frame.area.width as usize);
         }
         #[cfg(feature = "preview")]
-        let grid = lines.clone();
+        let grid = frame
+            .buffer
+            .content
+            .chunks(usize::from(frame.area.width))
+            .map(|row| {
+                row.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>();
         let text = lines
             .iter()
             .map(|s| s.trim_end())

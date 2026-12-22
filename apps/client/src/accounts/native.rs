@@ -6,10 +6,7 @@ use std::{env, fs};
 impl Form {
     fn quit_requested(&self, key: KeyCode) -> bool {
         let shortcut = matches!(key, KeyCode::Char('q' | 'Q'));
-        if self.screen == Screen::Menu {
-            return shortcut || key == KeyCode::Enter && self.field == 2;
-        }
-        if self.account {
+        if self.screen == Screen::Menu || self.account {
             return shortcut || key == KeyCode::Enter && self.field == 3;
         }
         shortcut
@@ -24,9 +21,10 @@ pub struct Api {
     pub(super) origin: String,
     pub(super) ca: Option<Vec<u8>>,
     vault_key: String,
+    label: String,
 }
 impl Api {
-    pub fn load(origin: String, ca: Option<std::path::PathBuf>) -> Result<Self> {
+    pub fn load(name: &str, origin: String, ca: Option<std::path::PathBuf>) -> Result<Self> {
         let url = Url::parse(&origin)?;
         ensure!(
             url.scheme() == "https" && url.origin().ascii_serialization() == origin,
@@ -50,6 +48,14 @@ impl Api {
         Ok(Self {
             client: builder.build()?,
             vault_key,
+            label: if name.is_empty() {
+                crate::preferences::label(&origin, ca.is_some())
+            } else {
+                format!(
+                    "{name}  {}",
+                    crate::preferences::label(&origin, ca.is_some())
+                )
+            },
             ca,
             origin,
         })
@@ -122,7 +128,7 @@ async fn visit(
     let mut form = Form {
         preferences: settings::Preferences::load(),
         abbreviation,
-        server: crate::preferences::label(&api.origin, api.ca.is_some()),
+        server: api.label.clone(),
         ..Default::default()
     };
     let lease = Lease::select(&api.vault_key).await;
@@ -189,6 +195,8 @@ async fn visit(
     }
     let mut socket: Option<Socket> = None;
     let mut emphasis = None;
+    let mut dusk_start = None;
+    let mut focused = true;
 
     loop {
         if form.screen == Screen::SignedIn && form.list.is_none() {
@@ -219,8 +227,25 @@ async fn visit(
         } else {
             emphasis = None
         }
+        let animate = if focused && !checking && form.screen == Screen::Menu {
+            let size = term.size()?;
+            form.animate_dusk(false, size.width, size.height)
+        } else {
+            false
+        };
+        let next_frame = if animate {
+            let start = *dusk_start.get_or_insert_with(tokio::time::Instant::now);
+            let tick = start.elapsed().as_millis() as u64 / view::dusk::FRAME_MS;
+            form.dusk_frame = tick as usize % view::dusk::FRAMES;
+            Some(start + Duration::from_millis((tick + 1) * view::dusk::FRAME_MS))
+        } else {
+            dusk_start = None;
+            form.dusk_frame = 0;
+            None
+        };
         form.draw(term, title, false)?;
         let event = tokio::select! {
+            _=tokio::time::sleep_until(next_frame.unwrap_or_else(tokio::time::Instant::now)),if next_frame.is_some()=>continue,
             _=tokio::time::sleep_until(emphasis.unwrap_or_else(tokio::time::Instant::now)),if emphasis.is_some()=>{
                 emphasis=None;if let Some(p)=form.play_mut(){p.advance_frame();}
                 continue
@@ -248,6 +273,11 @@ async fn visit(
                 socket=None;continue
             }
         };
+        match event {
+            Event::FocusLost => focused = false,
+            Event::FocusGained => focused = true,
+            _ => {}
+        }
         if let Event::Paste(text) = &event {
             if form.consent.is_some() {
                 continue;

@@ -5,6 +5,7 @@ const root = document.querySelector("main"),
   form = document.querySelector("form"),
   status = document.querySelector("output"),
   transcript = document.querySelector("pre");
+let alignCells = false;
 let probe,
   client,
   busy = false,
@@ -196,6 +197,15 @@ function layout() {
   ctx.textBaseline = "top";
   ctx.font =
     getComputedStyle(root).fontSize + " " + getComputedStyle(root).fontFamily;
+  // Canvas top aligns the em square. Center terminal line and block glyphs
+  // by their actual ink bounds inside Ratzilla's 19px clipping rectangle.
+  const block = ctx.measureText("█");
+  const offset = (19 + block.actualBoundingBoxAscent - block.actualBoundingBoxDescent) / 2;
+  if (Number.isFinite(offset) && Math.abs(offset) <= 5) {
+    const draw = ctx.fillText.bind(ctx);
+    ctx.fillText = (s, x, y) =>
+      draw(s, x, y + (alignCells && /^[\u2500-\u259f]$/u.test(s) ? offset : 0));
+  }
   paint();
 }
 const previous = new WeakMap();
@@ -208,10 +218,32 @@ function flush() {
   for (const el of form.querySelectorAll("input:not([type=checkbox])"))
     sync(el, el === document.activeElement);
 }
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let ambientTimer;
+function scheduleAmbient() {
+  const period = !busy && !client.preview && !probe &&
+    client.ambient_delay(motion.matches);
+  if (!period || document.hidden || !document.hasFocus()) {
+    clearTimeout(ambientTimer);
+    ambientTimer = undefined;
+    return;
+  }
+  if (ambientTimer !== undefined) return;
+  const ambientStart = performance.now();
+  function tick() {
+    const elapsed = performance.now() - ambientStart;
+    const frame = Math.floor(elapsed / period);
+    ambientTimer = setTimeout(tick, Math.ceil((frame + 1) * period - elapsed));
+    client.ambient_frame(frame);
+  }
+  ambientTimer = setTimeout(tick, period);
+}
 let feedbackTimer, feedbackDelay;
 function paint() {
   if (disposed) return;
-  const delay = !busy && !client.preview && client.feedback(matchMedia("(prefers-reduced-motion: reduce)").matches);
+  alignCells = client.title_visible();
+  scheduleAmbient();
+  const delay = !busy && !client.preview && client.feedback(motion.matches);
   if (delay) {
     if (delay !== feedbackDelay) {
       clearTimeout(feedbackTimer);
@@ -330,7 +362,7 @@ async function run(start = false) {
   const timer = setTimeout(() => controller.abort("timeout"), 18000);
   try {
     paint();
-    if (start) await client.start();
+    if (start) await client.start(location.origin);
     else await client.advance();
   } catch {
     problem();
@@ -395,6 +427,7 @@ function teardown() {
   if (disposed) return;
   disposed = true;
   clearTimeout(feedbackTimer);
+  clearTimeout(ambientTimer);
   observer?.disconnect();
   events.abort();
   controller?.abort("cancel");
@@ -464,6 +497,10 @@ async function boot() {
   observer = new ResizeObserver(layout);
   observer.observe(root);
   listen(window, "resize", layout);
+  listen(motion, "change", () => { if (!busy) paint(); });
+  listen(document, "visibilitychange", scheduleAmbient);
+  listen(window, "blur", scheduleAmbient);
+  listen(window, "focus", scheduleAmbient);
   listen(window, "keydown", keydown);
   listen(form, "submit", (e) => {
     e.preventDefault();

@@ -48,8 +48,9 @@ def capabilities():
             term.resize(rows,cols)
             while select.select([term.master],[],[],.1)[0]:
                 term.read()
-            assert "[Enter] Select" in term.screen.display[-1]
-            assert "[S] Change server" in term.screen.display[-3] and ORIGIN in term.screen.display[-3]
+            divider = min(rows-4,33)+max(0,rows-37)//2
+            assert "[Enter] Select" in term.screen.display[divider+2]
+            assert "[S] Change server" in term.screen.display[divider+1] and ORIGIN in term.screen.display[divider+1]
             os.write(term.master,b"\x1b[B")
             capture(term,name,"> [C] Create account")
             cell=next(c for row in term.screen.buffer.values() for c in row.values() if c.data==">")
@@ -129,6 +130,12 @@ def exercise(hardcore):
                     ordinary.expect("[L] Log in")
                     ordinary.quit()
                 capture(term,"menu","[L] Log in","Account online")
+                os.write(term.master,b"\x1b[B\x1b[B\r")
+                term.expect("SETTINGS","Reduced motion")
+                os.write(term.master,b"\x1b")
+                term.expect("> [P] Settings")
+                os.write(term.master,b"\x1b[A\x1b[A")
+                term.expect("> [L] Log in")
                 os.write(term.master,b"\r")
                 capture(term,"login","Username or email","Forgot password")
                 os.write(term.master,b"MissingUser\rincorrect-password\r")
@@ -275,6 +282,18 @@ def exercise(hardcore):
                 screenshot(page, path=OUT/"menu.png",full_page=True)
                 page.set_viewport_size({"width":1200,"height":760})
                 screenshot(page, path=OUT/"desktop.png")
+                assert page.locator("button").all_text_contents()==["Log in","Create account","Settings","Version"]
+                before=page.locator("pre").text_content()
+                assert all(s not in before for s in ("▀","▒","▥","╱"))
+                page.wait_for_timeout(300)
+                assert page.locator("pre").text_content()==before
+                button(page,"Settings").click()
+                visible(page,"Reduced motion")
+                press(page,"Escape")
+                assert page.evaluate("document.activeElement.textContent")=="Settings"
+                button(page,"Version").click()
+                visible(page,"TERMYRA / VERSION")
+                press(page,"Escape")
                 page.keyboard.press("Shift+C")
                 page.get_by_label("Username",exact=True).wait_for()
                 page.keyboard.press("Escape")
@@ -517,7 +536,7 @@ def inspect_directory(name,password,last):
             viewport={"width":1024,"height":640})
         page=browser.pages[0]
         page.goto(ORIGIN)
-        visible(page,"* Account online")
+        visible(page,"Signed out  ● Account online")
         page.keyboard.press("l")
         assert page.evaluate("document.activeElement.autocomplete==='username' && !document.activeElement.value")
         page.get_by_label("Username or email").fill(name)
