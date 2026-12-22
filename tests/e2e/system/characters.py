@@ -712,7 +712,8 @@ def focused(stack, journey, restart):
     term.expect("No active characters.")
     if journey == "people":
         from .people import exercise_people
-        return exercise_people(page, term, restart)
+        from .provisioning import native
+        return exercise_people(page, term, restart, lambda: native(stack, home, name, password))
     if journey == "story":
         from .story import exercise_story
         return exercise_story(page, term, restart)

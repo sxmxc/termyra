@@ -760,3 +760,33 @@ impl Inventory {
         }
     }
 }
+
+impl dialogue::Knowledge {
+    // A retired source cannot be revisited to replace a delivery.
+    pub(super) fn pending_delivery(&self, b: &Book, id: u32) -> bool {
+        b.adventures
+            .iter()
+            .any(|a| self.finished.contains(&a.id) && a.rooms.iter().any(|r| r.unique == Some(id)))
+            && b.replies().any(|r| {
+                !self.used.contains(&r.id)
+                    && r.effects
+                        .iter()
+                        .any(|e| matches!(e, ResponseEffect::Deliver(k) if *k == id))
+            })
+    }
+}
+
+impl Game {
+    pub(super) fn owned_stacks(&self) -> impl Iterator<Item = &Stack> {
+        self.inventory
+            .stacks
+            .iter()
+            .chain(&self.inventory.account.storage)
+            .chain(
+                self.company
+                    .iter()
+                    .flat_map(|t| &t.members)
+                    .flat_map(|m| &m.kit.stacks),
+            )
+    }
+}

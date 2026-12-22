@@ -29,7 +29,7 @@
       "when": {
         "all": [
           {
-            "decided": "levy_answered"
+            "resolved": 21
           }
         ]
       }
@@ -252,7 +252,7 @@
     },
     {
       "id": "ticket",
-      "text": "They’ve put me on tonight. I had a place on the coach to a fitting job. If I miss it, they’ll hire another man. I can get a substitute for a good knife.",
+      "text": "They’ve put me on tonight. I had a place on the coach to a fitting job. If I miss it, they’ll hire another man. I can get a substitute for a plain dirk. A spare from your pack, unworn and unmarked as a favourite.",
       "responses": [
         {
           "id": 2110,
@@ -264,9 +264,6 @@
                 21,
                 1
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ]
         },
@@ -283,9 +280,6 @@
                 21,
                 2
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ],
           "when": {
@@ -312,9 +306,6 @@
                 21,
                 3
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ],
           "when": {
@@ -337,16 +328,13 @@
               ]
             },
             {
-              "decide": "levy_answered"
-            },
-            {
               "discover": 204
             }
           ],
           "when": {
             "all": [
               {
-                "decided": "reported_to_elian"
+                "discovered": 207
               }
             ]
           }
@@ -361,9 +349,6 @@
                 21,
                 5
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ]
         },
@@ -384,9 +369,6 @@
                 21,
                 3
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ]
         }
@@ -406,9 +388,6 @@
                 21,
                 4
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ]
         },
@@ -422,9 +401,6 @@
                 21,
                 5
               ]
-            },
-            {
-              "decide": "levy_answered"
             }
           ]
         }

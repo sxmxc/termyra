@@ -52,7 +52,8 @@ impl Setting {
 }
 impl Incident {
     pub(super) fn satisfiable(&self, b: &Book, setting: &Setting) -> bool {
-        self.plan(b, setting, 0, false).is_some() && self.plan(b, setting, 0, true).is_some()
+        self.plan(b, setting, 0, false, None, None).is_some()
+            && self.plan(b, setting, 0, true, None, None).is_some()
     }
     fn plan<'a>(
         &'a self,
@@ -60,6 +61,8 @@ impl Incident {
         setting: &'a Setting,
         seed: u64,
         followup: bool,
+        source: Option<u32>,
+        required: Option<&Objective>,
     ) -> Option<Plan<'a>> {
         // The population draw is independent of which compatible event occurs.
         let mut population = Stream::new(seed ^ 0x3a4c);
@@ -146,6 +149,9 @@ impl Incident {
         }
         groups.sort_by_key(|g| matches!(g.site.chance, Some(Frequency::Assistance)));
         let applicable = |o: &&Objective| {
+            if required.is_some_and(|goal| goal.change != o.change || goal.targets != o.targets) {
+                return false;
+            }
             if o.change == Goal::Explore {
                 return !followup;
             }
@@ -178,7 +184,7 @@ impl Incident {
         let employers: Vec<_> = affected
             .into_iter()
             .flat_map(|s| &s.employers)
-            .filter(|e| e.goals.iter().any(|o| applicable(&o)))
+            .filter(|e| e.source == source && e.goals.iter().any(|o| applicable(&o)))
             .collect();
         let employer = *draw(&mut rng, &employers)?;
         let goals: Vec<_> = employer.goals.iter().filter(applicable).collect();
@@ -192,6 +198,19 @@ impl Incident {
     }
 }
 impl<'a> Plan<'a> {
+    fn assignment(&self, setting: &'a Setting, event: &'a Incident) -> Assignment<'a> {
+        let subject = match self.objective.change {
+            Goal::Explore => None,
+            Goal::Negotiate | Goal::Investigate => Some(event.id.as_str()),
+            Goal::Rescue | Goal::Recover | Goal::Contain | Goal::Prevent => self.target(),
+        };
+        Assignment {
+            setting: &setting.id,
+            incident: &event.id,
+            objective: self.objective,
+            subject,
+        }
+    }
     fn target(&self) -> Option<&'a str> {
         let key = self.objective.targets.first()?;
         self.groups
@@ -209,11 +228,84 @@ struct Assignment<'a> {
     subject: Option<&'a str>,
 }
 
+impl Book {
+    pub fn postings(&self) -> impl Iterator<Item = (u32, &Employer)> {
+        self.sites
+            .iter()
+            .flat_map(|site| &site.employers)
+            .filter_map(|e| Some((e.source?, e)))
+    }
+    pub(super) fn possible(&self, source: u32, goal: &Objective) -> bool {
+        self.settings.iter().any(|setting| {
+            self.incidents.iter().any(|event| {
+                setting
+                    .families
+                    .iter()
+                    .any(|f| setting.allows(self, event, f))
+                    && event
+                        .plan(self, setting, 0, false, Some(source), Some(goal))
+                        .is_some()
+            })
+        })
+    }
+}
+
+impl Game {
+    /// Derive extra postings from the current board without advancing its stream.
+    /// A change of eligibility cannot reassign another posting's command ID.
+    pub fn postings(&self, b: &Book) -> Vec<Opportunity> {
+        let Some(entries) = self.board().filter(|es| !es.is_empty()) else {
+            return vec![];
+        };
+        let director = Director::new(b);
+        let mut result = vec![];
+        // Compare against the ordinary offers only. Another posting opening
+        // or closing must not change the contract behind an existing ID.
+        let mut advertised = Vec::new();
+        for (id, e) in b.postings() {
+            if !e.when.allows(self) {
+                continue;
+            }
+            if advertised.is_empty() {
+                advertised.extend(entries.iter().filter_map(|entry| {
+                    let s = &entry.spec;
+                    let plan = s.plan(b)?;
+                    Some(plan.assignment(b.setting(&s.setting)?, s.incident(b)?))
+                }));
+            }
+            let mut rng = Stream::new(entries[0].spec.seed ^ (u64::from(id) << 32));
+            let mut spec = entries[rng.index(entries.len())].spec.clone();
+            spec.seed = rng.fork().seed();
+            spec.source = Some(id);
+            spec.followup = false;
+            spec.bounty = Offer::base_bounty(spec.threat) + e.bonus;
+            let offset = rng.index(b.families.len());
+            for i in 0..b.families.len() {
+                let f = &b.families[(i + offset) % b.families.len()];
+                spec.family.clone_from(&f.id);
+                if director
+                    .assign(&mut spec, &self.record.recent, &advertised)
+                    .is_some()
+                {
+                    spec.name.clone_from(&f.names[rng.index(f.names.len())]);
+                    if let Some(id) = self.board.next.checked_add(id - 1) {
+                        result.push(Opportunity { id, spec });
+                    }
+                    break;
+                }
+            }
+        }
+        result
+    }
+}
+
 impl Director<'_> {
     pub(in crate::adventure) fn issue(&self, board: &mut Board, recent: &[String]) {
         let mut advertised = vec![];
         for entry in &mut board.entries {
-            self.assign(&mut entry.spec, recent, &mut advertised);
+            if let Some(job) = self.assign(&mut entry.spec, recent, &advertised) {
+                advertised.push(job);
+            }
         }
     }
 
@@ -221,8 +313,8 @@ impl Director<'_> {
         &'a self,
         s: &mut Offer,
         recent: &[String],
-        advertised: &mut Vec<Assignment<'a>>,
-    ) {
+        advertised: &[Assignment<'a>],
+    ) -> Option<Assignment<'a>> {
         let mut rng = Stream::new(s.seed ^ 0xce83);
         let mut settings: Vec<_> = self
             .0
@@ -247,28 +339,16 @@ impl Director<'_> {
             let n = rng.index(pool.len().max(1));
             pool.rotate_left(n);
             for event in pool {
-                let Some(plan) = event.plan(self.0, setting, s.seed, s.followup) else {
+                let Some(plan) = event.plan(self.0, setting, s.seed, s.followup, s.source, None)
+                else {
                     continue;
                 };
-                let subject = match plan.objective.change {
-                    Goal::Explore => None,
-                    Goal::Negotiate | Goal::Investigate => Some(event.id.as_str()),
-                    Goal::Rescue | Goal::Recover | Goal::Contain | Goal::Prevent => plan.target(),
-                };
-                choices.push((
-                    deferred,
-                    Assignment {
-                        setting: &setting.id,
-                        incident: &event.id,
-                        objective: plan.objective,
-                        subject,
-                    },
-                ));
+                choices.push((deferred, plan.assignment(setting, event)));
             }
         }
         // Stable ties retain the seeded rotation. A repeated approach
         // costs more than a new assignment involving familiar people.
-        if let Some((_, best)) = choices.into_iter().min_by_key(|(deferred, c)| {
+        let (_, best) = choices.into_iter().min_by_key(|(deferred, c)| {
             let mut penalty = 5 * u16::from(recent.iter().any(|id| id == c.incident));
             for old in advertised.iter() {
                 if c.objective.change == old.objective.change {
@@ -282,13 +362,12 @@ impl Director<'_> {
                     + u16::from(c.setting == old.setting);
             }
             (*deferred, penalty)
-        }) {
-            s.setting = best.setting.to_owned();
-            s.incident = best.incident.to_owned();
-            s.goal = best.objective.change;
-            s.targets.clone_from(&best.objective.targets);
-            advertised.push(best);
-        }
+        })?;
+        s.setting = best.setting.to_owned();
+        s.incident = best.incident.to_owned();
+        s.goal = best.objective.change;
+        s.targets.clone_from(&best.objective.targets);
+        Some(best)
     }
     pub(in crate::adventure) fn populate_incident(
         &self,
@@ -546,7 +625,9 @@ impl Board {
         s.followup = true;
         // Referrals are independent of the regular offers and only avoid
         // the incident that earned them.
-        Director::new(b).assign(s, &[previous.into()], &mut Vec::new());
+        Director::new(b)
+            .assign(s, &[previous.into()], &[])
+            .ok_or(Error::InvalidDefinition)?;
         if !s.valid_offer(b) {
             return Err(Error::InvalidDefinition);
         }
@@ -560,7 +641,7 @@ impl Offer {
         if !setting.allows(b, event, &self.family) {
             return None;
         }
-        event.plan(b, setting, self.seed, self.followup)
+        event.plan(b, setting, self.seed, self.followup, self.source, None)
     }
     pub(super) fn cause<'a>(&self, b: &'a Book) -> Option<&'a Cause> {
         self.plan(b)?.cause
@@ -587,11 +668,14 @@ impl Offer {
         })
     }
     pub fn request(&self, b: &Book) -> Option<String> {
-        Some(format!(
-            "{} {}",
-            self.incident(b)?.report,
-            self.plan(b)?.employer.request
-        ))
+        let e = self.plan(b)?.employer;
+        let report = &self.incident(b)?.report;
+        Some(if let Some(id) = e.npc {
+            let name = &b.npcs.iter().find(|p| p.id == id)?.name;
+            format!("{name} · {} {report}", e.request)
+        } else {
+            format!("{report} {}", e.request)
+        })
     }
     pub fn brief(&self, b: &Book) -> Option<String> {
         let request = self.request(b)?;
@@ -613,6 +697,9 @@ impl Offer {
         };
         Some(format!("Defeat the Keeper{alternative}."))
     }
+    pub(in crate::adventure) fn employer<'a>(&self, b: &'a Book) -> Option<&'a Employer> {
+        Some(self.plan(b)?.employer)
+    }
     pub(super) fn conclusion<'a>(&self, b: &'a Book) -> Option<&'a str> {
         Some(&self.cause(b)?.conclusion)
     }
@@ -622,7 +709,10 @@ impl Offer {
                 .definition(b)
                 .is_some_and(|f| f.names.contains(&self.name))
             && self.plan(b).is_some_and(|p| {
-                p.objective.change == self.goal && p.objective.targets == self.targets
+                (self.source.is_none() || !self.followup)
+                    && self.bounty == Self::base_bounty(self.threat) + p.employer.bonus
+                    && p.objective.change == self.goal
+                    && p.objective.targets == self.targets
             })
     }
 }

@@ -113,25 +113,12 @@ pub struct Knowledge {
     pub discoveries: BTreeSet<u32>,
     pub decisions: BTreeSet<String>,
     pub quests: BTreeMap<u32, Option<u32>>,
-    used: BTreeSet<u32>,
+    pub(super) used: BTreeSet<u32>,
     attempts: BTreeMap<u32, bool>,
     pub conversation: Option<(u32, String)>,
     checks: Stream,
 }
 impl Knowledge {
-    // A retired source cannot be revisited to replace a delivery.
-    pub(super) fn pending_delivery(&self, b: &Book, id: u32) -> bool {
-        b.adventures
-            .iter()
-            .any(|a| self.finished.contains(&a.id) && a.rooms.iter().any(|r| r.unique == Some(id)))
-            && b.replies().any(|r| {
-                !self.used.contains(&r.id)
-                    && r.effects
-                        .iter()
-                        .any(|e| matches!(e, ResponseEffect::Deliver(k) if *k == id))
-            })
-    }
-
     pub(super) fn new(seed: u64) -> Self {
         Self {
             finished: BTreeSet::new(),
@@ -147,38 +134,6 @@ impl Knowledge {
     }
 }
 impl Game {
-    pub fn services(&self) -> Vec<tactics::Service> {
-        use tactics::Service::*;
-        if self.context != Context::Home {
-            return vec![];
-        }
-        let mut services = vec![Board, Rest, Sheet];
-        if self.company.is_some() {
-            services.push(Recruit);
-        }
-        services.push(Merchant);
-        if !self.story.quests.is_empty()
-            || !self.story.discoveries.is_empty()
-            || self.record.receipt.is_some()
-            || !self.record.previous.is_empty()
-            || !self.record.memorials.is_empty()
-        {
-            services.push(Journal);
-        }
-        services
-    }
-    pub(super) fn owned_stacks(&self) -> impl Iterator<Item = &Stack> {
-        self.inventory
-            .stacks
-            .iter()
-            .chain(&self.inventory.account.storage)
-            .chain(
-                self.company
-                    .iter()
-                    .flat_map(|t| &t.members)
-                    .flat_map(|m| &m.kit.stacks),
-            )
-    }
     pub fn present(&self, b: &Book, p: &Person) -> bool {
         self.hero.hp > 0
             && p.when.allows(self)
@@ -380,7 +335,7 @@ impl Game {
                 self.story.quests.insert(*id, None);
             }
             ResponseEffect::Finish(id, n) => {
-                self.story.quests.insert(*id, Some(*n));
+                self.story.finish(*id, *n)?;
             }
             ResponseEffect::Xp(n) => {
                 self.xp = self.xp.checked_add(u64::from(*n)).ok_or(Error::Limit)?

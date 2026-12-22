@@ -105,6 +105,21 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     let old = mechanical(old)?;
     let mut new = mechanical(new)?;
     let mut added = extend_narrative(&old, &mut new)?;
+    // Independent postings never participate in the ordinary employer draw.
+    // Keep the original owner and every existing posting intact.
+    for (prior, site) in old["sites"]
+        .as_array()?
+        .iter()
+        .zip(new["sites"].as_array_mut()?)
+    {
+        let existing = prior["employers"].as_array()?;
+        let rows = site["employers"].as_array_mut()?;
+        let count = rows.len();
+        rows.retain(|e| {
+            !e["source"].is_u64() || existing.iter().any(|v| v["source"] == e["source"])
+        });
+        added |= count != rows.len();
+    }
     for group in ["enemies", "goods", "gear", "entities"] {
         let mut ids = BTreeSet::new();
         for row in old[group].as_array()? {
@@ -144,22 +159,37 @@ fn extend_narrative(old: &Value, new: &mut Value) -> Option<bool> {
         Some(rows.len() != len)
     }
     let mut added = false;
-    for campaign in new["campaigns"].as_array()? {
-        if !old["campaigns"]
+    // Campaign membership confers eligibility. Only newly defined quests
+    // may be appended, including in entirely new chapters or campaigns.
+    let quests = old["quests"].as_array()?;
+    for campaign in new["campaigns"].as_array_mut()? {
+        let prior = old["campaigns"]
             .as_array()?
             .iter()
-            .any(|c| c["id"] == campaign["id"])
-        {
-            for ch in campaign["chapters"].as_array()? {
-                if ch["quests"].as_array()?.iter().any(|id| {
-                    old["quests"]
-                        .as_array()
-                        .is_some_and(|qs| qs.iter().any(|q| q["id"] == *id))
-                }) {
-                    return None;
-                }
+            .find(|c| c["id"] == campaign["id"]);
+        let existing = match prior {
+            Some(c) => c["chapters"].as_array()?.as_slice(),
+            None => &[],
+        };
+        let chapters = campaign["chapters"].as_array_mut()?;
+        for (i, ch) in chapters.iter_mut().enumerate() {
+            let n = match existing.get(i) {
+                Some(prev) => prev["quests"].as_array()?.len(),
+                None => 0,
+            };
+            let members = ch["quests"].as_array_mut()?;
+            if members
+                .get(n..)?
+                .iter()
+                .any(|id| quests.iter().any(|q| q["id"] == *id))
+            {
+                return None;
             }
+            added |= members.len() != n;
+            members.truncate(n);
         }
+        added |= chapters.len() != existing.len();
+        chapters.truncate(existing.len());
     }
     for kind in ["npcs", "dialogue", "adventures", "quests", "campaigns"] {
         added |= retain_existing(old, new, kind)?;

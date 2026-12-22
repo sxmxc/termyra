@@ -319,7 +319,8 @@ fn narrative_collisions_preserve_boards_layouts_and_draws() {
         let mut a = Game::new(hero.clone(), seed, &book);
         let mut b = Game::new(hero.clone(), seed, &edited);
         assert_eq!(a, b);
-        for id in [seed as u32 % 4, 4] {
+        for index in [seed as usize % 4, 0] {
+            let id = a.board().unwrap()[index].id;
             for (game, defs) in [(&mut a, &book), (&mut b, &edited)] {
                 game.apply(defs, Command::Depart(id)).unwrap();
             }
@@ -1834,7 +1835,8 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     win.apply(&b, Command::Company(Advance(0, 2, 0))).unwrap();
     let id = win.company.as_ref().unwrap().members[0].key();
     win.apply(&b, Command::Company(Advance(id, 2, 0))).unwrap();
-    win.apply(&b, Command::Depart(4)).unwrap();
+    win.apply(&b, Command::Depart(win.board().unwrap()[0].id))
+        .unwrap();
     rejected(&mut win, &b, Command::Company(Advance(id, 3, 0)));
     g.hero.hp = 0;
     for _ in 0..5 {
@@ -1929,7 +1931,8 @@ fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
     assert!(r.abandoned && r.lost);
     assert_eq!(r.finds[0].item, "brine");
     assert_eq!(r.bounty, 0);
-    g.apply(&b, Command::Depart(4)).unwrap();
+    g.apply(&b, Command::Depart(g.board().unwrap()[0].id))
+        .unwrap();
     let saved: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
     let inv = saved.record;
     assert!(inv.previous[0].summary.contains("Abandoned"));

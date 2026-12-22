@@ -136,6 +136,11 @@ impl Book {
                 || site.employers.len() > 16
                 || site.employers.iter().any(|e| {
                     !text(&e.request, 64)
+                        || e.source.is_none()
+                            && (!e.when.unconditional()
+                                || e.bonus != 0
+                                || e.npc.is_some()
+                                || e.finish.is_some())
                         || e.goals.is_empty()
                         || e.goals.len() > 12
                         || e.goals.iter().any(|g| !g.supported(self, site))
@@ -327,6 +332,19 @@ impl Book {
                 }
             }
         }
+        let mut ids = BTreeSet::new();
+        for (id, e) in self.postings() {
+            if !(1..=Release::SOURCE_IDS).contains(&id)
+                || !ids.insert(id)
+                || e.bonus > 80
+                || e.goals.iter().any(|goal| !self.possible(id, goal))
+            {
+                return Err(format!("play/sites: invalid or impossible posting {id}"));
+            }
+        }
+        if ids.len() + self.release.board_tiers.len() > Release::MAX_OFFERS as usize {
+            return Err("play/sites: too many board postings".into());
+        }
         for f in &self.families {
             if !self.settings.iter().any(|v| v.families.contains(&f.id))
                 || f.objects.iter().any(|o| {
@@ -351,13 +369,25 @@ impl Game {
         if !self.valid_story(b) {
             return false;
         }
-        if !self.board.entries.iter().all(|e| e.spec.valid_offer(b)) {
+        if !self
+            .board
+            .entries
+            .iter()
+            .all(|e| e.spec.source.is_none() && e.spec.valid_offer(b))
+        {
             return false;
         }
         let Context::Dungeon(r) = &self.context else {
             return true;
         };
-        if r.spec.contract().is_some_and(|c| !c.valid_offer(b)) || r.position >= r.rooms.len() {
+        if r.spec.contract().is_some_and(|c| {
+            !c.valid_offer(b)
+                || c.source.is_some()
+                    && c.employer(b)
+                        .and_then(|e| e.finish)
+                        .is_some_and(|(id, _)| self.story.quests.get(&id) != Some(&None))
+        }) || r.position >= r.rooms.len()
+        {
             return false;
         }
         let Ok(initial) = r.spec.construct(b) else {

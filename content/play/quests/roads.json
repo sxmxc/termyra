@@ -88,5 +88,22 @@
         "text": "A search party is following the Lanterns."
       }
     ]
+  },
+  {
+    "id": 31,
+    "title": "Take Elian’s contract for medicine on the Adventure Board.",
+    "when": {
+      "all": [
+        {
+          "resolved": 12
+        }
+      ]
+    },
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "I brought Elian medicine for the ward. She packed it between the sheets."
+      }
+    ]
   }
 ]

@@ -63,9 +63,13 @@ fn analyze() {
     for class in b
         .classes
         .iter()
-        .filter(|c| p.mode == "combat" || c.id == "mage")
+        .filter(|c| p.mode == "combat" || c.id == "mage" || p.offer.is_none() && c.id == "warlock")
     {
-        let seeds = if class.id == "mage" { p.count } else { 4 };
+        let seeds = if class.id == "mage" || p.mode == "adventures" {
+            p.count
+        } else {
+            4
+        };
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
@@ -122,6 +126,17 @@ fn analyze() {
                         .map(|h| (&h.class, h.level, &h.path))
                         .collect::<Vec<_>>()
                 );
+                if p.mode == "adventures" && p.offer.is_none() {
+                    let rank = p.ranks[seed as usize];
+                    if class.id == "warlock" {
+                        let mut g = game;
+                        g.story.quests.insert(20, Some(1));
+                        g.story.quests.insert(21, Some(2));
+                        measure_posting(g, b, rank, 6, &mut out);
+                        continue;
+                    }
+                    measure_postings(&game, b, rank, &mut out);
+                }
                 out.count("boards");
                 let entries = game.board().unwrap();
                 for entry in entries {
@@ -232,4 +247,51 @@ fn train(g: &mut Game, b: &Book, level: u8, size: u8) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+// Matched counterfactuals on the ordinary board. Production dialogue and
+// custody paths are exercised separately in campaigns.rs.
+fn measure_postings(game: &Game, b: &Book, rank: usize, out: &mut Output) {
+    assert!(game.postings(b).is_empty());
+    for (route, source, discovery) in [
+        (1, 1, 102),
+        (2, 2, 103),
+        (3, 3, 104),
+        (5, 4, 112),
+        (4, 5, 111),
+    ] {
+        let mut g = game.clone();
+        g.story.quests.insert(12, Some(route));
+        g.story.discoveries.insert(discovery);
+        if route == 4 {
+            assert!(g.postings(b).is_empty());
+            g.story.quests.insert(31, None);
+        }
+        measure_posting(g, b, rank, source, out);
+    }
+}
+
+fn measure_posting(mut g: Game, b: &Book, rank: usize, source: u32, out: &mut Output) {
+    let jobs = g.postings(b);
+    let [job] = jobs.as_slice() else {
+        out.count(&format!("source {source} missing or extra"));
+        return;
+    };
+    let s = &job.spec;
+    assert_eq!(s.source, Some(source));
+    out.count(&format!("source {source} {} {:?}", s.incident, s.goal));
+    if g.board().unwrap().iter().any(|e| {
+        e.spec.goal == s.goal
+            && e.spec.targets == s.targets
+            && e.spec.incident == s.incident
+            && e.spec.setting == s.setting
+    }) {
+        out.count(&format!("source {source} repeated assignment"));
+    }
+    if g.apply(b, Command::Depart(job.id)).is_err() || !g.valid_world(b) {
+        out.count(&format!("source {source} generation failed"));
+    } else if rank < 100 {
+        let result = trace::play(g, b, false, false);
+        out.count(&format!("source {source} trace {}", result["status"]));
+    }
 }

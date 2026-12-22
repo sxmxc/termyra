@@ -24,6 +24,7 @@ pub enum Fact {
     Discovered(u32),
     Decided(String),
     Active(u32),
+    Resolved(u32),
     Outcome(u32, u32),
     Class(String),
     Race(String),
@@ -134,6 +135,7 @@ impl Requirements {
             Fact::Met(id) => g.story.met.contains(id),
             Fact::Discovered(id) => g.story.discoveries.contains(id),
             Fact::Decided(id) => g.story.decisions.contains(id),
+            Fact::Resolved(id) => g.story.quests.get(id).is_some_and(Option::is_some),
             Fact::Active(id) => g.story.quests.get(id) == Some(&None),
             Fact::Outcome(id, n) => g.story.quests.get(id) == Some(&Some(*n)),
             Fact::Class(v) => g.hero.class == *v,
@@ -187,5 +189,17 @@ impl Book {
                 .find(|ch| ch.quests.contains(&quest))
                 .map(|ch| (c, ch))
         })
+    }
+}
+
+impl dialogue::Knowledge {
+    pub(super) fn finish(&mut self, quest: u32, outcome: u32) -> Result<(), Error> {
+        let state = self
+            .quests
+            .get_mut(&quest)
+            .filter(|s| s.is_none())
+            .ok_or(Error::Unavailable)?;
+        *state = Some(outcome);
+        Ok(())
     }
 }

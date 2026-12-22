@@ -38,7 +38,17 @@ impl Tree {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         copy(Path::new("../../content"), &dir, production);
-        Self(dir)
+        let tree = Self(dir);
+        if !production {
+            tree.edit("play/sites/locations.json", |sites| {
+                for site in sites.as_array_mut().unwrap() {
+                    if let Some(rows) = site.get_mut("employers").and_then(Value::as_array_mut) {
+                        rows.retain(|e| e.get("source").is_none());
+                    }
+                }
+            });
+        }
+        tree
     }
     fn fixture(&self, name: &str) {
         for category in fs::read_dir(Path::new("tests/fixtures").join(name))
@@ -1728,4 +1738,157 @@ fn independent_catalogue_additions_pin_new_references_only() {
         v[0]["requires"] = json!({"all":[{"possession":555}]})
     });
     assert_eq!(compatible_play(both, read()), None);
+}
+
+#[test]
+fn independent_employers_share_a_survey_without_changing_prior_offers() {
+    use engine::{
+        adventure::{Command::*, Game},
+        combat::Hero,
+    };
+    use std::collections::BTreeSet;
+    use termyra_content::compatible_play;
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    let read = || termyra_content::load_play(&tree.0, data);
+    let base = read().unwrap();
+    let class = &base.classes[0];
+    let build = data.recommend("human", &class.id, None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &base.gear).unwrap();
+    let company = |seed| {
+        let mut g = Game::new(hero.clone(), seed, &base);
+        g.hero.origin = base.guide.background(&build);
+        g
+    };
+    let mut prior = company(0);
+    for cmd in [
+        Talk(1),
+        Reply(3001),
+        Reply(3004),
+        Leave,
+        Talk(4),
+        Reply(3002),
+        Leave,
+        Talk(1),
+        Reply(3003),
+    ] {
+        prior.apply(&base, cmd).unwrap();
+    }
+    let path = "play/sites/locations.json";
+    let add = |value: Value| {
+        tree.edit(path, |v| {
+            let site = v
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|s| s["id"] == "survey")
+                .unwrap();
+            site["employers"].as_array_mut().unwrap().push(value);
+        })
+    };
+    let goals = json!([{"change":"Rescue","targets":["workers"]},{"change":"Investigate","targets":["trace"]}]);
+    add(
+        json!({"source":100,"request":"A survey cooperative needs help.","goals":goals,"when":{"all":[{"race":"human"},{"class":class.id},{"background":build.background}]}}),
+    );
+    let first = read().unwrap();
+    assert_eq!(compatible_play(json!(base), json!(first)), Some(true));
+    let mut active = company(1);
+    let job = active.postings(&first).pop().unwrap();
+    active.apply(&first, Depart(job.id)).unwrap();
+    tree.edit("play/dialogue/edric.json",|v|{
+        v["nodes"][0]["responses"].as_array_mut().unwrap().push(json!({"id":9908,"label":"Send me the survey work.","next":"return","effects":[{"decide":"ask_survey"}]}));
+    });
+    add(
+        json!({"source":101,"npc":1,"request":"Two of my lodgers work there.","bonus":3,"goals":goals,"when":{"all":[{"met":1},{"decided":"ask_survey"}]}}),
+    );
+    let both = read().unwrap();
+    assert_eq!(compatible_play(json!(first), json!(both)), Some(true));
+    assert!(active.valid_world(&both));
+    assert!(prior.valid_world(&both));
+    assert_eq!(prior.story.quests[&30], Some(1));
+    assert_eq!(prior.conversation(&both).unwrap().1.id, "pans");
+    let mut changes = BTreeSet::new();
+    let mut shared = false;
+    for seed in 0..64 {
+        let mut g = company(seed);
+        let ordinary = g.board().unwrap().to_vec();
+        let mut other = g.clone();
+        other.hero.origin = base
+            .guide
+            .background(&data.recommend("goblin", &class.id, None).unwrap());
+        assert!(other.postings(&both).is_empty());
+        g.apply(&both, Talk(1)).unwrap();
+        assert_eq!(g.postings(&both).len(), 1);
+        g.apply(&both, Reply(9908)).unwrap();
+        g.apply(&both, Leave).unwrap();
+        assert_eq!(ordinary, g.board().unwrap());
+        let offers = g.postings(&both);
+        assert_eq!(offers.len(), 2);
+        let a = &offers[0].spec;
+        let b = &offers[1].spec;
+        shared |= a.incident == b.incident && a.setting == b.setting;
+        changes.insert(format!("{:?}", a.goal));
+        assert!(b.request(&both).unwrap().contains("Edric Vale"));
+        g.apply(&both, Depart(offers[1].id)).unwrap();
+        assert!(g.valid_world(&both));
+    }
+    assert!(shared && changes.len() == 2);
+    for bad in [
+        json!({"source":100,"goals":goals}),
+        json!({"source":102,"npc":999,"goals":goals}),
+        json!({"source":102,"goals":goals,"when":{"all":[{"resolved":12},{"active":12}]}}),
+        json!({"source":102,"goals":[{"change":"Recover","targets":["workers"]}]}),
+        json!({"source":102,"goals":goals,"finish":[30,1]}),
+    ] {
+        let mut row = bad;
+        row["request"] = json!("Find the crew.");
+        add(row);
+        assert!(read().is_err());
+        tree.edit(path, |v| {
+            v.as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|s| s["id"] == "survey")
+                .unwrap()["employers"]
+                .as_array_mut()
+                .unwrap()
+                .pop();
+        });
+    }
+}
+
+#[test]
+fn chapters_extend_only_with_new_quests() {
+    use termyra_content::compatible_play;
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let read = || json!(termyra_content::load_play(&tree.0, creation.data()).unwrap());
+    let old = read();
+    let path = "play/campaigns/roads.json";
+    tree.edit("play/quests/roads.json", |v| {
+        for id in [80, 81] {
+            v.as_array_mut().unwrap().push(
+                json!({"id":id,"title":"Visit the works.","outcomes":[{"id":1,"text":"Visited."}]}),
+            );
+        }
+    });
+    tree.edit(path, |v| {
+        v[0]["chapters"][1]["quests"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(80));
+        v[0]["chapters"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":3,"title":"Works","quests":[81]}));
+    });
+    let expanded = read();
+    assert_eq!(compatible_play(old.clone(), expanded.clone()), Some(true));
+    assert_eq!(compatible_play(expanded, old.clone()), None);
+    tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([80, 12]));
+    assert_eq!(compatible_play(old.clone(), read()), None);
+    tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([12, 30]));
+    assert_eq!(compatible_play(old, read()), None);
 }

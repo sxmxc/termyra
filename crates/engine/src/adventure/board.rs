@@ -50,6 +50,7 @@ impl Board {
                 let seed = rng.fork().seed();
                 let size = min + rng.index(usize::from(max - min + 1)) as u8;
                 Offer {
+                    source: None,
                     level: level
                         .saturating_add_signed(book.director.level_offsets[usize::from(base)])
                         .clamp(1, 20),
@@ -63,11 +64,7 @@ impl Board {
                     name: f.names[(i / families.len() + offset) % f.names.len()].clone(),
                     size: if threat > 3 { size.max(15) } else { size },
                     threat,
-                    bounty: match threat {
-                        4 => 56,
-                        5 => 80,
-                        _ => 10 + u16::from(threat) * 8,
-                    },
+                    bounty: Offer::base_bounty(threat),
                 }
             }),
             start,
@@ -83,14 +80,20 @@ impl Game {
     }
 
     pub(super) fn return_home(&mut self, book: &Book) -> Result<(), Error> {
-        self.board
+        // Reserve stable IDs for postings derived from this board, even if
+        // the company never opened them.
+        let start = self
+            .board
             .next
-            .checked_add(Release::MAX_OFFERS)
+            .checked_add(Release::SOURCE_IDS)
+            .ok_or(Error::Limit)?;
+        start
+            .checked_add(Release::MAX_OFFERS + Release::SOURCE_IDS)
             .ok_or(Error::Limit)?;
         self.board = Board::generate(
             &mut self.opportunities,
             book,
-            self.board.next,
+            start,
             self.hero.level,
             &self.record.recent,
         );
@@ -101,5 +104,16 @@ impl Game {
 
 impl Release {
     // Bound work and the serialized public projection, independently of layout.
+    pub const SOURCE_IDS: u32 = 1024;
     pub const MAX_OFFERS: u32 = 24;
+}
+
+impl Offer {
+    pub(super) fn base_bounty(threat: u8) -> u16 {
+        match threat {
+            4 => 56,
+            5 => 80,
+            _ => 10 + u16::from(threat) * 8,
+        }
+    }
 }

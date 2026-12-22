@@ -45,7 +45,7 @@
       },
       {
         "id": 2,
-        "text": "I paid for a relief shift with my own tools."
+        "text": "I paid for a substitute with a spare dirk. Iven kept his seat on the coach."
       },
       {
         "id": 3,
@@ -72,6 +72,10 @@
       {
         "id": 206,
         "text": "Cael will bring the burial register to Iven’s hearing."
+      },
+      {
+        "id": 207,
+        "text": "Two mothers in the ward saw the original term and will speak for Iven."
       }
     ]
   }

@@ -6,7 +6,7 @@
       "when": {
         "all": [
           {
-            "decided": "levy_answered"
+            "resolved": 21
           }
         ]
       }
@@ -124,7 +124,7 @@
       "responses": [
         {
           "id": 2004,
-          "label": "Hand over the book. Collect the fee and clear my surety.",
+          "label": "Hand over the signed agreements. Collect the fee and clear my surety.",
           "next": "paid",
           "effects": [
             {

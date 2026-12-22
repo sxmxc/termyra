@@ -2,6 +2,26 @@
   "conversation": "elian",
   "greetings": [
     {
+      "next": "packed",
+      "when": {
+        "all": [
+          {
+            "resolved": 31
+          }
+        ]
+      }
+    },
+    {
+      "next": "need",
+      "when": {
+        "all": [
+          {
+            "active": 31
+          }
+        ]
+      }
+    },
+    {
       "next": "report",
       "when": {
         "all": [
@@ -19,7 +39,7 @@
       "when": {
         "all": [
           {
-            "decided": "reported_to_elian"
+            "resolved": 12
           }
         ]
       }
@@ -270,9 +290,6 @@
                 12,
                 1
               ]
-            },
-            {
-              "decide": "reported_to_elian"
             }
           ],
           "when": {
@@ -293,9 +310,6 @@
                 12,
                 2
               ]
-            },
-            {
-              "decide": "reported_to_elian"
             }
           ],
           "when": {
@@ -316,9 +330,6 @@
                 12,
                 3
               ]
-            },
-            {
-              "decide": "reported_to_elian"
             }
           ],
           "when": {
@@ -339,9 +350,6 @@
                 12,
                 4
               ]
-            },
-            {
-              "decide": "reported_to_elian"
             }
           ],
           "when": {
@@ -362,9 +370,6 @@
                 12,
                 5
               ]
-            },
-            {
-              "decide": "reported_to_elian"
             }
           ],
           "when": {
@@ -380,7 +385,13 @@
     {
       "id": "waiting",
       "text": "Every time that coach pulls up I count the boots coming down the steps. I know hers by the brass heels.",
-      "end": true
+      "responses": [
+        {
+          "id": 1030,
+          "label": "How are you fixed for medicine?",
+          "next": "stores"
+        }
+      ]
     },
     {
       "id": "clerk",
@@ -405,6 +416,42 @@
     {
       "id": "rescue",
       "text": "She’d give me hell for sending fitters away from a broken fan. I’m glad you did.",
+      "end": true
+    },
+    {
+      "id": "stores",
+      "text": "Down to the last bottle. The infirmary has lost a shipment. They’ll let me keep half if we get it back. Will you take the job for Sella?",
+      "responses": [
+        {
+          "id": 1031,
+          "label": "Yes. Put the particulars on the board.",
+          "next": "need",
+          "effects": [
+            {
+              "accept": 31
+            }
+          ]
+        },
+        {
+          "id": 1032,
+          "label": "I can’t promise you that.",
+          "next": "no"
+        }
+      ]
+    },
+    {
+      "id": "need",
+      "text": "Look for my name on the board. If you have to turn back, I’ll keep asking after the next load. I need you home alive.",
+      "end": true
+    },
+    {
+      "id": "no",
+      "text": "Then I’ll ask Edric to send the next company my way.",
+      "end": true
+    },
+    {
+      "id": "packed",
+      "text": "Here, hold that corner. Two sheets round each bottle. Even if the cart loses a wheel, Sella gets her medicine.",
       "end": true
     }
   ]

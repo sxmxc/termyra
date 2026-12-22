@@ -87,16 +87,8 @@
       "responses": [
         {
           "id": 1104,
-          "label": "Give her the full account. Stay till closing.",
-          "next": "earthquake",
-          "effects": [
-            {
-              "accept": 10
-            },
-            {
-              "discover": 100
-            }
-          ]
+          "label": "Boot leather. The stew was thin and the sole came loose.",
+          "next": "earthquake"
         },
         {
           "id": 1105,
@@ -109,6 +101,9 @@
       "id": "earthquake",
       "text": [
         {
+          "speech": "Edric! A little more gravy for this one."
+        },
+        {
           "narration": "Halfway through the story the floor bucks. Bowls slide the length of the table. The bell strikes the wall."
         },
         {
@@ -116,7 +111,48 @@
         },
         {
           "speech": "Earthquake. Get clear of the chimney!"
+        }
+      ],
+      "responses": [
+        {
+          "id": 1106,
+          "label": "Pull the bench clear. Make room for the people coming down.",
+          "next": "bench"
         },
+        {
+          "id": 1107,
+          "label": "Get the door open before the frame twists.",
+          "next": "door"
+        }
+      ]
+    },
+    {
+      "id": "bench",
+      "text": "Good. Sit them here. Elian, there’s glass in this one’s hair.",
+      "responses": [
+        {
+          "id": 1108,
+          "label": "Stay with the Lanterns until dawn.",
+          "next": "departure",
+          "effects": [
+            {
+              "accept": 10
+            },
+            {
+              "discover": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "door",
+      "text": "Hold it there! Edric’s got both arms full of children.",
+      "reuse": "bench"
+    },
+    {
+      "id": "departure",
+      "text": [
         {
           "narration": "By dawn a rider from Harrowden has brought a job. A seam has split open under the mine. The Grey Lanterns take the first coach."
         },

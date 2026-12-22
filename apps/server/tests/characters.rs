@@ -436,6 +436,19 @@ async fn expedition_resume(pool: PgPool) {
     .execute(&pool)
     .await
     .unwrap();
+    // Changing only threat must fail closed. Pair the arranged tier with
+    // its ordinary bounty before verifying the accepted concurrent request.
+    assert!(matches!(
+        play(&first, &world, id, None).await,
+        Err(Error::Content(_))
+    ));
+    sqlx::query(
+        "UPDATE play_states SET state=jsonb_set(state, '{board,entries,0,spec,bounty}', '26')
+         WHERE realm='west' AND owner=1",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     let command = Some((0, Move::Depart(tavern.board.contracts[0].id)));
     let (a, b) = tokio::join!(
         play(&first, &world, id, command),
@@ -705,9 +718,17 @@ async fn expedition_settlement(pool: PgPool) {
                 "50"
             );
             let next = roster.enter(id).await.unwrap();
-            play(&next, &world, id, Some((2, Move::Depart(4))))
-                .await
-                .unwrap();
+            let protocol::play::PlayState::Tavern(home) = result.state else {
+                panic!()
+            };
+            play(
+                &next,
+                &world,
+                id,
+                Some((2, Move::Depart(home.board.contracts[0].id))),
+            )
+            .await
+            .unwrap();
             let before = load_expedition(&pool).await;
             assert!(session.receipt(&world, id, "3", 0, 0).await.is_err());
             assert!(next.receipt(&world, id, "3", 0, 1).await.is_err());
@@ -1260,6 +1281,9 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
                 .unwrap()
             };
         }
+        for site in &mut book.sites {
+            site.employers.retain(|e| e.source.is_none());
+        }
         book.npcs = fixture!("npcs/ada");
         let rigger: Vec<_> = fixture!("npcs/rigger");
         book.npcs.extend(rigger);
@@ -1348,6 +1372,9 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
     let before = snapshot().await.unwrap();
     let extend = || {
         let mut b = load();
+        b.sites.iter_mut().find(|s|s.id=="survey").unwrap().employers.push(
+            serde_json::from_str(r#"{"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","goals":[{"change":"Investigate","targets":["trace"]}]}"#).unwrap()
+        );
         b.dialogue
             .iter_mut()
             .find(|d| d.id == "edric")
@@ -1370,6 +1397,16 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
             .await
             .unwrap();
         let scene = play(&session, &updated, id, None).await.unwrap();
+        let protocol::play::PlayState::Tavern(home) = &scene.state else {
+            panic!()
+        };
+        assert_eq!(
+            home.board
+                .destinations
+                .iter()
+                .any(|d| d.objective.contains("The carriers ask")),
+            id == first
+        );
         if id == second {
             assert!(
                 scene
@@ -1400,4 +1437,97 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
     ));
     assert!(World::load(&pool, "west", load()).await.is_err());
     assert_eq!(before, snapshot().await.unwrap());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(pool: PgPool) {
+    use protocol::play::{Move::*, PlayState};
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let load = || game_content::load_play("../../content", s.catalog()).unwrap();
+    let world = World::load(&pool, "west", load()).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let session = roster.enter(id).await.unwrap();
+    let mut scene = play(&session, &world, id, None).await.unwrap();
+    for cmd in [
+        Talk(10),
+        Leave,
+        Talk(11),
+        Reply(1102),
+        Reply(1104),
+        Reply(1107),
+        Reply(1108),
+        Leave,
+        Talk(10),
+        Reply(1006),
+        Reply(1008),
+        Leave,
+        Talk(10),
+        Reply(1003),
+        Leave,
+        Story(100),
+        East,
+        East,
+        Talk(12),
+        Reply(1305),
+        Reply(1307),
+        Leave,
+        Extract,
+        Talk(10),
+        Reply(1024),
+        Leave,
+        Talk(10),
+        Reply(1030),
+        Reply(1031),
+        Leave,
+    ] {
+        scene = play(
+            &session,
+            &world,
+            id,
+            Some((scene.revision.parse().unwrap(), cmd)),
+        )
+        .await
+        .unwrap();
+    }
+    let PlayState::Tavern(home) = scene.state else {
+        panic!()
+    };
+    let job = home
+        .board
+        .contracts
+        .iter()
+        .find(|c| {
+            home.board.destinations[usize::from(c.destination)]
+                .objective
+                .contains("Elian Voss")
+        })
+        .unwrap();
+    let revision = scene.revision.parse::<i64>().unwrap();
+    let command = Some((revision, Depart(job.id)));
+    let (a, b) = tokio::join!(
+        play(&session, &world, id, command),
+        play(&session, &world, id, command)
+    );
+    assert_eq!(a.unwrap().revision, (revision + 1).to_string());
+    assert_eq!(b.unwrap().revision, (revision + 1).to_string());
+    let saved = load_expedition(&pool).await;
+    let engine::adventure::Context::Dungeon(run) = &saved.context else {
+        panic!()
+    };
+    assert_eq!(run.spec.contract().unwrap().source, Some(5));
+    assert_eq!(saved.story.quests[&31], None);
+    drop(world);
+    let mut expanded = load();
+    expanded.sites.iter_mut().find(|s|s.id=="drugs").unwrap().employers.push(
+        serde_json::from_str(r#"{"source":77,"request":"The dispensary needs supplies.","goals":[{"change":"Recover","targets":["shipment"]}]}"#).unwrap()
+    );
+    let world = World::load(&pool, "west", expanded).await.unwrap();
+    let resumed = roster.enter(id).await.unwrap();
+    assert!(matches!(
+        play(&resumed, &world, id, None).await.unwrap().state,
+        PlayState::Expedition { .. }
+    ));
+    assert_eq!(load_expedition(&pool).await, saved);
 }

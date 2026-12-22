@@ -96,10 +96,20 @@ https://{$ALTERNATE_HOST} {
 
     story = os.getenv("TERMYRA_JOURNEY") == "story"
     if story:
+        import json
         import shutil
         categories = ["npcs", "dialogue", "quests", "campaigns", "adventures"]
         catalogue = shutil.copytree("content", Path(directory, "content"), symlinks=True,
                                     ignore=lambda path, _: categories if Path(path) == Path("content/play") else [])
+        # The workshop replaces the production cast and their postings.
+        sites = catalogue / "play/sites/locations.json"
+        if sites.is_symlink() or not sites.resolve().is_relative_to(catalogue.resolve()):
+            raise RuntimeError("Unexpected fixture site path")
+        rows = json.loads(sites.read_text())
+        for row in rows:
+            if "employers" in row:
+                row["employers"] = [e for e in row["employers"] if "source" not in e]
+        sites.write_text(json.dumps(rows))
         for fixture in ("conversation", "crossing"):
             shutil.copytree(Path("crates/content/tests/fixtures", fixture), catalogue / "play", dirs_exist_ok=True)
 

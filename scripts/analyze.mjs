@@ -60,7 +60,7 @@ const manifest = {
   count: mode === "combat" ? 32 : offer === undefined ? +(input ?? 10000) : 1,
   offer: offer === undefined ? null : +offer,
   plan: mode === "combat" ? "Mage seeds 0..31, other founders 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/2/4. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
-    "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Contract, force and extended exploration share initial state.",
+    "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Contract, force and extended exploration share initial state. Full boards also check five ward profiles and the Warlock substitute, tracing ranks below 100.",
   ranks: mode === "combat" ? [] : ranks,
 };
 writeFileSync(dir + "/manifest.json", JSON.stringify(manifest));

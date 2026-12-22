@@ -135,6 +135,15 @@ impl Game {
                 )
             };
             let mut story = vec![case.title.clone(), outcome];
+            if c.source.is_some() {
+                story.insert(0, c.request(b).ok_or(Error::InvalidDefinition)?);
+                if completed
+                    && let Some((quest, outcome)) =
+                        c.employer(b).ok_or(Error::InvalidDefinition)?.finish
+                {
+                    self.story.finish(quest, outcome)?;
+                }
+            }
             let referral = completed && old.earned_referral() && director.referral(c);
             if referral {
                 self.inventory.account.referred = true;

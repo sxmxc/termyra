@@ -3,7 +3,7 @@
     "id": 200,
     "name": "The night book",
     "description": "The old pay office under Harrowden kept the service rolls for the pump crews.",
-    "objective": "Read the brass index, collect the field journal and hear Iven at the pay desk.",
+    "objective": "Read the brass index, collect the signed agreements and hear Iven at the pay desk.",
     "when": {
       "all": [
         {
@@ -45,14 +45,14 @@
           0
         ],
         "name": "Pay desk",
-        "description": "A bound field journal lies beneath the brass index.",
+        "description": "A book of signed Marr agreements lies beneath the brass index.",
         "entities": [
           "indentures"
         ],
         "people": [
           21
         ],
-        "item": "field_journal",
+        "item": "marr_agreements",
         "unique": 200
       },
       {

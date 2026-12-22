@@ -93,6 +93,8 @@ pub struct Book {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Offer {
+    #[serde(rename = "employer", default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<u32>,
     pub level: u8,
     pub incident: String,
     pub setting: String,
@@ -618,6 +620,16 @@ impl Game {
         } else {
             None
         };
+        let posting = if let Command::Depart(id) = command
+            && id >= self.board.next
+        {
+            self.postings(book)
+                .into_iter()
+                .find(|e| e.id == id)
+                .map(|e| e.spec)
+        } else {
+            None
+        };
         match (&mut self.context, command) {
             (Context::Home, Command::Rest) => {
                 self.hero.rest(class);
@@ -645,9 +657,9 @@ impl Game {
                             .entries
                             .iter()
                             .find(|entry| entry.id == id)
-                            .map(|entry| &entry.spec)
-                            .ok_or(Error::Unavailable)?
-                            .clone(),
+                            .map(|entry| entry.spec.clone())
+                            .or(posting)
+                            .ok_or(Error::Unavailable)?,
                     )
                 };
                 self.record.archive();
@@ -1115,5 +1127,28 @@ impl Game {
             }
             _ => Err(Error::Unavailable),
         }
+    }
+}
+
+impl Game {
+    pub fn services(&self) -> Vec<tactics::Service> {
+        use tactics::Service::*;
+        if self.context != Context::Home {
+            return vec![];
+        }
+        let mut services = vec![Board, Rest, Sheet];
+        if self.company.is_some() {
+            services.push(Recruit);
+        }
+        services.push(Merchant);
+        if !self.story.quests.is_empty()
+            || !self.story.discoveries.is_empty()
+            || self.record.receipt.is_some()
+            || !self.record.previous.is_empty()
+            || !self.record.memorials.is_empty()
+        {
+            services.push(Journal);
+        }
+        services
     }
 }

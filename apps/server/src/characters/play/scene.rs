@@ -241,7 +241,12 @@ pub fn project(
             let home = &book.tavern;
             let mut destinations = vec![];
             let mut contracts = vec![];
-            for e in game.board().ok_or(Error::Unavailable)? {
+            for e in game
+                .board()
+                .ok_or(Error::Unavailable)?
+                .iter()
+                .chain(&game.postings(book))
+            {
                 let task = e.spec.task(book).ok_or(Error::Unavailable)?;
                 let destination = {
                     let f = e.spec.definition(book).ok_or(Error::Unavailable)?;

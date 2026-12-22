@@ -127,5 +127,11 @@
     "id": "disguise_case",
     "weight": 1,
     "description": "Personal possession from your early travels."
+  },
+  {
+    "id": "marr_agreements",
+    "name": "Signed Marr agreements",
+    "weight": 1,
+    "description": "The Marr family’s service terms, bound in calfskin. Each bears a mark."
   }
 ]

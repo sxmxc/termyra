@@ -201,7 +201,42 @@
     {
       "id": "rest",
       "text": "Send me to bed too. If I try to come back, tell the sisters to sit on me.",
-      "end": true
+      "responses": [
+        {
+          "id": 1335,
+          "label": "Did anyone here see the terms Iven’s mother signed?",
+          "next": "witnesses",
+          "when": {
+            "all": [
+              {
+                "discovered": 109
+              },
+              {
+                "discovered": 203
+              },
+              {
+                "outcome": [
+                  20,
+                  2
+                ]
+              },
+              {
+                "active": 21
+              }
+            ],
+            "none": [
+              {
+                "discovered": 207
+              }
+            ]
+          },
+          "effects": [
+            {
+              "discover": 207
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "rope",
@@ -228,6 +263,11 @@
     {
       "id": "settled",
       "text": "Go on up. Tell Elian what we’ve done. I need that stool back.",
+      "reuse": "rest"
+    },
+    {
+      "id": "witnesses",
+      "text": "Two of the mothers here stood beside her. One winter, it said. With the sisters on watch they can leave the beds. Tell Iven they’ll swear to it.",
       "end": true
     }
   ]

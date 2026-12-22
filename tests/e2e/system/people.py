@@ -12,7 +12,7 @@ from .private import sql
 from .provisioning import quick, realm
 
 
-def exercise_people(page, term, restart):
+def exercise_people(page, term, restart, reconnect):
     out = Path("artifacts/review/people")
     for directory in (out.parent.parent, out.parent, out):
         if directory.is_symlink():
@@ -35,7 +35,7 @@ def exercise_people(page, term, restart):
         for key, label in [("edric","Edric"), ("orla","Orla"), ("mara","Mara"),
                            ("brother","Cael"), ("ysra","Ysra"), ("nett","Nett"),
                            ("service-r","Services"), ("return","Restart"), ("quake","Earthquake"),
-                           ("lift","Lift"), ("ration","Water"), ("miren-demand","Miren"),
+                           ("office","Mine office"), ("relief","Ward contract"), ("lift","Lift"), ("ration","Water"), ("miren-demand","Miren"),
                            ("tarin-demand","Tarin")]
     ) + "</nav>")
     transcript = []
@@ -80,6 +80,9 @@ def exercise_people(page, term, restart):
     native(b"r", "Neris")
     native(b"\r", "The Tin Bell")
     transcript.clear()
+    native(b"b", "ADVENTURE BOARD")
+    capture("ordinary", "Neris · Before meeting the Lanterns", True)
+    native(b"\x1b", "[Services]")
     native(b"\x1b[C", "[People]")
     cast = ["Edric Vale", "Orla Reed", "Mara Venn", "Brother Cael", "Ysra Dain", "Nett"]
     for name in cast:
@@ -93,6 +96,8 @@ def exercise_people(page, term, restart):
     native(b"\x1b[B", "> Brin Tallow")
     native(b"\r", "down holes")
     native(b"2", "worst thing")
+    native(b"1", "chimney")
+    native(b"1", "glass")
     native(b"1", "Three nights")
     capture("quake", "Brin · The earthquake", True)
     native(b"\x1b", "[People]")
@@ -278,6 +283,10 @@ def exercise_people(page, term, restart):
     capture("account", "Elian · The price of a public route")
     web("Escape", "[People]")
     web("Escape", "[Services]")
+    web("b", "ADVENTURE BOARD")
+    web("End", "Harrowden mine office")
+    capture("office", "Neris · Registered freight and mine work")
+    web("Escape", "[Services]")
     web("Escape", "Game menu")
     web("l", "1/5 active")
     quick(page, "Jorel")
@@ -307,6 +316,8 @@ def exercise_people(page, term, restart):
         web("Escape", "[People]")
         meet("Brin Tallow", "down holes")
         web("2", "worst thing")
+        web("1", "chimney")
+        web("1", "glass")
         web("1", "Three nights")
         web("Escape", "[People]")
         if hero == "Tarin":
@@ -320,6 +331,23 @@ def exercise_people(page, term, restart):
             web("1", "own jug")
             capture("ration", "Without the convoy · The ward’s water")
             settle()
+            meet("Elian Voss", "Sit down first")
+            web("1", "barrels")
+            web("Escape", "[People]")
+            meet("Elian Voss", "brass heels")
+            web("1", "last bottle")
+            capture("medicine", "Tarin · A request from Elian")
+            web("1", "alive")
+            web("Escape", "[People]")
+            web("Escape", "[Services]")
+            web("b", "ADVENTURE BOARD")
+            web("End", "Elian Voss")
+            page.set_viewport_size({"width": 420, "height": 850})
+            screen(page, "Elian Voss")
+            capture("relief", "Tarin · Medicine for the ward")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            web("Escape", "[Services]")
+            web("ArrowRight", "[People]")
         meet("Your patron", "Fetch me")
         web("2", "pay desk")
         web("Escape", "[People]")
@@ -351,6 +379,32 @@ def exercise_people(page, term, restart):
         web("Escape", "Game menu")
         web("l", "/5 active")
     web("Escape", "Choose a realm")
+    restart()
+    term = reconnect()
+    term.resize_and_wait(32, 110)
+    native(b"1", "4/5 active")
+    def board_text(frame):
+        # The contract wraps separately from the readiness column.
+        return " ".join(line.split("│")[1].strip() for line in frame.splitlines() if "│" in line)
+
+    seen = set()
+    for index in range(4):
+        native(b"\x1b[H" + b"\x1b[B" * index, "4/5 active")
+        native(b"\r", "The Tin Bell")
+        native(b"b", "ADVENTURE BOARD")
+        frame = native(b"\x1b[F", "ADVENTURE BOARD")
+        for key, text in [("office", "Harrowden mine office"), ("relief", "Elian Voss")]:
+            if text in board_text(frame):
+                seen.add(key)
+                term.resize_and_wait(24, 80)
+                assert text in board_text(term.expect("ADVENTURE BOARD"))
+                capture("native-" + key, "After restart · " + text + " · 80×24", True)
+                term.resize_and_wait(32, 110)
+        native(b"\x1b", "[Services]")
+        native(b"\x1b", "Game menu")
+        native(b"l", "4/5 active")
+    assert seen == {"office", "relief"}, seen
+    press(page, "r")
     realm(page, "Blackmarsh")
     screen(page, "No active characters")
     quick(page, "Neris")

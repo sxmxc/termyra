@@ -64,7 +64,7 @@
             ],
             "none": [
               {
-                "decided": "reported_to_elian"
+                "resolved": 12
               }
             ]
           }
@@ -73,11 +73,16 @@
           "id": 3001,
           "label": "What’s that tune you keep whistling?",
           "next": "whistle",
-          "effects": [
-            {
-              "accept": 30
-            }
-          ]
+          "when": {
+            "none": [
+              {
+                "active": 30
+              },
+              {
+                "resolved": 30
+              }
+            ]
+          }
         },
         {
           "id": 3003,
@@ -221,8 +226,24 @@
     },
     {
       "id": "whistle",
-      "text": "My dad’s song for getting us out of bed. One line’s gone clean out of my head. Cael knew it last night, only he sang it into his pot. Will you ask him? He thinks I’m after the pot.",
-      "reuse": "welcome"
+      "text": "My dad’s song for getting us out of bed. “Up, my lads” and then what? One line’s gone clean out of my head. Cael knew it last night, only he sang it into his pot. Will you ask him? He thinks I’m after the pot.",
+      "responses": [
+        {
+          "id": 3004,
+          "label": "I’ll ask Cael.",
+          "next": "promise",
+          "effects": [
+            {
+              "accept": 30
+            }
+          ]
+        },
+        {
+          "id": 3005,
+          "label": "You’ll have to whistle the rest for now.",
+          "next": "return"
+        }
+      ]
     },
     {
       "id": "pans",
@@ -235,6 +256,11 @@
         }
       ],
       "reuse": "welcome"
+    },
+    {
+      "id": "promise",
+      "text": "Don’t let him sing it into the pot this time.",
+      "end": true
     }
   ]
 }

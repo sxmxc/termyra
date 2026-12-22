@@ -47,6 +47,14 @@ pub struct Setting {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Employer {
+    /// An independent posting alongside the ordinary seeded draw.
+    pub source: Option<u32>,
+    pub npc: Option<u32>,
+    #[serde(default)]
+    pub when: Requirements,
+    #[serde(default)]
+    pub bonus: u16,
+    pub finish: Option<(u32, u32)>,
     pub request: String,
     pub goals: Vec<Objective>,
 }

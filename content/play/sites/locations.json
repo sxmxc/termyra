@@ -27,6 +27,32 @@
             "targets": ["shipment"]
           }
         ]
+      },
+      {
+        "source": 4,
+        "request": "Harrowden · Brin’s search party needs the crew’s papers.",
+        "bonus": 5,
+        "when": {
+          "all": [
+            {
+              "outcome": [
+                12,
+                5
+              ]
+            },
+            {
+              "discovered": 112
+            }
+          ]
+        },
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": [
+              "shipment"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -58,6 +84,33 @@
             "targets": ["shipment"]
           }
         ]
+      },
+      {
+        "source": 3,
+        "request": "Lastbridge · Another quiet run, this time for the watch.",
+        "bonus": 8,
+        "when": {
+          "all": [
+            {
+              "outcome": [
+                12,
+                3
+              ]
+            },
+            {
+              "discovered": 104
+            }
+          ]
+        },
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": [
+              "shipment"
+            ]
+          }
+        ],
+        "npc": 6
       }
     ]
   },
@@ -127,6 +180,31 @@
             "targets": ["shipment"]
           }
         ]
+      },
+      {
+        "source": 5,
+        "request": "Harrowden · These medicines are for Sella’s beds.",
+        "bonus": 6,
+        "when": {
+          "all": [
+            {
+              "active": 31
+            }
+          ]
+        },
+        "goals": [
+          {
+            "change": "Recover",
+            "targets": [
+              "shipment"
+            ]
+          }
+        ],
+        "npc": 10,
+        "finish": [
+          31,
+          1
+        ]
       }
     ]
   },
@@ -160,6 +238,65 @@
             "targets": ["trace"]
           }
         ]
+      },
+      {
+        "source": 1,
+        "request": "Harrowden mine office · Mara filed your freight run.",
+        "bonus": 6,
+        "when": {
+          "all": [
+            {
+              "outcome": [
+                12,
+                1
+              ]
+            },
+            {
+              "discovered": 102
+            }
+          ]
+        },
+        "goals": [
+          {
+            "change": "Rescue",
+            "targets": [
+              "workers"
+            ]
+          },
+          {
+            "change": "Investigate",
+            "targets": [
+              "trace"
+            ]
+          }
+        ]
+      },
+      {
+        "source": 6,
+        "request": "Harrowden · My new crew needs help. I owe you for that coach.",
+        "bonus": 7,
+        "when": {
+          "all": [
+            {
+              "outcome": [
+                21,
+                2
+              ]
+            },
+            {
+              "class": "warlock"
+            }
+          ]
+        },
+        "goals": [
+          {
+            "change": "Rescue",
+            "targets": [
+              "workers"
+            ]
+          }
+        ],
+        "npc": 21
       }
     ]
   },
@@ -288,6 +425,38 @@
           {
             "change": "Investigate",
             "targets": ["trace"]
+          }
+        ]
+      },
+      {
+        "source": 2,
+        "request": "Ward healers · Cael sent us to you after our watch.",
+        "bonus": 5,
+        "when": {
+          "all": [
+            {
+              "outcome": [
+                12,
+                2
+              ]
+            },
+            {
+              "discovered": 103
+            }
+          ]
+        },
+        "goals": [
+          {
+            "change": "Contain",
+            "targets": [
+              "risk"
+            ]
+          },
+          {
+            "change": "Investigate",
+            "targets": [
+              "trace"
+            ]
           }
         ]
       }

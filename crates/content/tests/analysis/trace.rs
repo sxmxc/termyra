@@ -209,6 +209,11 @@ fn remote_key(d: &Expedition, b: &Book, key: Key) -> Option<Command> {
     None
 }
 pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
+    let obligation = run(&g)
+        .spec
+        .contract()
+        .and_then(|c| c.source)
+        .and_then(|id| b.postings().find(|(n, _)| *n == id)?.1.finish);
     let gold = g.gold;
     let xp = g.xp;
     let mut fights = None;
@@ -366,6 +371,12 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
                 }
             }
         }
+    }
+    if let Some((quest, ending)) = obligation {
+        assert_eq!(
+            g.story.quests[&quest],
+            (result["status"] == "completed").then_some(ending)
+        );
     }
     if let Some(receipt) = &g.record.receipt {
         let equipment: Vec<_> = receipt

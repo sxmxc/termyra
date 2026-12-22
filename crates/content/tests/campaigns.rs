@@ -2,7 +2,7 @@
 use engine::{
     CharacterId,
     adventure::{Command::*, Direction::*, *},
-    combat::{CompanyAction, Decision, Hero, Skill},
+    combat::{CompanyAction, Decision, Hero, InventoryAction, Skill, Trade},
 };
 use std::collections::BTreeSet;
 const ROOT: &str = "../../content";
@@ -34,6 +34,8 @@ fn opening(g: &mut Game, b: &Book) {
             Reply(1101),
             Reply(1102),
             Reply(1104),
+            Reply(1106),
+            Reply(1108),
             Leave,
             Talk(10),
             Reply(1006),
@@ -50,17 +52,23 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
     let data = registry.data();
     let b = termyra_content::load_play(ROOT, data).unwrap();
     assert_eq!(b.classes.len(), 9);
-    for class in &b.classes {
+    let mut withdrew = false;
+    for (index, class) in b.classes.iter().enumerate() {
         let build = data.recommend("human", &class.id, None).unwrap();
         let (actor, grants) = data.resolve(&build).unwrap();
         let h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
-        let mut g = Game::new(h, 31, &b);
+        let mut g = Game::new(h, 31 + index as u64, &b);
         g.hero.origin = b.guide.background(&build);
         g.initialize_inventory(
             &b,
             &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
         )
         .unwrap();
+        assert!(g.postings(&b).is_empty());
+        let mut asked = g.clone();
+        play(&mut asked, &b, &[Talk(1), Reply(3001), Leave, Talk(4)]);
+        reject(&mut asked, &b, Reply(3002));
+        assert!(asked.story.quests.is_empty());
         let mut breakfast = g.clone();
         play(
             &mut breakfast,
@@ -68,6 +76,7 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
             &[
                 Talk(1),
                 Reply(3001),
+                Reply(3004),
                 Leave,
                 Talk(4),
                 Reply(3002),
@@ -175,12 +184,64 @@ fn every_founder_can_reach_the_ward_and_only_the_warlock_hears_the_levy() {
             );
             assert_eq!(run.story.quests[&12], Some(route));
             reject(&mut run, &b, Story(100));
+            let work = run.postings(&b);
+            assert_eq!(work.len(), usize::from(route != 4));
+            assert!(g.postings(&b).is_empty());
+            if let Some(e) = work.first() {
+                assert_eq!(e.spec.source, Some(route));
+                reject(&mut g, &b, Depart(e.id));
+                let mut other = run.clone();
+                play(&mut other, &b, &[Depart(e.id)]);
+                assert!(other.valid_world(&b));
+                reject(&mut other, &b, Depart(e.id));
+            }
+            if route == 4 {
+                play(&mut run, &b, &[Talk(10), Reply(1030), Reply(1032), Leave]);
+                assert!(run.postings(&b).is_empty());
+                play(&mut run, &b, &[Talk(10), Reply(1030), Reply(1031), Leave]);
+                let job = run.postings(&b).pop().unwrap();
+                assert_eq!(job.spec.source, Some(5));
+                let mut attempt = run.clone();
+                play(&mut attempt, &b, &[Depart(job.id)]);
+                let Context::Dungeon(r) = &attempt.context else {
+                    panic!()
+                };
+                let dir = r
+                    .passages(0)
+                    .into_iter()
+                    .find(|p| p.barrier == Barrier::Open)
+                    .unwrap()
+                    .dir;
+                play(&mut attempt, &b, &[Walk(dir)]);
+                if matches!(&attempt.context,Context::Dungeon(r) if r.encounter.is_none()) {
+                    let back = match dir {
+                        North => South,
+                        South => North,
+                        East => West,
+                        West => East,
+                    };
+                    let mut returned = attempt.clone();
+                    play(&mut returned, &b, &[Walk(back), Extract]);
+                    assert_eq!(returned.story.quests[&31], None);
+                    let receipt = returned.record.receipt.as_ref().unwrap();
+                    assert!(receipt.summary.contains("Withdrew"));
+                    assert!(receipt.story.iter().any(|text| text.contains("No bounty")));
+                    assert_eq!(returned.postings(&b).len(), 1);
+                    withdrew = true;
+                    play(&mut attempt, &b, &[Abandon]);
+                    assert_eq!(attempt.story.quests[&31], None);
+                    assert_eq!(attempt.record.receipt.as_ref().unwrap().bounty, 0);
+                    assert_eq!(attempt.postings(&b).len(), 1);
+                    reject(&mut attempt, &b, Depart(job.id));
+                }
+            }
             let memory = run.story.clone();
             let id = run.board().unwrap()[0].id;
             play(&mut run, &b, &[Depart(id)]);
             assert_eq!(memory, run.story);
         }
     }
+    assert!(withdrew);
 }
 
 fn inheritance(g: &Game, b: &Book) -> u32 {
@@ -236,6 +297,86 @@ fn inheritance(g: &Game, b: &Book) -> u32 {
         assert_eq!(ids.contains(&2112), choice == 2005 && next == 2106);
         for id in [2110, 2114, 2115, 2116] {
             assert_eq!(ids.contains(&id), options.contains(&id));
+        }
+        if choice == 2004 {
+            let mut spare = branch.clone();
+            reject(&mut spare, b, Reply(2111));
+            let trade = |t, k, p| Command::Inventory(InventoryAction::Trade(t, k, 1, p));
+            let key = spare
+                .inventory
+                .stacks
+                .iter()
+                .find(|s| s.item == "dirk" && s.worn.is_some())
+                .unwrap()
+                .key;
+            play(
+                &mut spare,
+                b,
+                &[Leave, Command::Inventory(InventoryAction::Remove(key))],
+            );
+            play(&mut spare, b, &[trade(Trade::Favorite, key, 0), Talk(21)]);
+            reject(&mut spare, b, Reply(2111));
+            play(
+                &mut spare,
+                b,
+                &[
+                    Leave,
+                    trade(Trade::Favorite, key, 0),
+                    Talk(21),
+                    Reply(2111),
+                    Leave,
+                ],
+            );
+            assert_eq!(spare.story.quests[&21], Some(2));
+            assert!(!spare.inventory.stacks.iter().any(|s| s.key == key));
+            assert_eq!(spare.postings(b)[0].spec.source, Some(6));
+        }
+        if choice == 2005 {
+            let mut family = branch.clone();
+            reject(&mut family, b, Reply(2113));
+            play(
+                &mut family,
+                b,
+                &[
+                    Leave,
+                    Talk(4),
+                    Reply(1211),
+                    Reply(1213),
+                    Leave,
+                    Story(100),
+                    Walk(East),
+                    Talk(14),
+                    Reply(1320),
+                    Leave,
+                    Walk(East),
+                    Talk(12),
+                    Reply(1302),
+                ],
+            );
+            let mut silent = family.clone();
+            play(
+                &mut silent,
+                b,
+                &[Leave, Extract, Talk(10), Reply(1022), Leave, Talk(21)],
+            );
+            reject(&mut silent, b, Reply(2113));
+            play(
+                &mut family,
+                b,
+                &[
+                    Reply(1335),
+                    Leave,
+                    Extract,
+                    Talk(10),
+                    Reply(1022),
+                    Leave,
+                    Talk(21),
+                    Reply(2113),
+                    Leave,
+                ],
+            );
+            assert_eq!(family.story.quests[&21], Some(3));
+            assert!(family.story.discoveries.contains(&204));
         }
         if choice == 2005 && next == 2107 {
             let mut witness = branch.clone();
@@ -338,6 +479,7 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
                     ],
                 );
                 assert_eq!(g.story.quests[&12], Some(5));
+                assert_eq!(g.postings(&b)[0].spec.source, Some(4));
                 rescued = true;
                 break;
             };
