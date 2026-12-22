@@ -74,9 +74,9 @@ Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** 
 
 Switch between Services and People with Left and Right. People lists the six regulars at the Tin Bell and any available visitors. Edric offers a bed, Orla trades and stores gear, Mara has the board and Ysra can introduce recruits. Brother Cael and Nett have time for a conversation. You can always go straight to Services. A person you’ve met remembers your company, even after a restart. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. Between fights, arrival and `look` show visible people. Use `examine <name>`, `talk to <name>` or `people`. You can omit a professional title. If two people share a first name, try the full name. When `actions <name>` lists both Talk and Ask, use `ask <name>` for the witness’s account. A greeting alone gives no testimony. A service response opens its usual interface at the tavern. Esc returns to People. Select the person again to hear their current greeting.
 
-Meet the Grey Lanterns at the Tin Bell to begin The Roads Below. You can take ordinary work whenever you like. Warlock players can also pursue The Inheritance. Hiring a Warlock does not change your story.
+Meet the Grey Lanterns at the Tin Bell to begin The Roads Below. Watch for new visitors as the story unfolds. Your founding class determines which personal campaign you can follow. Companions can help with checks and open other approaches. You can take ordinary work between assignments, after the ending and at level twenty.
 
-**J** at the tavern and `journal` in exploration show undertakings, discoveries and recent results. The pack journal includes detailed receipts. In conversations, an asterisk marks an action, a dash marks narration and a chevron marks your actions. Page Up revisits earlier lines.
+**J** at the tavern and `journal` in exploration show undertakings, discoveries and recent results. The pack journal includes the latest receipt and up to eight earlier reports. Review the assignment, who travelled with you, findings and the outcome before planning another trip. In conversations, an asterisk marks an action, a dash marks narration and a chevron marks your actions. Page Up revisits earlier lines.
 
 Press **B** for the Adventure board. **S** jumps to the first Story row when present. Talking or accepting a task leaves departure up to you. Use the arrows or click a row to compare the assignment, estimated size, danger and bounty. **Enter** opens preparation. **D** accepts and departs. **Esc** backs out.
 
@@ -107,6 +107,8 @@ Use **S** to inspect a candidate or companion. From the roster, **G** compares g
 Type `company` between fights. Choose a deployed companion and press **G** to compare, lend or remove equipment. Use **R** for their rank and **F** for yours. Recruit, deploy, advance and dismiss at the tavern. A find stays at risk even when lent. Check the journal for loose items and carried finds before returning.
 
 Type `lead` during exploration to see your party and `lead <name>` to change who faces checks and hazards. Use your character’s name or `lead player` to switch back. Reserves stay in town. Other trained adventurers can grant advantage. Changing lead never restores a spent approach. In combat the highlighted member acts. Front ranks screen the back. Melee attacks from behind an ally take a two-point penalty. Use **H** to rescue a downed ally. Choose a recipient for support with Up and Down, then press Enter. A surviving party can finish the battle even when you fall.
+
+Ask Orla about finds and read your Journal before choosing work. Search beyond the objective for caches if you can afford another fight. Compare the wearer shown on the sheet. An inactive property can become useful after training or a loan. The base item still works. Consider red willow syrup for serious wounds or stillwater extract for a depleted caster. Brine remains useful for Fever.
 
 Rare and better gear can reward consuming a Mark, interrupting a channel, defending or healing a companion. Compare the strongest bonus for each trigger before swapping. All-foe attacks retain accuracy but apply only half of positive damage modifiers. Check the next enemy intention before spending your remaining points.
 
@@ -166,7 +168,7 @@ Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** fo
 
 Compare [starting techniques and resource costs](https://sxmxc.github.io/termyra/reference/classes/) by class. Press **2** in combat to check the current cost for your character.
 
-Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Cutting Note restores one Inspiration when it interrupts a channel. The Warlock who cursed the first cursed foe killed by a direct attack regains one Pact charge, even if a companion lands the blow. Mana lasts until rest.
+Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Bards recover one Inspiration per channel interrupted on hit. Each Warlock can recover one missing Pact charge per encounter when a direct attack kills a foe bearing their curse, even on a companion’s turn. Mana lasts until rest.
 
 **More → Flee** shows the destination and odds. Failure costs a turn. Escape keeps the expedition active. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. **Hardcore death is permanent.**
 
@@ -214,7 +216,7 @@ Review the projected cost before confirming force on an obstruction or danger. C
 
 Pearl brine restores up to 3 HP and cures Fever even at full HP. Type `drink pearl brine` or `use pearl brine on Nim` with your companion’s name. In the pack choose Drink, use **Left/Right** to select a conscious deployed recipient, review the changes and press **Enter** to consume or **Esc** to cancel. In combat only the acting member can drink.
 
-Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
+Ember tea costs eight gold and restores up to two HP and two points of the drinker’s class resource. At the usual prices, red willow syrup costs 38 gold for up to 28 HP. Stillwater extract costs 46 for up to eight HP and four resource points. A completed expedition replenishes special stock. A drink consumes your quick action in combat. Check the acting member and their meters before confirming.
 
 ### Death and Hardcore
 
@@ -226,7 +228,7 @@ When nobody can act, press Enter to roll death saves until three successes or fa
 
 When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press **L** to return. From Company, **A** selects the highlighted member’s Advancement tab. Check who you are developing with **Q/E**. Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
 
-Use Up and Down to follow the proposed levels. Compare alternatives with **[** and **]**. Changing an earlier choice restores recommendations for later levels. **R** restores all recommendations. Use Page Up and Page Down for long descriptions. Space speeds up a reveal and **X** finishes it. Enter reviews the whole plan. Press Enter again to commit it for that member. Esc backs out.
+Use Up and Down to follow the proposed levels. Compare alternatives with **[** and **]**. Changing an earlier choice restores the defaults for later levels. **R** restores all defaults. The first option is the catalogue default. Compare its effect with the other choices before committing. Use Page Up and Page Down for long descriptions. Space speeds up a reveal and **X** finishes it. Enter reviews the whole plan. Press Enter again to commit it for that member. Esc backs out.
 
 At five, compare all three paths. A second technique follows at ten, a choice at fifteen and a capstone at twenty. Master one previously learned technique at each of levels 6, 9, 14 and 18. You can improve each only once. A second target is useful in a crowd but a pair attack needs two living foes. Lower cost can keep an emergency action available later.
 

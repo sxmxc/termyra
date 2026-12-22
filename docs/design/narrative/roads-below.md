@@ -44,4 +44,6 @@ Resolve the plans the company has made possible. Show the fate of named people, 
 | The Last Service | Negotiate continued bindings under changed terms. Who may refuse, who witnesses a release and who can enforce the agreement matter more than the wording alone. |
 | The Unbinding | Release the bound dead. Replacement labour, water, food and safe passage determine which districts can remain inhabited. |
 
+In the [crossing](../../../content/play/dialogue/tern.json), Tern checks the physical work. [Linn](../../../content/play/dialogue/linn.json) can take a proposal to the delegates only after the company returns. The [ward decisions](../../../content/play/quests/daylight.json) also govern later witnesses and [offers](../../../content/play/sites/locations.json). If the company abandons a trip after giving its word, keep that outcome and let it finish the trip without making the decision again.
+
 A company that restored the pumps and arranged safe reception could open a passage and release its attendants together. Another might evacuate a district and then seal its road. Resolve compatible results together. There is no universal score or perfect ending. Surviving characters retain their company and can take further procedural work under their realm rules, with the settlement reflected in later opportunities.

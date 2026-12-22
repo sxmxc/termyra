@@ -12,7 +12,7 @@
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
-| P7 | Campaigns, Class Identity and Company Progression | P7-01–02 accepted · P7-03–04 in review · P7-05–07 pending |
+| P7 | Campaigns, Class Identity and Company Progression | P7-01–04 accepted · P7-05–07 implemented · owner review pending |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
@@ -27,11 +27,11 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. The P7 foundation is accepted for production authoring. The owner accepted the six Tin Bell regulars, the opening of The Roads Below and the first Warlock arc. Contract sources and procedural work await gameplay and editorial review.
+P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The P7 foundation is accepted for production authoring. The owner accepted the six Tin Bell regulars, the opening of The Roads Below and the first Warlock arc. The owner also accepted contract sources, procedural work and company advancement through level twenty.
 
 ## P7 · Campaigns, Class Identity and Company Progression
 
-The shared sheet, private conversations and explicit expeditions are available for authoring and review. The first campaign choices carry into the ward and the night levy.
+The shared sheet, private conversations and authored expeditions support five chapters, nine founder campaigns, conditional equipment and repeatable work after a resolution.
 
 Give the company a place in the world, authored stories worth pursuing, meaningful advancement, deliberate equipment goals and reasons to keep taking procedural work. Follow the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression), [canon](design/narrative/README.md) and [deliverables](../TODO.md#p7--campaigns-class-identity-and-company-progression).
 

@@ -18,7 +18,9 @@ Each check consumes one approach per site. The lead uses the named skill and att
 
 Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
 
-Save format 12 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
+Settlement names the deployed companions, records the assignment and actual outcome, and includes new discoveries and decisions made in the field. The latest receipt and eight previous receipts keep a short history. The Journal continues to show persistent discoveries and campaign outcomes after a receipt expires.
+
+Save format 13 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
 
 ## Exploration
 
@@ -132,13 +134,15 @@ Add +2 to the indicated skill at both 5 and 15. Apply features in order at 5 and
 
 Base equipment contributes while worn. A carried tool adds one to its listed skill, once per skill regardless of copies. Dropping or storing it removes the bonus. Personal keepsakes have no implicit effect. [Goods](../../content/play/goods/) specify the slot, proficiency and effect.
 
-All-foe attacks halve positive flat ability power for damage, rounding down. Hit chance, dice, condition bonuses and elemental adjustments are unchanged. On the first direct kill of a cursed enemy, the Warlock who applied that curse recovers one Pact charge.
+All-foe attacks halve positive flat ability power for damage, rounding down. Hit chance, dice, condition bonuses and elemental adjustments are unchanged. Each Warlock can recover one Pact Charge per encounter when anyone directly kills a foe bearing that Warlock’s curse. A full pool leaves that Warlock eligible. A Bard recovers one Inspiration per channel actually interrupted on hit.
 
-Rare and better rolls can carry one conditional effect. The strongest equipped value per trigger applies once per action. A single-target hit consuming Mark adds damage before affinity. Defend grants Ward to the wearer. Actual healing of another ally grants Ward to that ally. A single-target channel interruption restores one point to the wearer up to capacity. Ward keeps the higher value. Removing gear ends future activations.
+Mythril reduces weight by two and adds nine to value on eligible mine, archive and crypt finds. Rare and better rolls can carry one conditional effect. A class or specialization condition governs that effect alone. Refit and retraining reevaluate eligibility, including whether the wearer knows a single-target interrupt. The strongest equipped value per trigger applies once per action. A single-target hit consuming Mark adds damage before affinity. Defend grants Ward to the wearer. Actual healing of another ally grants Ward to that ally. A single-target channel interruption restores one point to the wearer up to capacity. Ward keeps the higher value. Removing gear ends future activations.
 
 A family table chooses a base. Elite leads and lower-floor or key-protected caches add twice the source increment to that draw. Keepers always use rare or eligible advanced pools. Material adjusts weight (minimum one) and resale. A separate source draw adds five per threat, six for a patrol, twelve for cache or assignment and forty for keeper. Scores below 35, 85, 112 and 130 give zero through three affixes respectively. Legendary has four and grants the family keeper bane if missing. A matching authored unique takes priority on keeper, cache or assignment scores of 90 or more. A rare base pool does not guarantee a rare roll.
 
 The strongest generated skill bonus per skill applies (+1 or +2). Generated weapon, magic and armor bonuses each cap at +1 over the base gear. Repeated banes add damage only once per foe. Cursed armor and magic penalties add together. Natural attributes stay unchanged. Only one affix appears in the short name. Inspection shows the remaining effects. Equipment persists as a keyed unit through extraction, loan, storage, sale and buyback. Ordinary stackable goods keep their existing rules. All thresholds and prices remain provisional.
+
+Red willow syrup restores up to 28 HP for 38 gold. Stillwater extract restores up to 8 HP and four resource points for 46. Both compete for pack capacity with cheap cordial, Fever treatment and tea. Special stock replenishes on completion.
 
 ## Contracts and settlement
 
@@ -174,4 +178,6 @@ The two highest ordinary offers on new boards shift one tier at level 10 and ano
 
 On Dire and Mythic, eligible patrols can spend spare points on an elite escort. Only Mythic allows a second elite beside an elite lead. The Director compares full patrols across the expedition and can leave up to three extra points unused to avoid repetition. Summons must qualify at the contract level. The Bell Widow starts calling Silk Echo at level three. From Hard at 160% or higher, a multi-foe patrol lead or keeper escort gains four armor and queues a heavy strike through the existing rally forecast. Defend blocks it.
 
-At threat 3 and above, half of rare rolls in families with advanced loot use that pool. Orla stocks one of each per player. Wirewalker Grips cost 140, Derrick Harness 260, Apothecary Mantle 360 and Cantor Mask 480 gold. Each sells for 25. The ordinary resale rule remains half price rounded down.
+At threat 3 and above, half of rare rolls in families with advanced loot use that pool. Orla stocks one of each per player. Wirewalker Grips cost 140, Derrick Harness 260, Apothecary Mantle 360 and Cantor Mask 480 gold. Orla also offers a Muffled Harness for 290 gold, a Field Surgeon’s Case for 350 and a Surveyor’s Visor for 420. They trade the same slots for different skill, magic and defense combinations. Each sells for 25. The ordinary resale rule remains half price rounded down.
+
+The controlled Keeper route sells unworn surplus and prioritizes three hires and five upgrades. At the cap it can spend another 1,060 gold equipping the three companions. It holds the objective constant and rests freely. A company that keeps its finds or buys emergency supplies will have a different budget.

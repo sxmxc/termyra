@@ -22,7 +22,7 @@ The Tin Bell is the sole playable hub. Each realm has an independent community a
 
 The terminal remains compact and keyboard-first. Use short descriptions, changing opportunities, rumors and useful NPC exchanges to convey activity. Show only implemented interactions. Explain an unavailable action when a real rule prevents it. Preserve draft, focus, scroll and context on both clients.
 
-The [tavern](../playing.md#tavern) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Rumors and richer conversations belong to future campaign work.
+The [tavern](../playing.md#tavern) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Visitors respond to established decisions. A founder can pursue a personal story alongside the main campaign while ordinary contracts remain available.
 
 The Tin Bell in Lastbridge is the permanent and only playable town hub in the campaign design. Other settlements provide origins, clients and adventure destinations. Keep their services accessible through the inn where applicable.
 

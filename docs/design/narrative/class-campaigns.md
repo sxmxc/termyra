@@ -1,6 +1,6 @@
 # Founder campaigns
 
-The founder’s permanent class selects one personal story. Revisit the same witnesses, clients and opponents as their circumstances change. The roles and possible repercussions below guide later writing. Specialization can change what someone notices or offers. It never decides whom they believe or how they act.
+The founder’s permanent class selects one personal story. Revisit the same witnesses, clients and opponents as their circumstances change. The roles and possible repercussions below guide authored choices. The [founder chapters](../../../content/play/campaigns/founders.json) and [Inheritance](../../../content/play/campaigns/inheritance.json) identify the live quests. Specialization can change what someone notices or offers. It never decides whom they believe or how they act.
 
 Companions can advise, object and lend expertise without starting their own founder campaigns. Each contribution to [The Roads Below](roads-below.md) needs another way in through the shared story. A company without a Mage, for example, could secure a survey and persuade engineers to act on it.
 

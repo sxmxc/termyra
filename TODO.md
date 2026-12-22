@@ -4,11 +4,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ## P7 — Campaigns, Class Identity and Company Progression
 
-- [ ] P7-03 **Contract sources and procedural work.** Owner gameplay and editorial review of the additional contracts and personal request. Use the [connected gallery](docs/testing/checks.md) and [authoring guide](content/README.md#contract-sources).
-- [ ] P7-04 **Character and companion progression.** Owner gameplay and editorial review of the [opening and advancement](docs/playing.md#level-up), mastery, company catch-up, guild retraining and high-tier balance. See the [connected gallery](docs/testing/checks.md).
-- [ ] P7-05 **Equipment and pursuit.** Extend the forge across all classes and specializations. Verify universal, mechanic-dependent and restricted properties, wearer previews and actual effects. Follow a lead to an eligible reward pool, retain unexpected drops and recover the same rolled item after restart.
-- [ ] P7-06 **Campaign content.** Complete the five chapters and nine personal campaigns. Verify persistent named outcomes, alternative routes without required classes, companion contributions without extra founder arcs and reachable resolutions with different preparations.
-- [ ] P7-07 **Economy, preparation and history.** Compare competing gold uses and consumable utility across progression. Trace participation, discoveries, accomplishments and personal goals through private journals and receipts. Demonstrate purposeful post-campaign and level 20 expeditions.
+P7 implementation is complete through P7-07. Independent evaluation and final owner acceptance remain pending. See the [handoff](docs/handoff.md#next-work).
 
 ## Deferred work
 
@@ -32,7 +28,7 @@ Independent player summons, persistent alternate forms and deeper companion rela
 
 ## Closed work
 
-The owner accepted the P7 foundation, P7-01 (six permanent Tin Bell inhabitants) and P7-02 (the opening of The Roads Below and the first Warlock arc, The Inheritance).
+The owner accepted the P7 foundation, P7-01 (six permanent Tin Bell inhabitants) P7-02 (the opening of The Roads Below and the first Warlock arc, The Inheritance), P7-03 (contract sources and procedural work) and P7-04 at 54dbc33 (opening narration, advancement schedule, specialization, capstones, mastery, companion progression and retraining).
 
 P6 closed under conditional authorization after focused verification of interaction discovery, vocabulary, patrol diversity, protection timing, narration, assignment exposure and presentation. The independent V20 evaluation of 5edf92514c80 recorded 16 completions and four withdrawals. Its HOLD cited opaque alternatives and repeated patrols. Entertainment scored 6/10, replayability and willingness to continue 5/10 each, economy and command discovery 4/10 each. The corrective checks carry no new score.
 

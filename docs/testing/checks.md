@@ -112,6 +112,10 @@ Configuration tests in tests/config.test.mjs use temporary files to verify migra
 
 ## Character creation and storage
 
+The `keeper_campaign` test holds the goal constant over consecutive boards and reports spending by level band. `mine_blade_distinguishes_assassin_from_other_rogues` pins a mine roll, then checks custody and two wearers.
+
+The people journey follows a fresh founder through the main crossing and checks later work. Its separate level twenty setup exercises training and retraining. Campaign command tests replay alternate endings and founder investigations across serialized saves.
+
 Use `just test content` for definitions, compatibility, combinations and equipment, and `just test engine` for point buy, names and party constraints. The [SQLx tests](../../apps/server/tests/characters.rs) initialize current schemas, resume saved expeditions, reject mismatched definitions, inject a constraint failure and race requests, slots, names and session replacement.
 
 ### Private expeditions
