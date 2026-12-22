@@ -1487,7 +1487,7 @@ mod exploration_tests {
         person.person = Some(21);
         person.name = label.into();
         person.aliases.clear();
-        person.actions.clear();
+        person.actions = vec![Verb::Talk];
         person.state = "A traveller is here.".into();
         p.scene.story.people = vec![(21, label.into(), "Wet sleeves.".into())];
         exploration.objects = vec![person.clone()];
@@ -1522,14 +1522,22 @@ mod exploration_tests {
                 ..
             })
         ));
-        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+        let PlayState::Expedition {
+            exploration,
+            choices,
+            ..
+        } = &mut p.scene.state
+        else {
             panic!()
         };
         for (o, name) in exploration.objects.iter_mut().zip(["Ada Grey", "Ada Lane"]) {
             o.name = format!("{name} · Guide");
             o.aliases.push(name.into());
         }
-        exploration.objects[0].actions.push(Verb::Talk);
+        choices.push(protocol::play::ChoiceView {
+            action: Move::Interact(0, Verb::Talk),
+            label: "Ask Ada Grey".into(),
+        });
         p.prompt.replace("talk to ada g".into());
         assert!(p.candidates().contains(&"talk to ada grey".to_owned()));
         assert!(enter(p, "talk ada").is_none());

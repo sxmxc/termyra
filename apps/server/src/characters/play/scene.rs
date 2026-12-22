@@ -390,7 +390,11 @@ pub fn project(
                     .then(|| person.name.clone())
                     .into_iter()
                     .collect();
-                if let Some(o) = linked.and_then(|i| exploration.objects.get_mut(i)) {
+                if let Some(slot) = linked {
+                    let o = exploration
+                        .objects
+                        .get_mut(slot)
+                        .ok_or(Error::Unavailable)?;
                     o.person = Some(*id);
                     o.name = label.clone();
                     if disclosed {
@@ -400,6 +404,15 @@ pub fn project(
                     }
                     // Keep the world's actions and testimony independent of the greeting.
                     o.state = state;
+                    o.unavailable.retain(|(v, _)| *v != Verb::Talk);
+                    if o.actions.contains(&Verb::Talk) {
+                        offer(
+                            Move::Interact(slot as u8, Verb::Talk),
+                            format!("Ask {label}"),
+                        );
+                    } else {
+                        o.actions.push(Verb::Talk);
+                    }
                 } else {
                     exploration.objects.push(Visible {
                         person: Some(*id),
@@ -407,7 +420,7 @@ pub fn project(
                         state,
                         detail: Some(description.clone()),
                         aliases,
-                        actions: vec![],
+                        actions: vec![Verb::Talk],
                         unavailable: vec![],
                         document: None,
                         key: None,
@@ -1586,6 +1599,81 @@ mod tests {
             view.valid() && bytes <= protocol::MAX_SERVER_MESSAGE_BYTES,
             "company battle {bytes}"
         );
+    }
+
+    #[test]
+    fn linked_witness_keeps_a_separate_account_until_heard() {
+        let creation = game_content::load("../../content").unwrap();
+        let data = creation.data();
+        let mut book = game_content::load_play("../../content", data).unwrap();
+        let class = &book.classes[0];
+        let build = data.recommend("human", &class.id, None).unwrap();
+        let (actor, grants) = data.resolve(&build).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let mut game = (0..128)
+            .find_map(|seed| {
+                let mut game = Game::new(hero.clone(), seed, &book);
+                let id = game
+                    .board()?
+                    .iter()
+                    .find(|o| o.spec.goal == Goal::Investigate)?
+                    .id;
+                game.apply(&book, Command::Depart(id)).unwrap();
+                Some(game)
+            })
+            .unwrap();
+        let Context::Dungeon(run) = &mut game.context else {
+            unreachable!()
+        };
+        let (room, slot) = run
+            .rooms
+            .iter()
+            .enumerate()
+            .find_map(|(i, r)| {
+                r.objects
+                    .iter()
+                    .position(|o| o.state.as_ref().is_some_and(|s| s.knows))
+                    .map(|slot| (i, slot))
+            })
+            .unwrap();
+        run.position = room;
+        run.rooms[room].visited = true;
+        book.stories = serde_json::from_value(serde_json::json!({
+            "people":[{"id":1,"entity":run.rooms[room].objects[slot].id,"name":"Ada Grey","title":"Guide",
+                "introduction":"A traveller","description":"Wet sleeves.","greetings":[{"next":1}]}],
+            "nodes":[{"id":1,"person":1,"text":"Hello."}]
+        })).unwrap();
+        let ask = Move::Interact(slot as u8, Verb::Talk);
+        for (met, heard) in [(false, false), (true, false), (true, true)] {
+            let view = project(&book, &game, 1, &[], false).unwrap();
+            assert!(view.valid());
+            let PlayState::Expedition {
+                exploration,
+                choices,
+                ..
+            } = view.state
+            else {
+                panic!()
+            };
+            let o = &exploration.objects[slot];
+            assert_eq!(o.person, Some(1));
+            assert_eq!(
+                o.name,
+                if met {
+                    "Ada Grey · Guide"
+                } else {
+                    "A traveller"
+                }
+            );
+            assert_eq!(o.aliases.iter().any(|a| a == "Ada Grey"), met);
+            assert_eq!(choices.iter().any(|c| c.action == ask), !heard);
+            if !met {
+                game.apply(&book, Command::Talk(1)).unwrap();
+                game.apply(&book, Command::Leave).unwrap();
+            } else if !heard {
+                game.apply(&book, command(ask)).unwrap();
+            }
+        }
     }
 
     #[test]

@@ -217,20 +217,22 @@ fn canonical(word: &str) -> &str {
         _ => word,
     }
 }
-fn approaches(e: &Exploration, i: usize) -> String {
+fn can_ask(choices: &[ChoiceView], slot: usize) -> bool {
+    choices
+        .iter()
+        .any(|c| c.action == Move::Interact(slot as u8, Verb::Talk))
+}
+fn approaches(e: &Exploration, choices: &[ChoiceView], i: usize) -> String {
     let o = &e.objects[i];
     let mut available = vec![];
-    if o.person.is_some() {
-        available.push("talk");
-        if o.actions.contains(&Verb::Talk) {
-            available.push("ask");
-        }
-    }
     for &v in &o.actions {
         let label = verb_name(v);
         if v != Verb::Examine && !available.contains(&label) {
             available.push(label)
         }
+    }
+    if can_ask(choices, i) {
+        available.push("ask");
     }
     let mut text = format!(
         "{} · {}",
@@ -279,16 +281,11 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
                 .filter(|s| !matches!(*s, "abandon" | "return"))
                 .map(str::to_owned),
         );
-        for o in &e.objects {
-            words.push(format!("actions {}", o.name.to_ascii_lowercase()));
-            if o.person.is_some() {
-                let verb = if o.actions.contains(&Verb::Talk) {
-                    "ask"
-                } else {
-                    "talk"
-                };
-                words.push(format!("{verb} {}", o.name.to_ascii_lowercase()));
+        for (slot, o) in e.objects.iter().enumerate() {
+            if can_ask(choices, slot) {
+                words.push(format!("ask {}", o.name.to_ascii_lowercase()));
             }
+            words.push(format!("actions {}", o.name.to_ascii_lowercase()));
             for v in &o.actions {
                 if *v != Verb::Examine {
                     words.push(format!("{} {}", verb_name(*v), o.name.to_ascii_lowercase()))
@@ -307,6 +304,12 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
                 .filter_map(|c| choice_name(c.action).map(str::to_owned)),
         )
         .collect();
+    if choices
+        .iter()
+        .any(|c| matches!(c.action, Move::Interact(_, Verb::Talk)))
+    {
+        words.push("ask".into());
+    }
     for member in &e.party {
         for verb in ["lead", "effects", "conditions"] {
             words.push(format!("{verb} {}", member.1.to_lowercase()))
@@ -324,12 +327,6 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         words.push("go".into())
     }
     for o in &e.objects {
-        if o.person.is_some() {
-            words.push("talk".into());
-            if o.actions.contains(&Verb::Talk) {
-                words.push("ask".into());
-            }
-        }
         words.extend(o.actions.iter().map(|v| verb_name(*v).to_owned()));
     }
     for alias in ["intimidate", "seal", "contain", "disable", "withdraw"] {
@@ -361,7 +358,6 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     };
     for o in &e.objects {
         if !matches!(action, "examine" | "actions")
-            && !(action == "talk" && o.person.is_some())
             && !o.actions.iter().any(|v| verb_name(*v) == action)
         {
             continue;
@@ -776,7 +772,11 @@ impl Play {
             if arg.is_empty() {
                 self.prompt.feedback = Some("Actions <target> · Tab lists visible targets.".into())
             } else {
-                self.prompt.feedback = Some(approaches(e, target(&e.objects, arg, Verb::Examine)?))
+                self.prompt.feedback = Some(approaches(
+                    e,
+                    choices,
+                    target(&e.objects, arg, Verb::Examine)?,
+                ))
             }
             return Ok(None);
         }
@@ -1057,7 +1057,7 @@ impl Play {
                 .iter()
                 .position(|p| p.0 == id)
                 .ok_or("That person is no longer here.")?;
-            if v == Verb::Talk && !(verb == "ask" && o.actions.contains(&Verb::Talk)) {
+            if v == Verb::Talk && !(verb == "ask" && can_ask(choices, i)) {
                 self.reading.person = index;
                 return Ok(Some(Move::Talk(id)));
             }
@@ -1101,9 +1101,9 @@ impl Play {
                 } else if v == Verb::Examine
                     || matches!(v, Verb::Talk | Verb::Read) && o.detail.is_some()
                 {
-                    format!("{} {}", observation(o), approaches(e, i))
+                    format!("{} {}", observation(o), approaches(e, choices, i))
                 } else {
-                    format!("Cannot {}. {}", verb_name(v), approaches(e, i))
+                    format!("Cannot {}. {}", verb_name(v), approaches(e, choices, i))
                 },
             );
             return Ok(None);
