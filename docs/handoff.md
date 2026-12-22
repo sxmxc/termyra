@@ -4,7 +4,7 @@ The owner accepted the opening P6 mechanics at 38cab74. P6 is complete under con
 
 ## Compatibility
 
-Pair client 0.20.0 with realm 0.18.0 for gameplay 29, inspection 17 and inventory 24. Accounts remains 0.3.0. The P7-01 source builds use play 21 with creation 1 and save 10. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software. Remove retired starting_location settings.
+Pair client 0.20.1 with realm 0.19.0 for gameplay 29, inspection 17 and inventory 24. Accounts remains 0.3.0. The P7-01 source builds use play 21 with creation 1 and save 10. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software. Remove retired starting_location settings.
 
 ## Next work
 
