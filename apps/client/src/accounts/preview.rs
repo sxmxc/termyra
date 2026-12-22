@@ -150,6 +150,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
             keys: vec!["Brass key".into()],
             objects: vec![
                 Visible {
+                    person: None,
                     document: None,
                     unavailable: vec![],
                     key: Some("Brass key".into()),
@@ -160,6 +161,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
                     actions: vec![Verb::Examine, Verb::Pick, Verb::Force],
                 },
                 Visible {
+                    person: None,
                     document: None,
                     unavailable: vec![],
                     key: Some("Brass key".into()),
@@ -276,6 +278,23 @@ pub(super) fn fixture(name: &str) -> Form {
         available: true,
         ..Default::default()
     };
+    if let Some(scenario) = name.strip_prefix("tavern-") {
+        let mut form = fixture("tavern");
+        let p = form.play_mut().unwrap();
+        if scenario == "return" {
+            p.scene.log = vec![
+                "Withdrew with 12 gold.".into(),
+                "Level up available [L]".into(),
+            ];
+        } else {
+            p.reading.people = true;
+            if scenario == "crowd" {
+                p.scene.story.people=(1..=24).map(|n|(n,format!("Visitor {n} · Weaver"),"A weathered traveller wears a blue coat patched with wool. A long bundle wrapped in linen rests against the leg of the bench.".into())).collect();
+                p.reading.person = 23;
+            }
+        }
+        return form;
+    }
     if name == "version" {
         let mut f = fixture("tavern");
         for c in "/version".chars() {
@@ -335,7 +354,7 @@ pub(super) fn fixture(name: &str) -> Form {
             15 => 2,
             _ => 0,
         };
-        l.rows = [0, 5, 3, if n == 13 { 3 } else { 2 }, 0, 2, 0, 0];
+        l.rows = [0, 5, 3, if n == 13 { 3 } else { 2 }, 0, 2, 0, 0, 0];
         if name == "sheet-initiative" {
             l.rows[0] = 1;
         }
@@ -876,6 +895,31 @@ mod tests {
     }
 
     #[test]
+    fn tavern_tabs_and_contacts_use_the_panel_height() {
+        for (w, h) in [(80, 24), (100, 30), (120, 40), (200, 60), (48, 26)] {
+            for scene in ["tavern", "tavern-empty", "tavern-crowd", "tavern-return"] {
+                let view = render(&fixture(scene), w, h);
+                let mut rows = view.lines().skip_while(|s| !s.contains("TAVERN"));
+                assert!(rows.next().unwrap().contains("Tin Bell"), "{view}");
+                assert!(rows.next().unwrap().contains("Services"), "{view}");
+                if scene == "tavern-crowd" {
+                    assert!(
+                        view.contains("Visitor 24") && view.contains("bench."),
+                        "{view}"
+                    );
+                    if h >= 40 {
+                        assert!(view.matches("Visitor ").count() > 6, "{view}");
+                    }
+                } else if scene == "tavern" {
+                    assert!(
+                        rows.take(5).any(|r| r.contains("Adventure board")),
+                        "{view}"
+                    );
+                }
+            }
+        }
+    }
+    #[test]
     fn shared_sheet_previews_include_the_selected_subject() {
         for (w, h) in [(80, 24), (112, 30)] {
             for (scene, marker) in [
@@ -911,7 +955,7 @@ mod tests {
     fn settlement_and_company_controls_fit() {
         for (w, h) in [(80, 24), (40, 24), (120, 36)] {
             let company = render(&fixture("company-07"), w, h);
-            for marker in ["Company", "[G] Gear", "[M] Shop", "[S] Sheet", "[A]"] {
+            for marker in ["Company", "[G] Gear", "[F] You", "[S] Sheet", "[A]"] {
                 assert!(company.contains(marker), "{marker} {company}");
             }
             let bag = render(&fixture("company-27"), w, h);
@@ -1432,6 +1476,54 @@ mod exploration_tests {
         p.input(KeyCode::Enter)
     }
     #[test]
+    fn authored_targets_share_completion_ambiguity_and_conversation() {
+        let mut f = fixture("exploration");
+        let p = f.play_mut().unwrap();
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        let label = "A traveller";
+        let mut person = exploration.objects[0].clone();
+        person.person = Some(21);
+        person.name = label.into();
+        person.aliases.clear();
+        person.actions = vec![Verb::Talk];
+        person.state = "A traveller is here.".into();
+        p.scene.story.people = vec![(21, label.into(), "Wet sleeves.".into())];
+        exploration.objects = vec![person.clone()];
+        for verb in ["talk", "talk to", "ask"] {
+            p.prompt.replace(format!("{verb} tra"));
+            assert!(p.candidates().iter().any(|s| s.contains("traveller")));
+            assert!(matches!(
+                enter(p, &format!("{verb} the traveller")),
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Talk(21)),
+                    ..
+                })
+            ));
+        }
+        assert!(enter(p, "examine traveller").is_none());
+        assert_eq!(p.prompt.feedback.as_deref(), Some("Wet sleeves."));
+        let PlayState::Expedition { exploration, .. } = &mut p.scene.state else {
+            panic!()
+        };
+        person.person = Some(22);
+        exploration.objects.push(person);
+        p.scene
+            .story
+            .people
+            .push((22, label.into(), "Grey coat.".into()));
+        assert!(enter(p, "talk traveller").is_none());
+        assert!(p.prompt.feedback.as_ref().unwrap().contains("Which"));
+        assert!(matches!(
+            enter(p, "ask traveller 2"),
+            Some(CharacterCommand::Play {
+                action: Some(Move::Talk(22)),
+                ..
+            })
+        ));
+    }
+    #[test]
     fn lead_uses_names_and_gear_follows_a_reserve() {
         let mut f = fixture("company-16");
         let p = f.play_mut().unwrap();
@@ -1448,17 +1540,26 @@ mod exploration_tests {
             );
         }
         let mut f = fixture("company-07");
-        let p = f.play_mut().unwrap();
-        let ui = p.company.as_ref().unwrap();
+        let ui = &mut f
+            .roster
+            .as_mut()
+            .unwrap()
+            .live
+            .as_mut()
+            .unwrap()
+            .party
+            .as_mut()
+            .unwrap()
+            .ui;
         let id = ui.selected_member().unwrap().key;
         let mut directory = ui.data.clone();
         let row = directory.rows.iter_mut().find(|m| m.key == id).unwrap();
         row.name = "Nell".into();
         row.position = None;
-        p.company = Some(play::company::CompanyUi::new(directory, Some(ui)));
+        *ui = play::company::CompanyUi::new(directory, Some(ui));
         assert!(tests::render(&f, 100, 30).contains("Nell"));
         assert!(
-            matches!(f.play_mut().unwrap().input(KeyCode::Char('g')), Some(CharacterCommand::Character{member: Some(key), ..}) if key == id)
+            matches!(f.dispatch(KeyCode::Char('g')), Action::Send(CharacterCommand::Character{member: Some(key), ..}) if key == id)
         );
     }
     #[test]
@@ -1529,6 +1630,7 @@ mod exploration_tests {
         };
         e.objects = vec![
             Visible {
+                person: None,
                 key: None,
                 name: "dispatch".into(),
                 aliases: vec!["letter".into()],
@@ -1539,6 +1641,7 @@ mod exploration_tests {
                 unavailable: vec![(Verb::Take, "Held by the porter.".into())],
             },
             Visible {
+                person: None,
                 key: None,
                 name: "porter".into(),
                 aliases: vec![],
@@ -1549,6 +1652,7 @@ mod exploration_tests {
                 unavailable: vec![(Verb::Persuade, "Hear them first.".into())],
             },
             Visible {
+                person: None,
                 key: None,
                 name: "deed".into(),
                 aliases: vec![],
@@ -1559,6 +1663,7 @@ mod exploration_tests {
                 unavailable: vec![(Verb::Read, "Hours.".into())],
             },
             Visible {
+                person: None,
                 key: None,
                 name: "Millers".into(),
                 aliases: vec![],

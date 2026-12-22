@@ -11,7 +11,14 @@ impl Play {
             f.render_widget(Line::styled("No one is available to talk.", t.muted), area);
             return;
         }
-        let [list, details] = Layout::vertical([Fill(1), Length(2)]).areas(area);
+        let depth = people.get(self.reading.person).map_or(0, |p| {
+            Paragraph::new(p.2.as_str())
+                .wrap(Wrap { trim: true })
+                .line_count(area.width) as u16
+        });
+        let [list, details] =
+            Layout::vertical([Fill(1), Length(depth.min(area.height.saturating_sub(1)))])
+                .areas(area);
         self.choices(
             f,
             list,

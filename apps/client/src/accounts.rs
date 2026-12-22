@@ -336,6 +336,37 @@ impl Form {
             {
                 use KeyCode::*;
                 let dialog = p.pack.as_ref().is_some_and(|u| u.dialog.is_some());
+                if !dialog && !sheet.popup {
+                    if sheet.tab == 8
+                        && let Some(party) = &mut sheet.party
+                    {
+                        if party.ui.busy()
+                            || !matches!(
+                                key,
+                                Left | Right | Esc | Char('q' | 'Q' | 'e' | 'E' | 'k' | 'K')
+                            )
+                        {
+                            let busy = party.ui.busy();
+                            let cmd = party.ui.input(key, p);
+                            if !busy
+                                && matches!(
+                                    cmd,
+                                    Some(protocol::roster::CharacterCommand::Character { .. })
+                                )
+                            {
+                                sheet.tab = match key {
+                                    Char('i' | 'I' | 'g' | 'G') => 7,
+                                    Char('a' | 'A' | 'l' | 'L') => 6,
+                                    _ => 0,
+                                };
+                            }
+                            return cmd.map_or(Action::Stay, Action::Send);
+                        }
+                    } else if matches!(key, Char('g' | 'G')) {
+                        sheet.tab = 8;
+                        return Action::Stay;
+                    }
+                }
                 if !dialog && let Some(cmd) = sheet.management(key, p) {
                     return Action::Send(cmd);
                 }

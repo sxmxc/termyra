@@ -118,19 +118,18 @@ impl Play {
                 .areas(area);
             [a, b, Rect::default(), Rect::default()]
         };
-        let main = panel(f, services, t, "TAVERN", chat.focus == Focus::Game);
-        let [title, intro, label, choices] = Layout::vertical([
-            Length(1),
-            Fill(1),
-            Length(u16::from(main.height > home.services.len() as u16 + 2)),
-            Length((home.services.len() as u16).min(main.height.saturating_sub(2))),
-        ])
-        .areas(main);
-        f.render_widget(Line::styled(s.location.as_str(), t.ink), title);
-        f.render_widget(
-            Line::styled("* Safe location", t.success).right_aligned(),
-            title,
-        );
+        let title = format!("TAVERN · {}", s.location);
+        let safety = if services.width as usize >= title.width() + 22 {
+            " * Safe location "
+        } else {
+            " * Safe "
+        };
+        let block = outline(t, &title, chat.focus == Focus::Game)
+            .style(t.panel)
+            .title(Line::styled(safety, t.success).right_aligned());
+        let main = block.inner(services);
+        f.render_widget(block, services);
+        let [label, content] = Layout::vertical([Length(1), Fill(1)]).areas(main);
         let mut log = Vec::new();
         if home.rested {
             log.push(Line::styled("Rest complete. HP restored.", t.success))
@@ -142,15 +141,25 @@ impl Play {
                 t.warning,
             ))
         }
-        if intro.height > 2 {
-            log.push(Line::styled(s.description.clone(), t.muted))
+        let capacity = content.height.saturating_sub(1);
+        let feedback = !log.is_empty();
+        if !feedback || content.height > home.services.len() as u16 + 3 {
+            log.push(Line::styled(s.description.clone(), t.muted));
         }
-        tavern::reading(f, intro, log, scroll, t);
-        let label = if label.height == 0 {
-            Rect::new(main.x + 9, services.y, main.width.saturating_sub(9), 1)
+        let desired = Paragraph::new(log.clone())
+            .wrap(Wrap { trim: true })
+            .line_count(content.width) as u16;
+        let depth = if self.reading.people {
+            0
+        } else if feedback {
+            desired.min(capacity.min((content.height / 2).max(2)))
         } else {
-            label
+            desired.min(content.height.saturating_sub(home.services.len() as u16))
         };
+        let [intro, choices] = Layout::vertical([Length(depth), Fill(1)]).areas(content);
+        if depth > 0 {
+            tavern::reading(f, intro, log, scroll, t);
+        }
         let text = if self.reading.people {
             " Services   [People]"
         } else {

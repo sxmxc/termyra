@@ -139,7 +139,16 @@ impl Form {
         match &mut self.roster {
             Some(r) if r.live.as_ref().is_some_and(|l| !l.possessions()) => {
                 if let Some(l) = &mut r.live {
-                    l.select(i)
+                    if l.tab == 8
+                        && let Some(party) = &mut l.party
+                    {
+                        if i < party.ui.rows().count() && party.ui.confirm.is_none() {
+                            party.ui.selected = i;
+                            party.ui.scroll.set(0);
+                        }
+                    } else {
+                        l.select(i)
+                    }
                 }
             }
             Some(r) => match &mut r.mode {
@@ -355,7 +364,13 @@ impl Form {
                         {
                             ui.selected
                         } else {
-                            live.map_or(r.selected, |l| l.selected())
+                            live.map_or(r.selected, |l| {
+                                if l.tab == 8 {
+                                    l.party.as_ref().map_or(0, |p| p.ui.selected)
+                                } else {
+                                    l.selected()
+                                }
+                            })
                         }
                     }
                 };
@@ -581,7 +596,7 @@ impl play::Play {
             out.push(button);
         }
         if self.reading_story()
-            || self.reading.people
+            || (self.reading.people && self.mode == ScreenMode::Main)
             || self.company.is_some()
             || self.pack.is_some()
             || self.combat().is_some()

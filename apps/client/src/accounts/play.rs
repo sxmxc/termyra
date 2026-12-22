@@ -405,9 +405,6 @@ impl Play {
                     }
                     KeyCode::Esc | KeyCode::Char(':') => {
                         pack.cycle_wearer = false;
-                        if pack.data.member.is_some() {
-                            return Some(self.company_request());
-                        }
                         self.pack = None;
                         self.mode = Main;
                         return None;
@@ -495,6 +492,7 @@ impl Play {
                 self.sheet_tab = match key {
                     KeyCode::Char('l') => 6,
                     KeyCode::Char('i') => 7,
+                    KeyCode::Char('g') => 8,
                     _ => 0,
                 };
                 if self.sheet_tab != 0 {
@@ -510,7 +508,7 @@ impl Play {
                         .position(|s| key == KeyCode::Char(service_info(*s).0))?;
                 }
                 self.mode = match t.services.get(self.service)? {
-                    Service::Recruit | Service::Company => return Some(self.company_request()),
+                    Service::Recruit => return Some(self.company_request()),
                     Service::Journal => {
                         self.reading.journal = true;
                         return None;
@@ -569,7 +567,6 @@ impl Play {
 }
 pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
     match s {
-        Service::Company => ('g', "Company", "Manage the roster and formation."),
         Service::Merchant => ('m', "Merchant / Storage", "Trade or store equipment."),
         Service::Board => (
             'b',

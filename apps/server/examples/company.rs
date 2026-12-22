@@ -298,6 +298,7 @@ fn main() {
     }
     let room = run(&mut g).position;
     g.inventory.stacks.push(Stack {
+        unique: None,
         roll: None,
         key: 300,
         item: "silver".into(),
@@ -440,7 +441,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
             continue;
         }
         let e = g.apply(b, Command::Interact(n, Verb::Move)).unwrap();
-        if !run(&mut g).complete() {
+        if !run(&mut g).contract_complete() {
             continue;
         }
         g.apply(b, Command::Take).unwrap();

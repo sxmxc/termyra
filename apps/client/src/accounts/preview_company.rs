@@ -221,6 +221,17 @@ pub(super) fn fixture(n: u8) -> Form {
         }
         _ => {}
     }
+    if matches!(n, 7..=10 | 38) {
+        let mut live =
+            inspection::Live::new(serde_json::from_value(data["advanced"].clone()).unwrap());
+        live.data.name = p.player.clone();
+        live.party = Some(inspection::Party {
+            ui: p.company.take().unwrap(),
+            member: None,
+        });
+        live.tab = 8;
+        roster.live = Some(Box::new(live));
+    }
     if matches!(n, 3 | 11 | 43) {
         let key = if n == 3 { "candidate" } else { "member" };
         let mut live = inspection::Live::new(serde_json::from_value(data[key].clone()).unwrap());
@@ -231,9 +242,8 @@ pub(super) fn fixture(n: u8) -> Form {
             live.data.level = m.growth.level;
             live.data.combat.as_mut().unwrap().xp = m.xp;
             live.party = Some(inspection::Party {
-                directory: ui.data.clone(),
+                ui: ui.clone(),
                 member: Some(m.key),
-                field: false,
             });
         }
         if n == 43 {
@@ -250,9 +260,8 @@ pub(super) fn fixture(n: u8) -> Form {
         live.data.name = p.player.clone();
         live.data.combat.as_mut().unwrap().xp = p.scene.xp.parse().unwrap();
         live.party = Some(inspection::Party {
-            directory,
+            ui: CompanyUi::new(directory, None),
             member: None,
-            field: false,
         });
         live.tab = 6;
         roster.live = Some(Box::new(live));
@@ -285,7 +294,8 @@ mod tests {
         let party = l.party.as_ref().unwrap();
         assert!(party.members().flatten().all(|id| {
             party
-                .directory
+                .ui
+                .data
                 .rows
                 .iter()
                 .any(|m| m.key == id && !m.candidate)
@@ -301,7 +311,7 @@ mod tests {
                 ..
             })
         ));
-        l.party.as_mut().unwrap().field = true;
+        l.party.as_mut().unwrap().ui.field = true;
         l.input(KeyCode::Enter);
         assert!(l.management(KeyCode::Enter, p).is_none());
     }
@@ -341,7 +351,7 @@ mod tests {
         let l = r.live.as_mut().unwrap();
         let data: Value =
             serde_json::from_str(include_str!("../../../../tests/support/company.json")).unwrap();
-        l.party.as_mut().unwrap().directory =
+        l.party.as_mut().unwrap().ui.data =
             serde_json::from_value(data["roster4"].clone()).unwrap();
         l.tab = 4;
         let expected = l.party.as_ref().unwrap().members().last().unwrap();

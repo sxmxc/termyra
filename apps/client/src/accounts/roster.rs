@@ -278,19 +278,30 @@ pub(super) async fn load(
                     if p.sheet.id != id || p.scene.revision != revision {
                         return Err(Failure::Rejected);
                     }
-                    let mut ui = play::company::CompanyUi::new(data, p.company.as_ref());
+                    let old = next.live.as_ref().and_then(|l| l.party.as_ref());
+                    let mut ui = play::company::CompanyUi::new(data, old.map(|p| &p.ui));
+                    ui.recruits = false;
                     ui.field =
                         matches!(p.scene.state, protocol::play::PlayState::Expedition { .. });
-                    let party = inspection::Party {
-                        directory: ui.data.clone(),
-                        member,
-                        field: ui.field,
-                    };
+                    if let Some(id) = member
+                        && old.is_none_or(|p| p.member != member)
+                    {
+                        let selected = ui
+                            .rows()
+                            .position(|m| m.key == id)
+                            .ok_or(Failure::Rejected)?;
+                        ui.selected = selected;
+                    }
+                    if old.is_some()
+                        && current.is_some_and(
+                            |r| matches!(&r.mode,Mode::Play(old) if old.scene.revision!=revision),
+                        )
+                    {
+                        ui.message = p.scene.log.first().cloned().unwrap_or_default();
+                    }
+                    let party = inspection::Party { ui, member };
                     if party.position().is_none() {
                         return Err(Failure::Rejected);
-                    }
-                    if p.company.is_some() {
-                        p.company = Some(ui);
                     }
                     let live = if let Some(mut live) = next.live.take() {
                         live.refresh(report, party);
@@ -327,23 +338,11 @@ pub(super) async fn load(
                 }
                 p.mode = play::ScreenMode::Inventory;
                 let mut ui = play::company::CompanyUi::new(data, old.as_ref());
-                if old.is_none()
-                    && let protocol::play::PlayState::Tavern(home) = &p.scene.state
+                if !matches!(&p.scene.state, protocol::play::PlayState::Tavern(t) if t.services.contains(&protocol::play::Service::Recruit))
                 {
-                    ui.recruits = matches!(
-                        home.services.get(p.service),
-                        Some(protocol::play::Service::Recruit)
-                    );
+                    return Err(Failure::Rejected);
                 }
-                if matches!(p.scene.state, protocol::play::PlayState::Expedition { .. }) {
-                    ui.field = true;
-                    ui.recruits = false;
-                }
-                if let Some((id, _)) = p.pack.take().and_then(|v| v.data.member) {
-                    ui.recruits = false;
-                    let n = ui.rows().position(|m| m.key == id).unwrap_or(0);
-                    ui.selected = n;
-                }
+                ui.recruits = true;
                 p.company = Some(ui);
                 if let Some(Mode::Play(old)) = current.map(|r| &r.mode) {
                     p.present_menu(old);
@@ -620,6 +619,28 @@ pub(super) async fn load(
                         play.prompt = old.prompt.clone();
                         play.prompt.confirm = None;
                         play.continue_reading(old);
+                        if old.reading.people
+                            && matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
+                            && old.scene.story.dialogue.is_none()
+                            && play.scene.story.dialogue.is_none()
+                        {
+                            play.reading.people = true;
+                            play.reading.person = old
+                                .reading
+                                .person
+                                .min(play.scene.story.people.len().saturating_sub(1));
+                        }
+                        if let Some(service) = play.scene.story.service.take() {
+                            if let Some(request) =
+                                play.input(KeyCode::Char(play::service_info(service).0))
+                            {
+                                play.reading.people = true;
+                                command = request;
+                                refreshed = Some(Box::new(play));
+                                continue;
+                            }
+                            play.reading.people = true;
+                        }
                         play.archive(&old.scene);
                         play.resume_battle(old);
                         if let Some(live) = current.and_then(|r| r.live.as_ref())
@@ -631,7 +652,7 @@ pub(super) async fn load(
                             command = CharacterCommand::Character {
                                 id,
                                 revision: Some(play.scene.revision.clone()),
-                                member: party.member,
+                                member: party.member.filter(|id| !matches!(party.ui.confirm,Some((protocol::company::CompanyAction::Dismiss(key),_)) if key==*id)),
                             };
                             refreshed = Some(Box::new(play));
                             continue;

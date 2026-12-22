@@ -192,6 +192,9 @@ impl Session<'_> {
             }
         }
         let mut view = scene::project(book, &game, rev, &events, hard)?;
+        if decision.is_none() {
+            view.story.service = None;
+        }
         // A read after handoff may recover public outcomes from this run only.
         if decision.is_none()
             && matches!(view.state, protocol::play::PlayState::Expedition { .. })

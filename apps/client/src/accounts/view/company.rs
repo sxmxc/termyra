@@ -168,9 +168,9 @@ impl Form {
         } else if ui.recruits {
             "[Enter] Hire   [S] Sheet"
         } else if help.width < 40 {
-            "[Enter] Deploy/reserve\n[X] Swap [M] Shop [R] Rank\n[D] Dismiss [G] Gear [S] Sheet"
+            "[Enter] Deploy/reserve\n[X] Swap [F] You [R] Rank\n[D] Dismiss [G] Gear [S] Sheet"
         } else {
-            "[Enter] Deploy/reserve [X] Swap [M] Shop\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
+            "[Enter] Deploy/reserve [X] Swap [F] You\n[R] Rank [D] Dismiss [G] Gear [S] Sheet"
         };
         f.render_widget(Paragraph::new(shortcuts).style(t.title), help);
         if let Some(m) = ui.selected_member() {

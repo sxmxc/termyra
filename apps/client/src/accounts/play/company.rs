@@ -255,16 +255,28 @@ impl Play {
         }
     }
     pub(super) fn company_input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        let mut ui = self.company.take()?;
+        if key == KeyCode::Esc && !ui.busy() {
+            self.mode = ScreenMode::Main;
+            return None;
+        }
+        let result = ui.input(key, self);
+        self.company = Some(ui);
+        result
+    }
+}
+impl CompanyUi {
+    pub fn busy(&self) -> bool {
+        self.confirm.is_some() || self.swap.is_some() || self.typing
+    }
+    pub fn input(&mut self, key: KeyCode, p: &mut Play) -> Option<CharacterCommand> {
         use KeyCode::*;
-        let gold = self.scene.gold.parse().ok()?;
-        let ui = self.company.as_mut()?;
+        let gold = p.scene.gold.parse().ok()?;
+        let ui = self;
         if ui.field
             && ui.confirm.is_none()
             && ui.swap.is_none()
-            && matches!(
-                key,
-                Left | Right | Tab | Enter | Char('d' | 'D' | 'm' | 'M' | ':')
-            )
+            && matches!(key, Tab | Enter | Char('d' | 'D' | 'm' | 'M' | ':'))
         {
             ui.message = "Recruit and deploy at the tavern.".into();
             return None;
@@ -274,49 +286,44 @@ impl Play {
         }
         if ui.typing {
             if key == Esc {
-                self.prompt.clear();
+                p.prompt.clear();
                 ui.typing = false;
                 return None;
             }
-            self.command(key);
             if key == Enter {
-                let ui = self.company.as_mut()?;
                 ui.typing = false;
-                ui.typed(&std::mem::take(&mut self.query), gold);
+                ui.typed(&p.prompt.line().trim().to_lowercase(), gold);
+                p.prompt.clear();
+            } else {
+                p.command(key);
             }
             return None;
         }
         if key == Esc {
-            if ui.confirm.take().is_none() && ui.swap.take().is_none() {
-                self.company = None;
-                self.mode = ScreenMode::Main
+            if ui.confirm.take().is_none() {
+                ui.swap = None;
             }
             return None;
         }
         if let Some((op, _)) = ui.confirm {
             return (key == Enter).then(|| CharacterCommand::Play {
-                id: self.sheet.id.clone(),
-                revision: Some(self.scene.revision.clone()),
+                id: p.sheet.id.clone(),
+                revision: Some(p.scene.revision.clone()),
                 action: Some(Move::Company(op)),
             });
         }
-        if matches!(key, Char('a' | 'A' | 'l' | 'L'))
-            && !ui.recruits
-            && ui.selected_member().is_some()
+        if ui.swap.is_none()
+            && (!ui.recruits || matches!(key, Char('s' | 'S' | 'i' | 'I')))
+            && matches!(
+                key,
+                Char('s' | 'S' | 'i' | 'I' | 'g' | 'G' | 'l' | 'L' | 'a' | 'A')
+            )
         {
-            self.sheet_tab = 6;
-            return Some(self.inspect());
-        }
-        if matches!(key, Char('s' | 'S' | 'i' | 'I')) && ui.selected_member().is_some() {
-            return Some(self.inspect());
-        }
-        if matches!(key, Char('g' | 'G')) && !ui.recruits && ui.selected_member().is_some() {
-            self.sheet_tab = 7;
-            return Some(self.inspect());
-        }
-        if matches!(key, Char('m' | 'M')) && !ui.recruits {
-            let id = ui.selected_member()?.key;
-            return Some(self.recipient_request(true, Some(id)));
+            return Some(CharacterCommand::Character {
+                id: p.sheet.id.clone(),
+                revision: Some(p.scene.revision.clone()),
+                member: Some(ui.selected_member()?.key),
+            });
         }
         if key == Char(':') && ui.swap.is_none() {
             ui.typing = true;

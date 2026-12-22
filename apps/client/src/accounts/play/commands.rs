@@ -83,6 +83,7 @@ fn matches_target(o: &Visible, t: &str) -> bool {
     let t = noun_phrase(t);
     std::iter::once(&o.name).chain(&o.aliases).any(|name| {
         name.eq_ignore_ascii_case(t)
+            || noun_phrase(&normalize(name)) == t
             || t.len() >= 3
                 && name
                     .split_whitespace()
@@ -327,7 +328,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     };
     let action = match stem {
         "look at" | "x" | "inspect" => "examine",
-        "talk to" => "talk",
+        "talk to" | "ask" => "talk",
         "pray at" => "pray",
         "sneak past" => "sneak",
         _ => canonical(typed),
@@ -349,7 +350,11 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         } else {
             &o.name
         };
-        words.push(format!("{stem} {article}{}", noun.to_ascii_lowercase()));
+        let noun = normalize(noun);
+        if o.person.is_some() && noun_phrase(&noun) != noun {
+            words.push(format!("{stem} {article}{}", noun_phrase(&noun)));
+        }
+        words.push(format!("{stem} {article}{noun}"));
         if !noun_phrase(fragment).is_empty() {
             for alias in &o.aliases {
                 words.push(format!("{stem} {article}{}", alias.to_ascii_lowercase()))
@@ -494,7 +499,7 @@ impl Play {
             _ => Err("Which character? Tab lists your company.".into()),
         }
     }
-    pub(super) fn sheet_command(&self, key: KeyCode) -> Option<CharacterCommand> {
+    pub(super) fn sheet_command(&mut self, key: KeyCode) -> Option<CharacterCommand> {
         if key != KeyCode::Enter
             || self.prompt.expanded
             || self.prompt.confirm.is_some()
@@ -504,7 +509,8 @@ impl Play {
         }
         let line = normalize(self.prompt.line());
         if line == "company" {
-            return Some(self.company_request());
+            self.sheet_tab = 8;
+            return Some(self.inspect());
         }
         if !is_sheet(&line) {
             return None;
@@ -1022,6 +1028,23 @@ impl Play {
         }
         let i = target(&e.objects, noun_phrase(arg), v)?;
         let o = &e.objects[i];
+        if let Some(id) = o.person {
+            let index = self
+                .scene
+                .story
+                .people
+                .iter()
+                .position(|p| p.0 == id)
+                .ok_or("That person is no longer here.")?;
+            if v == Verb::Talk {
+                self.reading.person = index;
+                return Ok(Some(Move::Talk(id)));
+            }
+            if v == Verb::Examine && !o.actions.contains(&v) {
+                self.prompt.feedback = Some(self.scene.story.people[index].2.clone());
+                return Ok(None);
+            }
+        }
         if document_slot.is_some_and(|n| o.document.map(usize::from) != Some(n)) {
             return Err("That document does not concern this person.".into());
         }

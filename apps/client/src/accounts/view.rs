@@ -65,6 +65,17 @@ impl Form {
         } else if let Some(r) = &self.roster {
             use super::roster::Mode;
             if let Some(l) = &r.live {
+                if l.tab == 8 {
+                    if l.party.as_ref().is_some_and(|p| p.ui.busy()) {
+                        return vec![("Enter", "Confirm", false), ("Esc", "Cancel", false)];
+                    }
+                    return vec![
+                        ("Left/Right", "Tab", false),
+                        ("Up/Down", "Member", false),
+                        ("S", "Inspect", false),
+                        ("Esc", "Back", false),
+                    ];
+                }
                 if l.possessions() {
                     return vec![
                         ("Left/Right", "Tab", false),

@@ -419,6 +419,7 @@ impl Client {
             && let Some(l) = &mut r.live
         {
             if !l.popup
+                && !l.party.as_ref().is_some_and(|p| p.ui.busy())
                 && let Some(i) = key
                     .strip_prefix("profile:")
                     .and_then(|n| n.parse::<usize>().ok())
@@ -430,8 +431,8 @@ impl Client {
                     if pack.dialog.is_some() {
                         return false;
                     }
-                    if (8..13).contains(&i) && l.tab == 7 {
-                        pack.tab = i - 8;
+                    if (9..14).contains(&i) && l.tab == 7 {
+                        pack.tab = i - 9;
                         return false;
                     }
                     if i == 4 {

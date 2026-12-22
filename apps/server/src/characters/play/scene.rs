@@ -1,7 +1,7 @@
 //! Only discovered facts cross this boundary.
 use super::*;
 
-use protocol::play::{ChoiceView, Contract, DungeonBoard, PlayState, Service, Tavern};
+use protocol::play::{ChoiceView, Contract, DungeonBoard, PlayState, Tavern};
 pub(super) fn command(action: Move) -> Command {
     use Move::*;
     match action {
@@ -33,7 +33,7 @@ pub(super) fn history(events: &[Event], hard: bool, book: &Book) -> Vec<String> 
     let mut log = vec![];
     for event in events {
         match event {
-            Event::Dialogue(_) => {}
+            Event::Dialogue(_) | Event::Open(_) => {}
             Event::HealthChanged(name, old, new) => {
                 if old.condition != new.condition {
                     if let Some(c) = old.active(book) {
@@ -230,6 +230,7 @@ pub fn project(
     let mut choices = vec![];
     details.push(format!("Tonics {}", game.pack.len()));
     let mut offer = |action, label: String| choices.push(ChoiceView { action, label });
+    let story = story_view(game, book, events);
     let (location, description, state) = match &game.context {
         Context::Fallen => (
             "Memorial".into(),
@@ -316,14 +317,7 @@ pub fn project(
                     bounty: a.bounty,
                 });
             }
-            let mut services = vec![Service::Board, Service::Rest, Service::Sheet];
-            if game.company.is_some() {
-                services.extend([Service::Company, Service::Recruit])
-            }
-            services.push(Service::Merchant);
-            if !game.story.quests.is_empty() || !game.story.discoveries.is_empty() {
-                services.push(Service::Journal);
-            }
+            let services = game.services();
             let description = game
                 .board()
                 .and_then(|entries| entries.iter().find(|e| e.spec.followup))
@@ -371,7 +365,49 @@ pub fn project(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let mut exploration = known(book, run, events, &game.inventory.opened)?;
+            let mut exploration = known(
+                book,
+                run,
+                game.route(book).is_some(),
+                events,
+                &game.inventory.opened,
+            )?;
+            for (id, label, description) in &story.people {
+                let person = book
+                    .stories
+                    .people
+                    .iter()
+                    .find(|p| p.id == *id)
+                    .ok_or(Error::Unavailable)?;
+                let linked = person.entity.as_ref().and_then(|k| {
+                    room.objects
+                        .iter()
+                        .position(|o| o.state.is_some() && o.id == *k)
+                });
+                let state = format!("{label} is here.");
+                if let Some(o) = linked.and_then(|i| exploration.objects.get_mut(i)) {
+                    o.person = Some(*id);
+                    o.name = label.clone();
+                    o.aliases.clear();
+                    o.state = state;
+                    o.unavailable.retain(|(v, _)| *v != Verb::Talk);
+                    if !o.actions.contains(&Verb::Talk) {
+                        o.actions.push(Verb::Talk);
+                    }
+                } else {
+                    exploration.objects.push(Visible {
+                        person: Some(*id),
+                        name: label.clone(),
+                        state,
+                        detail: Some(description.clone()),
+                        aliases: vec![],
+                        actions: vec![Verb::Talk],
+                        unavailable: vec![],
+                        document: None,
+                        key: None,
+                    });
+                }
+            }
             exploration.party = party(game, book)?;
             exploration.risks = (0..exploration.objects.len())
                 .filter_map(|slot| {
@@ -590,7 +626,7 @@ pub fn project(
                             "Parley · spare the Keeper and forgo the loot".into(),
                         )
                     }
-                    if run.complete() {
+                    if game.route(book).is_some() {
                         offer(Extract, format!("Return for {} gold", run.spec.bounty()))
                     } else if run.position == 0 && run.rooms.iter().skip(1).any(|r| r.visited) {
                         offer(
@@ -624,9 +660,7 @@ pub fn project(
         .any(|e| matches!(e, Event::Returned { .. } | Event::Abandoned(_)))
         && let Some(story) = game.record.receipt.as_ref().map(|r| &r.story)
     {
-        for part in story.split(" / ") {
-            log.push(part.into())
-        }
+        log.extend(story.iter().cloned());
         if book
             .progression
             .next(&game.hero)
@@ -729,7 +763,7 @@ pub fn project(
         }
     }
     let scene = Scene {
-        story: story_view(game, book, events),
+        story,
         ailments,
         fatal: if hard {
             Some(book.progression.fatal_wounds)
@@ -766,6 +800,7 @@ use protocol::play::{self as wire, Exploration, Link, Verb, Visible};
 fn known(
     book: &Book,
     run: &Expedition,
+    complete: bool,
     events: &[Event],
     opened: &[(usize, u8)],
 ) -> Result<Exploration, Error> {
@@ -839,6 +874,7 @@ fn known(
             let d = book.entity(&o.id).ok_or(Error::Unavailable)?;
             let view = run.observe_entity(book, slot).ok_or(Error::Unavailable)?;
             objects.push(Visible {
+                person: None,
                 key: None,
                 name: d.name.clone(),
                 aliases: d.aliases.clone(),
@@ -924,6 +960,7 @@ fn known(
             state.push_str(&format!(" You spot a trigger ({h})."))
         }
         objects.push(Visible {
+            person: None,
             key: o.locked.then(|| {
                 format!(
                     "{:?} key",
@@ -991,10 +1028,12 @@ fn known(
             None
         }
     });
-    let (completion_xp, bonus_xp) = run.settlement_xp(book).map_err(|_| Error::Unavailable)?;
+    let (completion_xp, bonus_xp) = run
+        .settlement_xp(book, complete)
+        .map_err(|_| Error::Unavailable)?;
     Ok(Exploration {
         recent: vec![],
-        withdrawal: !run.complete(),
+        withdrawal: !complete,
         terms: run.terms(book),
         risks: vec![],
         completion_xp,
@@ -1009,13 +1048,13 @@ fn known(
         } else {
             run.spec.name(book).ok_or(Error::Unavailable)?.to_owned()
         },
-        objective: if let Some(label) = run.assignment(book) {
+        objective: if let Some(label) = run.assignment(book, complete) {
             label
         } else if !run.boss_defeated
             && let Some(goal) = run.alternative
         {
             match goal {
-                Alternative::Survey if run.complete() => {
+                Alternative::Survey if complete => {
                     format!("Survey ready · {} gold due", run.spec.bounty())
                 }
                 Alternative::Survey if run.rooms.iter().filter(|r| !r.visited).count() <= 1 => {
@@ -1027,7 +1066,7 @@ fn known(
                 Alternative::Survey if run.trail.len() + 2 == run.rooms.len() => {
                     "One more room · unknown exits may lead to the keeper".into()
                 }
-                Alternative::Patrol if run.complete() => {
+                Alternative::Patrol if complete => {
                     format!("Patrol cleared · {} gold due", run.spec.bounty())
                 }
                 Alternative::Survey => format!(
@@ -1046,7 +1085,7 @@ fn known(
             }
         } else if run.accord {
             "Accord sealed · return for bounty".into()
-        } else if run.complete() {
+        } else if complete {
             "Keeper slain · return for bounty".into()
         } else {
             format!(
@@ -1280,6 +1319,13 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
     if game.context != Context::Home && !game.field_management() {
         return view;
     }
+    view.service = events.iter().find_map(|e| {
+        if let Event::Open(s) = e {
+            Some(*s)
+        } else {
+            None
+        }
+    });
     let s = &book.stories;
     let name = |p: &story::Person| match &p.title {
         Some(t) => format!("{} · {t}", p.name),
@@ -1628,19 +1674,23 @@ mod tests {
                 survey.rooms[n - 1].visited = false;
                 survey.rooms[n - 2].visited = false;
                 survey.trail = (0..n - 2).collect();
-                let objective = |r: &Expedition| known(&book, r, &[], &[]).unwrap().objective;
+                let objective = |r: &Expedition| {
+                    known(&book, r, r.contract_complete(), &[], &[])
+                        .unwrap()
+                        .objective
+                };
                 assert!(!objective(&survey).contains("keeper"));
                 survey.rooms[n - 2].visited = true;
                 survey.trail.push(n - 2);
-                assert!(!survey.complete());
+                assert!(!survey.contract_complete());
                 assert!(!objective(&survey).contains("walk back to E"));
                 survey.position = 0;
-                assert!(!survey.complete());
+                assert!(!survey.contract_complete());
                 let Mission::Contract(c) = &mut survey.spec else {
                     panic!()
                 };
                 c.goal = Goal::Explore;
-                assert!(survey.complete());
+                assert!(survey.contract_complete());
                 assert!(objective(&survey).contains(&format!("{} gold due", survey.spec.bounty())));
             }
             for i in 0..n {

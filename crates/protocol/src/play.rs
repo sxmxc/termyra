@@ -1,9 +1,9 @@
-//! Gameplay v28 carries room interactions, scoped risks and settlement XP.
+//! Gameplay v29 carries room interactions, scoped risks and settlement XP.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 28;
+pub const PLAY_VERSION: u16 = 29;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -30,17 +30,6 @@ pub enum Move {
     Abandon,
     Rest,
     DeathSave,
-}
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum Service {
-    Company,
-    Merchant,
-    Board,
-    Rest,
-    Sheet,
-    Recruit,
-    Journal,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -185,6 +174,10 @@ impl Scene {
         valid_end
             && self.story.valid()
             && (1..=20).contains(&self.level)
+            && self.story.service.is_none_or(|s| {
+                matches!(&self.state, PlayState::Tavern(t) if t.services.contains(&s))
+                    && self.story.dialogue.is_none()
+            })
             && number(&self.revision)
             && self.ailments.len() <= 4
             && self.ailments.iter().all(|a| label(a))
@@ -244,6 +237,20 @@ impl Scene {
                         && (exploration.lead == 0
                             || exploration.party.iter().any(|m| m.0 == exploration.lead))
                         && exploration.valid()
+                        && exploration.objects.iter().enumerate().all(|(slot, o)| {
+                            o.person.is_none_or(|id| {
+                                self.story.people.iter().any(|p| p.0 == id && p.1 == o.name)
+                                    && o.actions.contains(&Verb::Talk)
+                                    && !exploration.objects[..slot]
+                                        .iter()
+                                        .any(|v| v.person == Some(id))
+                            })
+                        })
+                        && self
+                            .story
+                            .people
+                            .iter()
+                            .all(|p| exploration.objects.iter().any(|o| o.person == Some(p.0)))
                         && exploration.rooms.len() == map.len()
                         && !map.is_empty()
                         && map.len() <= 128
@@ -270,7 +277,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 28);
+        assert_eq!(PLAY_VERSION, 29);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -322,6 +329,8 @@ pub use tactics::Verb;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Visible {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<u32>,
     pub document: Option<u8>,
     pub key: Option<String>,
     pub name: String,
@@ -421,7 +430,8 @@ impl Exploration {
                 .iter()
                 .all(|(name, hint)| safe(name) && hint.as_ref().is_none_or(safe))
             && self.keys.iter().all(safe)
-            && self.objects.len() <= 8
+            && self.objects.len() <= 20
+            && self.objects.iter().filter(|o| o.person.is_none()).count() <= 8
             && self.objects.iter().all(|o| {
                 safe(&o.name)
                     && o.document
@@ -699,6 +709,7 @@ impl Combat {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoryView {
+    pub service: Option<Service>,
     pub people: Vec<(u32, String, String)>,
     pub dialogue: Option<Dialogue>,
     pub journal: Vec<(String, String)>,

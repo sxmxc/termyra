@@ -9,7 +9,7 @@ use ratatui::{
     widgets::{Cell, Row, Table, TableState, Tabs},
 };
 
-const TABS: [&str; 8] = [
+const TABS: [&str; 9] = [
     "Overview",
     "Attributes",
     "Skills",
@@ -18,6 +18,7 @@ const TABS: [&str; 8] = [
     "Traits",
     "Advance",
     "Inventory",
+    "Company",
 ];
 impl Form {
     pub(super) fn live(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
@@ -56,15 +57,15 @@ impl Form {
             );
         }
         let names = match tabs.width {
-            0..=42 => ["Bio", "Stat", "Skl", "Act", "Kit", "Ftr", "Lv", "Bag"],
-            43..=79 if l.party.is_some() || tabs.width < 64 => [
-                "Info", "Stats", "Skills", "Powers", "Gear", "Traits", "Lv", "Bag",
+            0..=56 => ["Bio", "Stat", "Skl", "Act", "Kit", "Ftr", "Lv", "Bag", "Co"],
+            57..=86 if l.party.is_some() || tabs.width < 64 => [
+                "Info", "Stats", "Skills", "Powers", "Gear", "Traits", "Lv", "Bag", "Company",
             ],
             _ => TABS,
         };
-        let gap = if tabs.width >= 114 {
+        let gap = if tabs.width >= 120 {
             "     "
-        } else if tabs.width >= 99 {
+        } else if tabs.width >= 103 {
             "   "
         } else {
             " "
@@ -83,7 +84,7 @@ impl Form {
                 };
                 #[cfg(target_arch = "wasm32")]
                 {
-                    if !l.popup && !self.roster.as_ref().is_some_and(|r|matches!(&r.mode,super::super::roster::Mode::Play(p) if p.pack.as_ref().is_some_and(|u|u.dialog.is_some()))) {
+                    if !l.popup && !l.party.as_ref().is_some_and(|p|p.ui.busy()) && !self.roster.as_ref().is_some_and(|r|matches!(&r.mode,super::super::roster::Mode::Play(p) if p.pack.as_ref().is_some_and(|u|u.dialog.is_some()))) {
                         self.tabs.borrow_mut().push((
                             Rect::new(x, tabs.y, label.len() as u16, 1),
                             i,
@@ -104,6 +105,13 @@ impl Form {
                 .highlight_style(t.selected),
             tabs,
         );
+        if l.tab == 8
+            && let Some(party) = &l.party
+            && let Some(r) = &self.roster
+            && let super::super::roster::Mode::Play(p) = &r.mode
+        {
+            return self.company(f, body, t, p, &party.ui);
+        }
         if l.possessions()
             && let Some(r) = &self.roster
             && let super::super::roster::Mode::Play(p) = &r.mode
@@ -293,7 +301,7 @@ impl Form {
                 Rect::new(area.right(), area.y, 1, 1),
             );
         }
-        if !l.popup && !self.roster.as_ref().is_some_and(|r|matches!(&r.mode,super::super::roster::Mode::Play(p) if p.pack.as_ref().is_some_and(|u|u.dialog.is_some()))) {
+        if !l.popup && !l.party.as_ref().is_some_and(|p|p.ui.busy()) && !self.roster.as_ref().is_some_and(|r|matches!(&r.mode,super::super::roster::Mode::Play(p) if p.pack.as_ref().is_some_and(|u|u.dialog.is_some()))) {
             for (i, row) in entries
                 .iter()
                 .enumerate()

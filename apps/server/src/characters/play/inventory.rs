@@ -252,7 +252,9 @@ fn project_page(
                         i.account
                             .storage
                             .iter()
-                            .filter(|v| v.item == s.item)
+                            .filter(|v| {
+                                s.unique.is_none() && v.unique.is_none() && v.item == s.item
+                            })
                             .fold(0u8, |n, v| {
                                 n.saturating_add(d.stack.max(1).saturating_sub(v.count))
                             })
@@ -263,7 +265,9 @@ fn project_page(
             }),
             key: if history.is_some() { 0 } else { s.key },
             name: s.title(d),
-            description: if let Some(r) = &s.roll {
+            description: if s.unique.is_some() {
+                format!("Unique · {}", d.description)
+            } else if let Some(r) = &s.roll {
                 format!(
                     "{} / Sell for {} gold",
                     r.details(d),
@@ -374,6 +378,7 @@ fn project_page(
             if count > 0 {
                 add(
                     &Stack {
+                        unique: None,
                         roll: None,
                         // Personal equipment also uses the high bit. In the
                         // member view drinking targets the tonic index, never a
@@ -407,6 +412,7 @@ fn project_page(
             let d = b.good(&l.item).map_err(|_| Error::Unavailable)?;
             add(
                 &Stack {
+                    unique: None,
                     roll: None,
                     item: l.item.clone(),
                     key: n as u32,
@@ -467,9 +473,10 @@ fn project_page(
         }
     }
     let more = index > offset + PAGE;
+    let complete = g.route(b).is_some();
     let mut journal = vec![];
     if let Some(r) = history {
-        journal.push(r.story.clone());
+        journal.push(r.story.join(" / "));
         journal.push(r.summary.clone());
         journal.push(format!("{} rooms visited", r.trail.len()));
     } else if !market && member.is_none() {
@@ -477,17 +484,15 @@ fn project_page(
             journal.push(format!(
                 "{} / {} / {} XP earned / {} doses used",
                 r.spec.name(b).ok_or(Error::Unavailable)?,
-                if r.complete() { "Complete" } else { "Open" },
+                if complete { "Complete" } else { "Open" },
                 r.earned,
                 r.used
             ));
-            if let Some(assignment) = r.assignment(b) {
+            if let Some(assignment) = r.assignment(b, complete) {
                 journal.push(assignment);
             } else if let Some(f) = r.spec.definition(b) {
                 journal.push(match r.alternative {
-                    _ if r.complete() => {
-                        "Objective complete. Return to secure carried loot.".into()
-                    }
+                    _ if complete => "Objective complete. Return to secure carried loot.".into(),
                     Some(Alternative::Survey) => format!(
                         "Map {} of {} rooms and return to the entrance, or defeat the keeper.",
                         r.rooms.len() - 1,
@@ -542,7 +547,7 @@ fn project_page(
             journal.push(visits);
         }
         if let Some(r) = receipt {
-            journal.push(r.story.clone());
+            journal.push(r.story.join(" / "));
             journal.push(r.summary.clone())
         }
         journal.extend(record.into_iter().flat_map(|r| &r.journal).cloned());
@@ -571,7 +576,7 @@ fn project_page(
         xp: if let Some(r) = history {
             r.xp
         } else if let Some(r) = run {
-            r.return_xp(b).map_err(|_| Error::Unavailable)?
+            r.return_xp(b, complete).map_err(|_| Error::Unavailable)?
         } else {
             receipt.map_or(0, |r| r.xp)
         },
@@ -594,12 +599,12 @@ fn project_page(
         current: stats(hero, off, hero),
         gold: g.gold,
         carried: run.filter(|_| member.is_none()).map(|r| r.gold),
-        bounty: run.filter(|r| r.complete()).map_or(0, |r| r.spec.bounty()),
+        bounty: run.filter(|_| complete).map_or(0, |r| r.spec.bounty()),
         combat: run.is_some_and(|r| r.encounter.is_some()),
         spent: run.is_some_and(|r| r.encounter.as_ref().is_some_and(|e| e.quick_spent)),
         exit: run.is_some_and(|r| {
             r.encounter.is_none()
-                && (r.complete() || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
+                && (complete || r.position == 0 && r.rooms.iter().skip(1).any(|x| x.visited))
         }),
         receipt: receipt.map(|r| Settlement {
             abandoned: r.abandoned,

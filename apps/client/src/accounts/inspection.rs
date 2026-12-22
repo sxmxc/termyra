@@ -7,8 +7,8 @@ pub(super) struct Live {
     pub data: Report,
     pub party: Option<Party>,
     pub tab: usize,
-    pub rows: [usize; 8],
-    pub offsets: [Cell<usize>; 8],
+    pub rows: [usize; 9],
+    pub offsets: [Cell<usize>; 9],
     pub all: bool,
     pub popup: bool,
     pub scroll: Cell<usize>,
@@ -19,7 +19,7 @@ impl Live {
             data,
             party: None,
             tab: 0,
-            rows: [0; 8],
+            rows: [0; 9],
             offsets: Default::default(),
             all: false,
             popup: false,
@@ -84,14 +84,14 @@ impl Live {
 /// A private directory valid only for the inspected scene revision.
 #[derive(Clone)]
 pub(super) struct Party {
-    pub directory: protocol::company::Directory,
+    pub ui: super::play::company::CompanyUi,
     pub member: Option<u64>,
-    pub field: bool,
 }
 impl Party {
     pub fn members(&self) -> impl Iterator<Item = Option<u64>> + '_ {
         std::iter::once(None).chain(
-            self.directory
+            self.ui
+                .data
                 .rows
                 .iter()
                 .filter(|m| !m.candidate)
@@ -103,9 +103,10 @@ impl Party {
     }
     pub fn growth(&self) -> Option<&protocol::company::Growth> {
         match self.member {
-            None => Some(&self.directory.founder),
+            None => Some(&self.ui.data.founder),
             Some(id) => self
-                .directory
+                .ui
+                .data
                 .rows
                 .iter()
                 .find(|m| m.key == id && !m.candidate)
@@ -117,7 +118,8 @@ impl Party {
             None => "Founder",
             Some(id)
                 if self
-                    .directory
+                    .ui
+                    .data
                     .rows
                     .iter()
                     .any(|m| m.key == id && m.position.is_some()) =>
@@ -137,7 +139,7 @@ impl Live {
             && self
                 .party
                 .as_ref()
-                .is_some_and(|p| !p.field && p.growth().is_some_and(|g| !g.choices.is_empty()))
+                .is_some_and(|p| !p.ui.field && p.growth().is_some_and(|g| !g.choices.is_empty()))
     }
     pub fn fixed_benefit(&self) -> bool {
         self.can_advance()
@@ -148,7 +150,7 @@ impl Live {
                 .is_some_and(|g| g.choices.len() == 1 && g.choices[0].0 != 6)
     }
     pub fn tabs(&self) -> usize {
-        if self.party.is_some() { 8 } else { 6 }
+        if self.party.is_some() { 9 } else { 6 }
     }
     pub fn refresh(&mut self, data: Report, party: Party) {
         self.data = data;
@@ -193,7 +195,8 @@ impl Live {
                 _ => {}
             }
         }
-        if self.tab == 6 && (self.popup || self.fixed_benefit()) && key == Enter && !party.field {
+        if self.tab == 6 && (self.popup || self.fixed_benefit()) && key == Enter && !party.ui.field
+        {
             let growth = party.growth()?;
             let choice = growth.choices.get(self.selected())?;
             self.popup = false;

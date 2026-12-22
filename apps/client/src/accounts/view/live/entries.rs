@@ -666,7 +666,7 @@ impl Live {
             self.data.name,
             g.next.map_or("cap".into(), |n| n.to_string())
         );
-        let restriction = if party.field {
+        let restriction = if party.ui.field {
             "Advance at the Tin Bell."
         } else if self.fixed_benefit() {
             "Enter to receive this level."
@@ -687,7 +687,7 @@ impl Live {
                 } else {
                     "Level cap reached."
                 },
-                if party.field { restriction } else { "" },
+                if party.ui.field { restriction } else { "" },
             )];
         }
         g.choices

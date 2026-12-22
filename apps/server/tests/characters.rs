@@ -411,10 +411,7 @@ async fn expedition_resume(pool: PgPool) {
         panic!()
     };
     use protocol::play::Service::*;
-    assert_eq!(
-        tavern.services,
-        [Board, Rest, Sheet, Company, Recruit, Merchant]
-    );
+    assert_eq!(tavern.services, [Board, Rest, Sheet, Recruit, Merchant]);
     let visible = serde_json::to_string(&home).unwrap();
     assert!(!visible.contains("seed") && !visible.contains("choices"));
     assert_eq!(

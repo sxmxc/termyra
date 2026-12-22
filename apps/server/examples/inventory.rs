@@ -44,6 +44,7 @@ fn main() {
     .enumerate()
     {
         i.stacks.push(Stack {
+            unique: None,
             roll: None,
             key: 100 + j as u32,
             item: item.to_string(),
@@ -148,6 +149,7 @@ fn main() {
     let receipts = crowded.record.receipt.as_ref().unwrap().finds.len();
     inv.stacks = (1..=limit)
         .map(|n| Stack {
+            unique: None,
             roll: None,
             key: u32::from(n),
             item: "ring".into(),
