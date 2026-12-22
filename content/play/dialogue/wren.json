@@ -71,14 +71,14 @@
         },
         {
           "id": 7290,
-          "label": "I need time to think.",
+          "label": "You’re asking me to risk a customs charge.",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "Two, if they count the return trip. I’ll be at this table if you change your mind.",
       "end": true
     },
     {

@@ -71,14 +71,14 @@
         },
         {
           "id": 7090,
-          "label": "I need time to think.",
+          "label": "I won’t take a commission until I know who gets paid.",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "Fair. The hall pays the players. The woman at the ferry has never had a penny.",
       "end": true
     },
     {

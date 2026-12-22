@@ -71,14 +71,14 @@
         },
         {
           "id": 7490,
-          "label": "I need time to think.",
+          "label": "Let me see what happens to the spare.",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "Watch the needle. When the saw starts again you’ll feel the bench lift before it moves.",
       "end": true
     },
     {

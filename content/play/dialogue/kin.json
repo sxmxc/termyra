@@ -71,14 +71,14 @@
         },
         {
           "id": 6690,
-          "label": "I need time to think.",
+          "label": "I can’t promise a burial.",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "I’d settle for a name. Father’s been setting a place for her every night.",
       "end": true
     },
     {

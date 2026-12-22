@@ -71,14 +71,14 @@
         },
         {
           "id": 6490,
-          "label": "I need time to think.",
+          "label": "What do you pay for a skin?",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "I don’t buy them. The grower does, by the pair of ears. Makes it hard to count the young.",
       "end": true
     },
     {

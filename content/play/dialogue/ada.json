@@ -71,14 +71,14 @@
         },
         {
           "id": 6090,
-          "label": "I need time to think.",
+          "label": "I won’t put a name to that cloth yet.",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "I’ll keep it folded. My brother used to lay his sword along the crease to get it straight.",
       "end": true
     },
     {

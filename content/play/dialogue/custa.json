@@ -71,14 +71,14 @@
         },
         {
           "id": 6290,
-          "label": "I need time to think.",
+          "label": "I should hear the words we use now first.",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "“Shelter those admitted by the order.” I’ve said it over a hundred young hands. Mine were shaking the first time.",
       "end": true
     },
     {

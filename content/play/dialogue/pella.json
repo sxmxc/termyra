@@ -71,14 +71,14 @@
         },
         {
           "id": 6890,
-          "label": "I need time to think.",
+          "label": "Have you tried digging them up?",
           "next": "later"
         }
       ]
     },
     {
       "id": "later",
-      "text": "You know where to find me.",
+      "text": "We lifted one strand between us. It tipped the pigsty over.",
       "end": true
     },
     {
