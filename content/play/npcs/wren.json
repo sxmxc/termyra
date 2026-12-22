@@ -1,0 +1,19 @@
+[
+  {
+    "id": 72,
+    "dialogue": "wren",
+    "name": "Wren Pike",
+    "description": "A carrier turns a customs token over with her thumb.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "rogue"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

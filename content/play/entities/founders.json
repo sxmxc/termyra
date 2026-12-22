@@ -1,0 +1,96 @@
+[
+  {
+    "id": "hem",
+    "name": "standard hem",
+    "aliases": [
+      "hem",
+      "colours",
+      "standard",
+      "flag"
+    ],
+    "observation": [
+      "Waxed canvas protects the last fold of the regimental colours."
+    ],
+    "reading": "Bar the stair against civilians. By order of the surface command. Copied by the colour guard."
+  },
+  {
+    "id": "blade_oath",
+    "name": "blade inscription",
+    "aliases": [
+      "inscription",
+      "oath",
+      "blade",
+      "sword"
+    ],
+    "observation": [
+      "A ceremonial sword sits point down in a block of lead."
+    ],
+    "reading": "Shelter every soul at the gate. Executed for lifting the bar, Dame Rell, first watch."
+  },
+  {
+    "id": "rite",
+    "name": "release rubric",
+    "aliases": [
+      "rubric",
+      "rite",
+      "prayer",
+      "rites"
+    ],
+    "observation": [
+      "Salt has stiffened the leaves of a burial manual."
+    ],
+    "reading": "Ask the dead in the absence of the heirs. Strike out any term imposed by the officiant."
+  },
+  {
+    "id": "drum",
+    "name": "drummer’s stave",
+    "aliases": [
+      "stave",
+      "drum",
+      "beat"
+    ],
+    "observation": [
+      "Eight sets of beats are cut into the drum rim."
+    ],
+    "reading": "Last measure slow for those who called from behind the gate. Wait for the answer."
+  },
+  {
+    "id": "manifest",
+    "name": "shipment ledger",
+    "aliases": [
+      "ledger",
+      "customs",
+      "manifest"
+    ],
+    "observation": [
+      "One column has been scraped down to the stitches."
+    ],
+    "reading": "Salt taxed twice. Six phials carried free to the isolated households at the old spillway."
+  },
+  {
+    "id": "readout",
+    "name": "pressure dial",
+    "aliases": [
+      "instrument",
+      "dial",
+      "gauge"
+    ],
+    "observation": [
+      "The pointer jumps with each distant strike of the picks."
+    ],
+    "reading": "Stored pressure falls by three marks with every cut along the Mythril seam."
+  },
+  {
+    "id": "output",
+    "name": "extraction slate",
+    "aliases": [
+      "slate",
+      "cuts",
+      "figures"
+    ],
+    "observation": [
+      "Each cut has a time and a weight beside it."
+    ],
+    "reading": "Night cut doubled after the quake. First seal fracture twelve minutes later."
+  }
+]

@@ -2,6 +2,16 @@
   "conversation": "brin",
   "greetings": [
     {
+      "next": "back",
+      "when": {
+        "all": [
+          {
+            "completed": 401
+          }
+        ]
+      }
+    },
+    {
       "next": "return",
       "when": {
         "all": [
@@ -164,6 +174,29 @@
         }
       ],
       "end": true
+    },
+    {
+      "id": "back",
+      "text": [
+        {
+          "action": "Brin taps twice on the table and lets the third stroke ring."
+        },
+        {
+          "speech": "Elian says I owe her a pair of boots. I say she should have seen what was inside them."
+        }
+      ],
+      "responses": [
+        {
+          "id": 1190,
+          "label": "What did you see on the other side?",
+          "next": "shaft"
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "text": "Men winding the fan by hand beside a wheel that turned by itself. One of them said his father was in it. I thought he meant caught in the spokes.",
+      "reuse": "back"
     }
   ]
 }

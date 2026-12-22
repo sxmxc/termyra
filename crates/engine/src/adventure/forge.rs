@@ -51,6 +51,8 @@ pub struct Material {
 pub struct Affix {
     name: String,
     slots: Vec<Slot>,
+    #[serde(default)]
+    bases: Vec<String>,
     weight: u8,
     suffix: bool,
     effect: Effect,
@@ -73,6 +75,8 @@ pub enum Effect {
     Skill(String),
     Hunt(String),
     On(Trigger, u8),
+    Class(String, Trigger, u8),
+    Path(String, Trigger, u8),
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Workmanship {
@@ -83,26 +87,69 @@ pub struct Workmanship {
     premium: u16,
     effects: Vec<(Effect, u8)>,
 }
+impl Effect {
+    fn trigger(&self) -> Option<(Trigger, u8)> {
+        match self {
+            Self::On(t, n) | Self::Class(_, t, n) | Self::Path(_, t, n) => Some((*t, *n)),
+            _ => None,
+        }
+    }
+    fn inactive(&self, h: &Hero, b: &Book) -> Option<String> {
+        let (trigger, _) = self.trigger()?;
+        match self {
+            Self::Class(id, ..) if *id != h.class => return Some(format!("needs {id}")),
+            Self::Path(id, ..) if Some(id) != h.path.as_ref() => {
+                return Some(format!("needs {id}"));
+            }
+            _ => {}
+        }
+        if trigger == Trigger::Disrupt
+            && !b
+                .classes
+                .iter()
+                .find(|c| c.id == h.class)?
+                .skills
+                .iter()
+                .filter(|s| {
+                    s.unlock.unwrap_or(1) <= h.level && (s.path.is_none() || s.path == h.path)
+                })
+                .any(|s| {
+                    s.effective(h).is_ok_and(|s| {
+                        s.aim == Aim::One && s.effect == crate::combat::Effect::Interrupt
+                    })
+                })
+        {
+            return Some("needs single-foe interrupt".into());
+        }
+        None
+    }
+}
 impl Workmanship {
     pub fn triggers(&self) -> impl Iterator<Item = (Trigger, u8)> + '_ {
-        self.effects.iter().filter_map(|(e, _)| {
-            if let Effect::On(t, n) = e {
-                Some((*t, *n))
-            } else {
-                None
-            }
-        })
+        self.effects.iter().filter_map(|(e, _)| e.trigger())
     }
-    pub fn details(&self, d: &Good) -> String {
+    pub fn details(&self, d: &Good, h: &Hero, b: &Book) -> String {
         let mut parts = vec![format!("{} / {}", d.name, self.origin)];
         for (effect, n) in &self.effects {
             parts.push(match effect {
-                Effect::On(t, v) => match t {
-                    Trigger::BreakMark => format!("Single hit consumes Mark: +{v} damage"),
-                    Trigger::Brace => format!("Defend: Ward {v} on self"),
-                    Trigger::Rescue => format!("Heal ally: Ward {v} on them"),
-                    Trigger::Disrupt => format!("Single interrupt: +{v} point to wearer"),
-                },
+                Effect::On(t, v) | Effect::Class(_, t, v) | Effect::Path(_, t, v) => {
+                    let state = effect.inactive(h, b).map_or_else(
+                        || match effect {
+                            Effect::Class(id, ..) | Effect::Path(id, ..) => {
+                                format!("Active ({id})")
+                            }
+                            _ => "Active".into(),
+                        },
+                        |why| format!("Inactive ({why})"),
+                    );
+                    let benefit = match t {
+                        Trigger::BreakMark => format!("Single hit consumes Mark: +{v} damage"),
+                        Trigger::Brace => format!("Defend: Ward {v} on self"),
+                        Trigger::Rescue => format!("Heal ally: Ward {v} on them"),
+                        Trigger::Disrupt => format!("Single interrupt: +{v} point to wearer"),
+                    };
+                    format!("{state} · {benefit}")
+                }
                 Effect::Edge => format!("+{n} weapon"),
                 Effect::Spell => format!("+{n} magic"),
                 Effect::Guard => format!("+{n} AC"),
@@ -160,10 +207,14 @@ pub(super) struct Bonuses {
     hunt: BTreeSet<String>,
 }
 impl Bonuses {
-    pub(super) fn add(&mut self, s: &Stack) {
+    pub(super) fn add(&mut self, s: &Stack, h: &Hero, b: &Book) {
         for (effect, n) in s.roll.iter().flat_map(|r| &r.effects) {
             match effect {
-                Effect::On(t, n) => self.triggers.push((*t, *n)),
+                Effect::On(t, n) | Effect::Class(_, t, n) | Effect::Path(_, t, n) => {
+                    if effect.inactive(h, b).is_none() {
+                        self.triggers.push((*t, *n))
+                    }
+                }
                 Effect::Edge => self.edge = self.edge.max(*n),
                 Effect::Spell => self.spell = self.spell.max(*n),
                 Effect::Guard => self.guard = self.guard.max(*n),
@@ -231,6 +282,14 @@ impl Forge {
         };
         let family = |id: &str| b.families.iter().any(|f| f.id == id);
         let effect = |e: &Effect| match e {
+            Effect::Class(_, t, n) | Effect::Path(_, t, n) => {
+                (1..=if *t == Trigger::Disrupt { 1 } else { 4 }).contains(n)
+                    && c.classes.iter().any(|class| match e {
+                        Effect::Class(id, ..) => class.id == *id,
+                        Effect::Path(id, ..) => class.specializations.contains(id),
+                        _ => false,
+                    })
+            }
             Effect::On(Trigger::Disrupt, n) => *n == 1,
             Effect::On(_, n) => (1..=4).contains(n),
             Effect::Skill(s) => c.skills.iter().any(|k| k.id == *s),
@@ -254,6 +313,29 @@ impl Forge {
         for a in &self.modifiers {
             if !valid(&a.name)
                 || a.slots.is_empty()
+                || a.bases.iter().any(|id| {
+                    !b.good(id)
+                        .is_ok_and(|g| g.slot.is_some_and(|slot| a.slots.contains(&slot)))
+                })
+                || match &a.effect {
+                    Effect::Class(..) | Effect::Path(..) => !c.classes.iter().any(|class| {
+                        let eligible = match &a.effect {
+                            Effect::Class(id, ..) => class.id == *id,
+                            Effect::Path(id, ..) => class.specializations.contains(id),
+                            _ => false,
+                        };
+                        eligible
+                            && !a.bases.is_empty()
+                            && a.bases.iter().all(|id| {
+                                b.good(id).is_ok_and(|g| {
+                                    g.requires
+                                        .iter()
+                                        .all(|p| class.equipment_proficiencies.contains(p))
+                                })
+                            })
+                    }),
+                    _ => false,
+                }
                 || a.weight == 0
                 || !effect(&a.effect)
                 || matches!(a.effect, Effect::Hunt(_) | Effect::Edge) && a.slots != [Slot::Main]
@@ -277,11 +359,7 @@ impl Forge {
                     .iter()
                     .any(|e| matches!(e,Effect::Hunt(k) if base.bane.contains(k)))
                 || !(2..=4).contains(&u.effects.len())
-                || u.effects
-                    .iter()
-                    .filter(|e| matches!(e, Effect::On(..)))
-                    .count()
-                    > 1
+                || u.effects.iter().filter(|e| e.trigger().is_some()).count() > 1
                 || !u.effects.iter().all(effect)
                 || u.effects
                     .iter()
@@ -423,9 +501,21 @@ impl Forge {
                     .iter()
                     .filter(|a| {
                         a.slots.contains(&slot)
-                            && !item.effects.iter().any(|(e, _)| *e == a.effect)
+                            && (a.bases.is_empty() || a.bases.contains(&d.id))
+                            && !item.effects.iter().any(|(e, _)| {
+                                *e == a.effect
+                                    || matches!(
+                                        (e, &a.effect),
+                                        (Effect::Guard, Effect::Frail)
+                                            | (Effect::Frail, Effect::Guard)
+                                            | (Effect::Heavy, Effect::Spell)
+                                            | (Effect::Spell, Effect::Heavy)
+                                    )
+                            })
                             && match &a.effect {
-                                Effect::On(..) => count >= 2 && item.triggers().next().is_none(),
+                                Effect::On(..) | Effect::Class(..) | Effect::Path(..) => {
+                                    count >= 2 && item.triggers().next().is_none()
+                                }
                                 Effect::Hunt(k) => !d.bane.contains(k),
                                 Effect::Skill(k) => d.skill.as_ref() != Some(k),
                                 Effect::Guard => d.defense == 0,

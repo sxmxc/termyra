@@ -1,0 +1,10 @@
+[
+  {
+    "id": 67,
+    "dialogue": "moor",
+    "name": "Fen Moor",
+    "description": "A woman’s voice comes from inside the winding sheet.",
+    "tavern": false,
+    "when": {}
+  }
+]

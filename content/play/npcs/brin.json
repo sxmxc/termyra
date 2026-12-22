@@ -2,12 +2,24 @@
   {
     "id": 11,
     "name": "Brin Tallow",
-    "description": "The Grey Lanterns’ captain has set a third bowl beside the stewpot.",
+    "description": "The Grey Lanterns’ captain taps her fingers against the table.",
     "tavern": true,
     "when": {
-      "none": [
+      "any": [
         {
-          "discovered": 100
+          "undiscovered": 100
+        },
+        {
+          "outcome": [
+            40,
+            1
+          ]
+        },
+        {
+          "outcome": [
+            40,
+            3
+          ]
         }
       ]
     },

@@ -1,0 +1,163 @@
+{
+  "conversation": "kin",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              67,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              67,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 660
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 67
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "Brother Cael has three bodies and two names. Our family is waiting to bury the last. They said a Cleric could tell who still answered.",
+      "responses": [
+        {
+          "id": 6600,
+          "label": "I’ll ask at the bier.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 66
+            },
+            {
+              "accept": 67
+            }
+          ]
+        },
+        {
+          "id": 6690,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Read the old rite and look at the burial marks. Speak with the one who answers at the bier.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "Father walks to market on his own now. It’s spring in the garden. Cael asked who should put the question this time.",
+      "responses": [
+        {
+          "id": 6701,
+          "label": "Give Cael the old rubric. Ask in private.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                67,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  66,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6702,
+          "label": "Have the family refuse further terms together.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                67,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  66,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "Father broke his wrist that winter. Now the bishop wants his mark on a term of service. Cael brought us the form."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "Mother said yes to leaving this time. Cael waited until she’d finished saying goodbye.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "We all signed. The bishop took us off the burial fund. We’ll dig for each other.",
+      "end": true
+    }
+  ]
+}

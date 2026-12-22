@@ -21,9 +21,21 @@ impl Play {
                 .parse::<u64>()
                 .unwrap_or_default()
                 .saturating_sub(start.parse().unwrap_or_default());
-            let width = usize::from(xp.width.saturating_sub(2).min(48));
-            let filled = width * self.reveal / 3;
-            let bar = format!("[{}{}]", "=".repeat(filled), " ".repeat(width - filled));
+            let width = usize::from(xp.width.saturating_sub(22).min(44));
+            let initial = start.parse::<u64>().unwrap_or_default();
+            let step = self.reveal;
+            let last = self.reveal_end();
+            let crossed = self.xp_steps().count();
+            let filling = step > 0 && step <= crossed;
+            let floor = self.xp_steps().take(step).last().unwrap_or(initial);
+            let progress = if filling {
+                floor
+            } else {
+                floor
+                    + (initial + earned - floor) * (step - crossed.min(step)) as u64
+                        / (last - crossed) as u64
+            };
+            let bar = xp_bar(&self.scene.thresholds, progress, width, filling);
             f.render_widget(
                 Paragraph::new(format!(
                     "{} XP  →  {} XP  (+{earned})\n{bar}\n{}",
@@ -260,6 +272,43 @@ impl Play {
         } else {
             let area = panel(f, area, t, "PEOPLE", true);
             self.contacts(f, area, t);
+        }
+    }
+}
+
+fn xp_bar(thresholds: &[u32; 20], xp: u64, width: usize, filling: bool) -> String {
+    let level =
+        thresholds.partition_point(|&n| u64::from(n) < xp || (!filling && u64::from(n) == xp));
+    let Some(&next) = thresholds.get(level) else {
+        return "Level 20 · Maximum".into();
+    };
+    let floor = thresholds[level.saturating_sub(1)];
+    let span = u64::from(next - floor);
+    let current = xp.saturating_sub(u64::from(floor));
+    let filled = (current * width as u64 / span) as usize;
+    format!(
+        "Lv {level} [{}{}] {current}/{span} XP",
+        "=".repeat(filled),
+        " ".repeat(width - filled)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn crossed_thresholds_fill_before_the_next_span() {
+        let mut levels = std::array::from_fn(|i| i as u32 * 100);
+        levels[1] = 60;
+        levels[2] = 145;
+        for (xp, filling, expected) in [
+            (50, false, "50/60"),
+            (60, true, "60/60"),
+            (106, false, "46/85"),
+            (145, true, "85/85"),
+            (1900, false, "Maximum"),
+        ] {
+            assert!(xp_bar(&levels, xp, 10, filling).contains(expected));
         }
     }
 }

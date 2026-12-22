@@ -15,5 +15,7 @@
     "name": "Ember tea",
     "healing": 2,
     "restore": 2
-  }
+  },
+  {"id":"syrup","name":"Red willow syrup","healing":28},
+  {"id":"stillwater","name":"Stillwater extract","healing":8,"restore":4}
 ]

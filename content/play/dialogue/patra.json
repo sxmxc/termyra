@@ -1,0 +1,176 @@
+{
+  "conversation": "patra",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              71,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              71,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 700
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 71
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "I want the old song for the veterans’ dinner. Seven verses. A singer from the ferry says I owe her mother an eighth. Find out what she means before we fill the hall.",
+      "responses": [
+        {
+          "id": 7000,
+          "label": "I’ll learn it from her.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 70
+            },
+            {
+              "accept": 71
+            }
+          ]
+        },
+        {
+          "id": 7090,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Read the drummer’s stave. Hear the reply in the ferry vault and ask Linnet which words she can bear to hear in public.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "Three old soldiers came to breakfast singing the reply. They want to hear the families speak.",
+      "responses": [
+        {
+          "id": 7101,
+          "label": "Give Linnet the stage and let her invite witnesses.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                71,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  70,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 7102,
+          "label": "Keep the lament on the water. End the commission.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                71,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  70,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "Someone broke a window on the ferry. Linnet sent the glass to me in my silver case."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  70,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "The hall wants an encore. Linnet has asked me to leave the ferry out of it."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "She put the chairs in a circle. We ran out of chairs.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "I paid the glazier to mend every window on the boat. That’s the last of the supper fund.",
+      "end": true
+    }
+  ]
+}

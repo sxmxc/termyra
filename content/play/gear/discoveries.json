@@ -1,4 +1,5 @@
 [
+  {"id": "blade", "effect": {"Weapon": {"style": "Finesse", "die": "D8"}}, "element": "Slashing"},
   {
     "id": "graveblade",
     "effect": {

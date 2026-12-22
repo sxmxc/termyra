@@ -1,4 +1,5 @@
 [
+  {"id": "blade", "name": "Blade", "description": "A narrow double edge with a hollow grip.", "slot": "Main", "weight": 3, "requires": ["blades"]},
   {
     "id": "graveblade",
     "name": "Gravebound Blade",

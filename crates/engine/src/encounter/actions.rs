@@ -31,13 +31,17 @@ impl Hero {
         ordinary(&Dice::single(self.weapon), self.weapon_modifier)
     }
 }
+/// Flat power before conditional effects or target affinity.
+pub fn damage_power(aim: Aim, power: i16) -> i16 {
+    if aim == Aim::All && power > 0 {
+        power / 2
+    } else {
+        power
+    }
+}
 impl Choice {
     pub fn damage_modifier(&self) -> i16 {
-        if self.aim == Aim::All && self.modifier > 0 {
-            self.modifier / 2
-        } else {
-            self.modifier
-        }
+        damage_power(self.aim, self.modifier)
     }
     pub fn ordinary_damage(&self) -> Option<[i16; 2]> {
         Some(ordinary(self.dice.as_ref()?, self.damage_modifier()))
@@ -106,12 +110,7 @@ impl Choice {
                 modifier: h.ability_modifier,
                 stock: 0,
                 remedy: false,
-                rider: match a.rider {
-                    Some(Rider::Aegis(n)) if h.level >= book.progression.path_levels[3] => {
-                        Some(Rider::Aegis(n * 2))
-                    }
-                    other => other,
-                },
+                rider: book.progression.rider(a.rider, h.level),
             })
         }
         for (i, t) in book.tonics.iter().enumerate() {
@@ -535,9 +534,8 @@ impl Encounter {
         }
         self.hurt(i, n);
         if self.foes[i].hp == 0 {
-            if cursed && !self.reclaimed {
-                self.reclaimed = true;
-                self.reclaim_for = Some(self.foes[i].curse_source);
+            if cursed {
+                self.reclaim_for.push(self.foes[i].curse_source);
             }
             return Ok(());
         }

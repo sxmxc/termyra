@@ -2,7 +2,7 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 18;
+pub const VERSION: u16 = 19;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
@@ -40,7 +40,15 @@ pub struct Training(
     pub i16,
     pub Option<String>,
     pub bool,
+    pub TrainingRank,
 );
+#[derive(Clone, Copy, Serialize, Deserialize)]
+pub enum TrainingRank {
+    Untrained,
+    Trained,
+    Expert,
+    Master,
+}
 /// Current possession, provenance, proficiency requirements and equipment or supply category.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Item(pub String, pub String, pub Vec<String>, pub Option<Gear>);
@@ -250,7 +258,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":18,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":19,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         let mut invalid = wire.clone();
         invalid["command"]["plan"] = json!({"retrain":true,"picks":vec![0;20]});

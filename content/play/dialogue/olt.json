@@ -1,0 +1,213 @@
+{
+  "conversation": "olt",
+  "greetings": [
+    {
+      "next": "settled",
+      "when": {
+        "all": [
+          {
+            "resolved": 43
+          }
+        ]
+      }
+    },
+    {
+      "next": "start"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "text": "The sister says her founders would never have sealed a healthy district. The delegates want the originals. I can requisition wagons if you put them in my hands. Bring me the tally, the orders and the fever returns.",
+      "responses": [
+        {
+          "id": 4301,
+          "label": "Read all three aloud. Let the crowd hear the witnesses.",
+          "next": "answer_1",
+          "effects": [
+            {
+              "finish": [
+                43,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "gate_tally"
+              },
+              {
+                "read": "clear_list"
+              },
+              {
+                "read": "close_order"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4302,
+          "label": "Trade the originals for a royal convoy.",
+          "next": "answer_2",
+          "effects": [
+            {
+              "finish": [
+                43,
+                2
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "gate_tally"
+              },
+              {
+                "read": "clear_list"
+              },
+              {
+                "read": "close_order"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4303,
+          "label": "Entrust the proof to the ward delegates with independent testimony.",
+          "next": "answer_3",
+          "effects": [
+            {
+              "finish": [
+                43,
+                3
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "gate_tally"
+              },
+              {
+                "read": "clear_list"
+              },
+              {
+                "read": "close_order"
+              }
+            ],
+            "any": [
+              {
+                "outcome": [
+                  40,
+                  3
+                ]
+              },
+              {
+                "outcome": [
+                  41,
+                  2
+                ]
+              },
+              {
+                "outcome": [
+                  60,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  70,
+                  1
+                ]
+              },
+              {
+                "trained": "history"
+              },
+              {
+                "decided": "oath_copy"
+              },
+              {
+                "outcome": [
+                  61,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  71,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 4390,
+          "label": "Have the sister certify a copy for the ward.",
+          "next": "copy",
+          "effects": [
+            {
+              "decide": "oath_copy"
+            },
+            {
+              "discover": 431
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "gate_tally"
+              },
+              {
+                "read": "clear_list"
+              },
+              {
+                "read": "close_order"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer_1",
+      "text": [
+        {
+          "action": "The sister reads the number twice. Someone in the gallery begins taking down names."
+        },
+        {
+          "speech": "I can’t protect them all now."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "answer_2",
+      "text": "You’ll have the wagons by dawn. When the inquiry sits, my office will decide which papers it sees.",
+      "end": true
+    },
+    {
+      "id": "answer_3",
+      "text": "Then the ward gets a seat at the hearing. I’ll have the gallery cleared while they go out.",
+      "end": true
+    },
+    {
+      "id": "copy",
+      "text": [
+        {
+          "action": "She writes “612 examined, 612 sound” below the order and signs across the fold."
+        },
+        {
+          "speech": "She’ll lose her place for that."
+        }
+      ],
+      "reuse": "start"
+    },
+    {
+      "id": "settled",
+      "text": "You’ve given me your word. Take the news back to Linn at the Bell.",
+      "end": true
+    }
+  ]
+}

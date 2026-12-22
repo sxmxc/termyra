@@ -1,0 +1,202 @@
+[
+  {
+    "id": 40,
+    "title": "Find the missing party beyond the fan. Take word to Linn at the Bell.",
+    "when": {
+      "all": [
+        {
+          "resolved": 12
+        }
+      ]
+    },
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Brin and Sella’s son came up together. The ward still draws air by hand."
+      },
+      {
+        "id": 2,
+        "text": "The fans turn again. Sella’s son came out alone. Brin is missing."
+      },
+      {
+        "id": 3,
+        "text": "The fitters brought both out while we restored the draught."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 401,
+        "text": "Oil prints on the return duct run in pairs. Someone is carrying another person."
+      },
+      {
+        "id": 402,
+        "text": "The ore company has put its own lock on the freight stores."
+      },
+      {
+        "id": 490,
+        "text": "Orla suggests mine caches for Mythril blades and crypts or archives for rings."
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "title": "Read the family term and the extensions. Settle custody in the flooded court.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Families kept the register dry and private. They will witness releases."
+      },
+      {
+        "id": 2,
+        "text": "Copies went up on the ferry. The signers are exposed."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 411,
+        "text": "Orin agreed to seven winters on the pumps. Compulsory extensions have no end."
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "title": "Hear Orin at the waterworks. Decide who will pump for the district.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Orin left after a supervised changeover. Clean water reaches the staging floor."
+      },
+      {
+        "id": 2,
+        "text": "Orin went free at once. The district now needs water carts."
+      },
+      {
+        "id": 3,
+        "text": "Orin is still at the wheel. I promised to return before the crossing."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 421,
+        "text": "The bypass is sound. It needs a sleeve or a crew to fill the header by hand."
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "title": "Match the orders, gate count and fever returns. Choose who holds the proof.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The streets know the orders. The crown has the names of our witnesses."
+      },
+      {
+        "id": 2,
+        "text": "The crown holds the originals in exchange for an armed convoy."
+      },
+      {
+        "id": 3,
+        "text": "The ward council holds the proof. Its delegates will speak at the crossing."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 431,
+        "text": "All 612 at Lime Gate were healthy when the surface ordered the gate sealed."
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "title": "Trace the new sickness to the toll road. Arrange reception with Nell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The chapel will isolate new arrivals and nurse the sick."
+      },
+      {
+        "id": 2,
+        "text": "The guard closed the road. Flour and water go in under escort."
+      },
+      {
+        "id": 3,
+        "text": "Families crossed to the rope sheds under watch before the gates failed."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 441,
+        "text": "Plague blisters have appeared on the surface at the toll house."
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "title": "Test the seals, stores and water supply. Arrange the crossing with Tern.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The gate crew secured the seals. Tern holds the brake."
+      },
+      {
+        "id": 2,
+        "text": "The road is shored. The crews drilled a safe crossing."
+      },
+      {
+        "id": 3,
+        "text": "The royal engineers took the keys. The garrison controls the road."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 451,
+        "text": "The grain bins are dry. There is work here for six living crews."
+      },
+      {
+        "id": 452,
+        "text": "A second gate can isolate the river district independently."
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "title": "Return to Linn. Agree what becomes of the road and the bound crews.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The Second Closing. Tern sealed the lower road."
+      },
+      {
+        "id": 2,
+        "text": "The Open Road. The people below control the crossing."
+      },
+      {
+        "id": 3,
+        "text": "The Crown Below. Soldiers took charge of crossings and relief."
+      },
+      {
+        "id": 4,
+        "text": "The Last Service. Families witness fixed terms with a right to refuse."
+      },
+      {
+        "id": 5,
+        "text": "The Unbinding. The dead are free. Living crews have taken their places."
+      },
+      {
+        "id": 6,
+        "text": "The Open Road and the Unbinding. Living crews carry the first free crossing."
+      },
+      {
+        "id": 7,
+        "text": "The Second Closing after evacuation. The rope sheds have become a village."
+      }
+    ],
+    "discoveries": []
+  }
+]

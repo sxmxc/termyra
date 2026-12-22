@@ -22,6 +22,7 @@ pub enum Fact {
     Completed(u32),
     Met(u32),
     Discovered(u32),
+    Undiscovered(u32),
     Decided(String),
     Active(u32),
     Resolved(u32),
@@ -133,6 +134,7 @@ impl Requirements {
                 .any(|s| s.room.is_none() && s.unique == Some(*id)),
             Fact::Completed(id) => g.story.finished.contains(id),
             Fact::Met(id) => g.story.met.contains(id),
+            Fact::Undiscovered(id) => !g.story.discoveries.contains(id),
             Fact::Discovered(id) => g.story.discoveries.contains(id),
             Fact::Decided(id) => g.story.decisions.contains(id),
             Fact::Resolved(id) => g.story.quests.get(id).is_some_and(Option::is_some),
@@ -162,6 +164,12 @@ impl Requirements {
 }
 
 impl Book {
+    pub(super) fn discovery_text(&self, id: u32) -> Result<String, Error> {
+        self.discoveries()
+            .find(|x| x.id == id)
+            .map(|x| x.text.clone())
+            .ok_or(Error::InvalidDefinition)
+    }
     pub fn discoveries(&self) -> impl Iterator<Item = &Discovery> {
         self.quests
             .iter()

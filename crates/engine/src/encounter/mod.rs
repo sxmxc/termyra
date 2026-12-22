@@ -108,8 +108,8 @@ pub struct Encounter {
     pub retired: Vec<(u16, String)>,
     pub boss: bool,
     serial: u16,
-    reclaim_for: Option<u16>,
-    reclaimed: bool,
+    reclaim_for: Vec<u16>,
+    reclaimed: Vec<u16>,
 }
 fn enemy<'a>(book: &'a Book, id: &str) -> Result<&'a Enemy, Error> {
     book.enemies
@@ -138,6 +138,13 @@ impl Encounter {
     const MAX_FOES: usize = 4;
     pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
         self.is_ally(self.focus)
+            && self.reclaim_for.is_empty()
+            && self.reclaimed.len() <= 1 + self.allies.len()
+            && self
+                .reclaimed
+                .iter()
+                .enumerate()
+                .all(|(i, &id)| self.is_ally(id) && !self.reclaimed[..i].contains(&id))
             && self.challenge == challenge
             && self.fresh.len() <= 3 * (1 + self.allies.len())
             && self.fresh.iter().enumerate().all(|(i, &(id, c))| {
@@ -153,11 +160,12 @@ impl Encounter {
                     && f.maximum > 0
                     && (0..=f.maximum).contains(&f.hp)
                     && (f.variant.is_none() || f.level >= 5)
+                    && self.is_ally(f.curse_source)
                     && f.mends <= 5
             })
     }
     pub fn reclaimed(&self) -> bool {
-        self.reclaimed
+        self.reclaimed.contains(&self.focus)
     }
     #[allow(clippy::too_many_arguments)] // Entry facts and independent mutable hero and RNG.
     pub fn begin(
@@ -233,8 +241,8 @@ impl Encounter {
             boss,
             retired: vec![],
             serial: 0,
-            reclaim_for: None,
-            reclaimed: false,
+            reclaim_for: vec![],
+            reclaimed: vec![],
         };
         b.record(0, 0, Fact::Initiative(initiative));
         let director = crate::adventure::Director::new(book);
@@ -436,8 +444,12 @@ impl Encounter {
         team: Option<&mut crate::adventure::Household>,
         book: &Book,
     ) -> Result<(), Error> {
-        if let Some(id) = self.reclaim_for.take() {
-            let source = actor_mut(id, h, team)?;
+        let mut team = team;
+        for id in std::mem::take(&mut self.reclaim_for) {
+            if self.reclaimed.contains(&id) {
+                continue;
+            }
+            let source = actor_mut(id, h, team.as_deref_mut())?;
             let class = book
                 .classes
                 .iter()
@@ -447,6 +459,7 @@ impl Encounter {
                 let old = source.points;
                 source.recover(class, 1);
                 if source.points > old {
+                    self.reclaimed.push(id);
                     self.record_actors(id, id, Fact::Points(1));
                 }
             }

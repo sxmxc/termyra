@@ -328,6 +328,22 @@ fn inheritance(g: &Game, b: &Book) -> u32 {
                 ],
             );
             assert_eq!(spare.story.quests[&21], Some(2));
+            play(
+                &mut spare,
+                b,
+                &[
+                    Talk(21),
+                    Reply(2200),
+                    Leave,
+                    Talk(20),
+                    Reply(2203),
+                    Leave,
+                    Talk(21),
+                    Reply(2206),
+                    Leave,
+                ],
+            );
+            assert_eq!(spare.story.quests[&22], Some(3));
             assert!(!spare.inventory.stacks.iter().any(|s| s.key == key));
             assert_eq!(spare.postings(b)[0].spec.source, Some(6));
         }
@@ -499,4 +515,336 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
         }
     }
     panic!("expected both rescue and permanent death");
+}
+
+fn founder(class_id: &str, b: &Book) -> Game {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let data = registry.data();
+    let build = data.recommend("human", class_id, None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let class = b.classes.iter().find(|c| c.id == class_id).unwrap();
+    let mut h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    h.origin = b.guide.background(&build);
+    let mut g = Game::new(h, 31, b);
+    g.initialize_inventory(
+        b,
+        &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+    )
+    .unwrap();
+    g.initialize_company(b, CharacterId(1.try_into().unwrap()))
+        .unwrap();
+    g.story.opening = true;
+    play(&mut g, b, &[Arrive]);
+    opening(&mut g, b);
+    g
+}
+
+#[test]
+fn every_class_can_resolve_the_road_alone_and_return_to_work() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let read = Interact(0, Verb::Read);
+    for (index, class) in b.classes.iter().enumerate() {
+        let mut g = founder(&class.id, &b);
+        let ending = index as u32 % 7 + 1;
+        play(
+            &mut g,
+            &b,
+            &[
+                Talk(3),
+                Reply(1201),
+                Reply(1203),
+                Leave,
+                Story(100),
+                Walk(East),
+                Talk(13),
+                Reply(1310),
+                Leave,
+                Walk(East),
+                Talk(12),
+                Reply(1301),
+                Leave,
+                Extract,
+                Talk(10),
+                Reply(1021),
+                Leave,
+            ],
+        );
+        let stages = [
+            (
+                40,
+                vec![
+                    Walk(East),
+                    read,
+                    Walk(North),
+                    Walk(South),
+                    Walk(East),
+                    Walk(East),
+                ],
+                if ending == 1 { 2 } else { 1 },
+            ),
+            (
+                41,
+                vec![
+                    Walk(South),
+                    read,
+                    Walk(East),
+                    Walk(East),
+                    read,
+                    Walk(West),
+                    Walk(North),
+                ],
+                if ending == 3 { 2 } else { 1 },
+            ),
+            (
+                42,
+                vec![Walk(West), read, Walk(South), Walk(East), Walk(South)],
+                if ending == 4 {
+                    3
+                } else if ending == 3 {
+                    2
+                } else {
+                    1
+                },
+            ),
+            (
+                43,
+                vec![
+                    Walk(North),
+                    read,
+                    Walk(West),
+                    read,
+                    Walk(East),
+                    Walk(East),
+                    read,
+                    Walk(North),
+                ],
+                if ending == 3 { 2 } else { 1 },
+            ),
+            (
+                44,
+                vec![
+                    Walk(South),
+                    Walk(East),
+                    Walk(North),
+                    read,
+                    Walk(South),
+                    Walk(East),
+                ],
+                if ending == 7 { 3 } else { 1 },
+            ),
+            (
+                45,
+                vec![
+                    Walk(East),
+                    read,
+                    Walk(North),
+                    Walk(West),
+                    read,
+                    Walk(North),
+                    Walk(South),
+                    Walk(East),
+                    Walk(East),
+                    Walk(North),
+                ],
+                match ending {
+                    2 | 6 => 2,
+                    3 => 3,
+                    _ => 1,
+                },
+            ),
+        ];
+        for (q, path, choice) in stages {
+            let id = q * 10 + 1;
+            play(&mut g, &b, &[Talk(40), Reply(4000 + q), Leave, Story(id)]);
+            if q == 40 {
+                play(&mut g, &b, &[Walk(East), Walk(West), Extract]);
+                assert!(!g.story.finished.contains(&id));
+                play(&mut g, &b, &[Story(id)]);
+            }
+            play(&mut g, &b, &path);
+            if q == 44 && ending == 7 {
+                play(
+                    &mut g,
+                    &b,
+                    &[
+                        Walk(West),
+                        Walk(South),
+                        Interact(0, Verb::Force),
+                        Walk(North),
+                        Walk(East),
+                    ],
+                );
+            }
+            play(&mut g, &b, &[Talk(q + 1)]);
+            if q == 45 {
+                if matches!(ending, 2 | 6) {
+                    play(&mut g, &b, &[Reply(4592), Reply(4593)]);
+                }
+                if matches!(ending, 5 | 6) {
+                    play(&mut g, &b, &[Reply(4590)]);
+                }
+            }
+            play(&mut g, &b, &[Reply(q * 100 + choice), Leave]);
+            if q == 40 && index == 0 {
+                let mut interrupted = g.clone();
+                play(
+                    &mut interrupted,
+                    &b,
+                    &[
+                        Abandon,
+                        Story(id),
+                        Walk(East),
+                        Walk(East),
+                        Walk(East),
+                        Talk(41),
+                    ],
+                );
+                reject(&mut interrupted, &b, Reply(4001));
+                play(&mut interrupted, &b, &[Leave, Extract]);
+                assert_eq!(interrupted.story.quests[&40], Some(choice));
+                assert!(interrupted.story.finished.contains(&id));
+            }
+            play(&mut g, &b, &[Extract]);
+            assert!(g.story.finished.contains(&id));
+            assert!(
+                g.record
+                    .receipt
+                    .as_ref()
+                    .unwrap()
+                    .story
+                    .iter()
+                    .any(|s| s.contains("Company"))
+            );
+            reject(&mut g, &b, Story(id));
+            reject(&mut g, &b, Extract);
+            let level = b.progression.earned(g.xp);
+            if level > g.hero.level {
+                play(
+                    &mut g,
+                    &b,
+                    &[Company(CompanyAction::Advance(
+                        0,
+                        level,
+                        Default::default(),
+                    ))],
+                );
+            }
+        }
+        play(&mut g, &b, &[Talk(40), Reply(4046), Reply(4090)]);
+        if ending != 3 {
+            reject(&mut g, &b, Reply(4603));
+        }
+        let choice = ending;
+        play(&mut g, &b, &[Reply(4600 + choice), Leave]);
+        assert_eq!(g.story.quests[&46], Some(choice));
+        assert!(
+            g.postings(&b)
+                .iter()
+                .any(|o| o.spec.source.is_some_and(|s| s >= 10))
+        );
+        let job = g.board().unwrap()[0].id;
+        play(&mut g, &b, &[Depart(job)]);
+    }
+}
+
+#[test]
+fn founders_revisit_their_own_witnesses() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let read = Interact(0, Verb::Read);
+    for (q, class, path) in [
+        (
+            60,
+            "warrior",
+            vec![Walk(East), read, Walk(North), Walk(South), Walk(East)],
+        ),
+        (62, "paladin", vec![Walk(North), read, Walk(East)]),
+        (
+            64,
+            "ranger",
+            vec![
+                Walk(West),
+                Walk(West),
+                Walk(North),
+                Interact(0, Verb::Force),
+                Walk(East),
+            ],
+        ),
+        (
+            66,
+            "cleric",
+            vec![
+                Walk(East),
+                read,
+                Walk(South),
+                Walk(East),
+                Walk(North),
+                Walk(South),
+            ],
+        ),
+        (
+            68,
+            "druid",
+            vec![
+                Walk(East),
+                Walk(East),
+                Walk(West),
+                Walk(South),
+                Interact(0, Verb::Force),
+                Walk(East),
+            ],
+        ),
+        (70, "bard", vec![Walk(South), read, Walk(West), Walk(North)]),
+        (
+            72,
+            "rogue",
+            vec![
+                Walk(West),
+                read,
+                Walk(South),
+                Walk(East),
+                Walk(East),
+                Interact(0, Verb::Force),
+                Walk(West),
+            ],
+        ),
+        (
+            74,
+            "mage",
+            vec![Walk(East), read, Walk(East), read, Walk(North), Walk(West)],
+        ),
+    ] {
+        let mut g = founder(class, &b);
+        play(&mut g, &b, &[Talk(q), Reply(q * 100), Leave, Story(q * 10)]);
+        play(&mut g, &b, &path);
+        if matches!(q, 60 | 62 | 72) {
+            let check = Reply(q * 100 + 98);
+            play(&mut g, &b, &[Talk(q + 1), check]);
+            let after = g.clone();
+            play(&mut g, &b, &[check]);
+            assert_eq!(after, g);
+            play(&mut g, &b, &[Leave]);
+        }
+        for choice in [1, 2] {
+            let mut branch = g.clone();
+            play(
+                &mut branch,
+                &b,
+                &[
+                    Talk(q + 1),
+                    Reply(q * 100 + choice),
+                    Leave,
+                    Extract,
+                    Talk(q),
+                ],
+            );
+            if choice == 2 {
+                reject(&mut branch, &b, Reply((q + 1) * 100 + 1));
+            }
+            play(&mut branch, &b, &[Reply((q + 1) * 100 + choice), Leave]);
+            assert_eq!(branch.story.quests[&(q + 1)], Some(choice));
+            reject(&mut branch, &b, Story(q * 10));
+        }
+    }
 }

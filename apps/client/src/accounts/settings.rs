@@ -302,14 +302,14 @@ impl Form {
             .and_then(|r| r.live.as_ref())
             .is_some_and(|l| l.can_advance() || !l.summary.is_empty());
         let Some(p) = self.play_mut() else { return 0 };
-        p.revealing =
-            (leveling || p.announcement.is_some() && p.playback.is_none()) && p.reveal < 3;
+        p.revealing = (leveling || p.announcement.is_some() && p.playback.is_none())
+            && p.reveal < p.reveal_end();
         p.settings = settings;
         p.reduced = settings.reduced_motion == Motion::On
             || settings.reduced_motion == Motion::Auto && system_motion;
         if p.reduced || settings.event_speed == Speed::Instant {
             p.reading.revealed = 2;
-            p.reveal = 3;
+            p.reveal = p.reveal_end();
             p.revealing = false;
         }
         if settings.event_speed == Speed::Instant {

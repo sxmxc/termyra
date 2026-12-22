@@ -1,0 +1,19 @@
+[
+  {
+    "id": 60,
+    "dialogue": "ada",
+    "name": "Ada Rill",
+    "description": "A dyer unpicks a black ribbon from a sleeve.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "warrior"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

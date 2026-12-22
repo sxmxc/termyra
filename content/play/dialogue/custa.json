@@ -1,0 +1,163 @@
+{
+  "conversation": "custa",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              63,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              63,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 620
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 63
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "Our new sister takes her oath tomorrow. Tradition says she must touch the old blade. The last custodian had it buried with a traitor. Bring me its words if the iron won’t come free.",
+      "responses": [
+        {
+          "id": 6200,
+          "label": "I’ll look for the blade.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 62
+            },
+            {
+              "accept": 63
+            }
+          ]
+        },
+        {
+          "id": 6290,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Follow the funeral path to the blade. Read the inscription before you advise Lia at the sanctuary door.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "Lia’s at the gate in her new gloves with three families. My superiors say I must dismiss her.",
+      "responses": [
+        {
+          "id": 6301,
+          "label": "Open the chapter house on my authority.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                63,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  62,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6302,
+          "label": "Put the families in my care outside the gate.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                63,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  62,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "They granted Lia six places. There are nine people outside. They’ll stay together or go hungry together."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "I’ve sent blankets. Lia has put the gloves away. She says you can’t wash a child in them.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "We can feed them from the hatch. Tomorrow I’ll have to explain where the flour went.",
+      "end": true
+    }
+  ]
+}

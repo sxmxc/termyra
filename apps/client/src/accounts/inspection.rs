@@ -153,28 +153,29 @@ impl Live {
                 .is_some_and(|p| p.member == party.member)
             && let Some(review) = &self.data.advancement
         {
-            self.summary = review
-                .steps
-                .iter()
-                .map(|step| {
-                    let mut line =
-                        format!("Level {} · HP {} → {}", step.level, step.hp[0], step.hp[1]);
-                    let pick = review.plan.picks[usize::from(step.level - 2)];
-                    if let Some(label) = step.options.get(usize::from(pick)) {
-                        line.push_str(&format!(" · {label}"));
-                    }
-                    for gain in &step.gains {
-                        line.push_str(&format!(" · {gain}"));
-                    }
-                    if step.capacity[0] != step.capacity[1] {
-                        line.push_str(&format!(" · {} capacity", step.capacity[1]))
-                    }
-                    if step.proficiency[0] != step.proficiency[1] {
-                        line.push_str(&format!(" · proficiency +{}", step.proficiency[1]))
-                    }
-                    line
-                })
-                .collect();
+            self.summary.clear();
+            for step in &review.steps {
+                let mut gains = vec![
+                    format!("Level {}", step.level),
+                    format!("HP {} → {}", step.hp[0], step.hp[1]),
+                ];
+                let pick = review.plan.picks[usize::from(step.level - 2)];
+                if let Some(label) = step.options.get(usize::from(pick)) {
+                    gains.push(label.clone());
+                }
+                gains.extend(step.gains.iter().cloned());
+                if step.capacity[0] != step.capacity[1] {
+                    gains.push(format!("{} capacity", step.capacity[1]));
+                }
+                if step.proficiency[0] != step.proficiency[1] {
+                    gains.push(format!("proficiency +{}", step.proficiency[1]));
+                }
+                if review.steps.len() == 1 {
+                    self.summary.extend(gains);
+                } else {
+                    self.summary.push(gains.join(" · "));
+                }
+            }
         }
         self.data = data;
         self.party = Some(party);

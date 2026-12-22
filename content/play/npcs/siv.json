@@ -1,0 +1,10 @@
+[
+  {
+    "id": 42,
+    "dialogue": "siv",
+    "name": "Siv Fell",
+    "description": "The ferrywoman dries pages between the folds of her skirt.",
+    "tavern": false,
+    "when": {}
+  }
+]

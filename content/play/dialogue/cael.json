@@ -123,6 +123,18 @@
               "discover": 206
             }
           ]
+        },
+        {
+          "id": 6691,
+          "label": "Who can answer for the unnamed body?",
+          "next": "moor",
+          "when": {
+            "all": [
+              {
+                "active": 66
+              }
+            ]
+          }
         }
       ]
     },
@@ -306,6 +318,11 @@
           "speech": "Here. Her priest made an entry at the thaw. See the cross beside her name? That means he went down to receive her. I’ll take this to the hearing myself."
         }
       ],
+      "reuse": "welcome"
+    },
+    {
+      "id": "moor",
+      "text": "Look inside the shroud for the laundry mark. A family marks the outside when it comes to collect. The person who prepared it may have left a name within.",
       "reuse": "welcome"
     }
   ]

@@ -448,6 +448,132 @@
     {
       "id": "return",
       "text": "I’ve written everything down. If they change another line, we’ll know.",
+      "responses": [
+        {
+          "id": 2200,
+          "label": "What did they change when the next levy came?",
+          "next": "again",
+          "effects": [
+            {
+              "accept": 22
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "label": "I put my own nights up for every heir’s hearing.",
+          "next": "court",
+          "effects": [
+            {
+              "finish": [
+                22,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "decided": "bond_court"
+              }
+            ]
+          }
+        },
+        {
+          "id": 2205,
+          "label": "They’ll leave my children alone. I couldn’t get the rest.",
+          "next": "alone",
+          "effects": [
+            {
+              "finish": [
+                22,
+                2
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "decided": "bond_alone"
+              }
+            ]
+          }
+        },
+        {
+          "id": 2206,
+          "label": "The crew can sign together. No names by descent.",
+          "next": "crew",
+          "effects": [
+            {
+              "finish": [
+                22,
+                3
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "decided": "bond_crew"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "again",
+      "text": "They’ve sent another demand. This time there’s a blank for the next child. Ask at your window what it would take to strike that line out.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  21,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "The coach crew have offered to split the watches. Ask at the window if they can sign as a crew. Mother says to ask what happens when the youngest has a child."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  21,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "The mothers stood up again today. Ask your patron if it dares make every heir come to a hearing with witnesses."
+        }
+      ]
+    },
+    {
+      "id": "court",
+      "text": "Mother says she’ll take the first night with you. She’s got her good boots on already.",
+      "end": true
+    },
+    {
+      "id": "alone",
+      "text": "I’d have taken that offer too. Would you sit with me while I write to the other families?",
+      "end": true
+    },
+    {
+      "id": "crew",
+      "text": [
+        {
+          "action": "Iven draws a line through the blank and hands you the pen."
+        },
+        {
+          "speech": "I’ve never seen her sleep through the bell before. I let her."
+        }
+      ],
       "end": true
     }
   ]

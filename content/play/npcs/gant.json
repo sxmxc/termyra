@@ -1,0 +1,10 @@
+[
+  {
+    "id": 73,
+    "dialogue": "gant",
+    "name": "Inspector Gant",
+    "description": "The inspector checks his weights against a set of old copper pennies.",
+    "tavern": false,
+    "when": {}
+  }
+]

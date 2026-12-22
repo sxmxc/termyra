@@ -1,0 +1,780 @@
+[
+  {
+    "id": 401,
+    "name": "The return duct",
+    "description": "Beyond the ward a cracked fan draws foul air through the sleeping quarters. Linn needs a count of the missing.",
+    "objective": "Read the fan plate, search the duct and give Hal a plan at the windlass.",
+    "level": 4,
+    "threat": 1,
+    "bounty": 12,
+    "when": {
+      "any": [
+        {
+          "active": 40
+        },
+        {
+          "resolved": 40
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 40
+        }
+      ]
+    },
+    "destination": "winch",
+    "rooms": [
+      {
+        "id": "fan_entry",
+        "name": "Salt steps",
+        "description": "The steps whiten where the water dries. A draught pulls east.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "spindle",
+        "name": "Vane spindle",
+        "description": "A wheel judders on a bent shaft.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "fan_plate"
+        ]
+      },
+      {
+        "id": "duct",
+        "name": "Return duct",
+        "description": "Oily handprints go two by two along the floor.",
+        "at": [
+          1,
+          -1
+        ],
+        "discovery": 401
+      },
+      {
+        "id": "locker",
+        "name": "Freight stores",
+        "description": "A mine seal hangs from a heavy new lock. Something gnaws behind the bins.",
+        "at": [
+          2,
+          -1
+        ],
+        "enemy": "rat",
+        "gold": 9,
+        "discovery": 402
+      },
+      {
+        "id": "brace",
+        "name": "Hoist platform",
+        "description": "The rescue ladder hangs crooked above the drop.",
+        "at": [
+          2,
+          0
+        ],
+        "entities": [
+          "beam"
+        ]
+      },
+      {
+        "id": "winch",
+        "name": "Windlass",
+        "description": "A rope runs through the floor. Two short taps and a long one travel up it.",
+        "at": [
+          3,
+          0
+        ],
+        "people": [
+          41
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "fan_entry",
+        "spindle"
+      ],
+      [
+        "spindle",
+        "duct"
+      ],
+      [
+        "spindle",
+        "brace"
+      ],
+      [
+        "duct",
+        "locker"
+      ],
+      [
+        "locker",
+        "brace"
+      ],
+      [
+        "brace",
+        "winch"
+      ]
+    ]
+  },
+  {
+    "id": 411,
+    "name": "Washing day",
+    "description": "The families still visit the burial courts. The water is up to the seats in the public gallery.",
+    "objective": "Read Orin’s tile and the council order. Find the custodian by the ferry.",
+    "level": 7,
+    "threat": 2,
+    "bounty": 18,
+    "when": {
+      "any": [
+        {
+          "active": 41
+        },
+        {
+          "resolved": 41
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 41
+        }
+      ]
+    },
+    "destination": "ferry",
+    "rooms": [
+      {
+        "id": "moor",
+        "name": "Boat hook",
+        "description": "Two punts knock together under a low vault.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "visits",
+        "name": "Visiting stalls",
+        "description": "There are combs here, and cups small enough for children.",
+        "at": [
+          0,
+          1
+        ],
+        "entities": [
+          "term_tile"
+        ]
+      },
+      {
+        "id": "court",
+        "name": "Flooded court",
+        "description": "Water lifts the corners of the mats.",
+        "at": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "arch",
+        "name": "Decrees arch",
+        "description": "The newest nails have pierced a dozen older sheets.",
+        "at": [
+          2,
+          1
+        ],
+        "entities": [
+          "extension"
+        ]
+      },
+      {
+        "id": "balcony",
+        "name": "Dry balcony",
+        "description": "Claws have torn open the purses left for the boatmen.",
+        "at": [
+          1,
+          2
+        ],
+        "enemy": "beetle",
+        "gold": 16
+      },
+      {
+        "id": "ferry",
+        "name": "Court ferry",
+        "description": "The register lies open across two oars, just clear of the water.",
+        "at": [
+          1,
+          0
+        ],
+        "people": [
+          42
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "moor",
+        "visits"
+      ],
+      [
+        "moor",
+        "ferry"
+      ],
+      [
+        "visits",
+        "court"
+      ],
+      [
+        "court",
+        "arch"
+      ],
+      [
+        "court",
+        "balcony"
+      ],
+      [
+        "court",
+        "ferry"
+      ]
+    ]
+  },
+  {
+    "id": 421,
+    "name": "The lifting house",
+    "description": "A pump hand has asked for release. A slow changeover needs both tools and people.",
+    "objective": "Hear Orin at the wheel. Inspect the bypass if you want to keep the taps running.",
+    "level": 9,
+    "threat": 2,
+    "bounty": 18,
+    "when": {
+      "any": [
+        {
+          "active": 42
+        },
+        {
+          "resolved": 42
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 42
+        }
+      ]
+    },
+    "destination": "wheel",
+    "rooms": [
+      {
+        "id": "sluice",
+        "name": "Intake",
+        "description": "Water boils through a bed of graded stones.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "valve",
+        "name": "Test valve",
+        "description": "Drops of clean water bead along the underside of the pipe.",
+        "at": [
+          -1,
+          0
+        ],
+        "entities": [
+          "head_test"
+        ]
+      },
+      {
+        "id": "header",
+        "name": "Header tank",
+        "description": "A fitter has circled the leaking joint with a tarred rag.",
+        "at": [
+          -1,
+          1
+        ],
+        "discovery": 421
+      },
+      {
+        "id": "splice",
+        "name": "Sleeve rack",
+        "description": "The last spare collar rests under an overturned cart.",
+        "at": [
+          -2,
+          1
+        ],
+        "entities": [
+          "grille"
+        ]
+      },
+      {
+        "id": "walk",
+        "name": "Bucket walk",
+        "description": "Wet footprints mark a steady procession.",
+        "at": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "wheel",
+        "name": "Tread wheel",
+        "description": "Each tread has a hollow just the size of a bare heel.",
+        "at": [
+          0,
+          2
+        ],
+        "people": [
+          43
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "sluice",
+        "valve"
+      ],
+      [
+        "sluice",
+        "walk"
+      ],
+      [
+        "valve",
+        "header"
+      ],
+      [
+        "header",
+        "splice"
+      ],
+      [
+        "header",
+        "walk"
+      ],
+      [
+        "walk",
+        "wheel"
+      ]
+    ]
+  },
+  {
+    "id": 431,
+    "name": "The noon muster",
+    "description": "Three offices shared a clock. Their doors opened on opposite sides of Lime Gate.",
+    "objective": "Read the sealed orders, gate tally and fever returns. Take the evidence to the hearing.",
+    "level": 11,
+    "threat": 3,
+    "bounty": 26,
+    "when": {
+      "any": [
+        {
+          "active": 43
+        },
+        {
+          "resolved": 43
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 43
+        }
+      ]
+    },
+    "destination": "hearing",
+    "rooms": [
+      {
+        "id": "noon",
+        "name": "Clock tower",
+        "description": "Noon sounds twice on the cracked bell.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "stair",
+        "name": "Muster stair",
+        "description": "The lower steps have been trodden into a slope.",
+        "at": [
+          0,
+          -1
+        ],
+        "entities": [
+          "gate_tally"
+        ]
+      },
+      {
+        "id": "office",
+        "name": "Outer guardroom",
+        "description": "The bolts on this side are as thick as your thigh.",
+        "at": [
+          -1,
+          -1
+        ],
+        "entities": [
+          "close_order"
+        ]
+      },
+      {
+        "id": "surgery",
+        "name": "Examining room",
+        "description": "A line of green paint marks the path for healthy travellers.",
+        "at": [
+          1,
+          -1
+        ],
+        "entities": [
+          "clear_list"
+        ]
+      },
+      {
+        "id": "vault",
+        "name": "Pension chest",
+        "description": "A nest stirs in the scraps of regimental wool.",
+        "at": [
+          -1,
+          -2
+        ],
+        "enemy": "driller",
+        "gold": 26
+      },
+      {
+        "id": "well",
+        "name": "Speaking well",
+        "description": "Every whisper carries to the benches above.",
+        "at": [
+          0,
+          -2
+        ]
+      },
+      {
+        "id": "hearing",
+        "name": "Public benches",
+        "description": "A royal officer sits between a sister of the infirmary and two ward delegates.",
+        "at": [
+          1,
+          -2
+        ],
+        "people": [
+          44
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "noon",
+        "stair"
+      ],
+      [
+        "stair",
+        "office"
+      ],
+      [
+        "stair",
+        "surgery"
+      ],
+      [
+        "stair",
+        "well"
+      ],
+      [
+        "office",
+        "vault"
+      ],
+      [
+        "surgery",
+        "hearing"
+      ],
+      [
+        "vault",
+        "well"
+      ],
+      [
+        "well",
+        "hearing"
+      ]
+    ]
+  },
+  {
+    "id": 441,
+    "name": "The red wash",
+    "description": "Smoke from the toll road has a bitter medicinal smell. The laundries have shut their doors.",
+    "objective": "Read the laundry tags and check the rope sheds. Find Nell at the cordon.",
+    "level": 14,
+    "threat": 3,
+    "bounty": 26,
+    "when": {
+      "any": [
+        {
+          "active": 44
+        },
+        {
+          "resolved": 44
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 44
+        }
+      ]
+    },
+    "destination": "cordon",
+    "rooms": [
+      {
+        "id": "toll",
+        "name": "Upper toll",
+        "description": "The carters have unharnessed their horses in the road.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "wash",
+        "name": "Boiling yard",
+        "description": "The ash is cold under the copper.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "linen"
+        ]
+      },
+      {
+        "id": "sheds",
+        "name": "Rope sheds",
+        "description": "Six long sheds, well apart. Each has a hearth and a rain butt.",
+        "at": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "isolation",
+        "name": "Chapel yard",
+        "description": "An iron fence divides the yard. The well serves both sides.",
+        "at": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "drain",
+        "name": "Culvert",
+        "description": "A torn oilskin flutters in the draught from below.",
+        "at": [
+          1,
+          2
+        ],
+        "entities": [
+          "charge"
+        ]
+      },
+      {
+        "id": "cordon",
+        "name": "Cordon",
+        "description": "Carts stand axle to axle across the road.",
+        "at": [
+          2,
+          1
+        ],
+        "people": [
+          45
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "toll",
+        "wash"
+      ],
+      [
+        "toll",
+        "sheds"
+      ],
+      [
+        "wash",
+        "isolation"
+      ],
+      [
+        "sheds",
+        "isolation"
+      ],
+      [
+        "isolation",
+        "drain"
+      ],
+      [
+        "isolation",
+        "cordon"
+      ]
+    ]
+  },
+  {
+    "id": 451,
+    "name": "The last shift",
+    "description": "The foundations are slipping. Tern has one shift to test the gates and find replacements for his dead crew.",
+    "objective": "Read the brake settings and ration board. Check the taps. Agree a plan with Tern.",
+    "level": 17,
+    "threat": 4,
+    "bounty": 38,
+    "when": {
+      "any": [
+        {
+          "active": 45
+        },
+        {
+          "resolved": 45
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 45
+        }
+      ]
+    },
+    "destination": "brake",
+    "rooms": [
+      {
+        "id": "gatehouse",
+        "name": "Turnstile",
+        "description": "A brass counter clicks once for each person through.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "food",
+        "name": "Granary",
+        "description": "The grain runs clean and dry through the sampling chute.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "ration"
+        ],
+        "discovery": 451
+      },
+      {
+        "id": "works",
+        "name": "Engine bed",
+        "description": "A hairline crack runs across the bed of the gate engine.",
+        "at": [
+          0,
+          -1
+        ],
+        "entities": [
+          "brakes"
+        ]
+      },
+      {
+        "id": "taps",
+        "name": "Staging floor",
+        "description": "Tin cups hang by the water points. A line of patients waits for transport.",
+        "at": [
+          1,
+          -1
+        ]
+      },
+      {
+        "id": "pins",
+        "name": "Pin store",
+        "description": "A chalked outline marks the missing pin on the wall.",
+        "at": [
+          2,
+          -1
+        ],
+        "entities": [
+          "grille"
+        ]
+      },
+      {
+        "id": "test",
+        "name": "River governor",
+        "description": "The river gate has a separate drive. The chain twitches in its housing.",
+        "at": [
+          0,
+          -2
+        ],
+        "discovery": 452
+      },
+      {
+        "id": "nest",
+        "name": "Chain pit",
+        "description": "The patrol that drove off the maintenance crew has settled in.",
+        "at": [
+          1,
+          -2
+        ],
+        "enemy": "crusher",
+        "gold": 35
+      },
+      {
+        "id": "brake",
+        "name": "Brake cabin",
+        "description": "A living hand and a hand of smoke hold the same brake.",
+        "at": [
+          2,
+          -2
+        ],
+        "people": [
+          46
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "gatehouse",
+        "food"
+      ],
+      [
+        "gatehouse",
+        "works"
+      ],
+      [
+        "food",
+        "taps"
+      ],
+      [
+        "works",
+        "taps"
+      ],
+      [
+        "works",
+        "test"
+      ],
+      [
+        "taps",
+        "pins"
+      ],
+      [
+        "taps",
+        "nest"
+      ],
+      [
+        "pins",
+        "brake"
+      ],
+      [
+        "test",
+        "nest"
+      ],
+      [
+        "nest",
+        "brake"
+      ]
+    ]
+  }
+]

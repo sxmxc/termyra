@@ -1,0 +1,186 @@
+{
+  "conversation": "orin",
+  "greetings": [
+    {
+      "next": "settled",
+      "when": {
+        "all": [
+          {
+            "resolved": 42
+          }
+        ]
+      }
+    },
+    {
+      "next": "start"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "text": [
+        {
+          "action": "For one beat the wheel stands still."
+        },
+        {
+          "speech": "I want to go. They told me how many would go thirsty. I know. I used to take the readings myself. Check the gauge and the header if you’ve come to mend it."
+        }
+      ],
+      "responses": [
+        {
+          "id": 4201,
+          "label": "Change over to the tested bypass. I’ll hold the joint.",
+          "next": "answer_1",
+          "effects": [
+            {
+              "finish": [
+                42,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "head_test"
+              },
+              {
+                "visited": "header"
+              }
+            ],
+            "any": [
+              {
+                "moved": "grille"
+              },
+              {
+                "outcome": [
+                  12,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  12,
+                  3
+                ]
+              },
+              {
+                "outcome": [
+                  21,
+                  2
+                ]
+              },
+              {
+                "companion_class": "mage"
+              },
+              {
+                "trained": "engineering"
+              },
+              {
+                "item": "warhammer"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4202,
+          "label": "Leave now. I’ll find water carts.",
+          "next": "answer_2",
+          "effects": [
+            {
+              "finish": [
+                42,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": 4203,
+          "label": "Stay until the crossing. I’ll come back with an answer.",
+          "next": "answer_3",
+          "effects": [
+            {
+              "finish": [
+                42,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "id": 4290,
+          "label": "How can we make the change without drowning the crew?",
+          "next": "means"
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  12,
+                  1
+                ]
+              }
+            ]
+          },
+          "text": "The lift brought a sleeve. Check the gauge and the header. I’d like to go home today."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  12,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "Your courier knows the bucket crews. They can fill the header by hand. Check it and the gauge. Please. I want to leave."
+        }
+      ]
+    },
+    {
+      "id": "answer_1",
+      "text": [
+        {
+          "action": "The fitters pack the joint. The other line shudders, then runs clear."
+        },
+        {
+          "speech": "I’d forgotten the sound of it from outside."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "answer_2",
+      "text": [
+        {
+          "action": "The steps revolve once under their own weight. A pipe knocks itself empty."
+        },
+        {
+          "speech": "Thank you."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "answer_3",
+      "text": "I’ll do it because the people above me are sleeping. Tell them in the morning what it costs.",
+      "end": true
+    },
+    {
+      "id": "settled",
+      "text": "You’ve given me your word. Take the news back to Linn at the Bell.",
+      "end": true
+    },
+    {
+      "id": "means",
+      "text": "There’s a sleeve behind the grille west of the header. A hammer would let the fitters peen the old joint shut. If you know engines you could pack it yourself.",
+      "reuse": "start"
+    }
+  ]
+}

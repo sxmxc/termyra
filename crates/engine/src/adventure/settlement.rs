@@ -124,7 +124,7 @@ impl Game {
         }
 
         let director = Director::new(b);
-        let (story, referral) = if let Some(c) = old.spec.contract() {
+        let (mut story, referral) = if let Some(c) = old.spec.contract() {
             let case = c.incident(b).ok_or(Error::InvalidDefinition)?;
             let outcome = if let Some(route) = route.filter(|_| !lost) {
                 old.route_ending(b, route).ok_or(Error::InvalidDefinition)?
@@ -134,7 +134,11 @@ impl Game {
                     c.task(b).ok_or(Error::InvalidDefinition)?
                 )
             };
-            let mut story = vec![case.title.clone(), outcome];
+            let mut story = vec![
+                case.title.clone(),
+                c.task(b).ok_or(Error::InvalidDefinition)?,
+                outcome,
+            ];
             if c.source.is_some() {
                 story.insert(0, c.request(b).ok_or(Error::InvalidDefinition)?);
                 if completed
@@ -170,6 +174,14 @@ impl Game {
             }
             (vec![a.objective.clone(), result.into()], false)
         };
+        let mut crew = String::from("Company · Founder");
+        if let Some(team) = &self.company {
+            for member in team.active() {
+                crew.push_str(&format!(" · {}", member.name));
+            }
+        }
+        story.push(crew);
+        story.extend(old.findings);
         self.record.receipt = Some(Receipt {
             story,
             summary,

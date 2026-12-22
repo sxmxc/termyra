@@ -72,6 +72,10 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
       const foe = ref('enemies', value.Hunt);
       return link(foe.to, '+' + forge.bane_damage + ' weapon damage against ' + foe.title);
     }
+    if (value.Class || value.Path) {
+      const [wearer, kind, strength] = value.Class ?? value.Path;
+      return (value.Class ? 'Class ' : 'Path ') + wearer.replaceAll('_', ' ') + ' · ' + bonus({ On: [kind, strength] });
+    }
     if (value.On) {
       const [kind, strength] = value.On;
       return required({
@@ -98,9 +102,9 @@ export function equipmentPages(data, { add, ref, refs, link, path }) {
           refs('families', m.families);
           return [m.name, signed(required(m.weight, m.name + ' weight')), m.value, refs('equipment', m.bases)];
         }) },
-      { title: 'Modifiers', headers: ['Name', 'Slots', 'Benefit'],
-        note: 'Only the strongest generated bonus per skill applies. Generated weapon, magic and armor bonuses each cap at +' + forge.modifier_strength + ' over base. Repeated banes count once per enemy. Conditional effects start at Rare. Only the strongest of each type applies, once per action. Penalties add together.',
-        rows: forge.modifiers.map(m => [m.name, m.slots.map(slot), bonus(m.effect)]) },
+      { title: 'Modifiers', headers: ['Name', 'Slots', 'Eligible bases', 'Benefit'],
+        note: 'Only the strongest generated bonus per skill applies. Generated weapon, magic and armor bonuses each cap at +' + forge.modifier_strength + ' over base. Repeated banes count once per enemy. Conditional effects start at Rare. Class and path restrictions affect only that bonus. You can still equip a suitable base. Only the strongest of each type applies, once per action. Penalties add together.',
+        rows: forge.modifiers.map(m => [m.name, m.slots.map(slot), m.bases ? refs('equipment', m.bases) : 'Any in slot', bonus(m.effect)]) },
       { title: 'Unique equipment', headers: ['Name', 'Base', 'Family', 'Properties'],
         rows: forge.relics.map(r => [r.name, ref('equipment', r.base), ref('families', r.family),
           r.effects.map(e => bonus(e, true))]) },

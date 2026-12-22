@@ -1,7 +1,7 @@
 //! Private revision-scoped pages, never included in combat pushes.
 use serde::{Deserialize, Serialize};
 pub use tactics::{InventoryAction, Trade};
-pub const VERSION: u16 = 24;
+pub const VERSION: u16 = 25;
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Custody {
@@ -52,7 +52,7 @@ pub struct Settlement {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Stats {
-    /// Changed trained and equipment contributions outside the three standard rows.
+    /// Signed skill, conditional trigger and mastered ability power changes outside the standard rows.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<(String, i16, i16)>,
     pub attack: i16,
@@ -145,8 +145,8 @@ impl Bag {
                     safe(name)
                         && !name.is_empty()
                         && a != b
-                        && (0..=100).contains(a)
-                        && (0..=100).contains(b)
+                        && (-100..=100).contains(a)
+                        && (-100..=100).contains(b)
                 })
                 && safe(&s.element)
                 && safe(&s.off)

@@ -70,6 +70,15 @@ impl Feature {
     }
 }
 impl Progression {
+    pub fn thresholds(&self) -> [u32; 20] {
+        self.thresholds
+    }
+    pub(crate) fn rider(&self, rider: Option<Rider>, level: u8) -> Option<Rider> {
+        match rider {
+            Some(Rider::Aegis(n)) if level >= self.path_levels[3] => Some(Rider::Aegis(n * 2)),
+            other => other,
+        }
+    }
     pub fn validate(&self, d: &Definitions) -> Result<(), Error> {
         let mut seen = std::collections::BTreeSet::new();
         if !self
@@ -289,6 +298,23 @@ impl Progression {
                 })
             })
     }
+    fn preview(&self, skill: &CombatSkill, class: &Discipline) -> TechniquePreview {
+        TechniquePreview {
+            damage_modifier: 0,
+            name: skill.name.clone(),
+            level: skill.unlock.unwrap_or(1),
+            resource: format!("{:?}", class.resource).replace("PactCharges", "Pact Charges"),
+            cost: skill.cost,
+            quick: skill.quick,
+            aim: skill.aim,
+            damage: skill.damage.clone().zip(skill.element),
+            healing: skill.healing,
+            effect: skill.effect,
+            strength: skill.strength,
+            regrowth_hp: self.regrowth_hp,
+            rider: skill.rider,
+        }
+    }
     pub(super) fn raise(&self, h: &mut Hero, pick: u8, b: &Book) -> Result<Promotion, Error> {
         let level = h
             .level
@@ -305,20 +331,7 @@ impl Progression {
         let con = modifier(h.attributes[2]);
         let before = h.capacity(class);
         let mut techniques = vec![];
-        let preview = |skill: &CombatSkill| TechniquePreview {
-            name: skill.name.clone(),
-            level: skill.unlock.unwrap_or(1),
-            resource: format!("{:?}", class.resource).replace("PactCharges", "Pact Charges"),
-            cost: skill.cost,
-            quick: skill.quick,
-            aim: skill.aim,
-            damage: skill.damage.clone().zip(skill.element),
-            healing: skill.healing,
-            effect: skill.effect,
-            strength: skill.strength,
-            regrowth_hp: self.regrowth_hp,
-            rider: skill.rider,
-        };
+
         let mut options = vec![];
         let mut gains = vec![];
         let mut features = vec![];
@@ -346,7 +359,7 @@ impl Progression {
             h.attributes[j] = (h.attributes[j] + 2).min(20);
             h.dexterity = h.attributes[1];
         } else if level == first {
-            for (index, path) in school.paths.iter().enumerate() {
+            for path in &school.paths {
                 let mut label = format!(
                     "{} · {} · {} +2 · {} · L{second} {} · L{fork} {} or {} · L{cap} {} and {}",
                     path.id.replace('_', " "),
@@ -365,9 +378,6 @@ impl Progression {
                     .filter(|s| s.path.as_ref() == Some(&path.id))
                 {
                     label.push_str(&format!(" · L{} {}", skill.unlock.unwrap_or(1), skill.name));
-                    if index == i {
-                        techniques.push(preview(skill));
-                    }
                 }
                 options.push(label)
             }
@@ -382,11 +392,24 @@ impl Progression {
                 for (j, m) in skill.mastery.iter().enumerate() {
                     if options.len() == i {
                         selected = Some((skill.id, j as u8));
-                        techniques.push(preview(skill));
-                        techniques
-                            .push(preview(&skill.improved(m).ok_or(Error::InvalidDefinition)?));
+                        techniques.push(self.preview(skill, class));
+                        techniques.push(
+                            self.preview(
+                                &skill.improved(m).ok_or(Error::InvalidDefinition)?,
+                                class,
+                            ),
+                        );
                     }
-                    options.push(format!("Mastery · {}", skill.name));
+                    let improvement = match m {
+                        Improvement::Efficient => "cost −1".into(),
+                        Improvement::Healing(n) => format!("heal +{n}"),
+                        Improvement::Strength(n) => format!("potency {n}"),
+                        Improvement::Control(e) => format!("{e:?}"),
+                        Improvement::Pair(d) => format!("two foes {d}"),
+                        Improvement::Focus(d) => format!("one foe {d}"),
+                        Improvement::Damage(d) => format!("damage {d}"),
+                    };
+                    options.push(format!("Mastery · {} · {improvement}", skill.name));
                 }
             }
             let (id, upgrade) = selected.ok_or(Error::Unavailable)?;
@@ -456,9 +479,6 @@ impl Progression {
             .filter(|s| s.unlock == Some(level) && (s.path.is_none() || s.path == h.path))
         {
             gains.push(format!("Learn {}", skill.name));
-            if level != first {
-                techniques.push(preview(skill));
-            }
         }
         let new_con = modifier(h.attributes[2]);
         let mut gain =
@@ -490,22 +510,23 @@ impl Progression {
     pub fn project(
         &self,
         h: &Hero,
+        kit: &Inventory,
         xp: u64,
         b: &Book,
         target: u8,
         plan: Development,
     ) -> Result<(Hero, Advancement), Error> {
         let mut next = h.clone();
+        let c = b
+            .classes
+            .iter()
+            .find(|c| c.id == h.class)
+            .ok_or(Error::InvalidDefinition)?;
         let mut fee = 0;
         if plan.retrain {
             if target != h.level || !(2..=h.level).any(|l| self.decision(l)) {
                 return Err(Error::Unavailable);
             }
-            let c = b
-                .classes
-                .iter()
-                .find(|c| c.id == h.class)
-                .ok_or(Error::InvalidDefinition)?;
             if h.retrained {
                 fee = u64::from(h.level) * u64::from(self.retraining_per_level)
             }
@@ -542,6 +563,27 @@ impl Progression {
         if plan.retrain {
             next.hp = h.hp.min(next.max_hp)
         }
+        kit.apply(b, &mut next)?;
+        // Keep both sides of a mastery decision. Elsewhere show the final build.
+        for step in &mut steps {
+            if !step.mastery {
+                for skill in c.skills.iter().filter(|s| {
+                    if step.level == self.path_levels[0] {
+                        s.path.is_some() && s.path == next.path
+                    } else {
+                        s.unlock == Some(step.level) && (s.path.is_none() || s.path == next.path)
+                    }
+                }) {
+                    step.techniques
+                        .push(self.preview(skill.effective(&next)?.as_ref(), c));
+                }
+            }
+            for technique in &mut step.techniques {
+                technique.damage_modifier =
+                    crate::encounter::damage_power(technique.aim, next.ability_modifier);
+                technique.rider = self.rider(technique.rider, next.level);
+            }
+        }
         Ok((next, Advancement { plan, fee, steps }))
     }
 }
@@ -566,8 +608,7 @@ impl Game {
                 .ok_or(Error::Unavailable)?;
             (&mut m.hero, &m.kit, m.xp)
         };
-        let (mut proposed, review) = b.progression.project(h, xp, b, target, plan)?;
-        i.apply(b, &mut proposed)?;
+        let (proposed, review) = b.progression.project(h, i, xp, b, target, plan)?;
         self.gold = self
             .gold
             .checked_sub(review.fee)

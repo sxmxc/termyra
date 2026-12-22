@@ -1,0 +1,19 @@
+[
+  {
+    "id": 64,
+    "dialogue": "joss",
+    "name": "Joss Reed",
+    "description": "A hunter draws the shape of an unfamiliar hoof in spilled salt.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "ranger"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

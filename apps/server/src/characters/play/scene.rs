@@ -699,7 +699,7 @@ pub fn project(
         .any(|e| matches!(e, Event::Returned { .. } | Event::Abandoned(_)))
         && let Some(story) = game.record.receipt.as_ref().map(|r| &r.story)
     {
-        log.extend(story.iter().cloned());
+        log.extend(story.iter().take(10).cloned());
         if book
             .progression
             .next(&game.hero)
@@ -802,6 +802,7 @@ pub fn project(
         }
     }
     let scene = Scene {
+        thresholds: book.progression.thresholds(),
         story,
         ailments,
         fatal: if hard {

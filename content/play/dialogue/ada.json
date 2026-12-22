@@ -1,0 +1,163 @@
+{
+  "conversation": "ada",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              61,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              61,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 600
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 61
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "My brother’s stone says he fell fighting beasts. Last week a rag dealer offered me our company colours by the yard. Will you see where he cut them? A soldier might get a straight answer.",
+      "responses": [
+        {
+          "id": 6000,
+          "label": "Show me the cut.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 60
+            },
+            {
+              "accept": 61
+            }
+          ]
+        },
+        {
+          "id": 6090,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "The rag came from an old guard post. Read the hem. A veteran named Penn is waiting by the muster wall.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "Penn stood up. Two widows walked out when they heard his name. They want a correction on the stone.",
+      "responses": [
+        {
+          "id": 6101,
+          "label": "Ask Penn to sign for the whole company.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                61,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  60,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6102,
+          "label": "Give the families the cloth and leave the stone alone.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                61,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  60,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "The widows stitched a black band over the names. The colonel calls the fragment a forgery."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "He signed. The mason left room under “refused the order” for anyone else who comes forward.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "We’ll lay it across the table when we eat together. The boys can ask us what it means.",
+      "end": true
+    }
+  ]
+}

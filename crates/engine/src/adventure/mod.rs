@@ -110,6 +110,7 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    findings: Vec<String>,
     pub opened: Vec<(usize, u8)>,
     pub company_percent: u16,
     pub luck_used: bool,
@@ -312,7 +313,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 12;
+    pub const SAVE_VERSION: u32 = 13;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -708,6 +709,7 @@ impl Game {
                 }
                 let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    findings: vec![],
                     opened: vec![],
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
@@ -928,8 +930,9 @@ impl Game {
                         .iter()
                         .find(|c| c.id == room.archetype)
                         .and_then(|c| c.discovery)
+                    && self.story.discoveries.insert(n)
                 {
-                    self.story.discoveries.insert(n);
+                    run.findings.push(book.discovery_text(n)?);
                 }
                 if let Some(id) = &room.enemy
                     && self.hero.hp > 0

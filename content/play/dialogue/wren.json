@@ -1,0 +1,176 @@
+{
+  "conversation": "wren",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              73,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              73,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 720
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 73
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "They’ve seized my last load. Yes, I sold the missing salt. Ask the houses along the spillway who paid for their fever drops. Then tell me what you’d hand the king.",
+      "responses": [
+        {
+          "id": 7200,
+          "label": "I’ll check the shipment.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 72
+            },
+            {
+              "accept": 73
+            }
+          ]
+        },
+        {
+          "id": 7290,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Read the shipment ledger and visit the spillway. Inspector Gant is waiting at the scales.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "A guard rode all the way to the sixth door with me. The medicine arrived. So did a tax demand.",
+      "responses": [
+        {
+          "id": 7301,
+          "label": "Use the licence to carry medicine through the cordon.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                73,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  72,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 7302,
+          "label": "Keep the route for the six households.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                73,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  72,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "The new toll rope stops every cart. I can still get one bag through the cut."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  72,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "The winning bid left out the spillway. They’re asking me to carry a private bag."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "Passed at both posts. I’ve put the receipts in the bag with the drops.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "One bottle outside every door again. I’ve taken work hauling coal to pay for the next six.",
+      "end": true
+    }
+  ]
+}

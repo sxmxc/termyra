@@ -1,0 +1,10 @@
+[
+  {
+    "id": 45,
+    "dialogue": "nell",
+    "name": "Nell Vey",
+    "description": "The toll keeper wears a boiled apron over her uniform.",
+    "tavern": false,
+    "when": {}
+  }
+]

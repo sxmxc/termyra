@@ -14,6 +14,7 @@
     "relevance": 5
   },
   "materials": [
+    {"name":"Mythril","families":["mine","archive","crypt"],"bases":["blade","ring","mail_coat","helm","pendant","buckler","harpoon"],"weight":-2,"value":9},
     {
       "name": "Iron",
       "families": [
@@ -86,6 +87,7 @@
         "glasshouse"
       ],
       "bases": [
+        "blade",
         "mail_coat",
         "helm",
         "warhammer",
@@ -209,6 +211,43 @@
     }
   ],
   "modifiers": [
+    {"name": "the Warrior", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["warrior", "Disrupt", 1]}, "weight": 1, "suffix": true},
+    {"name": "the Guardian", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["guardian", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Berserker", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["berserker", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Duelist", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["duelist", "Disrupt", 1]}, "weight": 1, "suffix": true},
+    {"name": "the Paladin", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["paladin", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Devotion", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["devotion", "Rescue", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Vengeance", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["vengeance", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Conquest", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["conquest", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Cleric", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["cleric", "Rescue", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Life", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["life", "Rescue", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Judgment", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["judgment", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Death", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["death", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Mage", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["mage", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Elementalist", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["elementalist", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Illusionist", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["illusionist", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Battlemage", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["battlemage", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Warlock", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["warlock", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Infernal", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["infernal", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Eldritch", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["eldritch", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Necromancer", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["necromancer", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Ranger", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["ranger", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Hunter", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["hunter", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Marksman", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["marksman", "Disrupt", 1]}, "weight": 1, "suffix": true},
+    {"name": "the Beastmaster", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["beastmaster", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Rogue", "slots": ["Ring", "Neck", "Main"], "bases": ["ring", "pendant", "blade", "dirk"], "effect": {"Class": ["rogue", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Assassin", "slots": ["Ring", "Neck", "Main"], "bases": ["ring", "pendant", "blade", "dirk"], "effect": {"Path": ["assassin", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Thief", "slots": ["Ring", "Neck", "Main"], "bases": ["ring", "pendant", "blade", "dirk"], "effect": {"Path": ["thief", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Trickster", "slots": ["Ring", "Neck", "Main"], "bases": ["ring", "pendant", "blade", "dirk"], "effect": {"Path": ["trickster", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Bard", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["bard", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Lorekeeper", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["lorekeeper", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Troubadour", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["troubadour", "Rescue", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Bladesinger", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["bladesinger", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Druid", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Class": ["druid", "Rescue", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Shapeshifter", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["shapeshifter", "Brace", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Stormcaller", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["stormcaller", "BreakMark", 4]}, "weight": 1, "suffix": true},
+    {"name": "the Warden", "slots": ["Ring", "Neck"], "bases": ["ring", "pendant"], "effect": {"Path": ["warden", "Rescue", 4]}, "weight": 1, "suffix": true},
+
     {"name": "Exacting", "slots": ["Main", "Hands", "Ring"], "effect": {"On": ["BreakMark", 4]}, "weight": 4, "suffix": false},
     {"name": "Stalwart", "slots": ["Off", "Body", "Head", "Ring"], "effect": {"On": ["Brace", 3]}, "weight": 4, "suffix": false},
     {"name": "Merciful", "slots": ["Neck", "Hands", "Back", "Main"], "effect": {"On": ["Rescue", 3]}, "weight": 4, "suffix": false},

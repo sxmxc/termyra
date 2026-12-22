@@ -1,0 +1,16 @@
+[
+  {
+    "id": 40,
+    "dialogue": "linn",
+    "name": "Linn Vale",
+    "description": "A district baker has brought a loaf baked in a lidded pot. She cuts it by weight.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "resolved": 12
+        }
+      ]
+    }
+  }
+]

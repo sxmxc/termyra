@@ -1,0 +1,10 @@
+[
+  {
+    "id": 46,
+    "dialogue": "tern",
+    "name": "Tern Moss",
+    "description": "The brake keeper wears a leather apron worn glossy by the chain.",
+    "tavern": false,
+    "when": {}
+  }
+]

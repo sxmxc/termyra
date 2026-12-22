@@ -1884,7 +1884,7 @@ fn chapters_extend_only_with_new_quests() {
         v[0]["chapters"]
             .as_array_mut()
             .unwrap()
-            .push(json!({"id":3,"title":"Works","quests":[81]}));
+            .push(json!({"id":6,"title":"Works","quests":[81]}));
     });
     let expanded = read();
     assert_eq!(compatible_play(old.clone(), expanded.clone()), Some(true));
@@ -1966,9 +1966,14 @@ fn author_controls_training_mastery_resources_and_guild_price() {
     let (actor, grants) = d.resolve(&build).unwrap();
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    let kit = engine::adventure::Inventory::starting(
+        &b,
+        &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+    )
+    .unwrap();
     let (mut promoted, review) = b
         .progression
-        .project(&h, 4000, &b, 20, Default::default())
+        .project(&h, &kit, 4000, &b, 20, Default::default())
         .unwrap();
     assert_eq!(review.steps[2].capacity, [3, 5]);
     assert!(review.steps[4].options[0].contains("Expert"));
@@ -1986,6 +1991,7 @@ fn author_controls_training_mastery_resources_and_guild_price() {
         .progression
         .project(
             &promoted,
+            &kit,
             4000,
             &b,
             20,

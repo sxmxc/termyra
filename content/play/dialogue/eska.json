@@ -1,0 +1,163 @@
+{
+  "conversation": "eska",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              75,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              75,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 740
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 75
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "The stone is losing weight. I thought my instrument was broken until the spare did this. There’s a recorder down by the seam. Can you read it while they cut?",
+      "responses": [
+        {
+          "id": 7400,
+          "label": "I’ll take a reading.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 74
+            },
+            {
+              "accept": 75
+            }
+          ]
+        },
+        {
+          "id": 7490,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Compare the pressure dial with the extraction slate. The operator is at the clutch. Check the governor if you can.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "The needle is steady. Bryn says the union will lend us two engineers if we put their names on the survey.",
+      "responses": [
+        {
+          "id": 7501,
+          "label": "Sign a joint survey and secure the branch controls.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                75,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  74,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 7502,
+          "label": "Give the district a public warning without certifying the drive.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                75,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  74,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "The office sent me a clean copy. The twelve minutes after the night cut have disappeared."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "We put a separate brake on the branch. I tried it with Bryn standing under the counterweight. His idea.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "The night men got their families out. Nobody will sign off on the branch now.",
+      "end": true
+    }
+  ]
+}

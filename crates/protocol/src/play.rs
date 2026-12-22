@@ -1,10 +1,10 @@
-//! Gameplay v31 carries room interactions, scoped risks and settlement XP.
+//! Gameplay v32 carries room interactions, scoped risks and settlement XP.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
 pub use tactics::Utterance;
-pub const PLAY_VERSION: u16 = 31;
+pub const PLAY_VERSION: u16 = 32;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -125,6 +125,7 @@ pub struct FinalFoe(pub u16, pub i16, pub i16, pub Vec<(Condition, u8)>);
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
+    pub thresholds: [u32; 20],
     #[serde(default)]
     pub story: StoryView,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -197,6 +198,8 @@ impl Scene {
             && self.ailments.iter().all(|a| label(a))
             && self.fatal.is_none_or(|n| (2..=9).contains(&n))
             && number(&self.gold)
+            && self.thresholds[0] == 0
+            && self.thresholds.windows(2).all(|w| w[0] < w[1])
             && number(&self.xp)
             && self.hp <= self.max_hp
             && self.max_hp > 0
@@ -297,7 +300,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 31);
+        assert_eq!(PLAY_VERSION, 32);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -706,7 +709,7 @@ impl Combat {
                 .enumerate()
                 .all(|(i, &id)| (player(id) || living(id)) && !self.order[..i].contains(&id))
             && (self.saves.is_some() || self.order.first().is_some_and(|id| player(*id)))
-            && (7..=15).contains(&self.actions.len())
+            && (7..=17).contains(&self.actions.len())
             && self.actions.iter().enumerate().all(|(i, a)| {
                 a.rider.is_none_or(|r| r.valid())
                     && a.strength <= 10

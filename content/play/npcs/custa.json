@@ -1,0 +1,19 @@
+[
+  {
+    "id": 62,
+    "dialogue": "custa",
+    "name": "Custodian Vera",
+    "description": "A woman in white gloves holds an empty sword case.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "paladin"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "id": 66,
+    "dialogue": "kin",
+    "name": "Elset Moor",
+    "description": "A laundress has tied three burial cords to her belt.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "cleric"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

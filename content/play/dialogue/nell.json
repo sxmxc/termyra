@@ -1,0 +1,181 @@
+{
+  "conversation": "nell",
+  "greetings": [
+    {
+      "next": "settled",
+      "when": {
+        "all": [
+          {
+            "resolved": 44
+          }
+        ]
+      }
+    },
+    {
+      "next": "start"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "text": "My sister washed those sheets. She says the blisters came before the fever. Look at the tags and walk the sheds before you ask me to lift this rope.",
+      "responses": [
+        {
+          "id": 4401,
+          "label": "Use the chapel yard for isolation. Give the sisters the well.",
+          "next": "answer_1",
+          "effects": [
+            {
+              "finish": [
+                44,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "visited": "sheds"
+              },
+              {
+                "read": "linen"
+              },
+              {
+                "visited": "isolation"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4402,
+          "label": "Keep the cordon. Pass supplies under guard.",
+          "next": "answer_2",
+          "effects": [
+            {
+              "finish": [
+                44,
+                2
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "visited": "sheds"
+              },
+              {
+                "read": "linen"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4403,
+          "label": "Move families into the sheds under watch before the ground gives.",
+          "next": "answer_3",
+          "effects": [
+            {
+              "finish": [
+                44,
+                3
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "visited": "sheds"
+              },
+              {
+                "read": "linen"
+              }
+            ],
+            "any": [
+              {
+                "disabled": "charge"
+              },
+              {
+                "outcome": [
+                  12,
+                  2
+                ]
+              },
+              {
+                "outcome": [
+                  31,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  62,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  72,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  63,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  73,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 4490,
+          "label": "What would make an early crossing safe?",
+          "next": "drain",
+          "effects": [
+            {
+              "discover": 441
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "linen"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer_1",
+      "text": "I’ll move the toll post to the far wall. We can pass soup over it. The sisters will need every bowl you have.",
+      "end": true
+    },
+    {
+      "id": "answer_2",
+      "text": "Put your mark on the first cart. If the next watch turns it back I want a name to shout.",
+      "end": true
+    },
+    {
+      "id": "answer_3",
+      "text": "The first six families are in. Give me another pair of boots and I’ll walk the line till morning.",
+      "end": true
+    },
+    {
+      "id": "drain",
+      "text": "Healers, medicine or a safe way past the toll post. Someone has rigged a charge in the culvert south of the chapel. If we could use that lane I could separate the sick.",
+      "reuse": "start"
+    },
+    {
+      "id": "settled",
+      "text": "You’ve given me your word. Take the news back to Linn at the Bell.",
+      "end": true
+    }
+  ]
+}

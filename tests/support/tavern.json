@@ -1,4 +1,5 @@
 {
+  "thresholds": [0, 60, 145, 245, 360, 490, 635, 795, 970, 1160, 1365, 1585, 1820, 2070, 2335, 2615, 2910, 3220, 3545, 3885],
   "revision": "12",
   "location": "The Tin Bell",
   "description": "The keeper pins fresh contracts beneath a cracked bell. A bunk upstairs is yours for the asking.",

@@ -93,5 +93,8 @@
     "skill": "acrobatics",
     "magic": 0,
     "defense": 1
-  }
+  },
+  {"id":"survey","name":"Surveyor’s Visor","slot":"Head","weight":3,"description":"Etched glass divides a distant wall into squares a foot across.","quality":"Rare","skill":"engineering","magic":1,"defense":1},
+  {"id":"surgeon","name":"Field Surgeon’s Case","slot":"Back","weight":4,"description":"A silver mirror fits behind a rack of needles and splints.","quality":"Rare","skill":"medicine","magic":1,"defense":1},
+  {"id":"silent","name":"Muffled Harness","slot":"Back","weight":6,"description":"Wool lies between each pair of overlapping plates.","quality":"Rare","skill":"stealth","defense":2}
 ]

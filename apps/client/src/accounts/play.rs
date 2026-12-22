@@ -106,12 +106,25 @@ impl Play {
             _ => &[],
         }
     }
+    pub fn xp_steps(&self) -> impl Iterator<Item = u64> + '_ {
+        let start = self.previous_xp.as_ref().and_then(|s| s.parse().ok());
+        let end = self.scene.xp.parse().unwrap_or_default();
+        self.scene
+            .thresholds
+            .iter()
+            .copied()
+            .map(u64::from)
+            .filter(move |&n| start.is_some_and(|s| n > s && n <= end))
+    }
+    pub fn reveal_end(&self) -> usize {
+        3.max(self.xp_steps().count() + 1)
+    }
     pub fn reveal_input(&mut self, key: KeyCode) -> bool {
         if !self.revealing {
             return false;
         }
         match key {
-            KeyCode::Char('x' | 'X') => self.reveal = 3,
+            KeyCode::Char('x' | 'X') => self.reveal = self.reveal_end(),
             KeyCode::Char(' ') => {
                 self.accelerated = true;
                 self.advance_frame()

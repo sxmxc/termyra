@@ -46,6 +46,16 @@
               }
             ]
           }
+        },
+        {
+          "id": 4900,
+          "label": "Where would you look for gear that suits a particular trade?",
+          "next": "pursuit",
+          "effects": [
+            {
+              "discover": 490
+            }
+          ]
         }
       ]
     },
@@ -142,6 +152,18 @@
     {
       "id": "trade",
       "text": "Mostly. Why? Are you in the market for a belt?",
+      "reuse": "welcome"
+    },
+    {
+      "id": "pursuit",
+      "text": [
+        {
+          "action": "Orla lifts a wafer of bluish metal with the point of her needle."
+        },
+        {
+          "speech": "Mythril. The mine crews used it for blades, even the hollow grips the Assassins favour. Try a mine Keeper or a deep cache. The crypts and flooded archives turn up rings too. I’ve seen one give a shield when you defend, another steady your hand after you break a spell. Take somebody who can use it."
+        }
+      ],
       "reuse": "welcome"
     }
   ]

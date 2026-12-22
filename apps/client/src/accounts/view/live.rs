@@ -131,15 +131,9 @@ impl Form {
             if done {
                 text.push(Line::styled(format!("{} · {}", d.class, d.name), t.success));
                 text.push(t.divider(content.width.into()));
-                if let Some(last) = l.summary.last() {
-                    text.push(Line::styled(last.clone(), t.magic));
-                }
-                for line in l
-                    .summary
-                    .iter()
-                    .take((l.summary.len().saturating_sub(1) * (p.reveal + 1)).div_ceil(4))
-                {
-                    text.push(Line::styled(line.clone(), t.ink))
+                let visible = 1 + ((l.summary.len() - 1) * p.reveal).div_ceil(3);
+                for line in l.summary.iter().take(visible) {
+                    text.push(Line::styled(line.clone(), t.ink));
                 }
             } else if let Some(row) = lines.get(l.selected()) {
                 text.push(Line::styled(

@@ -1071,6 +1071,89 @@ fn inventory_transactions_and_extraction() {
 }
 
 #[test]
+fn mine_blade_distinguishes_assassin_from_other_rogues() {
+    use InventoryAction::*;
+    let catalog = termyra_content::load(ROOT).unwrap();
+    let d = catalog.data();
+    let b = termyra_content::load_play(ROOT, d).unwrap();
+    let build = d.recommend("human", "rogue", None).unwrap();
+    let (actor, grants) = d.resolve(&build).unwrap();
+    let h = Hero::initialize(
+        &actor,
+        &grants,
+        1,
+        b.classes.iter().find(|c| c.id == "rogue").unwrap(),
+        &b.gear,
+    )
+    .unwrap();
+    let mut g = Game::new(h, 13, &b);
+    g.initialize_inventory(
+        &b,
+        &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
+    )
+    .unwrap();
+    assert!(!g.story.discoveries.contains(&490));
+    for command in [Command::Talk(2), Command::Reply(4900), Command::Leave] {
+        g.apply(&b, command).unwrap();
+    }
+    assert!(g.story.discoveries.contains(&490));
+    let mut save = serde_json::to_value(&g).unwrap();
+    save["board"]["entries"][0]["spec"] = serde_json::json!({"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","targets":[],"goal":"Explore","followup":false,"seed":4005104237u64,"size":12,"threat":0,"bounty":10});
+    let mut g: Game = serde_json::from_value(save).unwrap();
+    g.apply(&b, Command::Depart(0)).unwrap();
+    g.apply(&b, Command::Walk(Direction::South)).unwrap();
+    let blade = b.good("blade").unwrap();
+    let stack = g
+        .inventory
+        .stacks
+        .iter()
+        .find(|s| s.item == "blade")
+        .unwrap()
+        .clone();
+    assert_eq!(stack.title(blade), "Mythril Blade of the Assassin");
+    let roll = stack.roll.as_ref().unwrap();
+    let key = stack.key;
+    g.apply(&b, Command::Inventory(Collect(key, 1))).unwrap();
+    g.apply(&b, Command::Walk(Direction::North)).unwrap();
+    g.apply(&b, Command::Extract).unwrap();
+    g.apply(
+        &b,
+        Command::Inventory(Trade(engine::combat::Trade::Deposit, key, 1, 0)),
+    )
+    .unwrap();
+    let mut g: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
+    let stored = &g.inventory.account.storage[0];
+    assert_eq!(stored.roll, stack.roll);
+    g.apply(
+        &b,
+        Command::Inventory(Trade(engine::combat::Trade::Withdraw, stored.key, 1, 0)),
+    )
+    .unwrap();
+    let key = g
+        .inventory
+        .stacks
+        .iter()
+        .find(|s| s.item == "blade")
+        .unwrap()
+        .key;
+    for (path, bonus) in [("thief", 0), ("assassin", 4)] {
+        let mut wearer = g.clone();
+        wearer.hero.path = Some(path.into());
+        let preview = wearer.comparison(&b, Equip(key, false)).unwrap();
+        assert_eq!(preview.trigger(Trigger::BreakMark), bonus);
+        assert_eq!(
+            roll.details(blade, &wearer.hero, &b).contains("Inactive"),
+            bonus == 0
+        );
+        wearer
+            .apply(&b, Command::Inventory(Equip(key, false)))
+            .unwrap();
+        assert_eq!(wearer.hero, preview);
+        assert_eq!(wearer.inventory.worn(Slot::Main).unwrap().roll, stack.roll);
+    }
+}
+
+#[test]
 fn seeded_room_loot_is_stable_and_recoverable() {
     use InventoryAction::*;
     let catalog = termyra_content::load(ROOT).unwrap();
@@ -1116,6 +1199,10 @@ fn seeded_room_loot_is_stable_and_recoverable() {
         .find(|s| s.room.is_some() && b.good(&s.item).unwrap().slot.is_some())
         .expect("mine gear")
         .clone();
+    assert_eq!(
+        stack.title(b.good(&stack.item).unwrap()),
+        "Steel Pit Helmet"
+    );
     let k = stack.key;
     let collect = Command::Inventory(Collect(k, 1));
     g.apply(&b, collect).unwrap();
@@ -1699,7 +1786,14 @@ fn promotion_choices_resume_and_cap_every_path() {
             let mut g = game.clone();
             for level in 2..=20 {
                 let (_, preview) = policy
-                    .project(&g.hero, g.xp, &book, level, Default::default())
+                    .project(
+                        &g.hero,
+                        &g.inventory,
+                        g.xp,
+                        &book,
+                        level,
+                        Default::default(),
+                    )
                     .unwrap();
                 let choices = &preview.steps[0].options;
                 if level == 5 {
@@ -1728,9 +1822,43 @@ fn promotion_choices_resume_and_cap_every_path() {
                 batch.apply(&book, advance(lv, choice)).unwrap();
             }
             let (_, preview) = policy
-                .project(&batch.hero, batch.xp, &book, 20, Default::default())
+                .project(
+                    &batch.hero,
+                    &batch.inventory,
+                    batch.xp,
+                    &book,
+                    20,
+                    Default::default(),
+                )
                 .unwrap();
             assert_eq!(preview.steps.len(), 15);
+            let actions = engine::encounter::Choice::list(&g.hero, class, &book, &[]).unwrap();
+            for step in &preview.steps {
+                for technique in step.techniques.iter().skip(usize::from(step.mastery)) {
+                    let action = actions.iter().find(|a| a.name == technique.name).unwrap();
+                    assert_eq!(action.damage_modifier(), technique.damage_modifier);
+                    assert_eq!(action.rider, technique.rider);
+                    assert_eq!(action.cost, technique.cost);
+                    assert_eq!(action.aim, technique.aim);
+                    assert_eq!(action.strength, technique.strength);
+                }
+            }
+            for (kind, id) in [("Class", &c.id), ("Path", path)] {
+                let effect = book
+                    .forge
+                    .modifiers
+                    .iter()
+                    .map(|m| serde_json::to_value(m).unwrap()["effect"].clone())
+                    .find(|e| e[kind][0] == *id)
+                    .unwrap();
+                let item:Stack=serde_json::from_value(serde_json::json!({
+                    "item":"ring","key":1,"count":1,"found":false,
+                    "roll":{"name":"Ring","origin":"mine","quality":"Rare","weight":1,"premium":2,"effects":[[effect,1]]}
+                })).unwrap();
+                let (trigger, amount) = item.roll.as_ref().unwrap().triggers().next().unwrap();
+                let preview = g.fitting(&book, &item, false).unwrap();
+                assert_eq!(preview.trigger(trigger), amount, "{id}");
+            }
             batch.apply(&book, advance(20, 0)).unwrap();
             rejected(&mut batch, &book, advance(20, 0));
             assert_eq!(batch.hero, g.hero);
@@ -2562,7 +2690,13 @@ fn keeper_campaign() {
     )
     .unwrap();
     let mut bought = vec![];
+    let mut expenses = [0_u64; 3];
     for n in 1..=26 {
+        let band = match g.hero.level {
+            1..=5 => 0,
+            6..=14 => 1,
+            _ => 2,
+        };
         g.apply(&b, Command::Rest).unwrap();
         let team = g.company.as_ref().unwrap();
         let fee = team.fee(&b).unwrap();
@@ -2572,6 +2706,7 @@ fn keeper_campaign() {
                 Command::Company(CompanyAction::Hire(team.candidates[0].key(), fee)),
             )
             .unwrap();
+            expenses[band] += u64::from(fee);
         }
         let mut members = vec![0];
         members.extend(g.company.as_ref().unwrap().active().map(Member::key));
@@ -2630,6 +2765,7 @@ fn keeper_campaign() {
                 )
                 .is_ok()
             {
+                expenses[band] += u64::from(l.price);
                 bought.push(item);
                 let s = g.inventory.stacks.iter().find(|s| s.item == item).unwrap();
                 g.apply(&b, Command::Inventory(InventoryAction::Equip(s.key, false)))
@@ -2717,8 +2853,122 @@ fn keeper_campaign() {
         }
     }
     assert_eq!(g.hero.level, 20);
+    // Free pack space at Orla's counter before shopping.
+    for s in g
+        .inventory
+        .stacks
+        .clone()
+        .into_iter()
+        .filter(|s| s.worn.is_none())
+    {
+        g.apply(
+            &b,
+            Command::Inventory(InventoryAction::Trade(Trade::Deposit, s.key, s.count, 0)),
+        )
+        .unwrap();
+    }
+    for (index, tonic) in b.tonics.iter().enumerate() {
+        let count = g.pack.iter().filter(|id| **id == tonic.id).count();
+        if count > 0 {
+            g.apply(
+                &b,
+                Command::Inventory(InventoryAction::Trade(
+                    Trade::Deposit,
+                    TONIC_KEY + index as u32,
+                    count as u8,
+                    0,
+                )),
+            )
+            .unwrap();
+        }
+    }
+    let mut outfitted = g.clone();
+    for (recipient, item) in g
+        .company
+        .as_ref()
+        .unwrap()
+        .active()
+        .zip(["survey", "surgeon", "silent"])
+    {
+        let (i, l) = b
+            .market
+            .listings
+            .iter()
+            .enumerate()
+            .find(|(_, l)| l.item == item)
+            .unwrap();
+        let price = outfitted.inventory.account.price(l, &b.market);
+        outfitted
+            .apply(
+                &b,
+                Command::Inventory(InventoryAction::Trade(Trade::Buy, i as u32, 1, price)),
+            )
+            .unwrap();
+        let key = outfitted
+            .inventory
+            .stacks
+            .iter()
+            .find(|s| s.item == item)
+            .unwrap()
+            .key;
+        let (preview, _) = outfitted
+            .outfit_preview(&b, recipient.key(), key, Some(false))
+            .unwrap();
+        outfitted
+            .apply(
+                &b,
+                Command::Inventory(InventoryAction::Outfit(recipient.key(), key, Some(false))),
+            )
+            .unwrap();
+        let member = outfitted
+            .company
+            .as_ref()
+            .unwrap()
+            .active()
+            .find(|m| m.key() == recipient.key())
+            .unwrap();
+        assert_eq!(member.hero, preview);
+        expenses[2] += u64::from(price);
+    }
+    assert_eq!(g.gold - outfitted.gold, expenses[2]);
+    println!(
+        "Purchases and recruitment across level bands: {expenses:?}. Balance after loans: {}",
+        outfitted.gold
+    );
     assert_eq!(bought.len(), 5);
     assert_eq!(g.company.as_ref().unwrap().active().count(), 3);
+    for (item, hp) in [("rowan", 5), ("syrup", 28), ("stillwater", 8)] {
+        let mut shopper = g.clone();
+        let (i, l) = b
+            .market
+            .listings
+            .iter()
+            .enumerate()
+            .find(|(_, l)| l.item == item)
+            .unwrap();
+        let price = shopper.inventory.account.price(l, &b.market);
+        let buy = Command::Inventory(InventoryAction::Trade(Trade::Buy, i as u32, 1, price));
+        shopper.apply(&b, buy).unwrap();
+        assert_eq!(shopper.gold, g.gold - u64::from(price));
+        if item != "rowan" {
+            rejected(&mut shopper, &b, buy);
+        }
+        let id = shopper.board().unwrap()[0].id;
+        shopper.apply(&b, Command::Depart(id)).unwrap();
+        shopper.hero.hp = 1;
+        shopper.hero.points = 0;
+        let n = b.tonics.iter().position(|t| t.id == item).unwrap();
+        shopper
+            .apply(
+                &b,
+                Command::Inventory(InventoryAction::Drink(n as u8, None)),
+            )
+            .unwrap();
+        assert_eq!(shopper.hero.hp, 1 + hp);
+        if item == "stillwater" {
+            assert_eq!(shopper.hero.points, 4);
+        }
+    }
 }
 
 #[test]
@@ -4373,6 +4623,7 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
         g.hero.weapon_modifier = 20;
         let mut restored: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
         let strike = act(Skill::Weapon, [target, 0]);
+        let before_strike = g.clone();
         let events = g.apply(&b, strike).unwrap();
         assert_eq!(events, restored.apply(&b, strike).unwrap());
         assert_eq!(g, restored);
@@ -4387,6 +4638,37 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
         }
         assert_eq!(g.company.unwrap().members[0].hero.points, 1);
         assert_eq!(g.hero.points, 0);
+        // Arrange prior recovery by either caster on the same combat turn.
+        for (used, initial, expected) in [
+            (0, 0, 1),
+            (source, 0, 0),
+            (0, warlock.capacity, warlock.capacity),
+        ] {
+            let mut another = before_strike.clone();
+            another.hero.class.clone_from(&warlock.id);
+            another.company.as_mut().unwrap().members[0].hero.points = initial;
+            let Context::Dungeon(run) = &mut another.context else {
+                unreachable!()
+            };
+            let mut state = serde_json::to_value(&run.encounter).unwrap();
+            state["reclaimed"] = serde_json::json!([used]);
+            run.encounter = serde_json::from_value(state).unwrap();
+            let events = another.apply(&b, strike).unwrap();
+            assert_eq!(
+                another.company.as_ref().unwrap().members[0].hero.points,
+                expected
+            );
+            let battle = match &events[0] {
+                Event::Victory(e) => e.as_ref(),
+                Event::Combat(..) => dungeon(&another).encounter.as_deref().unwrap(),
+                _ => panic!("expected a direct killing blow"),
+            };
+            let spent = serde_json::to_value(battle).unwrap()["reclaimed"].clone();
+            assert_eq!(
+                spent.as_array().unwrap().len(),
+                if expected > initial { 2 } else { 1 }
+            );
+        }
         return;
     }
     panic!("no ally curse credited");

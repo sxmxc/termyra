@@ -1,0 +1,10 @@
+[
+  {
+    "id": 43,
+    "dialogue": "orin",
+    "name": "Orin",
+    "description": "A wet footprint appears on each tread just before it sinks.",
+    "tavern": false,
+    "when": {}
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "id": 41,
+    "dialogue": "hal",
+    "name": "Hal Pike",
+    "description": "The winding man braces a split drum with his knees.",
+    "tavern": false,
+    "when": {}
+  }
+]

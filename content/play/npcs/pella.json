@@ -1,0 +1,19 @@
+[
+  {
+    "id": 68,
+    "dialogue": "pella",
+    "name": "Pella Moss",
+    "description": "A Briarholt grower has split a pear with a core of white roots.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "druid"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

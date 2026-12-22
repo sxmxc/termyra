@@ -227,6 +227,12 @@
       "price": 140,
       "stock": "Special",
       "resale": 25
-    }
+    },
+    {"item":"blade","price":72,"stock":"Special","resale":14},
+    {"item":"syrup","price":38,"stock":"Special","resale":6},
+    {"item":"stillwater","price":46,"stock":"Special","resale":7},
+    {"item":"survey","price":420,"stock":"Special","resale":25},
+    {"item":"surgeon","price":350,"stock":"Special","resale":25},
+    {"item":"silent","price":290,"stock":"Special","resale":25}
   ]
 }

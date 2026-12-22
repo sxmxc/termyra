@@ -1,0 +1,132 @@
+[
+  {
+    "id": "fan_plate",
+    "name": "fan plate",
+    "aliases": [
+      "plate",
+      "air",
+      "fan"
+    ],
+    "observation": [
+      "Wear has polished the instructions on a copper plate."
+    ],
+    "reading": "Reverse the vanes before restarting. A man can survive in the return duct."
+  },
+  {
+    "id": "term_tile",
+    "name": "family tile",
+    "aliases": [
+      "tile",
+      "term",
+      "agreement"
+    ],
+    "observation": [
+      "One blue tile stands out among the thumbprints in the wall."
+    ],
+    "reading": "Orin, pump hand. Seven winters from burial. My daughters to visit on washing days."
+  },
+  {
+    "id": "extension",
+    "name": "council order",
+    "aliases": [
+      "order",
+      "extensions",
+      "extension"
+    ],
+    "observation": [
+      "A loose corner of the order flaps against the arch."
+    ],
+    "reading": "All expired terms renewed without petition. Releases suspended until further notice."
+  },
+  {
+    "id": "head_test",
+    "name": "pressure gauge",
+    "aliases": [
+      "gauge",
+      "pressure",
+      "bypass"
+    ],
+    "observation": [
+      "A chalk line crosses the dial just below the red."
+    ],
+    "reading": "Bypass holds under test. Joint leaks only when the supply is cut over."
+  },
+  {
+    "id": "close_order",
+    "name": "sealed orders",
+    "aliases": [
+      "orders",
+      "seal",
+      "warrant"
+    ],
+    "observation": [
+      "The royal seal and the seal of the first infirmary overlap."
+    ],
+    "reading": "Close Lime Gate from outside before the last muster. Leave those still waiting below."
+  },
+  {
+    "id": "gate_tally",
+    "name": "gate tally",
+    "aliases": [
+      "tally",
+      "count",
+      "gate"
+    ],
+    "observation": [
+      "Little notches have been grouped into dozens."
+    ],
+    "reading": "Lime Gate. Six hundred and twelve waiting on the lower stair. No passage after noon."
+  },
+  {
+    "id": "clear_list",
+    "name": "fever returns",
+    "aliases": [
+      "fever",
+      "list",
+      "returns"
+    ],
+    "observation": [
+      "The infirmary clerk has initialled the count in green."
+    ],
+    "reading": "Lime Gate. Six hundred and twelve examined this morning. All clear for travel."
+  },
+  {
+    "id": "linen",
+    "name": "laundry tags",
+    "aliases": [
+      "tags",
+      "linen",
+      "washing"
+    ],
+    "observation": [
+      "Wax tags are stitched into the hems of the soiled sheets."
+    ],
+    "reading": "Toll house. Boil apart. Black blisters under the arms. Two of the washers now ill."
+  },
+  {
+    "id": "brakes",
+    "name": "brake settings",
+    "aliases": [
+      "brake",
+      "settings",
+      "seals"
+    ],
+    "observation": [
+      "A wheel scored with three sets of witness marks."
+    ],
+    "reading": "One tooth for foot traffic. Three for the inner seal. Pin both wheels before release."
+  },
+  {
+    "id": "ration",
+    "name": "ration board",
+    "aliases": [
+      "board",
+      "grain",
+      "bins"
+    ],
+    "observation": [
+      "Barley dust has settled in the cuts on the board."
+    ],
+    "reading": "Nine days at full issue for the district. Half as long if we feed the crossing too."
+  }
+]

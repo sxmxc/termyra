@@ -1,0 +1,159 @@
+{
+  "conversation": "linnet",
+  "greetings": [
+    {
+      "next": "word1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              70,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "word2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              70,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "word3",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              70,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "talk"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "talk",
+      "text": "Mother sang those words for one boat at a time. You sing them here and people will ask whose mother, which boat, where she landed. Have you heard the answer?",
+      "responses": [
+        {
+          "id": 7001,
+          "label": "Sing the reply from behind the curtain. Leave the singer unnamed.",
+          "next": "word1",
+          "effects": [
+            {
+              "finish": [
+                70,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "drum"
+              },
+              {
+                "visited": "answer"
+              }
+            ]
+          }
+        },
+        {
+          "id": 7002,
+          "label": "Give the family credit on stage.",
+          "next": "word2",
+          "effects": [
+            {
+              "finish": [
+                70,
+                2
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "visited": "answer"
+              }
+            ]
+          }
+        },
+        {
+          "id": 7003,
+          "label": "Play the seven verses Keel paid for.",
+          "next": "word3",
+          "effects": [
+            {
+              "finish": [
+                70,
+                3
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "drum"
+              }
+            ]
+          }
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "background": "sailor"
+              }
+            ]
+          },
+          "text": "You’ve worked a deck. You know how far a voice will carry over water. Sing that answer here and somebody will tell them which boat it came from."
+        }
+      ]
+    },
+    {
+      "id": "word1",
+      "text": [
+        {
+          "action": "The spoons stop halfway to the mouths of the diners. Three voices join the last line."
+        },
+        {
+          "speech": "I knew one of those voices."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "word2",
+      "text": [
+        {
+          "action": "Someone calls out the name of the ferry. Linnet loosens the cloth at her throat."
+        },
+        {
+          "speech": "I suppose they’ll be waiting for me when I go home."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "word3",
+      "text": "The veterans know when to clap. I’ll be down at the water when you want the rest.",
+      "end": true
+    }
+  ]
+}

@@ -129,7 +129,14 @@ fn main() {
     out["paths"] = directory(&leveling, &b);
     out["path_preview"] = json!(
         b.progression
-            .project(&leveling.hero, leveling.xp, &b, 5, Default::default())
+            .project(
+                &leveling.hero,
+                &leveling.inventory,
+                leveling.xp,
+                &b,
+                5,
+                Default::default()
+            )
             .unwrap()
             .1
     );
@@ -160,6 +167,7 @@ fn main() {
         b.progression
             .project(
                 &pending.hero,
+                &pending.kit,
                 pending.xp,
                 &b,
                 b.progression.earned(pending.xp),

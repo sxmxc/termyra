@@ -1,0 +1,872 @@
+[
+  {
+    "id": 600,
+    "name": "The colours stair",
+    "description": "The rag came from an old guard post. Read the hem. A veteran named Penn is waiting by the muster wall.",
+    "objective": "Read the hem and settle with Penn how to return the colours.",
+    "level": 5,
+    "threat": 1,
+    "bounty": 12,
+    "when": {
+      "all": [
+        {
+          "active": 61
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 60
+        }
+      ]
+    },
+    "destination": "muster",
+    "rooms": [
+      {
+        "id": "parade",
+        "name": "Parade yard",
+        "description": "White stones still mark the interval between files.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "rail",
+        "name": "Drying rail",
+        "description": "Red wool trails in a channel of rainwater.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "hem"
+        ]
+      },
+      {
+        "id": "muster",
+        "name": "Muster wall",
+        "description": "Names have been chipped out at shoulder height.",
+        "at": [
+          2,
+          0
+        ],
+        "people": [
+          61
+        ]
+      },
+      {
+        "id": "drill",
+        "name": "Drill floor",
+        "description": "Sword cuts run up the inside of the door. The defenders faced their own men.",
+        "at": [
+          1,
+          -1
+        ]
+      },
+      {
+        "id": "kit",
+        "name": "Kit store",
+        "description": "Something has burrowed into a nest of packs.",
+        "at": [
+          2,
+          -1
+        ],
+        "enemy": "rat",
+        "item": "sword"
+      }
+    ],
+    "connections": [
+      [
+        "parade",
+        "rail"
+      ],
+      [
+        "rail",
+        "muster"
+      ],
+      [
+        "rail",
+        "drill"
+      ],
+      [
+        "muster",
+        "kit"
+      ],
+      [
+        "drill",
+        "kit"
+      ]
+    ]
+  },
+  {
+    "id": 620,
+    "name": "The door of asylum",
+    "description": "Follow the funeral path to the blade. Read the inscription before you advise Lia at the sanctuary door.",
+    "objective": "Read the blade and advise Lia about the oath she will swear.",
+    "level": 6,
+    "threat": 1,
+    "bounty": 12,
+    "when": {
+      "all": [
+        {
+          "active": 63
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 62
+        }
+      ]
+    },
+    "destination": "door",
+    "rooms": [
+      {
+        "id": "vigil",
+        "name": "Vigil porch",
+        "description": "White gloves hang from a peg for the next watch.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "lead",
+        "name": "Lead tomb",
+        "description": "A black stain marks the height of the executioner’s block.",
+        "at": [
+          0,
+          -1
+        ],
+        "entities": [
+          "blade_oath"
+        ]
+      },
+      {
+        "id": "door",
+        "name": "Sanctuary door",
+        "description": "A hatch opens at the height of a child’s face.",
+        "at": [
+          1,
+          -1
+        ],
+        "people": [
+          63
+        ]
+      },
+      {
+        "id": "hinge",
+        "name": "Bolt room",
+        "description": "An iron grille lies across a rack of spare door bolts.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "grille"
+        ]
+      },
+      {
+        "id": "bread",
+        "name": "Bread hatch",
+        "description": "Half a loaf sits on either side of the dividing line.",
+        "at": [
+          2,
+          0
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "vigil",
+        "lead"
+      ],
+      [
+        "vigil",
+        "hinge"
+      ],
+      [
+        "lead",
+        "door"
+      ],
+      [
+        "door",
+        "hinge"
+      ],
+      [
+        "hinge",
+        "bread"
+      ]
+    ]
+  },
+  {
+    "id": 640,
+    "name": "The salt lick",
+    "description": "Check the upland tracks and the old feeding ground. Talk to Bel by the grain store before the hunt.",
+    "objective": "Trace the herd to the empty beds. Settle the hunt with Bel.",
+    "level": 7,
+    "threat": 1,
+    "bounty": 12,
+    "when": {
+      "all": [
+        {
+          "active": 65
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 64
+        }
+      ]
+    },
+    "destination": "grain",
+    "rooms": [
+      {
+        "id": "field",
+        "name": "Stubble",
+        "description": "Hoof marks run uphill against the wind.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "tracks",
+        "name": "High trail",
+        "description": "Young animals walk inside the prints of the adults.",
+        "at": [
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "beds",
+        "name": "Grazing beds",
+        "description": "The quake split the hot spring. The grass has cooked down to white threads.",
+        "at": [
+          -2,
+          0
+        ]
+      },
+      {
+        "id": "pass",
+        "name": "Goat pass",
+        "description": "A narrow track runs round the back of the farms.",
+        "at": [
+          -2,
+          -1
+        ],
+        "entities": [
+          "beam"
+        ]
+      },
+      {
+        "id": "grain",
+        "name": "Grain store",
+        "description": "Deep grooves in the door smell of wet wool.",
+        "at": [
+          -1,
+          -1
+        ],
+        "people": [
+          65
+        ]
+      },
+      {
+        "id": "den",
+        "name": "Seed bin",
+        "description": "Something smaller than the herd is already inside.",
+        "at": [
+          0,
+          -1
+        ],
+        "enemy": "beetle",
+        "gold": 11
+      }
+    ],
+    "connections": [
+      [
+        "field",
+        "tracks"
+      ],
+      [
+        "field",
+        "den"
+      ],
+      [
+        "tracks",
+        "beds"
+      ],
+      [
+        "tracks",
+        "grain"
+      ],
+      [
+        "beds",
+        "pass"
+      ],
+      [
+        "pass",
+        "grain"
+      ],
+      [
+        "grain",
+        "den"
+      ]
+    ]
+  },
+  {
+    "id": 660,
+    "name": "The unclaimed aisle",
+    "description": "Read the old rite and look at the burial marks. Speak with the one who answers at the bier.",
+    "objective": "Identify the body and hear the spirit before performing the rite.",
+    "level": 8,
+    "threat": 2,
+    "bounty": 18,
+    "when": {
+      "all": [
+        {
+          "active": 67
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 66
+        }
+      ]
+    },
+    "destination": "bier",
+    "rooms": [
+      {
+        "id": "nave",
+        "name": "Funeral nave",
+        "description": "Three pools of wax have run together under the rail.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "vestry",
+        "name": "Vestry",
+        "description": "The bishop’s new instruction is nailed over an older book.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "rite"
+        ]
+      },
+      {
+        "id": "marks",
+        "name": "Winding room",
+        "description": "The third shroud bears the Moor laundry mark twice. The first is sewn inside.",
+        "at": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "bier",
+        "name": "Unnamed bier",
+        "description": "The flame bends when you begin the prayer.",
+        "at": [
+          2,
+          1
+        ],
+        "people": [
+          67
+        ]
+      },
+      {
+        "id": "niche",
+        "name": "Choir niche",
+        "description": "Names of the unwilling are scratched into the wood under the choir seats.",
+        "at": [
+          2,
+          0
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "nave",
+        "vestry"
+      ],
+      [
+        "vestry",
+        "marks"
+      ],
+      [
+        "vestry",
+        "niche"
+      ],
+      [
+        "marks",
+        "bier"
+      ],
+      [
+        "bier",
+        "niche"
+      ]
+    ]
+  },
+  {
+    "id": 680,
+    "name": "The borrowed orchard",
+    "description": "Trace the root fans down to the hot beds and meet the keeper. The upper fields are losing their water.",
+    "objective": "Trace the roots and agree with the keeper which crop to save.",
+    "level": 9,
+    "threat": 2,
+    "bounty": 18,
+    "when": {
+      "all": [
+        {
+          "active": 69
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 68
+        }
+      ]
+    },
+    "destination": "school",
+    "rooms": [
+      {
+        "id": "orchard",
+        "name": "Pear row",
+        "description": "The furrow has opened like a seam in a coat.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "graft",
+        "name": "Root fans",
+        "description": "Cut roots have grown round the stone fingers of a buried hand.",
+        "at": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "heat",
+        "name": "Hot beds",
+        "description": "Rows of dead hands turn the compost. The fruit goes into school baskets.",
+        "at": [
+          2,
+          0
+        ]
+      },
+      {
+        "id": "aqueduct",
+        "name": "Rain channel",
+        "description": "A fallen support lies across the old irrigation trench.",
+        "at": [
+          1,
+          1
+        ],
+        "entities": [
+          "beam"
+        ]
+      },
+      {
+        "id": "school",
+        "name": "School kitchen",
+        "description": "There are two wooden spoons to every bowl.",
+        "at": [
+          2,
+          1
+        ],
+        "people": [
+          69
+        ]
+      },
+      {
+        "id": "seeds",
+        "name": "Seed store",
+        "description": "A cracked jar of pearl barley lies among the husks.",
+        "at": [
+          3,
+          0
+        ],
+        "item": "brine"
+      }
+    ],
+    "connections": [
+      [
+        "orchard",
+        "graft"
+      ],
+      [
+        "graft",
+        "heat"
+      ],
+      [
+        "graft",
+        "aqueduct"
+      ],
+      [
+        "heat",
+        "school"
+      ],
+      [
+        "heat",
+        "seeds"
+      ],
+      [
+        "aqueduct",
+        "school"
+      ]
+    ]
+  },
+  {
+    "id": 700,
+    "name": "The echo vault",
+    "description": "Read the drummer’s stave. Hear the reply in the ferry vault and ask Linnet which words she can bear to hear in public.",
+    "objective": "Compare the funeral answer and the march. Choose the public verse.",
+    "level": 10,
+    "threat": 2,
+    "bounty": 18,
+    "when": {
+      "all": [
+        {
+          "active": 71
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 70
+        }
+      ]
+    },
+    "destination": "stage",
+    "rooms": [
+      {
+        "id": "archway",
+        "name": "Processional arch",
+        "description": "The march comes back from the stone half a beat late.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "march",
+        "name": "Military gallery",
+        "description": "A torn drum hangs beside a faded programme.",
+        "at": [
+          0,
+          1
+        ],
+        "entities": [
+          "drum"
+        ]
+      },
+      {
+        "id": "answer",
+        "name": "Ferry vault",
+        "description": "From a funeral boat below comes the reply. “We were still here.”",
+        "at": [
+          -1,
+          1
+        ]
+      },
+      {
+        "id": "stage",
+        "name": "Supper stage",
+        "description": "Old soldiers turn their chairs towards the light.",
+        "at": [
+          -1,
+          0
+        ],
+        "people": [
+          71
+        ]
+      },
+      {
+        "id": "rafters",
+        "name": "Bell loft",
+        "description": "A child has written the missing words on the inside of the bell.",
+        "at": [
+          -2,
+          0
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "archway",
+        "march"
+      ],
+      [
+        "archway",
+        "stage"
+      ],
+      [
+        "march",
+        "answer"
+      ],
+      [
+        "answer",
+        "stage"
+      ],
+      [
+        "stage",
+        "rafters"
+      ]
+    ]
+  },
+  {
+    "id": 720,
+    "name": "The short weight",
+    "description": "Read the shipment ledger and visit the spillway. Inspector Gant is waiting at the scales.",
+    "objective": "Trace the missing cargo and settle the customs claim.",
+    "level": 11,
+    "threat": 3,
+    "bounty": 26,
+    "when": {
+      "all": [
+        {
+          "active": 73
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 72
+        }
+      ]
+    },
+    "destination": "scales",
+    "rooms": [
+      {
+        "id": "landing",
+        "name": "Landing stage",
+        "description": "A chain runs across the water at mast height.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "tax",
+        "name": "Counting shelf",
+        "description": "Salt has drawn the damp out of the paper.",
+        "at": [
+          -1,
+          0
+        ],
+        "entities": [
+          "manifest"
+        ]
+      },
+      {
+        "id": "spillway",
+        "name": "Spillway homes",
+        "description": "Six empty phials hang outside six doors, ready for collection.",
+        "at": [
+          -1,
+          1
+        ]
+      },
+      {
+        "id": "scales",
+        "name": "Weigh house",
+        "description": "A lead seal holds the balance at a permanent tilt.",
+        "at": [
+          0,
+          1
+        ],
+        "people": [
+          73
+        ]
+      },
+      {
+        "id": "sluices",
+        "name": "Smugglers’ cut",
+        "description": "A rusted grille covers a side culvert.",
+        "at": [
+          1,
+          1
+        ],
+        "entities": [
+          "grille"
+        ]
+      },
+      {
+        "id": "hollow",
+        "name": "Hollow piling",
+        "description": "A nest of coins shines under a mat of wet hair.",
+        "at": [
+          1,
+          0
+        ],
+        "enemy": "rat",
+        "gold": 20
+      }
+    ],
+    "connections": [
+      [
+        "landing",
+        "tax"
+      ],
+      [
+        "landing",
+        "scales"
+      ],
+      [
+        "landing",
+        "hollow"
+      ],
+      [
+        "tax",
+        "spillway"
+      ],
+      [
+        "spillway",
+        "scales"
+      ],
+      [
+        "scales",
+        "sluices"
+      ],
+      [
+        "sluices",
+        "hollow"
+      ]
+    ]
+  },
+  {
+    "id": 740,
+    "name": "The light seam",
+    "description": "Compare the pressure dial with the extraction slate. The operator is at the clutch. Check the governor if you can.",
+    "objective": "Match the pressure readings to the cuts and decide whether to halt work.",
+    "level": 12,
+    "threat": 3,
+    "bounty": 26,
+    "when": {
+      "all": [
+        {
+          "active": 75
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "resolved": 74
+        }
+      ]
+    },
+    "destination": "clutch",
+    "rooms": [
+      {
+        "id": "cage",
+        "name": "Survey cage",
+        "description": "The counterweight barely touches the guides.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "gauge",
+        "name": "Recorder",
+        "description": "The recorder is wedged between two ribs of stone.",
+        "at": [
+          1,
+          0
+        ],
+        "entities": [
+          "readout"
+        ]
+      },
+      {
+        "id": "cut",
+        "name": "Mythril face",
+        "description": "Blue dust glows in the trough beneath the saw.",
+        "at": [
+          2,
+          0
+        ],
+        "entities": [
+          "output"
+        ]
+      },
+      {
+        "id": "governor",
+        "name": "Governor",
+        "description": "A crack crosses the main drive but stops at the branch gear.",
+        "at": [
+          2,
+          -1
+        ]
+      },
+      {
+        "id": "clutch",
+        "name": "Drive clutch",
+        "description": "The operator holds a boot against a vibrating pedal.",
+        "at": [
+          1,
+          -1
+        ],
+        "people": [
+          75
+        ]
+      },
+      {
+        "id": "heap",
+        "name": "Tailings",
+        "description": "Something is feeding on the hot waste.",
+        "at": [
+          3,
+          0
+        ],
+        "enemy": "driller",
+        "gold": 24
+      }
+    ],
+    "connections": [
+      [
+        "cage",
+        "gauge"
+      ],
+      [
+        "gauge",
+        "cut"
+      ],
+      [
+        "gauge",
+        "clutch"
+      ],
+      [
+        "cut",
+        "governor"
+      ],
+      [
+        "cut",
+        "heap"
+      ],
+      [
+        "governor",
+        "clutch"
+      ]
+    ]
+  }
+]

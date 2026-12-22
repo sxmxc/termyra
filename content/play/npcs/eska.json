@@ -1,0 +1,19 @@
+[
+  {
+    "id": 74,
+    "dialogue": "eska",
+    "name": "Eska Lye",
+    "description": "A surveyor holds two halves of a glass needle in separate envelopes.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "mage"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

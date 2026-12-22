@@ -372,7 +372,7 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
         .enumerate()
         .filter(|(_, s)| all || s.5.is_some())
         .map(
-            |(n, Training(key, name, index, bonus, total, source, chosen))| {
+            |(n, Training(key, name, index, bonus, total, source, chosen, rank))| {
                 let (_, path, gear) = d
                     .boosts
                     .iter()
@@ -398,15 +398,13 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                 }
                 let i = *index as usize;
                 let grant = source.as_deref().unwrap_or("Untrained");
-                let prof = d.combat.as_ref().map_or(2, |c| i32::from(c.proficiency));
-                let label = if training == prof * 2 {
-                    "Master"
-                } else if training > prof {
-                    "Expert"
-                } else if *chosen {
-                    "Chosen"
-                } else {
-                    grant
+                use protocol::inspection::TrainingRank as R;
+                let label = match rank {
+                    R::Master => "Master",
+                    R::Expert => "Expert",
+                    R::Trained if *chosen => "Trained · chosen",
+                    R::Trained => "Trained",
+                    R::Untrained => "Untrained",
                 };
                 let origin = match grant {
                     "Class" => &d.class,
@@ -471,9 +469,9 @@ fn recovery(c: &Statistics) -> String {
         );
     }
     match c.resource.as_str() {
-        "Inspiration" => "Interrupt a channel to recover 1 Inspiration.",
+        "Inspiration" => "Recover 1 Inspiration per enemy channel you interrupt on hit.",
         "PactCharges" if c.reclaimed => "Cursed kill recovery already used this battle.",
-        "PactCharges" => "The first cursed kill per battle restores 1 Pact charge.",
+        "PactCharges" => "Your curse restores one missing charge on a direct kill once per battle. Allies can land the blow.",
         _ => "Rest in town to refill your resource.",
     }
     .into()
@@ -726,7 +724,7 @@ impl Live {
                         "{} / {} · {}{}",
                         index + 1,
                         s.options.len(),
-                        if index == 0 { "Recommended · " } else { "" },
+                        if index == 0 { "Default · " } else { "" },
                         label
                     )
                 };
@@ -781,7 +779,10 @@ fn technique_details(t: &protocol::company::TechniquePreview) -> String {
         if t.quick { "quick" } else { "main" }
     );
     if let Some((dice, kind)) = &t.damage {
-        text.push_str(&format!(" · {dice} {kind:?}"))
+        text.push_str(&format!(
+            " · {dice} {:+} {kind:?} before target effects",
+            t.damage_modifier
+        ))
     }
     if t.healing > 0 {
         text.push_str(&format!(" · heal {} HP", t.healing))

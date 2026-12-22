@@ -1,0 +1,170 @@
+[
+  {
+    "id": 60,
+    "title": "The Missing Standard",
+    "when": {
+      "all": [
+        {
+          "class": "warrior"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The colours stair",
+        "quests": [
+          60,
+          61
+        ]
+      }
+    ]
+  },
+  {
+    "id": 62,
+    "title": "The Unbroken Oath",
+    "when": {
+      "all": [
+        {
+          "class": "paladin"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The door of asylum",
+        "quests": [
+          62,
+          63
+        ]
+      }
+    ]
+  },
+  {
+    "id": 64,
+    "title": "The Broken Migration",
+    "when": {
+      "all": [
+        {
+          "class": "ranger"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The salt lick",
+        "quests": [
+          64,
+          65
+        ]
+      }
+    ]
+  },
+  {
+    "id": 66,
+    "title": "A Name for Every Grave",
+    "when": {
+      "all": [
+        {
+          "class": "cleric"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The unclaimed aisle",
+        "quests": [
+          66,
+          67
+        ]
+      }
+    ]
+  },
+  {
+    "id": 68,
+    "title": "The Garden That Feeds the Dead",
+    "when": {
+      "all": [
+        {
+          "class": "druid"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The borrowed orchard",
+        "quests": [
+          68,
+          69
+        ]
+      }
+    ]
+  },
+  {
+    "id": 70,
+    "title": "The Eighth Verse",
+    "when": {
+      "all": [
+        {
+          "class": "bard"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The echo vault",
+        "quests": [
+          70,
+          71
+        ]
+      }
+    ]
+  },
+  {
+    "id": 72,
+    "title": "The King’s Share",
+    "when": {
+      "all": [
+        {
+          "class": "rogue"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The short weight",
+        "quests": [
+          72,
+          73
+        ]
+      }
+    ]
+  },
+  {
+    "id": 74,
+    "title": "The Weight of Stone",
+    "when": {
+      "all": [
+        {
+          "class": "mage"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "The light seam",
+        "quests": [
+          74,
+          75
+        ]
+      }
+    ]
+  }
+]

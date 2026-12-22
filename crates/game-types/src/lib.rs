@@ -283,6 +283,7 @@ pub struct Advancement {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TechniquePreview {
+    pub damage_modifier: i16,
     pub name: String,
     pub level: u8,
     pub resource: String,

@@ -1,0 +1,270 @@
+[
+  {
+    "id": 60,
+    "title": "Read the hem and settle with Penn how to return the colours.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Penn agreed to testify about the orders and the soldiers who refused."
+      },
+      {
+        "id": 2,
+        "text": "I covered the names of the survivors."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 61,
+    "title": "Bring the news back to Ada Rill at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The stone names the refusal. Penn signed the correction."
+      },
+      {
+        "id": 2,
+        "text": "The families keep the colours privately."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 62,
+    "title": "Read the blade and advise Lia about the oath she will swear.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Lia swore sanctuary for everyone seeking it."
+      },
+      {
+        "id": 2,
+        "text": "Lia swore the current oath and petitioned the order."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 63,
+    "title": "Bring the news back to Custodian Vera at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Lia opened the house to whole families."
+      },
+      {
+        "id": 2,
+        "text": "The order kept the gate and provisioned a camp."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 64,
+    "title": "Trace the herd to the empty beds. Settle the hunt with Bel.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "I guided the herd around the farms."
+      },
+      {
+        "id": 2,
+        "text": "Bel culled the animals breaking into her stores."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 65,
+    "title": "Bring the news back to Joss Reed at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "A quiet corridor gives the scouts advance warning."
+      },
+      {
+        "id": 2,
+        "text": "The growers kept seed grain and shared their surplus."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 66,
+    "title": "Identify the body and hear the spirit before performing the rite.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Fen chose another winter of service."
+      },
+      {
+        "id": 2,
+        "text": "I followed the family’s instruction over Fen’s objection."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 67,
+    "title": "Bring the news back to Elset Moor at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Cael restored the private hearing and released Fen at her request."
+      },
+      {
+        "id": 2,
+        "text": "The Moors withdrew from the service rolls."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 68,
+    "title": "Trace the roots and agree with the keeper which crop to save.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Til redirected the roots and planted barley."
+      },
+      {
+        "id": 2,
+        "text": "Briarholt kept its land. The school lost a harvest."
+      },
+      {
+        "id": 3,
+        "text": "The two gardens now share a harvest and depend on the dead."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 69,
+    "title": "Bring the news back to Pella Moss at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "A second harvest feeds replacement crews without binding workers."
+      },
+      {
+        "id": 2,
+        "text": "The school ate well. The beds still need night labour."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 70,
+    "title": "Compare the funeral answer and the march. Choose the public verse.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "I sang the reply and protected the family."
+      },
+      {
+        "id": 2,
+        "text": "I named the Shores before the veterans."
+      },
+      {
+        "id": 3,
+        "text": "The public performance ended at seven."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 71,
+    "title": "Bring the news back to Dame Keel at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The families have a public hearing on their own terms."
+      },
+      {
+        "id": 2,
+        "text": "Keel left the ferry singers alone."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 72,
+    "title": "Trace the missing cargo and settle the customs claim.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The medicine cart is licensed. Customs knows the addresses."
+      },
+      {
+        "id": 2,
+        "text": "The carriers kept a hidden route."
+      },
+      {
+        "id": 3,
+        "text": "Customs took the line away from Wren."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 73,
+    "title": "Bring the news back to Wren Pike at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "A licensed cart can reach the ward."
+      },
+      {
+        "id": 2,
+        "text": "Wren kept the households supplied privately."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 74,
+    "title": "Match the pressure readings to the cuts and decide whether to halt work.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The saw stopped. Independent readings survived."
+      },
+      {
+        "id": 2,
+        "text": "Bryn kept the saw running under a commercial limit."
+      }
+    ],
+    "discoveries": []
+  },
+  {
+    "id": 75,
+    "title": "Bring the news back to Eska Lye at the Tin Bell.",
+    "when": {},
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Independent engineers can open the branch in isolation."
+      },
+      {
+        "id": 2,
+        "text": "The district has warning but no certified controls."
+      }
+    ],
+    "discoveries": []
+  }
+]

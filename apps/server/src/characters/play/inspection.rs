@@ -126,7 +126,7 @@ impl Roster<'_> {
             if target > g.hero.level || plan.retrain && (2..=target).any(|l| policy.decision(l)) {
                 data.advancement = Some(
                     policy
-                        .project(&g.hero, g.xp, &world.book, target, plan)
+                        .project(&g.hero, &g.inventory, g.xp, &world.book, target, plan)
                         .map_err(|_| Error::Unavailable)?
                         .1,
                 );
@@ -267,6 +267,15 @@ fn subject_report(
                 hero.check_bonus(&k.id, scores[k.attribute as usize]),
                 grant.map(|g| format!("{:?}", g.source)),
                 grant.is_some_and(|g| g.selected),
+                {
+                    use protocol::inspection::TrainingRank as R;
+                    match hero.training.get(&k.id) {
+                        Some(engine::Rank::Expert) => R::Expert,
+                        Some(engine::Rank::Master) => R::Master,
+                        Some(engine::Rank::Trained) => R::Trained,
+                        _ => R::Untrained,
+                    }
+                },
             ));
         }
         r.skills.sort_by(|a, b| a.1.cmp(&b.1));
@@ -333,6 +342,9 @@ fn subject_report(
             });
         let good = book.good(id).map_err(|_| Error::Unavailable)?;
         if worn {
+            if let Some(roll) = &x.roll {
+                source.push_str(&format!(" / {}", roll.details(good, hero, book)));
+            }
             let properties = inventory::properties(book, good);
             if !properties.is_empty() {
                 source.push_str(&format!(" / {properties}"));

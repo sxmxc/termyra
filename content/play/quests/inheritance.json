@@ -78,5 +78,31 @@
         "text": "Two mothers in the ward saw the original term and will speak for Iven."
       }
     ]
+  },
+  {
+    "id": 22,
+    "title": "Take Iven’s objection to the window. Return with the new price.",
+    "when": {
+      "all": [
+        {
+          "resolved": 21
+        }
+      ]
+    },
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Iven won a hearing for every heir. I stand surety for the hearing nights."
+      },
+      {
+        "id": 2,
+        "text": "My pact ends with me. The next family must contest its own claim."
+      },
+      {
+        "id": 3,
+        "text": "The fitting crew shares the watch. The patron has lost the power to name an heir."
+      }
+    ],
+    "discoveries": []
   }
 ]

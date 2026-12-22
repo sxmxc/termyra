@@ -1,0 +1,157 @@
+{
+  "conversation": "gant",
+  "greetings": [
+    {
+      "next": "word1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              72,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "word2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              72,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "word3",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              72,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "talk"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "talk",
+      "text": "Half my men are on her payroll. I can license a medicine cart if she names her stops. Or give me the whole book and I’ll put the line out to tender.",
+      "responses": [
+        {
+          "id": 7201,
+          "label": "License the medicine route and declare each stop.",
+          "next": "word1",
+          "effects": [
+            {
+              "finish": [
+                72,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "manifest"
+              },
+              {
+                "visited": "spillway"
+              }
+            ]
+          }
+        },
+        {
+          "id": 7202,
+          "label": "Leave the carriers off the return and use the side culvert.",
+          "next": "word2",
+          "effects": [
+            {
+              "finish": [
+                72,
+                2
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "visited": "spillway"
+              },
+              {
+                "moved": "grille"
+              }
+            ]
+          }
+        },
+        {
+          "id": 7203,
+          "label": "Surrender the accounts for a public tender.",
+          "next": "word3",
+          "effects": [
+            {
+              "finish": [
+                72,
+                3
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "manifest"
+              }
+            ]
+          }
+        },
+        {
+          "id": 7298,
+          "label": "Work out what the duty would buy at the old rate.",
+          "next": "detail",
+          "check": {
+            "skill": "investigation",
+            "dc": 13,
+            "assist": true,
+            "failure": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "id": "word1",
+      "text": "Six stops. I’m keeping the names. You can have the seal.",
+      "end": true
+    },
+    {
+      "id": "word2",
+      "text": "Then the next time somebody takes a cut, don’t bring it to me.",
+      "end": true
+    },
+    {
+      "id": "word3",
+      "text": "The first bond will pay the unpaid duty. I can’t promise who wins the tender.",
+      "end": true
+    },
+    {
+      "id": "detail",
+      "text": "Two carts a month, even after paying the drivers. You can see why the office would rather put it out to tender.",
+      "reuse": "talk"
+    },
+    {
+      "id": "uncertain",
+      "text": "You’re counting the same salt going both ways. Look at the stops on the spillway. That’s where you’ll see what the money bought.",
+      "reuse": "talk"
+    }
+  ]
+}

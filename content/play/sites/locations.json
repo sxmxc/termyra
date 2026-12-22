@@ -297,7 +297,12 @@
           }
         ],
         "npc": 21
-      }
+      },
+      {"source": 10, "request": "Seal watch · Find the missing maintenance gang.", "when": {"any": [{"outcome": [46, 1]}, {"outcome": [46, 7]}]}, "bonus": 10, "goals": [{"change": "Rescue", "targets": ["workers"]}]},
+      {"source": 11, "request": "Ward council · Survey the new crossings.", "when": {"any": [{"outcome": [46, 2]}, {"outcome": [46, 6]}]}, "bonus": 10, "goals": [{"change": "Investigate", "targets": ["trace"]}]},
+      {"source": 12, "request": "Royal convoy · Recover a missing escort.", "when": {"any": [{"outcome": [46, 3]}]}, "bonus": 10, "goals": [{"change": "Rescue", "targets": ["workers"]}]},
+      {"source": 13, "request": "Family witnesses · Inspect the service stations.", "when": {"any": [{"outcome": [46, 4]}]}, "bonus": 10, "goals": [{"change": "Investigate", "targets": ["trace"]}]},
+      {"source": 14, "request": "Living crews · Find the lost intake workers.", "when": {"any": [{"outcome": [46, 5]}]}, "bonus": 10, "goals": [{"change": "Rescue", "targets": ["workers"]}]}
     ]
   },
   {

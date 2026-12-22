@@ -1,0 +1,10 @@
+[
+  {
+    "id": 61,
+    "dialogue": "penn",
+    "name": "Penn",
+    "description": "An old soldier wears his coat inside out.",
+    "tavern": false,
+    "when": {}
+  }
+]

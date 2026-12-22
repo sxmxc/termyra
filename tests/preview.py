@@ -137,7 +137,7 @@ def check(scene, rows, width, height, reference):
             assert ("spore vent" if scene=="company-53" else "fallen beam") in text and "[Esc] Cancel" in text
         return
     if scene in ADVANCED:
-        label = ["Strength","Shield Wall","Recommended","PROPOSED","Mythic","ABANDON EXPEDITION"][ADVANCED.index(scene)]
+        label = ["Strength","Shield Wall","Default","PROPOSED","Mythic","ABANDON EXPEDITION"][ADVANCED.index(scene)]
         assert label in text, (scene,label,rows)
         return
     if scene in COMPANY:

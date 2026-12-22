@@ -1,0 +1,163 @@
+{
+  "conversation": "joss",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              65,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              65,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 640
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 65
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "Six toes. They come up by the hundreds now. The grower will pay for skins. I’d rather know why they’ve left good cover for open ground.",
+      "responses": [
+        {
+          "id": 6400,
+          "label": "I’ll walk the trail.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 64
+            },
+            {
+              "accept": 65
+            }
+          ]
+        },
+        {
+          "id": 6490,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Check the upland tracks and the old feeding ground. Talk to Bel by the grain store before the hunt.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "The young are taking the pass by themselves. The scouts want to put little bells along it.",
+      "responses": [
+        {
+          "id": 6501,
+          "label": "Keep the pass quiet and post a watcher.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                65,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  64,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6502,
+          "label": "Guard the barns until the new grass comes.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                65,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  64,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "Bel sent meat. The rest of the herd is scattering into the cuts. Where do we send the beaters?"
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "She saw them turn twelve minutes before the next tremor. That’s time enough to get folk out.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "Bel’s paying in barley. I put a sack aside for the ward.",
+      "end": true
+    }
+  ]
+}

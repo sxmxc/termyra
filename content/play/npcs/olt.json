@@ -1,0 +1,10 @@
+[
+  {
+    "id": 44,
+    "dialogue": "olt",
+    "name": "Marshal Olt",
+    "description": "The marshal has taken off his sword to sit on the narrow bench.",
+    "tavern": false,
+    "when": {}
+  }
+]

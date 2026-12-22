@@ -332,7 +332,11 @@ impl Game {
     fn story_effect(&mut self, b: &Book, e: &ResponseEffect) -> Result<(), Error> {
         match e {
             ResponseEffect::Discover(id) => {
-                self.story.discoveries.insert(*id);
+                if self.story.discoveries.insert(*id)
+                    && let Context::Dungeon(run) = &mut self.context
+                {
+                    run.findings.push(b.discovery_text(*id)?);
+                }
             }
             ResponseEffect::Decide(id) => {
                 self.story.decisions.insert(id.clone());
@@ -342,6 +346,15 @@ impl Game {
             }
             ResponseEffect::Finish(id, n) => {
                 self.story.finish(*id, *n)?;
+                if let Context::Dungeon(run) = &mut self.context {
+                    let ending = b
+                        .quests
+                        .iter()
+                        .find(|q| q.id == *id)
+                        .and_then(|q| q.outcomes.iter().find(|o| o.id == *n))
+                        .ok_or(Error::InvalidDefinition)?;
+                    run.findings.push(ending.text.clone());
+                }
             }
             ResponseEffect::Xp(n) => {
                 self.xp = self.xp.checked_add(u64::from(*n)).ok_or(Error::Limit)?

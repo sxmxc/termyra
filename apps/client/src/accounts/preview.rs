@@ -985,7 +985,7 @@ mod tests {
                 ("company-11", "2/5 Deployed"),
                 ("company-29", "ADVANCEMENT"),
                 ("company-30", "guardian"),
-                ("company-43", "Recommended"),
+                ("company-43", "Default"),
             ] {
                 let view = render(&fixture(scene), w, h);
                 assert!(view.contains(marker), "{scene} {marker} {view}");
@@ -1665,7 +1665,7 @@ mod exploration_tests {
                 .contains("turn exhaust wheel")
         );
         assert!(matches!(
-            enter(p, "turn the growing beds"),
+            enter(p, "turn the exhaust wheel"),
             Some(CharacterCommand::Play {
                 action: Some(Move::Interact(0, Verb::Vent)),
                 ..

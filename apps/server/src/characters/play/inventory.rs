@@ -84,7 +84,7 @@ impl Session<'_> {
         w.resume(&state, &release)
     }
 }
-fn stats(h: &Hero, off: String, current: &Hero) -> Stats {
+fn stats(book: &Book, h: &Hero, off: String, current: &Hero) -> Stats {
     use engine::combat::Trigger::*;
     let changes = current
         .skills
@@ -111,6 +111,23 @@ fn stats(h: &Hero, off: String, current: &Hero) -> Stats {
                 let new = i16::from(h.trigger(kind));
                 (old != new).then(|| (label.into(), old, new))
             }),
+        )
+        .chain(
+            book.classes
+                .iter()
+                .find(|c| c.id == h.class)
+                .into_iter()
+                .flat_map(|c| &c.skills)
+                .filter(|s| h.mastery.contains_key(&s.id))
+                .filter_map(|s| {
+                    let ability = s.effective(h).ok()?;
+                    ability.damage.as_ref()?;
+                    let power = |hero: &Hero| {
+                        engine::encounter::damage_power(ability.aim, hero.ability_modifier)
+                    };
+                    let (before, after) = (power(current), power(h));
+                    (before != after).then(|| (format!("{} power", ability.name), before, after))
+                }),
         )
         .collect();
     Stats {
@@ -214,7 +231,7 @@ fn project_page(
             } else {
                 off.clone()
             };
-            fit(op, false).ok().map(|h| stats(&h, hand, hero))
+            fit(op, false).ok().map(|h| stats(b, &h, hand, hero))
         });
         let risk = if s.found {
             s.count
@@ -270,7 +287,7 @@ fn project_page(
             } else if let Some(r) = &s.roll {
                 format!(
                     "{} / Sell for {} gold",
-                    r.details(d),
+                    r.details(d, hero, b),
                     s.sale(&b.market).unwrap_or(0)
                 )
             } else {
@@ -303,7 +320,7 @@ fn project_page(
             second: if d.slot == Some(Slot::Ring) && !removing && !receipt {
                 fit(Equip(s.key, true), true)
                     .ok()
-                    .map(|h| stats(&h, off.clone(), hero))
+                    .map(|h| stats(b, &h, off.clone(), hero))
             } else {
                 None
             },
@@ -476,7 +493,7 @@ fn project_page(
     let complete = g.route(b).is_some();
     let mut journal = vec![];
     if let Some(r) = history {
-        journal.push(r.story.join(" / "));
+        journal.extend(r.story.iter().cloned());
         journal.push(r.summary.clone());
         journal.push(format!("{} rooms visited", r.trail.len()));
     } else if !market && member.is_none() {
@@ -547,7 +564,7 @@ fn project_page(
             journal.push(visits);
         }
         if let Some(r) = receipt {
-            journal.push(r.story.join(" / "));
+            journal.extend(r.story.iter().cloned());
         }
     }
     journal.truncate(12);
@@ -594,7 +611,7 @@ fn project_page(
             .map_or_else(|| g.load(b), |m| m.load(b))
             .map_err(|_| Error::Unavailable)?,
         capacity: carrier.map_or_else(|| g.capacity(), Member::capacity),
-        current: stats(hero, off, hero),
+        current: stats(b, hero, off, hero),
         gold: g.gold,
         carried: run.filter(|_| member.is_none()).map(|r| r.gold),
         bounty: run.filter(|_| complete).map_or(0, |r| r.spec.bounty()),

@@ -1,0 +1,10 @@
+[
+  {
+    "id": 75,
+    "dialogue": "bryn",
+    "name": "Bryn Fold",
+    "description": "The mine operator wears a pay packet on a string round his neck.",
+    "tavern": false,
+    "when": {}
+  }
+]

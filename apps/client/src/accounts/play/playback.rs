@@ -239,7 +239,7 @@ impl Play {
     }
     pub fn advance_frame(&mut self) {
         if self.revealing {
-            self.reveal = (self.reveal + 1).min(3);
+            self.reveal = (self.reveal + 1).min(self.reveal_end());
             return;
         }
         if self.scene.story.opening {

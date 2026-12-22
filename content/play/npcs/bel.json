@@ -1,0 +1,10 @@
+[
+  {
+    "id": 65,
+    "dialogue": "bel",
+    "name": "Bel",
+    "description": "The grower has slept in the doorway with a bow across her knees.",
+    "tavern": false,
+    "when": {}
+  }
+]

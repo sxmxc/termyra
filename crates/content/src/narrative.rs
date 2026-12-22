@@ -85,6 +85,7 @@ fn conflicts(a: &Fact, b: &Fact) -> bool {
         (Tavern(x), Tavern(y)) => x != y,
         (Tavern(true), Adventure(_)) | (Adventure(_), Tavern(true)) => true,
         (Adventure(x), Adventure(y)) => x != y,
+        (Discovered(x), Undiscovered(y)) | (Undiscovered(x), Discovered(y)) => x == y,
         (Class(x), Class(y))
         | (Race(x), Race(y))
         | (Background(x), Background(y))
@@ -177,7 +178,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         Fact::Moved(k) => b.entity(k).is_some_and(|d| d.shift.is_some()),
         Fact::Adventure(id) | Fact::Completed(id) => b.adventures.iter().any(|v| v.id == *id),
         Fact::Met(id) => person(*id).is_some(),
-        Fact::Discovered(id) => discovery(id),
+        Fact::Discovered(id) | Fact::Undiscovered(id) => discovery(id),
         Fact::Decided(id) => keys.contains(id.as_str()),
         Fact::Resolved(id) | Fact::Active(id) => quest(*id).is_some(),
         Fact::Outcome(id, n) => outcome(*id, *n),

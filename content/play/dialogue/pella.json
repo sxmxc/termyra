@@ -1,0 +1,176 @@
+{
+  "conversation": "pella",
+  "greetings": [
+    {
+      "next": "close1",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              69,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "close2",
+      "when": {
+        "all": [
+          {
+            "outcome": [
+              69,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "completed": 680
+          }
+        ]
+      }
+    },
+    {
+      "next": "brief",
+      "when": {
+        "all": [
+          {
+            "active": 69
+          }
+        ]
+      }
+    },
+    {
+      "next": "offer"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "I planted onions. There’s a whole row of these where the sets should be. If you cut one open near a grave the roots turn towards it. I want my land back.",
+      "responses": [
+        {
+          "id": 6800,
+          "label": "Keep one for seed. I’ll follow the roots.",
+          "next": "brief",
+          "effects": [
+            {
+              "accept": 68
+            },
+            {
+              "accept": 69
+            }
+          ]
+        },
+        {
+          "id": 6890,
+          "label": "I need time to think.",
+          "next": "later"
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "You know where to find me.",
+      "end": true
+    },
+    {
+      "id": "brief",
+      "text": "Trace the root fans down to the hot beds and meet the keeper. The upper fields are losing their water.",
+      "end": true
+    },
+    {
+      "id": "return",
+      "text": "The barley took. Til sent a sack twice the size of our youngest. Can we spare seed for a second field?",
+      "responses": [
+        {
+          "id": 6901,
+          "label": "Sow the second field for the living pump crews.",
+          "next": "close1",
+          "effects": [
+            {
+              "finish": [
+                69,
+                1
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  68,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6902,
+          "label": "Give the next crop to the school kitchen.",
+          "next": "close2",
+          "effects": [
+            {
+              "finish": [
+                69,
+                2
+              ]
+            },
+            {
+              "xp": 80
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  68,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "We have onions again. The school sent a basket back with a note asking what it would cost to fill it."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  68,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "The pears sold before noon. Til wants us to pay for another shift of hands."
+        }
+      ]
+    },
+    {
+      "id": "close1",
+      "text": "The children helped thresh. Nobody worked after dark. Til has let the first six hands go.",
+      "end": true
+    },
+    {
+      "id": "close2",
+      "text": "I took the cart down myself. Til let me ring the dinner bell.",
+      "end": true
+    }
+  ]
+}

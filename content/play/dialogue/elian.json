@@ -391,6 +391,32 @@
           "label": "How are you fixed for medicine?",
           "next": "stores"
         }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "completed": 401
+              }
+            ],
+            "any": [
+              {
+                "outcome": [
+                  40,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  40,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "She’s asleep upstairs between meals. I put a chair across the door to stop her taking another job. She climbed over it."
+        }
       ]
     },
     {

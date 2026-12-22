@@ -15,7 +15,32 @@
         "id": 2,
         "title": "The People Below",
         "quests": [
-          12
+          12,
+          40
+        ]
+      },
+      {
+        "id": 3,
+        "title": "The Names of the Dead",
+        "quests": [
+          41,
+          42
+        ]
+      },
+      {
+        "id": 4,
+        "title": "The Betrayal",
+        "quests": [
+          43,
+          44
+        ]
+      },
+      {
+        "id": 5,
+        "title": "The Price of Daylight",
+        "quests": [
+          45,
+          46
         ]
       }
     ]

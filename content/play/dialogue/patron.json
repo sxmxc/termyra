@@ -366,7 +366,204 @@
     {
       "id": "due",
       "text": "We still have business. For tonight, I’ve had my due.",
+      "responses": [
+        {
+          "id": 2201,
+          "label": "Let every heir contest the levy. Take my nights during the hearings.",
+          "next": "bond_court",
+          "effects": [
+            {
+              "decide": "bond_court"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "active": 22
+              }
+            ],
+            "any": [
+              {
+                "outcome": [
+                  21,
+                  3
+                ]
+              },
+              {
+                "outcome": [
+                  41,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  21,
+                  5
+                ]
+              }
+            ],
+            "none": [
+              {
+                "decided": "bond_court"
+              },
+              {
+                "decided": "bond_alone"
+              },
+              {
+                "decided": "bond_crew"
+              }
+            ]
+          }
+        },
+        {
+          "id": 2202,
+          "label": "Strike my descendants from the agreement. Leave the other terms.",
+          "next": "bond_alone",
+          "effects": [
+            {
+              "decide": "bond_alone"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "active": 22
+              }
+            ],
+            "none": [
+              {
+                "decided": "bond_court"
+              },
+              {
+                "decided": "bond_alone"
+              },
+              {
+                "decided": "bond_crew"
+              }
+            ]
+          }
+        },
+        {
+          "id": 2203,
+          "label": "Accept volunteers from the coach crew in place of inheritance.",
+          "next": "bond_crew",
+          "effects": [
+            {
+              "decide": "bond_crew"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "active": 22
+              }
+            ],
+            "any": [
+              {
+                "outcome": [
+                  21,
+                  2
+                ]
+              },
+              {
+                "outcome": [
+                  21,
+                  4
+                ]
+              }
+            ],
+            "none": [
+              {
+                "decided": "bond_court"
+              },
+              {
+                "decided": "bond_alone"
+              },
+              {
+                "decided": "bond_crew"
+              }
+            ]
+          }
+        },
+        {
+          "id": 2207,
+          "label": "Whose seal am I bargaining with?",
+          "next": "seal",
+          "when": {
+            "all": [
+              {
+                "active": 22
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bond_court",
+      "text": "Agreed. The wheel cannot stand idle while you argue. Give the fitter this summons.",
       "end": true
+    },
+    {
+      "id": "bond_alone",
+      "text": [
+        {
+          "action": "A warm line travels across the glass."
+        },
+        {
+          "speech": "Your name ends the column. Tell the boy what the rest of the page says."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "bond_crew",
+      "text": "A crew can be held to its word. Take this back to Marr. I’ll want the mark of every volunteer.",
+      "end": true
+    },
+    {
+      "id": "seal",
+      "text": "Yours, from the moment you put your hand to the glass.",
+      "reuse": "due",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "path": "infernal"
+              }
+            ]
+          },
+          "text": [
+            {
+              "action": "A coal drops down the far side of the pane."
+            },
+            {
+              "speech": "The lower court keeps a copy of every burn."
+            }
+          ]
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "path": "eldritch"
+              }
+            ]
+          },
+          "text": "Look at the window behind me. Now the one behind that. Tell me when you find the last."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "path": "necromancer"
+              }
+            ]
+          },
+          "text": "You know our names. You call us up whenever you need hands."
+        }
+      ]
     }
   ]
 }

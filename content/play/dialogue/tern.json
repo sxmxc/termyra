@@ -1,0 +1,324 @@
+{
+  "conversation": "tern",
+  "greetings": [
+    {
+      "next": "settled",
+      "when": {
+        "all": [
+          {
+            "resolved": 45
+          }
+        ]
+      }
+    },
+    {
+      "next": "start"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "text": "Test the water points. Read the grain board and the wheel settings. If you can spare hands for a living crew, speak now. Once I pin this thing the next shift belongs to whoever holds the key.",
+      "responses": [
+        {
+          "id": 4501,
+          "label": "Secure both wheels for a new seal.",
+          "next": "answer_1",
+          "effects": [
+            {
+              "finish": [
+                45,
+                1
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "brakes"
+              },
+              {
+                "read": "ration"
+              },
+              {
+                "visited": "taps"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4502,
+          "label": "Drill the crossing. Put the ward in charge of the brake.",
+          "next": "answer_2",
+          "effects": [
+            {
+              "finish": [
+                45,
+                2
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "brakes"
+              },
+              {
+                "read": "ration"
+              },
+              {
+                "visited": "taps"
+              },
+              {
+                "decided": "provisioned"
+              }
+            ],
+            "any": [
+              {
+                "moved": "grille"
+              },
+              {
+                "outcome": [
+                  75,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  65,
+                  1
+                ]
+              },
+              {
+                "decided": "tested_gate"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4503,
+          "label": "Turn the keys over to the crown convoy.",
+          "next": "answer_3",
+          "effects": [
+            {
+              "finish": [
+                45,
+                3
+              ]
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "brakes"
+              },
+              {
+                "read": "ration"
+              },
+              {
+                "visited": "taps"
+              },
+              {
+                "outcome": [
+                  43,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 4590,
+          "label": "Put six living crews on the rota. Test the changeover.",
+          "next": "relief",
+          "effects": [
+            {
+              "decide": "relief_crews"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "brakes"
+              },
+              {
+                "read": "ration"
+              },
+              {
+                "visited": "taps"
+              }
+            ],
+            "any": [
+              {
+                "outcome": [
+                  42,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  68,
+                  1
+                ]
+              },
+              {
+                "cleared": "nest"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4591,
+          "label": "Where can we find people and a spare drive?",
+          "next": "hands"
+        },
+        {
+          "id": 4592,
+          "label": "Test the independent river drive with the fitters.",
+          "next": "independent",
+          "effects": [
+            {
+              "decide": "tested_gate"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "visited": "test"
+              },
+              {
+                "read": "brakes"
+              }
+            ]
+          }
+        },
+        {
+          "id": 4593,
+          "label": "Reserve water and separate the fever cases for the crossing.",
+          "next": "patients",
+          "effects": [
+            {
+              "decide": "provisioned"
+            }
+          ],
+          "when": {
+            "all": [
+              {
+                "read": "brakes"
+              },
+              {
+                "read": "ration"
+              },
+              {
+                "visited": "taps"
+              }
+            ],
+            "any": [
+              {
+                "outcome": [
+                  42,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  42,
+                  3
+                ]
+              },
+              {
+                "outcome": [
+                  73,
+                  1
+                ]
+              },
+              {
+                "outcome": [
+                  44,
+                  2
+                ]
+              },
+              {
+                "outcome": [
+                  12,
+                  1
+                ]
+              },
+              {
+                "moved": "grille"
+              }
+            ]
+          }
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  42,
+                  2
+                ]
+              }
+            ]
+          },
+          "text": "Dry taps. I’ve sent the water carts back for a second load. Check the brakes and grain. We can seal the road but need help to move patients."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  42,
+                  3
+                ]
+              }
+            ]
+          },
+          "text": "Orin is still at work and wants the answer you promised. Check the water, grain and brakes. We need crews to let him go."
+        }
+      ]
+    },
+    {
+      "id": "answer_1",
+      "text": "The inner pins go in first. Tell Linn she can shut the road. If she wants terms for the workers instead, send them down before I turn the outer wheel.",
+      "end": true
+    },
+    {
+      "id": "answer_2",
+      "text": "The stretcher gets round the bend with an inch to spare. Tell Linn I can put a hundred through before dark.",
+      "end": true
+    },
+    {
+      "id": "answer_3",
+      "text": "Olt’s already set a guard on the bins. Tell Linn the troops are waiting on her word.",
+      "end": true
+    },
+    {
+      "id": "relief",
+      "text": "The living have it. Six crews, four hours each. They’ll want feeding even if the barley runs out.",
+      "reuse": "start"
+    },
+    {
+      "id": "hands",
+      "text": "A working bypass frees the bucket crews. Otherwise we need food or a safe chain pit. For a foot crossing, test the river governor or get the pins behind the grille. A clear grille lets the water carts through if the taps are dry.",
+      "reuse": "start"
+    },
+    {
+      "id": "settled",
+      "text": "You’ve given me your word. Take the news back to Linn at the Bell.",
+      "end": true
+    },
+    {
+      "id": "independent",
+      "text": "The river wheel takes the weight on its own. That gives us a second way to brake the line.",
+      "reuse": "start"
+    },
+    {
+      "id": "patients",
+      "text": "We can take two cots per trip with drinking water. Keep them at opposite ends of the cart.",
+      "reuse": "start"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "id": 70,
+    "dialogue": "patra",
+    "name": "Dame Keel",
+    "description": "A patron drums seven measures on a silver case.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "bard"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    }
+  }
+]

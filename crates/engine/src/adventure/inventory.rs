@@ -203,7 +203,7 @@ impl Inventory {
         let mut bonuses = Bonuses::default();
         for s in worn {
             let d = b.good(&s.item)?;
-            bonuses.add(s);
+            bonuses.add(s, h, b);
             if s.worn == Some(Slot::Main) {
                 h.bane.clone_from(&d.bane);
                 h.weapon_modifier += d.power;
@@ -441,8 +441,9 @@ impl Game {
                             .adventure(b)
                             .and_then(|a| a.rooms.iter().find(|c| c.unique == Some(id)))
                             .and_then(|c| c.recovered)
+                        && self.story.discoveries.insert(discovery)
                     {
-                        self.story.discoveries.insert(discovery);
+                        r.findings.push(b.discovery_text(discovery)?);
                     }
                     s.room = (!take).then_some(r.position);
                     if take && b.tonics.iter().any(|t| t.id == s.item) {
