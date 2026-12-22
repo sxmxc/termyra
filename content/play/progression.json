@@ -1,11 +1,21 @@
 {
   "difficulty": {
-    "hp_tenths": [5, 12, 23, 30],
+    "hp_tenths": [
+      5,
+      12,
+      23,
+      30
+    ],
     "attack_levels": 2,
     "damage_levels": 2,
     "armor_levels": 4
   },
-  "training_levels": [2, 7, 13, 19],
+  "training_levels": [
+    2,
+    7,
+    13,
+    19
+  ],
   "regrowth_hp": 2,
   "burn_hp": 1,
   "burn_turns": 2,
@@ -58,19 +68,46 @@
           "id": "guardian",
           "skill": "athletics",
           "first": "Guard",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Hold the line and shelter everyone behind your shield.",
+          "directions": [
+            "Guard",
+            "Vitality"
+          ],
+          "capstone": [
+            "Guard",
+            "Guard"
+          ]
         },
         {
           "id": "berserker",
           "skill": "intimidation",
           "first": "Strike",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Trade safety for a stronger blow when wounded.",
+          "directions": [
+            "Strike",
+            "Vitality"
+          ],
+          "capstone": [
+            "Strike",
+            "Strike"
+          ]
         },
         {
           "id": "duelist",
           "skill": "acrobatics",
           "first": "Strike",
-          "late": "Guard"
+          "late": "Guard",
+          "description": "Parry a strike and answer before the next attack.",
+          "directions": [
+            "Strike",
+            "Guard"
+          ],
+          "capstone": [
+            "Strike",
+            "Guard"
+          ]
         }
       ]
     },
@@ -82,19 +119,46 @@
           "id": "devotion",
           "skill": "religion",
           "first": "Guard",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Keep companions standing behind a shared ward.",
+          "directions": [
+            "Guard",
+            "Vitality"
+          ],
+          "capstone": [
+            "Guard",
+            "Vitality"
+          ]
         },
         {
           "id": "vengeance",
           "skill": "insight",
           "first": "Strike",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Mark one quarry and spend your strength in pursuit.",
+          "directions": [
+            "Strike",
+            "Spell"
+          ],
+          "capstone": [
+            "Strike",
+            "Spell"
+          ]
         },
         {
           "id": "conquest",
           "skill": "intimidation",
           "first": "Vitality",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Break a formation by spreading fear and binding foes.",
+          "directions": [
+            "Strike",
+            "Guard"
+          ],
+          "capstone": [
+            "Vitality",
+            "Guard"
+          ]
         }
       ]
     },
@@ -106,19 +170,46 @@
           "id": "life",
           "skill": "medicine",
           "first": "Vitality",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Wash away burns and sustain a wounded company.",
+          "directions": [
+            "Vitality",
+            "Spell"
+          ],
+          "capstone": [
+            "Vitality",
+            "Vitality"
+          ]
         },
         {
           "id": "judgment",
           "skill": "religion",
           "first": "Spell",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Expose a pair for judgment and call down sentence.",
+          "directions": [
+            "Spell",
+            "Strike"
+          ],
+          "capstone": [
+            "Spell",
+            "Spell"
+          ]
         },
         {
           "id": "death",
           "skill": "investigation",
           "first": "Spell",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Draw life from the fallen to stay in the fight.",
+          "directions": [
+            "Spell",
+            "Vitality"
+          ],
+          "capstone": [
+            "Spell",
+            "Vitality"
+          ]
         }
       ]
     },
@@ -130,19 +221,46 @@
           "id": "elementalist",
           "skill": "arcana",
           "first": "Spell",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Slow a crowd before committing to a second spell.",
+          "directions": [
+            "Spell",
+            "Guard"
+          ],
+          "capstone": [
+            "Spell",
+            "Spell"
+          ]
         },
         {
           "id": "illusionist",
           "skill": "deception",
           "first": "Guard",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Confuse attackers and hide your allies behind veils.",
+          "directions": [
+            "Guard",
+            "Spell"
+          ],
+          "capstone": [
+            "Guard",
+            "Guard"
+          ]
         },
         {
           "id": "battlemage",
           "skill": "engineering",
           "first": "Strike",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Alternate runic protection and close attacks.",
+          "directions": [
+            "Strike",
+            "Spell"
+          ],
+          "capstone": [
+            "Strike",
+            "Spell"
+          ]
         }
       ]
     },
@@ -154,19 +272,46 @@
           "id": "infernal",
           "skill": "intimidation",
           "first": "Spell",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Spend your own blood to drive fire through a defence.",
+          "directions": [
+            "Spell",
+            "Vitality"
+          ],
+          "capstone": [
+            "Spell",
+            "Spell"
+          ]
         },
         {
           "id": "eldritch",
           "skill": "arcana",
           "first": "Spell",
-          "late": "Guard"
+          "late": "Guard",
+          "description": "Bend distance and close escape routes for several foes.",
+          "directions": [
+            "Spell",
+            "Guard"
+          ],
+          "capstone": [
+            "Guard",
+            "Spell"
+          ]
         },
         {
           "id": "necromancer",
           "skill": "religion",
           "first": "Vitality",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Draw strength from remnants and steal life in a crowd.",
+          "directions": [
+            "Vitality",
+            "Spell"
+          ],
+          "capstone": [
+            "Vitality",
+            "Vitality"
+          ]
         }
       ]
     },
@@ -178,19 +323,46 @@
           "id": "hunter",
           "skill": "survival",
           "first": "Strike",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Hold one quarry still and run it down.",
+          "directions": [
+            "Strike",
+            "Vitality"
+          ],
+          "capstone": [
+            "Strike",
+            "Vitality"
+          ]
         },
         {
           "id": "marksman",
           "skill": "perception",
           "first": "Strike",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Pierce armour and interrupt a dangerous target.",
+          "directions": [
+            "Strike",
+            "Spell"
+          ],
+          "capstone": [
+            "Strike",
+            "Strike"
+          ]
         },
         {
           "id": "beastmaster",
           "skill": "animal_handling",
           "first": "Guard",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Send the hound in first to weaken and pin a group.",
+          "directions": [
+            "Guard",
+            "Strike"
+          ],
+          "capstone": [
+            "Guard",
+            "Strike"
+          ]
         }
       ]
     },
@@ -202,19 +374,46 @@
           "id": "assassin",
           "skill": "stealth",
           "first": "Strike",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Exploit a wounded target with a finishing stroke.",
+          "directions": [
+            "Strike",
+            "Spell"
+          ],
+          "capstone": [
+            "Strike",
+            "Strike"
+          ]
         },
         {
           "id": "thief",
           "skill": "sleight_of_hand",
           "first": "Guard",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Steal an opening by interrupting a pair of foes.",
+          "directions": [
+            "Guard",
+            "Strike"
+          ],
+          "capstone": [
+            "Guard",
+            "Strike"
+          ]
         },
         {
           "id": "trickster",
           "skill": "deception",
           "first": "Spell",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Hide behind a double and weaken a whole formation.",
+          "directions": [
+            "Spell",
+            "Guard"
+          ],
+          "capstone": [
+            "Spell",
+            "Guard"
+          ]
         }
       ]
     },
@@ -226,19 +425,46 @@
           "id": "lorekeeper",
           "skill": "history",
           "first": "Spell",
-          "late": "Guard"
+          "late": "Guard",
+          "description": "Study a weakness and open the way for allies.",
+          "directions": [
+            "Spell",
+            "Guard"
+          ],
+          "capstone": [
+            "Spell",
+            "Spell"
+          ]
         },
         {
           "id": "troubadour",
           "skill": "performance",
           "first": "Vitality",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Give everyone time to recover between blows.",
+          "directions": [
+            "Vitality",
+            "Guard"
+          ],
+          "capstone": [
+            "Vitality",
+            "Vitality"
+          ]
         },
         {
           "id": "bladesinger",
           "skill": "acrobatics",
           "first": "Spell",
-          "late": "Strike"
+          "late": "Strike",
+          "description": "Break a chant with steel and dance out of reach.",
+          "directions": [
+            "Strike",
+            "Spell"
+          ],
+          "capstone": [
+            "Strike",
+            "Spell"
+          ]
         }
       ]
     },
@@ -250,21 +476,66 @@
           "id": "shapeshifter",
           "skill": "nature",
           "first": "Strike",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Meet a blow in bear form and counter with fangs.",
+          "directions": [
+            "Strike",
+            "Vitality"
+          ],
+          "capstone": [
+            "Strike",
+            "Vitality"
+          ]
         },
         {
           "id": "stormcaller",
           "skill": "survival",
           "first": "Spell",
-          "late": "Spell"
+          "late": "Spell",
+          "description": "Slow two foes before calling lightning on the rest.",
+          "directions": [
+            "Spell",
+            "Guard"
+          ],
+          "capstone": [
+            "Spell",
+            "Spell"
+          ]
         },
         {
           "id": "warden",
           "skill": "perception",
           "first": "Guard",
-          "late": "Vitality"
+          "late": "Vitality",
+          "description": "Keep companions growing stronger while roots hold the enemy.",
+          "directions": [
+            "Guard",
+            "Vitality"
+          ],
+          "capstone": [
+            "Guard",
+            "Vitality"
+          ]
         }
       ]
     }
-  ]
+  ],
+  "mastery": [
+    6,
+    9,
+    14,
+    18
+  ],
+  "expert": [
+    7,
+    13
+  ],
+  "master": 17,
+  "path_levels": [
+    5,
+    10,
+    15,
+    20
+  ],
+  "retraining_per_level": 3
 }

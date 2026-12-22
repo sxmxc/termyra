@@ -25,7 +25,12 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d4+2"
+          }
+        ]
       },
       {
         "id": 2,
@@ -36,7 +41,15 @@
         "effect": "Expose",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 3,
@@ -48,7 +61,16 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "strength": 5
+        "strength": 5,
+        "mastery": [
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 4,
@@ -62,21 +84,33 @@
         "aim": "Pair",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          }
         ]
       },
       {
         "id": 5,
         "unlock": 11,
-        "name": "Gate Break",
+        "name": "Shield Breach",
         "cost": 2,
         "damage": "2d6",
         "element": "Bludgeoning",
-        "effect": "Interrupt",
+        "effect": "Expose",
         "quick": false,
-        "aim": "All",
-        "healing": 0
+        "aim": "Pair",
+        "healing": 0,
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -91,24 +125,38 @@
         "aim": "SelfOnly",
         "healing": 0,
         "rider": "Bulwark",
+        "strength": 5,
         "mastery": [
-          10
-        ],
-        "strength": 5
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "guardian",
         "name": "Shield Wall",
         "cost": 2,
-        "damage": "3d6",
+        "damage": "2d6",
         "element": "Bludgeoning",
         "effect": "Weaken",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Bulwark"
+        "rider": "Bulwark",
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -122,24 +170,39 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Fury": 6},
+        "rider": {
+          "Fury": 6
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Damage": "2d8+2"
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "berserker",
         "name": "Last Fury",
         "cost": 2,
-        "damage": "3d8",
+        "damage": "2d6",
         "element": "Slashing",
         "effect": "Leech",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Fury": 6}
+        "rider": {
+          "Fury": 6
+        },
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -154,27 +217,45 @@
         "aim": "SelfOnly",
         "healing": 0,
         "rider": "Parry",
+        "strength": 5,
         "mastery": [
-          10
-        ],
-        "strength": 5
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "duelist",
         "name": "Final Measure",
         "cost": 2,
-        "damage": "5d10",
+        "damage": "3d10",
         "element": "Piercing",
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Parry"
+        "rider": "Parry",
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       }
     ],
-    "recovery": 1
+    "recovery": 1,
+    "growth": [
+      [
+        7,
+        1
+      ]
+    ]
   },
   {
     "id": "paladin",
@@ -202,7 +283,15 @@
         "effect": "None",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Expose"
+          }
+        ]
       },
       {
         "id": 2,
@@ -214,7 +303,15 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "strength": 4
+        "strength": 4,
+        "mastery": [
+          {
+            "Strength": 6
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 3,
@@ -225,7 +322,16 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Pair": "d8"
+          },
+          {
+            "Damage": "2d8+2"
+          }
+        ]
       },
       {
         "id": 4,
@@ -239,8 +345,16 @@
         "aim": "One",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          "Efficient",
+          {
+            "Pair": "d8"
+          },
+          {
+            "Damage": "2d6+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
         ]
       },
       {
@@ -253,7 +367,15 @@
         "effect": "Expose",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -267,15 +389,23 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 5,
-        "rider": "Aegis",
+        "rider": {
+          "Aegis": 3
+        },
+        "strength": 4,
         "mastery": [
-          10
-        ],
-        "strength": 4
+          "Efficient",
+          {
+            "Strength": 6
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "devotion",
         "name": "Dawn Vigil",
         "cost": 2,
@@ -284,9 +414,20 @@
         "effect": "Ward",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 24,
-        "rider": "Aegis",
-        "strength": 5
+        "healing": 14,
+        "rider": {
+          "Aegis": 3
+        },
+        "strength": 5,
+        "mastery": [
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 8,
@@ -300,24 +441,36 @@
         "quick": true,
         "aim": "One",
         "healing": 0,
-        "rider": {"Quarry": 5},
+        "rider": {
+          "Quarry": 5
+        },
         "mastery": [
-          10
+          {
+            "Healing": 4
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "vengeance",
         "name": "Reckoning",
         "cost": 2,
-        "damage": "5d8",
+        "damage": "3d10",
         "element": "Radiant",
         "effect": "Leech",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Quarry": 5}
+        "rider": {
+          "Quarry": 5
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -333,25 +486,48 @@
         "healing": 0,
         "rider": "Dread",
         "mastery": [
-          10
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "conquest",
         "name": "Kneel",
         "cost": 2,
-        "damage": "3d6",
+        "damage": "2d6",
         "element": "Radiant",
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Dread"
+        "rider": "Dread",
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       }
     ],
-    "recovery": 1
+    "recovery": 1,
+    "growth": [
+      [
+        7,
+        1
+      ],
+      [
+        19,
+        1
+      ]
+    ]
   },
   {
     "id": "ranger",
@@ -379,7 +555,15 @@
         "effect": "Root",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d4+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
+        ]
       },
       {
         "id": 2,
@@ -390,7 +574,12 @@
         "effect": "Mark",
         "quick": true,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 3,
@@ -401,7 +590,13 @@
         "effect": "None",
         "quick": false,
         "aim": "Pair",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Control": "Expose"
+          }
+        ]
       },
       {
         "id": 4,
@@ -415,21 +610,37 @@
         "aim": "Pair",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
         ]
       },
       {
         "id": 5,
         "unlock": 11,
-        "name": "Rain of Arrows",
+        "name": "Silencing Shot",
         "cost": 2,
-        "damage": "2d6",
+        "damage": "3d8",
         "element": "Piercing",
         "effect": "Interrupt",
         "quick": false,
-        "aim": "All",
-        "healing": 0
+        "aim": "One",
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Pair": "d8"
+          },
+          {
+            "Damage": "3d8+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -443,24 +654,37 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Quarry": 5},
+        "rider": {
+          "Quarry": 5
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Damage": "2d8+2"
+          }
         ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "hunter",
         "name": "Run to Ground",
         "cost": 2,
-        "damage": "5d10",
+        "damage": "3d10",
         "element": "Nature",
         "effect": "Entangle",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Quarry": 5}
+        "rider": {
+          "Quarry": 5
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -474,24 +698,37 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Snipe": 4},
+        "rider": {
+          "Snipe": 4
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Damage": "2d10+2"
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "marksman",
         "name": "Needle Eye",
         "cost": 2,
-        "damage": "6d8",
+        "damage": "3d10",
         "element": "Piercing",
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Snipe": 4}
+        "rider": {
+          "Snipe": 4
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -507,25 +744,51 @@
         "healing": 0,
         "rider": "Hound",
         "mastery": [
-          10
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "beastmaster",
         "name": "Pack Hunt",
         "cost": 2,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Nature",
         "effect": "Root",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Hound"
+        "rider": "Hound",
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
+        ]
       }
     ],
-    "recovery": 1
+    "recovery": 1,
+    "growth": [
+      [
+        7,
+        1
+      ],
+      [
+        13,
+        1
+      ]
+    ]
   },
   {
     "id": "cleric",
@@ -553,7 +816,15 @@
         "effect": "None",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Expose"
+          }
+        ]
       },
       {
         "id": 2,
@@ -564,7 +835,13 @@
         "effect": "Cleanse",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 5
+        "healing": 5,
+        "mastery": [
+          "Efficient",
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 3,
@@ -575,7 +852,15 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 4,
@@ -588,23 +873,34 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 3,
+        "strength": 5,
         "mastery": [
-          7,
-          14
-        ],
-        "strength": 5
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 5,
         "unlock": 11,
-        "name": "Censure",
+        "name": "Last Rites",
         "cost": 2,
-        "damage": "2d6",
-        "element": "Radiant",
-        "effect": "Interrupt",
+        "damage": null,
+        "element": null,
+        "effect": "Cleanse",
         "quick": false,
-        "aim": "All",
-        "healing": 0
+        "aim": "SelfOnly",
+        "healing": 12,
+        "mastery": [
+          "Efficient",
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 6,
@@ -618,14 +914,19 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 10,
-        "rider": "Aegis",
+        "rider": {
+          "Aegis": 3
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Healing": 4
+          }
         ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "life",
         "name": "Second Spring",
         "cost": 2,
@@ -634,9 +935,20 @@
         "effect": "Regrowth",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 30,
-        "rider": "Aegis",
-        "strength": 3
+        "healing": 14,
+        "rider": {
+          "Aegis": 3
+        },
+        "strength": 3,
+        "mastery": [
+          "Efficient",
+          {
+            "Strength": 5
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 8,
@@ -652,22 +964,37 @@
         "healing": 0,
         "rider": "Sentence",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "judgment",
         "name": "Last Court",
         "cost": 2,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Radiant",
         "effect": "Expose",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Sentence"
+        "rider": "Sentence",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -681,27 +1008,57 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Reap": 4},
+        "rider": {
+          "Reap": 4
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Damage": "2d6+2"
+          }
         ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "death",
         "name": "Harvest",
         "cost": 2,
-        "damage": "3d8",
+        "damage": "2d6",
         "element": "Void",
         "effect": "Leech",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Reap": 4}
+        "rider": {
+          "Reap": 4
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       }
     ],
-    "recovery": 0
+    "recovery": 0,
+    "growth": [
+      [
+        7,
+        1
+      ],
+      [
+        13,
+        1
+      ],
+      [
+        19,
+        1
+      ]
+    ]
   },
   {
     "id": "druid",
@@ -729,7 +1086,15 @@
         "effect": "None",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Expose"
+          }
+        ]
       },
       {
         "id": 2,
@@ -740,7 +1105,15 @@
         "effect": "Entangle",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d4+2"
+          }
+        ]
       },
       {
         "id": 3,
@@ -752,7 +1125,16 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "strength": 3
+        "strength": 3,
+        "mastery": [
+          "Efficient",
+          {
+            "Strength": 5
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 4,
@@ -766,8 +1148,16 @@
         "aim": "Pair",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
         ]
       },
       {
@@ -780,7 +1170,16 @@
         "effect": "Slow",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -795,24 +1194,36 @@
         "aim": "SelfOnly",
         "healing": 0,
         "rider": "Shift",
+        "strength": 5,
         "mastery": [
-          10
-        ],
-        "strength": 5
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "shapeshifter",
         "name": "Wolf Maw",
         "cost": 2,
-        "damage": "5d10",
+        "damage": "3d10",
         "element": "Piercing",
         "effect": "Leech",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Shift"
+        "rider": "Shift",
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -826,24 +1237,43 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": {"Storm": 4},
+        "rider": {
+          "Storm": 4
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "stormcaller",
         "name": "Tempest",
         "cost": 2,
-        "damage": "4d8",
+        "damage": "2d6",
         "element": "Cold",
         "effect": "Interrupt",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Storm": 4}
+        "rider": {
+          "Storm": 4
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -858,27 +1288,56 @@
         "aim": "SelfOnly",
         "healing": 6,
         "rider": "Chorus",
+        "strength": 3,
         "mastery": [
-          10
-        ],
-        "strength": 3
+          "Efficient",
+          {
+            "Strength": 5
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "warden",
         "name": "Living Prison",
         "cost": 2,
-        "damage": "3d8",
+        "damage": "2d6",
         "element": "Nature",
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Chorus"
+        "rider": "Chorus",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       }
     ],
-    "recovery": 0
+    "recovery": 0,
+    "growth": [
+      [
+        7,
+        1
+      ],
+      [
+        13,
+        1
+      ],
+      [
+        19,
+        1
+      ]
+    ]
   },
   {
     "id": "bard",
@@ -906,7 +1365,12 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d4+2"
+          }
+        ]
       },
       {
         "id": 2,
@@ -917,7 +1381,15 @@
         "effect": "Weaken",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 3,
@@ -928,7 +1400,19 @@
         "effect": "None",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Slow"
+          }
+        ]
       },
       {
         "id": 4,
@@ -942,8 +1426,13 @@
         "aim": "Pair",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          }
         ]
       },
       {
@@ -955,8 +1444,17 @@
         "element": "Sonic",
         "effect": "Interrupt",
         "quick": false,
-        "aim": "All",
-        "healing": 0
+        "aim": "Pair",
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -972,22 +1470,37 @@
         "healing": 0,
         "rider": "Study",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "lorekeeper",
         "name": "True Names",
         "cost": 2,
-        "damage": "3d8",
+        "damage": "2d6",
         "element": "Sonic",
         "effect": "Expose",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Study"
+        "rider": "Study",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -1002,14 +1515,20 @@
         "aim": "SelfOnly",
         "healing": 5,
         "rider": "Chorus",
+        "strength": 3,
         "mastery": [
-          10
-        ],
-        "strength": 3
+          "Efficient",
+          {
+            "Strength": 5
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "troubadour",
         "name": "Encore",
         "cost": 2,
@@ -1018,8 +1537,14 @@
         "effect": "Cleanse",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 28,
-        "rider": "Chorus"
+        "healing": 14,
+        "rider": "Chorus",
+        "mastery": [
+          "Efficient",
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 10,
@@ -1035,25 +1560,50 @@
         "healing": 0,
         "rider": "Cadence",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "bladesinger",
         "name": "Final Dance",
         "cost": 2,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Slashing",
         "effect": "Leech",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Cadence"
+        "rider": "Cadence",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       }
     ],
-    "recovery": 0
+    "recovery": 0,
+    "growth": [
+      [
+        7,
+        1
+      ],
+      [
+        19,
+        1
+      ]
+    ]
   },
   {
     "id": "rogue",
@@ -1081,7 +1631,12 @@
         "effect": "Expose",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d4+2"
+          }
+        ]
       },
       {
         "id": 2,
@@ -1092,7 +1647,13 @@
         "effect": "Veil",
         "quick": false,
         "aim": "SelfOnly",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 3,
@@ -1103,7 +1664,16 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 4,
@@ -1117,21 +1687,34 @@
         "aim": "Pair",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          }
         ]
       },
       {
         "id": 5,
         "unlock": 11,
-        "name": "Wire Snare",
-        "cost": 2,
-        "damage": "2d8",
+        "name": "Garrotte",
+        "cost": 3,
+        "damage": "3d6",
         "element": "Piercing",
-        "effect": "Entangle",
+        "effect": "Interrupt",
         "quick": false,
-        "aim": "Pair",
-        "healing": 0
+        "aim": "One",
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Pair": "d8"
+          },
+          {
+            "Damage": "3d6+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -1145,24 +1728,37 @@
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Ambush": 5},
+        "rider": {
+          "Ambush": 5
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Damage": "2d8+2"
+          }
         ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "assassin",
         "name": "Coup de Grace",
         "cost": 2,
-        "damage": "6d10",
+        "damage": "3d10",
         "element": "Piercing",
         "effect": "Expose",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": {"Ambush": 5}
+        "rider": {
+          "Ambush": 5
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -1178,22 +1774,35 @@
         "healing": 0,
         "rider": "Pilfer",
         "mastery": [
-          10
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "thief",
         "name": "Filch Breath",
         "cost": 2,
-        "damage": "4d8",
+        "damage": "2d8",
         "element": "Piercing",
         "effect": "Leech",
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": "Pilfer"
+        "rider": "Pilfer",
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d8+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -1209,25 +1818,42 @@
         "healing": 0,
         "rider": "Feint",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Healing": 4
+          }
         ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "trickster",
         "name": "Mislead",
         "cost": 2,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Arcane",
         "effect": "Weaken",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Feint"
+        "rider": "Feint",
+        "mastery": [
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       }
     ],
-    "recovery": 2
+    "recovery": 2,
+    "growth": [
+      [
+        13,
+        1
+      ]
+    ]
   },
   {
     "id": "warlock",
@@ -1255,7 +1881,15 @@
         "effect": "None",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Expose"
+          }
+        ]
       },
       {
         "id": 2,
@@ -1277,7 +1911,15 @@
         "effect": "Leech",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d8+2"
+          }
+        ]
       },
       {
         "id": 4,
@@ -1291,8 +1933,16 @@
         "aim": "One",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          "Efficient",
+          {
+            "Pair": "d8"
+          },
+          {
+            "Damage": "2d8+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
         ]
       },
       {
@@ -1300,12 +1950,21 @@
         "unlock": 11,
         "name": "Black Tide",
         "cost": 2,
-        "damage": "2d6",
+        "damage": "3d6",
         "element": "Void",
         "effect": "Weaken",
         "quick": false,
-        "aim": "All",
-        "healing": 0
+        "aim": "Pair",
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "3d6+2"
+          }
+        ]
       },
       {
         "id": 6,
@@ -1321,22 +1980,34 @@
         "healing": 0,
         "rider": "Sacrifice",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Damage": "3d8+2"
+          }
         ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "infernal",
         "name": "Cinder Rain",
         "cost": 2,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Radiant",
         "effect": "Interrupt",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Sacrifice"
+        "rider": "Sacrifice",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -1352,22 +2023,37 @@
         "healing": 0,
         "rider": "Bind",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d8+2"
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "eldritch",
         "name": "Event Horizon",
         "cost": 2,
-        "damage": "3d8",
+        "damage": "2d6",
         "element": "Void",
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Bind"
+        "rider": "Bind",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -1381,27 +2067,56 @@
         "quick": false,
         "aim": "Pair",
         "healing": 0,
-        "rider": {"Remnants": 5},
+        "rider": {
+          "Remnants": 5
+        },
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          }
         ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "necromancer",
         "name": "Dead March",
         "cost": 2,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Void",
         "effect": "Leech",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Remnants": 5}
+        "rider": {
+          "Remnants": 5
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       }
     ],
-    "recovery": 0
+    "recovery": 0,
+    "growth": [
+      [
+        10,
+        1
+      ],
+      [
+        19,
+        1
+      ]
+    ]
   },
   {
     "id": "mage",
@@ -1429,7 +2144,12 @@
         "effect": "Interrupt",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 2,
@@ -1440,7 +2160,16 @@
         "effect": "Slow",
         "quick": false,
         "aim": "One",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Pair": "d6"
+          },
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 3,
@@ -1452,7 +2181,16 @@
         "quick": false,
         "aim": "SelfOnly",
         "healing": 0,
-        "strength": 5
+        "strength": 5,
+        "mastery": [
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 4,
@@ -1466,8 +2204,16 @@
         "aim": "Pair",
         "healing": 0,
         "mastery": [
-          7,
-          14
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          },
+          {
+            "Control": "Interrupt"
+          }
         ]
       },
       {
@@ -1475,12 +2221,24 @@
         "unlock": 11,
         "name": "Starfall",
         "cost": 2,
-        "damage": "2d6",
+        "damage": "2d8",
         "element": "Arcane",
-        "effect": "Interrupt",
+        "effect": "None",
         "quick": false,
         "aim": "All",
-        "healing": 0
+        "healing": 0,
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d8+2"
+          },
+          {
+            "Control": "Slow"
+          }
+        ]
       },
       {
         "id": 6,
@@ -1494,21 +2252,43 @@
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Attune": 4}
+        "rider": {
+          "Attune": 4
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "2d8"
+          },
+          {
+            "Damage": "d6+2"
+          }
+        ]
       },
       {
         "id": 7,
-        "unlock": 20,
+        "unlock": 10,
         "path": "elementalist",
         "name": "Whiteout",
         "cost": 4,
-        "damage": "4d6",
+        "damage": "2d6",
         "element": "Cold",
         "effect": "Entangle",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": {"Attune": 4}
+        "rider": {
+          "Attune": 4
+        },
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 8,
@@ -1524,22 +2304,34 @@
         "healing": 0,
         "rider": "Decoy",
         "mastery": [
-          10
+          "Efficient",
+          {
+            "Healing": 4
+          }
         ]
       },
       {
         "id": 9,
-        "unlock": 20,
+        "unlock": 10,
         "path": "illusionist",
         "name": "Mirror Maze",
         "cost": 2,
-        "damage": "3d8",
+        "damage": "2d6",
         "element": "Arcane",
         "effect": "Slow",
         "quick": false,
         "aim": "All",
         "healing": 0,
-        "rider": "Decoy"
+        "rider": "Decoy",
+        "mastery": [
+          "Efficient",
+          {
+            "Focus": "3d8"
+          },
+          {
+            "Damage": "2d6+2"
+          }
+        ]
       },
       {
         "id": 10,
@@ -1554,26 +2346,52 @@
         "aim": "SelfOnly",
         "healing": 0,
         "rider": "Cadence",
+        "strength": 5,
         "mastery": [
-          10
-        ],
-        "strength": 5
+          "Efficient",
+          {
+            "Strength": 7
+          },
+          {
+            "Healing": 4
+          }
+        ]
       },
       {
         "id": 11,
-        "unlock": 20,
+        "unlock": 10,
         "path": "battlemage",
         "name": "Spell Edge",
         "cost": 2,
-        "damage": "6d8",
+        "damage": "3d10",
         "element": "Slashing",
         "effect": "Expose",
         "quick": false,
         "aim": "One",
         "healing": 0,
-        "rider": "Cadence"
+        "rider": "Cadence",
+        "mastery": [
+          "Efficient",
+          {
+            "Damage": "3d10+2"
+          }
+        ]
       }
     ],
-    "recovery": 0
+    "recovery": 0,
+    "growth": [
+      [
+        7,
+        1
+      ],
+      [
+        13,
+        1
+      ],
+      [
+        19,
+        1
+      ]
+    ]
   }
 ]

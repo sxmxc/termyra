@@ -154,8 +154,12 @@ fn main() {
                                 &book,
                                 Command::Company(CompanyAction::Advance(
                                     id,
-                                    lv,
-                                    if lv == 6 { 6 } else { 0 },
+                                    if lv == 6 {
+                                        book.progression.earned(xp)
+                                    } else {
+                                        lv
+                                    },
+                                    Default::default(),
                                 )),
                             )
                             .unwrap();

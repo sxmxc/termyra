@@ -140,6 +140,7 @@ impl Roster {
             KeyCode::Enter | KeyCode::Char('i' | 'I') => {
                 self.scroll.set(offset);
                 Some(Character {
+                    plan: None,
                     id: row?.id.clone(),
                     revision: None,
                     member: None,
@@ -303,6 +304,8 @@ pub(super) async fn load(
                     if party.position().is_none() {
                         return Err(Failure::Rejected);
                     }
+                    p.reveal = 0;
+                    p.accelerated = false;
                     let live = if let Some(mut live) = next.live.take() {
                         live.refresh(report, party);
                         live
@@ -556,6 +559,7 @@ pub(super) async fn load(
             }
             (
                 CharacterCommand::Character {
+                    plan: _,
                     id,
                     revision,
                     member,
@@ -647,7 +651,7 @@ pub(super) async fn load(
                             play.company = old.company.clone();
                             play.mode = old.mode;
                             play.service = old.service;
-                            command = CharacterCommand::Character {
+                            command = CharacterCommand::Character {plan:None,
                                 id,
                                 revision: Some(play.scene.revision.clone()),
                                 member: party.member.filter(|id| !matches!(party.ui.confirm,Some((protocol::company::CompanyAction::Dismiss(key),_)) if key==*id)),
@@ -680,6 +684,24 @@ pub(super) async fn load(
                             );
                             refreshed = Some(Box::new(play));
                             continue;
+                        }
+                        // Keep a dialogue reward pending until the conversation closes.
+                        // Reopening an already earned plan should not repeat the celebration.
+                        play.previous_xp = old.previous_xp.clone();
+                        if play.scene.xp != old.scene.xp
+                            && play.pending().iter().any(|m| {
+                                !old.pending()
+                                    .iter()
+                                    .any(|was| was.member == m.member && was.earned >= m.earned)
+                            })
+                        {
+                            play.previous_xp.get_or_insert_with(|| old.scene.xp.clone());
+                        }
+                        if play.previous_xp.is_some()
+                            && !play.pending().is_empty()
+                            && play.scene.story.dialogue.is_none()
+                        {
+                            play.announcement = Some(0);
                         }
                         play.present(old);
                     }

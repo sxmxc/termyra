@@ -29,17 +29,18 @@ def exercise_story(page, term, restart):
         os.write(term.master, key)
         # PTY frames can span reads. Wait for the previous panel to clear.
         term.expect(label, absent=absent)
-        if label in ("RECRUITMENT", "2/4 active", "FORMATION", "ADVANCEMENT", "1/2 Founder", "Thank you."):
+        if label in ("RECRUITMENT", "2/4 active", "FORMATION", "ADVANCEMENT", "1/2 Player", "Thank you."):
             transcript.append((f"Native · {key!r}", "\n".join(term.screen.display)))
 
     term.resize_and_wait(32, 112)
     native(b"r", "Neris")
-    native(b"\r", "The Tin Bell")
+    native(b"\r", "DUNGEON MASTER")
+    native(b"x", "The Tin Bell")
     time.sleep(1.1)
     # Choose deterministic stream starts in the owned realm. Both characters
     # submit the same check to the real resolver with their actual modifiers.
     assert sql("""UPDATE play_states SET state=jsonb_set(state,'{story,checks}','0')
-        WHERE revision=0 RETURNING 1""",normal=True) == "1"
+        WHERE revision=1 RETURNING 1""",normal=True) == "1"
     native(b"h", "RECRUITMENT")
     native(b"s", "[Overview]", "RECRUITMENT")
     native(b"\x1b", "RECRUITMENT", "[Overview]")
@@ -55,7 +56,7 @@ def exercise_story(page, term, restart):
     native(b"l", "ADVANCEMENT")
     (out / "reserve.html").write_text(terminal_html(term.screen))
     time.sleep(1.1)
-    native(b"q", "1/2 Founder")
+    native(b"q", "1/2 Player")
     term.expect("ADVANCEMENT")
     native(b"g", "[Company]", "ADVANCEMENT")
     native(b"\x1b", "[Services]", "FORMATION", "RECRUITMENT")
@@ -210,9 +211,11 @@ def exercise_story(page, term, restart):
     screen(page, "1/5 active")
     quick(page, "Jorel")
     button(page, "Jorel").press("Enter")
+    screen(page,"DUNGEON MASTER")
+    press(page,"x")
     screen(page, "The Tin Bell")
     assert sql("""UPDATE play_states SET state=jsonb_set(state,'{story,checks}','3')
-        WHERE revision=0 RETURNING 1""",normal=True) == "1"
+        WHERE revision=1 RETURNING 1""",normal=True) == "1"
     press(page, "ArrowRight")
     button(page, "Printer").click(timeout=4000)
     screen(page, "The press is broken.")

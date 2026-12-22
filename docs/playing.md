@@ -64,6 +64,8 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 
 ### Tavern
 
+The first time you select a new character, the Dungeon Master tells your story. Press Enter to advance, Space to speed up or X to skip. The Journal lets you read it again.
+
 The Tin Bell in Lastbridge is your home in every realm. Each realm has its own players and characters. Leaving on an expedition takes you out of Tavern chat until you return. Realm chat and whispers still work.
 
 Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** your inventory and **G** the Company tab and **L** the Advance tab. **R** reviews recovery. A second **R** confirms it.
@@ -72,7 +74,7 @@ Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** 
 
 Switch between Services and People with Left and Right. People lists the six regulars at the Tin Bell and any available visitors. Edric offers a bed, Orla trades and stores gear, Mara has the board and Ysra can introduce recruits. Brother Cael and Nett have time for a conversation. You can always go straight to Services. A person you’ve met remembers your company, even after a restart. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. Between fights, arrival and `look` show visible people. Use `examine <name>`, `talk to <name>` or `people`. You can omit a professional title. If two people share a first name, try the full name. When `actions <name>` lists both Talk and Ask, use `ask <name>` for the witness’s account. A greeting alone gives no testimony. A service response opens its usual interface at the tavern. Esc returns to People. Select the person again to hear their current greeting.
 
-Meet the Grey Lanterns at the Tin Bell to begin The Roads Below. You can take ordinary work whenever you like. Warlock founders can also pursue The Inheritance. Hiring a Warlock does not change your founder’s story.
+Meet the Grey Lanterns at the Tin Bell to begin The Roads Below. You can take ordinary work whenever you like. Warlock players can also pursue The Inheritance. Hiring a Warlock does not change your story.
 
 **J** at the tavern and `journal` in exploration show undertakings, discoveries and recent results. The pack journal includes detailed receipts. In conversations, an asterisk marks an action, a dash marks narration and a chevron marks your actions. Page Up revisits earlier lines.
 
@@ -84,7 +86,7 @@ The Dungeon Master describes what you can see. Type a command and press **Enter*
 
 In combat the prompt gives way to [action categories](#tactical-combat). Press **1** through **5** to browse them, use the arrows to select and **Enter** to confirm. **Esc** backs out of a choice.
 
-Reaching a destination may leave work outstanding. Check `objective` after decisions and changes of equipment. A specified possession must stay with the founder through extraction. Use `return` to settle a completed assignment. At the entrance after travelling, the same command lets you withdraw with collected loot but no bounty. Review the terms before pressing **Y**. For a break, press **Esc** at an empty prompt and **L** to release control. Select the same character to resume on either client. Nothing advances while disconnected.
+Reaching a destination may leave work outstanding. Check `objective` after decisions and changes of equipment. A specified possession must stay with you through extraction. Use `return` to settle a completed assignment. At the entrance after travelling, the same command lets you withdraw with collected loot but no bounty. Review the terms before pressing **Y**. For a break, press **Esc** at an empty prompt and **L** to release control. Select the same character to resume on either client. Nothing advances while disconnected.
 
 Use `/version` in the tavern, exploration or combat to see the client build and available realm, accounts, gameplay and content versions. **V** works at the title and in the tavern or combat outside text entry. **Esc** closes the popup without spending an action. Unknown means the information is unavailable. If asked to update, refresh the browser or install the newer native client.
 
@@ -132,7 +134,7 @@ Examination is safe. Read a document to learn its contents. A detected trigger n
 
 ### Field interactions
 
-If a completed expedition supplied a unique item needed for delivery, you can store it or lend it out, but you can’t drop it in another expedition. To hand it over, return it to the founder’s pack, unequip it and clear its favorite mark.
+If a completed expedition supplied a unique item needed for delivery, you can store it or lend it out, but you can’t drop it in another expedition. To hand it over, return it to your pack, unequip it and clear its favorite mark.
 
 Use `objective` to review the employer’s terms. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use Tab for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
 
@@ -222,7 +224,15 @@ When nobody can act, press Enter to roll death saves until three successes or fa
 
 ## Level up
 
-Press **L** at the tavern or in the character sheet for Advancement. From Company, **A** selects the highlighted member’s Advancement tab. Use Up and Down to compare options and Enter to review a choice. Check the name and level before pressing Enter to commit. For a single fixed benefit, Enter levels up immediately. In the field you can review advancement and must return to the tavern to advance. Esc cancels. Manual choices advance one level. After choosing a path, Recommended can apply multiple earned levels together. Review the proposed attributes before confirming. Your base class stays fixed. At level five, review all three paths before choosing. See [advancement](product/mechanics.md#advancement) for milestones.
+When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press **L** to return. From Company, **A** selects the highlighted member’s Advancement tab. Check who you are developing with **Q/E**. Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
+
+Use Up and Down to follow the proposed levels. Compare alternatives with **[** and **]**. Changing an earlier choice restores recommendations for later levels. **R** restores all recommendations. Use Page Up and Page Down for long descriptions. Space speeds up a reveal and **X** finishes it. Enter reviews the whole plan. Press Enter again to commit it for that member. Esc backs out.
+
+At five, compare all three paths. A second technique follows at ten, a choice at fifteen and a capstone at twenty. Master one previously learned technique at each of levels 6, 9, 14 and 18. You can improve each only once. A second target is useful in a crowd but a pair attack needs two living foes. Lower cost can keep an emergency action available later.
+
+Promote a different trained skill to Expert at 7 and 13. Choose one for Master at 17. At +6 proficiency these ranks contribute +9 and +12. Compare Skills before choosing who leads. See [advancement](product/mechanics.md#advancement) for the full schedule.
+
+To reconsider a build, speak with Ysra Dain under People. Retrain from your original creation choices. The first change is free for each character. Later changes cost three gold per applied level. Retraining does not refill health or resources.
 
 ## Social tavern
 

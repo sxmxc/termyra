@@ -29,6 +29,8 @@ pub struct NamePool {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Race {
+    #[serde(skip_serializing)]
+    pub opening: String,
     pub id: String,
     pub display_name: String,
     pub lore: String,
@@ -78,6 +80,8 @@ impl Preset {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Class {
+    #[serde(skip_serializing)]
+    pub opening: String,
     pub id: String,
     pub display_name: String,
     pub description: String,
@@ -93,6 +97,8 @@ pub struct Class {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Background {
+    #[serde(skip_serializing)]
+    pub opening: String,
     pub id: String,
     pub display_name: String,
     pub lore: String,

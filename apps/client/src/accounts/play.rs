@@ -41,6 +41,12 @@ pub(super) struct Play {
     pub reading: story::Reading,
     pub service: usize,
     pub sheet_tab: usize,
+    pub retraining: bool,
+    pub announcement: Option<usize>,
+    pub previous_xp: Option<String>,
+    pub reveal: usize,
+    pub revealing: bool,
+    pub accelerated: bool,
     pub contract: usize,
 
     #[cfg(target_arch = "wasm32")]
@@ -69,6 +75,12 @@ impl Play {
             reading: Default::default(),
             service: 0,
             sheet_tab: 0,
+            retraining: false,
+            announcement: None,
+            previous_xp: None,
+            reveal: 0,
+            revealing: false,
+            accelerated: false,
             contract: 0,
 
             #[cfg(target_arch = "wasm32")]
@@ -88,11 +100,78 @@ impl Play {
             name.clone_into(&mut player.1);
         }
     }
+    pub fn pending(&self) -> &[protocol::play::Pending] {
+        match &self.scene.state {
+            PlayState::Tavern(t) => &t.pending,
+            _ => &[],
+        }
+    }
+    pub fn reveal_input(&mut self, key: KeyCode) -> bool {
+        if !self.revealing {
+            return false;
+        }
+        match key {
+            KeyCode::Char('x' | 'X') => self.reveal = 3,
+            KeyCode::Char(' ') => {
+                self.accelerated = true;
+                self.advance_frame()
+            }
+            KeyCode::Enter => self.advance_frame(),
+            _ => return false,
+        }
+        true
+    }
+    pub fn notice_input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        let mut i = self.announcement?;
+        if self.reveal_input(key) {
+            return None;
+        }
+        if matches!(key, KeyCode::Esc | KeyCode::Enter) {
+            self.previous_xp = None;
+        }
+        if key == KeyCode::Esc {
+            self.announcement = None;
+            return None;
+        }
+        if key == KeyCode::Enter {
+            let target = self.pending().get(i)?.member;
+            self.announcement = None;
+            self.sheet_tab = 6;
+            let mut cmd = self.inspect();
+            if let CharacterCommand::Character { member, .. } = &mut cmd {
+                *member = (target != 0).then_some(target)
+            }
+            return Some(cmd);
+        }
+        selection::navigate(key, &mut i, self.pending().len().max(1));
+        self.announcement = Some(i);
+        None
+    }
     pub fn typing(&self) -> bool {
         self.company.as_ref().is_some_and(|u| u.typing)
             || self.pack.as_ref().is_some_and(|u| u.typing)
     }
     pub fn hints(&self, out: &mut Vec<(&'static str, &'static str, bool)>) {
+        if self.announcement.is_some() && self.playback.is_none() {
+            if self.revealing {
+                out.extend([("Space", "Faster", true), ("X", "Reveal", true)]);
+            } else {
+                out.extend([
+                    ("Up/Down", "Member", true),
+                    ("Enter", "Advance now", true),
+                    ("Esc", "Later", true),
+                ]);
+            }
+            return;
+        }
+        if self.scene.story.opening {
+            out.extend([
+                ("Enter", "Continue", true),
+                ("Space", "Faster", true),
+                ("X", "Skip", true),
+            ]);
+            return;
+        }
         use ScreenMode::*;
         use social::Focus;
         if self.playback.is_some()
@@ -287,6 +366,7 @@ impl Play {
     }
     pub fn inspect(&self) -> CharacterCommand {
         CharacterCommand::Character {
+            plan: None,
             member: self
                 .company
                 .as_ref()
@@ -308,11 +388,45 @@ impl Play {
             Service::Merchant => return Some(self.inventory_request(true)),
             Service::Board => Board,
             Service::Rest => Rest,
+            Service::Retrain => {
+                self.retraining = true;
+                self.sheet_tab = 6;
+                let mut cmd = self.inspect();
+                if let CharacterCommand::Character { plan, .. } = &mut cmd {
+                    *plan = Some(protocol::company::Development {
+                        retrain: true,
+                        ..Default::default()
+                    });
+                }
+                return Some(cmd);
+            }
             Service::Sheet => return Some(self.inspect()),
         };
         None
     }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
+        if self.scene.story.opening {
+            use KeyCode::*;
+            match key {
+                PageDown | PageUp => {
+                    selection::scroll(key, &self.reading.scroll);
+                }
+                Enter if self.reading.revealed < 2 => self.advance_frame(),
+                Char(' ') => {
+                    self.reading.fast = true;
+                    self.advance_frame()
+                }
+                Enter | Char('x' | 'X') => {
+                    return Some(CharacterCommand::Play {
+                        id: self.sheet.id.clone(),
+                        revision: Some(self.scene.revision.clone()),
+                        action: Some(Move::Arrive),
+                    });
+                }
+                _ => {}
+            }
+            return None;
+        }
         if self.playback.is_some() {
             self.playback_input(key);
             return None;
@@ -469,7 +583,9 @@ impl Play {
                 self.reading.people = !self.reading.people;
                 return None;
             }
-            if key == KeyCode::Char('j') && !self.scene.story.journal.is_empty() {
+            if key == KeyCode::Char('j')
+                && (self.scene.story.prologue.is_some() || !self.scene.story.journal.is_empty())
+            {
                 self.reading.journal = true;
                 return None;
             }
@@ -494,6 +610,14 @@ impl Play {
         let action = match (&self.scene.state, self.mode) {
             (PlayState::Tavern(t), Main) => {
                 self.sheet_tab = match key {
+                    KeyCode::Char('l')
+                        if self.pending().len() > 1
+                            || self.pending().first().is_some_and(|m| m.member != 0) =>
+                    {
+                        self.announcement = Some(0);
+                        self.reveal = 3;
+                        return None;
+                    }
                     KeyCode::Char('l') => 6,
                     KeyCode::Char('i') => 7,
                     KeyCode::Char('g') => 8,
@@ -576,6 +700,7 @@ pub(super) fn service_info(s: Service) -> (char, &'static str, &'static str) {
             "Character sheet",
             "Inspect attributes, training and equipment.",
         ),
+        Service::Retrain => ('y', "Retrain", "Review earned development."),
         Service::Journal => ('j', "Journal", "Review undertakings and discoveries."),
         Service::Recruit => ('h', "Recruit", "Meet available candidates."),
     }

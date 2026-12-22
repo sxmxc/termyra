@@ -119,11 +119,20 @@ fn main() {
     leveling.xp = 360;
     for lv in 2..=4 {
         leveling
-            .apply(&b, Command::Company(CompanyAction::Advance(0, lv, 0)))
+            .apply(
+                &b,
+                Command::Company(CompanyAction::Advance(0, lv, Default::default())),
+            )
             .unwrap();
     }
     out["level"] = scene(&leveling, &b, &[], false);
     out["paths"] = directory(&leveling, &b);
+    out["path_preview"] = json!(
+        b.progression
+            .project(&leveling.hero, leveling.xp, &b, 5, Default::default())
+            .unwrap()
+            .1
+    );
     let mut veteran = leveling;
     veteran.xp = 4000;
     veteran.gold = 326;
@@ -132,14 +141,33 @@ fn main() {
     let key = member.key();
     for lv in 2..=5 {
         veteran
-            .apply(&b, Command::Company(CompanyAction::Advance(key, lv, 0)))
+            .apply(
+                &b,
+                Command::Company(CompanyAction::Advance(key, lv, Default::default())),
+            )
             .unwrap();
     }
-    for (lv, choice) in [(5, 0), (6, 6)] {
+    for lv in [5, 20] {
         veteran
-            .apply(&b, Command::Company(CompanyAction::Advance(0, lv, choice)))
+            .apply(
+                &b,
+                Command::Company(CompanyAction::Advance(0, lv, Default::default())),
+            )
             .unwrap();
     }
+    let pending = &veteran.company.as_ref().unwrap().members[0];
+    out["member_preview"] = json!(
+        b.progression
+            .project(
+                &pending.hero,
+                pending.xp,
+                &b,
+                b.progression.earned(pending.xp),
+                Default::default()
+            )
+            .unwrap()
+            .1
+    );
     out["catchup"] = directory(&veteran, &b);
     veteran
         .apply(

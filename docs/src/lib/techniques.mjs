@@ -28,7 +28,6 @@ export function effect(a, progression) {
 }
 
 const riders = {
-  Aegis: 'Ward the party for 3, rising to 6 at level 20.',
   Ambush: 'damage in round one or against a foe at half HP or less.',
   Attune: 'damage against elemental weakness before the weakness bonus.',
   Bind: 'Curse surviving targets on hit.',
@@ -53,6 +52,7 @@ const riders = {
 export function rider(a) {
   if (typeof a.rider === 'object') {
     const [[kind, bonus]] = Object.entries(a.rider);
+    if (kind === 'Aegis') return 'Ward the party for ' + bonus + ', doubled at the capstone.';
     return '+' + bonus + ' ' + required(riders[kind], a.name);
   }
   switch (a.rider) {

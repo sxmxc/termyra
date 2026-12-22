@@ -445,11 +445,13 @@ pub(in crate::accounts) fn effect(e: Effect, strength: u8, hp: u8) -> String {
 pub(in crate::accounts) fn rider(r: protocol::play::Rider) -> String {
     use protocol::play::Rider::*;
     match r {
-        Aegis => "Ward 3 (6 at level 20) until next turn after a foe acts.",
+        Aegis(n) => return format!("Ward {n} until next turn after a foe acts."),
         Ambush(n) => return format!("+{n} damage in round one or against half-health targets."),
         Attune(n) => return format!("+{n} damage before elemental weakness."),
         Bind => "Curse surviving targets on hit.",
-        Bulwark => "Guard yourself. Ward 3 (6 with Shield Wall) until next turn after a foe acts.",
+        Bulwark => {
+            "Guard yourself. Ward 3 (6 on a damaging technique) until next turn after a foe acts."
+        }
         Cadence => "Add positive weapon power to damage or guard on parry.",
         Chorus => "Grant two turns of regrowth to the party.",
         Decoy => "Hinder the next attack against each ally.",

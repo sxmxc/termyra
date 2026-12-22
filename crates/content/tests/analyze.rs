@@ -74,12 +74,17 @@ fn analyze() {
         let (actor, grants) = data.resolve(&build).unwrap();
         let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
         let items: Vec<_> = grants.iter().map(|v| v.item.clone()).collect();
-        let prepare = |seed, level, size| -> Result<Game, Error> {
+        let prepare = |seed, level, size, alternate| -> Result<Game, Error> {
             let mut g = Game::new(hero.clone(), seed, b);
             g.initialize_inventory(b, &items)?;
             g.hero.origin = b.guide.background(&build);
             g.initialize_company(b, engine::CharacterId(1.try_into().unwrap()))?;
-            train(&mut g, b, level, size)?;
+            let path = if p.mode == "combat" {
+                (seed % 3) as u8
+            } else {
+                0
+            };
+            train(&mut g, b, level, size, path, alternate)?;
             // Generate the measured board at the trained level, with untouched board stream.
             let mut home = Game::new(g.hero, seed, b);
             home.company = g.company;
@@ -93,6 +98,13 @@ fn analyze() {
                     (1, 1),
                     (1, 2),
                     (1, 4),
+                    (3, 1),
+                    (5, 2),
+                    (7, 4),
+                    (11, 1),
+                    (14, 2),
+                    (15, 4),
+                    (17, 2),
                     (10, 1),
                     (10, 2),
                     (10, 4),
@@ -107,7 +119,8 @@ fn analyze() {
             for (level, size) in profiles {
                 let mut key = json!({"seed":seed,"level":level,"size":size});
                 key["build"] = json!(build);
-                let game = match prepare(seed, level, size) {
+                let alternate = p.mode == "combat" && seed % 2 == 1;
+                let game = match prepare(seed, level, size, alternate) {
                     Ok(g) => g,
                     Err(e) => {
                         key["status"] = json!(format!("fixture {e:?}"));
@@ -120,6 +133,7 @@ fn analyze() {
                     game.company.as_ref().unwrap().active().count() + 1,
                     usize::from(size)
                 );
+                key["mastery"] = json!(game.hero.mastery);
                 key["party"] = json!(
                     std::iter::once(&game.hero)
                         .chain(game.company.as_ref().unwrap().active().map(|m| &m.hero))
@@ -157,7 +171,18 @@ fn analyze() {
                     }
                     if p.mode == "combat" {
                         out.count("departures");
+                        row["alternate"] = json!(alternate);
                         battle::compare(&g, b, &row, &mut out);
+                        if level == 20 {
+                            // Hold seed, gear, path and company fixed for the mastery comparison.
+                            let mut other = prepare(seed, level, size, !alternate).unwrap();
+                            assert_eq!(other.board().unwrap(), entries);
+                            row["paired"] = json!(true);
+                            row["alternate"] = json!(!alternate);
+                            row["mastery"] = json!(other.hero.mastery);
+                            other.apply(b, Command::Depart(entry.id)).unwrap();
+                            battle::compare(&other, b, &row, &mut out);
+                        }
                         continue;
                     }
                     let r = p.ranks[seed as usize];
@@ -210,7 +235,14 @@ fn run(g: &Game) -> &Expedition {
     };
     d
 }
-fn train(g: &mut Game, b: &Book, level: u8, size: u8) -> Result<(), Error> {
+fn train(
+    g: &mut Game,
+    b: &Book,
+    level: u8,
+    size: u8,
+    path_index: u8,
+    alternate: bool,
+) -> Result<(), Error> {
     g.gold = 100;
     for _ in 1..size {
         let t = g.company.as_ref().unwrap();
@@ -225,25 +257,34 @@ fn train(g: &mut Game, b: &Book, level: u8, size: u8) -> Result<(), Error> {
         m.xp = g.xp;
         ids.push(m.key());
     }
-    for id in ids {
-        for next in 2..=level {
-            let h = if id == 0 {
-                &g.hero
-            } else {
-                &g.company
-                    .as_ref()
-                    .unwrap()
-                    .members
-                    .iter()
-                    .find(|m| m.key() == id)
-                    .unwrap()
-                    .hero
-            };
-            let choice = b.progression.choices(h, g.xp, b)?[0].0;
-            g.apply(
-                b,
-                Command::Company(CompanyAction::Advance(id, next, choice)),
-            )?;
+    if level > 1 {
+        for id in ids {
+            let mut plan = engine::combat::Development::default();
+            let path = b.progression.path_levels[0];
+            if level >= path {
+                plan.picks[usize::from(path - 2)] = path_index
+            }
+            if alternate {
+                let h = if id == 0 {
+                    &g.hero
+                } else {
+                    &g.company
+                        .as_ref()
+                        .unwrap()
+                        .members
+                        .iter()
+                        .find(|m| m.key() == id)
+                        .unwrap()
+                        .hero
+                };
+                let (_, preview) = b.progression.project(h, g.xp, b, level, plan)?;
+                for row in preview.steps {
+                    if row.options.len() > 1 && row.mastery {
+                        plan.picks[usize::from(row.level - 2)] = 1
+                    }
+                }
+            }
+            g.apply(b, Command::Company(CompanyAction::Advance(id, level, plan)))?;
         }
     }
     Ok(())

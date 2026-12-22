@@ -5,6 +5,7 @@ use std::cell::Cell;
 #[derive(Clone)]
 pub(super) struct Live {
     pub data: Report,
+    pub summary: Vec<String>,
     pub party: Option<Party>,
     pub tab: usize,
     pub rows: [usize; 9],
@@ -17,6 +18,7 @@ impl Live {
     pub fn new(data: Report) -> Self {
         Self {
             data,
+            summary: vec![],
             party: None,
             tab: 0,
             rows: [0; 9],
@@ -115,7 +117,7 @@ impl Party {
     }
     pub fn role(&self) -> &'static str {
         match self.member {
-            None => "Founder",
+            None => "Player",
             Some(id)
                 if self
                     .ui
@@ -136,23 +138,44 @@ impl Live {
     }
     pub fn can_advance(&self) -> bool {
         self.tab == 6
-            && self
-                .party
-                .as_ref()
-                .is_some_and(|p| !p.ui.field && p.growth().is_some_and(|g| !g.choices.is_empty()))
-    }
-    pub fn fixed_benefit(&self) -> bool {
-        self.can_advance()
-            && self
-                .party
-                .as_ref()
-                .and_then(Party::growth)
-                .is_some_and(|g| g.choices.len() == 1 && g.choices[0].0 != 6)
+            && self.data.advancement.is_some()
+            && self.party.as_ref().is_some_and(|p| !p.ui.field)
     }
     pub fn tabs(&self) -> usize {
         if self.party.is_some() { 9 } else { 6 }
     }
     pub fn refresh(&mut self, data: Report, party: Party) {
+        if self.can_advance()
+            && self.data.revision != data.revision
+            && self
+                .party
+                .as_ref()
+                .is_some_and(|p| p.member == party.member)
+            && let Some(review) = &self.data.advancement
+        {
+            self.summary = review
+                .steps
+                .iter()
+                .map(|step| {
+                    let mut line =
+                        format!("Level {} · HP {} → {}", step.level, step.hp[0], step.hp[1]);
+                    let pick = review.plan.picks[usize::from(step.level - 2)];
+                    if let Some(label) = step.options.get(usize::from(pick)) {
+                        line.push_str(&format!(" · {label}"));
+                    }
+                    for gain in &step.gains {
+                        line.push_str(&format!(" · {gain}"));
+                    }
+                    if step.capacity[0] != step.capacity[1] {
+                        line.push_str(&format!(" · {} capacity", step.capacity[1]))
+                    }
+                    if step.proficiency[0] != step.proficiency[1] {
+                        line.push_str(&format!(" · proficiency +{}", step.proficiency[1]))
+                    }
+                    line
+                })
+                .collect();
+        }
         self.data = data;
         self.party = Some(party);
         self.popup = false;
@@ -186,6 +209,10 @@ impl Live {
                     };
                     let member = party.members().nth((party.position()? + step) % n)?;
                     return Some(CharacterCommand::Character {
+                        plan: p.retraining.then_some(protocol::company::Development {
+                            retrain: true,
+                            ..Default::default()
+                        }),
                         id: p.sheet.id.clone(),
                         revision: Some(p.scene.revision.clone()),
                         member,
@@ -195,22 +222,45 @@ impl Live {
                 _ => {}
             }
         }
-        if self.tab == 6 && (self.popup || self.fixed_benefit()) && key == Enter && !party.ui.field
-        {
-            let growth = party.growth()?;
-            let choice = growth.choices.get(self.selected())?;
-            self.popup = false;
-            return Some(CharacterCommand::Play {
-                id: p.sheet.id.clone(),
-                revision: Some(p.scene.revision.clone()),
-                action: Some(protocol::play::Move::Company(
-                    protocol::company::CompanyAction::Advance(
-                        party.member.unwrap_or_default(),
-                        growth.level + 1,
-                        choice.0,
-                    ),
-                )),
-            });
+        if self.can_advance() {
+            let a = self.data.advancement.as_ref()?;
+            if self.popup && key == Enter {
+                self.popup = false;
+                return Some(CharacterCommand::Play {
+                    id: p.sheet.id.clone(),
+                    revision: Some(p.scene.revision.clone()),
+                    action: Some(protocol::play::Move::Company(
+                        protocol::company::CompanyAction::Advance(
+                            party.member.unwrap_or_default(),
+                            a.steps.last()?.level,
+                            a.plan,
+                        ),
+                    )),
+                });
+            }
+            if !self.popup && matches!(key, Char('[' | ']' | 'r' | 'R')) {
+                let mut plan = a.plan;
+                if matches!(key, Char('r' | 'R')) {
+                    plan.picks.fill(0)
+                } else {
+                    let step = a.steps.get(self.selected())?;
+                    let n = step.options.len();
+                    if n < 2 {
+                        return None;
+                    }
+                    let j = usize::from(step.level - 2);
+                    plan.picks[j] = ((usize::from(plan.picks[j])
+                        + if key == Char('[') { n - 1 } else { 1 })
+                        % n) as u8;
+                    plan.picks[j + 1..].fill(0);
+                }
+                return Some(CharacterCommand::Character {
+                    plan: Some(plan),
+                    id: p.sheet.id.clone(),
+                    revision: Some(p.scene.revision.clone()),
+                    member: party.member,
+                });
+            }
         }
         None
     }

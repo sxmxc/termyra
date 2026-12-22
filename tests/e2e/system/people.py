@@ -25,14 +25,18 @@ def exercise_people(page, term, restart, reconnect):
     <title>The Tin Bell · Connected review</title><style>
     body{max-width:1200px;margin:auto;padding:2em;background:#10131a;color:#eee;font:16px/1.6 system-ui}
     h1,h2,summary{color:#edc985}h2{margin-top:2em}img{max-width:100%}
-    details{overflow:auto}pre{line-height:1.2}summary{cursor:pointer}</style>
+    details,pre{overflow:auto}pre{line-height:1.2}summary,button{cursor:pointer}
+    button{background:#edc985;color:#10131a;border:0;padding:.5em 1em;font:inherit}
+    .replay{background:#090d12;color:#eee;font-size:clamp(11px,1.15vw,16px)}</style>
     <h1>The Tin Bell</h1><p>First meetings on a native terminal, then the same company in Chromium.
     Open each transcript for the complete sequence of connected frames. Open images at full size for the original grid.
     Native images reproduce styled PTY cells. Browser images show the live canvas.</p>"""]
     renderer = page.context.browser.new_page()
     gallery.append("<nav>" + " · ".join(
         f'<a style="color:#95d9da" href="#{key}">{label}</a>'
-        for key, label in [("edric","Edric"), ("orla","Orla"), ("mara","Mara"),
+        for key, label in [("arrival","Arrival"), ("earned","Settlement"), ("ordinary-level","Level two"), ("training","Levels"), ("specialization","Paths"),
+                           ("mastery","Mastery"), ("company-earned","Company"), ("level-twenty","Level 20"),
+                           ("retrain","Guild"), ("edric","Edric"), ("orla","Orla"), ("mara","Mara"),
                            ("brother","Cael"), ("ysra","Ysra"), ("nett","Nett"),
                            ("service-r","Services"), ("return","Restart"), ("quake","Earthquake"),
                            ("office","Mine office"), ("relief","Ward contract"), ("lift","Lift"), ("ration","Water"), ("miren-demand","Miren"),
@@ -78,8 +82,23 @@ def exercise_people(page, term, restart, reconnect):
     quick(page, "Neris")
     term.resize_and_wait(40, 120)
     native(b"r", "Neris")
-    native(b"\r", "The Tin Bell")
-    transcript.clear()
+    native(b"\r", "DUNGEON MASTER")
+    start = time.monotonic()
+    transcript.append("+0.00s\n" + "\n".join(term.screen.display))
+    capture("arrival", "First selection · native", True)
+    for index in range(2):
+        before = term.screen.display.copy()
+        while term.screen.display == before:
+            assert time.monotonic() - start < 15
+            assert select.select([term.master], [], [], 10)[0]
+            term.read()
+        transcript.append(f"+{time.monotonic()-start:.2f}s\n" + "\n".join(term.screen.display))
+        capture(f"arrival-{index}", "Dungeon Master · next passage", True)
+    term.expect("Enter the Tin Bell")
+    native(b"\r", "Safe location")
+    native(b"j", "Arrival")
+    capture("arrival-journal", "Journal · first steps", True)
+    native(b"\x1b", "[Services]")
     native(b"b", "ADVENTURE BOARD")
     capture("ordinary", "Neris · Before meeting the Lanterns", True)
     native(b"\x1b", "[Services]")
@@ -251,10 +270,35 @@ def exercise_people(page, term, restart, reconnect):
         web("Escape", "PEOPLE")
         press(page, "Escape")
 
-    def settle():
+    def timed(slug, title):
+        start = time.monotonic()
+        last = ""
+        while time.monotonic() - start < 2.2:
+            frame = page.locator("pre").text_content()
+            if frame != last:
+                transcript.append(f"+{time.monotonic()-start:.2f}s\n"+frame)
+                last = frame
+            page.wait_for_timeout(70)
+        capture(slug, title)
+
+    def settle(advance=False):
         resume()
         command("return", "Return for")
-        web("y", "The Tin Bell")
+        press(page,"y")
+        if "LEVEL UP · EARNED" in page.locator("pre").text_content():
+            timed("earned", "Earned through settlement")
+            if advance:
+                web("Enter", "ADVANCEMENT")
+                timed("ordinary-level", "Tarin · training after settlement")
+                web("Enter", "Confirm all")
+                web("Enter", "TRAINING COMPLETE")
+                timed("ordinary-result", "Tarin · earned level two")
+                web("Enter", "Safe location")
+            else:
+                web("Escape", "The Tin Bell")
+        else:
+            assert not advance, "Expected settlement to earn the second level"
+        screen(page,"The Tin Bell")
         web("ArrowRight", "[People]")
 
     def request():
@@ -291,26 +335,104 @@ def exercise_people(page, term, restart, reconnect):
     web("l", "1/5 active")
     quick(page, "Jorel")
     button(page, "Jorel").press("Enter")
-    screen(page, "The Tin Bell")
+    screen(page, "DUNGEON MASTER")
+    page.set_viewport_size({"width": 420, "height": 850})
+    screen(page, "DUNGEON MASTER")
+    capture("arrival-narrow", "Jorel · narrow browser")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    web("x", "Safe location")
     web("ArrowRight", "[People]")
     web("Enter", "Come round")
     assert sql("SELECT count(DISTINCT state#>'{story,met}') FROM play_states",normal=True) == "2"
     web("Escape", "[People]")
     web("Escape", "[Services]")
+    web("h", "RECRUITMENT")
+    web("Enter", "Fee 0 g")
+    web("Enter", "2/4 active")
+    web("Escape", "[Services]")
     web("Escape", "Game menu")
     web("l", "2/5 active")
+    # Only the earned XP and purse are arranged. Choose and commit through the client.
+    assert sql("""UPDATE play_states s SET state=jsonb_set(jsonb_set(
+      jsonb_set(state,'{xp}','3885'),'{gold}','120'),'{company,members,0,xp}','60')
+      FROM characters c WHERE c.id=s.character_id AND c.realm=s.realm AND c.owner=s.owner
+      AND c.creation->'draft'->>'name'='Jorel' RETURNING 1""",normal=True) == "1"
+    button(page,"Jorel").press("Enter")
+    screen(page,"Safe location")
+    web("l", "LEVEL UP · EARNED")
+    capture("company-earned", "Two members ready at the Tin Bell")
+    web("Enter", "ADVANCEMENT")
+    timed("training", "Jorel · training")
+    for level in range(3,6):
+        web("ArrowDown", f"→ {level} ")
+    timed("specialization", "Jorel · specialization")
+    web("]", "ADVANCEMENT")
+    screen(page,"2 / 3")
+    web("ArrowDown","→ 6 ")
+    timed("mastery", "Jorel · mastery")
+    page.set_viewport_size({"width": 420, "height": 850})
+    screen(page, "ADVANCEMENT")
+    web("PageDown", "ADVANCEMENT")
+    capture("mastery-narrow", "Mastery · narrow browser")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    web("End","→ 20 ")
+    timed("capstone", "Jorel · capstone")
+    web("Enter","Confirm all")
+    web("Escape","ADVANCEMENT")
+    web("Enter","Confirm all")
+    web("Enter","TRAINING COMPLETE")
+    timed("level-twenty", "Jorel · level-twenty")
+    web("Enter", "LEVEL UP · EARNED")
+    web("Enter", "ADVANCEMENT")
+    timed("companion", "Companion · level two")
+    web("Enter", "Confirm all")
+    web("Enter", "TRAINING COMPLETE")
+    web("x", "TRAINING COMPLETE")
+    web("Enter", "Safe location")
+    web("ArrowRight","[People]")
+    meet(services[-1][0],"Hold that buckle")
+    web("5","RETRAIN")
+    capture("retrain","Guild retraining · review")
+    web("Escape","Safe location")
+    def purse():
+        return sql("""SELECT state->>'gold' FROM play_states s JOIN characters c
+                   ON c.id=s.character_id AND c.realm=s.realm AND c.owner=s.owner
+                   WHERE c.creation->'draft'->>'name'='Jorel'""", normal=True)
+
+    assert purse() == "120"
+    for fee in [0, 60]:
+        time.sleep(1.1)
+        if "[People]" not in page.locator("pre").text_content():
+            web("ArrowRight", "[People]")
+        meet(services[-1][0], "guild sent me")
+        web("5", f"RETRAIN · {fee} gold")
+        web("x", "RETRAIN")
+        web("End", "→ 20 ")
+        web("x", "RETRAIN")
+        web("Enter", "Confirm all")
+        capture(f"guild-{fee}", f"Guild · confirm {fee} gold")
+        web("Enter", "TRAINING COMPLETE")
+        web("x", "TRAINING COMPLETE")
+        web("Enter", "Safe location")
+        assert purse() == str(120 - fee)
+    if "[People]" in page.locator("pre").text_content():
+        web("Escape","[Services]")
+    web("Escape","Game menu")
+    web("l","2/5 active")
+
     for hero, choice, outcome, cost, result in [
         ("Miren", "1", "Paid in full", "miss the coach", "ticket in half"),
         ("Tarin", "3", "first watch", "place on the coach", "grease"),
     ]:
         quick(page, hero, warlock=True)
         button(page, hero).press("Enter")
-        screen(page, "The Tin Bell")
+        screen(page, "DUNGEON MASTER")
+        web("x", "Safe location")
         # Set only the initial check stream on the new disposable character.
         # The real resolver applies the founder's skills and the authored DC.
         if hero == "Miren":
             assert sql("""UPDATE play_states SET state=jsonb_set(state,'{story,checks}','3')
-                         WHERE revision=0 RETURNING 1""",normal=True) == "1"
+                         WHERE revision=1 RETURNING 1""",normal=True) == "1"
         web("ArrowRight", "[People]")
         meet("Elian Voss", "stitches")
         web("Escape", "[People]")
@@ -366,7 +488,7 @@ def exercise_people(page, term, restart, reconnect):
             screen(page, "spanner")
         capture(hero.lower() + "-seal", hero + " · The seal")
         page.set_viewport_size({"width": 1440, "height": 900})
-        settle()
+        settle(advance=hero == "Tarin")
         meet("Your patron", "surety")
         web(choice, outcome)
         web("Escape", "[People]")
@@ -409,7 +531,36 @@ def exercise_people(page, term, restart, reconnect):
     screen(page, "No active characters")
     quick(page, "Neris")
     button(page, "Neris").press("Enter")
-    screen(page, "The Tin Bell")
+    screen(page, "DUNGEON MASTER")
+    web("x", "Safe location")
     web("ArrowRight", "[People]")
     web("Enter", "Come round")
+    # Reuse the escaped connected frames. Keep transcripts available without JavaScript.
+    gallery.append(r"""<script>
+    const opening = [];
+    for (const title of document.querySelectorAll("h2")) {
+        const native = ["arrival", "arrival-0", "arrival-1"].includes(title.id);
+        const frames = native ? opening : [];
+        for (let node = title.nextElementSibling; node && node.tagName !== "H2"; node = node.nextElementSibling) {
+            for (const frame of node.querySelectorAll("pre")) {
+                const stamp = /^\+([0-9.]+)s\n/.exec(frame.textContent);
+                if (stamp) frames.push([Number(stamp[1]), frame.textContent]);
+            }
+        }
+        if (frames.length < 2 || (native && title.id !== "arrival-1")) continue;
+        const button = document.createElement("button");
+        button.textContent = "Replay timed frames";
+        const screen = document.createElement("pre");
+        screen.className = "replay";
+        const anchor = native ? document.getElementById("arrival") : title;
+        anchor.after(button, screen);
+        button.onclick = () => {
+            button.disabled = true;
+            for (const [time, text] of frames) setTimeout(() => {
+                screen.textContent = text;
+                if (text === frames.at(-1)[1]) button.disabled = false;
+            }, time * 1000);
+        };
+    }
+    </script>""")
     (out / "index.html").write_text("".join(gallery) + "</html>", encoding="utf-8")

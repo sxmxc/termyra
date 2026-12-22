@@ -691,7 +691,7 @@ impl Play {
             return Ok(None);
         }
         if line == "journal" {
-            if self.scene.story.journal.is_empty() {
+            if self.scene.story.prologue.is_none() && self.scene.story.journal.is_empty() {
                 return Err("No undertakings or discoveries yet.".into());
             }
             self.reading.journal = true;

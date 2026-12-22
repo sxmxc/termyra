@@ -98,6 +98,8 @@ impl Form {
         let items = rows.iter().map(|m| {
             let role = if m.candidate {
                 format!("{} g", ui.data.fee)
+            } else if m.growth.earned > m.growth.level {
+                format!("[A] Lv {}", m.growth.earned)
             } else if let Some(n) = m.position {
                 format!("{} {}", n + 1, if m.back { "Back" } else { "Front" })
             } else {

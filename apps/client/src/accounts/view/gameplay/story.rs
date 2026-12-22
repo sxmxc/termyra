@@ -5,6 +5,101 @@ use ratatui::{
     widgets::{List, ListState},
 };
 impl Play {
+    pub(in crate::accounts::view) fn announcement_panel(
+        &self,
+        f: &mut Frame<'_>,
+        area: Rect,
+        t: &Theme,
+    ) {
+        let area = area.centered(Length(area.width.min(76)), Length(area.height.min(26)));
+        let inner = panel(f, area, t, "LEVEL UP · EARNED", true);
+        let [xp, list, info] = Layout::vertical([Length(3), Fill(1), Length(4)]).areas(inner);
+        if let Some(start) = &self.previous_xp {
+            let earned = self
+                .scene
+                .xp
+                .parse::<u64>()
+                .unwrap_or_default()
+                .saturating_sub(start.parse().unwrap_or_default());
+            let width = usize::from(xp.width.saturating_sub(2).min(48));
+            let filled = width * self.reveal / 3;
+            let bar = format!("[{}{}]", "=".repeat(filled), " ".repeat(width - filled));
+            f.render_widget(
+                Paragraph::new(format!(
+                    "{} XP  →  {} XP  (+{earned})\n{bar}\n{}",
+                    start,
+                    self.scene.xp,
+                    self.scene.log.first().map_or("", String::as_str)
+                ))
+                .style(t.success)
+                .wrap(Wrap { trim: true }),
+                xp,
+            )
+        }
+        if self.reveal < 1 {
+            return;
+        }
+        let selected = self.announcement.unwrap_or_default();
+        let rows = self.pending().iter().map(|m| {
+            let name = if m.member == 0 { &self.player } else { &m.name };
+            format!("{name} · {} · Lv {} → {}", m.class, m.from, m.earned)
+        });
+        let mut state = ListState::default().with_selected(Some(selected));
+        f.render_stateful_widget(
+            List::new(rows)
+                .highlight_symbol("> ")
+                .highlight_style(t.selected)
+                .style(t.ink),
+            list,
+            &mut state,
+        );
+        if self.reveal >= 2
+            && let Some(m) = self.pending().get(selected)
+        {
+            f.render_widget(
+                Paragraph::new(format!(
+                    "{} · Lv {} → {}\n{}",
+                    m.class, m.from, m.earned, m.opportunities
+                ))
+                .wrap(Wrap { trim: true })
+                .style(t.title),
+                info,
+            )
+        }
+    }
+
+    pub(in crate::accounts::view) fn opening(&self, f: &mut Frame<'_>, area: Rect, t: &Theme) {
+        let Some(paragraphs) = &self.scene.story.prologue else {
+            return;
+        };
+        let width = area.width.saturating_sub(4).min(72);
+        let height = area.height.saturating_sub(2).min(32);
+        let area = Rect::new(
+            area.x + (area.width - width) / 2,
+            area.y + (area.height - height) / 2,
+            width,
+            height,
+        );
+        let [head, body, foot] = Layout::vertical([Length(3), Fill(1), Length(3)]).areas(area);
+        f.render_widget(Line::styled("DUNGEON MASTER", t.title).centered(), head);
+        let lines = paragraphs
+            .iter()
+            .take(self.reading.revealed + 1)
+            .flat_map(|s| [Line::styled(s.clone(), t.ink), Line::default()])
+            .collect();
+        reading(f, body, lines, &self.reading.scroll, t);
+        let hint = if self.reading.revealed < 2 {
+            "[Enter] Next   [Space] Faster   [X] Skip"
+        } else {
+            "[Enter] Enter the Tin Bell"
+        };
+        f.render_widget(
+            Paragraph::new(format!("{hint}    [PgUp/PgDn] Scroll"))
+                .style(t.title)
+                .wrap(Wrap { trim: true }),
+            foot,
+        );
+    }
     pub(in crate::accounts::view) fn journal_lines(&self, t: &Theme) -> Vec<Line<'static>> {
         self.scene
             .story
@@ -17,6 +112,13 @@ impl Play {
                     Line::default(),
                 ]
             })
+            .chain(self.scene.story.prologue.iter().flat_map(|lines| {
+                std::iter::once(Line::styled("Arrival · Dungeon Master", t.title)).chain(
+                    lines
+                        .iter()
+                        .flat_map(|s| [Line::styled(s.clone(), t.ink), Line::default()]),
+                )
+            }))
             .collect()
     }
 

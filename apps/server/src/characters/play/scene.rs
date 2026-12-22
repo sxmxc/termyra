@@ -25,6 +25,7 @@ pub(super) fn command(action: Move) -> Command {
         Drink => Command::Drink,
         Extract => Command::Extract,
         Abandon => Command::Abandon,
+        Arrive => Command::Arrive,
         Rest => Command::Rest,
         DeathSave => Command::DeathSave,
     }
@@ -339,6 +340,25 @@ pub fn project(
                 home.name.clone(),
                 description,
                 PlayState::Tavern(Tavern {
+                    pending: std::iter::once((0, "Player", &game.hero, game.xp))
+                        .chain(
+                            game.company
+                                .iter()
+                                .flat_map(|t| &t.members)
+                                .map(|m| (m.key(), m.name.as_str(), &m.hero, m.xp)),
+                        )
+                        .filter_map(|(member, name, h, xp)| {
+                            let earned = book.progression.earned(xp);
+                            (earned > h.level).then(|| wire::Pending {
+                                member,
+                                name: name.to_owned(),
+                                class: h.path.as_ref().unwrap_or(&h.class).replace('_', " "),
+                                from: h.level,
+                                earned,
+                                opportunities: book.progression.opportunities(h.level, earned),
+                            })
+                        })
+                        .collect(),
                     load: [
                         game.load(book).map_err(|_| Error::Unavailable)?,
                         game.capacity(),
@@ -363,7 +383,7 @@ pub fn project(
                     hardcore: hard,
                     rest_seconds: Game::REST_SECONDS,
                     rest_gold: 0,
-                    rest_points: Hero::rest_points(class),
+                    rest_points: hero.rest_points(class),
                     rested: matches!(events.first(), Some(Event::Rested)),
                 }),
             )
@@ -805,7 +825,7 @@ pub fn project(
         armor: hero.ac.try_into().map_err(|_| Error::Unavailable)?,
         resource: format!("{:?}", class.resource).replace("PactCharges", "Pact Charges"),
         points: hero.points,
-        capacity: class.capacity,
+        capacity: hero.capacity(class),
         gold: game.gold.to_string(),
         xp: game.xp.to_string(),
         state,
@@ -1339,6 +1359,10 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
     let mut view = protocol::play::StoryView::default();
     if game.context != Context::Home && !game.field_management() {
         return view;
+    }
+    if game.context == Context::Home {
+        view.opening = game.story.opening;
+        view.prologue = book.guide.opening(&game.hero);
     }
     view.service = events.iter().find_map(|e| {
         if let Event::Open(s) = e {

@@ -74,7 +74,7 @@ Purchase scores 8 through 15 at costs 0, 1, 2, 3, 4, 5, 7, 9 with a budget of 27
 | Wisdom | Perception, Survival, Medicine, Insight, Animal Handling |
 | Charisma | Persuasion, Deception, Intimidation, Performance |
 
-Untrained adds zero, Trained adds level proficiency and expertise doubles proficiency. Historical rank labels remain readable in existing snapshots. Track race, class, background and player selection sources. Resolve duplicates with alternative eligible selections. Keep skills, equipment proficiencies and abilities distinct. No unlimited advancement from repetition.
+Untrained adds zero, Trained adds level proficiency, Expert adds one and a half times proficiency rounded down and Master doubles proficiency. Track race, class, background and player selection sources. Resolve duplicates with alternative eligible selections. Keep skills, equipment proficiencies and abilities distinct. No unlimited advancement from repetition.
 
 | Permanent background | Starting skills |
 | --- | --- |
@@ -99,7 +99,7 @@ Each background provides a capability, possessions, knowledge, narrative identit
 
 Use traditional classes and specializations with D&D-inspired d20 checks, meaningful attributes and skills, health, mana and stamina. D&D 5e is a complexity reference only. No published ruleset is adopted wholesale. Turn-based JRPG-style combat gives the player full control of the party. Any future optional tactics must preserve that control. Target roughly two to four rounds for ordinary encounters as a balance objective, without a round cutoff. Keep persistent conditions meaningful and manageable. Resolve mechanics server-side through the deterministic headless engine using versioned data. See the [mechanics](mechanics.md) for approved resolution, resource and combat direction.
 
-Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Future specialization respec through a guild contact at the Tin Bell (identity still open) is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
+Long-term experience progression weights objectives, with equivalent peaceful and combat opportunities and no duplicate resolution rewards. Retraining with Ysra Dain at the Tin Bell is free once, then costs level-scaled gold. No mandatory real-time cooldown or respec during adventures. Support ambiguous and evil decisions, independent NPC, companion and faction reactions, reputation and relationships without a fixed alignment or universal morality score.
 
 Use the [game rules](mechanics.md) for advancement, specialization, retention and Normal recovery. Preserve issued adventures, private consequences and actual equipment rolls across reconnects and release transitions.
 
@@ -119,19 +119,19 @@ A visible inhabitant must be discoverable on arrival and through ordinary explor
 | --- | --- |
 | Ordinary contracts | Repeatable procedural income, equipment and advancement independent of story progress |
 | Personal requests | Short authored circumstances arising from a person, discovery or prior decision |
-| Campaign adventures | Main and founder stories with persistent participants, decisions and consequences |
+| Campaign adventures | Main and personal stories with persistent participants, decisions and consequences |
 
 Use the [existing construction path](../decisions/002-content.md) for all three. Authored definitions can require inhabitants, objects, relationships, encounters, layouts and objectives while leaving compatible details to the generator. Reuse [world entities and environmental interactions](dungeon-master.md), party management, checks, combat, inventory, equipment, settlement and persistence. Validate bounded conditions and effects in versioned content. Exclude separate scenario engines, story-specific Rust handlers, unrestricted scripts and runtime generative AI.
 
 Allow independent inhabitants, conversations and standalone quests. Campaigns group existing quests. Dialogue must navigate explicitly, distinguish speech, action and narration, and retain the order of exchanges. A filtered choice never redirects the player.
 
-Check authored objective conditions against live expedition facts and custody at extraction. Preserve discoveries independently of successful return and never duplicate unique possessions on retry. Branches may return to the same event. Carry forward rescued people, evidence custody, resources, damaged infrastructure and relationships. Change participants, information, assistance, approaches and reachable outcomes where those facts matter. Keep progress private to the character and company, even when two players are talking to the same person. The founder’s permanent class determines one [class campaign](../design/narrative/class-campaigns.md). Provide other ways to reach essential main objectives through allies, discoveries or preparation, including for solo founders.
+Check authored objective conditions against live expedition facts and custody at extraction. Preserve discoveries independently of successful return and never duplicate unique possessions on retry. Branches may return to the same event. Carry forward rescued people, evidence custody, resources, damaged infrastructure and relationships. Change participants, information, assistance, approaches and reachable outcomes where those facts matter. Keep progress private to the character and company, even when two players are talking to the same person. The player character’s permanent class determines one [class campaign](../design/narrative/class-campaigns.md). Provide other ways to reach essential main objectives through allies, discoveries or preparation, including for solo players.
 
 A source commissions work. A family describes the site. Lastbridge, Harrowden, Greywake, Saint Orra’s Rest, Briarholt, Dunwarren and royal representatives can offer work in several compatible families. Relationships and decisions can open new stock, intelligence and contracts without a reputation meter, special currency, travel interface or faction simulation.
 
 ### Advancement, equipment and preparation
 
-Plan worthwhile decisions throughout levels 1–20 for founders and companions. Review similar level 11 abilities and the wait for level 20 specialization actions. Consider choices in ability development, class mechanics, resource recovery, Expert and Master training and retraining. Keep reserve development manageable and avoid large skill trees. Preserve the base class and existing specialization and respec constraints. Exact grants, prices and timing need balance review.
+Give players and companions the same advancement choices through level 20, including specialization, mastery, advanced skill training and retraining. Preserve original creation choices. First selection offers a skippable Dungeon Master introduction from race, background and class, available afterward in the Journal. See [advancement](mechanics.md#advancement).
 
 Extend the [forge](../../content/play/forge.json) across all nine classes and their paths. Distinguish universal bonuses, effects that need a particular mechanic and properties restricted to a class or specialization. Show whether the intended wearer can trigger a benefit. Support ability and resource interactions alongside general and skill modifiers. Define eligibility, materials, weights and modifiers in content over reusable triggers and effects. **Mythril Blade of the Assassin** illustrates a possible roll. Mythril is canonical and a future material. Keep named items and class-themed combinations out of Rust.
 

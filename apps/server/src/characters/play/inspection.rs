@@ -16,11 +16,13 @@ impl Roster<'_> {
         session: Option<&Session<'_>>,
         revision: Option<&str>,
     ) -> Result<Report, Error> {
-        self.member_report(None, world, id, session, revision).await
+        self.member_report(None, None, world, id, session, revision)
+            .await
     }
     pub async fn member_report(
         &self,
         member: Option<u64>,
+        plan: Option<protocol::company::Development>,
         world: &World,
         id: CharacterId,
         session: Option<&Session<'_>>,
@@ -108,6 +110,28 @@ impl Roster<'_> {
         }
         let mut data =
             subject_report(&snapshot, defs, &world.book, game.as_ref(), player.as_ref())?;
+        if session.is_some()
+            && let Some(g) = game.as_ref().filter(|g| g.context == Context::Home)
+        {
+            let policy = &world.book.progression;
+            let plan = plan.unwrap_or_default();
+            if plan.retrain && !g.story.tutor {
+                return Err(Error::Unavailable);
+            }
+            let target = if plan.retrain {
+                g.hero.level
+            } else {
+                policy.earned(g.xp)
+            };
+            if target > g.hero.level || plan.retrain && (2..=target).any(|l| policy.decision(l)) {
+                data.advancement = Some(
+                    policy
+                        .project(&g.hero, g.xp, &world.book, target, plan)
+                        .map_err(|_| Error::Unavailable)?
+                        .1,
+                );
+            }
+        }
         data.revision = rev;
         Ok(data)
     }
@@ -185,6 +209,7 @@ fn subject_report(
         .display_name
         .clone();
     let mut r = Report {
+        advancement: None,
         id: s.id.0.to_string(),
         revision: None,
         name: s.draft.name.clone(),
@@ -263,12 +288,10 @@ fn subject_report(
                     .map(|s| s.skill_bonus(&skill.0))
                     .max()
                     .unwrap_or(0);
-            let trained = s
-                .actor
+            let trained = hero
                 .training
-                .iter()
-                .find(|x| x.skill == skill.0)
-                .map_or(0, |x| i16::from(x.rank.bonus() / 2) * hero.proficiency);
+                .get(&skill.0)
+                .map_or(0, |rank| rank.bonus(hero.proficiency));
             let path = skill.3 - trained - i16::from(gear);
             if path > 0 || gear > 0 {
                 r.boosts.push((
@@ -450,11 +473,13 @@ fn statistics(
                 .skills
                 .iter()
                 .find(|x| x.id == n)
-                .and_then(|x| x.damage.clone())
+                .and_then(|x| x.effective(h).ok()?.damage.clone())
                 .unwrap_or_default(),
             _ => continue,
         };
-        let damage = a.ordinary_damage().map(|bounds| (dice, a.modifier, bounds));
+        let damage = a
+            .ordinary_damage()
+            .map(|bounds| (dice, a.damage_modifier(), bounds));
         actions.push(Technique(
             OptionView {
                 strength: a.strength,
@@ -517,7 +542,7 @@ fn statistics(
         max_hp: h.max_hp,
         resource: format!("{:?}", c.resource),
         points: h.points,
-        capacity: c.capacity,
+        capacity: h.capacity(c),
         tonics: game.map_or(0, |g| g.pack.len() as u8),
         ac: h.ac,
         proficiency: h.proficiency,

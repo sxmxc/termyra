@@ -209,7 +209,7 @@ pub enum Trade {
 /// Stable, founder-scoped member keys. Zero denotes the founder for formation.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum CompanyAction {
-    Advance(u64, u8, u8),
+    Advance(u64, u8, Development),
     Hire(u64, u16),
     Reserve(u64),
     Deploy(u64),
@@ -221,7 +221,7 @@ pub enum CompanyAction {
 /// Additional resolution for a trained technique.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Rider {
-    Aegis,
+    Aegis(u8),
     Ambush(u8),
     Attune(u8),
     Bind,
@@ -250,37 +250,64 @@ impl Rider {
     pub fn valid(self) -> bool {
         use Rider::*;
         match self {
-            Fury(n) | Ambush(n) | Snipe(n) | Reap(n) | Remnants(n) | Attune(n) | Quarry(n)
-            | Storm(n) => (1..=10).contains(&n),
+            Aegis(n) | Fury(n) | Ambush(n) | Snipe(n) | Reap(n) | Remnants(n) | Attune(n)
+            | Quarry(n) | Storm(n) => (1..=10).contains(&n),
             _ => true,
         }
     }
 }
+/// Choice indices correspond to the ordered alternatives in a revision-bound preview.
+/// Zero selects the recommendation. Index zero is the promotion to level two.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Development {
+    pub retrain: bool,
+    pub picks: [u8; 19],
+}
+impl Development {
+    pub fn at(level: u8, choice: u8) -> Self {
+        let mut plan = Self::default();
+        if let Some(slot) = plan.picks.get_mut(usize::from(level.saturating_sub(2))) {
+            *slot = choice
+        }
+        plan
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Unlock {
+pub struct Advancement {
+    pub plan: Development,
+    pub fee: u64,
+    pub steps: Vec<Promotion>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TechniquePreview {
+    pub name: String,
+    pub level: u8,
+    pub resource: String,
+    pub cost: u8,
+    pub quick: bool,
+    pub aim: Aim,
+    pub damage: Option<(String, Element)>,
+    pub healing: u8,
+    pub effect: Effect,
     pub strength: u8,
     pub regrowth_hp: u8,
-    pub level: u8,
-    pub name: String,
-    pub cost: u8,
-    pub resource: String,
-    pub aim: Aim,
-    pub effect: Effect,
     pub rider: Option<Rider>,
 }
-
-/// Revision-scoped projection. Choice 6 batches earned levels after path selection.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Promotion(
-    pub u8,
-    pub u8,
-    pub [i16; 2],
-    pub [i16; 2],
-    pub String,
-    pub Vec<Unlock>,
-);
-
+#[serde(deny_unknown_fields)]
+pub struct Promotion {
+    pub level: u8,
+    pub hp: [i16; 2],
+    pub proficiency: [i16; 2],
+    pub capacity: [u8; 2],
+    pub mastery: bool,
+    pub techniques: Vec<TechniquePreview>,
+    pub gains: Vec<String>,
+    pub options: Vec<String>,
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Role {
     Attacker,
@@ -343,6 +370,7 @@ pub enum Verb {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Service {
+    Retrain,
     Merchant,
     Board,
     Rest,

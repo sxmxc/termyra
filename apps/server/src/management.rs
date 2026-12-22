@@ -190,6 +190,7 @@ pub(super) async fn handle<'a>(
         return Ok(text);
     }
     if let CharacterCommand::Character {
+        plan,
         id,
         revision,
         member,
@@ -208,6 +209,7 @@ pub(super) async fn handle<'a>(
         let data = match roster
             .member_report(
                 *member,
+                *plan,
                 world,
                 engine::CharacterId(key),
                 connection.active.as_ref(),

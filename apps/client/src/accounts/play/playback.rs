@@ -185,6 +185,20 @@ impl Play {
         }
     }
     pub fn delay(&self) -> u32 {
+        if self.revealing {
+            return if self.accelerated {
+                90
+            } else {
+                self.settings.event_speed.delay()
+            };
+        }
+        if self.scene.story.opening && self.reading.revealed < 2 {
+            return if self.reading.fast {
+                350
+            } else {
+                self.settings.event_speed.delay() * 8
+            };
+        }
         let Some(p) = &self.playback else { return 0 };
         if self.battle.popup == Some(Popup::History) || self.social.focus != social::Focus::Game {
             return 0;
@@ -224,6 +238,14 @@ impl Play {
         }
     }
     pub fn advance_frame(&mut self) {
+        if self.revealing {
+            self.reveal = (self.reveal + 1).min(3);
+            return;
+        }
+        if self.scene.story.opening {
+            self.reading.revealed = (self.reading.revealed + 1).min(2);
+            return;
+        }
         let Some(p) = &mut self.playback else { return };
         let mut i = p.cursor;
         if let (PlayState::Combat(b), Some(end)) = (&mut self.scene.state, p.combat()) {

@@ -411,7 +411,11 @@ async fn expedition_resume(pool: PgPool) {
         panic!()
     };
     use protocol::play::Service::*;
-    assert_eq!(tavern.services, [Board, Rest, Sheet, Recruit, Merchant]);
+    assert!(home.story.opening && home.story.prologue.is_some());
+    assert_eq!(
+        tavern.services,
+        [Board, Rest, Sheet, Recruit, Merchant, Journal]
+    );
     let visible = serde_json::to_string(&home).unwrap();
     assert!(!visible.contains("seed") && !visible.contains("choices"));
     assert_eq!(
@@ -1055,6 +1059,7 @@ async fn expedition_company(pool: PgPool) {
         let sheet = roster
             .member_report(
                 Some(prospect.key),
+                None,
                 &world,
                 id,
                 Some(&a),
@@ -1174,7 +1179,11 @@ async fn expedition_advanced_sheets(pool: PgPool) {
     let mut rev = 1;
     for member in [0, ally] {
         for level in 2..=6 {
-            let action = Move::Company(Advance(member, level, if level == 6 { 6 } else { 0 }));
+            let action = Move::Company(Advance(
+                member,
+                if level == 6 { 20 } else { level },
+                Default::default(),
+            ));
             let next = play(&session, &world, id, Some((rev, action)))
                 .await
                 .unwrap();
@@ -1191,7 +1200,14 @@ async fn expedition_advanced_sheets(pool: PgPool) {
     let session = roster.enter(id).await.unwrap();
     for member in [None, Some(ally)] {
         let data = roster
-            .member_report(member, &world, id, Some(&session), Some(&rev.to_string()))
+            .member_report(
+                member,
+                None,
+                &world,
+                id,
+                Some(&session),
+                Some(&rev.to_string()),
+            )
             .await
             .unwrap();
         assert!(data.valid());

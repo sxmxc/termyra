@@ -336,6 +336,32 @@ impl Form {
                 && sheet.party.is_some()
             {
                 use KeyCode::*;
+                if p.reveal_input(key) {
+                    return Action::Stay;
+                }
+                if !sheet.summary.is_empty() {
+                    if matches!(key, PageUp | PageDown) {
+                        selection::scroll(key, &sheet.scroll);
+                    }
+                    if matches!(key, Enter | Esc) {
+                        sheet.summary.clear();
+                        r.live = None;
+                        p.pack = None;
+                        if !p.pending().is_empty() {
+                            p.announcement = Some(0)
+                        }
+                    }
+                    return Action::Stay;
+                }
+                if sheet.can_advance() && !sheet.popup {
+                    if matches!(key, PageUp | PageDown) {
+                        selection::scroll(key, &sheet.scroll);
+                        return Action::Stay;
+                    }
+                    if matches!(key, Up | Down | Home | End) {
+                        p.reveal = 0
+                    }
+                }
                 let dialog = p.pack.as_ref().is_some_and(|u| u.dialog.is_some());
                 if !dialog && !sheet.popup {
                     if sheet.tab == 8
@@ -403,6 +429,7 @@ impl Form {
                     return Action::Stay;
                 }
                 if sheet.input(key) {
+                    p.retraining = false;
                     p.pack = None;
                     r.live = None;
                 } else if let Some(pack) = &mut p.pack {
@@ -418,6 +445,12 @@ impl Form {
             return Action::Stay;
         }
         if let Some(p) = self.play_mut() {
+            if p.scene.story.opening {
+                return p.input(key).map_or(Action::Stay, Action::Send);
+            }
+            if p.announcement.is_some() && p.playback.is_none() {
+                return p.notice_input(key).map_or(Action::Stay, Action::Send);
+            }
             if p.reading_story() {
                 return p.read_input(key).map_or(Action::Stay, Action::Send);
             }

@@ -3,17 +3,17 @@ use super::*;
 use Condition::*;
 
 impl Choice {
-    fn party_grant(&self, level: u8) -> Option<(Condition, u8)> {
+    fn party_grant(&self) -> Option<(Condition, u8)> {
         match self.rider? {
             Rider::Bulwark => Some((Ward, if self.dice.is_some() { 6 } else { 3 })),
-            Rider::Aegis => Some((Ward, if level == 20 { 6 } else { 3 })),
+            Rider::Aegis(n) => Some((Ward, n)),
             Rider::Chorus => Some((Regrowth, 2)),
             Rider::Decoy => Some((Veil, 1)),
             _ => None,
         }
     }
-    pub(super) fn improves_party(&self, battle: &Encounter, level: u8) -> bool {
-        self.party_grant(level).is_some_and(|(condition, amount)| {
+    pub(super) fn improves_party(&self, battle: &Encounter) -> bool {
+        self.party_grant().is_some_and(|(condition, amount)| {
             battle.conscious().any(|id| {
                 battle
                     .effects_for(id)
@@ -61,7 +61,7 @@ impl Encounter {
             }
             _ => {}
         }
-        if let Some((condition, amount)) = a.party_grant(hero.level) {
+        if let Some((condition, amount)) = a.party_grant() {
             self.rally_party(condition, amount)?;
         }
         Ok(())

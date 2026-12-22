@@ -192,7 +192,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 23
+        || r.version != 24
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -416,7 +416,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
     }
     for c in &book.classes {
-        if c.element.is_none()
+        if !book.progression.validate_class(c)
+            || c.element.is_none()
             || !label(&c.menu)
             || c.menu.len() > 14
             || c.skills.iter().filter(|s| s.unlock.is_none()).count() != 3
@@ -442,14 +443,20 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
         }
         for (i, s) in c.skills.iter().enumerate() {
             let valid_gate = match (s.unlock, &s.path) {
-                (None | Some(3 | 11), None) => true,
-                (Some(5 | 20), Some(path)) => creation
+                (None | Some(2..=20), None) => true,
+                (Some(l), Some(path)) if book.progression.path_levels[..2].contains(&l) => creation
                     .classes
                     .iter()
                     .any(|x| x.id == c.id && x.specializations.contains(path)),
                 _ => false,
             };
-            if s.rider.is_some_and(|r| !r.valid())
+            if matches!(s.rider,Some(Rider::Aegis(n)) if n>5)
+                || s.mastery.len() > 4
+                || s.mastery
+                    .iter()
+                    .enumerate()
+                    .any(|(i, m)| s.mastery[..i].contains(m) || s.improved(m).is_none())
+                || s.rider.is_some_and(|r| !r.valid())
                 || s.path.is_some() != s.rider.is_some()
                 || !valid_gate
                 || s.unlock.is_some()

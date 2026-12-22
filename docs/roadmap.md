@@ -12,7 +12,7 @@
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
-| P7 | Campaigns, Class Identity and Company Progression | P7-01–02 accepted · P7-03 in review · P7-04–07 pending |
+| P7 | Campaigns, Class Identity and Company Progression | P7-01–02 accepted · P7-03–04 in review · P7-05–07 pending |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).

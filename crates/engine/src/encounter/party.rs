@@ -152,19 +152,16 @@ impl Encounter {
         {
             return vec![];
         }
-        let caster = if self.focus == 0 {
-            founder
-        } else {
-            let Some(member) = self
+        if self.focus != 0
+            && self
                 .focus
                 .checked_sub(FIRST_ALLY)
                 .and_then(|n| t.active().nth(usize::from(n)))
-            else {
-                return vec![];
-            };
-            &member.hero
-        };
-        let group_benefit = a.improves_party(self, caster.level);
+                .is_none()
+        {
+            return vec![];
+        }
+        let group_benefit = a.improves_party(self);
         std::iter::once((0, founder))
             .chain(
                 t.active()

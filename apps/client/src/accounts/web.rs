@@ -259,7 +259,7 @@ impl Client {
                 .controls
                 .iter()
                 .any(|c| c.selected && matches!(c.target, Target::Setting(_)))
-            || matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if p.playback.is_some() && p.social.focus == social::Focus::Game && self.form.preferences.draft.is_none())
+            || matches!(self.form.roster.as_ref().map(|r|&r.mode),Some(roster::Mode::Play(p)) if (p.playback.is_some()||p.scene.story.opening||p.announcement.is_some()) && p.social.focus == social::Focus::Game && self.form.preferences.draft.is_none())
     }
     pub fn battle_navigation(&self) -> bool {
         if self.form.roster.as_ref().is_some_and(|r| r.live.is_some()) {

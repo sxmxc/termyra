@@ -411,7 +411,8 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
     });
     tree.edit("play/disciplines/starting.json", |v| {
         v[0]["skills"][2]["strength"] = json!(7);
-        v[0]["skills"][3]["mastery"] = json!([4]);
+        v[0]["skills"][2]["mastery"][1] = json!({"Strength":9});
+        v[0]["skills"][3]["mastery"] = json!(["Efficient",{"Focus":"2d10"}]);
         v[0]["recovery"] = json!(2);
     });
     tree.edit("play/enemies/crypt.json", |v| {
@@ -435,7 +436,8 @@ fn authored_condition_treatment_training_and_enemy_overrides() {
     assert_eq!(b.guide.background(&build).initiative(), 3);
     let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
     let mut h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
-    h.level = 4;
+    h.level = 6;
+    h.mastery.insert(4, 0);
     let actions = Choice::list(&h, c, &b, &[]).unwrap();
     assert_eq!(
         actions
@@ -1891,4 +1893,107 @@ fn chapters_extend_only_with_new_quests() {
     assert_eq!(compatible_play(old.clone(), read()), None);
     tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([12, 30]));
     assert_eq!(compatible_play(old, read()), None);
+}
+
+#[test]
+fn opening_is_complete_and_editorial() {
+    use engine::combat::Hero;
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let d = creation.data();
+    let b = termyra_content::load_play(&tree.0, d).unwrap();
+    let mut combinations = std::collections::BTreeSet::new();
+    for race in &d.races {
+        for background in &d.backgrounds {
+            for c in &b.classes {
+                let build = d.recommend(&race.id, &c.id, Some(&background.id)).unwrap();
+                let (actor, grants) = d.resolve(&build).unwrap();
+                let mut h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+                h.origin = b.guide.background(&build);
+                let lines = b.guide.opening(&h).unwrap();
+                assert_eq!(lines[0], race.opening);
+                assert_eq!(lines[1], background.opening);
+                assert!(lines[2].contains("Tin Bell"));
+                let story = lines.join("\n\n");
+                assert!(
+                    (145..=250).contains(&story.split_whitespace().count()),
+                    "{story}"
+                );
+                assert!(combinations.insert(story));
+            }
+        }
+    }
+    assert_eq!(combinations.len(), 864);
+    for file in [
+        "races/elf.json",
+        "backgrounds/scholar.json",
+        "classes/mage/class.json",
+    ] {
+        tree.edit(file, |v| v["opening"] = json!("A new first page."));
+    }
+    let revised = load(&tree.0).unwrap();
+    assert_eq!(
+        serde_json::to_vec(&creation).unwrap(),
+        serde_json::to_vec(&revised).unwrap()
+    );
+    let new = termyra_content::load_play(&tree.0, revised.data()).unwrap();
+    assert_eq!(
+        serde_json::to_value(&b).unwrap(),
+        serde_json::to_value(new).unwrap()
+    );
+    tree.edit("races/elf.json", |v| v["opening"] = json!(" "));
+    assert!(load(&tree.0).unwrap_err().contains("opening"));
+}
+
+#[test]
+fn author_controls_training_mastery_resources_and_guild_price() {
+    use engine::combat::{Development, Hero};
+    let tree = Tree::new();
+    tree.edit("play/progression.json", |v| {
+        v["mastery"] = json!([7, 9, 14, 18]);
+        v["expert"] = json!([6, 13]);
+        v["retraining_per_level"] = json!(4);
+        v["schools"][0]["paths"][0]["directions"] = json!(["Spell", "Strike"]);
+    });
+    tree.edit("play/disciplines/starting.json", |v| {
+        v[0]["growth"] = json!([[4, 2]]);
+        v[0]["skills"][0]["mastery"] = json!([{"Damage":"d10"}]);
+    });
+    let creation = load(&tree.0).unwrap();
+    let d = creation.data();
+    let b = termyra_content::load_play(&tree.0, d).unwrap();
+    let build = d.recommend("human", "warrior", None).unwrap();
+    let (actor, grants) = d.resolve(&build).unwrap();
+    let c = b.classes.iter().find(|c| c.id == "warrior").unwrap();
+    let h = Hero::initialize(&actor, &grants, 1, c, &b.gear).unwrap();
+    let (mut promoted, review) = b
+        .progression
+        .project(&h, 4000, &b, 20, Default::default())
+        .unwrap();
+    assert_eq!(review.steps[2].capacity, [3, 5]);
+    assert!(review.steps[4].options[0].contains("Expert"));
+    assert_eq!(
+        review.steps[5].techniques[1].damage.as_ref().unwrap().0,
+        "d10"
+    );
+    assert!(review.steps[13].options[0].contains("ability"));
+    assert_eq!(
+        c.skills[0].effective(&promoted).unwrap().damage.as_deref(),
+        Some("d10")
+    );
+    promoted.retrained = true;
+    let (_, review) = b
+        .progression
+        .project(
+            &promoted,
+            4000,
+            &b,
+            20,
+            Development {
+                retrain: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(review.fee, 80);
 }

@@ -252,6 +252,18 @@ fn fight(mut g: Game, b: &Book, strategy: &str, row: &mut Value) -> Game {
     }
     row["status"] = json!(status);
     row["stats"] = json!({"rounds":records.last().map(|r|r.0),"player":decisions.len(),"enemy":enemy,"before":before,"damage":damage,"healing":healing,"cost":cost,"casts":casts});
+    row["stats"]["interrupts"] = json!(
+        records
+            .iter()
+            .filter(|r| matches!(r.3, Fact::Interrupted))
+            .count()
+    );
+    row["stats"]["defends"] = json!(
+        records
+            .iter()
+            .filter(|r| matches!(r.3, Fact::Used(Skill::Defend)))
+            .count()
+    );
     row["decisions"] = json!(decisions);
     let (after, remaining) = totals(&g);
     row["stats"]["netHpLoss"] = json!(hp - after);

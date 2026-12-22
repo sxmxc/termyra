@@ -1,16 +1,6 @@
 use super::*;
 use protocol::company::{CompanyAction as Op, Directory, Member};
 
-pub(in crate::accounts) fn target_label(aim: protocol::play::Aim) -> &'static str {
-    use protocol::play::Aim::*;
-    match aim {
-        One => "one target",
-        Pair => "two targets",
-        All => "all targets",
-        SelfOnly => "self",
-    }
-}
-
 #[derive(Clone)]
 pub struct CompanyUi {
     pub field: bool,
@@ -320,6 +310,7 @@ impl CompanyUi {
             )
         {
             return Some(CharacterCommand::Character {
+                plan: None,
                 id: p.sheet.id.clone(),
                 revision: Some(p.scene.revision.clone()),
                 member: Some(ui.selected_member()?.key),

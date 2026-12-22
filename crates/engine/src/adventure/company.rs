@@ -154,12 +154,11 @@ impl Household {
                 s.key |= TONIC_KEY
             }
             let mut hero = hero;
+            let xp = b.progression.floor(xp);
             // Catch up automatically until the first player decision.
             let p = &b.progression;
-            while hero.level < 3 && p.next(&hero).is_some_and(|n| u64::from(n) <= xp) {
-                if p.raise(&mut hero, 0, b)?.is_none() {
-                    return Err(Error::InvalidDefinition);
-                }
+            while p.next(&hero).is_some_and(|n| u64::from(n) <= xp) && !p.decision(hero.level + 1) {
+                p.raise(&mut hero, 0, b)?;
             }
             hero.origin = b.guide.background(&t.build);
             kit.apply(b, &mut hero)?;
@@ -181,7 +180,7 @@ impl Household {
         }
         Ok(())
     }
-    pub(super) fn award(&mut self, xp: u32) -> Result<(), Error> {
+    pub(super) fn award(&mut self, xp: u32, floor: u64) -> Result<(), Error> {
         for member in &mut self.members {
             let share = if self.company.active().contains(&member.id) {
                 xp
@@ -191,7 +190,8 @@ impl Household {
             member.xp = member
                 .xp
                 .checked_add(u64::from(share))
-                .ok_or(Error::Limit)?;
+                .ok_or(Error::Limit)?
+                .max(floor);
         }
         Ok(())
     }

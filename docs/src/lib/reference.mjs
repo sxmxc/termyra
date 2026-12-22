@@ -39,9 +39,12 @@ export function reference() {
   conditionPage(data, tools);
   add('advancement', 'Advancement', 'Earn ' + progression.encounter + ' XP for a victory and ' +
     progression.discovery + ' XP for a qualifying discovery. Completion XP by tier starts at tier zero. ' +
-    'Active members receive full XP at settlement and reserves receive half rounded down.', [
+    'Active members receive full XP at settlement and reserves receive half rounded down. Reserves and new prospects stay within two earned levels of the player.', [
     ['Completion XP by tier', progression.completion], ['Attribute increases', progression.attributes],
-    ['Path choice', link('specializations', 'Specializations at level 5')],
+    ['Path choice', link('specializations', 'Specializations at level ' + progression.path_levels[0])],
+    ['Mastery', 'Choose one improvement per technique at levels ' + progression.mastery.join(', ') + '.'],
+    ['Expert', progression.expert], ['Master', progression.master],
+    ['Retrain with Ysra Dain', 'First time free for each member, then ' + progression.retraining_per_level + ' gold per level.'],
   ], '', [{ title: 'Cumulative experience', headers: ['Level', 'XP'],
     rows: progression.thresholds.map((xp, i) => [i + 1, xp]) }]);
 
@@ -141,7 +144,13 @@ function classPages(data, { add, ref, refs, link }) {
       ];
       if (a.damage) rows.push(['Base damage', a.damage + ' ' + required(a.element, action.to + ' damage type')]);
       if (a.healing) rows.push(['Healing', 'Up to ' + a.healing + ' HP']);
-      if (a.mastery) rows.push(['Cost drops by one at levels', a.mastery]);
+      if (a.mastery?.length) rows.push(['Mastery options', a.mastery.map(m => {
+        if (m === 'Efficient') return 'Spend one less ' + resource;
+        const [[kind, value]] = Object.entries(m);
+        const prefix = { Pair: 'Two foes for ', Focus: 'One foe for ', Healing: 'Additional HP restored +',
+          Control: 'Replace effect with ', Damage: 'Damage becomes ', Strength: 'Effect strength becomes ' };
+        return required(prefix[kind], a.name + ' mastery') + value;
+      })]);
       if (a.effect !== 'None') rows.push(['Effect', link('conditions', effect(a, data.progression))]);
       if (a.rider && !(a.rider.Quarry && !a.damage)) rows.push(['Path benefit', rider(a)]);
       rows.push(['See also', link('rules', 'Attacks, defenses and healing')]);
@@ -152,9 +161,12 @@ function classPages(data, { add, ref, refs, link }) {
       const spec = specialization(key);
       const actions = abilities.filter(a => a.path === key);
       if (!actions.length) throw Error('Missing path actions for ' + spec.to);
-      add(spec.to, spec.title, 'Choose this path at level 5. Path techniques use your own turn.', [
-        ['Class', parent], ['+2 at levels 5 and 15', ref('skills', p.skill)],
-        ['Levels 5 and 20', training[p.first]], ['Level 10', training[p.late]],
+      const [first, second, choice, cap] = data.progression.path_levels;
+      add(spec.to, spec.title, p.description, [
+        ['Class', parent], ['+2 at levels ' + first + ' and ' + choice, ref('skills', p.skill)],
+        ['Level ' + first, training[p.first]], ['Level ' + second, training[p.late]],
+        ['Level ' + choice, p.directions.map(k => training[k]).join(' or ')],
+        ['Capstone at ' + cap, p.capstone.map(k => training[k]).join(' and ')],
         ...actions.map(a => ['Level ' + a.unlock, ability(a)]),
       ], parent.title);
     }
@@ -172,7 +184,8 @@ function classPages(data, { add, ref, refs, link }) {
       ['Proficiencies', refs('proficiencies', c.equipment_proficiencies)],
       ['Starting techniques', classActions.filter(a => !a.unlock || a.unlock === 1).map(ability)],
       ...classActions.filter(a => a.unlock > 1).map(a => ['Level ' + a.unlock, ability(a)]),
-      ['Paths at level 5', c.specializations.map(specialization)],
+      ...d.growth.map(([level, amount]) => ['Level ' + level, '+' + amount + ' maximum ' + resource]),
+      ['Paths at level ' + data.progression.path_levels[0], c.specializations.map(specialization)],
       ['Training at ' + data.progression.training_levels.join(', '), training[school.feature]],
       ['Recommended background', ref('backgrounds', c.recommended_background)],
       ['Purchased scores', Object.entries(preset.purchased).map(([k,v]) => label(k) + ' ' + v)],

@@ -242,6 +242,14 @@ export async function summarize(dir) {
         incoming: r.stats.damage[1],
         healed: r.stats.healing[1],
       };
+      if (r.level === 20) {
+        const variant = r.alternate ? "alternate" : "recommended";
+        accumulate(strategy + " mastery " + variant, metrics);
+        const opener = r.decisions[0]?.Decide?.skill;
+        if (opener && r.size === 1) count(strategy + " solo opening " + variant,
+          r.build.class + " " + JSON.stringify(opener));
+      }
+      if (r.paired) continue;
       const profile = r.profile;
       const contact = r.keeper ? "keeper" : "patrol";
       accumulate([strategy, profile, r.build.class].join("/"), metrics);
@@ -250,6 +258,8 @@ export async function summarize(dir) {
         "all",
         r.build.class,
         "level " + r.level,
+        "path " + (r.party[0][2] ?? "none"),
+        [1, 10, 20].includes(r.level) ? "matched levels" : "intermediate levels",
         "party " + r.size,
         contact,
         "threat " + s.threat,

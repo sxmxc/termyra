@@ -922,6 +922,62 @@ mod tests {
         }
     }
     #[test]
+    fn introductions_and_training_respect_pacing_and_motion() {
+        use settings::{Motion, Palette, Speed};
+        for (speed, motion) in [
+            (Speed::Relaxed, Motion::Off),
+            (Speed::Normal, Motion::Off),
+            (Speed::Fast, Motion::Off),
+            (Speed::Instant, Motion::Off),
+            (Speed::Normal, Motion::On),
+        ] {
+            let mut f = fixture("tavern");
+            let mut path = fixture("company-30");
+            for form in [&mut f, &mut path] {
+                form.preferences.saved.theme = Palette::Monochrome;
+                form.preferences.saved.event_speed = speed;
+                form.preferences.saved.reduced_motion = motion;
+            }
+            let play = f.play_mut().unwrap();
+            play.scene.story.opening = true;
+            play.scene.story.prologue =
+                Some(["Orchard".into(), "Library".into(), "Arrival".into()]);
+            play.reading.revealed = 0;
+            path.play_mut().unwrap().reveal = 0;
+            let still = motion == Motion::On || speed == Speed::Instant;
+            assert_eq!(
+                f.sync_settings(false),
+                if still { 0 } else { 8 * speed.delay() }
+            );
+            assert_eq!(
+                path.sync_settings(false),
+                if still { 0 } else { speed.delay() }
+            );
+            for (w, h) in [(40, 24), (80, 24), (160, 50)] {
+                let frame = render(&f, w, h);
+                assert!(
+                    frame.contains("Orchard") && !frame.contains("[Services]"),
+                    "{frame}"
+                );
+                assert_eq!(frame.contains("Arrival"), still);
+                assert_eq!(render(&path, w, h).contains("guardian"), still);
+            }
+            let play = f.play_mut().unwrap();
+            if !still {
+                assert!(play.input(KeyCode::Char(' ')).is_none());
+                assert_eq!(play.delay(), 350);
+                assert!(play.input(KeyCode::Enter).is_none());
+            }
+            assert!(matches!(
+                play.input(KeyCode::Char('x')),
+                Some(CharacterCommand::Play {
+                    action: Some(Move::Arrive),
+                    ..
+                })
+            ));
+        }
+    }
+    #[test]
     fn shared_sheet_previews_include_the_selected_subject() {
         for (w, h) in [(80, 24), (112, 30)] {
             for (scene, marker) in [

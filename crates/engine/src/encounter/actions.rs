@@ -32,7 +32,7 @@ impl Hero {
     }
 }
 impl Choice {
-    fn damage_modifier(&self) -> i16 {
+    pub fn damage_modifier(&self) -> i16 {
         if self.aim == Aim::All && self.modifier > 0 {
             self.modifier / 2
         } else {
@@ -89,11 +89,11 @@ impl Choice {
             if h.level < a.unlock.unwrap_or(1) || a.path.is_some() && a.path != h.path {
                 continue;
             }
-            let discount = a.mastery.partition_point(|&level| level <= h.level) as u8;
+            let a = a.effective(h)?;
             list.push(Self {
                 skill: Skill::Ability(a.id),
                 name: a.name.clone(),
-                cost: a.cost.saturating_sub(discount),
+                cost: a.cost,
                 aim: a.aim,
                 quick: a.quick,
                 bane_damage: 0,
@@ -106,7 +106,12 @@ impl Choice {
                 modifier: h.ability_modifier,
                 stock: 0,
                 remedy: false,
-                rider: a.rider,
+                rider: match a.rider {
+                    Some(Rider::Aegis(n)) if h.level >= book.progression.path_levels[3] => {
+                        Some(Rider::Aegis(n * 2))
+                    }
+                    other => other,
+                },
             })
         }
         for (i, t) in book.tonics.iter().enumerate() {
@@ -155,7 +160,7 @@ impl Choice {
             && (self.healing == 0 || h.hp == h.max_hp)
             && !self.benefits(b.map(|b| b.current_effects()))
             && !b.is_some_and(|battle| {
-                self.improves_party(battle, h.level)
+                self.improves_party(battle)
                     || matches!(
                         self.rider,
                         Some(Rider::Bulwark | Rider::Shift | Rider::Cadence)
@@ -520,7 +525,7 @@ impl Encounter {
             self.foes[i].intent = Intent::Interrupted;
             self.record(0, id, Fact::Interrupted);
             let gain = ctx.hero.trigger(Trigger::Disrupt);
-            if a.aim == Aim::One && gain > 0 && ctx.hero.points < ctx.class.capacity {
+            if a.aim == Aim::One && gain > 0 && ctx.hero.points < ctx.hero.capacity(ctx.class) {
                 self.record(0, 0, Fact::Gear(Trigger::Disrupt, gain));
                 self.recover(ctx, gain);
             }

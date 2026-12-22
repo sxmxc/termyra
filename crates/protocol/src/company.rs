@@ -1,6 +1,6 @@
 //! Private, revision-bound member details. No account identifiers.
 use serde::{Deserialize, Serialize};
-pub use tactics::CompanyAction;
+pub use tactics::{Advancement, CompanyAction, Development, TechniquePreview};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -72,32 +72,13 @@ pub struct Growth {
     pub level: u8,
     pub next: Option<u32>,
     pub path: Option<String>,
-    pub choices: Vec<tactics::Promotion>,
+    pub earned: u8,
 }
 impl Growth {
     fn valid(&self) -> bool {
         let safe = |s: &str| !s.is_empty() && s.len() < 180 && !s.chars().any(char::is_control);
         (1..=20).contains(&self.level)
             && self.path.as_deref().is_none_or(safe)
-            && self.choices.len() <= 7
-            && self.choices.iter().all(|p| {
-                p.0 <= 6
-                    && p.1 > self.level
-                    && p.1 <= 20
-                    && p.2[0] > 0
-                    && p.2[1] > p.2[0]
-                    && p.3.iter().all(|x| (2..=6).contains(x))
-                    && (p.4.is_empty() || safe(&p.4))
-                    && p.5.len() <= 4
-                    && p.5.iter().all(|s| {
-                        matches!(s.level, 3 | 5 | 11 | 20)
-                            && s.rider.is_none_or(|r| r.valid())
-                            && s.strength <= 10
-                            && (1..=10).contains(&s.regrowth_hp)
-                            && safe(&s.name)
-                            && safe(&s.resource)
-                            && s.cost <= 10
-                    })
-            })
+            && (self.level..=20).contains(&self.earned)
     }
 }

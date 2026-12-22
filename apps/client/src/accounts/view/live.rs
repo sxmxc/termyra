@@ -40,7 +40,7 @@ impl Form {
         if let Some(party) = &l.party {
             let position = party.position().unwrap_or_default() + 1;
             let total = party.members().count();
-            let ready = party.growth().is_some_and(|g| !g.choices.is_empty());
+            let ready = party.growth().is_some_and(|g| g.earned > g.level);
             let keys = if total > 1 { "[Q] [E] " } else { "" };
             let flag = if ready { " [L] Ready" } else { "" };
             f.render_widget(
@@ -105,6 +105,80 @@ impl Form {
                 .highlight_style(t.selected),
             tabs,
         );
+        if (l.can_advance() || !l.summary.is_empty())
+            && let Some(super::super::roster::Mode::Play(p)) = self.roster.as_ref().map(|r| &r.mode)
+        {
+            let lines = l.entries();
+            if l.popup
+                && let Some(row) = lines.get(l.selected())
+            {
+                inspect(f, t, l, row);
+                return;
+            }
+            let done = !l.summary.is_empty();
+            let heading = if done {
+                format!("{} · LEVEL {} · TRAINING COMPLETE", d.name, d.level)
+            } else if let Some(a) = &d.advancement
+                && a.plan.retrain
+            {
+                format!("RETRAIN · {} gold", a.fee)
+            } else {
+                format!("ADVANCEMENT · {}", d.name)
+            };
+            let inner = panel(f, body, t, &heading, true);
+            let [content, footer] = Layout::vertical([Fill(1), Length(2)]).areas(inner);
+            let mut text = vec![];
+            if done {
+                text.push(Line::styled(format!("{} · {}", d.class, d.name), t.success));
+                text.push(t.divider(content.width.into()));
+                if let Some(last) = l.summary.last() {
+                    text.push(Line::styled(last.clone(), t.magic));
+                }
+                for line in l
+                    .summary
+                    .iter()
+                    .take((l.summary.len().saturating_sub(1) * (p.reveal + 1)).div_ceil(4))
+                {
+                    text.push(Line::styled(line.clone(), t.ink))
+                }
+            } else if let Some(row) = lines.get(l.selected()) {
+                text.push(Line::styled(
+                    format!("{}   ·   {}/{}", row.source, l.selected() + 1, lines.len()),
+                    t.title,
+                ));
+                text.push(t.divider(content.width.into()));
+                if p.reveal >= 1 {
+                    text.push(Line::styled(row.body.clone(), t.success))
+                }
+                if p.reveal >= 2 && !row.note.is_empty() {
+                    text.push(Line::default());
+                    text.push(Line::styled("YOUR CHOICE", t.title));
+                    for (i, part) in row.note.split(" · ").enumerate() {
+                        if i <= 2 || p.reveal == 3 {
+                            text.push(Line::styled(
+                                part.to_owned(),
+                                if i == 1 { t.magic } else { t.ink },
+                            ))
+                        }
+                    }
+                }
+            }
+            gameplay::reading(f, content, text, &l.scroll, t);
+            let help = if p.revealing {
+                "[Space] Faster   [X] Reveal"
+            } else if done {
+                "[Enter] Continue"
+            } else {
+                "[Q/E] Member   [PgUp/Dn] Read   Changing a choice resets later picks."
+            };
+            f.render_widget(
+                Paragraph::new(help)
+                    .style(t.muted)
+                    .wrap(Wrap { trim: true }),
+                footer,
+            );
+            return;
+        }
         if l.tab == 8
             && let Some(party) = &l.party
             && let Some(r) = &self.roster
@@ -450,6 +524,31 @@ fn inspect(f: &mut Frame<'_>, t: &Theme, l: &Live, row: &Entry) {
         if area.width >= 100 { 64 } else { 56 },
         15,
     );
+    if l.can_advance()
+        && let Some(a) = &l.data.advancement
+    {
+        let title = if a.plan.retrain {
+            format!("RETRAIN · {} gold", a.fee)
+        } else {
+            format!("ADVANCE · {}", l.data.name)
+        };
+        let inner = panel(f, r, t, &title, true);
+        let [body, foot] = Layout::vertical([Fill(1), Length(1)]).areas(inner);
+        let mut lines = vec![];
+        for entry in l.entries() {
+            lines.extend([
+                Line::styled(entry.source, t.title),
+                Line::styled(entry.body, t.ink),
+                Line::styled(entry.note, t.magic),
+            ])
+        }
+        gameplay::reading(f, body, lines, &l.scroll, t);
+        f.render_widget(
+            Line::styled("[Enter] Confirm all  [Esc] Edit", t.title),
+            foot,
+        );
+        return;
+    }
     let name = &row.cells[0];
     let inner = panel(f, r, t, &format!("INSPECT / {}", name.to_uppercase()), true);
     let [_, body, foot] = Layout::vertical([Length(1), Fill(1), Length(1)]).areas(inner);

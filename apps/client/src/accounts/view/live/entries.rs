@@ -398,7 +398,16 @@ fn skills(d: &Report, all: bool) -> Vec<Entry> {
                 }
                 let i = *index as usize;
                 let grant = source.as_deref().unwrap_or("Untrained");
-                let label = if *chosen { "Chosen" } else { grant };
+                let prof = d.combat.as_ref().map_or(2, |c| i32::from(c.proficiency));
+                let label = if training == prof * 2 {
+                    "Master"
+                } else if training > prof {
+                    "Expert"
+                } else if *chosen {
+                    "Chosen"
+                } else {
+                    grant
+                };
                 let origin = match grant {
                     "Class" => &d.class,
                     "Race" => &d.race,
@@ -666,14 +675,7 @@ impl Live {
             self.data.name,
             g.next.map_or("cap".into(), |n| n.to_string())
         );
-        let restriction = if party.ui.field {
-            "Advance at the Tin Bell."
-        } else if self.fixed_benefit() {
-            "Enter to receive this level."
-        } else {
-            "Enter to review. Advancement is permanent."
-        };
-        if g.choices.is_empty() {
+        let Some(a) = &self.data.advancement else {
             return vec![Entry::new(
                 [
                     g.path.as_deref().unwrap_or(&self.data.class),
@@ -682,48 +684,117 @@ impl Live {
                 ],
                 progress,
                 "",
-                if g.next.is_some() {
-                    "More experience needed."
-                } else {
+                if party.ui.field {
+                    "Advance at the Tin Bell."
+                } else if g.next.is_none() {
                     "Level cap reached."
-                },
-                if party.ui.field { restriction } else { "" },
-            )];
-        }
-        g.choices
-            .iter()
-            .map(|step| {
-                let label = if step.4.is_empty() {
-                    "Continue training"
                 } else {
-                    &step.4
-                };
-                let mut detail = format!(
-                    "Max HP {} → {} · Proficiency +{} → +{}",
-                    step.2[0], step.2[1], step.3[0], step.3[1]
-                );
-                for a in &step.5 {
+                    "No earned development to review."
+                },
+                "",
+            )];
+        };
+        a.steps
+            .iter()
+            .map(|s| {
+                let index = usize::from(a.plan.picks[usize::from(s.level - 2)]);
+                let label = s
+                    .options
+                    .get(index)
+                    .or_else(|| s.gains.first())
+                    .map_or("Training", String::as_str);
+                let mut detail = format!("Max HP {} → {}", s.hp[0], s.hp[1]);
+                if s.proficiency[0] != s.proficiency[1] {
                     detail.push_str(&format!(
-                        " · L{} {} / {} {} / {} / {}",
-                        a.level,
-                        a.name,
-                        a.cost,
-                        a.resource,
-                        crate::accounts::play::company::target_label(a.aim),
-                        effect(a.effect, a.strength, a.regrowth_hp)
-                    ));
-                    if let Some(r) = a.rider {
-                        detail.push_str(&format!(" / {}", gameplay::battle::rider(r)));
-                    }
+                        " · Proficiency +{} → +{}",
+                        s.proficiency[0], s.proficiency[1]
+                    ))
+                }
+                if s.capacity[0] != s.capacity[1] {
+                    detail.push_str(&format!(
+                        " · Capacity {} → {}",
+                        s.capacity[0], s.capacity[1]
+                    ))
+                }
+                for gain in &s.gains {
+                    detail.push_str(&format!(" · {gain}"))
+                }
+                let mut note = if s.options.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "{} / {} · {}{}",
+                        index + 1,
+                        s.options.len(),
+                        if index == 0 { "Recommended · " } else { "" },
+                        label
+                    )
+                };
+                for (j, technique) in s.techniques.iter().enumerate() {
+                    let target = if s.options.is_empty() {
+                        &mut detail
+                    } else {
+                        &mut note
+                    };
+                    let title = if s.mastery {
+                        if j == 0 {
+                            "Current".into()
+                        } else {
+                            "After mastery".into()
+                        }
+                    } else {
+                        format!("Lv {} {}", technique.level, technique.name)
+                    };
+                    target.push_str(&format!(" · {title} · {}", technique_details(technique)));
                 }
                 Entry::new(
-                    [label, &step.1.to_string(), &step.2[1].to_string()],
+                    [label, &s.level.to_string(), &s.hp[1].to_string()],
                     &progress,
-                    format!("{label} · Level {} → {}", g.level, step.1),
+                    format!("Level {} → {}", s.level - 1, s.level),
                     detail,
-                    restriction,
+                    note,
                 )
             })
             .collect()
     }
+}
+
+fn technique_details(t: &protocol::company::TechniquePreview) -> String {
+    let target = match t.aim {
+        Aim::One => "one foe",
+        Aim::Pair => "two living foes required",
+        Aim::All => "all foes",
+        Aim::SelfOnly
+            if matches!(
+                t.effect,
+                Effect::Ward | Effect::Sanctuary | Effect::Regrowth | Effect::Cleanse
+            ) =>
+        {
+            "self or ally"
+        }
+        Aim::SelfOnly => "self",
+    };
+    let mut text = format!(
+        "{} {} · {} · {target}",
+        t.cost,
+        t.resource,
+        if t.quick { "quick" } else { "main" }
+    );
+    if let Some((dice, kind)) = &t.damage {
+        text.push_str(&format!(" · {dice} {kind:?}"))
+    }
+    if t.healing > 0 {
+        text.push_str(&format!(" · heal {} HP", t.healing))
+    }
+    if t.effect != Effect::None {
+        text.push_str(&format!(
+            " · {:?} — {}",
+            t.effect,
+            effect(t.effect, t.strength, t.regrowth_hp)
+        ))
+    }
+    if let Some(r) = t.rider {
+        text.push_str(&format!(" · {}", gameplay::battle::rider(r)))
+    }
+    text
 }

@@ -4,6 +4,11 @@ use std::collections::BTreeSet;
 
 fn mechanical(mut book: Value) -> Option<Value> {
     story_prose(&mut book)?;
+    for school in book["progression"]["schools"].as_array_mut()? {
+        for path in school["paths"].as_array_mut()? {
+            path.as_object_mut()?.remove("description");
+        }
+    }
     book["guide"].as_object_mut()?.remove("trait_text");
     for c in book["guide"]["conditions"].as_array_mut()? {
         c.as_object_mut()?.remove("description");

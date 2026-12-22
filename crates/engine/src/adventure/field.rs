@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Guide {
+    #[serde(skip)]
+    openings: BTreeMap<String, String>,
     pub conditions: Vec<Affliction>,
     training_bonus: i16,
     races: BTreeMap<String, Knack>,
@@ -68,6 +70,14 @@ impl Background {
     }
 }
 impl Guide {
+    pub fn opening(&self, h: &Hero) -> Option<[String; 3]> {
+        let get = |kind: &str, key: &str| self.openings.get(&format!("{kind}/{key}")).cloned();
+        Some([
+            get("race", &h.origin.race)?,
+            get("background", &h.origin.background)?,
+            get("class", &h.class)?,
+        ])
+    }
     /// Old creation snapshots may describe deferred powers. Use the active play rules.
     pub fn training(&self, build: &Build) -> [Option<String>; 2] {
         let list = |skills: &[String]| {
@@ -119,6 +129,21 @@ impl Guide {
         }
     }
     pub fn prepare(&mut self, d: &Definitions, settings: &Settings) -> Result<(), String> {
+        self.openings = d
+            .races
+            .iter()
+            .map(|r| (format!("race/{}", r.id), r.opening.clone()))
+            .chain(
+                d.backgrounds
+                    .iter()
+                    .map(|r| (format!("background/{}", r.id), r.opening.clone())),
+            )
+            .chain(
+                d.classes
+                    .iter()
+                    .map(|r| (format!("class/{}", r.id), r.opening.clone())),
+            )
+            .collect();
         self.trait_text = d
             .traits
             .iter()

@@ -90,6 +90,18 @@ impl Form {
                         ("Esc", "Back", false),
                     ];
                 }
+                if !l.summary.is_empty() {
+                    return vec![("Enter", "Continue", false), ("PgUp/Dn", "Scroll", false)];
+                }
+                if !l.popup && l.can_advance() {
+                    return vec![
+                        ("Up/Down", "Level", false),
+                        ("[ ]", "Change", false),
+                        ("R", "Recommend", false),
+                        ("Enter", "Review all", false),
+                        ("Esc", "Later", false),
+                    ];
+                }
                 if l.popup && l.can_advance() {
                     return vec![("Enter", "Confirm", false), ("Esc", "Cancel", false)];
                 }
@@ -110,13 +122,7 @@ impl Form {
                 commands.extend([
                     (
                         "Enter",
-                        if l.fixed_benefit() {
-                            "Level up"
-                        } else if l.can_advance() {
-                            "Review"
-                        } else {
-                            "Inspect"
-                        },
+                        if l.can_advance() { "Review" } else { "Inspect" },
                         false,
                     ),
                     ("Esc", "Back", false),
@@ -449,6 +455,17 @@ impl Form {
             );
             return;
         }
+        if let Some(super::roster::Mode::Play(p)) = self.roster.as_ref().map(|r| &r.mode)
+            && p.scene.story.opening
+        {
+            p.social.targets.borrow_mut().clear();
+            p.opening(
+                frame,
+                frame.area(),
+                &Theme::configured(self.preferences.saved),
+            );
+            return;
+        }
         if self.screen == Screen::Menu {
             if self.info.is_none() {
                 self.dusk(frame, title, busy, &t);
@@ -544,6 +561,10 @@ impl Form {
         {
             let area = Rect::new(inset, top, width, bottom.saturating_sub(top));
             play.social.targets.borrow_mut().clear();
+            if play.announcement.is_some() && play.playback.is_none() {
+                play.announcement_panel(frame, area, &t);
+                return;
+            }
             if play.playback.is_some() && (play.company.is_some() || play.pack.is_some()) {
                 let r = modal(frame, area, &t, 68, 14);
                 let body = panel(

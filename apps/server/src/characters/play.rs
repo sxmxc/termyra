@@ -107,6 +107,7 @@ impl Session<'_> {
         let snapshot = self.roster.snapshot(character_id(self.id)?, tx).await?;
         game.initialize_inventory(&world.book, &snapshot.inventory)
             .map_err(|_| Error::Unavailable)?;
+        game.story.opening = true;
         game.hero.origin = world.book.guide.background(&record.draft.build);
         game.initialize_company(&world.book, character_id(self.id)?)
             .map_err(|_| Error::Unavailable)?;

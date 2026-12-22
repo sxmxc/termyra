@@ -79,7 +79,7 @@ impl Game {
         }
         self.xp = self.xp.checked_add(u64::from(xp)).ok_or(Error::Limit)?;
         if let Some(team) = &mut self.company {
-            team.award(xp)?;
+            team.award(xp, b.progression.floor(self.xp))?;
             if completed {
                 team.refresh(b, self.xp)?;
             }

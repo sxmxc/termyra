@@ -121,6 +121,8 @@ def exercise(tool, snapshot, root):
             os.write(term.master, b"\r")
             term.expect(amber, "1/5 active")
             os.write(term.master, b"\r")
+            term.expect("DUNGEON MASTER")
+            os.write(term.master, b"x")
             term.expect("The Tin Bell", "Safe location")
             os.write(term.master, b"b")
             term.expect("ADVENTURE BOARD", "Prepare")

@@ -16,6 +16,16 @@ impl Definition<'_> {
             field
         )
     }
+    fn opening(&self, value: &str) -> Result<(), String> {
+        if value.is_empty()
+            || value.trim() != value
+            || value.len() > 600
+            || value.chars().any(char::is_control)
+        {
+            return Err(self.error("opening", "expected a printable paragraph up to 600 bytes"));
+        }
+        Ok(())
+    }
     fn text(&self, field: &str, value: &str) -> Result<(), String> {
         if value.trim() != value
             || !(1..=200).contains(&value.len())
@@ -92,6 +102,7 @@ impl Origins {
         }
         for b in &d.backgrounds {
             let def = entry!("backgrounds", b);
+            def.opening(&b.opening)?;
             def.text("lore", &b.lore)?;
             def.text("pending_capability", &b.pending_capability)?;
             def.text("starting_knowledge", &b.starting_knowledge)?;
@@ -143,6 +154,7 @@ impl Origins {
         }
         for race in &d.races {
             let def = entry!("races", race);
+            def.opening(&race.opening)?;
             def.text("lore", &race.lore)?;
             def.text("description", &race.description)?;
             for text in &race.pending_capabilities {
@@ -171,6 +183,7 @@ impl Origins {
         let mut used = BTreeSet::new();
         for class in &d.classes {
             let def = entry!("classes", class);
+            def.opening(&class.opening)?;
             def.text("description", &class.description)?;
             def.refs("trained_skills", &class.trained_skills, "skills", true)?;
             def.refs("skill_options", &class.skill_options, "skills", true)?;

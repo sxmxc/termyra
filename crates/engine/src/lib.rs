@@ -41,12 +41,12 @@ pub enum Rank {
     Master,
 }
 impl Rank {
-    pub fn bonus(self) -> u8 {
+    pub fn bonus(self, proficiency: i16) -> i16 {
         match self {
             Self::Untrained => 0,
-            Self::Trained => 2,
-            Self::Expert => 4,
-            Self::Master => 6,
+            Self::Trained => proficiency,
+            Self::Expert => proficiency * 3 / 2,
+            Self::Master => proficiency * 2,
         }
     }
 }
@@ -245,8 +245,8 @@ mod tests {
             [-2, -1, -1, 0, 0, 1, 3]
         );
         assert_eq!(
-            [Rank::Untrained, Rank::Trained, Rank::Expert, Rank::Master].map(Rank::bonus),
-            [0, 2, 4, 6]
+            [Rank::Untrained, Rank::Trained, Rank::Expert, Rank::Master].map(|rank| rank.bonus(2)),
+            [0, 2, 3, 4]
         );
         let mut a = Allocation {
             purchased: [8; 6],

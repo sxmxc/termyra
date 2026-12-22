@@ -2,6 +2,8 @@ use super::*;
 
 #[derive(Default, Clone)]
 pub struct Reading {
+    pub revealed: usize,
+    pub fast: bool,
     pub people: bool,
     pub journal: bool,
     pub person: usize,

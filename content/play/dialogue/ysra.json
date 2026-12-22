@@ -46,6 +46,18 @@
               }
             ]
           }
+        },
+        {
+          "id": 599,
+          "label": "The guild sent me for retraining. Can you go over our drills?",
+          "service": "retrain",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              }
+            ]
+          }
         }
       ]
     },

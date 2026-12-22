@@ -1684,7 +1684,13 @@ fn promotion_choices_resume_and_cap_every_path() {
                 .collect::<Vec<_>>(),
         )
         .unwrap();
-        let advance = |level, choice| Command::Company(CompanyAction::Advance(0, level, choice));
+        let advance = |level, choice| {
+            Command::Company(CompanyAction::Advance(
+                0,
+                level,
+                engine::combat::Development::at(level, choice),
+            ))
+        };
         rejected(&mut game, &book, advance(2, 0));
         game.initialize_company(&book, engine::CharacterId(9.try_into().unwrap()))
             .unwrap();
@@ -1692,12 +1698,15 @@ fn promotion_choices_resume_and_cap_every_path() {
         for (n, path) in c.specializations.iter().enumerate() {
             let mut g = game.clone();
             for level in 2..=20 {
-                let choices = policy.choices(&g.hero, g.xp, &book).unwrap();
+                let (_, preview) = policy
+                    .project(&g.hero, g.xp, &book, level, Default::default())
+                    .unwrap();
+                let choices = &preview.steps[0].options;
                 if level == 5 {
                     g = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
                     assert_eq!(choices.len(), 3)
                 }
-                let choice = if level == 5 { n as u8 } else { choices[0].0 };
+                let choice = if level == 5 { n as u8 } else { 0 };
                 let previous = g.hero.max_hp;
                 let action = advance(level, choice);
                 g.apply(&book, action).unwrap();
@@ -1718,17 +1727,38 @@ fn promotion_choices_resume_and_cap_every_path() {
                 let choice = if lv == 5 { n as u8 } else { 0 };
                 batch.apply(&book, advance(lv, choice)).unwrap();
             }
+            let (_, preview) = policy
+                .project(&batch.hero, batch.xp, &book, 20, Default::default())
+                .unwrap();
+            assert_eq!(preview.steps.len(), 15);
+            batch.apply(&book, advance(20, 0)).unwrap();
+            rejected(&mut batch, &book, advance(20, 0));
+            assert_eq!(batch.hero, g.hero);
+            assert!(batch.valid_world(&book));
+            let mut invalid = batch.clone();
+            invalid.hero.mastery.insert(255, 0);
+            assert!(!invalid.valid_world(&book));
+            assert_eq!(batch.hero.mastery.len(), 4);
             assert_eq!(
-                policy
-                    .choices(&batch.hero, batch.xp, &book)
-                    .unwrap()
-                    .last()
-                    .unwrap()
-                    .1,
-                20
+                batch
+                    .hero
+                    .training
+                    .values()
+                    .filter(|&&r| r == engine::Rank::Master)
+                    .count(),
+                1
             );
-            batch.apply(&book, advance(6, 6)).unwrap();
-            rejected(&mut batch, &book, advance(6, 6));
+            for (key, rank) in &batch.hero.training {
+                if matches!(rank, engine::Rank::Expert | engine::Rank::Master) {
+                    let mut ordinary = batch.hero.clone();
+                    ordinary.training.insert(key.clone(), engine::Rank::Trained);
+                    batch.inventory.apply(&book, &mut ordinary).unwrap();
+                    assert_eq!(
+                        batch.hero.check_bonus(key, 12) - ordinary.check_bonus(key, 12),
+                        if *rank == engine::Rank::Master { 6 } else { 3 }
+                    );
+                }
+            }
             assert_eq!(batch.hero.level, 20);
             assert_eq!(batch.hero.path.as_ref(), Some(path));
             batch.apply(&book, Command::Depart(0)).unwrap();
@@ -1772,12 +1802,7 @@ fn promotion_choices_resume_and_cap_every_path() {
                         _ => panic!("expected tactical event"),
                     };
                     assert_eq!(records[0].3, Fact::Used(Skill::Ability(skill.id)));
-                    let discount = skill
-                        .mastery
-                        .iter()
-                        .filter(|&&l| l <= attempt.hero.level)
-                        .count() as u8;
-                    let cost = skill.cost.saturating_sub(discount);
+                    let cost = skill.effective(&attempt.hero).unwrap().cost;
                     if cost > 0 {
                         assert_eq!(records[1].3, Fact::Points(-i16::from(cost)))
                     }
@@ -1831,13 +1856,19 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
     }
     win.apply(&b, Command::Extract).unwrap();
     assert_eq!(win.xp, 62);
-    assert_eq!(win.company.as_ref().unwrap().candidates[0].hero.level, 2);
-    win.apply(&b, Command::Company(Advance(0, 2, 0))).unwrap();
+    assert_eq!(win.company.as_ref().unwrap().candidates[0].hero.level, 1);
+    win.apply(&b, Command::Company(Advance(0, 2, Default::default())))
+        .unwrap();
     let id = win.company.as_ref().unwrap().members[0].key();
-    win.apply(&b, Command::Company(Advance(id, 2, 0))).unwrap();
+    win.apply(&b, Command::Company(Advance(id, 2, Default::default())))
+        .unwrap();
     win.apply(&b, Command::Depart(win.board().unwrap()[0].id))
         .unwrap();
-    rejected(&mut win, &b, Command::Company(Advance(id, 3, 0)));
+    rejected(
+        &mut win,
+        &b,
+        Command::Company(Advance(id, 3, Default::default())),
+    );
     g.hero.hp = 0;
     for _ in 0..5 {
         g.apply(&b, Command::DeathSave).unwrap();
@@ -2230,28 +2261,12 @@ fn measure_encounters(size: usize, level: u8, tier: u32, keeper: bool) {
                         member.xp = g.xp;
                         ids.push(member.key());
                     }
-                    let policy = &book.progression;
                     for id in ids {
-                        for next in 2..=level {
-                            let h = if id == 0 {
-                                &g.hero
-                            } else {
-                                &g.company
-                                    .as_ref()
-                                    .unwrap()
-                                    .members
-                                    .iter()
-                                    .find(|m| m.key() == id)
-                                    .unwrap()
-                                    .hero
-                            };
-                            let choice = policy.choices(h, g.xp, &book).unwrap()[0].0;
-                            g.apply(
-                                &book,
-                                Command::Company(CompanyAction::Advance(id, next, choice)),
-                            )
-                            .unwrap();
-                        }
+                        g.apply(
+                            &book,
+                            Command::Company(CompanyAction::Advance(id, level, Default::default())),
+                        )
+                        .unwrap();
                     }
                 }
                 if depleted {
@@ -2574,12 +2589,13 @@ fn keeper_campaign() {
                         .unwrap();
                     (&m.hero, m.xp)
                 };
-                let Some(choice) = b.progression.choices(hero, xp, &b).unwrap().pop() else {
+                let target = b.progression.earned(xp);
+                if target <= hero.level {
                     break;
-                };
+                }
                 g.apply(
                     &b,
-                    Command::Company(CompanyAction::Advance(id, hero.level + 1, choice.0)),
+                    Command::Company(CompanyAction::Advance(id, target, Default::default())),
                 )
                 .unwrap();
             }
@@ -3778,7 +3794,7 @@ fn consecutive_elementalist_openings() {
         match change {
             "no slow" => spell.effect = engine::combat::Effect::None,
             "attune one" => spell.rider = Some(engine::combat::Rider::Attune(1)),
-            _ => spell.mastery = vec![10],
+            _ => spell.cost -= 1,
         }
         assert!(spell.valid_shape());
         (change, book)
@@ -3842,32 +3858,16 @@ fn consecutive_elementalist_openings() {
             m.xp = 4000
         }
         for id in ids {
-            for next in 2..=if id == 0 { 14 } else { 7 } {
-                let h = if id == 0 {
-                    &template.hero
-                } else {
-                    &template
-                        .company
-                        .as_ref()
-                        .unwrap()
-                        .members
-                        .iter()
-                        .find(|m| m.key() == id)
-                        .unwrap()
-                        .hero
-                };
-                let choices = b.progression.choices(h, 4000, &b).unwrap();
-                let choice = choices
-                    .iter()
-                    .find(|p| p.0 == 3 && h.class == "mage")
-                    .unwrap_or(&choices[0]);
-                template
-                    .apply(
-                        &b,
-                        Command::Company(CompanyAction::Advance(id, next, choice.0)),
-                    )
-                    .unwrap();
-            }
+            template
+                .apply(
+                    &b,
+                    Command::Company(CompanyAction::Advance(
+                        id,
+                        if id == 0 { 14 } else { 7 },
+                        Default::default(),
+                    )),
+                )
+                .unwrap();
         }
         template
             .apply(&b, Command::Company(CompanyAction::Rank(0)))
@@ -4390,4 +4390,104 @@ fn companion_curse_returns_pact_charge_to_its_source_after_reload() {
         return;
     }
     panic!("no ally curse credited");
+}
+
+#[test]
+fn guild_rebuilds_each_member_once_without_restoring_or_losing_ownership() {
+    let (b, h) = setup();
+    let mut g = Game::new(h, 79, &b);
+    g.initialize_company(&b, engine::CharacterId(1.try_into().unwrap()))
+        .unwrap();
+    let id = g.company.as_ref().unwrap().candidates[0].key();
+    g.apply(&b, Command::Company(CompanyAction::Hire(id, 0)))
+        .unwrap();
+    g.xp = 3885;
+    g.company.as_mut().unwrap().members[0].xp = g.xp;
+    let train = |id, plan| Command::Company(CompanyAction::Advance(id, 20, plan));
+    for key in [0, id] {
+        let mut invalid = Development::at(18, 255);
+        rejected(&mut g, &b, train(key, invalid));
+        g.apply(&b, train(key, Development::default())).unwrap();
+        invalid.retrain = true;
+        let plan = Development {
+            retrain: true,
+            ..Development::at(5, 1)
+        };
+        rejected(&mut g, &b, train(key, plan));
+        g.apply(&b, Command::Talk(5)).unwrap();
+        g.apply(&b, Command::Reply(599)).unwrap();
+        rejected(&mut g, &b, train(key, invalid));
+        g.hero.points = 0;
+        g.hero.hp = 1;
+        let before = g.clone();
+        g.apply(&b, train(key, plan)).unwrap();
+        assert_eq!(g.gold, before.gold);
+        assert_eq!(g.story, before.story);
+        assert_eq!(g.inventory, before.inventory);
+        assert_eq!(g.xp, before.xp);
+        assert_eq!((g.hero.hp, g.hero.points), (1, 0));
+        let subject = |game: &Game| {
+            if key == 0 {
+                game.hero.clone()
+            } else {
+                game.company.as_ref().unwrap().members[0].hero.clone()
+            }
+        };
+        assert_ne!(subject(&g).path, subject(&before).path);
+        assert_eq!(subject(&g).initial, subject(&before).initial);
+        let again = train(
+            key,
+            Development {
+                retrain: true,
+                ..Default::default()
+            },
+        );
+        rejected(&mut g, &b, again);
+        g.gold = 60;
+        g.apply(&b, again).unwrap();
+        assert_eq!(g.gold, 0);
+        let mut expected = subject(&before);
+        expected.retrained = true;
+        expected.hp = expected.hp.min(subject(&g).hp);
+        assert_eq!(subject(&g), expected);
+        g.apply(&b, Command::Rest).unwrap();
+        rejected(&mut g, &b, again);
+    }
+}
+
+#[test]
+fn unspent_xp_limits_reserve_gap_and_recruitment() {
+    let (b, h) = setup();
+    let mut g = Game::new(h, 37, &b);
+    g.initialize_company(&b, engine::CharacterId(3.try_into().unwrap()))
+        .unwrap();
+    g.gold = 24;
+    for _ in 0..4 {
+        let t = g.company.as_ref().unwrap();
+        g.apply(
+            &b,
+            Command::Company(CompanyAction::Hire(
+                t.candidates[0].key(),
+                t.fee(&b).unwrap(),
+            )),
+        )
+        .unwrap();
+    }
+    g.xp = 3885;
+    g.apply(&b, Command::Depart(0)).unwrap();
+    if let Context::Dungeon(r) = &mut g.context {
+        contract_mut(r).goal = Goal::Explore;
+        r.boss_defeated = true;
+    }
+    g.apply(&b, Command::Extract).unwrap();
+    assert_eq!(g.hero.level, 1);
+    let team = g.company.as_ref().unwrap();
+    let reserve = &team.members[3];
+    assert_eq!(b.progression.earned(reserve.xp), 18);
+    assert_eq!(reserve.hero.level, 1);
+    for m in &team.candidates {
+        assert_eq!(m.xp, reserve.xp);
+        assert_eq!(m.hero.level, 3);
+        assert!(m.hero.path.is_none() && m.hero.mastery.is_empty());
+    }
 }

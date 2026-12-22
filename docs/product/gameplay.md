@@ -37,16 +37,16 @@ The Tin Bell in Lastbridge is the permanent and only playable town hub in the ca
 | Rumors and world events | Realm-wide where applicable. Personal knowledge and resulting offers stay private. |
 | Chat and presence | Authorized realm and current location, subject to participation and visibility policy. |
 | Offers, recruit candidates, companions, party | Private to the founding character and company. Other players cannot deplete either list. |
-| Equipment, inventory, currency, storage | Character-owned. Allocating gear to a companion cannot change the founder’s ownership boundary. |
+| Equipment, inventory, currency, storage | Character-owned. Allocating gear to a companion cannot change the player character’s ownership boundary. |
 | Journal, adventure instance, combat, rewards and progression | Private character/company state. Only specifically approved public ranking data can leave this boundary. |
 
-The founder is the ownership root. A run shares discoveries. Members retain their own health, equipment, training and experience. These choices cannot introduce an account stash, player trades or cross-realm effects. No cooperative adventures, real-time multiplayer combat or player interference.
+The player character is the ownership root. A run shares discoveries. Members retain their own health, equipment, training and experience. These choices cannot introduce an account stash, player trades or cross-realm effects. No cooperative adventures, real-time multiplayer combat or player interference.
 
 ## Companions
 
 Characters start alone and can continue solo. Recruit individually generated, persistent NPCs through the tavern. Manage active and reserve companions privately. Composition should affect preparation, exploration and combat. The player controls every active member. Each recruit keeps individual equipment, progression, conditions and recovery. Preserve the company on archival under the character rules.
 
-Five private candidates persist through rest and reconnect. Settlement replaces the board. Successful completion also refreshes candidates and specialty stock. The first hire per founder is free, later hires debit gold once and there are no wages. Recruit up to twelve and deploy up to three alongside the founder. Overflow hires join reserves. Rearrange at safety and return allocated company gear on dismissal. Active members earn full eligible XP and reserves half. Normal companions can recover. Confirmed Hardcore companion death is permanent.
+Five private candidates persist through rest and reconnect. Settlement replaces the board. Successful completion also refreshes candidates and specialty stock. The first hire per player character is free, later hires debit gold once and there are no wages. Recruit up to twelve and deploy up to three alongside the player character. Overflow hires join reserves. Rearrange at safety and return allocated company gear on dismissal. Active members earn full eligible XP and reserves half, subject to the [catch-up floor](mechanics.md#advancement). Normal companions can recover. Confirmed Hardcore companion death is permanent.
 
 ## Offers and adventure lifecycle
 
@@ -84,7 +84,7 @@ Authenticate subscriptions and sends. Validate membership, message type, size, c
 
 See [current mechanics](mechanics.md#contracts-and-settlement) and [Director guide](dungeon-master.md) for the supported subset. A company returning to the same family should face different situations, make different decisions and see the consequences. Keep typed exploration, fast manual JRPG turns and the existing deterministic server game master. Compose reusable authored parts so authors can design a situation once and use it across compatible adventures.
 
-A founder can hear a personal request under People and agree to help without departing. Check the ordinary board for work from that contact. The [contract rules](mechanics.md#contracts-and-settlement) describe how a return affects the promise.
+A player character can hear a personal request under People and agree to help without departing. Check the ordinary board for work from that contact. The [contract rules](mechanics.md#contracts-and-settlement) describe how a return affects the promise.
 
 ### Adventure composition
 

@@ -2,10 +2,11 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 17;
+pub const VERSION: u16 = 18;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
+    pub advancement: Option<tactics::Advancement>,
     pub id: String,
     pub revision: Option<String>,
     pub name: String,
@@ -101,7 +102,34 @@ impl Report {
     pub fn valid(&self) -> bool {
         let safe =
             |s: &str| !s.trim().is_empty() && s.len() <= 512 && !s.chars().any(char::is_control);
-        crate::roster::character_key(&self.id).is_some()
+        self.advancement.as_ref().is_none_or(|a| {
+            (1..=19).contains(&a.steps.len())
+                && a.steps.iter().enumerate().all(|(j, s)| {
+                    let start = if a.plan.retrain { 1 } else { self.level };
+                    usize::from(s.level) == usize::from(start) + j + 1
+                        && (2..=20).contains(&s.level)
+                        && s.hp[0] > 0
+                        && s.hp[1] > s.hp[0]
+                        && s.proficiency.iter().all(|v| (2..=6).contains(v))
+                        && s.capacity.iter().all(|v| (1..=30).contains(v))
+                        && (!s.mastery || s.techniques.len() == 2)
+                        && s.techniques.len() <= 16
+                        && s.techniques.iter().all(|t| {
+                            safe(&t.name)
+                                && safe(&t.resource)
+                                && (1..=20).contains(&t.level)
+                                && t.damage.as_ref().is_none_or(|(v, _)| safe(v))
+                                && t.rider.is_none_or(tactics::Rider::valid)
+                        })
+                        && s.options.len() <= 64
+                        && usize::from(a.plan.picks[usize::from(s.level - 2)])
+                            < s.options.len().max(1)
+                        && s.gains.len() <= 16
+                        && s.options.iter().chain(&s.gains).all(|v| {
+                            !v.is_empty() && v.len() <= 1024 && !v.chars().any(char::is_control)
+                        })
+                })
+        }) && crate::roster::character_key(&self.id).is_some()
             && (1..=20).contains(&self.level)
             && self
                 .revision
@@ -213,6 +241,7 @@ mod tests {
             version: VERSION,
             request: 17,
             command: CharacterCommand::Character {
+                plan: None,
                 member: None,
                 id: "4".into(),
                 revision: Some("0".into()),
@@ -221,8 +250,11 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":17,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":18,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
+        let mut invalid = wire.clone();
+        invalid["command"]["plan"] = json!({"retrain":true,"picks":vec![0;20]});
+        assert!(serde_json::from_value::<CharacterRequest>(invalid).is_err());
         wire["command"]["action"] = json!("rest");
         assert!(serde_json::from_value::<CharacterRequest>(wire).is_err());
         let examples: std::collections::BTreeMap<String, Report> =

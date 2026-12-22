@@ -21,6 +21,7 @@ pub enum Resource {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Discipline {
+    pub growth: Vec<(u8, u8)>,
     pub recovery: u8,
     #[serde(default)]
     pub menu: String,
@@ -112,8 +113,12 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    pub initial: [u8; 6],
+    pub retrained: bool,
+    pub development: Option<u8>,
+    pub mastery: std::collections::BTreeMap<u8, u8>,
     pub origin: crate::adventure::Background,
-    pub training: std::collections::BTreeMap<String, i16>,
+    pub training: std::collections::BTreeMap<String, crate::Rank>,
     pub proficiencies: Vec<String>,
     #[serde(default, skip_serializing_if = "crate::adventure::Health::clear")]
     pub health: crate::adventure::Health,
@@ -160,14 +165,24 @@ impl Equipment {
     }
 }
 impl Hero {
+    pub fn capacity(&self, c: &Discipline) -> u8 {
+        c.growth
+            .iter()
+            .filter(|(level, _)| *level <= self.level)
+            .fold(c.capacity, |n, (_, gain)| n.saturating_add(*gain))
+    }
     pub(crate) fn reset_skills(&mut self) {
-        self.skills.clone_from(&self.training);
-        for rank in self.skills.values_mut() {
-            *rank *= self.proficiency;
-        }
+        self.skills.clear();
+        self.skills.extend(
+            self.training
+                .iter()
+                .map(|(key, rank)| (key.clone(), rank.bonus(self.proficiency))),
+        );
     }
     pub fn trained(&self, skill: &str) -> bool {
-        self.training.get(skill).is_some_and(|n| *n > 0)
+        self.training
+            .get(skill)
+            .is_some_and(|n| *n != crate::Rank::Untrained)
     }
     pub fn permits(&self, requirements: &[String]) -> bool {
         requirements.iter().all(|p| self.proficiencies.contains(p))
@@ -207,6 +222,10 @@ impl Hero {
         let die = class.hit_die as i16;
         let max_hp = (die + con).max(1) + i16::from(level - 1) * (die / 2 + 1 + con).max(1);
         let mut hero = Self {
+            initial: actor.attributes,
+            retrained: false,
+            development: None,
+            mastery: Default::default(),
             origin: Default::default(),
             proficiencies: actor.equipment_proficiencies.clone(),
             health: Default::default(),
@@ -221,7 +240,7 @@ impl Hero {
             training: actor
                 .training
                 .iter()
-                .map(|t| (t.skill.clone(), i16::from(t.rank.bonus() / 2)))
+                .map(|t| (t.skill.clone(), t.rank))
                 .collect(),
             max_hp,
             hp: max_hp,
@@ -297,16 +316,16 @@ impl Hero {
     pub fn rest(&mut self, class: &Discipline) {
         self.health = Default::default();
         self.hp = self.max_hp;
-        self.points = Self::rest_points(class);
+        self.points = self.rest_points(class);
     }
-    pub fn rest_points(class: &Discipline) -> u8 {
+    pub fn rest_points(&self, class: &Discipline) -> u8 {
         match class.resource {
             Resource::Rage | Resource::Conviction => 0,
-            _ => class.capacity,
+            _ => self.capacity(class),
         }
     }
     pub(crate) fn recover(&mut self, class: &Discipline, amount: u8) {
-        self.points = self.points.saturating_add(amount).min(class.capacity);
+        self.points = self.points.saturating_add(amount).min(self.capacity(class));
     }
 }
 
@@ -314,7 +333,7 @@ impl Hero {
 #[serde(deny_unknown_fields)]
 pub struct CombatSkill {
     #[serde(default)]
-    pub mastery: Vec<u8>,
+    pub mastery: Vec<Improvement>,
     #[serde(default)]
     pub strength: u8,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -333,21 +352,74 @@ pub struct CombatSkill {
     pub aim: Aim,
     pub healing: u8,
 }
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Improvement {
+    Efficient,
+    Damage(String),
+    Healing(u8),
+    Strength(u8),
+    Control(Effect),
+    Pair(String),
+    Focus(String),
+}
 impl CombatSkill {
+    pub fn improved(&self, upgrade: &Improvement) -> Option<Self> {
+        use Improvement::*;
+        let mut s = self.clone();
+        match upgrade {
+            Efficient if s.cost > 1 => s.cost -= 1,
+            Healing(n) if (1..=10).contains(n) && s.cost > 0 => {
+                s.healing = s.healing.checked_add(*n)?
+            }
+            Strength(n) if s.strength > 0 && *n > s.strength => s.strength = *n,
+            Control(effect)
+                if s.damage.is_some()
+                    && *effect != s.effect
+                    && matches!(
+                        effect,
+                        Effect::Interrupt
+                            | Effect::Expose
+                            | Effect::Weaken
+                            | Effect::Root
+                            | Effect::Slow
+                            | Effect::Entangle
+                            | Effect::Leech
+                    ) =>
+            {
+                s.effect = *effect
+            }
+            Damage(d) | Pair(d) | Focus(d)
+                if s.damage.is_some() && d.len() <= 16 && d.parse::<Dice>().is_ok() =>
+            {
+                s.damage = Some(d.clone());
+                match upgrade {
+                    Pair(_) if self.aim == Aim::One && s.cost > 0 => s.aim = Aim::Pair,
+                    Focus(_) if self.aim != Aim::One => s.aim = Aim::One,
+                    Damage(_) if self.damage != s.damage => (),
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        }
+        s.valid_shape().then_some(s)
+    }
+    pub fn effective(&self, h: &Hero) -> Result<std::borrow::Cow<'_, Self>, Error> {
+        let Some(&i) = h.mastery.get(&self.id) else {
+            return Ok(std::borrow::Cow::Borrowed(self));
+        };
+        self.mastery
+            .get(usize::from(i))
+            .and_then(|m| self.improved(m))
+            .map(std::borrow::Cow::Owned)
+            .ok_or(Error::InvalidDefinition)
+    }
     pub fn valid_shape(&self) -> bool {
         use Effect::*;
-        if self.mastery.len() > 3
-            || self.mastery.windows(2).any(|p| p[0] >= p[1])
-            || self
-                .mastery
-                .iter()
-                .any(|&l| l <= self.unlock.unwrap_or(1) || l > 20)
-            || if matches!(self.effect, Iron | Ward | Sanctuary | Regrowth) {
-                !(1..=10).contains(&self.strength)
-            } else {
-                self.strength != 0
-            }
-        {
+        if if matches!(self.effect, Iron | Ward | Sanctuary | Regrowth) {
+            !(1..=10).contains(&self.strength)
+        } else {
+            self.strength != 0
+        } {
             return false;
         }
         match self.effect {

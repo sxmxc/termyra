@@ -2,7 +2,7 @@
 
 ## Attributes and proficiency
 
-Spend 27 points on six scores from 8 to 15. Add +2 and +1 to different scores. The modifier is the floor of (score − 10) / 2. Natural attributes and levels cap at 20. Proficiency starts at +2 and increases by one at levels 5, 9, 13 and 17. Training adds proficiency. Expert and Master are reserved ranks worth two and three times proficiency. Current creation and advancement grant neither.
+Spend 27 points on six scores from 8 to 15. Add +2 and +1 to different scores. The modifier is the floor of (score − 10) / 2. Natural attributes and levels cap at 20. Proficiency starts at +2 and increases by one at levels 5, 9, 13 and 17. Training adds proficiency. Expert adds half again, rounded down. Master doubles proficiency. These replace the previous bonus. At +6 proficiency and neutral attributes, enumerating the twenty natural rolls equally for each of the 17 entity checks gives 73.8% Trained, 88.8% Expert and 99.7% Master. The ten feature DCs give 72.5%, 87.5% and 95%. The dialogue DC of 14 gives 65%, 80% and 95%. These estimates exclude assistance and all other modifiers.
 
 ## Checks and saving throws
 
@@ -18,7 +18,7 @@ Each check consumes one approach per site. The lead uses the named skill and att
 
 Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
 
-Save format 11 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
+Save format 12 preserves the board and SplitMix64 streams. The pinned gameplay release selects the generator. Rejected commands consume no time, rolls or resources. A failed check consumes its roll and approach. See [authoring](../../content/README.md) for active definitions.
 
 ## Exploration
 
@@ -55,9 +55,22 @@ Moths distract, sentinels brace before crushing and acolytes heal. An Echo sings
 
 ## Advancement
 
-The [play policy](../../content/play/progression.json) pins cumulative thresholds, class features and specialization benefits with each release. Encounters pay 12 XP on victory. Significant discoveries and successful techniques pay 6 once per object. Completion pays 50, 80, 115, 155, 205 or 275 XP by tier on extraction. Rescued companies retain earned encounter and discovery XP. Active members receive the total and each reserve gets half rounded down once per settlement. New prospects inherit the player’s settled XP at generation and advance automatically through level three if eligible. Subsequent choices belong to the player.
+The [play policy](../../content/play/progression.json) pins cumulative thresholds, class features and specialization benefits with each release. Encounters pay 12 XP on victory. Significant discoveries and successful techniques pay 6 once per object. Completion pays 50, 80, 115, 155, 205 or 275 XP by tier on extraction. Rescued companies retain earned encounter and discovery XP. Active members receive the total and each reserve gets half rounded down once per settlement. At settlement each retained member has at least the threshold two earned levels behind the player. Newly generated prospects start at this same floor and take automatic levels only up to the first decision. For example, at 3,885 player XP the floor is 3,220 XP (level 18). Switching a reserve into the lineup keeps its build.
 
-At safety, advance manually or, after path selection, review a recommended batch of at least two earned levels. It spends attribute increases on the class primary first, then Constitution, Dexterity, Strength, Wisdom, Intelligence and Charisma, skipping capped scores. Class training improves weapon, ability, defense or health at levels 2, 7, 13 and 19. At 4, 8, 12, 16 and 19 increase one attribute by two up to 20. Constitution adjustments apply across earned levels. Choose one of three class paths at level five. The path grants its initial combat feature and +2 to a skill. It grants its secondary feature at 10, a further +2 to the skill at 15 and the initial feature again at 20. Existing creation traits remain unchanged.
+Review one member’s full plan at safety. Defaults favor the primary attribute, then Constitution, Dexterity, Strength, Wisdom, Intelligence and Charisma, skipping capped scores. Training favors the strongest governing attribute. Other decisions follow author order. Changing a decision resets later selections. Confirm once or leave without spending XP or applying any benefit.
+
+| Levels | Development |
+| --- | --- |
+| 1 | Creation, signature and three starting techniques |
+| 2, 7, 13, 19 | Class feature |
+| 3, 11 | New class technique |
+| 4, 8, 12, 16, 19 | +2 to one attribute up to 20. Constitution applies retroactively |
+| 5, 10 | Choose a path at 5. Gain its first and second techniques and features respectively |
+| 6, 9, 14, 18 | Choose one improvement to an earlier technique without mastery |
+| 7, 13, 17 | Promote two different Trained skills to Expert, then one Expert to Master |
+| 15, 20 | Choose a path direction at 15. Receive both capstone grants at 20 |
+
+Through Ysra Dain at the Tin Bell each member may rebuild from creation at the current applied level. The first confirmation is free, then pay three gold per level (15 at 5, 30 at 10, 60 at 20). Equipment is reapplied. Current HP and resources cannot rise. Identity, experience and story history remain intact.
 
 ## Recovery
 
@@ -67,55 +80,53 @@ Three death save successes stabilize a wiped company. Three failures mean defeat
 
 ## Class techniques
 
-Level one retains the signature and three starting skills. Starting HP equals the maximum class hit die plus the Constitution modifier. Each promotion adds the rounded-up average roll plus the modifier, with a minimum gain of one HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Level 3 techniques cost one less at 7 and two less at 14. Level 5 techniques cost one less at 10 except Hail, which stays at three Mana. Level 11 adds the second advanced class action. Levels 6 and 18 have no dedicated unlock. Level 9 and 17 raise proficiency alongside 5 and 13.
+Level one retains the signature and three starting skills. Starting HP equals the maximum class hit die plus the Constitution modifier. Each promotion adds the rounded-up average roll plus the modifier, with a minimum gain of one HP. Class training at 2, 7, 13 and 19 uses the feature below. Guard adds armor, Strike raises weapon power, Spell raises ability power and Vitality adds four maximum HP. Capacity increases do not refill a reserve. Rest at the Tin Bell is free. Current ability cost and targeting include the selected mastery. Pair attacks require two living foes.
 
-Entries show base cost in the class resource, targets, damage or healing and primary effect. Review the current cost in Abilities. Named actions with a pair target require two living foes.
-
-| Class | Resource | Training | Level 3 | Level 11 |
+| Class | Capacity and increases | Training | Level 3 | Level 11 |
 | --- | --- | --- | --- | --- |
-| Warrior | Rage | Guard | Rim Sweep · 2 · pair · d6 Slashing · Weaken | Gate Break · 2 · all · 2d6 Bludgeoning · Interrupt |
-| Paladin | Conviction | Vitality | Dawn Chain · 2 · one · 2d6 Radiant · Root | Bell of Oaths · 2 · all · 2d6 Radiant · Expose |
-| Ranger | Focus | Strike | Pinning Volley · 2 · pair · d6 Piercing · Root | Rain of Arrows · 2 · all · 2d6 Piercing · Interrupt |
-| Cleric | Mana | Spell | Hallow · 2 · ally or self · heal 3 · Ward | Censure · 2 · all · 2d6 Radiant · Interrupt |
-| Druid | Mana | Vitality | Briar Net · 2 · pair · d6 Nature · Root | Overgrowth · 2 · all · 2d6 Nature · Slow |
-| Bard | Inspiration | Spell | Cutting Verse · 2 · pair · d6 Sonic · Weaken | Broken Chord · 2 · all · 2d6 Sonic · Interrupt |
-| Rogue | Energy | Strike | Sand Toss · 2 · pair · d6 Bludgeoning · Weaken | Wire Snare · 2 · pair · 2d8 Piercing · Entangle |
-| Warlock | PactCharges | Spell | Fetter · 2 · one · 2d8 Void · Root | Black Tide · 2 · all · 2d6 Void · Weaken |
-| Mage | Mana | Spell | Ice Stitch · 2 · pair · d6 Cold · Root | Starfall · 2 · all · 2d6 Arcane · Interrupt |
+| Warrior | Rage 3, +1 at 7 | Guard | Rim Sweep · 2 · pair · d6 Slashing · Weaken | Shield Breach · 2 · pair · 2d6 Bludgeoning · Expose |
+| Paladin | Conviction 3, +1 at 7, +1 at 19 | Vitality | Dawn Chain · 2 · one · 2d6 Radiant · Root | Bell of Oaths · 2 · all · 2d6 Radiant · Expose |
+| Ranger | Focus 4, +1 at 7, +1 at 13 | Strike | Pinning Volley · 2 · pair · d6 Piercing · Root | Silencing Shot · 2 · one · 3d8 Piercing · Interrupt |
+| Cleric | Mana 6, +1 at 7, +1 at 13, +1 at 19 | Spell | Hallow · 2 · ally or self · heal 3 · Ward | Last Rites · 2 · ally or self · heal 12 · Cleanse |
+| Druid | Mana 6, +1 at 7, +1 at 13, +1 at 19 | Vitality | Briar Net · 2 · pair · d6 Nature · Root | Overgrowth · 2 · all · 2d6 Nature · Slow |
+| Bard | Inspiration 3, +1 at 7, +1 at 19 | Spell | Cutting Verse · 2 · pair · d6 Sonic · Weaken | Broken Chord · 2 · pair · 2d6 Sonic · Interrupt |
+| Rogue | Energy 5, +1 at 13 | Strike | Sand Toss · 2 · pair · d6 Bludgeoning · Weaken | Garrotte · 3 · one · 3d6 Piercing · Interrupt |
+| Warlock | Pact Charges 2, +1 at 10, +1 at 19 | Spell | Fetter · 2 · one · 2d8 Void · Root | Black Tide · 2 · pair · 3d6 Void · Weaken |
+| Mage | Mana 8, +1 at 7, +1 at 13, +1 at 19 | Spell | Ice Stitch · 2 · pair · d6 Cold · Root | Starfall · 2 · all · 2d8 Arcane |
 
 ### Specialization choices
 
-The skill gains +2 at level 5 and a further +2 at 15. The first feature applies at 5 and again at 20. The second applies at 10. Additional effects apply to the path actions in that row. Hound commands, forms and necromancy currently resolve through attacks and conditions. They create no new initiative slots.
+Add +2 to the indicated skill at both 5 and 15. Apply features in order at 5 and 10. Choose either direction at 15. At 20 both grants stack. Hounds, forms and necromancy resolve on the character’s turn.
 
-| Class and path | Skill and features | Level 5 | Level 20 | Additional effect |
-| --- | --- | --- | --- | --- |
-| Warrior · Guardian | athletics · Guard / Vitality | Hold Fast · 2 · self · Ward | Shield Wall · 2 · all · 3d6 Bludgeoning · Weaken | Guard yourself. Ward all for 3, or 6 with Shield Wall. |
-| Warrior · Berserker | intimidation · Strike / Vitality | Blood Howl · 2 · one · 2d8 Slashing · Leech | Last Fury · 2 · all · 3d8 Slashing · Leech | +6 damage at half HP or lower. |
-| Warrior · Duelist | acrobatics · Strike / Guard | Riposte · 2 · self · Iron | Final Measure · 2 · one · 5d10 Piercing · Interrupt | Counter the next hit for 2. |
-| Paladin · Devotion | religion · Guard / Vitality | Beacon · 2 · ally or self · heal 5 · Sanctuary | Dawn Vigil · 2 · self · heal 24 · Ward | Ward all allies for 3, rising to 6 at level 20. |
-| Paladin · Vengeance | insight · Strike / Spell | Pursuit · 1 · one · Mark | Reckoning · 2 · one · 5d8 Radiant · Leech | +5 against marks. Mark surviving targets on hit. |
-| Paladin · Conquest | intimidation · Vitality / Strike | Dread Banner · 2 · pair · d8 Radiant · Weaken | Kneel · 2 · all · 3d6 Radiant · Entangle | Slow surviving targets on hit. |
-| Ranger · Hunter | survival · Strike / Vitality | Quarry Trap · 2 · one · 2d8 Piercing · Entangle | Run to Ground · 2 · one · 5d10 Nature · Entangle | +5 against marks. Mark surviving targets on hit. |
-| Ranger · Marksman | perception · Strike / Strike | Split Seam · 2 · one · 2d10 Piercing · Expose | Needle Eye · 2 · one · 6d8 Piercing · Interrupt | +4 damage from behind a living front rank. |
-| Ranger · Beastmaster | animal_handling · Guard / Strike | Hound Rush · 2 · pair · d8 Nature · Weaken | Pack Hunt · 2 · all · 4d6 Nature · Root | Command the hound to mark survivors on hit. |
-| Cleric · Life | medicine · Vitality / Spell | First Light · 2 · self · heal 10 · Cleanse | Second Spring · 2 · self · heal 30 · Regrowth | Ward all allies for 3, rising to 6 at level 20. |
-| Cleric · Judgment | religion · Spell / Strike | Indict · 2 · pair · d8 Radiant · Expose | Last Court · 2 · all · 4d6 Radiant · Expose | Mark surviving targets on hit. |
-| Cleric · Death | investigation · Spell / Vitality | Grave Tithe · 2 · one · 2d6 Void · Leech | Harvest · 2 · all · 3d8 Void · Leech | +4 damage against foes at half HP or lower. |
-| Druid · Shapeshifter | nature · Strike / Vitality | Bear Stance · 2 · self · Iron | Wolf Maw · 2 · one · 5d10 Piercing · Leech | Bear guards until your turn. Wolf counters the next hit. |
-| Druid · Stormcaller | survival · Spell / Spell | Thunderhead · 2 · pair · d8 Sonic · Slow | Tempest · 2 · all · 4d8 Cold · Interrupt | +4 damage against slowed foes. |
-| Druid · Warden | perception · Guard / Vitality | Green Shelter · 2 · self · heal 6 · Regrowth | Living Prison · 2 · all · 3d8 Nature · Entangle | Grant two turns of regrowth to the party. |
-| Bard · Lorekeeper | history · Spell / Guard | Name the Flaw · 2 · pair · d8 Sonic · Expose | True Names · 2 · all · 3d8 Sonic · Expose | Reveal the target’s elemental weakness before rolling. |
-| Bard · Troubadour | performance · Vitality / Spell | Refrain · 2 · self · heal 5 · Regrowth | Encore · 2 · self · heal 28 · Cleanse | Grant two turns of regrowth to the party. |
-| Bard · Bladesinger | acrobatics · Spell / Strike | Steel Cadence · 2 · pair · d8 Slashing · Interrupt | Final Dance · 2 · all · 4d6 Slashing · Leech | Add positive weapon power to damage or guard on parry. |
-| Rogue · Assassin | stealth · Strike / Strike | Open Vein · 2 · one · 2d8 Piercing · Leech | Coup de Grace · 2 · one · 6d10 Piercing · Expose | +5 damage in round one or against half-health targets. |
-| Rogue · Thief | sleight_of_hand · Guard / Strike | Palm Blade · 2 · pair · d8 Piercing · Interrupt | Filch Breath · 2 · pair · 4d8 Piercing · Leech | Recover a point on interrupt against a surviving foe. |
-| Rogue · Trickster | deception · Spell / Strike | Smoke Image · 2 · self · Veil | Mislead · 2 · all · 4d6 Arcane · Weaken | Hinder the next attack against you. |
-| Warlock · Infernal | intimidation · Spell / Strike | Ash Pact · 2 · one · 3d8 Radiant · Expose | Cinder Rain · 2 · all · 4d6 Radiant · Interrupt | Spend up to 3 HP, leaving at least 1. |
-| Warlock · Eldritch | arcana · Spell / Guard | Fold Space · 2 · pair · d8 Void · Slow | Event Horizon · 2 · all · 3d8 Void · Entangle | Curse surviving targets on hit. |
-| Warlock · Necromancer | religion · Vitality / Spell | Bone Choir · 2 · pair · d6 Void · Leech | Dead March · 2 · all · 4d6 Void · Leech | +5 damage after a foe falls in this encounter. |
-| Mage · Elementalist | arcana · Spell / Spell | Hail · 3 · all · d6 Cold · Slow | Whiteout · 4 · all · 4d6 Cold · Entangle | +4 damage before elemental weakness. |
-| Mage · Illusionist | deception · Guard / Spell | False Twin · 2 · self · Veil | Mirror Maze · 2 · all · 3d8 Arcane · Slow | Veil each ally against the next attack. |
-| Mage · Battlemage | engineering · Strike / Spell | Rune Parry · 2 · self · Iron | Spell Edge · 2 · one · 6d8 Slashing · Expose | Add positive weapon power to damage or guard on parry. |
+| Class and path | Skill and features | Level 5 | Level 10 | Choose at 15 | Capstone | Additional effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| Warrior · Guardian | athletics · Guard / Vitality | Hold Fast · 2 · ally or self · Ward | Shield Wall · 2 · all · 2d6 Bludgeoning · Weaken | Guard or Vitality | Guard + Guard | Guard yourself. Ward all for 3, or 6 with Shield Wall. |
+| Warrior · Berserker | intimidation · Strike / Vitality | Blood Howl · 2 · one · 2d8 Slashing · Leech | Last Fury · 2 · all · 2d6 Slashing · Leech | Strike or Vitality | Strike + Strike | +6 damage at half HP or lower. |
+| Warrior · Duelist | acrobatics · Strike / Guard | Riposte · 2 · self · Iron | Final Measure · 2 · one · 3d10 Piercing · Interrupt | Strike or Guard | Strike + Guard | Counter the next hit for 2. |
+| Paladin · Devotion | religion · Guard / Vitality | Beacon · 2 · ally or self · heal 5 · Sanctuary | Dawn Vigil · 2 · ally or self · heal 14 · Ward | Guard or Vitality | Guard + Vitality | Ward all allies for 3, rising to 6 at level 20. |
+| Paladin · Vengeance | insight · Strike / Spell | Pursuit · 1 · one · Mark | Reckoning · 2 · one · 3d10 Radiant · Leech | Strike or Spell | Strike + Spell | +5 against marks. Mark surviving targets on hit. |
+| Paladin · Conquest | intimidation · Vitality / Strike | Dread Banner · 2 · pair · d8 Radiant · Weaken | Kneel · 2 · all · 2d6 Radiant · Entangle | Strike or Guard | Vitality + Guard | Slow surviving targets on hit. |
+| Ranger · Hunter | survival · Strike / Vitality | Quarry Trap · 2 · one · 2d8 Piercing · Entangle | Run to Ground · 2 · one · 3d10 Nature · Entangle | Strike or Vitality | Strike + Vitality | +5 against marks. Mark surviving targets on hit. |
+| Ranger · Marksman | perception · Strike / Strike | Split Seam · 2 · one · 2d10 Piercing · Expose | Needle Eye · 2 · one · 3d10 Piercing · Interrupt | Strike or Spell | Strike + Strike | +4 damage from behind a living front rank. |
+| Ranger · Beastmaster | animal handling · Guard / Strike | Hound Rush · 2 · pair · d8 Nature · Weaken | Pack Hunt · 2 · all · 2d6 Nature · Root | Guard or Strike | Guard + Strike | Command the hound to mark survivors on hit. |
+| Cleric · Life | medicine · Vitality / Spell | First Light · 2 · ally or self · heal 10 · Cleanse | Second Spring · 2 · ally or self · heal 14 · Regrowth | Vitality or Spell | Vitality + Vitality | Ward all allies for 3, rising to 6 at level 20. |
+| Cleric · Judgment | religion · Spell / Strike | Indict · 2 · pair · d8 Radiant · Expose | Last Court · 2 · all · 2d6 Radiant · Expose | Spell or Strike | Spell + Spell | Mark surviving targets on hit. |
+| Cleric · Death | investigation · Spell / Vitality | Grave Tithe · 2 · one · 2d6 Void · Leech | Harvest · 2 · all · 2d6 Void · Leech | Spell or Vitality | Spell + Vitality | +4 damage against foes at half HP or lower. |
+| Druid · Shapeshifter | nature · Strike / Vitality | Bear Stance · 2 · self · Iron | Wolf Maw · 2 · one · 3d10 Piercing · Leech | Strike or Vitality | Strike + Vitality | Bear guards until your turn. Wolf counters the next hit. |
+| Druid · Stormcaller | survival · Spell / Spell | Thunderhead · 2 · pair · d8 Sonic · Slow | Tempest · 2 · all · 2d6 Cold · Interrupt | Spell or Guard | Spell + Spell | +4 damage against slowed foes. |
+| Druid · Warden | perception · Guard / Vitality | Green Shelter · 2 · ally or self · heal 6 · Regrowth | Living Prison · 2 · all · 2d6 Nature · Entangle | Guard or Vitality | Guard + Vitality | Grant two turns of regrowth to the party. |
+| Bard · Lorekeeper | history · Spell / Guard | Name the Flaw · 2 · pair · d8 Sonic · Expose | True Names · 2 · all · 2d6 Sonic · Expose | Spell or Guard | Spell + Spell | Reveal the target’s elemental weakness before rolling. |
+| Bard · Troubadour | performance · Vitality / Spell | Refrain · 2 · ally or self · heal 5 · Regrowth | Encore · 2 · ally or self · heal 14 · Cleanse | Vitality or Guard | Vitality + Vitality | Grant two turns of regrowth to the party. |
+| Bard · Bladesinger | acrobatics · Spell / Strike | Steel Cadence · 2 · pair · d8 Slashing · Interrupt | Final Dance · 2 · all · 2d6 Slashing · Leech | Strike or Spell | Strike + Spell | Add positive weapon power to damage or guard on parry. |
+| Rogue · Assassin | stealth · Strike / Strike | Open Vein · 2 · one · 2d8 Piercing · Leech | Coup de Grace · 2 · one · 3d10 Piercing · Expose | Strike or Spell | Strike + Strike | +5 damage in round one or against half-health targets. |
+| Rogue · Thief | sleight of hand · Guard / Strike | Palm Blade · 2 · pair · d8 Piercing · Interrupt | Filch Breath · 2 · pair · 2d8 Piercing · Leech | Guard or Strike | Guard + Strike | Recover a point on interrupt against a surviving foe. |
+| Rogue · Trickster | deception · Spell / Strike | Smoke Image · 2 · self · Veil | Mislead · 2 · all · 2d6 Arcane · Weaken | Spell or Guard | Spell + Guard | Hinder the next attack against you. |
+| Warlock · Infernal | intimidation · Spell / Strike | Ash Pact · 2 · one · 3d8 Radiant · Expose | Cinder Rain · 2 · all · 2d6 Radiant · Interrupt | Spell or Vitality | Spell + Spell | Spend up to 3 HP, leaving at least 1. |
+| Warlock · Eldritch | arcana · Spell / Guard | Fold Space · 2 · pair · d8 Void · Slow | Event Horizon · 2 · all · 2d6 Void · Entangle | Spell or Guard | Guard + Spell | Curse surviving targets on hit. |
+| Warlock · Necromancer | religion · Vitality / Spell | Bone Choir · 2 · pair · d6 Void · Leech | Dead March · 2 · all · 2d6 Void · Leech | Vitality or Spell | Vitality + Vitality | +5 damage after a foe falls in this encounter. |
+| Mage · Elementalist | arcana · Spell / Spell | Hail · 3 · all · d6 Cold · Slow | Whiteout · 4 · all · 2d6 Cold · Entangle | Spell or Guard | Spell + Spell | +4 damage before elemental weakness. |
+| Mage · Illusionist | deception · Guard / Spell | False Twin · 2 · self · Veil | Mirror Maze · 2 · all · 2d6 Arcane · Slow | Guard or Spell | Guard + Guard | Veil each ally against the next attack. |
+| Mage · Battlemage | engineering · Strike / Spell | Rune Parry · 2 · self · Iron | Spell Edge · 2 · one · 3d10 Slashing · Expose | Strike or Spell | Strike + Spell | Add positive weapon power to damage or guard on parry. |
 
 ## Equipment and item generation
 
@@ -151,7 +162,7 @@ Non-Keeper completion grants six field gold for recovery, investigation or a hea
 
 ### Keeper contracts
 
-New boards offer levels relative to the founder (−3, even, +1, +2, bounded to 1–20). These stay fixed. Standard is the suggested threat until the deployed company reaches 160%, when Hard becomes the suggestion. Each deployed companion adds 40 percentage points scaled by their level divided by the founder’s, capped at 40 and rounded down. Departure fixes the total. Wounds, equipment and reserves have no effect on it.
+New boards offer levels relative to the player (−3, even, +1, +2, bounded to 1–20). These stay fixed. Standard is the suggested threat until the deployed company reaches 160%, when Hard becomes the suggestion. Each deployed companion adds 40 percentage points scaled by their level divided by the player’s, capped at 40 and rounded down. Departure fixes the total. Wounds, equipment and reserves have no effect on it.
 
 A patrol lead matches the contract. Escorts can lag by a level or reach the end of their natural range up to two levels earlier. For each level above first, add 0.5/1.2/2.3/3 HP for minions, standard enemies, elites and Keepers respectively, rounding down after multiplication. Every two levels add one attack and damage, every four add one armor class. Keepers add their resulting HP times the extra company percentage points divided by 90, rounded down. From level 5 an eligible foe has a 30% chance of its authored variant. Armored adds two armor class. Frenzied adds three strike damage at half HP or below. Cover gives another foe three armor class until it acts. A healer can Mend twice. Split Shot spends three Focus for 2d8 against a pair. Pinning Volley trades damage for control.
 

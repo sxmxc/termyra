@@ -709,7 +709,7 @@ pub fn project_company(
             level: h.level,
             path: h.path.clone(),
             next: policy.next(h),
-            choices: policy.choices(h, xp, b).map_err(|_| Error::Unavailable)?,
+            earned: policy.earned(xp),
         })
     };
     let mut page = Directory {

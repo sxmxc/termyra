@@ -188,6 +188,7 @@ pub struct Game {
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Command {
+    Arrive,
     Talk(u32),
     Reply(u32),
     Leave,
@@ -296,7 +297,7 @@ impl Tonic {
             hp: self
                 .healing
                 .min(u8::try_from(h.max_hp.saturating_sub(h.hp)).unwrap_or(u8::MAX)),
-            points: self.restore.min(c.capacity.saturating_sub(h.points)),
+            points: self.restore.min(h.capacity(c).saturating_sub(h.points)),
             cure: self.cures(h),
         }
     }
@@ -311,7 +312,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 11;
+    pub const SAVE_VERSION: u32 = 12;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -438,6 +439,18 @@ impl Game {
             return Err(Error::InvalidDefinition);
         }
         let mut candidate = self.clone();
+        // A direct gameplay request also skips the introduction on acceptance.
+        candidate.story.opening = false;
+        if !matches!(command, Command::Company(CompanyAction::Advance(..))) {
+            candidate.story.tutor = false;
+        }
+        if matches!(command, Command::Arrive) {
+            if !self.story.opening || self.context != Context::Home {
+                return Err(Error::Unavailable);
+            }
+            *self = candidate;
+            return Ok(vec![]);
+        }
         if self.story.conversation.is_some()
             || matches!(
                 command,
@@ -1141,7 +1154,8 @@ impl Game {
             services.push(Recruit);
         }
         services.push(Merchant);
-        if !self.story.quests.is_empty()
+        if !self.hero.origin.race.is_empty()
+            || !self.story.quests.is_empty()
             || !self.story.discoveries.is_empty()
             || self.record.receipt.is_some()
             || !self.record.previous.is_empty()

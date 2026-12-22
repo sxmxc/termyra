@@ -108,6 +108,8 @@ pub struct Test {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Knowledge {
+    pub opening: bool,
+    pub tutor: bool,
     pub finished: BTreeSet<u32>,
     pub met: BTreeSet<u32>,
     pub discoveries: BTreeSet<u32>,
@@ -121,6 +123,8 @@ pub struct Knowledge {
 impl Knowledge {
     pub(super) fn new(seed: u64) -> Self {
         Self {
+            opening: false,
+            tutor: false,
             finished: BTreeSet::new(),
             met: BTreeSet::new(),
             discoveries: BTreeSet::new(),
@@ -199,7 +203,8 @@ impl Game {
             return false;
         }
         if let Some(service) = r.service {
-            return self.services().contains(&service);
+            return service == tactics::Service::Retrain && self.context == Context::Home
+                || self.services().contains(&service);
         }
         let mut exchange = false;
         for effect in &r.effects {
@@ -255,6 +260,7 @@ impl Game {
                     .ok_or(Error::Unavailable)?;
                 if let Some(service) = r.service {
                     self.story.conversation = None;
+                    self.story.tutor = service == tactics::Service::Retrain;
                     return Ok(Event::Open(service));
                 }
                 if !r.effects.is_empty() {

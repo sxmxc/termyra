@@ -268,6 +268,39 @@ impl Form {
         }
         let live = self.roster.as_ref().and_then(|r| r.live.as_deref());
         if let Some(r) = &self.roster
+            && let Mode::Play(p) = &r.mode
+            && (p.scene.story.opening
+                || p.announcement.is_some() && p.playback.is_none()
+                || live.is_some_and(|l| l.can_advance() || !l.summary.is_empty()))
+        {
+            for (token, key, label) in [
+                ("[Enter]", "Enter", "Continue"),
+                ("[Space]", "Space", "Faster"),
+                ("[X]", "x", "Skip"),
+                ("[Esc]", "Escape", "Back"),
+                ("[R]", "r", "Recommend"),
+                ("[ ]", "]", "Next option"),
+                ("[Q/E]", "e", "Next member"),
+                ("[Up/Down]", "ArrowDown", "Next level"),
+            ] {
+                if let Some((y, x)) =
+                    lines.iter().enumerate().rev().find_map(|(y, line)| {
+                        line.split_once(token).map(|(left, _)| (y, left.width()))
+                    })
+                {
+                    out.push(Control::button(
+                        label,
+                        x,
+                        y,
+                        token.len(),
+                        Target::Key(key.into()),
+                        false,
+                    ))
+                }
+            }
+            return;
+        }
+        if let Some(r) = &self.roster
             && live.is_none()
             && let Mode::Play(p) = &r.mode
         {

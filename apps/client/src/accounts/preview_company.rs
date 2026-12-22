@@ -51,6 +51,7 @@ pub(super) fn fixture(n: u8) -> Form {
     };
     p.scene = serde_json::from_value(data[state].clone()).unwrap();
     p.identify_player(&row.name);
+    p.reveal = 3;
     row.level = Some(p.scene.level);
     if n == 55 {
         let mut pack = Pack::new(serde_json::from_value(data["treatment"].clone()).unwrap());
@@ -138,7 +139,11 @@ pub(super) fn fixture(n: u8) -> Form {
         let mut pack = Pack::new(bag.unwrap());
         match n {
             12 | 13 => {
-                pack.rows[0] = pack.list().len() - 1;
+                pack.rows[0] = pack
+                    .list()
+                    .iter()
+                    .position(|r| r.is_some_and(|row| row.name == "Gravebound Blade"))
+                    .unwrap();
                 if n == 13 {
                     pack.dialog = Some(Dialog::Compare)
                 }
@@ -247,8 +252,9 @@ pub(super) fn fixture(n: u8) -> Form {
             });
         }
         if n == 43 {
+            live.data.advancement =
+                Some(serde_json::from_value(data["member_preview"].clone()).unwrap());
             live.tab = 6;
-            live.input(End);
         }
         roster.live = Some(Box::new(live));
     }
@@ -257,6 +263,10 @@ pub(super) fn fixture(n: u8) -> Form {
             inspection::Live::new(serde_json::from_value(data["advanced"].clone()).unwrap());
         let directory = p.company.take().unwrap().data;
         live.data.level = directory.founder.level;
+        if n == 30 {
+            live.data.advancement =
+                Some(serde_json::from_value(data["path_preview"].clone()).unwrap());
+        }
         live.data.name = p.player.clone();
         live.data.combat.as_mut().unwrap().xp = p.scene.xp.parse().unwrap();
         live.party = Some(inspection::Party {
@@ -282,6 +292,25 @@ pub(super) fn fixture(n: u8) -> Form {
 mod tests {
     use super::*;
     use protocol::roster::CharacterCommand;
+    #[test]
+    fn reveal_keys_never_open_review_or_submit_the_plan() {
+        for key in [KeyCode::Enter, KeyCode::Char('x'), KeyCode::Char(' ')] {
+            let mut form = fixture(30);
+            let roster::Mode::Play(p) = &mut form.roster.as_mut().unwrap().mode else {
+                panic!()
+            };
+            p.revealing = true;
+            p.reveal = 2;
+            assert!(matches!(form.route(key), Action::Stay));
+            let roster = form.roster.as_ref().unwrap();
+            let roster::Mode::Play(p) = &roster.mode else {
+                panic!()
+            };
+            assert_eq!(p.reveal, 3);
+            assert!(!roster.live.as_ref().unwrap().popup);
+        }
+    }
+
     #[test]
     fn advancement_is_private_and_requires_review() {
         let mut f = fixture(30);

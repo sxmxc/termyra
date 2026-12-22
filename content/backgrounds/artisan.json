@@ -1,4 +1,5 @@
 {
+  "opening": "The canal locks are working again. You spent half a year filing the teeth of the new gears, and yesterday the gates swung shut under a single hand. The foreman paid off the crew at noon. There’s little call for a fitter until something else breaks.",
   "id": "artisan",
   "display_name": "Artisan",
   "lore": "Your hands rebuilt the broken locks of the canal.",

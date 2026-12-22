@@ -101,9 +101,9 @@ impl Play {
         scroll: &Cell<usize>,
     ) {
         let s = &self.scene;
-        let ready = s
-            .next
-            .is_some_and(|n| s.xp.parse::<u64>().is_ok_and(|x| x >= u64::from(n)));
+        let ready = !home.pending.is_empty()
+            || s.next
+                .is_some_and(|n| s.xp.parse::<u64>().is_ok_and(|x| x >= u64::from(n)));
         let chat = &self.social;
         let full = area.width >= 76 && area.height >= 20;
         let [services, hero, history, people] = if full {

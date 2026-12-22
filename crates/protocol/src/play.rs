@@ -1,13 +1,14 @@
-//! Gameplay v30 carries room interactions, scoped risks and settlement XP.
+//! Gameplay v31 carries room interactions, scoped risks and settlement XP.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
 pub use tactics::Utterance;
-pub const PLAY_VERSION: u16 = 30;
+pub const PLAY_VERSION: u16 = 31;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
+    Arrive,
     Talk(u32),
     Reply(u32),
     Leave,
@@ -57,6 +58,8 @@ pub struct DungeonBoard {
 #[serde(deny_unknown_fields)]
 pub struct Tavern {
     #[serde(default)]
+    pub pending: Vec<Pending>,
+    #[serde(default)]
     pub load: [u16; 2],
     #[serde(default)]
     pub suggested_tier: u8,
@@ -69,6 +72,16 @@ pub struct Tavern {
     pub rest_gold: u32,
     pub rest_points: u8,
     pub rested: bool,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pending {
+    pub member: u64,
+    pub name: String,
+    pub class: String,
+    pub from: u8,
+    pub earned: u8,
+    pub opportunities: String,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -176,10 +189,10 @@ impl Scene {
             && self.story.valid()
             && (1..=20).contains(&self.level)
             && self.story.service.is_none_or(|s| {
-                matches!(&self.state, PlayState::Tavern(t) if t.services.contains(&s))
+                matches!(&self.state, PlayState::Tavern(t) if s==Service::Retrain || t.services.contains(&s))
                     && self.story.dialogue.is_none()
             })
-            && number(&self.revision)
+            && (!self.story.opening||matches!(self.state,PlayState::Tavern(_))&&self.story.dialogue.is_none()) && number(&self.revision)
             && self.ailments.len() <= 4
             && self.ailments.iter().all(|a| label(a))
             && self.fatal.is_none_or(|n| (2..=9).contains(&n))
@@ -198,6 +211,12 @@ impl Scene {
                 PlayState::Tavern(t) => {
                     let board = &t.board;
                     self.hp > 0
+                        && t.pending.len() <= 13
+                        && t.pending.iter().enumerate().all(|(i,m)| {
+                            m.from > 0 && m.from < m.earned && m.earned <= 20
+                                && label(&m.name) && label(&m.class) && label(&m.opportunities)
+                                && !t.pending[..i].iter().any(|p|p.member == m.member)
+                        })
                         && t.suggested_tier <= 5
                         && party_valid(&t.party)
                         && !board.contracts.is_empty()
@@ -278,7 +297,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 30);
+        assert_eq!(PLAY_VERSION, 31);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -711,6 +730,8 @@ impl Combat {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoryView {
+    pub opening: bool,
+    pub prologue: Option<[String; 3]>,
     pub service: Option<Service>,
     pub people: Vec<(u32, String, String)>,
     pub dialogue: Option<Dialogue>,
@@ -729,7 +750,12 @@ impl StoryView {
         let text = |v: &str, n: usize| {
             !v.is_empty() && v.len() <= n && v.trim() == v && !v.chars().any(char::is_control)
         };
-        self.people.len() <= 32
+        (!self.opening || self.prologue.is_some())
+            && self
+                .prologue
+                .as_ref()
+                .is_none_or(|lines| lines.iter().all(|s| text(s, 600)))
+            && self.people.len() <= 32
             && self
                 .people
                 .iter()

@@ -212,6 +212,8 @@ def browser_quick(page, character, output):
     press(page, "Escape")
     button(page, character).wait_for()
     press(page, "Enter")
+    visible(page,"DUNGEON MASTER")
+    press(page,"x")
     visible(page, "The Tin Bell")
     visible(page, character)
     screenshot(page, path=output / "tavern.png")
@@ -402,7 +404,7 @@ def mine_offer(character, slot):
     spec = '{"level":1,"family":"mine","name":"Cinderdeep","incident":"post","setting":"depot","goal":"Explore","targets":[],"followup":false,"seed":12710348155395669505,"size":12,"threat":0,"bounty":10}'
     assert sql(f"""UPDATE play_states s SET state=jsonb_set(state,'{{board,entries,{slot},spec}}','{spec}'::jsonb)
       FROM characters c WHERE s.character_id=c.id AND s.realm=c.realm AND s.owner=c.owner
-      AND c.creation->'draft'->>'name'='{character}' AND s.revision=0 RETURNING 1""", normal=True) == "1"
+      AND c.creation->'draft'->>'name'='{character}' AND s.revision=1 RETURNING 1""", normal=True) == "1"
 
 
 def dungeon_message(screen):
@@ -415,6 +417,10 @@ def expedition(page, term, character, capture, output):
     """Hand an unfinished encounter to the other client and explore by visible exits."""
     page.get_by_role("button", name="Ashenfall · Available").press("Enter")
     page.get_by_role("button", name=character, exact=True).press("Enter")
+    if not page.locator("pre").filter(has_text="The Tin Bell").count():
+        expect(page.locator("pre")).to_contain_text(re.compile("DUNGEON MASTER|Safe location"))
+    if "DUNGEON MASTER" in page.locator("pre").text_content():
+        press(page,"x")
     visible(page, "The Tin Bell")
     mine_offer(character,0)
     press(page, "Escape")
@@ -624,6 +630,8 @@ def expedition(page, term, character, capture, output):
     opposite = {"North": "South", "East": "West", "South": "North", "West": "East"}
     route = [opposite[first], opposite[second]]
     for _ in range(100):
+        if "LEVEL UP · EARNED" in frame():
+            press(page,"Escape")
         if "The Tin Bell" in page.locator("pre").text_content():
             assert any(
                 word in page.locator("pre").text_content()
@@ -803,6 +811,8 @@ def focused(stack, journey, restart):
             visible(page,part)
         screenshot(page,path=secure.OUT/"withdraw.png")
         press(page,"y")
+        if "LEVEL UP · EARNED" in page.locator("pre").text_content():
+            press(page,"Escape")
         visible(page,"Withdrew · no bounty")
         print("Dire rescue, failed persuasion and environmental check, alternatives, Force cancel and withdrawal passed",flush=True)
         press(page,"Escape")
@@ -873,6 +883,8 @@ def focused(stack, journey, restart):
         command("return")
         visible(page,"Return for 10 gold?")
         press(page,"y")
+        if "LEVEL UP · EARNED" in page.locator("pre").text_content():
+            press(page,"Escape")
         visible(page,"The Tin Bell")
         visible(page,"Complete")
         assert state()["record"]["receipt"]["bounty"]==10,state()["record"]["receipt"]
@@ -894,10 +906,15 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         press(page,"l")
         visible(page,"ADVANCEMENT")
-        visible(page,"[Enter] Level up")
+        visible(page,"[Enter] Review")
+        press(page,"x")
         founder=sql("SELECT creation->'draft'->>'name' FROM characters",normal=True)
         visible(page,founder)
         press(page,"Enter")
+        visible(page,"Confirm all")
+        press(page,"Enter")
+        visible(page,"TRAINING COMPLETE")
+        press(page,"x")
         visible(page,f"{founder} Lv 2")
         press(page,"Escape")
         press(page,"h")
@@ -921,7 +938,7 @@ def focused(stack, journey, restart):
         visible(page,"Character sheet")
         press(page,"l")
         visible(page,"ADVANCEMENT")
-        for key, role in [("q","1/3 Founder"),("e","2/3 Deployed"),("e","3/3 Deployed")]:
+        for key, role in [("q","1/3 Player"),("e","2/3 Deployed"),("e","3/3 Deployed")]:
             time.sleep(1.05)
             press(page,key)
             visible(page,role)
@@ -1162,6 +1179,8 @@ def focused(stack, journey, restart):
         command("return")
         visible(page,"forfeit 10 gold bounty")
         press(page,"y")
+        if "LEVEL UP · EARNED" in page.locator("pre").text_content():
+            press(page,"Escape")
         visible(page,"Withdrew · no bounty")
         assert state()["record"]["receipt"]["bounty"]==0
         time.sleep(1.05)
