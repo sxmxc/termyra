@@ -9,6 +9,16 @@
 - Put feedback and bracketed commands near the bottom. Show valid actions for the current focus. Display mnemonic keys in uppercase. L logs in, C creates an account and Q quits native. Accept either case outside editable fields. Arrows navigate, Home/End or Page Up/Down reach the ends, Tab and Shift+Tab move focus, Space toggles, Enter selects or submits and Esc backs out or cancels. Keep browser editing, zoom, shortcuts and mouse access intact.
 - For management, align rows under headings. Keep selection inside the list. Update adjacent details immediately and stack them on narrow displays. Preserve identity through refresh, scroll the cursor into view, and retain drafts on resize. In the directory Enter joins an available realm, R refreshes and A or Esc opens Account. Offline rows remain inspectable.
 
+## Signed-out menu
+
+The opening menu replaces the compact header. Keep the server, connection state, version and feedback in the footer. Native **S** changes server and **Q** quits. The browser stays on its origin. Use the shared menu rows for labels, selection and pointer targets. Keep decorative cells out of the transcript and announcements.
+
+The owner supplied the Dusk artwork in Termyra-dusk-kit. The client embeds [dusk.json](../../apps/client/assets/dusk.json) as reserved creative material under the [repository policy](../../README.md#community-and-licensing). It needs no exporter or external files. The [shared view](../../apps/client/src/accounts/view/dusk.rs) validates the embedded palette and indices once. Each palette entry gives a single-cell glyph, foreground and background. Every patch replaces offset and palette-index pairs on a fresh 132×33 base. The 55×4 logo starts at column 38, row 3, counting from zero. Keep both half-block colors. Use a full block when illuminated halves collapse to one color.
+
+Use the Termyra theme and true color for reference comparisons. Terminal inherits the background. Compact layouts place the inn and cemetery beside the controls. Below 80×24 omit the landscape. Below 55 columns or in ASCII mode use a text title. Keep custom branding visible.
+
+The native event loop and browser adapter schedule visible scenery at 125 ms intervals for a 96-frame cycle. Use elapsed time to skip missed frames. Stop on overlays, connection work, focus loss and hidden pages. Reduced motion holds frame zero independently of event speed. Ambient ticks update only the terminal backend.
+
 ## Presentation
 
 [Browser CSS](../../apps/web/public/screen.css) and [terminal theme](../../apps/client/src/accounts/view/theme.rs) own semantic colors. Use #0C1521 for the dark ground, #192D41 for fields, #155571 for selection, #E3EDF7 for ordinary text, #94ACBF for secondary text and #38546A for separators. Subdue supporting text and disabled controls while keeping them legible. Cyan identifies focus, keys and headings, blue marks secondary actions, green signals availability and amber warns of consequences. Use red for errors and danger and purple for magic. Pair color with text. In controlled play use the [gameplay color roles](../design/gameplay/README.md#shared-language-and-input).

@@ -14,10 +14,10 @@ Names, origins and CA paths live in termyra/connection.json under APPDATA or XDG
 
 ## Settings and playback
 
-Press **P** at the opening menu, even offline. In play press **Esc** to open the game menu, then **P**. During playback press **P** directly. Use **Up/Down** to select a preference and **Left/Right** to change it. In the browser you can click a row. **Enter** applies changes, **Esc** cancels and **R** previews the defaults. Apply to keep them.
+Select **Settings** or press **P** at the opening menu, even offline. In play press **Esc** to open the game menu, then **P**. During playback press **P** directly. Use **Up/Down** to select a preference and **Left/Right** to change it. In the browser you can click a row. **Enter** applies changes, **Esc** cancels and **R** previews the defaults. Apply to keep them.
 
 - **Theme** previews colors immediately. Terminal follows the native background. Termyra uses the game palette and is the browser default. Monochrome keeps selection markers. Native **Color depth** offers Auto, ANSI, 256 colors and True color.
-- **Reduced motion** limits highlights. Auto follows your browser preference. On and Off override automatic detection. Timing is separate.
+- **Reduced motion** keeps the opening landscape still and limits highlights during play. Auto follows your browser preference. On and Off override automatic detection. Timing is separate.
 - **Event speed** sets the usual pause between events. Choose Relaxed (0.9 seconds), Normal (0.55), Fast (0.25) or Instant. Longer field messages can stay longer.
 - **Detailed rolls** shows dice and modifiers by default. Turn it off for shorter combat and field checks. Trap saves report success or failure and the consequence. **Effect timers** adds durations to the combat log. Expanded combat history keeps the calculations.
 
@@ -27,7 +27,7 @@ These choices stay on this device across servers and characters. Browsers use th
 
 Choose **Create account** and use a unique username, email you can access and a 15–128 character password. Use Enter in the terminal or Tab in the browser. On invite-only servers, enter the administrator’s one-use invitation as well. Closed servers allow existing users to log in. Copy the latest verification code from your inbox (or ask the operator for private mail delivery), re-enter the password and verify within 30 minutes. Resume under **Log in → Verify email**. Resend from verification.
 
-Press **L** to log in, **C** to register or **Q** to quit the native client. See [display and navigation](#display-and-navigation).
+Use the arrow keys and **Enter** or press **L** to log in, **C** to register or **P** for Settings. The native client also offers **Q** to quit. See [display and navigation](#display-and-navigation).
 
 Choose **Log in** with a username or email. Use **Forgot password** to request a reset or resume with **Reset password**. Use the newest code within 15 minutes. Reset signs out all devices.
 
