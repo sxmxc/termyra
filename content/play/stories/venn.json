@@ -1,0 +1,126 @@
+{
+  "people": [
+    {
+      "id": 3,
+      "name": "Mara Venn",
+      "title": "Contract registrar",
+      "description": "Mara strikes out a line in red ink.",
+      "tavern": true,
+      "greetings": [
+        {
+          "when": {
+            "all": [
+              {
+                "met": 3
+              }
+            ]
+          },
+          "next": 302
+        },
+        {
+          "next": 301
+        }
+      ],
+      "topics": [
+        {
+          "id": 301,
+          "label": "Who brings you work?",
+          "next": 303
+        },
+        {
+          "id": 302,
+          "label": "What did you cross out?",
+          "next": 304
+        },
+        {
+          "id": 303,
+          "label": "Do you take sides in a dispute?",
+          "next": 307
+        },
+        {
+          "id": 304,
+          "label": "What work is going?",
+          "service": "board",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": 301,
+      "person": 3,
+      "text": "Mara Venn. You’re welcome to sit if you can find a chair without papers on it. Are you looking for work?"
+    },
+    {
+      "id": 302,
+      "person": 3,
+      "text": "Give me a moment. I’ve just put yesterday’s date on three copies."
+    },
+    {
+      "id": 303,
+      "person": 3,
+      "text": "The watch, traders, families. Once I had eleven neighbours in here over a single blocked drain. Eleven signatures and a penny each. They paid on the nail."
+    },
+    {
+      "id": 304,
+      "person": 3,
+      "text": "‘Recover the goods.’ I asked him which goods. He said the ones he’d lost.",
+      "responses": [
+        {
+          "id": 305,
+          "label": "Did you ever get a list?",
+          "next": 305
+        },
+        {
+          "id": 306,
+          "label": "I’d have sent him home.",
+          "next": 306
+        }
+      ]
+    },
+    {
+      "id": 305,
+      "person": 3,
+      "text": "Six rolls of undyed linen. We got there in the end. Then I asked how a company was to tell his linen from the rest of the cargo."
+    },
+    {
+      "id": 306,
+      "person": 3,
+      "text": "He’d walked here from Greywake. I gave him a pen and got on with something else."
+    },
+    {
+      "id": 307,
+      "person": 3,
+      "text": "I do when I’ve got the agreement in front of me. Harder when somebody adds a little job on the way out of town.",
+      "responses": [
+        {
+          "id": 307,
+          "label": "What sort of little job?",
+          "next": 308
+        },
+        {
+          "id": 308,
+          "label": "I’d want that in writing too.",
+          "next": 309
+        }
+      ]
+    },
+    {
+      "id": 308,
+      "person": 3,
+      "text": "‘While you’re there, bring back the cart.’ It had gone over the edge of the road. They hired a second company to haul it up and both sent a bill."
+    },
+    {
+      "id": 309,
+      "person": 3,
+      "text": "Yes. And a price beside it. Leave a gap there and I’ll have the pair of you in these chairs till supper."
+    }
+  ]
+}

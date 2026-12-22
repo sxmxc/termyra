@@ -244,6 +244,13 @@ impl Play {
             }
         }
         match self.mode {
+            Main if self.reading.people && matches!(self.scene.state, PlayState::Tavern(_)) => out
+                .extend([
+                    ("Up/Down", "Select", false),
+                    ("Enter", "Talk", false),
+                    ("/", "Chat", false),
+                    ("Esc", "Services", false),
+                ]),
             Main if matches!(self.scene.state, PlayState::Tavern(_)) => out.extend([
                 ("Tab", "Focus", false),
                 ("M", "Merchant", false),

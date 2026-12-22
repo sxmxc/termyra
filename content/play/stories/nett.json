@@ -1,0 +1,225 @@
+{
+  "people": [
+    {
+      "id": 6,
+      "name": "Nett",
+      "title": "Goblin courier",
+      "description": "Nett plays draughts with coat buttons.",
+      "tavern": true,
+      "greetings": [
+        {
+          "when": {
+            "all": [
+              {
+                "met": 6
+              },
+              {
+                "companion_class": "bard"
+              }
+            ]
+          },
+          "next": 614
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "race": "goblin"
+              }
+            ],
+            "none": [
+              {
+                "met": 6
+              }
+            ]
+          },
+          "next": 615
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "met": 6
+              }
+            ]
+          },
+          "next": 602
+        },
+        {
+          "next": 601
+        }
+      ],
+      "topics": [
+        {
+          "id": 601,
+          "label": "Are you playing both sides?",
+          "next": 603
+        },
+        {
+          "id": 602,
+          "label": "How do you find people in Dunwarren?",
+          "next": 608
+        },
+        {
+          "id": 603,
+          "label": "Do you ever read the letters?",
+          "next": 610
+        },
+        {
+          "id": 604,
+          "label": "Edric says the third stair tips.",
+          "next": 612,
+          "when": {
+            "all": [
+              {
+                "met": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": 601,
+      "person": 6,
+      "text": "Nett. I carry letters. If you’ve got one for me, give me a minute. I’ve just lost a king."
+    },
+    {
+      "id": 602,
+      "person": 6,
+      "text": "Oh, good. Somebody who knows to keep their elbows off the board."
+    },
+    {
+      "id": 603,
+      "person": 6,
+      "text": "Neither. A miller in Briarholt’s playing a wheelwright in Dunwarren. I carry a move each way. That’s the miller there, in bone.",
+      "responses": [
+        {
+          "id": 605,
+          "label": "How long have they been playing?",
+          "next": 604
+        },
+        {
+          "id": 606,
+          "label": "Your miller’s in trouble.",
+          "next": 605
+        },
+        {
+          "id": 607,
+          "label": "What do they pay you?",
+          "next": 606
+        },
+        {
+          "id": 613,
+          "label": "I could remember a whole game of moves.",
+          "when": {
+            "all": [
+              {
+                "trait": "iron_memory"
+              }
+            ]
+          },
+          "next": 616
+        }
+      ]
+    },
+    {
+      "id": 604,
+      "person": 6,
+      "text": "Two winters, counting the month they spent arguing over whether you have to take a jump."
+    },
+    {
+      "id": 605,
+      "person": 6,
+      "text": "You see it too? The wheelwright hasn’t spotted it yet. I’ve had to sit on my hands twice.",
+      "responses": [
+        {
+          "id": 608,
+          "label": "You could give a hint.",
+          "next": 607
+        },
+        {
+          "id": 609,
+          "label": "I wouldn’t spoil it either.",
+          "next": 611
+        }
+      ]
+    },
+    {
+      "id": 606,
+      "person": 6,
+      "text": "Letter rate. The miller fills up the rest of the page with news of his ducks."
+    },
+    {
+      "id": 607,
+      "person": 6,
+      "text": "I did once. They made me carry an apology all the way back. At my own expense."
+    },
+    {
+      "id": 608,
+      "person": 6,
+      "text": "I start at the market and ask who’s seen them. Half my letters say ‘by the steps’. There are nine flights down from the market alone.",
+      "responses": [
+        {
+          "id": 610,
+          "label": "What’s it like carrying letters underground?",
+          "next": 609
+        },
+        {
+          "id": 611,
+          "label": "Ever get sent to the wrong level?",
+          "next": 613,
+          "when": {
+            "all": [
+              {
+                "race": "goblin"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 609,
+      "person": 6,
+      "text": "The hard part is finding the right level. You can hear a hammer through a floor and spend half the morning looking for the door to the forge."
+    },
+    {
+      "id": 610,
+      "person": 6,
+      "text": "Only if I’m asked to read one aloud. There’s a woman in Greywake who makes me do the voices."
+    },
+    {
+      "id": 611,
+      "person": 6,
+      "text": "Oh, I’d love to spoil it. I want to see them start another game."
+    },
+    {
+      "id": 612,
+      "person": 6,
+      "text": "It does. The fourth one sings. I can tell when he’s bringing up breakfast from two doors away."
+    },
+    {
+      "id": 613,
+      "person": 6,
+      "text": "Yes, and you’d think two Goblins could agree on what ‘downstairs’ means. I went down three flights once before I realised I’d been standing on the cellar hatch."
+    },
+    {
+      "id": 614,
+      "person": 6,
+      "text": "You’ve brought a bard! Do you think they’d know a song about draughts? I’ve got a very long walk ahead of me."
+    },
+    {
+      "id": 615,
+      "person": 6,
+      "text": "If you’re here for a letter, I’m Nett. If you’re here to tell me a king’s missing, I know. Check your sleeve, will you?"
+    },
+    {
+      "id": 616,
+      "person": 6,
+      "text": "Both sides? In order? You’d save me a fortune in paper. Mind you, I’d still want the moves signed."
+    }
+  ]
+}

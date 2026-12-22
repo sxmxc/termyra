@@ -1385,3 +1385,123 @@ fn independent_lesson_and_rearranged_expedition() {
     let clean = read();
     assert!(clean.stories.people.is_empty() && clean.stories.adventures.is_empty());
 }
+
+#[test]
+fn tin_bell_meetings_and_cross_file_extension() {
+    use engine::{
+        adventure::{Command::*, Game},
+        combat::Hero,
+    };
+    let tree = Tree::new();
+    let creation = load(&tree.0).unwrap();
+    let data = creation.data();
+    let read = || termyra_content::load_play(&tree.0, data).unwrap();
+    let book = read();
+    let founder = |i: usize, background: &str| {
+        let class = &book.classes[i];
+        let race = &data.races[i % data.races.len()].id;
+        let build = data.recommend(race, &class.id, Some(background)).unwrap();
+        let (actor, grants) = data.resolve(&build).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let mut g = Game::new(hero, 83, &book);
+        g.initialize_inventory(
+            &book,
+            &grants.iter().map(|x| x.item.clone()).collect::<Vec<_>>(),
+            &actor,
+        )
+        .unwrap();
+        g.inventory.origin = book.guide.background(&build);
+        g
+    };
+    for (i, class) in book.classes.iter().enumerate() {
+        let background = &data.backgrounds[i % data.backgrounds.len()].id;
+        let mut g = founder(i, background);
+        for id in 1..=6 {
+            g.apply(&book, Talk(id)).unwrap();
+            let first = g.story.conversation;
+            let (_, node) = g.conversation(&book).unwrap();
+            assert_eq!(
+                node.id == 615,
+                id == 6 && data.races[i % data.races.len()].id == "goblin"
+            );
+            assert!(g.responses(&book).iter().any(|r| r.next.is_some()));
+            for topic in g.responses(&book) {
+                let mut branch = g.clone();
+                branch.apply(&book, Reply(topic.id)).unwrap();
+                if topic.service.is_some() {
+                    assert!(branch.story.conversation.is_none());
+                } else {
+                    let (_, line) = branch.conversation(&book).unwrap();
+                    assert_eq!(Some(line.id), topic.next);
+                    assert_eq!(line.person, id);
+                    if line.id == 403 {
+                        assert_eq!(
+                            branch.responses(&book).iter().any(|r| r.next == Some(405)),
+                            class.id == "bard" || branch.inventory.trained("performance")
+                        );
+                    }
+                }
+            }
+            g.apply(&book, Leave).unwrap();
+            g.apply(&book, Talk(id)).unwrap();
+            assert_ne!(first, g.story.conversation);
+            g.apply(&book, Leave).unwrap();
+        }
+    }
+    let merchant = book.stories.people.iter().find(|p| p.id == 2).unwrap();
+    assert_eq!(merchant.name, book.market.name);
+    let mut g = founder(0, "gravekeeper");
+    g.apply(&book, Talk(4)).unwrap();
+    assert!(g.responses(&book).iter().any(|r| r.next == Some(410)));
+    g.apply(&book, Leave).unwrap();
+    let visit = json!({
+        "campaigns":[{"id":90,"title":"Visit","chapters":[{"id":1,"title":"Supper"}]}],
+        "quests":[{"id":91,"campaign":90,"chapter":1,"title":"Book a table","outcomes":[{"id":1,"text":"Booked."}]}],
+        "decisions":[92],
+        "nodes":[{"id":901,"person":1,"text":"By the window?","responses":[
+            {"id":902,"label":"Yes.","next":902,"effects":[{"finish":[91,1]},{"decide":92}]}]},
+            {"id":902,"person":1,"text":"Done."}]
+    });
+    fs::write(tree.0.join("play/stories/visit.json"), visit.to_string()).unwrap();
+    tree.edit("play/stories/vale.json", |v| {
+        let edric=v["people"].as_array_mut().unwrap().iter_mut().find(|p| p["id"]==1).unwrap();
+        edric["topics"].as_array_mut().unwrap().push(json!({
+            "id":901,"label":"A table for two.","when":{"all":[{"met":2}]},"effects":[{"accept":91}],"next":901
+        }));
+    });
+    tree.edit("play/stories/venn.json", |v| {
+        let opening = v["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|n| n["id"] == 301)
+            .unwrap();
+        opening["variants"] =
+            json!([{"when":{"all":[{"decided":92}]},"text":"I’ll meet you by the window."}]);
+    });
+    let expanded = read();
+    assert!(termyra_content::compatible_play(json!(book), json!(expanded)).is_none());
+    assert!(g.valid_world(&expanded));
+    g.apply(&expanded, Talk(1)).unwrap();
+    assert!(g.apply(&expanded, Reply(901)).is_err());
+    for cmd in [
+        Reply(101),
+        Leave,
+        Talk(2),
+        Leave,
+        Talk(1),
+        Reply(901),
+        Reply(902),
+        Leave,
+        Talk(3),
+    ] {
+        g.apply(&expanded, cmd).unwrap();
+    }
+    let g: Game = serde_json::from_value(json!(g)).unwrap();
+    assert!(g.story.met.contains(&4) && g.valid_world(&expanded));
+    assert!(
+        g.conversation(&expanded).unwrap().1.variants[0]
+            .when
+            .allows(&g)
+    );
+}

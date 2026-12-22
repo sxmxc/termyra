@@ -97,7 +97,7 @@ impl Play {
             lines.push(Line::styled(d.speech.clone(), t.ink));
             if !self.reading.history.is_empty() {
                 lines.push(Line::styled("Earlier conversation", t.title));
-                for line in self.reading.history.iter().rev() {
+                for line in &self.reading.history {
                     lines.push(Line::styled(line.clone(), t.muted));
                 }
             }

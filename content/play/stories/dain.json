@@ -1,0 +1,226 @@
+{
+  "people": [
+    {
+      "id": 5,
+      "name": "Ysra Dain",
+      "title": "Retired adventurer",
+      "description": "Ysra mends a pack with a bent awl.",
+      "tavern": true,
+      "greetings": [
+        {
+          "when": {
+            "all": [
+              {
+                "met": 5
+              }
+            ]
+          },
+          "next": 502
+        },
+        {
+          "next": 501
+        }
+      ],
+      "topics": [
+        {
+          "id": 501,
+          "label": "Will that strap hold?",
+          "next": 503
+        },
+        {
+          "id": 502,
+          "label": "How do you choose who goes first?",
+          "next": 506
+        },
+        {
+          "id": 503,
+          "label": "Why did you retire?",
+          "next": 510
+        },
+        {
+          "id": 504,
+          "label": "Who’s looking for a company?",
+          "service": "recruit",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": 501,
+      "person": 5,
+      "text": "Ysra Dain. Hold that buckle for me, would you? Just till I get the end through."
+    },
+    {
+      "id": 502,
+      "person": 5,
+      "text": "Mind the awl. It rolls.",
+      "variants": [
+        {
+          "when": {
+            "any": [
+              {
+                "companion_class": "warrior"
+              },
+              {
+                "companion_class": "paladin"
+              }
+            ]
+          },
+          "text": "Bring your friend over too. I could use a strong arm to pull this strap tight."
+        }
+      ]
+    },
+    {
+      "id": 503,
+      "person": 5,
+      "text": "It’ll hold. Now see if you can get it off. One hand. Pretend the other one’s pinned.",
+      "responses": [
+        {
+          "id": 505,
+          "label": "I can’t get a finger under it.",
+          "next": 504
+        },
+        {
+          "id": 506,
+          "label": "I’d cut it.",
+          "next": 505
+        },
+        {
+          "id": 507,
+          "label": "On a boat we’d leave a long loop.",
+          "next": 512,
+          "when": {
+            "all": [
+              {
+                "background": "sailor"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 504,
+      "person": 5,
+      "text": "Right. I’ve made it too tight. Cold hands would have no chance at all.",
+      "narration": "She unpicks two stitches."
+    },
+    {
+      "id": 505,
+      "person": 5,
+      "text": "With which hand? Try reaching your knife from that side."
+    },
+    {
+      "id": 506,
+      "person": 5,
+      "text": "Depends what’s ahead. In a strange passage I want somebody who’ll stop and listen when the last person in line calls out.",
+      "responses": [
+        {
+          "id": 508,
+          "label": "I’d take the front myself.",
+          "next": 507
+        },
+        {
+          "id": 509,
+          "label": "What does the last person see?",
+          "next": 508
+        },
+        {
+          "id": 510,
+          "label": "I’m trained to guard a line. I’d stay back.",
+          "next": 509,
+          "when": {
+            "all": [
+              {
+                "path": "guardian"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 507,
+      "person": 5,
+      "text": "Good. Who’s counting heads at the back?",
+      "responses": [
+        {
+          "id": 511,
+          "label": "I hadn’t thought that far.",
+          "next": 508
+        },
+        {
+          "id": 512,
+          "label": "I’d ask our scout.",
+          "next": 513,
+          "when": {
+            "any": [
+              {
+                "companion_class": "rogue"
+              },
+              {
+                "companion_class": "ranger"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 508,
+      "person": 5,
+      "text": "Put somebody there who’ll notice people dropping behind. A limp getting worse. You can lose somebody on a straight stretch of road if you’re all watching the bend ahead."
+    },
+    {
+      "id": 509,
+      "person": 5,
+      "text": "Can you see past the others from there? Sometimes you need to be halfway up the line to hear both ends."
+    },
+    {
+      "id": 510,
+      "person": 5,
+      "text": "I came back alone. The rest of my company died on our last job together. I’ve had enough of going out.",
+      "narration": "The awl rests in her lap.",
+      "responses": [
+        {
+          "id": 513,
+          "label": "I’m sorry, Ysra.",
+          "next": 511
+        },
+        {
+          "id": 514,
+          "label": "Shall I hold the buckle?",
+          "next": 514
+        }
+      ]
+    },
+    {
+      "id": 511,
+      "person": 5,
+      "text": "Thank you. I’d like to leave it there."
+    },
+    {
+      "id": 512,
+      "person": 5,
+      "text": "Show me how long. I want a gloved hand to fit through it without catching on every branch on the road."
+    },
+    {
+      "id": 513,
+      "person": 5,
+      "text": "Ask before you set out. Scouts get very put out if they’re halfway up a hill when you decide you want them at the bottom."
+    },
+    {
+      "id": 514,
+      "person": 5,
+      "text": "Yes, please. Flat against the leather."
+    }
+  ]
+}

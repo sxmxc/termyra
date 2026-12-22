@@ -1,0 +1,160 @@
+{
+  "people": [
+    {
+      "id": 2,
+      "name": "Orla Reed",
+      "title": "Merchant",
+      "description": "Orla turns a scabbard over in her lap.",
+      "tavern": true,
+      "greetings": [
+        {
+          "when": {
+            "all": [
+              {
+                "met": 2
+              }
+            ]
+          },
+          "next": 202
+        },
+        {
+          "next": 201
+        }
+      ],
+      "topics": [
+        {
+          "id": 201,
+          "label": "What’s wrong with that scabbard?",
+          "next": 203
+        },
+        {
+          "id": 202,
+          "label": "May I look through your book?",
+          "next": 206
+        },
+        {
+          "id": 203,
+          "label": "Where do you buy your leather?",
+          "next": 209
+        },
+        {
+          "id": 204,
+          "label": "Let me see your stock.",
+          "service": "merchant",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": 201,
+      "person": 2,
+      "text": "Orla Reed. Have you brought something to sell? Give me a moment to get this needle out of the way."
+    },
+    {
+      "id": 202,
+      "person": 2,
+      "text": "You can put your things here. I’ve cleared you a bit of counter."
+    },
+    {
+      "id": 203,
+      "person": 2,
+      "text": "The owner says it leaks. Beautiful work on the front. Here, turn it over. What do you make of that seam?",
+      "responses": [
+        {
+          "id": 205,
+          "label": "Looks sound to me.",
+          "next": 204
+        },
+        {
+          "id": 206,
+          "label": "Two different threads. A repair?",
+          "next": 205,
+          "when": {
+            "any": [
+              {
+                "background": "artisan"
+              },
+              {
+                "trained": "perception"
+              }
+            ]
+          }
+        },
+        {
+          "id": 207,
+          "label": "You’ve got better eyes than I have.",
+          "next": 205
+        }
+      ]
+    },
+    {
+      "id": 204,
+      "person": 2,
+      "text": "That’s what I thought till I pulled it sideways. See the holes opening up? Someone’s gone over the old stitching with a much finer thread."
+    },
+    {
+      "id": 205,
+      "person": 2,
+      "text": "There’s been a repair here. See how thick they’ve waxed the thread to fill the old holes? First hot day, the wax ran out."
+    },
+    {
+      "id": 206,
+      "person": 2,
+      "text": "Clean hands? Good. These are punches from Harrowden. That little pear turns up on everything from ladles to breastplates.",
+      "responses": [
+        {
+          "id": 208,
+          "label": "One smith makes all that?",
+          "next": 207
+        },
+        {
+          "id": 209,
+          "label": "I’ve seen merchants stamp their own goods.",
+          "next": 208,
+          "when": {
+            "all": [
+              {
+                "background": "merchant"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 207,
+      "person": 2,
+      "text": "I doubt it. I asked three dealers and got three different names. I’m beginning to think the pear belongs to the fellow who owns the cart."
+    },
+    {
+      "id": 208,
+      "person": 2,
+      "text": "Exactly. If I ever find a pear on a bale of wool I’ll be able to put this one to bed."
+    },
+    {
+      "id": 209,
+      "person": 2,
+      "text": "Greywake, usually. Last lot smelt so strongly of smoked fish that Edric made me unpack in the yard. The price was very good.",
+      "responses": [
+        {
+          "id": 210,
+          "label": "Did the smell come out?",
+          "next": 210
+        }
+      ]
+    },
+    {
+      "id": 210,
+      "person": 2,
+      "text": "Mostly. Why? Are you in the market for a belt?"
+    }
+  ]
+}
