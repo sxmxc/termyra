@@ -464,6 +464,13 @@ impl Game {
                                 && s.count >= n
                         })
                         .ok_or(Error::Unavailable)?;
+                    if !take
+                        && i.stacks[idx]
+                            .unique
+                            .is_some_and(|id| self.story.pending_delivery(b, id))
+                    {
+                        return Err(Error::Unavailable);
+                    }
                     let mut s = i.stacks.remove(idx);
                     if n < s.count {
                         let mut rest = s.clone();

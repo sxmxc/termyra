@@ -2453,7 +2453,7 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
 
 #[test]
 fn an_investigation_does_not_pay_for_unrelated_victories() {
-    let (book, hero) = setup();
+    let (mut book, hero) = setup();
     let (mut game, id) = (0..128)
         .find_map(|seed| {
             let game = Game::new(hero.clone(), seed, &book);
@@ -2487,6 +2487,23 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     assert!(receipt.story.iter().any(|s| s.contains("No bounty")));
     rejected(&mut withdrawal, &book, Command::Extract);
     let witness = site(&mut game, |s| s.knows).unwrap();
+    let run = dungeon(&game);
+    let entity = &run.rooms[run.position].objects[witness as usize].id;
+    book.stories = serde_json::from_value(serde_json::json!({
+        "people":[{"id":1,"entity":entity,"name":"Reeve","description":"A witness.","greetings":[{"next":1}]}],
+        "nodes":[{"id":1,"person":1,"text":"Good morning."}]
+    })).unwrap();
+    let prior = game.context.clone();
+    game.apply(&book, Command::Talk(1)).unwrap();
+    assert_eq!(game.story.conversation, Some((1, 1)));
+    game.apply(&book, Command::Leave).unwrap();
+    assert_eq!(game.context, prior);
+    assert!(
+        dungeon(&game)
+            .actions(&book, witness as usize)
+            .unwrap()
+            .contains(&Verb::Talk)
+    );
     game.apply(&book, Command::Interact(witness, Verb::Talk))
         .unwrap();
     assert!(!dungeon(&game).contract_complete());

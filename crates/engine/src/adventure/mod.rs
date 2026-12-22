@@ -434,34 +434,9 @@ impl Game {
                 Command::Talk(_) | Command::Reply(_) | Command::Leave
             )
         {
-            // Linked speakers still give their ordinary account on first contact.
-            let mut events = vec![];
-            if let Command::Talk(id) = command
-                && self.story.conversation.is_none()
-                && let Context::Dungeon(run) = &self.context
-                && let Some(entity) = book
-                    .stories
-                    .people
-                    .iter()
-                    .find(|p| p.id == id && self.present(book, p))
-                    .and_then(|p| p.entity.as_ref())
-                && let Some(slot) = run.rooms[run.position]
-                    .objects
-                    .iter()
-                    .position(|o| o.state.is_some() && &o.id == entity)
-                && run
-                    .actions(book, slot)
-                    .is_some_and(|a| a.contains(&Verb::Talk))
-            {
-                events = candidate.apply_in_realm(
-                    book,
-                    Command::Interact(slot as u8, Verb::Talk),
-                    hardcore,
-                )?;
-            }
-            events.push(candidate.speak(book, command)?);
+            let event = candidate.speak(book, command)?;
             *self = candidate;
-            return Ok(events);
+            return Ok(vec![event]);
         }
         let mut events = vec![];
         if matches!(command, Command::Take)

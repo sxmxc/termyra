@@ -220,6 +220,12 @@ fn canonical(word: &str) -> &str {
 fn approaches(e: &Exploration, i: usize) -> String {
     let o = &e.objects[i];
     let mut available = vec![];
+    if o.person.is_some() {
+        available.push("talk");
+        if o.actions.contains(&Verb::Talk) {
+            available.push("ask");
+        }
+    }
     for &v in &o.actions {
         let label = verb_name(v);
         if v != Verb::Examine && !available.contains(&label) {
@@ -275,6 +281,14 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         );
         for o in &e.objects {
             words.push(format!("actions {}", o.name.to_ascii_lowercase()));
+            if o.person.is_some() {
+                let verb = if o.actions.contains(&Verb::Talk) {
+                    "ask"
+                } else {
+                    "talk"
+                };
+                words.push(format!("{verb} {}", o.name.to_ascii_lowercase()));
+            }
             for v in &o.actions {
                 if *v != Verb::Examine {
                     words.push(format!("{} {}", verb_name(*v), o.name.to_ascii_lowercase()))
@@ -310,6 +324,12 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
         words.push("go".into())
     }
     for o in &e.objects {
+        if o.person.is_some() {
+            words.push("talk".into());
+            if o.actions.contains(&Verb::Talk) {
+                words.push("ask".into());
+            }
+        }
         words.extend(o.actions.iter().map(|v| verb_name(*v).to_owned()));
     }
     for alias in ["intimidate", "seal", "contain", "disable", "withdraw"] {
@@ -341,6 +361,7 @@ fn suggestions(e: &Exploration, choices: &[ChoiceView], line: &str) -> Vec<Strin
     };
     for o in &e.objects {
         if !matches!(action, "examine" | "actions")
+            && !(action == "talk" && o.person.is_some())
             && !o.actions.iter().any(|v| verb_name(*v) == action)
         {
             continue;
@@ -1036,7 +1057,7 @@ impl Play {
                 .iter()
                 .position(|p| p.0 == id)
                 .ok_or("That person is no longer here.")?;
-            if v == Verb::Talk {
+            if v == Verb::Talk && !(verb == "ask" && o.actions.contains(&Verb::Talk)) {
                 self.reading.person = index;
                 return Ok(Some(Move::Talk(id)));
             }
@@ -1153,7 +1174,7 @@ fn help(arg: &str) -> &'static str {
         "inventory" | "i" | "eq" | "equipment" | "character" | "score" | "status" => {
             "Use i for equipment and supplies or score for your character sheet."
         }
-        "talk" | "ask" => "Talk to <actor> to hear their account.",
+        "talk" | "ask" => "Talk to <actor> for conversation. Ask <actor> for testimony.",
         "people" => "List people available for conversation in this room.",
         "journal" => "Review your undertakings and discoveries.",
         "company" => "Company opens field ranks and equipment for deployed companions.",

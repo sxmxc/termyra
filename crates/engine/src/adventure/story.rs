@@ -182,6 +182,24 @@ pub struct Knowledge {
     checks: Stream,
 }
 impl Knowledge {
+    // A retired source cannot be revisited to replace a delivery.
+    pub(super) fn pending_delivery(&self, b: &Book, id: u32) -> bool {
+        let s = &b.stories;
+        s.adventures
+            .iter()
+            .any(|a| self.finished.contains(&a.id) && a.rooms.iter().any(|r| r.unique == Some(id)))
+            && s.people
+                .iter()
+                .flat_map(|p| &p.topics)
+                .chain(s.nodes.iter().flat_map(|n| &n.responses))
+                .any(|r| {
+                    !self.used.contains(&r.id)
+                        && r.effects
+                            .iter()
+                            .any(|e| matches!(e, Effect::Deliver(k) if *k == id))
+                })
+    }
+
     pub(super) fn new(seed: u64) -> Self {
         Self {
             finished: BTreeSet::new(),

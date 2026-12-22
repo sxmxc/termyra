@@ -385,23 +385,29 @@ pub fn project(
                         .position(|o| o.state.is_some() && o.id == *k)
                 });
                 let state = format!("{label} is here.");
+                let disclosed = person.introduction.is_none() || game.story.met.contains(id);
+                let aliases: Vec<_> = (disclosed && person.title.is_some())
+                    .then(|| person.name.clone())
+                    .into_iter()
+                    .collect();
                 if let Some(o) = linked.and_then(|i| exploration.objects.get_mut(i)) {
                     o.person = Some(*id);
                     o.name = label.clone();
-                    o.aliases.clear();
-                    o.state = state;
-                    o.unavailable.retain(|(v, _)| *v != Verb::Talk);
-                    if !o.actions.contains(&Verb::Talk) {
-                        o.actions.push(Verb::Talk);
+                    if disclosed {
+                        o.aliases.extend(aliases);
+                    } else {
+                        o.aliases.clear();
                     }
+                    // Keep the world's actions and testimony independent of the greeting.
+                    o.state = state;
                 } else {
                     exploration.objects.push(Visible {
                         person: Some(*id),
                         name: label.clone(),
                         state,
                         detail: Some(description.clone()),
-                        aliases: vec![],
-                        actions: vec![Verb::Talk],
+                        aliases,
+                        actions: vec![],
                         unavailable: vec![],
                         document: None,
                         key: None,

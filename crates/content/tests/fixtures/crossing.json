@@ -2,7 +2,7 @@
   "decisions":[501,502,503],
   "discoveries":[{"id":511,"text":"The survey blade was recovered."},{"id":510,"text":"A rope spans the channel."}],
   "people":[
-    {"id":521,"name":"Surveyor","tavern":true,"description":"The surveyor measures the water.","greetings":[{"when":{"all":[{"tavern":true}]},"next":535},{"next":531}],
+    {"id":521,"name":"Ada Grey","title":"Surveyor","introduction":"Surveyor","tavern":true,"description":"The surveyor measures the water.","greetings":[{"when":{"all":[{"tavern":true}]},"next":535},{"next":531}],
       "topics":[{"id":546,"label":"Show me your wares.","when":{"all":[{"tavern":true}]},"service":"merchant"}]},
     {"id":522,"name":"Rigger","tavern":true,"description":"A coil of rope hangs from one shoulder.","greetings":[{"next":532}],
      "topics":[{"id":545,"label":"Trade the dirk for a spear.","when":{"all":[{"tavern":true},{"possession":555},{"completed":550}]},"next":533,"effects":[{"deliver":555},{"give":"spear"}]}]}

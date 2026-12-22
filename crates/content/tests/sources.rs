@@ -10,14 +10,19 @@ use termyra_content::load;
 struct Tree(PathBuf);
 impl Tree {
     fn new() -> Self {
+        Self::copy_tree(true)
+    }
+    fn copy_tree(include_stories: bool) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        fn copy(from: &Path, to: &Path) {
+        fn copy(from: &Path, to: &Path, include_stories: bool) {
             fs::create_dir(to).unwrap();
             for entry in fs::read_dir(from).unwrap() {
                 let entry = entry.unwrap();
                 let dest = to.join(entry.file_name());
                 if entry.file_type().unwrap().is_dir() {
-                    copy(&entry.path(), &dest)
+                    if include_stories || !entry.path().ends_with("play/stories") {
+                        copy(&entry.path(), &dest, include_stories)
+                    }
                 } else if entry.file_type().unwrap().is_file() {
                     fs::copy(entry.path(), dest).unwrap();
                 }
@@ -28,7 +33,7 @@ impl Tree {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
-        copy(Path::new("../../content"), &dir);
+        copy(Path::new("../../content"), &dir, include_stories);
         Self(dir)
     }
     fn edit(&self, path: &str, change: impl FnOnce(&mut Value)) {
@@ -774,7 +779,7 @@ fn private_conversation_replay_and_editorial_limits() {
         combat::Hero,
         creation::Draft,
     };
-    let tree = Tree::new();
+    let tree = Tree::copy_tree(false);
     let path = tree.0.join("play/stories");
     fs::create_dir(&path).unwrap();
     fs::write(
@@ -889,7 +894,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         combat::Hero,
         creation::Draft,
     };
-    let tree = Tree::new();
+    let tree = Tree::copy_tree(false);
     let path = tree.0.join("play/stories");
     fs::create_dir(&path).unwrap();
     fs::write(
@@ -1044,6 +1049,31 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         assert!(game.apply(&book, cmd).is_err());
         assert_eq!(game, saved);
     }
+    let mut later = game.clone();
+    let offer = later.board().unwrap()[0].id;
+    later.apply(&book, Depart(offer)).unwrap();
+    let key = later
+        .inventory
+        .stacks
+        .iter()
+        .find(|s| s.unique == Some(555))
+        .unwrap()
+        .key;
+    let before = later.clone();
+    for _ in 0..2 {
+        assert!(later.apply(&book, Inventory(Op::Drop(key, 1))).is_err());
+        assert_eq!(later, before);
+    }
+    later = [East, West, North, South]
+        .into_iter()
+        .find_map(|dir| {
+            let mut branch = later.clone();
+            branch.apply(&book, Walk(dir)).ok()?;
+            branch.apply(&book, Abandon).ok()?;
+            Some(branch)
+        })
+        .unwrap();
+    game = later;
     game.apply(&book, Talk(522)).unwrap();
     let mut protected = game.clone();
     let key = protected
@@ -1066,6 +1096,9 @@ fn explicit_layout_dialogue_custody_and_settlement() {
             .any(|s| s.item == "spear" && !s.found)
     );
     assert!(!game.inventory.stacks.iter().any(|s| s.item == "dirk"));
+    let delivered = game.clone();
+    assert!(game.apply(&book, Reply(545)).is_err());
+    assert_eq!(game, delivered);
     other.apply(&book, Talk(522)).unwrap();
     assert!(other.responses(&book).is_empty());
     let source = "play/stories/crossing.json";
@@ -1187,7 +1220,7 @@ fn independent_lesson_and_rearranged_expedition() {
         combat::Hero,
         creation::Draft,
     };
-    let tree = Tree::new();
+    let tree = Tree::copy_tree(false);
     let dir = tree.0.join("play/stories");
     fs::create_dir(&dir).unwrap();
     let lesson = include_str!("fixtures/lesson.json");
