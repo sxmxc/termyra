@@ -39,7 +39,7 @@ def exercise_people(page, term, restart, reconnect):
                            ("retrain","Guild"), ("edric","Edric"), ("orla","Orla"), ("mara","Mara"),
                            ("brother","Cael"), ("ysra","Ysra"), ("nett","Nett"),
                            ("service-r","Services"), ("return","Restart"), ("quake","Earthquake"),
-                           ("office","Mine office"), ("relief","Ward contract"), ("lift","Lift"), ("ration","Water"), ("miren-demand","Miren"),
+                           ("closing","Resolution"), ("aftermath","Later work"), ("office","Mine office"), ("relief","Ward contract"), ("lift","Lift"), ("ration","Water"), ("miren-demand","Miren"),
                            ("tarin-demand","Tarin")]
     ) + "</nav>")
     transcript = []
@@ -120,7 +120,7 @@ def exercise_people(page, term, restart, reconnect):
     native(b"1", "Three nights")
     capture("quake", "Brin · The earthquake", True)
     native(b"\x1b", "[People]")
-    for name in reversed(cast + ["Elian Voss"]):
+    for name in reversed(cast + ["Elian Voss", "Dame Keel"]):
         native(b"\x1b[A", "> " + name)
     meetings = [
         (80, 24, "Come round", b"2", "brown one", b"1", "saddle"),
@@ -281,12 +281,12 @@ def exercise_people(page, term, restart, reconnect):
             page.wait_for_timeout(70)
         capture(slug, title)
 
-    def settle(advance=False):
+    def settle(slug, advance=False):
         resume()
         command("return", "Return for")
         press(page,"y")
         if "LEVEL UP · EARNED" in page.locator("pre").text_content():
-            timed("earned", "Earned through settlement")
+            timed("earned" if advance else "earned-" + slug, "Earned through settlement")
             if advance:
                 web("Enter", "ADVANCEMENT")
                 timed("ordinary-level", "Tarin · training after settlement")
@@ -321,7 +321,7 @@ def exercise_people(page, term, restart, reconnect):
     command("talk to Sella", "stool")
     web("1", "first in his book")
     capture("lift", "The driver and the freight lift")
-    settle()
+    settle("ward")
     meet("Elian Voss", "Sit down first")
     web("1", "next cart")
     capture("account", "Elian · The price of a public route")
@@ -330,6 +330,66 @@ def exercise_people(page, term, restart, reconnect):
     web("b", "ADVENTURE BOARD")
     web("End", "Harrowden mine office")
     capture("office", "Neris · Registered freight and mine work")
+    web("Escape", "[Services]")
+    web("ArrowRight", "[People]")
+
+    # Neris continues naturally from creation. No changes to saved state.
+    def road(title, invitation, brief, objective, entry, steps, answer):
+        meet("Linn Vale", invitation)
+        web("1", brief)
+        web("Escape", "[People]")
+        web("Escape", "[Services]")
+        web("b", title)
+        web("s", title)
+        web("Enter", objective)
+        web("d", entry)
+        for action, observation in steps:
+            command(action, observation)
+        web("1", answer)
+        capture("road-" + entry.split()[0].lower(), title)
+        settle(entry.split()[0].lower())
+
+    road("The return duct", "return duct", "rescue line", "fan plate", "Salt steps", [
+        ("east", "Vane spindle"), ("read plate", "Reverse the vanes"),
+        ("north", "Return duct"), ("south", "Vane spindle"),
+        ("east", "Hoist platform"), ("east", "Windlass"),
+        ("talk to Hal Pike", "spare cable")], "brass heel")
+    road("Washing day", "burial court", "daughters", "Orin", "Boat hook", [
+        ("south", "Visiting stalls"), ("read tile", "Seven winters"),
+        ("east", "Flooded court"), ("east", "Decrees arch"),
+        ("read order", "All expired"), ("west", "Flooded court"),
+        ("north", "Court ferry"), ("talk to Siv Fell", "mourners")], "dry loft")
+    road("The lifting house", "pump hand", "thousand kitchens", "Hear Orin", "Intake", [
+        ("west", "Test valve"), ("read gauge", "Bypass holds"),
+        ("south", "Header tank"), ("east", "Bucket walk"),
+        ("south", "Tread wheel"), ("talk to Orin", "lift brought")], "outside")
+    road("The noon muster", "gate records", "Betrayal", "sealed orders", "Clock tower", [
+        ("north", "Muster stair"), ("read tally", "waiting on the lower"),
+        ("west", "Outer guardroom"), ("read orders", "Close Lime"),
+        ("east", "Muster stair"), ("east", "Examining room"),
+        ("read returns", "All clear"), ("north", "Public benches"),
+        ("talk to Marshal Olt", "sister says")], "protect them")
+    road("The red wash", "toll road", "Two women", "laundry tags", "Upper toll", [
+        ("south", "Rope sheds"), ("east", "Chapel yard"),
+        ("north", "Boiling yard"), ("read tags", "Boil apart"),
+        ("south", "Chapel yard"), ("east", "Cordon"),
+        ("talk to Nell Vey", "sister washed")], "soup")
+    road("The last shift", "last shift", "foundations", "brake settings", "Turnstile", [
+        ("east", "Granary"), ("read board", "Nine days"),
+        ("north", "Staging floor"), ("west", "Engine bed"),
+        ("read settings", "One tooth"), ("east", "Staging floor"),
+        ("east", "Pin store"), ("north", "Brake cabin"),
+        ("talk to Tern Moss", "water points")], "inner pins")
+    meet("Linn Vale", "Call the delegates")
+    web("1", "half of the brake pin")
+    web("1", "Send the pin back")
+    web("1", "The Second Closing")
+    capture("closing", "Neris · The Second Closing")
+    web("Escape", "[People]")
+    web("Escape", "[Services]")
+    web("b", "ADVENTURE BOARD")
+    web("End", "Seal watch")
+    capture("aftermath", "Work after the crossing")
     web("Escape", "[Services]")
     web("Escape", "Game menu")
     web("l", "1/5 active")
@@ -452,7 +512,7 @@ def exercise_people(page, term, restart, reconnect):
             web("1", "One jug")
             web("1", "own jug")
             capture("ration", "Without the convoy · The ward’s water")
-            settle()
+            settle("ration")
             meet("Elian Voss", "Sit down first")
             web("1", "barrels")
             web("Escape", "[People]")
@@ -488,7 +548,7 @@ def exercise_people(page, term, restart, reconnect):
             screen(page, "spanner")
         capture(hero.lower() + "-seal", hero + " · The seal")
         page.set_viewport_size({"width": 1440, "height": 900})
-        settle(advance=hero == "Tarin")
+        settle(hero.lower(), advance=hero == "Tarin")
         meet("Your patron", "surety")
         web(choice, outcome)
         web("Escape", "[People]")
@@ -507,7 +567,8 @@ def exercise_people(page, term, restart, reconnect):
     native(b"1", "4/5 active")
     def board_text(frame):
         # The contract wraps separately from the readiness column.
-        return " ".join(line.split("│")[1].strip() for line in frame.splitlines() if "│" in line)
+        lines = (line.split("│")[1] if "│" in line else line for line in frame.splitlines())
+        return " ".join(" ".join(lines).split())
 
     seen = set()
     for index in range(4):
@@ -515,17 +576,22 @@ def exercise_people(page, term, restart, reconnect):
         native(b"\r", "The Tin Bell")
         native(b"b", "ADVENTURE BOARD")
         frame = native(b"\x1b[F", "ADVENTURE BOARD")
+        if "Seal watch" in board_text(frame):
+            seen.add("seal")
+            capture("native-seal", "After restart · Seal watch", True)
+            frame = native(b"\x1b[A", "Harrowden")
         for key, text in [("office", "Harrowden mine office"), ("relief", "Elian Voss")]:
             if text in board_text(frame):
                 seen.add(key)
                 term.resize_and_wait(24, 80)
-                assert text in board_text(term.expect("ADVENTURE BOARD"))
+                compact = term.expect("ADVENTURE BOARD")
+                assert text in board_text(compact), compact
                 capture("native-" + key, "After restart · " + text + " · 80×24", True)
                 term.resize_and_wait(32, 110)
         native(b"\x1b", "[Services]")
         native(b"\x1b", "Game menu")
         native(b"l", "4/5 active")
-    assert seen == {"office", "relief"}, seen
+    assert seen == {"office", "relief", "seal"}, seen
     press(page, "r")
     realm(page, "Blackmarsh")
     screen(page, "No active characters")

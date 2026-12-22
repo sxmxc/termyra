@@ -243,7 +243,7 @@ export async function summarize(dir) {
         healed: r.stats.healing[1],
       };
       if (r.level === 20) {
-        const variant = r.alternate ? "alternate" : "recommended";
+        const variant = r.alternate ? "alternate" : "default";
         accumulate(strategy + " mastery " + variant, metrics);
         const opener = r.decisions[0]?.Decide?.skill;
         if (opener && r.size === 1) count(strategy + " solo opening " + variant,

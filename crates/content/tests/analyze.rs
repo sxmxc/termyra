@@ -133,6 +133,7 @@ fn analyze() {
                     game.company.as_ref().unwrap().active().count() + 1,
                     usize::from(size)
                 );
+                key["direction"] = json!(game.hero.development);
                 key["mastery"] = json!(game.hero.mastery);
                 key["party"] = json!(
                     std::iter::once(&game.hero)
@@ -174,11 +175,12 @@ fn analyze() {
                         row["alternate"] = json!(alternate);
                         battle::compare(&g, b, &row, &mut out);
                         if level == 20 {
-                            // Hold seed, gear, path and company fixed for the mastery comparison.
+                            // Hold seed, gear, path and company fixed while varying mastery and direction.
                             let mut other = prepare(seed, level, size, !alternate).unwrap();
                             assert_eq!(other.board().unwrap(), entries);
                             row["paired"] = json!(true);
                             row["alternate"] = json!(!alternate);
+                            row["direction"] = json!(other.hero.development);
                             row["mastery"] = json!(other.hero.mastery);
                             other.apply(b, Command::Depart(entry.id)).unwrap();
                             battle::compare(&other, b, &row, &mut out);
@@ -261,26 +263,58 @@ fn train(
         for id in ids {
             let mut plan = engine::combat::Development::default();
             let path = b.progression.path_levels[0];
-            if level >= path {
+            if !alternate && level >= path {
                 plan.picks[usize::from(path - 2)] = path_index
             }
             if alternate {
-                let h = if id == 0 {
-                    &g.hero
+                let (h, kit) = if id == 0 {
+                    (&g.hero, &g.inventory)
                 } else {
-                    &g.company
+                    let m = g
+                        .company
                         .as_ref()
                         .unwrap()
                         .members
                         .iter()
                         .find(|m| m.key() == id)
-                        .unwrap()
-                        .hero
+                        .unwrap();
+                    (&m.hero, &m.kit)
                 };
-                let (_, preview) = b.progression.project(h, g.xp, b, level, plan)?;
-                for row in preview.steps {
-                    if row.options.len() > 1 && row.mastery {
-                        plan.picks[usize::from(row.level - 2)] = 1
+                let class = b.classes.iter().find(|c| c.id == h.class).unwrap();
+                for l in 2..=level {
+                    if l == path {
+                        plan.picks[usize::from(l - 2)] = path_index;
+                    }
+                    let (prior, preview) = b.progression.project(h, kit, g.xp, b, l, plan)?;
+                    let row = preview.steps.last().unwrap();
+                    let slot = usize::from(l - 2);
+                    if row.mastery {
+                        let mut base = 0;
+                        let mut pick = 1.min(row.options.len() - 1);
+                        let earlier = if l > 2 {
+                            b.progression
+                                .project(h, kit, g.xp, b, l - 1, plan)?
+                                .0
+                                .mastery
+                        } else {
+                            Default::default()
+                        };
+                        for skill in class.skills.iter().filter(|s| {
+                            s.unlock.unwrap_or(1) < l
+                                && (s.path.is_none() || s.path == prior.path)
+                                && !earlier.contains_key(&s.id)
+                        }) {
+                            if skill.path.is_some() && !skill.mastery.is_empty() {
+                                pick = base
+                                    + usize::try_from(size.trailing_zeros()).unwrap()
+                                        % skill.mastery.len();
+                                break;
+                            }
+                            base += skill.mastery.len();
+                        }
+                        plan.picks[slot] = pick as u8;
+                    } else if l == b.progression.path_levels[2] {
+                        plan.picks[slot] = 1;
                     }
                 }
             }

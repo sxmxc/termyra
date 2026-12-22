@@ -48,7 +48,7 @@ const manifest = {
   client: readFileSync("apps/client/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1],
   realm: readFileSync("apps/server/Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1],
   revision: git("rev-parse", "HEAD"),
-  baseline: "d1e87f6d7cffc7d09310f8edff7532392dac29e7",
+  baseline: "54dbc331b92000b3c50fedade6f43ef10e6c848f",
   play: JSON.parse(readFileSync("content/play/release.json")).version,
   save: Number(readFileSync("crates/engine/src/adventure/mod.rs", "utf8").match(/SAVE_VERSION: u32 = (\d+)/)[1]),
   content: digest(["content"]),
@@ -59,7 +59,7 @@ const manifest = {
   start: offer === undefined ? 0 : +input,
   count: mode === "combat" ? 32 : offer === undefined ? +(input ?? 10000) : 1,
   offer: offer === undefined ? null : +offer,
-  plan: mode === "combat" ? "Mage seeds 0..31, other classes 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/2/4 plus 3/5/7/11/14/15/17. Path by seed modulo three, alternate mastery on odd seeds and paired opposite builds at 20. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
+  plan: mode === "combat" ? "Mage seeds 0..31, other classes 0..3. Last offer, patrol, Keeper and surviving patrol to Keeper. Levels 1/10/20, sizes 1/2/4 plus 3/5/7/11/14/15/17. Path by seed modulo three, path mastery by party size and second direction on odd seeds and paired opposite builds at 20. Focused/area/tactical with starting or arranged triggers, 200 decisions" :
     "SHA256(v19/SEED) rank r, level 1+r%20, size 1+floor(r/20)%4. Trace ranks <1000 or explicit replay, 200 commands each. Contract, force and extended exploration share initial state. Full boards also check five ward profiles and the Warlock substitute, tracing ranks below 100.",
   ranks: mode === "combat" ? [] : ranks,
 };
