@@ -1,0 +1,228 @@
+"""Exercise the shipped catalogue through the real terminal and browser."""
+from base64 import b64encode
+from html import escape
+import os
+import select
+from pathlib import Path
+import time
+
+from support.gallery import terminal_html
+from .browser import button, press, screen
+from .private import sql
+from .provisioning import quick, realm
+
+
+def exercise_people(page, term, restart):
+    out = Path("artifacts/review/people")
+    for directory in (out.parent.parent, out.parent, out):
+        if directory.is_symlink():
+            raise RuntimeError("Unsafe gallery path")
+        directory.mkdir(exist_ok=True)
+    if any(p.is_symlink() or not p.is_file() or p.stat().st_nlink != 1 for p in out.iterdir()):
+        raise RuntimeError("Unexpected gallery entry")
+    gallery = ["""<!doctype html><html lang=en><meta charset=utf-8>
+    <meta name=viewport content="width=device-width,initial-scale=1">
+    <title>The Tin Bell · Connected review</title><style>
+    body{max-width:1200px;margin:auto;padding:2em;background:#10131a;color:#eee;font:16px/1.6 system-ui}
+    h1,h2,summary{color:#edc985}h2{margin-top:2em}img{max-width:100%}
+    details{overflow:auto}pre{line-height:1.2}summary{cursor:pointer}</style>
+    <h1>The Tin Bell</h1><p>First meetings on a native terminal, then the same company in Chromium.
+    Open each transcript for the complete sequence of connected frames. Open images at full size for the original grid.
+    Native images reproduce styled PTY cells. Browser images show the live canvas.</p>"""]
+    renderer = page.context.browser.new_page()
+    gallery.append("<nav>" + " · ".join(
+        f'<a style="color:#95d9da" href="#{key}">{label}</a>'
+        for key, label in [("edric","Edric"), ("orla","Orla"), ("mara","Mara"),
+                           ("brother","Cael"), ("ysra","Ysra"), ("nett","Nett"),
+                           ("service-r","Services"), ("return","Restart")]
+    ) + "</nav>")
+    transcript = []
+
+    def capture(slug, title, native=False, exchange=()):
+        if native:
+            renderer.set_content('<meta charset=utf-8><body style="margin:0">' + terminal_html(term.screen))
+            image = renderer.locator("pre").screenshot()
+        else:
+            image = page.screenshot()
+        (out / (slug + ".png")).write_bytes(image)
+        data = b64encode(image).decode()
+        gallery.append(f'<h2 id="{slug}">{escape(title)}</h2><a href="data:image/png;base64,{data}" download="{slug}.png">'
+                       f'<img alt="{escape(title)}" src="data:image/png;base64,{data}"></a>')
+        gallery.extend(f"<p>{escape(line)}</p>" for line in exchange)
+        if transcript:
+            gallery.append("<details><summary>Connected transcript</summary>")
+            gallery.extend(f"<pre>{escape(frame)}</pre>" for frame in transcript)
+            gallery.append("</details>")
+            transcript.clear()
+
+    def native(key, label):
+        os.write(term.master, key)
+        term.expect(label, absent=("Waiting for realm",))
+        # A terminal redraw can arrive across several PTY reads.
+        deadline = time.monotonic() + 5
+        while select.select([term.master], [], [], 0.1)[0]:
+            term.read()
+            assert time.monotonic() < deadline
+        frame = term.expect(label)
+        transcript.append(f"{key!r}\n{frame}")
+        return frame
+
+    def web(key, label):
+        press(page, key)
+        screen(page, label)
+        transcript.append(key + "\n" + page.locator("pre").text_content())
+
+    realm(page, "Ashenfall")
+    quick(page, "Neris")
+    term.resize_and_wait(40, 120)
+    native(b"r", "Neris")
+    native(b"\r", "The Tin Bell")
+    transcript.clear()
+    native(b"\x1b[C", "[People]")
+    cast = ["Edric Vale", "Orla Reed", "Mara Venn", "Brother Cael", "Ysra Dain", "Nett"]
+    for name in cast:
+        term.expect(name)
+    capture("house", "People · 120×40", True)
+    meetings = [
+        (80, 24, "Come round", b"2", "brown one", b"1", "saddle"),
+        (100, 30, "Have you brought", b"2", "Clean hands", b"1", "three dealers"),
+        (120, 40, "welcome to sit", b"2", "which goods", b"1", "undyed linen"),
+        (160, 48, "Forgive the noise", b"1", "burial verse", b"2", "first two lines"),
+        (100, 30, "Hold that buckle", b"3", "came back alone", b"2", "Flat against"),
+        (80, 24, "I carry letters", b"1", "wheelwright", b"2", "You see it too"),
+    ]
+    for i, (w, h, opening, topic, answer, reply, last) in enumerate(meetings):
+        term.resize_and_wait(h, w)
+        if i:
+            native(b"\x1b[B", "> " + cast[i])
+        if i == 0:
+            term.expect(*cast)
+            capture("compact", "People · 80×24", True)
+        exchange = []
+        body = []
+        for key, expected in [(b"\r", opening), (topic, answer), (reply, last)]:
+            if exchange:
+                number = key.decode() + ". "
+                line = next(row for row in body if row.removeprefix("> ").startswith(number))
+                exchange.append("You · " + line.removeprefix("> ")[len(number):])
+            frame = native(key, expected)
+            body = [row.split("│")[1].strip() for row in frame.splitlines() if "│" in row]
+            speech = []
+            for row in body:
+                if row in ("", "Earlier conversation") or row.startswith("> 1."):
+                    break
+                speech.append(row)
+            exchange.append(cast[i] + " · " + " ".join(speech))
+        capture(cast[i].split()[0].lower(), f"{cast[i]} · {w}×{h}", True, exchange)
+        if i + 1 < len(meetings):
+            native(b"\x1b", "[People]")
+        time.sleep(1.1)
+
+    button(page, "Neris").press("Enter")
+    screen(page, "You see it too")
+    page.set_viewport_size({"width": 360, "height": 740})
+    web("1", "I did once")
+    capture("handoff", "Nett · Cross-client continuation at 360px")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    web("Escape", "[People]")
+    press(page, "/")
+    draft = page.get_by_label("Message", exact=True)
+    draft.fill("Meet by the stairs")
+    press(page, "Escape")
+    press(page, "Escape")
+    page.set_viewport_size({"width": 360, "height": 740})
+    screen(page, "Nett")
+    capture("narrow", "People · 360px")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    services = [
+        ("Edric Vale · Innkeeper", "that basket", "r", "Restore full HP"),
+        ("Orla Reed · Merchant", "bit of counter", "m", "Buyback"),
+        ("Mara Venn · Contract registrar", "three copies", "b", "ADVENTURE BOARD"),
+        ("Ysra Dain · Retired adventurer", "Mind the awl", "h", "RECRUITMENT"),
+    ]
+    for label, greeting, key, panel in services:
+        button(page, label).click()
+        screen(page, greeting)
+        transcript.append(page.locator("pre").text_content())
+        web("4", panel)
+        capture("service-" + key, label + " · " + panel)
+        web("Escape", "[People]")
+        screen(page, "> " + label.split(" ·")[0])
+        web("Escape", "[Services]")
+        web(key, panel)
+        if key == "h":
+            web("Enter", "Fee 0 g")
+            web("Enter", "2/4 active")
+        web("Escape", "[Services]")
+        web("ArrowRight", "[People]")
+        time.sleep(1.1)
+    press(page, "/")
+    assert draft.input_value() == "Meet by the stairs"
+    press(page, "Escape")
+    press(page, "Escape")
+    button(page, services[-1][0]).click()
+    screen(page, "Bring your friend")
+    web("2", "Depends")
+    web("1", "counting heads")
+    capture("company", "Ysra · After recruitment")
+    web("Escape", "[People]")
+    button(page, "Brother Cael · Travelling priest").click()
+    screen(page, "Come and sit")
+    web("1", "burial verse")
+    web("2", "first two lines")
+    web("1", "extra syllable")
+    page.set_viewport_size({"width": 360, "height": 600})
+    screen(page, "Earlier conversation")
+    web("PageDown", "PgUp/Dn")
+    screen(page, "Once more?")
+    capture("song", "Cael · Bard response and earlier conversation")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    web("Escape", "[People]")
+    button(page, "Nett · Goblin courier").click()
+    screen(page, "elbows")
+    web("4", "fourth one sings")
+    capture("stair", "Nett · After meeting Edric")
+    web("Escape", "[People]")
+    web("Escape", "[Services]")
+    web("Escape", "Game menu")
+    web("l", "1/5 active")
+    web("Escape", "Choose a realm")
+    query = "SELECT state->'story' FROM play_states"
+    prior = sql(query, normal=True)
+    assert prior
+    restart()
+    press(page, "r")
+    realm(page, "Ashenfall")
+    button(page, "Neris").press("Enter")
+    screen(page, "The Tin Bell")
+    assert sql(query, normal=True) == prior
+    transcript.clear()
+    web("ArrowRight", "[People]")
+    web("Enter", "that basket")
+    web("1", "frost")
+    web("1", "End of shift")
+    web("1", "little girl")
+    capture("return", "Edric · After realm restart")
+    web("Escape", "[People]")
+    web("Escape", "[Services]")
+    web("Escape", "Game menu")
+    web("l", "1/5 active")
+    quick(page, "Jorel")
+    button(page, "Jorel").press("Enter")
+    screen(page, "The Tin Bell")
+    web("ArrowRight", "[People]")
+    web("Enter", "Come round")
+    assert sql("SELECT count(DISTINCT state#>'{story,met}') FROM play_states",normal=True) == "2"
+    web("Escape", "[People]")
+    web("Escape", "[Services]")
+    web("Escape", "Game menu")
+    web("l", "2/5 active")
+    web("Escape", "Choose a realm")
+    realm(page, "Blackmarsh")
+    screen(page, "No active characters")
+    quick(page, "Neris")
+    button(page, "Neris").press("Enter")
+    screen(page, "The Tin Bell")
+    web("ArrowRight", "[People]")
+    web("Enter", "Come round")
+    (out / "index.html").write_text("".join(gallery) + "</html>", encoding="utf-8")

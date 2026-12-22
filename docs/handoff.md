@@ -4,11 +4,11 @@ The owner accepted the opening P6 mechanics at 38cab74. P6 is complete under con
 
 ## Compatibility
 
-Pair client 0.20.0 with realm 0.18.0 for gameplay 29, inspection 17 and inventory 24. Accounts remains 0.3.0. Play 20 uses creation 1 and save 10. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software. Remove retired starting_location settings.
+Pair client 0.20.0 with realm 0.18.0 for gameplay 29, inspection 17 and inventory 24. Accounts remains 0.3.0. The P7-01 source builds use play 21 with creation 1 and save 10. [Fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) is required for earlier catalogues. Preserve matching backups and software. Remove retired starting_location settings.
 
 ## Next work
 
-The [P7 foundation](roadmap.md#p7--campaigns-class-identity-and-company-progression) awaits owner review. Review `just capture foundation` and `just verify story` for the Company tab, Tavern and a disposable cross-client expedition. Objective and service references are mechanical. Keep unique custody and receipt entries with their matching realm build. No production campaigns or people are loaded. Wait for owner direction on writing and class equipment. Use the [world canon](design/narrative/README.md) and [P7-01–02](../TODO.md#p7--campaigns-class-identity-and-company-progression) for the first playable sequence. Choose the pilot founder arc and demonstrate later consequences before authoring the remaining campaigns. Public lore belongs in the World section. Keep campaign designs outside Starlight.
+The [P7 foundation](roadmap.md#p7--campaigns-class-identity-and-company-progression) is accepted for production authoring. P7-01 awaits owner gameplay and editorial review. Run `just verify people` and open artifacts/review/people/index.html. Keep `just verify story` for the isolated workshop and crossing. No campaign chapters are installed. Wait for owner direction on [P7-02](../TODO.md#p7--campaigns-class-identity-and-company-progression) and the pilot founder arc. Keep [campaign designs](design/narrative/README.md) outside Starlight.
 
 ## Open verification
 

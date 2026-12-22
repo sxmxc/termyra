@@ -710,6 +710,9 @@ def focused(stack, journey, restart):
     term.expect("Ashenfall","Available")
     os.write(term.master,b"1")
     term.expect("No active characters.")
+    if journey == "people":
+        from .people import exercise_people
+        return exercise_people(page, term, restart)
     if journey == "story":
         from .story import exercise_story
         return exercise_story(page, term, restart)

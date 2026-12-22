@@ -12,7 +12,7 @@
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
-| P7 | Campaigns, Class Identity and Company Progression | Foundation in progress · P7-01–07 |
+| P7 | Campaigns, Class Identity and Company Progression | P7-01 in review · P7-02–07 pending |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
@@ -27,7 +27,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. The P7 interface and authoring foundation is implemented. Production stories and owner acceptance remain open.
+P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. The P7 foundation is accepted for production authoring. The six Tin Bell regulars await gameplay and editorial review. Campaign chapters remain unstarted.
 
 ## P7 · Campaigns, Class Identity and Company Progression
 

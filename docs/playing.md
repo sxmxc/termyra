@@ -70,7 +70,7 @@ Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** 
 
 ![The Tavern with Services and People directly below the location and safety status](./public/tavern.png)
 
-Switch between Services and People with Left and Right. People lists private contacts when available. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. Between fights, arrival and `look` show visible people. Use `examine <name>`, `talk to <name>`, `ask <name>` or `people`. A service response opens its usual interface at the tavern. Esc returns to People. Select the person again to hear their current greeting.
+Switch between Services and People with Left and Right. People lists the six regulars at the Tin Bell and any available visitors. Edric offers a bed, Orla trades and stores gear, Mara has the board and Ysra can introduce recruits. Brother Cael and Nett have time for a conversation. You can always go straight to Services. A person you’ve met remembers your company, even after a restart. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. Between fights, arrival and `look` show visible people. Use `examine <name>`, `talk to <name>` or `people`. You can omit a professional title. If two people share a first name, try the full name. When `actions <name>` lists both Talk and Ask, use `ask <name>` for the witness’s account. A greeting alone gives no testimony. A service response opens its usual interface at the tavern. Esc returns to People. Select the person again to hear their current greeting.
 
 When you have undertakings or discoveries, **J** at the tavern or `journal` in exploration reviews what you have learned. Your expedition receipts remain in the pack. No authored campaigns ship with this build.
 
@@ -127,6 +127,8 @@ Use names from the description. `examine the statue`, `look at the statue` and `
 Examination is safe. Read a document to learn its contents. A detected trigger names the object it belongs to. Use `seal` for `secure`, `intimidate` for `threaten` and `withdraw` for `return`. Page Up and Page Down scroll long confirmations. Other actions can involve a check, and a failed attempt may close off that approach. Type `help search` or `help` followed by another verb for its meaning. Depending on what you see, you can also `turn`, `repair`, `sneak past` or `pray at` something. For a tool and target, use a phrase such as `use a key on the door`.
 
 ### Field interactions
+
+If a completed expedition supplied a unique item needed for delivery, you can store it or lend it out, but you can’t drop it in another expedition. To hand it over, return it to the founder’s pack, unequip it and clear its favorite mark.
 
 Use `objective` to review the employer’s terms. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use Tab for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
 

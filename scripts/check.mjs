@@ -13,7 +13,7 @@ const help = `Usage: node scripts/check.mjs [MODE [package [filter]]]
 --lint  workspace and WASM Clippy
 --wasm  platform syntax and WASM Clippy only
 --integration [server|accounts [filter]]  disposable PostgreSQL and Mailpit
---story | --gameplay | --characters | --auth | --social  focused real client or service journeys
+--story | --people | --gameplay | --characters | --auth | --social  focused real client or service journeys
 --e2e  authenticated system journey including character lifecycle and gameplay
 --review  system journey with captures under artifacts/review/journey
 --deployment  Compose builds and outage probes
@@ -33,7 +33,7 @@ const packages = new Map(
     transport: "termyra-transport",
   }),
 );
-const focused = ["--story", "--social", "--gameplay", "--characters", "--auth"];
+const focused = ["--story", "--people", "--social", "--gameplay", "--characters", "--auth"];
 const modes = [
   "--fast",
   "--unit",

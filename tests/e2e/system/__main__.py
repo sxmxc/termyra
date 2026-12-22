@@ -151,7 +151,7 @@ https://{$ALTERNATE_HOST} {
         raise AssertionError("Normal realm did not register")
 
     journey = os.getenv("TERMYRA_JOURNEY")
-    if journey in ("story", "gameplay", "characters", "social"):
+    if journey in ("story", "people", "gameplay", "characters", "social"):
         sessions.start(stack)
         # Accounts readiness precedes realm registration. Both clients
         # need Ashenfall available on their first directory read.

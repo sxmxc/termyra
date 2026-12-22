@@ -105,7 +105,7 @@ Use the [game rules](mechanics.md) for advancement, specialization, retention an
 
 ## P7 — Campaigns, Class Identity and Company Progression
 
-Approved direction. The implemented interface and story foundation awaits owner gameplay and visual review. Campaign writing, class equipment expansion and tuning remain separate work. The [narrative design](../design/narrative/README.md) owns the setting and story outcomes. The [current mechanics](mechanics.md) remain the reference for play.
+Approved direction. The owner accepted the interface and story foundation for production authoring. The Tin Bell conversations await gameplay and editorial review. Campaign writing, class equipment expansion and tuning remain separate work. The [narrative design](../design/narrative/README.md) owns the setting and story outcomes. The [current mechanics](mechanics.md) remain the reference for play.
 
 ### Conversations and company knowledge
 

@@ -16,8 +16,8 @@ function reviewIssues() {
   const found = [];
   for (const name of entries(root)) {
     const file = join(root, name);
-    if ((name === "journey" || name === "p7") && stat(file)?.isDirectory()) {
-      const allowed = name === "journey"
+    if ((name === "journey" || name === "p7" || name === "people") && stat(file)?.isDirectory()) {
+      const allowed = name !== "p7"
         ? /^[a-z0-9.-]+\.(html|png)$/
         : /^(?:(?:native|company|reserve|index)\.html|(?:narrow|check|journal|departure|arrival|pier|service)\.png)$/;
       for (const child of entries(file)) {
