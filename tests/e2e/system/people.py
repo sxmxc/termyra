@@ -34,7 +34,9 @@ def exercise_people(page, term, restart):
         f'<a style="color:#95d9da" href="#{key}">{label}</a>'
         for key, label in [("edric","Edric"), ("orla","Orla"), ("mara","Mara"),
                            ("brother","Cael"), ("ysra","Ysra"), ("nett","Nett"),
-                           ("service-r","Services"), ("return","Restart")]
+                           ("service-r","Services"), ("return","Restart"), ("quake","Earthquake"),
+                           ("lift","Lift"), ("ration","Water"), ("miren-demand","Miren"),
+                           ("tarin-demand","Tarin")]
     ) + "</nav>")
     transcript = []
 
@@ -83,6 +85,19 @@ def exercise_people(page, term, restart):
     for name in cast:
         term.expect(name)
     capture("house", "People · 120×40", True)
+    for name in cast[1:] + ["Elian Voss"]:
+        native(b"\x1b[B", "> " + name)
+    native(b"\r", "stitches")
+    capture("lanterns", "Elian · Supper with the Grey Lanterns", True)
+    native(b"\x1b", "[People]")
+    native(b"\x1b[B", "> Brin Tallow")
+    native(b"\r", "down holes")
+    native(b"2", "worst thing")
+    native(b"1", "Three nights")
+    capture("quake", "Brin · The earthquake", True)
+    native(b"\x1b", "[People]")
+    for name in reversed(cast + ["Elian Voss"]):
+        native(b"\x1b[A", "> " + name)
     meetings = [
         (80, 24, "Come round", b"2", "brown one", b"1", "saddle"),
         (100, 30, "Have you brought", b"2", "Clean hands", b"1", "three dealers"),
@@ -107,9 +122,11 @@ def exercise_people(page, term, restart):
                 exchange.append("You · " + line.removeprefix("> ")[len(number):])
             frame = native(key, expected)
             body = [row.split("│")[1].strip() for row in frame.splitlines() if "│" in row]
+            if "─" in body:
+                body = body[body.index("─")+1:]
             speech = []
             for row in body:
-                if row in ("", "Earlier conversation") or row.startswith("> 1."):
+                if not row or row.startswith("> 1."):
                     break
                 speech.append(row)
             exchange.append(cast[i] + " · " + " ".join(speech))
@@ -172,9 +189,9 @@ def exercise_people(page, term, restart):
     web("2", "first two lines")
     web("1", "extra syllable")
     page.set_viewport_size({"width": 360, "height": 600})
-    screen(page, "Earlier conversation")
-    web("PageDown", "PgUp/Dn")
+    web("PageUp", "PgUp/Dn")
     screen(page, "Once more?")
+    web("PageDown", "extra syllable")
     capture("song", "Cael · Bard response and earlier conversation")
     page.set_viewport_size({"width": 1440, "height": 900})
     web("Escape", "[People]")
@@ -204,6 +221,62 @@ def exercise_people(page, term, restart):
     web("1", "little girl")
     capture("return", "Edric · After realm restart")
     web("Escape", "[People]")
+
+    def meet(name, text):
+        button(page, name).click(timeout=5000)
+        screen(page, text)
+        transcript.append(page.locator("pre").text_content())
+
+    def command(value, text):
+        field = page.get_by_label("Command", exact=True)
+        field.fill(value, timeout=5000)
+        field.press("Enter")
+        screen(page, text)
+        transcript.append(value + "\n" + page.locator("pre").text_content())
+
+    def descend(title, objective, start, east):
+        web("Escape", "[Services]")
+        web("b", title)
+        web("s", title)
+        web("Enter", objective)
+        web("d", start)
+        command("east", east)
+
+    def resume():
+        web("Escape", "PEOPLE")
+        press(page, "Escape")
+
+    def settle():
+        resume()
+        command("return", "Return for")
+        web("y", "The Tin Bell")
+        web("ArrowRight", "[People]")
+
+    def request():
+        meet("Elian Voss", "What do the sick need")
+        web("2", "Let me help")
+        web("1", "Mara can fill")
+
+    request()
+    web("Escape", "[People]")
+    meet(services[2][0], "Show Mara")
+    web("5", "hospital sundries")
+    web("1", "both copies")
+    capture("public", "Mara · Public relief")
+    web("Escape", "[People]")
+    descend("The pump stairs", "Find Sella", "Pump stairs", "Split main")
+    command("talk to Perrin", "mine clerk")
+    web("1", "Names going")
+    resume()
+    command("east", "Lower ward")
+    command("talk to Sella", "stool")
+    web("1", "first in his book")
+    capture("lift", "The driver and the freight lift")
+    settle()
+    meet("Elian Voss", "Sit down first")
+    web("1", "next cart")
+    capture("account", "Elian · The price of a public route")
+    web("Escape", "[People]")
     web("Escape", "[Services]")
     web("Escape", "Game menu")
     web("l", "1/5 active")
@@ -217,6 +290,66 @@ def exercise_people(page, term, restart):
     web("Escape", "[Services]")
     web("Escape", "Game menu")
     web("l", "2/5 active")
+    for hero, choice, outcome, cost, result in [
+        ("Miren", "1", "Paid in full", "miss the coach", "ticket in half"),
+        ("Tarin", "3", "first watch", "place on the coach", "grease"),
+    ]:
+        quick(page, hero, warlock=True)
+        button(page, hero).press("Enter")
+        screen(page, "The Tin Bell")
+        # Set only the initial check stream on the new disposable character.
+        # The real resolver applies the founder's skills and the authored DC.
+        if hero == "Miren":
+            assert sql("""UPDATE play_states SET state=jsonb_set(state,'{story,checks}','3')
+                         WHERE revision=0 RETURNING 1""",normal=True) == "1"
+        web("ArrowRight", "[People]")
+        meet("Elian Voss", "stitches")
+        web("Escape", "[People]")
+        meet("Brin Tallow", "down holes")
+        web("2", "worst thing")
+        web("1", "Three nights")
+        web("Escape", "[People]")
+        if hero == "Tarin":
+            request()
+            web("1", "pump stairs")
+            web("Escape", "[People]")
+            descend("The pump stairs", "Find Sella", "Pump stairs", "Split main")
+            command("east", "Lower ward")
+            command("talk to Sella", "stool")
+            web("1", "One jug")
+            web("1", "own jug")
+            capture("ration", "Without the convoy · The ward’s water")
+            settle()
+        meet("Your patron", "Fetch me")
+        web("2", "pay desk")
+        web("Escape", "[People]")
+        descend("The night book", "Read the brass", "Wage gate", "Pay desk")
+        command("read index", "On default")
+        command("take all", "You collect")
+        command("talk to Iven Marr", "drawer")
+        web("1", "Mother signed")
+        if hero == "Miren":
+            web("2", "Failure")
+            screen(page, "Feel the impression")
+            capture("margin", "Miren · Failed investigation and another way to read the seal")
+        web("1", "two halves")
+        if hero == "Tarin":
+            page.set_viewport_size({"width": 360, "height": 740})
+            screen(page, "spanner")
+        capture(hero.lower() + "-seal", hero + " · The seal")
+        page.set_viewport_size({"width": 1440, "height": 900})
+        settle()
+        meet("Your patron", "surety")
+        web(choice, outcome)
+        web("Escape", "[People]")
+        meet("Iven Marr", cost)
+        capture(hero.lower() + "-demand", hero + " · The levy")
+        web("1", result)
+        capture(hero.lower() + "-watch", hero + " · Who pays")
+        web("Escape", "[People]")
+        web("Escape", "[Services]")
+        web("Escape", "Game menu")
+        web("l", "/5 active")
     web("Escape", "Choose a realm")
     realm(page, "Blackmarsh")
     screen(page, "No active characters")

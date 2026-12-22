@@ -12,10 +12,14 @@ def realm(page, name):
     page.get_by_role("button", name=name + " · Available").press("Enter")
 
 
-def quick(page, hero):
+def quick(page, hero, *, warlock=False):
     page.get_by_role("button", name="Quick create").click()
     for k in ("Race", "Class"):
         visible(page,"Choose " + k)
+        if k == "Class" and warlock:
+            for _ in range(7):
+                press(page, "ArrowDown")
+            visible(page, "> Warlock")
         page.keyboard.press("Enter")
     page.get_by_label("Name", exact=True).fill(hero)
     page.get_by_role("button", name="Review", exact=True).click()
