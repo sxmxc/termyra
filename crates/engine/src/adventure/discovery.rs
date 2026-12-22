@@ -359,17 +359,10 @@ impl Expedition {
         }
         None
     }
-    pub fn complete(&self) -> bool {
-        self.route().is_some()
+    pub fn contract_complete(&self) -> bool {
+        self.contract_route().is_some()
     }
-    pub fn route(&self) -> Option<Route> {
-        if let Mission::Story { destination, .. } = &self.spec {
-            return self
-                .rooms
-                .iter()
-                .any(|r| r.archetype == *destination && r.visited && r.enemy.is_none())
-                .then_some(Route::Assignment);
-        }
+    pub fn contract_route(&self) -> Option<Route> {
         if self.spec.contract()?.goal != Goal::Explore {
             self.fulfilled().then_some(Route::Assignment)
         } else if self.boss_defeated {
@@ -406,7 +399,7 @@ impl Expedition {
         self.spec.contract().is_some_and(|c| !c.followup)
             && !self.accord
             && !self.boss_defeated
-            && !self.complete()
+            && !self.contract_complete()
             && self.encounter.is_none()
             && self.spec.definition(book).is_some_and(|f| {
                 f.accord.is_some()
@@ -727,5 +720,25 @@ impl Expedition {
             self.reveal(b)?
         }
         Ok(out)
+    }
+}
+
+impl Game {
+    /// Resolve against live custody and facts before moving the expedition into settlement.
+    pub fn route(&self, book: &Book) -> Option<Route> {
+        let Context::Dungeon(run) = &self.context else {
+            return None;
+        };
+        match &run.spec {
+            Mission::Contract(_) => run.contract_route(),
+            Mission::Story { .. } => {
+                let a = run.spec.adventure(book)?;
+                (run.rooms
+                    .iter()
+                    .any(|r| r.archetype == a.destination && r.visited && r.enemy.is_none())
+                    && a.requires.allows(self))
+                .then_some(Route::Assignment)
+            }
+        }
     }
 }

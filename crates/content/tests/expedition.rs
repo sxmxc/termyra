@@ -1179,6 +1179,7 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
     assert_eq!((g.pack.len(), g.secured()), (5, 3));
     let space = g.capacity() - g.load(&b).unwrap();
     g.inventory.stacks.push(Stack {
+        unique: None,
         roll: None,
         key: 100,
         item: "iron".into(),
@@ -2409,17 +2410,17 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         let Context::Dungeon(run) = &mut game.context else {
             unreachable!()
         };
-        assert!(!run.complete());
+        assert!(!run.contract_complete());
         if family == "crypt" {
             run.position = 1;
             for room in &mut run.rooms {
                 room.visited = true;
             }
-            assert!(!run.complete());
+            assert!(!run.contract_complete());
             run.position = 0;
         } else {
             run.battles = 1;
-            assert!(!run.complete());
+            assert!(!run.contract_complete());
             for room in run
                 .rooms
                 .iter_mut()
@@ -2430,13 +2431,13 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
                 room.enemy = None;
             }
         }
-        assert!(!run.complete());
+        assert!(!run.contract_complete());
         run.boss_defeated = true;
-        assert!(!run.complete());
+        assert!(!run.contract_complete());
         run.boss_defeated = false;
         contract_mut(run).goal = Goal::Explore;
-        assert!(run.complete() && !run.boss_defeated);
-        let label = run.route().unwrap().label();
+        assert!(run.contract_complete() && !run.boss_defeated);
+        let label = run.contract_route().unwrap().label();
         let bounty = run.spec.bounty();
         assert_eq!(run.ending(&book).unwrap(), label);
         let gold = game.gold;
@@ -2444,7 +2445,7 @@ fn alternative_contracts_settle_once_with_a_living_keeper() {
         assert!(game.gold > gold);
         let receipt = game.record.receipt.as_ref().unwrap();
         assert_eq!(receipt.bounty, bounty);
-        let story = &receipt.story;
+        let story = receipt.story.join(" / ");
         assert!(story.contains(label) && !story.contains("Unfinished assignment"));
         rejected(&mut game, &book, Command::Extract);
     }
@@ -2472,10 +2473,10 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
         room.visited = true
     }
     run.trail = (0..run.rooms.len()).collect();
-    assert!(!run.complete());
+    assert!(!run.contract_complete());
     run.boss_defeated = true;
     run.accord = true;
-    assert!(!run.complete());
+    assert!(!run.contract_complete());
     run.gold = 3;
     let before = game.gold;
     let mut withdrawal = game.clone();
@@ -2483,18 +2484,18 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     assert_eq!(withdrawal.gold, before + 3);
     let receipt = withdrawal.record.receipt.as_ref().unwrap();
     assert_eq!(receipt.bounty, 0);
-    assert!(receipt.story.contains("No bounty"));
+    assert!(receipt.story.iter().any(|s| s.contains("No bounty")));
     rejected(&mut withdrawal, &book, Command::Extract);
     let witness = site(&mut game, |s| s.knows).unwrap();
     game.apply(&book, Command::Interact(witness, Verb::Talk))
         .unwrap();
-    assert!(!dungeon(&game).complete());
+    assert!(!dungeon(&game).contract_complete());
     let slot = site(&mut game, |s| s.proven.is_some()).unwrap();
     game.apply(&book, Command::Interact(slot, Verb::Investigate))
         .unwrap();
     let outcome = dungeon(&game).ending(&book).unwrap();
     let run = dungeon(&game);
-    assert_eq!(run.route(), Some(Route::Assignment));
+    assert_eq!(run.contract_route(), Some(Route::Assignment));
     assert_eq!(run.terms(&book).unwrap(), outcome);
     let bounty = run.spec.bounty();
     game.apply(&book, Command::Extract).unwrap();
@@ -3388,7 +3389,7 @@ fn world_routes_replay_and_settle_once() {
             game.apply(&book, Command::Depart(offer.id)).unwrap();
             assert!(game.valid_world(&book));
             let r = dungeon(&game);
-            assert!(!r.complete());
+            assert!(!r.contract_complete());
             let s = &offer.spec;
             families.insert(s.family.clone());
             let act = |g: &mut Game, n, v| {
@@ -3532,7 +3533,7 @@ fn world_routes_replay_and_settle_once() {
                         Some(reading.text)
                     );
                     for n in &actors {
-                        assert!(!dungeon(&game).complete());
+                        assert!(!dungeon(&game).contract_complete());
                         rejected(&mut game, &book, Command::Interact(*n, Present));
                         let o = act(&mut game, *n, Talk);
                         assert!(
@@ -3555,7 +3556,7 @@ fn world_routes_replay_and_settle_once() {
                     let n = site(&mut game, |s| s.disabled.is_some()).unwrap();
                     let before = dungeon(&game).observe_entity(&book, n.into()).unwrap();
                     let o = act(&mut game, n, Disarm);
-                    if !dungeon(&game).complete() {
+                    if !dungeon(&game).contract_complete() {
                         assert!(!o.discovery);
                         let view = dungeon(&game).observe_entity(&book, n.into()).unwrap();
                         assert_eq!(view.state, before.state);
@@ -3582,7 +3583,7 @@ fn world_routes_replay_and_settle_once() {
                         .source
                         .unwrap();
                     let o = act(&mut game, n, Free);
-                    if !dungeon(&game).complete() {
+                    if !dungeon(&game).contract_complete() {
                         let view = dungeon(&game)
                             .observe_entity(&book, barrier.into())
                             .unwrap();
@@ -3605,10 +3606,10 @@ fn world_routes_replay_and_settle_once() {
                             rejected(&mut game, &book, Command::Interact(n, Investigate));
                         }
                     }
-                    if !dungeon(&game).complete() {
+                    if !dungeon(&game).contract_complete() {
                         site(&mut game, |s| s.knows);
                         let account = act(&mut game, witness, Talk);
-                        assert!(!dungeon(&game).complete());
+                        assert!(!dungeon(&game).contract_complete());
                         site(&mut game, |s| s.proven.is_some());
                         let proof = act(&mut game, n, Investigate);
                         assert!(proof.check.is_none());
@@ -3618,7 +3619,7 @@ fn world_routes_replay_and_settle_once() {
                     (n, Investigate)
                 }
             };
-            assert_eq!(dungeon(&game).route(), Some(Route::Assignment));
+            assert_eq!(dungeon(&game).contract_route(), Some(Route::Assignment));
             rejected(&mut game, &book, Command::Interact(last.0, last.1));
             if outcomes.insert((s.incident.clone(), format!("{:?}", s.goal))) {
                 println!(
@@ -3628,7 +3629,9 @@ fn world_routes_replay_and_settle_once() {
                     format_args!("{} {}.", s.brief(&book).unwrap(), s.task(&book).unwrap())
                 );
             }
-            let xp = dungeon(&game).return_xp(&book).unwrap();
+            let xp = dungeon(&game)
+                .return_xp(&book, game.route(&book).is_some())
+                .unwrap();
             game.apply(&book, Command::Extract).unwrap();
             assert_eq!(game.record.receipt.as_ref().unwrap().bounty, s.bounty);
             assert_eq!(game.xp, u64::from(xp));
@@ -3686,7 +3689,7 @@ fn optional_assistance_reactions_and_revisit() {
             panic!()
         };
         let success = o.discovery;
-        assert!(!dungeon(&g).complete());
+        assert!(!dungeon(&g).contract_complete());
         rejected(&mut g, &b, Command::Interact(n, Verb::Help));
         if success {
             g.apply(&b, Command::Interact(actor, Verb::Talk)).unwrap();
@@ -4119,7 +4122,7 @@ fn incident_facts_and_contracts_vary_independently() {
                 else {
                     panic!()
                 };
-                assert!(!dungeon(&g).complete());
+                assert!(!dungeon(&g).contract_complete());
                 let crew = site(&mut g, |s| s.key == "workers").unwrap();
                 let r = dungeon(&g);
                 let barrier = r.rooms[r.position].objects[crew as usize]
@@ -4134,7 +4137,7 @@ fn incident_facts_and_contracts_vary_independently() {
                 else {
                     panic!()
                 };
-                assert!(dungeon(&g).complete() && g.valid_world(&book));
+                assert!(dungeon(&g).contract_complete() && g.valid_world(&book));
                 println!(
                     "separate {brief} | {} | {} {:?} | {} | {} {:?}",
                     initial.state,
@@ -4156,7 +4159,7 @@ fn incident_facts_and_contracts_vary_independently() {
                     panic!()
                 };
                 let r = dungeon(&g);
-                assert!(!r.complete());
+                assert!(!r.contract_complete());
                 assert!(
                     r.actions(&book, n.into())
                         .unwrap()
@@ -4169,7 +4172,10 @@ fn incident_facts_and_contracts_vary_independently() {
                 else {
                     panic!()
                 };
-                assert_eq!(dungeon(&g).complete(), spec.goal == Goal::Investigate);
+                assert_eq!(
+                    dungeon(&g).contract_complete(),
+                    spec.goal == Goal::Investigate
+                );
                 assert!(proof.check.is_none() && g.valid_world(&book));
                 println!(
                     "combined {brief} | {} | {} {:?}",

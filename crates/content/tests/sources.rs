@@ -749,7 +749,7 @@ fn author_without_new_dispatch() {
                 }
                 _ => panic!(),
             }
-            assert!(matches!(&g.context,Context::Dungeon(r) if r.complete()));
+            assert!(g.route(&b).is_some());
             assert!(g.valid_world(&b));
             if read
                 && locker
@@ -919,8 +919,96 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     .unwrap();
     let mut game = Game::new(hero, 83, &book);
     let mut other = game.clone();
-    assert!(game.apply(&book, Talk(521)).is_err());
+    for _ in 0..2 {
+        game.apply(&book, Talk(521)).unwrap();
+        assert_eq!(game.story.conversation, Some((521, 535)));
+        game.apply(&book, Reply(546)).unwrap();
+        assert!(game.story.conversation.is_none());
+    }
     game.apply(&book, Story(550)).unwrap();
+    use engine::combat::{InventoryAction as Op, Trade, Verb};
+    let mut retry = game.clone();
+    for cmd in [Walk(East), Take] {
+        retry.apply(&book, cmd).unwrap();
+        assert!(retry.route(&book).is_none());
+        let before = retry.clone();
+        assert!(retry.apply(&book, Extract).is_err());
+        assert_eq!(retry, before);
+    }
+    let key = retry
+        .inventory
+        .stacks
+        .iter()
+        .find(|s| s.unique == Some(555))
+        .unwrap()
+        .key;
+    let mut stored = retry.clone();
+    for cmd in [
+        Walk(West),
+        Extract,
+        Inventory(Op::Trade(Trade::Deposit, key, 1, 0)),
+        Story(550),
+        Walk(East),
+        Talk(521),
+        Reply(540),
+        Leave,
+    ] {
+        stored.apply(&book, cmd).unwrap();
+    }
+    assert!(stored.route(&book).is_none());
+    assert_eq!(stored.inventory.account.storage[0].unique, Some(555));
+    assert!(
+        !stored
+            .inventory
+            .stacks
+            .iter()
+            .any(|s| s.unique == Some(555))
+    );
+    assert!(
+        stored
+            .apply(&book, Inventory(Op::Trade(Trade::Withdraw, key, 1, 0)))
+            .is_err()
+    );
+    for cmd in [Walk(West), Extract, Story(550), Walk(East), Talk(521)] {
+        retry.apply(&book, cmd).unwrap();
+    }
+    assert_eq!(
+        retry
+            .inventory
+            .stacks
+            .iter()
+            .filter(|s| s.unique == Some(555))
+            .count(),
+        1
+    );
+    assert!(retry.apply(&book, Reply(546)).is_err());
+    retry.apply(&book, Reply(540)).unwrap();
+    assert!(retry.route(&book).is_some());
+    retry.apply(&book, Leave).unwrap();
+    retry.apply(&book, Inventory(Op::Drop(key, 1))).unwrap();
+    assert!(retry.route(&book).is_none());
+    retry.apply(&book, Take).unwrap();
+    assert!(retry.route(&book).is_some());
+    let mut ordinary = retry.clone();
+    ordinary
+        .inventory
+        .stacks
+        .iter_mut()
+        .find(|s| s.unique == Some(555))
+        .unwrap()
+        .unique = None;
+    assert!(ordinary.route(&book).is_none());
+    let mut duplicate = retry.clone();
+    duplicate.inventory.stacks.push(
+        retry
+            .inventory
+            .stacks
+            .iter()
+            .find(|s| s.unique == Some(555))
+            .unwrap()
+            .clone(),
+    );
+    assert!(!duplicate.valid_world(&book));
     let mut combat = game.clone();
     combat.apply(&book, Walk(South)).unwrap();
     assert!(matches!(&combat.context,Context::Dungeon(r) if r.encounter.is_some()));
@@ -932,10 +1020,19 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     }
     let mut lost = game.clone();
     lost.apply(&book, Abandon).unwrap();
+    assert!(lost.story.discoveries.contains(&511));
     assert!(lost.story.decisions.contains(&503));
     assert!(!lost.story.finished.contains(&550));
     assert!(!lost.inventory.stacks.iter().any(|s| s.item == "dirk"));
+    for cmd in [Story(550), Walk(East), Take, Extract] {
+        lost.apply(&book, cmd).unwrap();
+    }
+    assert!(lost.story.finished.contains(&550));
     game.apply(&book, Extract).unwrap();
+    assert_eq!(
+        game.record.receipt.as_ref().unwrap().story[0],
+        "Survey the crossing / recover the dirk."
+    );
     assert_eq!(game.gold, 3);
     assert!(game.story.finished.contains(&550));
     assert_eq!(
@@ -971,6 +1068,112 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     assert!(!game.inventory.stacks.iter().any(|s| s.item == "dirk"));
     other.apply(&book, Talk(522)).unwrap();
     assert!(other.responses(&book).is_empty());
+    let source = "play/stories/crossing.json";
+    tree.edit(source, |v| {
+        let a = &mut v["adventures"][0];
+        a["rooms"][1]["entities"] = json!(["deed"]);
+        a["requires"] = json!({"any":[{"read":"deed"},{"decided":503}]});
+    });
+    let alternate = read().unwrap();
+    tree.edit(source, |v| {
+        let a = &mut v["adventures"][0];
+        a["rooms"][1]["item"] = json!("helm");
+        a["requires"] = json!({"all":[{"possession":555}]});
+    });
+    let wearable = read().unwrap();
+    let mut wearer = Game::new(other.hero.clone(), 75, &wearable);
+    wearer
+        .initialize_company(&wearable, engine::CharacterId(5.try_into().unwrap()))
+        .unwrap();
+    let member = wearer.company.as_ref().unwrap().candidates[0].key();
+    for cmd in [
+        Company(engine::combat::CompanyAction::Hire(member, 0)),
+        Story(550),
+        Walk(East),
+        Take,
+    ] {
+        wearer.apply(&wearable, cmd).unwrap();
+    }
+    let key = wearer
+        .inventory
+        .stacks
+        .iter()
+        .find(|s| s.unique == Some(555))
+        .unwrap()
+        .key;
+    wearer
+        .apply(&wearable, Inventory(Op::Equip(key, false)))
+        .unwrap();
+    assert!(wearer.route(&wearable).is_some());
+    for cmd in [
+        Inventory(Op::Remove(key)),
+        Inventory(Op::Outfit(member, key, Some(false))),
+        Walk(West),
+        Extract,
+        Company(engine::combat::CompanyAction::Reserve(member)),
+        Story(550),
+        Walk(East),
+    ] {
+        wearer.apply(&wearable, cmd).unwrap();
+        assert!(wearer.valid_world(&wearable));
+    }
+    assert!(wearer.route(&wearable).is_none());
+    assert!(
+        !wearer
+            .inventory
+            .stacks
+            .iter()
+            .any(|s| s.unique == Some(555))
+    );
+    assert!(
+        wearer.company.as_ref().unwrap().members[0]
+            .kit
+            .stacks
+            .iter()
+            .any(|s| s.unique == Some(555))
+    );
+
+    other.apply(&book, Leave).unwrap();
+    for path in [
+        vec![Interact(0, Verb::Read)],
+        vec![Talk(521), Reply(540), Leave],
+    ] {
+        let mut g = other.clone();
+        for cmd in [Story(550), Walk(East), Interact(0, Verb::Examine)] {
+            g.apply(&alternate, cmd).unwrap();
+        }
+        assert!(g.route(&alternate).is_none());
+        for cmd in path {
+            g.apply(&alternate, cmd).unwrap();
+        }
+        g.apply(&alternate, Extract).unwrap();
+        assert!(g.story.finished.contains(&550));
+    }
+    for (pointer, value) in [
+        (
+            "/adventures/0/requires",
+            json!({"all":[{"read":"missing"}]}),
+        ),
+        (
+            "/adventures/0/requires",
+            json!({"any":[{"possession":556}]}),
+        ),
+        ("/people/0/topics/0/service", json!("unknown")),
+        ("/people/0/topics/0/when", json!({"all":[{"tavern":false}]})),
+        (
+            "/people/1/topics/0/when",
+            json!({"all":[{"completed":550}]}),
+        ),
+        (
+            "/adventures/0/rooms/0",
+            json!({"id":"bank","name":"Bank","description":"Wet.","at":[0,0],"item":"dirk","unique":555}),
+        ),
+    ] {
+        let original = fs::read(tree.0.join(source)).unwrap();
+        tree.edit(source, |v| *v.pointer_mut(pointer).unwrap() = value);
+        assert!(read().is_err(), "{pointer}");
+        fs::write(tree.0.join(source), original).unwrap();
+    }
     tree.edit("play/stories/crossing.json", |v| {
         v["adventures"][0]["connections"] = json!([["bank", "pier"]])
     });
@@ -995,6 +1198,7 @@ fn independent_lesson_and_rearranged_expedition() {
     fs::write(dir.join("bay.json"), include_str!("fixtures/crossing.json")).unwrap();
     tree.edit("play/stories/bay.json", |v| {
         let a = &mut v["adventures"][0];
+        a["requires"] = json!({});
         a["when"] = json!({"all":[{"outcome":[81,3]}]});
         a["rooms"][2]["at"] = json!([1, 1]);
         a["rooms"][2]["enemy"] = json!("sentry");
@@ -1062,6 +1266,28 @@ fn independent_lesson_and_rearranged_expedition() {
                 g.conversation(&book).unwrap().1.variants[0].when.allows(&g),
                 class.id == eligible
             );
+            if class.id == eligible {
+                for [first, second, last] in [[101, 102, 103], [101, 103, 102], [102, 101, 103]] {
+                    let mut branch = g.clone();
+                    for cmd in [
+                        Reply(first),
+                        Leave,
+                        Talk(70),
+                        Reply(second),
+                        Leave,
+                        Talk(70),
+                    ] {
+                        branch.apply(&book, cmd).unwrap();
+                    }
+                    let before = branch.clone();
+                    assert!(branch.apply(&book, Reply(last)).is_err());
+                    assert_eq!(branch, before);
+                    if last == 103 {
+                        branch.apply(&book, Reply(104)).unwrap();
+                    }
+                    assert_ne!(branch.story.quests.get(&80), Some(&None));
+                }
+            }
             g.apply(&book, Reply(101)).unwrap();
             if class.id == eligible {
                 g.apply(&book, Reply(102)).unwrap();

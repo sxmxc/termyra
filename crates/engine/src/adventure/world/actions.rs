@@ -345,7 +345,7 @@ impl Expedition {
         let pressure = self.pressure(b);
         let hazard = state.disabled.is_some();
         let heard = self.heard();
-        let before = self.complete();
+        let before = self.contract_complete();
         let forfeited = self.forced_objective() || v == Force && self.relevant_force(room, slot);
         let assisted = self.any(|s| s.helped == Some(true));
         let check = matches!(v, Move | Free | Calm | Help | Persuade | Secure | Disarm)
@@ -537,7 +537,7 @@ impl Expedition {
         }
         out.text = text;
         out.discovery = !matches!(v, Examine | Talk | Force | Threaten);
-        if !before && self.complete() {
+        if !before && self.contract_complete() {
             if !forfeited {
                 out.gold = if self.heard()
                     || self
@@ -596,7 +596,7 @@ impl Expedition {
         notes
     }
     pub fn ending(&self, b: &Book) -> Option<String> {
-        self.route_ending(b, self.route()?)
+        self.route_ending(b, self.contract_route()?)
     }
     pub(in crate::adventure) fn route_ending(&self, b: &Book, route: Route) -> Option<String> {
         Some(match self.spec.contract()?.goal {
@@ -606,9 +606,9 @@ impl Expedition {
             _ => format!("{} · complete", self.spec.contract()?.task(b)?),
         })
     }
-    pub fn assignment(&self, b: &Book) -> Option<String> {
+    pub fn assignment(&self, b: &Book, complete: bool) -> Option<String> {
         if let Some(a) = self.spec.adventure(b) {
-            return Some(if self.complete() {
+            return Some(if complete {
                 format!("{} · Complete", a.objective)
             } else {
                 a.objective.clone()
@@ -618,7 +618,7 @@ impl Expedition {
         if self.spec.contract()?.goal == Goal::Explore {
             return None;
         }
-        if self.complete() {
+        if self.contract_complete() {
             return Some(format!(
                 "{task} · Complete · {} gold due",
                 self.spec.bounty()
@@ -636,7 +636,7 @@ impl Expedition {
         Some(format!("{task} · {progress}"))
     }
     pub fn terms(&self, b: &Book) -> Option<String> {
-        if self.complete() {
+        if self.contract_complete() {
             return match self.spec.contract()?.goal {
                 Goal::Negotiate | Goal::Investigate | Goal::Explore => self.ending(b),
                 _ => None,

@@ -12,7 +12,7 @@ pub struct ExpeditionRecord {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Receipt {
-    pub story: String,
+    pub story: Vec<String>,
     pub summary: String,
     pub trail: Vec<usize>,
     pub spent: u32,
@@ -48,10 +48,11 @@ pub(super) enum Exit {
 
 impl Game {
     pub(super) fn settle(&mut self, b: &Book, exit: Exit) -> Result<Event, Error> {
+        let route = self.route(b);
         let Context::Dungeon(old) = std::mem::replace(&mut self.context, Context::Fallen) else {
             return Err(Error::Unavailable);
         };
-        let route = old.route();
+
         let lost = !matches!(exit, Exit::Extract);
         let completed = !lost && route.is_some();
         let abandoned = matches!(exit, Exit::Abandon);
@@ -134,12 +135,12 @@ impl Game {
                     c.task(b).ok_or(Error::InvalidDefinition)?
                 )
             };
-            let mut story = format!("{} / {outcome}", case.title);
+            let mut story = vec![case.title.clone(), outcome];
             let referral = completed && old.earned_referral() && director.referral(c);
             if referral {
                 self.inventory.account.referred = true;
                 summary.push_str(" / referral");
-                story.push_str(" / An ally sends a referral.");
+                story.push("An ally sends a referral.".into());
             }
             if !matches!(exit, Exit::Defeat(Fate::Died, _)) {
                 self.record.recent.insert(0, case.id.clone());
@@ -159,7 +160,7 @@ impl Game {
             if !lost && let Some(n) = a.returned {
                 self.story.decisions.insert(n);
             }
-            (format!("{} / {result}", a.objective), false)
+            (vec![a.objective.clone(), result.into()], false)
         };
         self.record.receipt = Some(Receipt {
             story,

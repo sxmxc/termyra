@@ -84,14 +84,17 @@ fn split(stacks: &mut Vec<Stack>, key: u32, count: u8) -> Result<Stack, Error> {
     })
 }
 impl Inventory {
-    /// A content choice identifies a good, never an individual instance.
+    /// Ordinary exchanges cannot consume a named possession.
     /// Never surrender rolled, worn, loose, at-risk or protected copies.
-    pub(in crate::adventure) fn exchange_key(&self, item: &str) -> Option<u32> {
+    pub(in crate::adventure) fn exchange_key(&self, effect: &story::Effect) -> Option<u32> {
         self.stacks
             .iter()
             .find(|s| {
-                s.item == item
-                    && s.room.is_none()
+                (match effect {
+                    story::Effect::Take(item) => s.unique.is_none() && s.item == *item,
+                    story::Effect::Deliver(id) => s.unique == Some(*id),
+                    _ => false,
+                }) && s.room.is_none()
                     && s.worn.is_none()
                     && s.roll.is_none()
                     && !s.found
@@ -140,6 +143,7 @@ impl Game {
         let total = u64::from(count) * u64::from(price);
         let debit = |gold: u64| gold.checked_sub(total).ok_or(Error::Exhausted);
         let fresh = |item: String| Stack {
+            unique: None,
             roll: None,
             key: 0,
             item,

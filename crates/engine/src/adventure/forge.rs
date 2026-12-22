@@ -131,6 +131,9 @@ impl Stack {
             .map_or(b.good(&self.item)?.weight, |r| r.weight))
     }
     pub fn sale(&self, m: &Market) -> Option<u16> {
+        if self.unique.is_some() {
+            return None;
+        }
         m.sale(&self.item)?
             .checked_add(self.roll.as_ref().map_or(0, |r| r.premium))
     }

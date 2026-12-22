@@ -11,6 +11,8 @@ pub struct Adventure {
     pub description: String,
     pub objective: String,
     #[serde(default)]
+    pub requires: story::Requirements,
+    #[serde(default)]
     pub when: story::Requirements,
     pub level: u8,
     pub threat: u8,
@@ -33,6 +35,8 @@ pub struct Chamber {
     pub gold: u16,
     pub enemy: Option<String>,
     pub item: Option<String>,
+    pub unique: Option<u32>,
+    pub recovered: Option<u32>,
     #[serde(default)]
     pub entities: Vec<String>,
     #[serde(default)]
@@ -60,7 +64,6 @@ pub enum Mission {
         level: u8,
         threat: u8,
         bounty: u16,
-        destination: String,
     },
 }
 impl Mission {
@@ -160,7 +163,6 @@ impl Adventure {
             level: self.level,
             threat: self.threat,
             bounty: self.bounty,
-            destination: self.destination.clone(),
         }
     }
     pub fn construct(&self, b: &Book) -> Result<Vec<Room>, Error> {

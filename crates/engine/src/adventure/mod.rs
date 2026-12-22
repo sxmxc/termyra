@@ -202,6 +202,7 @@ pub enum Command {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     Dialogue(Option<Roll>),
+    Open(tactics::Service),
     HealthChanged(String, Health, Health),
     Accord(String),
     Leading(String),
@@ -300,7 +301,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 9;
+    pub const SAVE_VERSION: u32 = 10;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -400,7 +401,7 @@ impl Game {
             1 => "Costs 1 resource point.".to_owned(),
             n => format!("Costs {n} resource points."),
         };
-        if !run.complete() && run.relevant_force(&run.rooms[run.position], slot) {
+        if !run.contract_complete() && run.relevant_force(&run.rooms[run.position], slot) {
             effect.push_str(" No extra prize for forced work.")
         }
         if let Some(c) = lead.health.active(b) {
@@ -433,9 +434,34 @@ impl Game {
                 Command::Talk(_) | Command::Reply(_) | Command::Leave
             )
         {
-            let event = candidate.speak(book, command)?;
+            // Linked speakers still give their ordinary account on first contact.
+            let mut events = vec![];
+            if let Command::Talk(id) = command
+                && self.story.conversation.is_none()
+                && let Context::Dungeon(run) = &self.context
+                && let Some(entity) = book
+                    .stories
+                    .people
+                    .iter()
+                    .find(|p| p.id == id && self.present(book, p))
+                    .and_then(|p| p.entity.as_ref())
+                && let Some(slot) = run.rooms[run.position]
+                    .objects
+                    .iter()
+                    .position(|o| o.state.is_some() && &o.id == entity)
+                && run
+                    .actions(book, slot)
+                    .is_some_and(|a| a.contains(&Verb::Talk))
+            {
+                events = candidate.apply_in_realm(
+                    book,
+                    Command::Interact(slot as u8, Verb::Talk),
+                    hardcore,
+                )?;
+            }
+            events.push(candidate.speak(book, command)?);
             *self = candidate;
-            return Ok(vec![event]);
+            return Ok(events);
         }
         let mut events = vec![];
         if matches!(command, Command::Take)
@@ -653,10 +679,14 @@ impl Game {
                             .iter()
                             .find(|c| c.id == r.archetype)
                             .ok_or(Error::InvalidDefinition)?;
-                        if let Some(item) = &c.item {
+                        if let Some(item) = &c.item
+                            && c.unique
+                                .is_none_or(|id| !self.owned_stacks().any(|s| s.unique == Some(id)))
+                        {
                             self.inventory.insert(
                                 book,
                                 Stack {
+                                    unique: c.unique,
                                     item: item.clone(),
                                     key: 0,
                                     roll: None,

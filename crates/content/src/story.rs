@@ -72,6 +72,9 @@ fn text(t: &str, n: usize) -> bool {
 fn conflicts(a: &Fact, b: &Fact) -> bool {
     use Fact::*;
     match (a, b) {
+        (Tavern(x), Tavern(y)) => x != y,
+        (Tavern(true), Adventure(_)) | (Adventure(_), Tavern(true)) => true,
+        (Adventure(x), Adventure(y)) => x != y,
         (Class(x), Class(y))
         | (Race(x), Race(y))
         | (Background(x), Background(y))
@@ -129,7 +132,22 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
     };
     let skill = |k: &String| d.skills.iter().any(|v| v.id == *k);
     let fact = |f: &Fact| match f {
-        Fact::Completed(id) => s.adventures.iter().any(|v| v.id == *id),
+        Fact::Tavern(_) => true,
+        Fact::Possession(id) => s
+            .adventures
+            .iter()
+            .flat_map(|a| &a.rooms)
+            .any(|r| r.unique == Some(*id)),
+        Fact::Visited(k) | Fact::Cleared(k) => s
+            .adventures
+            .iter()
+            .flat_map(|a| &a.rooms)
+            .any(|r| r.id == *k),
+        Fact::Examined(k) => b.entity(k).is_some(),
+        Fact::Read(k) => b.entity(k).is_some_and(|d| d.reading.is_some()),
+        Fact::Disabled(k) => b.entity(k).is_some_and(|d| d.disarm.is_some()),
+        Fact::Moved(k) => b.entity(k).is_some_and(|d| d.shift.is_some()),
+        Fact::Adventure(id) | Fact::Completed(id) => s.adventures.iter().any(|v| v.id == *id),
         Fact::Met(id) => person(*id).is_some(),
         Fact::Discovered(id) => discovery(id),
         Fact::Decided(id) => s.decisions.contains(id),
@@ -155,8 +173,34 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                     .iter()
                     .any(|f| !w.none.contains(f) && !w.all.iter().any(|other| conflicts(f, other))))
     };
+    let mut possessions = BTreeSet::new();
     for a in &s.adventures {
         if !ok(&a.when)
+            || !ok(&a.requires)
+            || a.requires.all.contains(&Fact::Completed(a.id))
+            || a.requires.all.contains(&Fact::Tavern(true))
+            || a.requires
+                .all
+                .iter()
+                .chain(&a.requires.any)
+                .chain(&a.requires.none)
+                .any(|f| match f {
+                    Fact::Visited(k) | Fact::Cleared(k) => !a.rooms.iter().any(|r| r.id == *k),
+                    Fact::Examined(k) | Fact::Read(k) | Fact::Disabled(k) | Fact::Moved(k) => {
+                        !a.rooms.iter().any(|r| r.entities.contains(k))
+                    }
+                    Fact::Adventure(id) => *id != a.id,
+                    _ => false,
+                })
+            || a.rooms.iter().any(|r| {
+                r.unique.is_some_and(|id| {
+                    id == 0
+                        || !possessions.insert(id)
+                        || r.item
+                            .as_ref()
+                            .is_none_or(|k| b.tonics.iter().any(|t| t.id == *k))
+                })
+            })
             || a.when.all.contains(&Fact::Completed(a.id))
             || !text(&a.name, 60)
             || !text(&a.description, 160)
@@ -169,7 +213,10 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                 .chain(&a.returned)
                 .all(|id| s.decisions.contains(id))
             || !a.rooms.iter().all(|r| {
-                valid_key(&r.id)
+                r.recovered
+                    .as_ref()
+                    .is_none_or(|n| r.unique.is_some() && discovery(n))
+                    && valid_key(&r.id)
                     && text(&r.name, 48)
                     && text(&r.description, 90)
                     && r.discovery
@@ -227,27 +274,50 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         }
         for r in rows {
             let mut updates = BTreeSet::new();
+            let home = p.tavern
+                && (!placed(p) || r.when.all.contains(&Fact::Tavern(true)))
+                && !r.when.all.contains(&Fact::Tavern(false))
+                && !r.when.none.contains(&Fact::Tavern(true));
             if r.id == 0
                 || !ids.insert(r.id)
                 || !text(&r.label, 120)
                 || !ok(&r.when)
-                || !destination(r.next, p.id)
+                || match (r.service, r.next) {
+                    (Some(_), None) => !home || r.check.is_some() || !r.effects.is_empty(),
+                    (None, Some(id)) => !destination(id, p.id),
+                    _ => true,
+                }
                 || r.check.as_ref().is_some_and(|c| {
                     !skill(&c.skill)
                         || !(1..=30).contains(&c.dc)
-                        || c.failure == r.next
+                        || Some(c.failure) == r.next
                         || !destination(c.failure, p.id)
                 })
                 || r.effects.len() > 8
                 || !r.effects.iter().all(|e| match e {
                     Effect::Accept(id) => quest(*id).is_some() && updates.insert(*id),
-                    Effect::Finish(id, n) => outcome(*id, *n) && updates.insert(*id),
+                    Effect::Finish(id, n) => {
+                        outcome(*id, *n)
+                            && updates.insert(*id)
+                            && !r.when.none.contains(&Fact::Active(*id))
+                            && !r
+                                .when
+                                .all
+                                .iter()
+                                .any(|f| matches!(f,Fact::Outcome(q,_) if q==id))
+                    }
                     Effect::Discover(id) => discovery(id),
                     Effect::Decide(id) => s.decisions.contains(id),
-                    Effect::Take(k) | Effect::Give(k) => {
-                        !placed(p) && b.good(k).is_ok() && !b.tonics.iter().any(|t| t.id == *k)
+                    Effect::Deliver(id) => {
+                        home && s.adventures.iter().any(|a| {
+                            a.rooms.iter().any(|c| c.unique == Some(*id))
+                                && r.when.all.contains(&Fact::Completed(a.id))
+                        })
                     }
-                    Effect::Gold(n) | Effect::Xp(n) => !placed(p) && *n > 0,
+                    Effect::Take(k) | Effect::Give(k) => {
+                        home && b.good(k).is_ok() && !b.tonics.iter().any(|t| t.id == *k)
+                    }
+                    Effect::Gold(n) | Effect::Xp(n) => home && *n > 0,
                 })
             {
                 return Err(format!("invalid response {} for person {}", r.id, p.id));
@@ -255,8 +325,10 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         }
         Ok(())
     };
+    let mut linked = BTreeSet::new();
     for p in &s.people {
         if !ok(&p.when)
+            || p.entity.as_ref().is_some_and(|id| !linked.insert(id))
             || !text(&p.name, 48)
             || !text(&p.description, 160)
             || p.title.as_ref().is_some_and(|v| !text(v, 48))

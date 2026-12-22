@@ -35,7 +35,7 @@ The realm binds one canonical creation catalogue by digest. Keep IDs stable with
 
 Use the [Director guide](../docs/product/dungeon-master.md) for incident selection, objectives, evidence, witness placement, danger, pressure and referrals. Family JSON owns rooms, routes and traps. The play release owns board tiers. Keep identifiers stable and increment the release when changing behavior.
 
-[play/release.json](play/release.json) pins play release 19 to creation version 1. Keep it separate from character releases. Directories under play contain JSON arrays except for optional [stories](#stories). The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
+[play/release.json](play/release.json) pins play release 20 to creation version 1. Keep it separate from character releases. Directories under play contain JSON arrays except for optional [stories](#stories). The same file limits, ID syntax and stable ordering as creation apply. Run `cargo test --locked -p termyra-content` after edits.
 
 - [The Tin Bell](play/tavern.json) supplies the only hub ID, name and description. Keep its ID stable. Every realm uses this definition.
 - [Disciplines](play/disciplines/starting.json) reference class IDs and supply hit dice, two saves, resource limits, costs, ability dice, attack attribute and flat healing. The signature occupies slot zero. Use three initial techniques, two class unlocks at 3 and 11 and one pair of path actions at 5 and 20 for each specialization. A path action requires a rider from the shared vocabulary. Give each additional skill a stable numeric ID, name, aim, cost, quick flag and effect. Damaging skills also need dice and an element. Keep a free attack available. See the [catalogue](../docs/playing.md#tactical-combat). [Gear](play/gear/weapons.json) references existing grants. Current packages must have exactly one weapon. No item is granted on load.
@@ -45,7 +45,7 @@ Use the [Director guide](../docs/product/dungeon-master.md) for incident selecti
 
 ### Play compatibility
 
-Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 19 defines how rules and references are interpreted. Save format 9 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
+Application versions identify independently released binaries. Protocol numbers decide which operations clients and realms can exchange. Play release 20 defines how rules and references are interpreted. Save format 10 defines the stored game structure. PostgreSQL verifies the complete digest of the registered definitions. Startup validates the entire incoming book and compares its mechanics with that baseline.
 
 | Change | Operator action |
 | --- | --- |
@@ -113,7 +113,7 @@ Use any subset of the following arrays in each file. The loader combines up to 1
 - `people` (32) need an ID, name (48), description (160) and greetings. Optional title and unidentified introduction each allow 48 bytes. Set `tavern` true, link an existing world `entity` by ID or place the person in a room. A single identity can use several locations. Optional `when` filters entry.
 - Give 1–16 greetings in priority order. Each has a `next` node for this person. Give every greeting except the last a `when`. The first match wins before the meeting is recorded. The last is the unconditional fallback.
 - `nodes` (2048) need an ID, `person` and `text` (800). Optional `narration` allows 400 bytes. Up to 16 `variants` each have `when` and `text`. The first matching text replaces the base line and shares its responses.
-- A person’s `topics` and a node’s `responses` each allow 12 choices. Each needs an ID, label (120) and same-person `next` node. Add optional `when`, `check` and `effects`. When no responses qualify the player sees topics again. Use `"end":true` without responses for a closing line. Only explicit input traverses a choice. Ordinary topics can loop.
+- A person’s `topics` and a node’s `responses` each allow 12 choices. Each needs an ID, label (120) and either a same-person `next` node or a service. Add optional `when`, `check` and `effects`. When no responses qualify the player sees topics again. Use `"end":true` without responses for a closing line. Only explicit input traverses a choice. Ordinary topics can loop.
 - A check needs an existing `skill`, `dc` from 1 to 30 and a separate `failure` node. Success goes to `next`. The founder rolls with current modifiers. Set `assist` true to use the best bonus among the founder and conscious deployed companions. A checked choice remembers the result. For distinct consequences place a response on each destination. A choice with effects is consumed on either result and runs its effects only on success.
 
 ### Undertakings and facts
@@ -126,18 +126,39 @@ A `when` object takes optional `all`, `any` and `none` arrays, up to 24 facts to
 | --- | --- |
 | class, race, background, trait, path | Existing founder class, race, background, selected trait or specialization key |
 | level, trained, companion_class | Minimum level 1–20, trained skill ID or deployed companion class ID |
-| item | Current carried item ID, including equipped items |
+| tavern, adventure | Boolean (false means in the field) or current explicit adventure ID |
+| visited, cleared | Current expedition room ID, visited or visited with no enemy remaining |
+| examined, read, moved, disabled | Placed world entity ID. Test examination, reading, cleared obstruction or neutralized danger in this expedition |
+| item, possession | Founder’s carried good ID or unique placement number, including equipped items. Storage, loans and loose items do not qualify |
 | met, discovered, decided, completed | Person, discovery, decision or settled adventure ID respectively |
 | active, outcome | Quest ID or pair `[quest,outcome]` |
 
-List up to eight ordered effects as single-key objects. Use `accept` with a quest ID, `finish` with a quest and outcome pair, `discover` or `decide` with a declared ID. A single choice can update a given quest once. Use separate choices for acceptance and completion. Put payment and exchanges on tavern-only contacts. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
+List up to eight ordered effects as single-key objects. Use `accept` with a quest ID, `finish` with a quest and outcome pair, `discover` or `decide` with a declared ID. A single choice can update a given quest once. Use separate choices for acceptance and completion. Payment and exchanges require a tavern contact. If they can appear in the field too, put `{"tavern":true}` in the response’s `when.all`. `gold` and `xp` grant positive amounts up to 65535 to the founder. `take` and `give` use one ordinary non-tonic good by ID. Take requires an unworn, unrolled, secured, non-favorite item from the pack. Put it before give to free capacity. A failed exchange leaves the whole choice unchanged.
+
+A service choice opens an existing interface and ends the current exchange. Omit `next`, checks and effects. Use `board`, `rest`, `sheet`, `merchant`, `recruit` or `journal`. Normal availability, confirmation and location rules apply. Entering again evaluates greetings and responses afresh. The Crossing surveyor uses this repeatable topic at home.
+
+```json
+{"id":546,"label":"Show me your wares.","when":{"all":[{"tavern":true}]},"service":"merchant"}
+```
+
+Use one person ID across rooms and the tavern. Link at most one person per entity. Write the introduction and visible description without revealing undisclosed names. Give failed checks and interrupted exchanges a reachable continuation on reentry. In the lesson, response 103 excludes `{"active":80}` and 102 excludes `{"outcome":[81,2]}`. Verify both acceptance orders. Validation catches direct contradictions and cycles, but cannot prove every path.
 
 ### Explicit expeditions
 
-Each of up to 32 `adventures` sets a name (60), description (160), objective (120), level (1–20), threat (0–5), bounty (0–65535), destination room ID, rooms and connections. Optional `when` controls listing and departure. A cleared, visited destination qualifies for completion. Safe completion pays the bounty and normal threat-based completion XP and retires the listing. Optional `completed` and `returned` name decision IDs for completion and safe extraction respectively. A voluntary withdrawal can record return alone. Room discoveries and conversation decisions can survive loss. Check current custody separately.
+Each of up to 32 `adventures` sets a name (60), description (160), objective (120), level (1–20), threat (0–5), bounty (0–65535), destination room ID, rooms and connections. Optional `when` controls listing and departure. A visited, cleared destination suffices by default. Add `requires` using the same all, any and none clauses to require more. The Crossing uses the following fields.
+
+```json
+{"destination":"pier","requires":{"all":[{"decided":503},{"possession":555}]}}
+```
+
+In the alternative test, place `"entities":["deed"]` at the pier and replace the requirements with `{"any":[{"read":"deed"},{"decided":503}]}`. Either approach qualifies. Examination alone does not establish reading. Room and entity tests in objectives must refer to this layout.
+
+For a particular non-tonic item, use `"item":"dirk","unique":555,"recovered":511` on the room. Use a positive unique ID across all room placements. The optional discovery records pickup even if the item is lost. Ordinary items can recur. A unique stack cannot merge or be sold. The realm skips placement while the company retains it, including storage and reserve equipment. Losing it before completion allows recovery on another attempt. For a handoff after completion, include `{"completed":550}` in `when.all` and use `{"deliver":555}` to take that exact secured, unworn, unprotected item. Ordinary `take` excludes unique items.
+
+Safe completion pays the bounty and normal threat-based completion XP and retires the listing. Optional `completed` and `returned` name decision IDs for completion and safe extraction respectively. A voluntary withdrawal can record return alone. Room discoveries and conversation decisions can survive loss. Check current custody separately.
 
 Supply 2–22 rooms with unique string IDs, names (48), descriptions (90) and unique `at` pairs of signed grid coordinates within ±21. East and south increase x and y. The entrance and withdrawal point at [0,0] cannot be the destination or hold an enemy or discovery. Supply up to 44 undirected pairs of room IDs joining adjacent cardinal neighbors, once per link. Connect every room to the entrance.
 
 A room may set an enemy ID, ground item ID, gold, a discovery ID, and up to 12 people by ID. Combine up to eight world `entities` and feature `objects`. Place each independent entity only once. Incident-specific evidence, accounts and subject substitutions require procedural construction. For objects select the adventure’s `features` family and give each object a `feature` ID from its chest, shrine, clue or rubble definitions. Optional `hazard` uses a trap name from that family and `gold` allows 0–255. Omit the family for layouts without these objects.
 
-The realm validates placements, references, IDs, bounds and direct contradictions. Test conditional reachability and alternate paths in play. Wording, labels, narration and descriptions may change editorially. New IDs, topology, requirements, checks and effects change the pinned mechanics. Rehearse those changes with fresh realm data. Save 9 stores the private facts and current conversation position independently of receipts.
+The realm validates placements, references, IDs, bounds and direct contradictions. Test conditional reachability and alternate paths in play. Wording, labels, narration and descriptions may change editorially. New IDs, topology, requirements, checks and effects change the pinned mechanics. Rehearse those changes with fresh realm data. Save 10 stores the private facts and current conversation position independently of receipts.

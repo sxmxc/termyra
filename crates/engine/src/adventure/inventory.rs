@@ -56,6 +56,8 @@ pub struct Treasure {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stack {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unique: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roll: Option<Box<Workmanship>>,
     pub key: u32,
@@ -129,6 +131,7 @@ impl Inventory {
             inv.insert(
                 b,
                 Stack {
+                    unique: None,
                     roll: None,
                     item: id.clone(),
                     key: 0,
@@ -147,12 +150,10 @@ impl Inventory {
     }
     pub(super) fn insert(&mut self, b: &Book, mut s: Stack) -> Result<(), Error> {
         let limit = b.good(&s.item)?.stack.max(1);
-        if limit > 1 {
-            for other in self
-                .stacks
-                .iter_mut()
-                .filter(|x| x.item == s.item && x.room == s.room && x.found == s.found)
-            {
+        if limit > 1 && s.unique.is_none() {
+            for other in self.stacks.iter_mut().filter(|x| {
+                x.unique.is_none() && x.item == s.item && x.room == s.room && x.found == s.found
+            }) {
                 let n = s.count.min(
                     limit
                         .checked_sub(other.count)
@@ -296,6 +297,7 @@ impl Game {
         let mut inv = self.inventory.clone();
         let mut h = self.hero.clone();
         inv.stacks.push(Stack {
+            unique: None,
             roll: item.roll.clone(),
             key: 0,
             item: item.item.clone(),
@@ -440,6 +442,7 @@ impl Game {
                         i.insert(
                             b,
                             Stack {
+                                unique: None,
                                 roll: None,
                                 key: 0,
                                 item: t.id.clone(),
@@ -468,6 +471,16 @@ impl Game {
                         i.stacks.insert(idx, rest);
                         s.key = 0;
                         s.count = n
+                    }
+                    if take
+                        && let Some(id) = s.unique
+                        && let Some(discovery) = r
+                            .spec
+                            .adventure(b)
+                            .and_then(|a| a.rooms.iter().find(|c| c.unique == Some(id)))
+                            .and_then(|c| c.recovered)
+                    {
+                        self.story.discoveries.insert(discovery);
                     }
                     s.room = (!take).then_some(r.position);
                     if take && b.tonics.iter().any(|t| t.id == s.item) {
@@ -522,6 +535,7 @@ impl Game {
         }
         for id in self.pack.iter().skip(old.packed_at_home) {
             finds.push(Stack {
+                unique: None,
                 roll: None,
                 key: 0,
                 item: id.clone(),
@@ -560,6 +574,7 @@ impl Game {
             inv.insert(
                 b,
                 Stack {
+                    unique: None,
                     roll: None,
                     key: 0,
                     item,
@@ -572,8 +587,8 @@ impl Game {
         }
         let room = &r.rooms[r.position];
         let prize = matches!(c, Command::Interact(..))
-            && r.route() == Some(Route::Assignment)
-            && !old.complete()
+            && r.contract_route() == Some(Route::Assignment)
+            && !old.contract_complete()
             && !old.forced_objective()
             && !r.forced_objective();
         let source = match c {
@@ -670,6 +685,7 @@ impl Game {
         inv.insert(
             b,
             Stack {
+                unique: None,
                 roll,
                 key: 0,
                 item,
@@ -728,6 +744,7 @@ impl Game {
     ) -> Result<(Hero, u16), Error> {
         let mut preview = self.clone();
         preview.inventory.stacks.push(Stack {
+            unique: None,
             roll: item.roll.clone(),
             key: 0,
             item: item.item.clone(),

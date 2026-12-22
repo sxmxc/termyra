@@ -66,7 +66,8 @@ pub struct Response {
     pub label: String,
     #[serde(default)]
     pub when: Requirements,
-    pub next: u32,
+    pub next: Option<u32>,
+    pub service: Option<tactics::Service>,
     pub check: Option<Test>,
     #[serde(default)]
     pub effects: Vec<Effect>,
@@ -90,6 +91,15 @@ pub struct Requirements {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Fact {
+    Tavern(bool),
+    Adventure(u32),
+    Visited(String),
+    Cleared(String),
+    Examined(String),
+    Read(String),
+    Disabled(String),
+    Moved(String),
+    Possession(u32),
     Completed(u32),
     Met(u32),
     Discovered(u32),
@@ -117,6 +127,7 @@ pub enum Effect {
     Xp(u16),
     Give(String),
     Take(String),
+    Deliver(u32),
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -190,7 +201,43 @@ impl Requirements {
         self.all.is_empty() && self.any.is_empty() && self.none.is_empty()
     }
     pub fn allows(&self, g: &Game) -> bool {
+        let run = match &g.context {
+            Context::Dungeon(r) => Some(r),
+            _ => None,
+        };
+        let entity = |key: &String| {
+            run?.rooms
+                .iter()
+                .filter(|r| r.visited)
+                .flat_map(|r| &r.objects)
+                .find(|o| o.state.is_some() && o.id == *key)
+        };
         let has = |f: &Fact| match f {
+            Fact::Tavern(home) => matches!(
+                (&g.context, home),
+                (Context::Home, true) | (Context::Dungeon(_), false)
+            ),
+            Fact::Adventure(id) => {
+                run.is_some_and(|r| matches!(&r.spec,Mission::Story{id:n,..} if id==n))
+            }
+            Fact::Visited(key) | Fact::Cleared(key) => run.is_some_and(|r| {
+                r.rooms.iter().any(|room| {
+                    room.archetype == *key
+                        && room.visited
+                        && (matches!(f, Fact::Visited(_)) || room.enemy.is_none())
+                })
+            }),
+            Fact::Examined(key) => entity(key).is_some_and(|o| o.examined),
+            Fact::Read(key) => entity(key).is_some_and(|o| o.tried.contains(&Verb::Read)),
+            Fact::Disabled(key) => {
+                entity(key).and_then(|o| o.state.as_ref()?.disabled) == Some(true)
+            }
+            Fact::Moved(key) => entity(key).and_then(|o| o.state.as_ref()?.cleared) == Some(true),
+            Fact::Possession(id) => g
+                .inventory
+                .stacks
+                .iter()
+                .any(|s| s.room.is_none() && s.unique == Some(*id)),
             Fact::Completed(id) => g.story.finished.contains(id),
             Fact::Met(id) => g.story.met.contains(id),
             Fact::Discovered(id) => g.story.discoveries.contains(id),
@@ -220,6 +267,33 @@ impl Requirements {
     }
 }
 impl Game {
+    pub fn services(&self) -> Vec<tactics::Service> {
+        use tactics::Service::*;
+        if self.context != Context::Home {
+            return vec![];
+        }
+        let mut services = vec![Board, Rest, Sheet];
+        if self.company.is_some() {
+            services.push(Recruit);
+        }
+        services.push(Merchant);
+        if !self.story.quests.is_empty() || !self.story.discoveries.is_empty() {
+            services.push(Journal);
+        }
+        services
+    }
+    pub(super) fn owned_stacks(&self) -> impl Iterator<Item = &Stack> {
+        self.inventory
+            .stacks
+            .iter()
+            .chain(&self.inventory.account.storage)
+            .chain(
+                self.company
+                    .iter()
+                    .flat_map(|t| &t.members)
+                    .flat_map(|m| &m.kit.stacks),
+            )
+    }
     pub fn present(&self, b: &Book, p: &Person) -> bool {
         self.hero.hp > 0
             && p.when.allows(self)
@@ -257,12 +331,24 @@ impl Game {
         let Some((p, n)) = self.conversation(b) else {
             return vec![];
         };
-        if n.end {
+        if n.end || !self.present(b, p) {
             return vec![];
         }
         let available = |r: &&Response| {
             !self.story.used.contains(&r.id)
                 && r.when.allows(self)
+                && r.service.is_none_or(|s| self.services().contains(&s))
+                && (self.context == Context::Home
+                    || !r.effects.iter().any(|e| {
+                        matches!(
+                            e,
+                            Effect::Take(_)
+                                | Effect::Deliver(_)
+                                | Effect::Give(_)
+                                | Effect::Gold(_)
+                                | Effect::Xp(_)
+                        )
+                    }))
                 && r.effects.iter().all(|e| match e {
                     Effect::Accept(id) => {
                         !self.story.quests.contains_key(id)
@@ -276,7 +362,9 @@ impl Game {
                             })
                     }
                     Effect::Finish(id, _) => self.story.quests.get(id) == Some(&None),
-                    Effect::Take(id) => self.inventory.exchange_key(id).is_some(),
+                    Effect::Take(_) | Effect::Deliver(_) => {
+                        self.inventory.exchange_key(e).is_some()
+                    }
                     _ => true,
                 })
         };
@@ -313,15 +401,19 @@ impl Game {
                     .into_iter()
                     .find(|r| r.id == id)
                     .ok_or(Error::Unavailable)?;
+                if let Some(service) = r.service {
+                    self.story.conversation = None;
+                    return Ok(Event::Open(service));
+                }
                 if !r.effects.is_empty() {
                     self.story.used.insert(id);
                 }
-                let mut next = r.next;
+                let mut next = r.next.ok_or(Error::InvalidDefinition)?;
                 let mut success = true;
                 if let Some(test) = &r.check {
                     if let Some(&success) = self.story.attempts.get(&id) {
                         self.story.conversation =
-                            Some((person, if success { r.next } else { test.failure }));
+                            Some((person, if success { next } else { test.failure }));
                         return Ok(Event::Dialogue(None));
                     }
                     let index = *b
@@ -360,10 +452,9 @@ impl Game {
                     for e in &r.effects {
                         self.story_effect(b, e)?;
                     }
-                    if r.effects
-                        .iter()
-                        .any(|e| matches!(e, Effect::Give(_) | Effect::Take(_)))
-                    {
+                    if r.effects.iter().any(|e| {
+                        matches!(e, Effect::Give(_) | Effect::Take(_) | Effect::Deliver(_))
+                    }) {
                         self.inventory.apply(b, &mut self.hero)?;
                     }
                 }
@@ -391,17 +482,15 @@ impl Game {
             Effect::Gold(n) => {
                 self.gold = self.gold.checked_add(u64::from(*n)).ok_or(Error::Limit)?
             }
-            Effect::Take(item) => {
-                let key = self
-                    .inventory
-                    .exchange_key(item)
-                    .ok_or(Error::Unavailable)?;
+            Effect::Take(_) | Effect::Deliver(_) => {
+                let key = self.inventory.exchange_key(e).ok_or(Error::Unavailable)?;
                 self.inventory.remove_for_exchange(key, 1)?;
             }
             Effect::Give(id) => {
                 self.inventory.insert(
                     b,
                     Stack {
+                        unique: None,
                         item: id.clone(),
                         count: 1,
                         roll: None,
@@ -424,6 +513,19 @@ impl Game {
     pub(super) fn valid_story(&self, b: &Book) -> bool {
         let s = &b.stories;
         let k = &self.story;
+        let mut unique = BTreeSet::new();
+        if !self.owned_stacks().all(|stack| {
+            stack.unique.is_none_or(|id| {
+                stack.count == 1
+                    && unique.insert(id)
+                    && s.adventures
+                        .iter()
+                        .flat_map(|a| &a.rooms)
+                        .any(|r| r.unique == Some(id) && r.item.as_ref() == Some(&stack.item))
+            })
+        }) {
+            return false;
+        }
         k.finished
             .iter()
             .all(|id| s.adventures.iter().any(|a| a.id == *id))

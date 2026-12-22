@@ -25,7 +25,7 @@ fn walk(d: &Expedition, to: usize) -> Option<Command> {
 
 fn choose(d: &Expedition, b: &Book, force: bool) -> Option<Command> {
     use Verb::*;
-    if d.complete() {
+    if d.contract_complete() {
         return Some(Command::Extract);
     }
     if d.spec.contract().unwrap().goal == Goal::Explore {
@@ -229,7 +229,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
             .iter()
             .find(|r| r.id == room.archetype)
             .unwrap();
-        if d.complete() {
+        if d.contract_complete() {
             fights.get_or_insert(d.battles);
         }
         metrics["visited"] = json!(d.trail.len());
