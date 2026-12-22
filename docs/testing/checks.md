@@ -6,7 +6,7 @@ Use the [change matrix](../../AGENTS.md#verification-matrix) to choose checks. R
 
 Use `just check` for cheap static checks and `just test` for service-free Rust behavior. Select `just test cli exploration_tests`, `just test content discover` or another package and filter when possible. Use `just verify tools` for Node behavior and PKI. `just test accounts` covers the executable. `just test-integration accounts` covers database and email.
 
-`just verify story` adds the noncanonical conversation and crossing fixtures to a temporary catalogue. It captures real native and browser frames in artifacts/review/p7/index.html.
+`just verify story` adds the noncanonical conversation and crossing fixtures to a temporary catalogue. It exercises recruitment, the Company tab, an interrupted conversation, a withdrawal with a unique find, return, restart and dialogue access to the merchant. Inspect the arrival before conversation and the other native and browser frames in artifacts/review/p7/index.html. Run `just capture foundation` for compact, desktop, narrow and scrolling comparisons in artifacts/review/index.html.
 
 `just verify gameplay` uses a disposable account and one seeded mine contract. It checks starting equipment, map focus, browser zoom, loot, drop and retrieval, comparison against sheet armor, native handoff, combat tonic use and equipment after settlement. Use `just verify characters` for roster and creation, `just verify auth` for account services, session lifecycle and the nine-realm directory at 320px, and `just verify social` for three players. `just verify e2e` includes account, character and expedition coverage. Use `just test-deployment` for the isolated Compose rehearsal. Use `just review` for the canonical service-free gallery.
 

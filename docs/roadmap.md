@@ -27,7 +27,7 @@ Use bounded versioned semantic requests and events, stable errors and safe retri
 
 The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
 
-P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. P7 is unstarted.
+P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The economy, late-game equipment goals, progression incentives and sustained replayability remain open. The P7 interface and authoring foundation is implemented. Production stories and owner acceptance remain open.
 
 ## P7 · Campaigns, Class Identity and Company Progression
 

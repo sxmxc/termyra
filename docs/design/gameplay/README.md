@@ -21,7 +21,7 @@ The Termyra reference set takes precedence over earlier studies. Changing a sele
 
 The paired grids and interactive reference supersede earlier proposals. Use [shared interface conventions](../../engineering/interface.md) for theme inheritance, tabs and dialogs. The PNGs are visual targets, never runtime assets. The original cell grids at revision 8a83388 define the palette and coordinates. The [live gallery procedure](../../testing/checks.md) uses the same Rust controllers as normal play.
 
-At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. Services and the character occupy the upper row. Chat and presence share the lower row. Use the company panel for solo and deployed members.
+At 80×24 the two columns begin at x=2 and 49 and span 46 and 29 cells. At 112×30 they begin at x=2 and 72 and span 69 and 38 cells. The rows begin at 1 and 11 or 1 and 14 respectively. The Tavern and character occupy the upper row. Place Services and People directly under the named Tavern title. Measure feedback and wrapped introductions before sizing the list. People uses its own available height and shows the selected description. Chat and presence share the lower row. Use the company panel for solo and deployed members.
 
 ## Four approved scenes
 
@@ -86,7 +86,7 @@ Keep difficulty independent of readiness. Reference art grants no authority to a
 
 ## Private character inspection
 
-Use the supplied Termyra Sheet Pack for the six inspection tabs and overlays. During private management add Inventory and Advancement and show the selected member and company position above the tabs. Keep candidate inspection read-only. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
+Use the supplied Termyra Sheet Pack for the six inspection tabs and overlays. During private management add Advance, Inventory and Company and show the selected member and company position above the tabs. Keep candidate inspection read-only. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
 
 ## Corrective sequence and acceptance
 

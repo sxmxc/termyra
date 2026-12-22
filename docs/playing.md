@@ -66,9 +66,11 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 
 The Tin Bell in Lastbridge is your home in every realm. Each realm has its own players and characters. Leaving on an expedition takes you out of Tavern chat until you return. Realm chat and whispers still work.
 
-Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** your inventory and **G** your company. **R** reviews recovery. A second **R** confirms it.
+Select a character with **Enter**. At the tavern, **C** opens your sheet, **I** your inventory and **G** the Company tab and **L** the Advance tab. **R** reviews recovery. A second **R** confirms it.
 
-Switch between Services and People with Left and Right. People lists private contacts when available. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. In exploration use `people` between fights.
+![The Tavern with Services and People directly below the location and safety status](./public/tavern.png)
+
+Switch between Services and People with Left and Right. People lists private contacts when available. Adventurers lists other players. Select a person or reply with the arrows and Enter, click it in the browser or press a displayed reply number from 1 to 9. Read at your own pace with Page Up and Page Down. Esc ends the conversation. Leaving and returning preserves consequential checks. Between fights, arrival and `look` show visible people. Use `examine <name>`, `talk to <name>`, `ask <name>` or `people`. A service response opens its usual interface at the tavern. Esc returns to People. Select the person again to hear their current greeting.
 
 When you have undertakings or discoveries, **J** at the tavern or `journal` in exploration reviews what you have learned. Your expedition receipts remain in the pack. No authored campaigns ship with this build.
 
@@ -78,21 +80,23 @@ The Dungeon Master describes what you can see. Type a command and press **Enter*
 
 In combat the prompt gives way to [action categories](#tactical-combat). Press **1** through **5** to browse them, use the arrows to select and **Enter** to confirm. **Esc** backs out of a choice.
 
-Use `return` to settle a completed assignment. At the entrance after travelling, the same command lets you withdraw with collected loot but no bounty. Review the terms before pressing **Y**. For a break, press **Esc** at an empty prompt and **L** to release control. Select the same character to resume on either client. Nothing advances while disconnected.
+Reaching a destination may leave work outstanding. Check `objective` after decisions and changes of equipment. A specified possession must stay with the founder through extraction. Use `return` to settle a completed assignment. At the entrance after travelling, the same command lets you withdraw with collected loot but no bounty. Review the terms before pressing **Y**. For a break, press **Esc** at an empty prompt and **L** to release control. Select the same character to resume on either client. Nothing advances while disconnected.
 
 Use `/version` in the tavern, exploration or combat to see the client build and available realm, accounts, gameplay and content versions. **V** works at the title and in the tavern or combat outside text entry. **Esc** closes the popup without spending an action. Unknown means the information is unavailable. If asked to update, refresh the browser or install the newer native client.
 
 ## Company
 
-Open the character sheet with **C**. Use **Q/E** to change members without losing the tab. **I** opens Inventory and **K** selects Equipment. Use Tab to filter inventory, Enter for item actions and **C** for comparison. In Equipment select a slot and press Enter to review replacements. Merchant storage remains at the Tin Bell.
+Open the character sheet with **C**. Its tabs are Overview, Attributes, Skills, Abilities, Equipment, Traits, Advance, Inventory and Company. Use **Q/E** to change members without losing the tab. **I** opens Inventory and **K** selects Equipment. Use Tab to filter inventory, Enter for item actions and **C** for comparison. In Equipment select a slot and press Enter to review replacements. Merchant storage remains at the Tin Bell.
 
 Temperament describes a companion’s personality. It has no effect on rolls or loyalty.
 
 Press **H** at the tavern to meet five private candidates. Use **S** for the read-only candidate sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
 
-Press **G** at the tavern to manage the roster. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `reserve Brunn` in Company or `hire Kelda` in Recruit.
+Press **G** at the tavern to open the Company tab. The header identifies the inspected member. Move the roster highlight with Up and Down and press **S** to inspect that member. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `reserve Brunn` in Company or `hire Kelda` in Recruit.
 
-Use **S** to inspect a candidate or companion. From the roster, **G** compares gear from your pack with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to your pack. Make room before dismissal. Personal kit stays with its owner. Check the replacement list before confirming, especially when a weapon occupies both hands. Esc returns to the selected companion.
+![Company tab with front and back ranks, reserve membership and selected member details at 80 by 24](./public/company.png)
+
+Use **S** to inspect a candidate or companion. From the roster, **G** compares gear from your pack with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to your pack. Make room before dismissal. Personal kit stays with its owner. Check the replacement list before confirming, especially when a weapon occupies both hands. Use **G** from another sheet tab to return to Company. Esc closes the sheet.
 
 Type `company` between fights. Choose a deployed companion and press **G** to compare, lend or remove equipment. Use **R** for their rank and **F** for yours. Recruit, deploy, advance and dismiss at the tavern. A find stays at risk even when lent. Check the journal for loose items and carried finds before returning.
 
@@ -134,7 +138,7 @@ Actions change the site even when they’re optional. The company holds recovere
 
 The board states what earns the bounty. Defeating a Keeper or exploring the map pays only if those terms appear on your offer. A battle victory alone doesn’t mean the assignment is complete. **I** reviews the room cache, **L** the battle log and **Enter** returns to exploration.
 
-From the roster press **M** to browse the merchant for the selected companion. Compare gear to preview their stats and load. Purchases enter the player’s pack. Return to **G** on the roster to lend an item. Selling and storage always use your inventory.
+Leave the sheet and press **M** at the tavern to shop or use storage. **W** cycles the comparison wearer. Purchases enter your pack.
 
 ### Veteran contracts
 

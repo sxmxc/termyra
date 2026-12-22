@@ -28,7 +28,7 @@ Set REGISTRATION_MODE to open, invite or closed. Apply edits with `just setup` a
 
 ### Fresh initialization for incompatible development builds
 
-Realm 0.17.0 requires client and browser 0.18.0, gameplay 28, play 19 and save 9. Accounts stays at 0.3.0. Initialize fresh realm data for earlier builds. Preserve the original installation and backups separately before any destructive choice. Remove starting_location from any custom realm files. Migration 0010 rejects old snapshots without converting them. Earlier realm data is incompatible even after settlement. Keep matching software and backups to continue older games. For disposable development characters, the following destructive option is for source checkouts only.
+Realm 0.18.0 requires client and browser 0.19.0, gameplay 29, play 20 and save 10. Accounts stays at 0.3.0. Initialize fresh realm data for earlier builds. Preserve the original installation and backups separately before any destructive choice. Remove starting_location from any custom realm files. Migration 0011 checks save 10 because receipts now store distinct entries and stacks can identify unique possessions. It rejects old snapshots without converting them. Earlier realm data is incompatible even after settlement. Keep matching software and backups to continue older games. For disposable development characters, the following destructive option is for source checkouts only.
 
 Run `just db-reset` to list local targets. Choose **one** scope.
 
@@ -88,7 +88,7 @@ For compatible source updates run `just build` before setup when installed image
 
 ### Independent updates
 
-Pair realm 0.17.0 with client 0.18.0 for gameplay 28 and inspection 17. Update both native and browser clients. Accounts stays at 0.3.0. For play 18 or earlier follow [fresh initialization](#fresh-initialization-for-incompatible-development-builds). Editorial changes that preserve the [play contract](../content/README.md#play-compatibility) need no reset.
+Pair realm 0.18.0 with client 0.19.0 for gameplay 29 and inspection 17. Update both native and browser clients. Accounts stays at 0.3.0. For play 19 or earlier follow [fresh initialization](#fresh-initialization-for-incompatible-development-builds). Editorial changes that preserve the [play contract](../content/README.md#play-compatibility) need no reset.
 
 In a source checkout, `just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](../scripts/README.md#core-services-and-independent-realms).
 

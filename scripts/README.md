@@ -407,7 +407,7 @@ Run `just preview SCENE [browser]`. Native requires Python 3 and stable Rust. Ct
 
 ### just capture
 
-Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies, Chromium and WASM tools. Replaces the scene pair and updates artifacts/review/index.html. Defaults to 80×24 and 112×30. See tests/preview.py --help for scene names. Use just review to refresh all scenes.
+Use `just capture foundation` for paired Tavern and Company layouts from 80×24 to 200×60, including crowded People, feedback and a narrow browser view. Run `just capture SCENE [WIDTH HEIGHT]` with activated Python test dependencies, Chromium and WASM tools. Replaces the scene pair and updates artifacts/review/index.html. Defaults to 80×24 and 112×30. See tests/preview.py --help for scene names. Use just review to refresh all scenes.
 
 Use `just preview login-file` and `just preview login-consent` for the native file option and its confirmation. Both also support `just capture` and appear in the gallery.
 
