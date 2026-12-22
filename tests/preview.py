@@ -16,6 +16,7 @@ from pathlib import Path
 STATES = "title login realms roster class attributes tavern board rest exploration combat abilities presence actions whisper chat empty prepare identity review sheet items pact register class-training class-equipment class-progression sheet-attributes sheet-skills sheet-equipment review-training explore-entry explore-hidden explore-secret explore-map explore-success explore-failure explore-hazard explore-treasure explore-back explore-complete explore-ambiguous explore-chat".split()
 FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","fight-borer","fight-chief","fight-cover","fight-elite","fight-company"]
 STATES.extend(["settings","version", "sheet-fever", "sheet-initiative"])
+STATES.extend(["tavern-empty", "tavern-crowd", "tavern-return"])
 STATES.extend(FIGHTS)
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
@@ -49,6 +50,10 @@ SIZES.update({
     "fever-responsive": ("sheet-fever", (100,30), (56,24)),
     "fever-zoom": ("sheet-fever", None, (112,30)),
 })
+for scene in ("tavern", "tavern-crowd", "company-07"):
+    for size in ((80,24),(100,30),(120,40),(200,60)):
+        SIZES[f"{scene}-{size[0]}x{size[1]}"] = (scene, size, size)
+SIZES["people-narrow"] = ("tavern-crowd", None, (48,26))
 OUT = Path("artifacts/review")
 REF = Path("docs/design/gameplay/references/termyra")
 BIN = "target/debug/termyra" + (".exe" if os.name == "nt" else "")
@@ -113,6 +118,11 @@ def check(scene, rows, width, height, reference):
         "empty": ["No active characters."],
         "roster": ["Armor class", "HP", "Mana"],
     }
+    if scene.startswith("tavern"):
+        title = next(i for i,row in enumerate(rows) if "TAVERN" in row)
+        assert "Services" in rows[title+1] and "People" in rows[title+1], rows
+        if scene == "tavern-crowd":
+            assert "Visitor 24" in text and "bench." in text, rows
     for label in markers.get(scene, []):
         assert label in text, (scene, label, rows)
     if scene in FIELD:
@@ -318,7 +328,7 @@ def capture(states, size):
                     marker = {"sheet-wide":"Warrior", "sheet-compact":"Investigation", "sheet-default":"Armor class", "sheet-mono":"CHARISMA"}[label]
                     assert marker in "".join(rows), (label,rows)
                 elif not size or size == default:
-                    check(scene, rows, w, h, reference(scene, platform))
+                    check(scene, rows, w, h, reference(label, platform))
             print(scene, flush=True)
         browser.close()
     review_index()
@@ -335,7 +345,7 @@ def review_index():
         if scene==FIELD[0]:
             html.append('<h2 id="field">World interactions and itemization</h2><p>Witness testimony, danger, a rescue, recovered equipment and Force confirmations. Both clients use the same realm projections.</p>')
         if scene=="company-01":
-            html.append('<h2 id="company">Company · 40 reference pairs and six additional scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens recruitment to preserve rest and sheet shortcuts. The roster includes formation. Type lead for scout selection. The full class menus, six-tab sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
+            html.append('<h2 id="company">Company · 40 reference pairs and six additional scenes</h2><p>Production realm projections with arranged combat, equipment and advancement states. G opens the Company tab for formation and existing members. H opens Recruitment. Type lead for scout selection. The full class menus, tabbed sheets and ten equipment slots remain available. Scene 35 reviews combat escape. Each reference is independent of the live values and rolls.</p>')
         if scene=="inventory-01":
             html.append('<h2 id="inventory">P4-A9 · Inventory and loot</h2><p>Production inventory projections with arranged loot, injury, combat and settlement states. The existing six-tab sheet and class meters remain visible where applicable.</p>')
         if scene=="sheet-01":
@@ -434,13 +444,15 @@ def reference(scene, platform):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["preview", "capture", "review"])
-    parser.add_argument("scene", nargs="?", choices=STATES + ["inventory","equipment","compare","login-file", "login-consent"])
+    parser.add_argument("scene", nargs="?", choices=STATES + ["foundation","inventory","equipment","compare","login-file", "login-consent"])
     parser.add_argument("options", nargs="?", default="")
     args = parser.parse_args()
     if (args.command == "review") != (args.scene is None):
         parser.error("Select one scene for preview or capture")
     args.scene = {"inventory":"inventory-02","equipment":"inventory-07","compare":"inventory-05"}.get(args.scene, args.scene)
     options = args.options.split()
+    if args.scene == "foundation" and (args.command != "capture" or options):
+        parser.error("Use capture foundation without a size")
     if args.command == "preview" and options == ["browser"]:
         if args.scene in ("login-file", "login-consent"):
             parser.error("Local credential previews are native only")
@@ -480,7 +492,11 @@ def main():
     if args.command == "preview":
         subprocess.run([BIN, "--preview", args.scene], check=True)
     else:
-        capture([args.scene] if args.scene else STATES, size)
+        if args.scene == "foundation":
+            capture(["tavern", "tavern-empty", "tavern-return", "company-02", "company-11", "company-13",
+                     *(s for s in SIZES if s.startswith(("tavern-", "company-07-", "people-")))], size)
+        else:
+            capture([args.scene] if args.scene else STATES, size)
 
 
 if __name__ == "__main__":

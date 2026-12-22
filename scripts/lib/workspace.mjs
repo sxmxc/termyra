@@ -19,7 +19,7 @@ function reviewIssues() {
     if ((name === "journey" || name === "p7") && stat(file)?.isDirectory()) {
       const allowed = name === "journey"
         ? /^[a-z0-9.-]+\.(html|png)$/
-        : /^(?:(?:native|reserve|index)\.html|(?:narrow|check|journal|departure|pier)\.png)$/;
+        : /^(?:(?:native|company|reserve|index)\.html|(?:narrow|check|journal|departure|arrival|pier|service)\.png)$/;
       for (const child of entries(file)) {
         const path = join(file, child);
         if (!stat(path)?.isFile() || !allowed.test(child))

@@ -57,7 +57,7 @@ def screenshot(page, **options):
         page.screenshot(**options)
 
 
-def story_index(out):
+def story_index(out, transcript):
     """Combine only the test realm's non-secret gameplay frames for offline review."""
     from base64 import b64encode
 
@@ -80,10 +80,13 @@ def story_index(out):
         ("check", "Resolve a skill check", "Browser · The same character continued from the terminal."),
         ("journal", "Review a known outcome", "Browser · Only known information appears in the journal."),
         ("departure", "Prepare an expedition", "Browser · A story listing shares the board with contracts."),
+        ("company", "Company tab", "Native · Existing members and formation in the sheet."),
+        ("arrival", "Arrival at the pier", "Browser · Before opening People or starting dialogue."),
+        ("service", "Trade after returning", "Browser · The same person offers a merchant visit at home."),
         ("pier", "Speak in the field", "Browser · The same dialogue controls work inside an expedition."),
     ]:
         page.append(f"<h2>{title}</h2><p>{caption}</p><figure>")
-        if name in ("reserve", "native"):
+        if name in ("reserve", "native", "company"):
             # Only embed the escaped, styled cells produced by terminal_html.
             cells = (out / f"{name}.html").read_text()
             page.append(cells)
@@ -91,4 +94,7 @@ def story_index(out):
             image = b64encode((out / f"{name}.png").read_bytes()).decode("ascii")
             page.append(f'<img alt="{title}" src="data:image/png;base64,{image}">')
         page.append("</figure>")
+    page.append("<h2>Connected transcript</h2>")
+    for action, output in transcript:
+        page.append(f"<details><summary>{escape(action)}</summary><figure><pre>{escape(output)}</pre></figure></details>")
     (out / "index.html").write_text("".join(page) + "</main></html>", encoding="utf-8")
