@@ -1,6 +1,6 @@
 # World canon and narrative design
 
-The [World articles](../../src/content/docs/world/termyra.md) establish what a new company can reasonably know. Use [Lastbridge and the Tin Bell](../../src/content/docs/world/tin-bell.md) for the household and regulars, [trade, magic and faith](../../src/content/docs/world/trade.md) for regional livelihoods and [Avarren](../../src/content/docs/world/avarren.md) for accepted history and site types. The history below governs [The Roads Below](roads-below.md) and the [founder stories](class-campaigns.md). These designs are for future play.
+The [World articles](../../src/content/docs/world/termyra.md) establish what a new company can reasonably know. Use [Lastbridge and the Tin Bell](../../src/content/docs/world/tin-bell.md) for the household and regulars, [trade, magic and faith](../../src/content/docs/world/trade.md) for regional livelihoods and [Avarren](../../src/content/docs/world/avarren.md) for accepted history and site types. The history below governs [The Roads Below](roads-below.md) and the [founder stories](class-campaigns.md). An Empty Chair, the first expedition into the ward and the opening obligation in The Inheritance are playable. Later chapters and the other eight founder campaigns remain designs.
 
 ## A company in the March
 
