@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 pub struct ExpeditionRecord {
     pub(super) recent: Vec<String>,
     pub receipt: Option<Receipt>,
-    pub journal: Vec<String>,
+    pub memorials: Vec<String>,
     pub previous: Vec<Receipt>,
     pub favors: BTreeMap<String, u32>,
 }
@@ -28,15 +28,14 @@ pub struct Receipt {
 impl ExpeditionRecord {
     pub(super) fn archive(&mut self) {
         if let Some(last) = self.receipt.take() {
-            self.remember(last.summary.clone());
             self.previous.insert(0, last);
             self.previous.truncate(8);
         }
     }
 
-    pub(super) fn remember(&mut self, text: String) {
-        self.journal.insert(0, text);
-        self.journal.truncate(8);
+    fn remember(&mut self, text: String) {
+        self.memorials.insert(0, text);
+        self.memorials.truncate(8);
     }
 }
 
@@ -153,12 +152,12 @@ impl Game {
                 if !self.story.finished.insert(a.id) {
                     return Err(Error::Unavailable);
                 }
-                if let Some(n) = a.completed {
-                    self.story.decisions.insert(n);
+                if let Some(n) = &a.completed {
+                    self.story.decisions.insert(n.clone());
                 }
             }
-            if !lost && let Some(n) = a.returned {
-                self.story.decisions.insert(n);
+            if !lost && let Some(n) = &a.returned {
+                self.story.decisions.insert(n.clone());
             }
             (vec![a.objective.clone(), result.into()], false)
         };

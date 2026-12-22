@@ -97,12 +97,11 @@ https://{$ALTERNATE_HOST} {
     story = os.getenv("TERMYRA_JOURNEY") == "story"
     if story:
         import shutil
+        categories = ["npcs", "dialogue", "quests", "campaigns", "adventures"]
         catalogue = shutil.copytree("content", Path(directory, "content"), symlinks=True,
-                                    ignore=lambda path, _: ["stories"] if Path(path) == Path("content/play") else [])
-        stories = catalogue / "play/stories"
-        stories.mkdir()
-        for fixture in ("conversation.json", "crossing.json"):
-            shutil.copyfile(Path("crates/content/tests/fixtures", fixture), stories / fixture)
+                                    ignore=lambda path, _: categories if Path(path) == Path("content/play") else [])
+        for fixture in ("conversation", "crossing"):
+            shutil.copytree(Path("crates/content/tests/fixtures", fixture), catalogue / "play", dirs_exist_ok=True)
 
     def start_realm(realm):
         addr = os.environ[realm.upper() + "_LISTEN"]

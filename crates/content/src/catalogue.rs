@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 fn mechanical(mut book: Value) -> Option<Value> {
-    story_prose(&mut book["stories"])?;
+    story_prose(&mut book)?;
     book["guide"].as_object_mut()?.remove("trait_text");
     for c in book["guide"]["conditions"].as_array_mut()? {
         c.as_object_mut()?.remove("description");
@@ -53,7 +53,7 @@ fn mechanical(mut book: Value) -> Option<Value> {
         for field in ["title", "passage", "objective"] {
             family.as_object_mut()?.remove(field);
         }
-        // Presence of an accord enables a second floor.
+        // The negotiation option and floor layout are independent.
         if family["accord"].is_string() {
             family["accord"] = Value::Bool(true);
         }
@@ -104,8 +104,8 @@ fn mechanical(mut book: Value) -> Option<Value> {
 pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     let old = mechanical(old)?;
     let mut new = mechanical(new)?;
-    let mut added = false;
-    for group in ["enemies", "goods", "gear"] {
+    let mut added = extend_narrative(&old, &mut new)?;
+    for group in ["enemies", "goods", "gear", "entities"] {
         let mut ids = BTreeSet::new();
         for row in old[group].as_array()? {
             ids.insert(row["id"].as_str()?);
@@ -123,6 +123,79 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     (old == new).then_some(added)
 }
 
+// Match stable IDs at their original owner. Removing the additions must
+// reproduce the earlier ordering and every existing mechanical field.
+fn extend_narrative(old: &Value, new: &mut Value) -> Option<bool> {
+    // Every input has already passed uniqueness and link validation.
+    // Remove only fresh IDs and require exact equality of the remaining book.
+    fn retain_existing(old: &Value, new: &mut Value, kind: &str) -> Option<bool> {
+        let previous = old[kind].as_array()?;
+        let rows = new[kind].as_array_mut()?;
+        let len = rows.len();
+        rows.retain(|v| {
+            previous.iter().any(|p| {
+                if kind == "dialogue" {
+                    v["conversation"] == p["conversation"]
+                } else {
+                    v["id"] == p["id"]
+                }
+            })
+        });
+        Some(rows.len() != len)
+    }
+    let mut added = false;
+    for campaign in new["campaigns"].as_array()? {
+        if !old["campaigns"]
+            .as_array()?
+            .iter()
+            .any(|c| c["id"] == campaign["id"])
+        {
+            for ch in campaign["chapters"].as_array()? {
+                if ch["quests"].as_array()?.iter().any(|id| {
+                    old["quests"]
+                        .as_array()
+                        .is_some_and(|qs| qs.iter().any(|q| q["id"] == *id))
+                }) {
+                    return None;
+                }
+            }
+        }
+    }
+    for kind in ["npcs", "dialogue", "adventures", "quests", "campaigns"] {
+        added |= retain_existing(old, new, kind)?;
+    }
+    for category in ["quests", "adventures"] {
+        for (before, after) in old[category]
+            .as_array()?
+            .iter()
+            .zip(new[category].as_array_mut()?)
+        {
+            added |= retain_existing(before, after, "discoveries")?;
+        }
+    }
+    for (before, after) in old["dialogue"]
+        .as_array()?
+        .iter()
+        .zip(new["dialogue"].as_array_mut()?)
+    {
+        added |= retain_existing(before, after, "nodes")?;
+        for (prior, node) in before["nodes"]
+            .as_array()?
+            .iter()
+            .zip(after["nodes"].as_array_mut()?)
+        {
+            let previous = prior["responses"].as_array()?;
+            let choices = node["responses"].as_array_mut()?;
+            if !choices.starts_with(previous) {
+                return None;
+            }
+            added |= choices.len() != previous.len();
+            choices.truncate(previous.len());
+        }
+    }
+    Some(added)
+}
+
 /// IDs and traversal order remain significant. Strip only prose on known
 /// definition shapes, never requirements, checks, effects or future fields.
 fn story_prose(s: &mut Value) -> Option<()> {
@@ -135,23 +208,20 @@ fn story_prose(s: &mut Value) -> Option<()> {
             room.as_object_mut()?.remove("description");
         }
     }
-    for p in s["people"].as_array_mut()? {
+    for p in s["npcs"].as_array_mut()? {
         for k in ["name", "introduction", "description", "title"] {
             p.as_object_mut()?.remove(k);
         }
-        for r in p["topics"].as_array_mut()? {
-            r.as_object_mut()?.remove("label");
-        }
     }
-    for n in s["nodes"].as_array_mut()? {
-        for k in ["text", "narration"] {
-            n.as_object_mut()?.remove(k);
-        }
-        for v in n["variants"].as_array_mut()? {
-            v.as_object_mut()?.remove("text");
-        }
-        for r in n["responses"].as_array_mut()? {
-            r.as_object_mut()?.remove("label");
+    for dialogue in s["dialogue"].as_array_mut()? {
+        for n in dialogue["nodes"].as_array_mut()? {
+            n.as_object_mut()?.remove("text");
+            for v in n["variants"].as_array_mut()? {
+                v.as_object_mut()?.remove("text");
+            }
+            for r in n["responses"].as_array_mut()? {
+                r.as_object_mut()?.remove("label");
+            }
         }
     }
     for c in s["campaigns"].as_array_mut()? {
@@ -166,8 +236,14 @@ fn story_prose(s: &mut Value) -> Option<()> {
             e.as_object_mut()?.remove("text");
         }
     }
-    for d in s["discoveries"].as_array_mut()? {
-        d.as_object_mut()?.remove("text");
+    for category in ["quests", "adventures"] {
+        for owner in s[category].as_array_mut()? {
+            let ds = owner["discoveries"].as_array_mut()?;
+            ds.sort_by_key(|d| d["id"].as_u64());
+            for d in ds {
+                d.as_object_mut()?.remove("text");
+            }
+        }
     }
     Some(())
 }

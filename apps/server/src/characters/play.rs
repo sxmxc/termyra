@@ -105,9 +105,9 @@ impl Session<'_> {
         .map_err(|_| Error::Unavailable)?;
         let mut game = Game::new(hero, seed as u64, &world.book);
         let snapshot = self.roster.snapshot(character_id(self.id)?, tx).await?;
-        game.initialize_inventory(&world.book, &snapshot.inventory, &record.actor)
+        game.initialize_inventory(&world.book, &snapshot.inventory)
             .map_err(|_| Error::Unavailable)?;
-        game.inventory.origin = world.book.guide.background(&record.draft.build);
+        game.hero.origin = world.book.guide.background(&record.draft.build);
         game.initialize_company(&world.book, character_id(self.id)?)
             .map_err(|_| Error::Unavailable)?;
         let state = json(&game)?;
@@ -165,7 +165,7 @@ impl Session<'_> {
                 let command = scene::command(action);
                 events = game
                     .apply_in_realm(book, command, hard)
-                    .map_err(|_| Error::RequestConflict)?;
+                    .map_err(|_| Error::ActionUnavailable)?;
                 let state = json(&game)?;
                 let log = json(&events)?;
                 if matches!(game.context, Context::Fallen) {

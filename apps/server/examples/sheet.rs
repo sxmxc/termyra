@@ -40,8 +40,7 @@ fn main() {
             grants,
         };
         let mut game = Game::new(hero, 13, &book);
-        game.initialize_inventory(&book, &s.inventory, &s.actor)
-            .unwrap();
+        game.initialize_inventory(&book, &s.inventory).unwrap();
         game.gold = 24;
         game.pack.push("rowan".into());
         if id == "warlock" {

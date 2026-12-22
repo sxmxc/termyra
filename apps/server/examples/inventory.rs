@@ -16,7 +16,7 @@ fn main() {
     g.gold = 24;
     g.hero.hp = 8;
     let ids = ["sword", "round_shield"].map(str::to_string);
-    g.initialize_inventory(&b, &ids, &actor).unwrap();
+    g.initialize_inventory(&b, &ids).unwrap();
     g.pack = vec!["rowan".into(), "brine".into()];
     g.apply(&b, Command::Depart(0)).unwrap();
     g.pack.push("rowan".into());

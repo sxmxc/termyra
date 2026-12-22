@@ -153,13 +153,13 @@ impl Choice {
             && !self.remedy
             && matches!(self.skill, Skill::Ability(_) | Skill::Drink(_))
             && (self.healing == 0 || h.hp == h.max_hp)
-            && !self.benefits(b.map(|b| &b.effects))
+            && !self.benefits(b.map(|b| b.current_effects()))
             && !b.is_some_and(|battle| {
                 self.improves_party(battle, h.level)
                     || matches!(
                         self.rider,
                         Some(Rider::Bulwark | Rider::Shift | Rider::Cadence)
-                    ) && battle.effects.get(Guard) == 0
+                    ) && battle.current_effects().get(Guard) == 0
             })
         {
             Some(Reason::Full)
@@ -282,7 +282,7 @@ impl Encounter {
     fn edge(&self) -> Edge {
         Edge {
             advantage: false,
-            disadvantage: self.effects.get(Weaken) > 0,
+            disadvantage: self.current_effects().get(Weaken) > 0,
         }
     }
     pub fn escape(&self) -> (i16, i16, u16) {
@@ -379,7 +379,7 @@ impl Encounter {
                     self.attack(i, &a, &mut ctx)?
                 }
                 self.reinforce(ctx.book, ctx.rng)?;
-                if a.dice.is_some() && self.effects.take(Weaken) > 0 {
+                if a.dice.is_some() && self.current_effects_mut().take(Weaken) > 0 {
                     self.record(0, 0, Fact::Expired(Weaken))
                 }
             }
@@ -419,7 +419,7 @@ impl Encounter {
         self.points(before, ctx.hero.points);
     }
     pub(super) fn gear_ward(&mut self, from: u16, t: Trigger, n: u8) -> Result<(), Error> {
-        if self.effects.get(Ward) < n {
+        if self.current_effects().get(Ward) < n {
             self.record_actors(from, self.focus, Fact::Gear(t, n));
             self.support(Effect::Ward, n, from)?;
         }
@@ -435,7 +435,7 @@ impl Encounter {
             Effect::Ward => grant(Ward, strength),
             Effect::Sanctuary => grant(Ward, strength),
             Effect::Cleanse => {
-                if self.effects.take(Burn) > 0 {
+                if self.current_effects_mut().take(Burn) > 0 {
                     self.record_actors(source, self.focus, Fact::Expired(Burn))
                 }
             }
@@ -567,7 +567,7 @@ impl Encounter {
     pub(super) fn end_turn(&mut self, h: &mut Hero, book: &Book) {
         // Only periodic damage ticks on a main action. Other effects
         // belong to a particular attack, hit, enemy turn or round.
-        let n = self.effects.take(Burn);
+        let n = self.current_effects_mut().take(Burn);
         if n > 0 {
             let loss = h.hp.min(i16::from(book.progression.burn_hp));
             h.hp -= loss;
@@ -575,7 +575,7 @@ impl Encounter {
             if n == 1 {
                 self.record(0, 0, Fact::Expired(Burn))
             } else {
-                self.effects.set(Burn, n - 1)
+                self.current_effects_mut().set(Burn, n - 1)
             }
         }
     }

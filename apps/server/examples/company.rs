@@ -63,7 +63,6 @@ fn main() {
     g.initialize_inventory(
         &b,
         &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
-        &actor,
     )
     .unwrap();
     field_examples(&mut out, &b, &g, &build);
@@ -378,7 +377,7 @@ fn field_examples(out: &mut Value, b: &Book, base: &Game, build: &engine::creati
         }
         let mut g = Game::new(base.hero.clone(), seed, b);
         g.inventory = base.inventory.clone();
-        g.inventory.origin = b.guide.background(build);
+        g.hero.origin = b.guide.background(build);
         g.initialize_company(b, founder()).unwrap();
         g.apply(b, Command::Depart(0)).unwrap();
         let r = run(&mut g);

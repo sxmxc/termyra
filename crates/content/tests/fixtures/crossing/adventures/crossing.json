@@ -1,0 +1,82 @@
+[
+  {
+    "id": 550,
+    "name": "Channel survey",
+    "description": "Inspect the crossing.",
+    "objective": "Survey the crossing / recover the dirk.",
+    "requires": {
+      "all": [
+        {
+          "decided": "rope_confirmed"
+        },
+        {
+          "possession": 555
+        }
+      ]
+    },
+    "level": 1,
+    "threat": 0,
+    "bounty": 3,
+    "destination": "pier",
+    "completed": "crossing_complete",
+    "returned": "crossing_returned",
+    "rooms": [
+      {
+        "id": "bank",
+        "at": [
+          0,
+          0
+        ],
+        "name": "Bank",
+        "description": "A flat stone marks the path."
+      },
+      {
+        "id": "pier",
+        "at": [
+          1,
+          0
+        ],
+        "name": "Pier",
+        "description": "The planks are wet.",
+        "people": [
+          521,
+          522
+        ],
+        "discovery": 510,
+        "item": "dirk",
+        "unique": 555,
+        "recovered": 511
+      },
+      {
+        "id": "spur",
+        "at": [
+          0,
+          1
+        ],
+        "name": "Spur",
+        "description": "There is a rustling sound.",
+        "enemy": "moth"
+      }
+    ],
+    "connections": [
+      [
+        "bank",
+        "pier"
+      ],
+      [
+        "bank",
+        "spur"
+      ]
+    ],
+    "discoveries": [
+      {
+        "id": 510,
+        "text": "A rope spans the channel."
+      },
+      {
+        "id": 511,
+        "text": "The survey blade was recovered."
+      }
+    ]
+  }
+]

@@ -1,0 +1,99 @@
+[
+  {
+    "id": "ivory_inscription",
+    "kind": "Book",
+    "name": "Ivory inscription",
+    "observation": "An ivory inscription catches the light.",
+    "aliases": [
+      "inscription"
+    ],
+    "detail": "A burial verse ends beside a little brass seal."
+  },
+  {
+    "id": "bronze_lever",
+    "kind": "Lever",
+    "name": "Bronze lever",
+    "observation": "A bronze lever protrudes from the stone.",
+    "aliases": [
+      "lever"
+    ],
+    "detail": "A bell rope disappears into a seam in the wall."
+  },
+  {
+    "id": "choir_gate",
+    "kind": "Gate",
+    "name": "Choir gate",
+    "observation": "A choir gate divides the passage.",
+    "aliases": [
+      "door"
+    ],
+    "detail": "A treble clef is cut into the lock. It takes a brass key."
+  },
+  {
+    "id": "rusted_chest",
+    "kind": "Chest",
+    "name": "Rusted chest",
+    "observation": "Flakes of metal surround a rusted chest.",
+    "aliases": [
+      "coffer"
+    ],
+    "detail": "A clasp bears the mark of the undertaker."
+  },
+  {
+    "id": "lacquered_chest",
+    "kind": "Chest",
+    "name": "Lacquered chest",
+    "observation": "A lacquered chest shines in the gloom.",
+    "aliases": [
+      "box"
+    ],
+    "detail": "Fine cracks run around the rim."
+  },
+  {
+    "id": "ash_altar",
+    "kind": "Shrine",
+    "name": "Ash altar",
+    "observation": "Fine grey dust coats an ash altar.",
+    "aliases": [
+      "altar"
+    ],
+    "detail": "A prayer bowl holds a little ash."
+  },
+  {
+    "id": "weeping_statue",
+    "kind": "Rubble",
+    "name": "Weeping statue",
+    "observation": "Dark streaks stain the face of a weeping statue.",
+    "aliases": [
+      "statue"
+    ],
+    "detail": "The tear marks form letters above a loose stone in the plinth.",
+    "technique": {
+      "verb": "interpret",
+      "skill": "history",
+      "dc": 15,
+      "success": "The epitaph names the stone that hides the reliquary.",
+      "failure": "The marks are too worn to read."
+    }
+  },
+  {
+    "id": "funeral_mask",
+    "kind": "Clue",
+    "name": "Burial seal",
+    "observation": "A burial seal bears a ring of tiny letters.",
+    "aliases": [
+      "seal",
+      "relic"
+    ],
+    "inscription": "The tiny letters read, ‘Name the dead and let them sleep.’",
+    "detail": "The seal bears the words of a funeral rite.",
+    "technique": {
+      "verb": "consecrate",
+      "skill": "religion",
+      "dc": 10,
+      "success": "The funeral rite stills the curses throughout the crypt.",
+      "failure": "The wax cracks before you finish the rite.",
+      "neutralizes": "Grave curse"
+    }
+  }
+]

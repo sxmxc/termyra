@@ -1,0 +1,107 @@
+{
+  "conversation": "usher",
+  "greetings": [
+    {
+      "next": "welcome"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "welcome",
+      "text": "Welcome.",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "class": "bard"
+              }
+            ]
+          },
+          "text": "Do you perform?"
+        }
+      ],
+      "responses": [
+        {
+          "id": 101,
+          "label": "Save me a seat.",
+          "next": "seat",
+          "effects": [
+            {
+              "accept": 81
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "when": {
+            "none": [
+              {
+                "outcome": [
+                  81,
+                  2
+                ]
+              }
+            ]
+          },
+          "label": "I can lead.",
+          "next": "seat",
+          "effects": [
+            {
+              "accept": 80
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "when": {
+            "none": [
+              {
+                "active": 80
+              }
+            ]
+          },
+          "label": "In the stalls.",
+          "next": "end",
+          "effects": [
+            {
+              "finish": [
+                81,
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "id": 104,
+          "label": "On stage.",
+          "next": "end",
+          "effects": [
+            {
+              "finish": [
+                80,
+                1
+              ]
+            },
+            {
+              "finish": [
+                81,
+                3
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat",
+      "text": "Where?",
+      "reuse": "welcome"
+    },
+    {
+      "id": "end",
+      "text": "Enjoy the music.",
+      "end": true
+    }
+  ]
+}

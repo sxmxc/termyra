@@ -983,13 +983,13 @@ impl Play {
                 if let Some((document, person)) = arg.split_once(" to ") {
                     let slot = target(&e.objects, noun_phrase(document), Verb::Read)?;
                     let item = &e.objects[slot];
-                    if item.actions.contains(&Verb::Read)
-                        || item.detail.is_none()
-                            && item.unavailable.iter().any(|(v, _)| *v == Verb::Read)
+                    if !item.read
+                        && (item.actions.contains(&Verb::Read)
+                            || item.unavailable.iter().any(|(v, _)| *v == Verb::Read))
                     {
                         return Err("You haven’t read that yet.".into());
                     }
-                    if !item.unavailable.iter().any(|(v, _)| *v == Verb::Read) {
+                    if !item.read {
                         return Err("That isn’t a document.".into());
                     }
                     document_slot = Some(slot);

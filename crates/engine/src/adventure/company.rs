@@ -147,8 +147,6 @@ impl Household {
             let mut kit = Inventory::starting(
                 b,
                 &t.grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
-                &t.actor,
-                hero.proficiency,
             )?;
             // Personal keys cannot alias founder allocations. Personal gear
             // never leaves the recruit, including after dismissal.
@@ -163,7 +161,7 @@ impl Household {
                     return Err(Error::InvalidDefinition);
                 }
             }
-            kit.origin = b.guide.background(&t.build);
+            hero.origin = b.guide.background(&t.build);
             kit.apply(b, &mut hero)?;
             let id = CompanionId(self.next.try_into().map_err(|_| Error::Limit)?);
             self.next = self.next.checked_add(1).ok_or(Error::Limit)?;

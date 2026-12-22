@@ -1,0 +1,18 @@
+[
+  {
+    "id": 14,
+    "name": "Sister Una",
+    "description": "A healer rinses a knife with water from her own flask.",
+    "when": {
+      "all": [
+        {
+          "outcome": [
+            11,
+            2
+          ]
+        }
+      ]
+    },
+    "dialogue": "una"
+  }
+]

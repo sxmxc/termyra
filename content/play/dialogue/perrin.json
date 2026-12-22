@@ -1,0 +1,32 @@
+{
+  "conversation": "perrin",
+  "greetings": [
+    {
+      "next": "clearance",
+      "when": {}
+    }
+  ],
+  "nodes": [
+    {
+      "id": "clearance",
+      "text": "There’s a mine clerk up top counting the barrels. I could bring both carts down on the lift, but he’s got orders to ride with me.",
+      "responses": [
+        {
+          "id": 1310,
+          "label": "Find out what he wants.",
+          "next": "tally",
+          "effects": [
+            {
+              "decide": "driver_engaged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tally",
+      "text": "Names going in and out. Tell Sella she can have her water in ten minutes if she can stomach that.",
+      "end": true
+    }
+  ]
+}

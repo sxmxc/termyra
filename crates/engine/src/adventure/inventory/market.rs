@@ -86,15 +86,15 @@ fn split(stacks: &mut Vec<Stack>, key: u32, count: u8) -> Result<Stack, Error> {
 impl Inventory {
     /// Ordinary exchanges cannot consume a named possession.
     /// Never surrender rolled, worn, loose, at-risk or protected copies.
-    pub(in crate::adventure) fn exchange_key(&self, effect: &story::Effect) -> Option<u32> {
+    pub(in crate::adventure) fn exchange_key(
+        &self,
+        eligible: impl Fn(&Stack) -> bool,
+    ) -> Option<u32> {
         self.stacks
             .iter()
             .find(|s| {
-                (match effect {
-                    story::Effect::Take(item) => s.unique.is_none() && s.item == *item,
-                    story::Effect::Deliver(id) => s.unique == Some(*id),
-                    _ => false,
-                }) && s.room.is_none()
+                eligible(s)
+                    && s.room.is_none()
                     && s.worn.is_none()
                     && s.roll.is_none()
                     && !s.found

@@ -1,0 +1,10 @@
+[
+  {
+    "id": 3,
+    "name": "Mara Venn",
+    "title": "Contract registrar",
+    "description": "Mara strikes out a line in red ink.",
+    "tavern": true,
+    "dialogue": "mara"
+  }
+]

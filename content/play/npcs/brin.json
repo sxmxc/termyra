@@ -1,0 +1,16 @@
+[
+  {
+    "id": 11,
+    "name": "Brin Tallow",
+    "description": "The Grey Lanterns’ captain has set a third bowl beside the stewpot.",
+    "tavern": true,
+    "when": {
+      "none": [
+        {
+          "discovered": 100
+        }
+      ]
+    },
+    "dialogue": "brin"
+  }
+]

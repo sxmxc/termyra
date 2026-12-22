@@ -268,8 +268,7 @@ fn every_kit_enters_combat() {
                 .iter()
                 .map(|g| g.item.clone())
                 .collect::<Vec<_>>();
-            game.initialize_inventory(&book, &ids, player.actor())
-                .unwrap();
+            game.initialize_inventory(&book, &ids).unwrap();
             assert!(game.load(&book).unwrap() <= 36);
             game.hero.points = class.capacity;
             game.apply(&book, Command::Rest).unwrap();
@@ -1030,7 +1029,7 @@ fn inventory_transactions_and_extraction() {
         "iron",
     ]
     .map(str::to_string);
-    g.initialize_inventory(&b, &ids, &actor).unwrap();
+    g.initialize_inventory(&b, &ids).unwrap();
     let before = g.load(&b).unwrap();
     let expected = g.comparison(&b, Equip(3, false)).unwrap();
     rejected(&mut g, &b, Command::Inventory(Equip(4, false)));
@@ -1090,7 +1089,6 @@ fn seeded_room_loot_is_stable_and_recoverable() {
     g.initialize_inventory(
         &b,
         &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
-        &actor,
     )
     .unwrap();
     let mut save = serde_json::to_value(&g).unwrap();
@@ -1164,7 +1162,7 @@ fn inventory_weight_partial_collection_and_mixed_stock() {
     let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
     let mut g = Game::new(hero, 17, &b);
     let ids = grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>();
-    g.initialize_inventory(&b, &ids, &actor).unwrap();
+    g.initialize_inventory(&b, &ids).unwrap();
     g.pack = vec!["rowan".into(); 3];
     g.apply(&b, Command::Depart(0)).unwrap();
     g.pack.extend(["rowan".into(), "rowan".into()]);
@@ -1470,6 +1468,16 @@ fn company_manual_turns_rescue_and_reconnect() {
     for _ in 0..4 {
         let combat = dungeon(&g).encounter.as_ref().unwrap();
         assert_eq!(combat.allies.len(), 3);
+        let mut inspected = combat.founder_view().unwrap();
+        assert_eq!(inspected.actor(), 0);
+        assert_eq!(inspected.effects, combat.effects);
+        assert_eq!(inspected.allies, combat.allies);
+        assert_eq!(
+            combat.current_effects(),
+            combat.effects_for(combat.actor()).unwrap()
+        );
+        inspected.effects.0.push((Condition::Burn, 1));
+        assert_ne!(combat.effects, inspected.effects);
         assert_eq!(combat.pending.front(), Some(&combat.actor()));
         seen.insert(combat.actor());
         let action = Command::Decide(Decision {
@@ -1673,7 +1681,6 @@ fn promotion_choices_resume_and_cap_every_path() {
                 .iter()
                 .map(|v| v.item.clone())
                 .collect::<Vec<_>>(),
-            player.actor(),
         )
         .unwrap();
         let advance = |level, choice| Command::Company(CompanyAction::Advance(0, level, choice));
@@ -1925,7 +1932,7 @@ fn abandonment_forfeits_field_loot_and_keeps_private_journal() {
     g.apply(&b, Command::Depart(4)).unwrap();
     let saved: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
     let inv = saved.record;
-    assert!(inv.journal[0].contains("Abandoned"));
+    assert!(inv.previous[0].summary.contains("Abandoned"));
     assert_eq!(inv.previous[0].finds[0].item, "brine");
     assert_eq!(inv.previous[0].xp, 18);
 }
@@ -2211,7 +2218,6 @@ fn measure_encounters(size: usize, level: u8, tier: u32, keeper: bool) {
                     g.initialize_inventory(
                         &book,
                         &grants.iter().map(|v| v.item.clone()).collect::<Vec<_>>(),
-                        &actor,
                     )
                     .unwrap();
                     let team = g.company.as_mut().unwrap();
@@ -2489,13 +2495,11 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     let witness = site(&mut game, |s| s.knows).unwrap();
     let run = dungeon(&game);
     let entity = &run.rooms[run.position].objects[witness as usize].id;
-    book.stories = serde_json::from_value(serde_json::json!({
-        "people":[{"id":1,"entity":entity,"name":"Reeve","description":"A witness.","greetings":[{"next":1}]}],
-        "nodes":[{"id":1,"person":1,"text":"Good morning."}]
-    })).unwrap();
+    book.npcs = serde_json::from_value(serde_json::json!([{"id":1,"entity":entity,"name":"Reeve","description":"A witness.","dialogue":"witness"}])).unwrap();
+    book.dialogue=serde_json::from_value(serde_json::json!([{"conversation":"witness","greetings":[{"next":"hello"}],"nodes":[{"id":"hello","text":"Good morning.","end":true}]}])).unwrap();
     let prior = game.context.clone();
     game.apply(&book, Command::Talk(1)).unwrap();
-    assert_eq!(game.story.conversation, Some((1, 1)));
+    assert_eq!(game.story.conversation, Some((1, "hello".into())));
     game.apply(&book, Command::Leave).unwrap();
     assert_eq!(game.context, prior);
     assert!(
@@ -2537,7 +2541,6 @@ fn keeper_campaign() {
     g.initialize_inventory(
         &b,
         &grants.iter().map(|v| v.item.clone()).collect::<Vec<_>>(),
-        &actor,
     )
     .unwrap();
     let mut bought = vec![];
@@ -2796,11 +2799,10 @@ fn treatment_tools_and_training_are_distinct() {
     g.initialize_inventory(
         &book,
         &["spellbook", "field_journal", "lockpick"].map(String::from),
-        &actor,
     )
     .unwrap();
     let kit = &g.inventory;
-    assert!(!kit.trained("sleight_of_hand"));
+    assert!(!g.hero.trained("sleight_of_hand"));
     assert_eq!(g.hero.skills["sleight_of_hand"], 1);
     assert_eq!(kit.base_skills(&book).unwrap()["investigation"], 1);
     assert_eq!(
@@ -3812,7 +3814,6 @@ fn consecutive_elementalist_openings() {
             .initialize_inventory(
                 &b,
                 &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
-                &actor,
             )
             .unwrap();
         template.gold = 30;

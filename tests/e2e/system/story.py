@@ -76,7 +76,7 @@ def exercise_story(page, term, restart):
     page.set_viewport_size({"width": 1280, "height": 720})
     screen(page, "Show me the press.")
     press(page, "2")
-    screen(page, "Earlier conversation")
+    screen(page, "Show me the press.")
     screen(page, "Success")
     frame("Printer · investigate")
     page.screenshot(path=out / "check.png")

@@ -1250,10 +1250,23 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     let s = store(&pool, "west").await;
     let catalogue = || {
         let mut book = game_content::load_play("../../content", s.catalog()).unwrap();
-        book.stories = serde_json::from_str(include_str!(
-            "../../../crates/content/tests/fixtures/crossing.json"
-        ))
-        .unwrap();
+        macro_rules! fixture {
+            ($path:literal) => {
+                serde_json::from_str(include_str!(concat!(
+                    "../../../crates/content/tests/fixtures/crossing/",
+                    $path,
+                    ".json"
+                )))
+                .unwrap()
+            };
+        }
+        book.npcs = fixture!("npcs/ada");
+        let rigger: Vec<_> = fixture!("npcs/rigger");
+        book.npcs.extend(rigger);
+        book.dialogue = vec![fixture!("dialogue/ada"), fixture!("dialogue/rigger")];
+        book.adventures = fixture!("adventures/crossing");
+        book.quests.clear();
+        book.campaigns.clear();
         book
     };
     let world = World::load(&pool, "west", catalogue()).await.unwrap();
@@ -1280,7 +1293,10 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     let world = World::load(&pool, "west", catalogue()).await.unwrap();
     let resumed = roster.enter(id).await.unwrap();
     let scene = play(&resumed, &world, id, None).await.unwrap();
-    assert_eq!(scene.story.dialogue.unwrap().speech, "Then we can cross.");
+    assert_eq!(
+        scene.story.dialogue.unwrap().lines[0].text(),
+        "Then we can cross."
+    );
     assert!(play(&first, &world, id, Some((4, Leave))).await.is_err());
     play(&resumed, &world, id, Some((4, Leave))).await.unwrap();
     play(&resumed, &world, id, Some((5, Take))).await.unwrap();
@@ -1295,4 +1311,93 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
     assert_eq!(settled.gold, before.gold + 3);
     assert!(settled.story.finished.contains(&550));
     assert!(s.for_account(2).unwrap().enter(id).await.is_err());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
+    use protocol::play::Move::*;
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let load = || game_content::load_play("../../content", s.catalog()).unwrap();
+    let world = World::load(&pool, "west", load()).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let first = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let other = s.for_account(2).unwrap();
+    let second = other.create(key(2), &draft(&s, "Indigo")).await.unwrap();
+    for (id, count) in [(first, 6), (second, 1)] {
+        let session = (if id == first { &roster } else { &other })
+            .enter(id)
+            .await
+            .unwrap();
+        play(&session, &world, id, None).await.unwrap();
+        for i in 0..count {
+            play(&session, &world, id, Some((2 * i, Talk(i as u32 + 1))))
+                .await
+                .unwrap();
+            if id == first {
+                play(&session, &world, id, Some((2 * i + 1, Leave)))
+                    .await
+                    .unwrap();
+            }
+        }
+    }
+    let snapshot = || {
+        sqlx::query_scalar::<_, String>("SELECT state::text FROM play_states ORDER BY state::text")
+            .fetch_all(&pool)
+    };
+    let before = snapshot().await.unwrap();
+    let extend = || {
+        let mut b = load();
+        b.dialogue
+            .iter_mut()
+            .find(|d| d.id == "edric")
+            .unwrap()
+            .nodes
+            .iter_mut()
+            .find(|n| n.id == "welcome")
+            .unwrap()
+            .responses
+            .push(
+                serde_json::from_str(r#"{"id":99001,"label":"Another round?","next":"welcome"}"#)
+                    .unwrap(),
+            );
+        b
+    };
+    let updated = World::load(&pool, "west", extend()).await.unwrap();
+    for id in [first, second] {
+        let session = (if id == first { &roster } else { &other })
+            .enter(id)
+            .await
+            .unwrap();
+        let scene = play(&session, &updated, id, None).await.unwrap();
+        if id == second {
+            assert!(
+                scene
+                    .story
+                    .dialogue
+                    .unwrap()
+                    .responses
+                    .iter()
+                    .any(|r| r.0 == 99001)
+            );
+        } else {
+            assert!(scene.story.dialogue.is_none());
+        }
+    }
+    assert_eq!(before, snapshot().await.unwrap());
+    let mut invalid = extend();
+    invalid
+        .dialogue
+        .iter_mut()
+        .flat_map(|d| &mut d.nodes)
+        .flat_map(|n| &mut n.responses)
+        .find(|r| r.id == 99001)
+        .unwrap()
+        .next = Some("return".into());
+    assert!(matches!(
+        World::load(&pool, "west", invalid).await,
+        Err(Error::Content(_))
+    ));
+    assert!(World::load(&pool, "west", load()).await.is_err());
+    assert_eq!(before, snapshot().await.unwrap());
 }

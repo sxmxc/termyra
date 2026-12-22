@@ -631,9 +631,7 @@ pub(super) async fn load(
                                 .min(play.scene.story.people.len().saturating_sub(1));
                         }
                         if let Some(service) = play.scene.story.service.take() {
-                            if let Some(request) =
-                                play.input(KeyCode::Char(play::service_info(service).0))
-                            {
+                            if let Some(request) = play.open_service(service) {
                                 play.reading.people = true;
                                 command = request;
                                 refreshed = Some(Box::new(play));
@@ -777,6 +775,9 @@ pub(super) async fn load(
                 next.notice = match code {
                     CharacterError::NoSlot => "No free slot.",
                     CharacterError::RateLimited => "Wait a moment and retry.",
+                    CharacterError::Invalid => {
+                        "That action is unavailable. Choose another approach."
+                    }
                     CharacterError::Stale => {
                         "Character unavailable or changed. Refresh the roster."
                     }

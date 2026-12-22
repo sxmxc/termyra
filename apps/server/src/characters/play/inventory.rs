@@ -548,9 +548,7 @@ fn project_page(
         }
         if let Some(r) = receipt {
             journal.push(r.story.join(" / "));
-            journal.push(r.summary.clone())
         }
-        journal.extend(record.into_iter().flat_map(|r| &r.journal).cloned());
     }
     journal.truncate(12);
     let fitting = member

@@ -1,0 +1,19 @@
+[
+  {
+    "id": 30,
+    "title": "Ask Cael for the missing line of Edric’s breakfast song.",
+    "when": {
+      "all": [
+        {
+          "met": 1
+        }
+      ]
+    },
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Edric can sing the whole song again. The pans are in danger."
+      }
+    ]
+  }
+]

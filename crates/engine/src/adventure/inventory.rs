@@ -1,7 +1,7 @@
 //! Owned stacks retain their provenance even when left in a visited room.
 mod market;
 use super::*;
-use crate::{modifier, resolution::Die};
+use crate::modifier;
 pub use market::*;
 use std::collections::BTreeMap;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,15 +70,9 @@ pub struct Stack {
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inventory {
     #[serde(default)]
-    pub origin: Background,
-    #[serde(default)]
     pub account: Store,
     pub stacks: Vec<Stack>,
     next: u32,
-    training: Vec<String>,
-
-    pub(super) skills: BTreeMap<String, i16>,
-    pub opened: Vec<(usize, u8)>,
 }
 impl Book {
     pub fn good(&self, id: &str) -> Result<&Good, Error> {
@@ -89,10 +83,6 @@ impl Book {
     }
 }
 impl Inventory {
-    /// Training alone qualifies an assistant, regardless of equipment or path.
-    pub fn trained(&self, skill: &str) -> bool {
-        self.skills.get(skill).is_some_and(|n| *n > 0)
-    }
     /// Bonuses from base items. Duplicate carried tools never stack.
     pub fn base_skills(&self, b: &Book) -> Result<BTreeMap<String, u8>, Error> {
         let mut bonuses = BTreeMap::new();
@@ -108,23 +98,8 @@ impl Inventory {
         Ok(bonuses)
     }
     /// Build the same starting loadout for roster inspection and first entry.
-    pub fn starting(
-        b: &Book,
-        owned: &[String],
-        actor: &crate::creation::Actor,
-
-        proficiency: i16,
-    ) -> Result<Self, Error> {
-        let mut inv = Inventory {
-            training: actor.equipment_proficiencies.clone(),
-
-            skills: actor
-                .training
-                .iter()
-                .map(|t| (t.skill.clone(), i16::from(t.rank.bonus() / 2) * proficiency))
-                .collect(),
-            ..Default::default()
-        };
+    pub fn starting(b: &Book, owned: &[String]) -> Result<Self, Error> {
+        let mut inv = Self::default();
         for id in owned {
             let d = b.good(id)?;
             let worn = d.slot.filter(|slot| inv.worn(*slot).is_none());
@@ -179,7 +154,7 @@ impl Inventory {
         }
         Ok(self.next)
     }
-    fn equip(&mut self, b: &Book, key: u32, second: bool) -> Result<(), Error> {
+    fn equip(&mut self, b: &Book, h: &Hero, key: u32, second: bool) -> Result<(), Error> {
         let s = self
             .stacks
             .iter()
@@ -193,7 +168,7 @@ impl Inventory {
             }
             slot = Slot::Second
         }
-        if s.worn == Some(slot) || !d.requires.iter().all(|p| self.training.contains(p)) {
+        if s.worn == Some(slot) || !h.permits(&d.requires) {
             return Err(Error::Unavailable);
         }
         if slot == Slot::Off
@@ -217,43 +192,28 @@ impl Inventory {
             .iter()
             .find(|c| c.id == h.class)
             .ok_or(Error::InvalidDefinition)?;
-        h.skills.clone_from(&self.skills);
-        let dex = modifier(h.dexterity);
-        h.ac = 10 + dex;
-        h.ranged = false;
-        h.weapon = Die::D4;
-        h.weapon_modifier = modifier(h.attributes[0]);
-        h.element = None;
+        h.reset_skills();
+        let worn = self.stacks.iter().filter(|x| x.worn.is_some());
+        h.equip_base(
+            worn.clone()
+                .filter_map(|s| b.gear.iter().find(|g| g.id == s.item)),
+        )?;
         h.bane.clear();
         h.ability_modifier = modifier(h.attributes[c.attribute as usize]);
-        let mut defense = 0;
         let mut bonuses = Bonuses::default();
-        for s in self.stacks.iter().filter(|x| x.worn.is_some()) {
+        for s in worn {
             let d = b.good(&s.item)?;
             bonuses.add(s);
-            if let Some(g) = b.gear.iter().find(|x| x.id == s.item) {
-                match g.effect {
-                    Equipment::Weapon { style, die } => {
-                        h.ranged = matches!(style, Weapon::Ranged);
-                        h.weapon = die;
-                        h.bane.clone_from(&d.bane);
-                        h.element = g.element;
-                        h.weapon_modifier =
-                            modifier(h.attributes[style.attribute(h.attributes) as usize]) + d.power
-                    }
-                    Equipment::Shield(n) => defense += n,
-                    Equipment::Light(n) | Equipment::Medium(n) | Equipment::Heavy(n) => {
-                        h.ac = n + g.effect.armor_dex(dex)
-                    }
-                }
+            if s.worn == Some(Slot::Main) {
+                h.bane.clone_from(&d.bane);
+                h.weapon_modifier += d.power;
             }
-            defense += d.defense;
+            h.ac += d.defense;
             h.ability_modifier += d.magic;
         }
         for (skill, n) in self.base_skills(b)? {
             *h.skills.entry(skill).or_default() += i16::from(n);
         }
-        h.ac += defense;
         bonuses.apply(h);
         b.progression.apply_features(h)
     }
@@ -262,13 +222,8 @@ impl Inventory {
 /// combat pack with secured units before the expedition boundary.
 pub const TONIC_KEY: u32 = 1 << 31;
 impl Game {
-    pub fn initialize_inventory(
-        &mut self,
-        b: &Book,
-        owned: &[String],
-        actor: &crate::creation::Actor,
-    ) -> Result<(), Error> {
-        let inv = Inventory::starting(b, owned, actor, self.hero.proficiency)?;
+    pub fn initialize_inventory(&mut self, b: &Book, owned: &[String]) -> Result<(), Error> {
+        let inv = Inventory::starting(b, owned)?;
         inv.apply(b, &mut self.hero)?;
         self.inventory = inv;
         Ok(())
@@ -290,7 +245,7 @@ impl Game {
             })
     }
     pub fn capacity(&self) -> u16 {
-        self.inventory.origin.capacity() + 20 + 2 * u16::from(self.hero.attributes[0])
+        self.hero.origin.capacity() + 20 + 2 * u16::from(self.hero.attributes[0])
     }
     /// Preview an external item without aliasing any carried instance key.
     pub fn fitting(&self, b: &Book, item: &Stack, second: bool) -> Result<Hero, Error> {
@@ -322,7 +277,7 @@ impl Game {
     }
     fn change(i: &mut Inventory, b: &Book, h: &mut Hero, op: InventoryAction) -> Result<(), Error> {
         match op {
-            InventoryAction::Equip(k, r) => i.equip(b, k, r)?,
+            InventoryAction::Equip(k, r) => i.equip(b, h, k, r)?,
             InventoryAction::Remove(k) => {
                 i.stacks
                     .iter_mut()
@@ -612,7 +567,7 @@ impl Game {
                 if room.objects.get(n as usize).is_some_and(|o| {
                     o.open
                         && !o.collected
-                        && !inv.opened.contains(&(r.position, n))
+                        && !r.opened.contains(&(r.position, n))
                         && r.spec.definition(b).is_some_and(|f| {
                             f.objects.iter().any(|d| {
                                 d.id == o.id
@@ -621,7 +576,7 @@ impl Game {
                         })
                 }) =>
             {
-                inv.opened.push((r.position, n));
+                r.opened.push((r.position, n));
                 2 + usize::from(n)
             }
             _ => return Ok(()),

@@ -1,0 +1,151 @@
+[
+  {
+    "id": 100,
+    "name": "The pump stairs",
+    "description": "Elian traced a way under the Harrowden mine. The families are drawing foul water.",
+    "objective": "Find Sella in the lower ward and agree what to do with the hands she has left.",
+    "level": 1,
+    "threat": 0,
+    "bounty": 6,
+    "when": {
+      "all": [
+        {
+          "active": 12
+        }
+      ]
+    },
+    "destination": "lower_ward",
+    "requires": {
+      "any": [
+        {
+          "discovered": 108
+        },
+        {
+          "discovered": 109
+        },
+        {
+          "discovered": 110
+        },
+        {
+          "discovered": 111
+        },
+        {
+          "discovered": 112
+        }
+      ]
+    },
+    "features": "mine",
+    "rooms": [
+      {
+        "id": "pump_stairs",
+        "at": [
+          0,
+          0
+        ],
+        "name": "Pump stairs",
+        "description": "A cold draught blows from the east. Scratch marks lead south to a tool cage."
+      },
+      {
+        "id": "tool_cage",
+        "at": [
+          0,
+          1
+        ],
+        "name": "Tool cage",
+        "description": "Something gnaws at the leather of a pump belt.",
+        "enemy": "rat",
+        "objects": [
+          {
+            "feature": "ore_chest",
+            "gold": 3
+          }
+        ]
+      },
+      {
+        "id": "split_pipe",
+        "at": [
+          1,
+          0
+        ],
+        "name": "Split main",
+        "description": "Black water leaks from a joint. The ladder up to the fan is buried.",
+        "entities": [
+          "beam"
+        ],
+        "people": [
+          13,
+          14,
+          6
+        ]
+      },
+      {
+        "id": "fan_walk",
+        "at": [
+          1,
+          -1
+        ],
+        "name": "Fan walk",
+        "description": "A grey lantern burns on the far side of a gap in the walk.",
+        "discovery": 106,
+        "enemy": "mite",
+        "item": "dirk"
+      },
+      {
+        "id": "lower_ward",
+        "at": [
+          2,
+          0
+        ],
+        "name": "Lower ward",
+        "description": "Beds fill a disused washhouse. The water in the copper has a skin of oil.",
+        "people": [
+          12
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "pump_stairs",
+        "tool_cage"
+      ],
+      [
+        "pump_stairs",
+        "split_pipe"
+      ],
+      [
+        "split_pipe",
+        "fan_walk"
+      ],
+      [
+        "split_pipe",
+        "lower_ward"
+      ]
+    ],
+    "discoveries": [
+      {
+        "id": 106,
+        "text": "A grey lamp is burning beyond the broken air shaft. Someone has trimmed the wick."
+      },
+      {
+        "id": 108,
+        "text": "The mine now keeps a tally of everyone using the lift."
+      },
+      {
+        "id": 109,
+        "text": "Two healers are boiling dressings in the ward. The families have had a night’s sleep."
+      },
+      {
+        "id": 110,
+        "text": "Nett can still carry small parcels through the drain without passing the mine office."
+      },
+      {
+        "id": 111,
+        "text": "The lower houses gave up their water ration to wash the sick."
+      },
+      {
+        "id": 112,
+        "text": "The ward sent two fitters to look for Brin. The fan is still broken."
+      }
+    ]
+  }
+]

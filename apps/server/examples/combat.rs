@@ -127,7 +127,6 @@ fn main() {
                 g.initialize_inventory(
                     &book,
                     &grants.iter().map(|v| v.item.clone()).collect::<Vec<_>>(),
-                    &actor,
                 )
                 .unwrap();
                 g.gold = 50;

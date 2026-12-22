@@ -18,102 +18,14 @@
       "captain"
     ],
     "objects": [
-      {
-        "id": "cookbook",
-        "kind": "Book",
-        "name": "Cookbook",
-        "observation": "A grease-stained cookbook lies open.",
-        "aliases": [
-          "book"
-        ],
-        "detail": "Grease obscures a plan of the gate fastenings."
-      },
-      {
-        "id": "ladle_lever",
-        "kind": "Lever",
-        "name": "Ladle lever",
-        "observation": "A ladle lever hangs from a nail.",
-        "aliases": [
-          "lever"
-        ],
-        "detail": "The long handle pivots on a nail."
-      },
-      {
-        "id": "scrap_gate",
-        "kind": "Gate",
-        "name": "Scrap gate",
-        "observation": "A scrap gate blocks the way.",
-        "aliases": [
-          "door"
-        ],
-        "detail": "A battered padlock holds the planks together. It takes an iron key."
-      },
-      {
-        "id": "red_chest",
-        "kind": "Chest",
-        "name": "Red chest",
-        "observation": "A red chest stands on short legs.",
-        "aliases": [
-          "box"
-        ],
-        "detail": "The lid smells of stolen pepper."
-      },
-      {
-        "id": "hide_chest",
-        "kind": "Chest",
-        "name": "Hide chest",
-        "observation": "A hide chest is laced with rawhide.",
-        "aliases": [
-          "trunk"
-        ],
-        "detail": "A wire threads a row of old boot buckles."
-      },
-      {
-        "id": "tooth_altar",
-        "kind": "Shrine",
-        "name": "Tooth altar",
-        "observation": "Small bones litter a tooth altar.",
-        "aliases": [
-          "altar"
-        ],
-        "detail": "A chalk hand points to a worn kneeling mat."
-      },
-      {
-        "id": "broken_barricade",
-        "kind": "Rubble",
-        "name": "Broken barricade",
-        "observation": "Tins hang from a broken barricade.",
-        "aliases": [
-          "debris"
-        ],
-        "detail": "Tins rattle above a gap beneath the barricade.",
-        "technique": {
-          "verb": "sneak",
-          "skill": "acrobatics",
-          "dc": 15,
-          "success": "You slip past the rattling tins to the supply cache.",
-          "failure": "The tins fall."
-        }
-      },
-      {
-        "id": "dice_cup",
-        "kind": "Clue",
-        "name": "Blade tripline",
-        "observation": "A blade tripline glints just above the ground.",
-        "aliases": [
-          "alarm",
-          "line"
-        ],
-        "detail": "A lightly tensioned wire leads to the spring blades.",
-        "technique": {
-          "verb": "silence",
-          "skill": "stealth",
-          "dc": 10,
-          "success": "You cut the tripline. The spring blades fall slack.",
-          "failure": "The tripline snaps out of reach.",
-          "neutralizes": "Spring blade"
-        }
-      }
+      "cookbook",
+      "ladle_lever",
+      "scrap_gate",
+      "red_chest",
+      "hide_chest",
+      "tooth_altar",
+      "broken_barricade",
+      "dice_cup"
     ],
     "rooms": [
       {
@@ -245,14 +157,18 @@
         {
           "name": "Tripwire spikes",
           "save": "dexterity",
-          "consequence": {"Damage": 1},
+          "consequence": {
+            "Damage": 1
+          },
           "notice": 11,
           "disarm": 10
         },
         {
           "name": "Spring blade",
           "save": "dexterity",
-          "consequence": {"Damage": 2},
+          "consequence": {
+            "Damage": 2
+          },
           "notice": 14,
           "disarm": 15
         }

@@ -188,7 +188,7 @@ function classPages(data, { add, ref, refs, link }) {
 }
 
 function originPages(data, { add, ref, refs, matching, link }) {
-  const { races, backgrounds, traits, skills, proficiencies, field, goods, families } = data;
+  const { races, backgrounds, traits, skills, proficiencies, field, goods, features } = data;
   for (const r of races.values()) {
     const rule = required(field.races[r.id], 'field rule ' + r.id);
     add(path('races', r.id), r.display_name, required(r.description, r.id + ' description'), [
@@ -223,8 +223,8 @@ function originPages(data, { add, ref, refs, matching, link }) {
       ['Background training', matching('backgrounds', trained)], ['Race training', matching('races', trained)],
       ['Race specialty', matching('races', r => field.races[r.id].skills.includes(s.id))],
       ['Background specialty', matching('backgrounds', b => field.backgrounds[b.id].includes(s.id))],
-      ['Field techniques', [...new Set([...families.values()].flatMap(f => f.objects
-        .filter(o => o.technique?.skill === s.id).map(o => o.technique.verb)))]],
+      ['Field techniques', [...new Set([...features.values()]
+        .filter(o => o.technique?.skill === s.id).map(o => o.technique.verb))]],
       ['Equipment', [...goods.values()].filter(g => g.skill === s.id).map(g => ref('equipment', g.id))],
       ['Resolution', link('rules', 'Checks and training')],
     ]);

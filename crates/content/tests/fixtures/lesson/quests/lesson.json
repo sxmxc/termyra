@@ -1,0 +1,26 @@
+[
+  {
+    "id": 80,
+    "title": "Lead a rehearsal",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Led the chorus."
+      }
+    ]
+  },
+  {
+    "id": 81,
+    "title": "Choose a seat",
+    "outcomes": [
+      {
+        "id": 2,
+        "text": "Joined the audience."
+      },
+      {
+        "id": 3,
+        "text": "Joined the performers."
+      }
+    ]
+  }
+]

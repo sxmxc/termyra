@@ -234,7 +234,7 @@ pub fn play(mut g: Game, b: &Book, force: bool, explore: bool) -> Value {
         }
         metrics["visited"] = json!(d.trail.len());
         metrics["optionalFights"] = json!(d.battles - fights.unwrap_or(d.battles));
-        metrics["containers"] = json!(g.inventory.opened.len());
+        metrics["containers"] = json!(d.opened.len());
         metrics["supplies"] = json!(d.used);
         let cmd = if g.hero.hp == 0 && d.encounter.as_ref().is_none_or(|e| e.wiped()) {
             Some(Command::DeathSave)

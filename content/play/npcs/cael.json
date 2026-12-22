@@ -1,0 +1,10 @@
+[
+  {
+    "id": 4,
+    "name": "Brother Cael",
+    "title": "Travelling priest",
+    "description": "Cael hums a verse, then tries it lower.",
+    "tavern": true,
+    "dialogue": "cael"
+  }
+]

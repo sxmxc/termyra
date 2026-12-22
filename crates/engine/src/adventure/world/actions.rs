@@ -157,8 +157,12 @@ impl Expedition {
             _ => None,
         }
     }
-    fn difficulty(&self, t: &Attempt, action: Verb) -> i16 {
-        t.dc - i16::from(matches!(action, Move | Free) && self.any(|s| s.helped == Some(true))) * 2
+    fn difficulty(&self, t: &Attempt, action: Verb, slot: usize) -> i16 {
+        t.dc - i16::from(
+            matches!(action, Move | Free)
+                && self.relevant_force(&self.rooms[self.position], slot)
+                && self.handler_help(),
+        ) * 2
     }
     pub fn observe_entity(&self, b: &Book, slot: usize) -> Option<Observation> {
         let (r, o, s) = self.contact(slot)?;
@@ -252,11 +256,12 @@ impl Expedition {
             explain(
                 &[Move],
                 if !done
+                    && self.relevant_force(r, slot)
                     && self.rooms.iter().flat_map(|r| &r.objects).any(|o| {
                         o.state.as_ref().is_some_and(|s| s.helped == Some(false))
                             && !o.tried.contains(&Calm)
                     })
-                    && !self.any(|s| s.helped == Some(true))
+                    && !self.handler_help()
                 {
                     "Failed. More help could change the odds."
                 } else {
@@ -347,7 +352,7 @@ impl Expedition {
         let heard = self.heard();
         let before = self.contract_complete();
         let forfeited = self.forced_objective() || v == Force && self.relevant_force(room, slot);
-        let assisted = self.any(|s| s.helped == Some(true));
+        let assisted = self.handler_help();
         let check = matches!(v, Move | Free | Calm | Help | Persuade | Secure | Disarm)
             || v == Investigate && !heard;
         let target = if v == Free {
@@ -361,7 +366,7 @@ impl Expedition {
             Secure => Disarm,
             _ => v,
         };
-        let difficulty = test.map(|t| self.difficulty(t, exam.unwrap_or(v)));
+        let difficulty = test.map(|t| self.difficulty(t, exam.unwrap_or(v), slot));
         if check {
             let t = test.ok_or(Error::InvalidDefinition)?;
             let index = *b
@@ -373,7 +378,7 @@ impl Expedition {
                 hero,
                 origin,
                 help,
-                (&t.skill, index, self.difficulty(t, v)),
+                (&t.skill, index, self.difficulty(t, v, slot)),
                 out,
             );
         }
@@ -514,13 +519,15 @@ impl Expedition {
             _ => return Err(Error::Unavailable),
         }
         // Support changes the odds. Only failed, still-open approaches reopen.
-        if !assisted && self.any(|s| s.helped == Some(true)) {
-            for a in self.rooms.iter_mut().flat_map(|room| &mut room.objects) {
-                if let Some(s) = &a.state {
-                    a.tried.retain(|v| match v {
-                        Move => s.cleared != Some(false),
-                        _ => true,
-                    });
+        if !assisted && self.handler_help() {
+            for i in 0..self.rooms.len() {
+                for slot in 0..self.rooms[i].objects.len() {
+                    if self.relevant_force(&self.rooms[i], slot) {
+                        let a = &mut self.rooms[i].objects[slot];
+                        if a.state.as_ref().is_some_and(|s| s.cleared == Some(false)) {
+                            a.tried.retain(|v| *v != Move);
+                        }
+                    }
                 }
             }
         }

@@ -1,0 +1,47 @@
+{
+  "conversation": "rigger",
+  "greetings": [
+    {
+      "next": "tools"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "tools",
+      "text": "Need a tool?",
+      "responses": [
+        {
+          "id": 545,
+          "label": "Trade the dirk for a spear.",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              },
+              {
+                "possession": 555
+              },
+              {
+                "completed": 550
+              }
+            ]
+          },
+          "next": "trade",
+          "effects": [
+            {
+              "deliver": 555
+            },
+            {
+              "give": "spear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "text": "Here you go.",
+      "reuse": "tools"
+    }
+  ]
+}

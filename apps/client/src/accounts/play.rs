@@ -11,6 +11,7 @@ use protocol::{
     play::{Move, PlayState, Scene, Service},
     roster::{CharacterCommand, Sheet},
 };
+pub(crate) use story::conversation_line;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum ScreenMode {
@@ -77,30 +78,10 @@ impl Play {
     /// The selected roster row owns the display name. Keep stable actor IDs.
     pub(super) fn identify_player(&mut self, name: &str) {
         name.clone_into(&mut self.player);
-        let identify = |line: &mut String| {
-            if let Some(rest) = line.strip_prefix("Player ") {
-                *line = format!("{name} {rest}");
-            }
-            if line == "Founder takes the lead." || line == "Player takes the lead." {
-                *line = format!("{name} takes the lead.")
-            }
-        };
-        self.scene.log.iter_mut().for_each(identify);
-        for line in &mut self.scene.ailments {
-            if let Some(rest) = line
-                .strip_prefix("Founder / ")
-                .or_else(|| line.strip_prefix("Player / "))
-            {
-                *line = format!("{name} / {rest}");
-            }
-        }
         let party = match &mut self.scene.state {
             PlayState::Tavern(t) => &mut t.party,
             PlayState::Combat(b) => &mut b.party,
-            PlayState::Expedition { exploration, .. } => {
-                exploration.recent.iter_mut().for_each(identify);
-                &mut exploration.party
-            }
+            PlayState::Expedition { exploration, .. } => &mut exploration.party,
             PlayState::Memorial => return,
         };
         if let Some(player) = party.iter_mut().find(|m| m.0 == 0) {
@@ -315,6 +296,22 @@ impl Play {
             revision: Some(self.scene.revision.clone()),
         }
     }
+    pub(super) fn open_service(&mut self, service: Service) -> Option<CharacterCommand> {
+        use ScreenMode::*;
+        self.sheet_tab = 0;
+        self.mode = match service {
+            Service::Recruit => return Some(self.company_request()),
+            Service::Journal => {
+                self.reading.journal = true;
+                return None;
+            }
+            Service::Merchant => return Some(self.inventory_request(true)),
+            Service::Board => Board,
+            Service::Rest => Rest,
+            Service::Sheet => return Some(self.inspect()),
+        };
+        None
+    }
     pub fn input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
         if self.playback.is_some() {
             self.playback_input(key);
@@ -514,18 +511,7 @@ impl Play {
                         .iter()
                         .position(|s| key == KeyCode::Char(service_info(*s).0))?;
                 }
-                self.mode = match t.services.get(self.service)? {
-                    Service::Recruit => return Some(self.company_request()),
-                    Service::Journal => {
-                        self.reading.journal = true;
-                        return None;
-                    }
-                    Service::Merchant => return Some(self.inventory_request(true)),
-                    Service::Board => Board,
-                    Service::Rest => Rest,
-                    Service::Sheet => return Some(self.inspect()),
-                };
-                return None;
+                return self.open_service(*t.services.get(self.service)?);
             }
             (PlayState::Tavern(t), Board) => {
                 if key == KeyCode::Char('s') {

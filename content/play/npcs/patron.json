@@ -1,0 +1,19 @@
+[
+  {
+    "id": 20,
+    "name": "Your patron",
+    "description": "Your reflection in the dark window is a breath behind you.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "warlock"
+        },
+        {
+          "discovered": 100
+        }
+      ]
+    },
+    "dialogue": "patron"
+  }
+]

@@ -5,6 +5,21 @@ use ratatui::{
     widgets::{List, ListState},
 };
 impl Play {
+    pub(in crate::accounts::view) fn journal_lines(&self, t: &Theme) -> Vec<Line<'static>> {
+        self.scene
+            .story
+            .journal
+            .iter()
+            .flat_map(|(status, title)| {
+                [
+                    Line::styled(status.clone(), t.title),
+                    Line::styled(title.clone(), t.ink),
+                    Line::default(),
+                ]
+            })
+            .collect()
+    }
+
     pub(super) fn contacts(&self, f: &mut Frame<'_>, area: Rect, t: &Theme) {
         let people = &self.scene.story.people;
         if people.is_empty() {
@@ -79,7 +94,15 @@ impl Play {
                 Length(depth.max(2).min(area.height / 2)),
             ])
             .areas(area);
-            let mut lines = vec![];
+            let mut lines: Vec<_> = self
+                .reading
+                .history
+                .iter()
+                .map(|s| Line::styled(s.clone(), t.muted))
+                .collect();
+            if !lines.is_empty() {
+                lines.push(Line::styled("─", t.title));
+            }
             if let Some((die, bonus, dc, ok)) = d.roll {
                 let outcome = if ok { "Success" } else { "Failure" };
                 lines.push(Line::styled(
@@ -91,15 +114,20 @@ impl Play {
                     t.warning,
                 ));
             }
-            if let Some(n) = &d.narration {
-                lines.push(Line::styled(n.clone(), t.muted));
-            }
-            lines.push(Line::styled(d.speech.clone(), t.ink));
-            if !self.reading.history.is_empty() {
-                lines.push(Line::styled("Earlier conversation", t.title));
-                for line in &self.reading.history {
-                    lines.push(Line::styled(line.clone(), t.muted));
-                }
+            for line in &d.lines {
+                use protocol::play::Utterance::*;
+                let style = match line {
+                    Speech(_) => t.ink,
+                    Action(_) | Narration(_) => t.muted,
+                    PlayerAction(_) | PlayerSpeech(_) => t.title,
+                };
+                lines.push(Line::styled(
+                    match line {
+                        Speech(text) => text.clone(),
+                        _ => crate::accounts::play::conversation_line(line, &d.speaker),
+                    },
+                    style,
+                ));
             }
             reading(f, body, lines, &self.reading.scroll, t);
             let choices = d
@@ -125,17 +153,7 @@ impl Play {
             f.render_widget(preview, detail);
         } else if self.reading.journal {
             let area = panel(f, area, t, "JOURNAL", true);
-            let lines = story
-                .journal
-                .iter()
-                .flat_map(|(status, title)| {
-                    [
-                        Line::styled(status.clone(), t.title),
-                        Line::styled(title.clone(), t.ink),
-                        Line::default(),
-                    ]
-                })
-                .collect();
+            let lines = self.journal_lines(t);
             reading(f, area, lines, &self.reading.scroll, t);
         } else {
             let area = panel(f, area, t, "PEOPLE", true);

@@ -1,0 +1,78 @@
+{
+  "conversation": "ada",
+  "greetings": [
+    {
+      "when": {
+        "all": [
+          {
+            "tavern": true
+          }
+        ]
+      },
+      "next": "tide"
+    },
+    {
+      "next": "rope"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "tide",
+      "text": "The tide is turning.",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "rope_confirmed"
+              }
+            ]
+          },
+          "text": "The crossing is marked."
+        }
+      ],
+      "responses": [
+        {
+          "id": 546,
+          "label": "Show me your wares.",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              }
+            ]
+          },
+          "service": "merchant"
+        }
+      ]
+    },
+    {
+      "id": "rope",
+      "text": "Did you see the rope?",
+      "responses": [
+        {
+          "id": 540,
+          "when": {
+            "all": [
+              {
+                "discovered": 510
+              }
+            ]
+          },
+          "label": "Yes.",
+          "next": "cross",
+          "effects": [
+            {
+              "decide": "rope_confirmed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "text": "Then we can cross.",
+      "reuse": "tide"
+    }
+  ]
+}

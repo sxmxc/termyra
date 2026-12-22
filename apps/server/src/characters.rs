@@ -21,6 +21,7 @@ pub enum Error {
     NameTaken,
     NoSlot,
     Unavailable,
+    ActionUnavailable,
     RequestConflict,
     Storage(sqlx::Error),
 }

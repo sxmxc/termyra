@@ -1,9 +1,10 @@
-//! Gameplay v29 carries room interactions, scoped risks and settlement XP.
+//! Gameplay v30 carries room interactions, scoped risks and settlement XP.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
-pub const PLAY_VERSION: u16 = 29;
+pub use tactics::Utterance;
+pub const PLAY_VERSION: u16 = 30;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -277,7 +278,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 29);
+        assert_eq!(PLAY_VERSION, 30);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -332,6 +333,7 @@ pub struct Visible {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub person: Option<u32>,
     pub document: Option<u8>,
+    pub read: bool,
     pub key: Option<String>,
     pub name: String,
     pub aliases: Vec<String>,
@@ -718,8 +720,7 @@ pub struct StoryView {
 #[serde(deny_unknown_fields)]
 pub struct Dialogue {
     pub speaker: String,
-    pub narration: Option<String>,
-    pub speech: String,
+    pub lines: Vec<Utterance>,
     pub roll: Option<(i16, i16, i16, bool)>,
     pub responses: Vec<(u32, String, Option<String>)>,
 }
@@ -739,15 +740,14 @@ impl StoryView {
                         && text(description, 160)
                         && !self.people[..i].iter().any(|p| p.0 == *id)
                 })
-            && self.journal.len() <= 128
+            && self.journal.len() <= 145
             && self
                 .journal
                 .iter()
                 .all(|(k, v)| text(k, 16) && text(v, 330))
             && self.dialogue.as_ref().is_none_or(|d| {
                 text(&d.speaker, 110)
-                    && text(&d.speech, 800)
-                    && d.narration.as_ref().is_none_or(|v| text(v, 400))
+                    && Utterance::valid(&d.lines)
                     && d.roll.is_none_or(|(n, b, dc, _)| {
                         (1..=20).contains(&n) && (-100..=100).contains(&b) && (1..=30).contains(&dc)
                     })

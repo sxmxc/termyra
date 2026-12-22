@@ -1,0 +1,10 @@
+[
+  {
+    "id": 2,
+    "name": "Orla Reed",
+    "title": "Merchant",
+    "description": "Orla turns a scabbard over in her lap.",
+    "tavern": true,
+    "dialogue": "orla"
+  }
+]

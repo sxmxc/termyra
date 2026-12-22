@@ -72,8 +72,8 @@ fn analyze() {
         let items: Vec<_> = grants.iter().map(|v| v.item.clone()).collect();
         let prepare = |seed, level, size| -> Result<Game, Error> {
             let mut g = Game::new(hero.clone(), seed, b);
-            g.initialize_inventory(b, &items, &actor)?;
-            g.inventory.origin = b.guide.background(&build);
+            g.initialize_inventory(b, &items)?;
+            g.hero.origin = b.guide.background(&build);
             g.initialize_company(b, engine::CharacterId(1.try_into().unwrap()))?;
             train(&mut g, b, level, size)?;
             // Generate the measured board at the trained level, with untouched board stream.

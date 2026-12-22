@@ -19,102 +19,14 @@
       "bloom"
     ],
     "objects": [
-      {
-        "id": "royal_writ",
-        "kind": "Book",
-        "name": "Royal writ",
-        "observation": "A royal writ hangs from a thorn.",
-        "aliases": [
-          "writ"
-        ],
-        "detail": "A royal pardon names each gardener in a different ink."
-      },
-      {
-        "id": "roller_lever",
-        "kind": "Lever",
-        "name": "Roller lever",
-        "observation": "A roller lever sticks out of a brass housing.",
-        "aliases": [
-          "lever"
-        ],
-        "detail": "A cable vanishes behind the rack."
-      },
-      {
-        "id": "iron_gate",
-        "kind": "Gate",
-        "name": "Iron gate",
-        "observation": "An iron gate bars the way.",
-        "aliases": [
-          "door"
-        ],
-        "detail": "The lock takes an iron key."
-      },
-      {
-        "id": "travel_chest",
-        "kind": "Chest",
-        "name": "Travel chest",
-        "observation": "A travel chest rests on worn leather feet.",
-        "aliases": [
-          "box"
-        ],
-        "detail": "A merchant left in haste."
-      },
-      {
-        "id": "wage_box",
-        "kind": "Chest",
-        "name": "Wage box",
-        "observation": "A wage box bears a faded payroll number.",
-        "aliases": [
-          "safe"
-        ],
-        "detail": "A seal of red wax has split."
-      },
-      {
-        "id": "thorn_altar",
-        "kind": "Shrine",
-        "name": "Thorn altar",
-        "observation": "White flowers cling to a thorn altar.",
-        "aliases": [
-          "altar"
-        ],
-        "detail": "A thorn pins a scrap of royal parchment to the stone."
-      },
-      {
-        "id": "broken_racks",
-        "kind": "Rubble",
-        "name": "Broken racks",
-        "observation": "Broken racks lean under their own weight.",
-        "aliases": [
-          "debris"
-        ],
-        "detail": "A purse hangs just beyond your reach.",
-        "technique": {
-          "verb": "brace",
-          "skill": "nature",
-          "dc": 15,
-          "success": "You brace the shelves and reach the purse.",
-          "failure": "The shelves tip."
-        }
-      },
-      {
-        "id": "exhaust_wheel",
-        "kind": "Clue",
-        "name": "Exhaust wheel",
-        "observation": "Fumes curl around an exhaust wheel.",
-        "aliases": [
-          "wheel",
-          "exhaust"
-        ],
-        "detail": "The wheel controls the flow of air through the vents.",
-        "technique": {
-          "verb": "vent",
-          "skill": "medicine",
-          "dc": 10,
-          "success": "The exhaust wheel spins freely. The air is clear.",
-          "failure": "The exhaust wheel jams. The fumes linger.",
-          "neutralizes": "Choke gas"
-        }
-      }
+      "royal_writ",
+      "glasshouse_roller_lever",
+      "iron_gate",
+      "glasshouse_travel_chest",
+      "wage_box",
+      "thorn_altar",
+      "glasshouse_broken_racks",
+      "exhaust_wheel"
     ],
     "rooms": [
       {
@@ -252,12 +164,15 @@
         {
           "name": "Choke gas",
           "save": "constitution",
-          "consequence": {"Condition": 1},
+          "consequence": {
+            "Condition": 1
+          },
           "notice": 11,
           "disarm": 10
         }
       ]
     },
+    "lower_floor": true,
     "accord": "The Grafter accepts the appeal and lifts the ban on leaving the garden.",
     "relief": {
       "group": "Gardeners",

@@ -1,0 +1,9 @@
+[
+  {
+    "id": 10,
+    "name": "Elian Voss",
+    "description": "The physician of the Grey Lanterns is stitching a split in her coat.",
+    "tavern": true,
+    "dialogue": "elian"
+  }
+]

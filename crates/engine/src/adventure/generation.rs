@@ -177,7 +177,7 @@ pub(super) fn populate(book: &Book, spec: &Offer, places: &[Place]) -> Result<Ve
     let boss = (1..n)
         .max_by_key(|&i| dist[i])
         .ok_or(Error::InvalidDefinition)?;
-    let lower = if f.accord.is_some() {
+    let lower = if f.lower_floor {
         floors(&mut graph, &dist, boss, spec.seed)?
     } else {
         vec![false; n]

@@ -8,7 +8,7 @@ pub struct Relief {
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Family {
+pub struct Family<T = FeatureDefinition> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alternative: Option<Alternative>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -17,6 +17,8 @@ pub struct Family {
     pub title: String,
     pub passage: String,
     pub objective: String,
+    #[serde(default)]
+    pub lower_floor: bool,
     /// Two-floor contracts allow a documented accord at the lower shrine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accord: Option<String>,
@@ -27,9 +29,9 @@ pub struct Family {
     pub inhabitants: Vec<String>,
     pub boss: String,
     pub exploration: Environment,
-    pub objects: Vec<FeatureDefinition>,
+    pub objects: Vec<T>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FeatureDefinition {
     pub id: String,
@@ -80,7 +82,7 @@ pub struct Hazard {
     pub notice: i16,
     pub disarm: i16,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Technique {
     #[serde(default, skip_serializing_if = "Option::is_none")]

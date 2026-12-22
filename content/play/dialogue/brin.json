@@ -1,0 +1,133 @@
+{
+  "conversation": "brin",
+  "greetings": [
+    {
+      "next": "return",
+      "when": {
+        "all": [
+          {
+            "met": 11
+          }
+        ]
+      }
+    },
+    {
+      "next": "welcome",
+      "when": {}
+    }
+  ],
+  "nodes": [
+    {
+      "id": "welcome",
+      "text": "Brin Tallow. I take the Grey Lanterns down holes for money. Elian there gets us back out. Say hello to her before you sit. She hates being talked across.",
+      "responses": [
+        {
+          "id": 1101,
+          "label": "What’s that rhythm?",
+          "next": "tapping",
+          "effects": [
+            {
+              "discover": 107
+            }
+          ]
+        },
+        {
+          "id": 1102,
+          "label": "Mind if I join the Grey Lanterns for supper?",
+          "next": "supper",
+          "when": {
+            "all": [
+              {
+                "met": 10
+              }
+            ]
+          }
+        },
+        {
+          "id": 1103,
+          "label": "Where do you take your work?",
+          "next": "work"
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "text": "Take the end by the wall. I like room for my elbows.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "tapping",
+      "text": [
+        {
+          "action": "Brin raps twice with the stump of her finger and draws a spoon along the grain."
+        },
+        {
+          "speech": "That’s me asking if anyone’s alive the other side. Now you."
+        },
+        {
+          "player_action": "You tap twice and scrape."
+        },
+        {
+          "action": "From under the table comes a perfect answer. Brin grins."
+        },
+        {
+          "speech": "Travels a long way down an iron pipe."
+        }
+      ],
+      "reuse": "welcome"
+    },
+    {
+      "id": "work",
+      "text": "Mara finds us the ugly ones. Last week we spent three days shovelling out a culvert for a man who paid in onions. Hence the stew.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "supper",
+      "text": "There’s a price. Tell us the worst thing you’ve had to eat on the road.",
+      "responses": [
+        {
+          "id": 1104,
+          "label": "Give her the full account. Stay till closing.",
+          "next": "earthquake",
+          "effects": [
+            {
+              "accept": 10
+            },
+            {
+              "discover": 100
+            }
+          ]
+        },
+        {
+          "id": 1105,
+          "label": "I’ll spare you till after supper.",
+          "next": "return"
+        }
+      ]
+    },
+    {
+      "id": "earthquake",
+      "text": [
+        {
+          "narration": "Halfway through the story the floor bucks. Bowls slide the length of the table. The bell strikes the wall."
+        },
+        {
+          "action": "Brin braces the pot between her boots."
+        },
+        {
+          "speech": "Earthquake. Get clear of the chimney!"
+        },
+        {
+          "narration": "By dawn a rider from Harrowden has brought a job. A seam has split open under the mine. The Grey Lanterns take the first coach."
+        },
+        {
+          "speech": "Tell Edric to save our seats."
+        },
+        {
+          "narration": "Three nights pass. Then Elian comes through the door alone."
+        }
+      ],
+      "end": true
+    }
+  ]
+}

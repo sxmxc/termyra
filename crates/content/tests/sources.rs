@@ -12,16 +12,20 @@ impl Tree {
     fn new() -> Self {
         Self::copy_tree(true)
     }
-    fn copy_tree(include_stories: bool) -> Self {
+    fn copy_tree(production: bool) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        fn copy(from: &Path, to: &Path, include_stories: bool) {
+        fn copy(from: &Path, to: &Path, production: bool) {
             fs::create_dir(to).unwrap();
             for entry in fs::read_dir(from).unwrap() {
                 let entry = entry.unwrap();
                 let dest = to.join(entry.file_name());
                 if entry.file_type().unwrap().is_dir() {
-                    if include_stories || !entry.path().ends_with("play/stories") {
-                        copy(&entry.path(), &dest, include_stories)
+                    if production
+                        || !["npcs", "dialogue", "campaigns", "quests", "adventures"]
+                            .iter()
+                            .any(|dir| entry.path().ends_with(Path::new("play").join(dir)))
+                    {
+                        copy(&entry.path(), &dest, production)
                     }
                 } else if entry.file_type().unwrap().is_file() {
                     fs::copy(entry.path(), dest).unwrap();
@@ -33,8 +37,20 @@ impl Tree {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
-        copy(Path::new("../../content"), &dir, include_stories);
+        copy(Path::new("../../content"), &dir, production);
         Self(dir)
+    }
+    fn fixture(&self, name: &str) {
+        for category in fs::read_dir(Path::new("tests/fixtures").join(name))
+            .unwrap()
+            .flatten()
+        {
+            let dest = self.0.join("play").join(category.file_name());
+            fs::create_dir_all(&dest).unwrap();
+            for path in fs::read_dir(category.path()).unwrap().flatten() {
+                fs::copy(path.path(), dest.join(path.file_name())).unwrap();
+            }
+        }
     }
     fn edit(&self, path: &str, change: impl FnOnce(&mut Value)) {
         let path = self.0.join(path);
@@ -241,8 +257,8 @@ fn invalid_family_references_and_sizes() {
             json!(0),
         ),
         (
-            "play/families/crypt.json",
-            "/0/objects/7/technique/neutralizes",
+            "play/features/crypt.json",
+            "/7/technique/neutralizes",
             json!("unknown"),
         ),
         (
@@ -252,11 +268,7 @@ fn invalid_family_references_and_sizes() {
         ),
         ("play/families/mine.json", "/0/lair", json!("missing")),
         ("play/families/warren.json", "/0/boss", json!("scout")),
-        (
-            "play/families/crypt.json",
-            "/0/objects/1/aliases",
-            json!(["\u{1b}"]),
-        ),
+        ("play/features/crypt.json", "/1/aliases", json!(["\u{1b}"])),
         (
             "play/incidents/accidents.json",
             "/0/causes/0/trace",
@@ -502,12 +514,14 @@ fn author_without_new_dispatch() {
         v["assistance_percent"] = json!(100);
     });
     tree.edit("play/families/mine.json", |v| {
-        for (n, x) in v[0]["objects"]
-            .as_array_mut()
-            .unwrap()
-            .iter_mut()
-            .enumerate()
-        {
+        for id in v[0]["objects"].as_array_mut().unwrap() {
+            if matches!(id.as_str(), Some("ore_chest" | "pay_chest")) {
+                *id = json!(format!("locker_{}", id.as_str().unwrap()));
+            }
+        }
+    });
+    tree.edit("play/features/mine.json", |v| {
+        for (n, x) in v.as_array_mut().unwrap().iter_mut().enumerate() {
             if x["kind"] == "Chest" {
                 x["id"] = json!(format!("locker_{}", x["id"].as_str().unwrap()));
                 x["name"] = json!(format!("Iron locker {n}"));
@@ -529,6 +543,13 @@ fn author_without_new_dispatch() {
     });
     tree.edit("play/entities/evidence.json",|v|{
         v.as_array_mut().unwrap().push(json!({"id":"kerf","name":"kerf","aliases":[],"observation":["A narrow cut marks the post."],"investigate":{"skill":"investigation","dc":11,"success":"You match the teeth.","failure":"The marks are too faint."}}));
+    });
+    tree.edit("play/adventures/ward.json", |v| {
+        for room in v[0]["rooms"].as_array_mut().unwrap() {
+            if room["id"] == "tool_cage" {
+                room["objects"][0]["feature"] = json!("locker_ore_chest");
+            }
+        }
     });
     // Change stock and relationships only. Keep every production event intact.
     tree.edit("play/sites/locations.json", |v| {
@@ -780,13 +801,7 @@ fn private_conversation_replay_and_editorial_limits() {
         creation::Draft,
     };
     let tree = Tree::copy_tree(false);
-    let path = tree.0.join("play/stories");
-    fs::create_dir(&path).unwrap();
-    fs::write(
-        path.join("print.json"),
-        include_str!("fixtures/conversation.json"),
-    )
-    .unwrap();
+    tree.fixture("conversation");
     let creation = load(&tree.0).unwrap();
     let data = creation.data();
     let read = || termyra_content::load_play(&tree.0, data);
@@ -812,7 +827,7 @@ fn private_conversation_replay_and_editorial_limits() {
         let mut g = Game::new(hero.clone(), seed, &book);
         let board = g.board().unwrap().to_vec();
         g.apply(&book, Talk(5)).unwrap();
-        assert_eq!(g.story.conversation, Some((5, 10)));
+        assert_eq!(g.story.conversation, Some((5, "welcome".into())));
         let before = g.clone();
         for cmd in [Reply(24), Reply(22), Depart(board[0].id)] {
             assert!(g.apply(&book, cmd).is_err());
@@ -821,11 +836,11 @@ fn private_conversation_replay_and_editorial_limits() {
         for cmd in [Reply(20), Reply(20), Reply(21), Leave, Talk(5)] {
             g.apply(&book, cmd).unwrap();
         }
-        assert_eq!(g.story.conversation, Some((5, 11)));
+        assert_eq!(g.story.conversation, Some((5, "return".into())));
         let mut copy: Game = serde_json::from_slice(&serde_json::to_vec(&g).unwrap()).unwrap();
         assert_eq!(g.apply(&book, Reply(22)), copy.apply(&book, Reply(22)));
         assert_eq!(g, copy);
-        let success = g.story.conversation == Some((5, 14));
+        let success = g.story.conversation == Some((5, "fault".into()));
         let attempts = g.story.clone();
         for cmd in [Leave, Talk(5), Reply(22)] {
             g.apply(&book, cmd).unwrap();
@@ -872,17 +887,27 @@ fn private_conversation_replay_and_editorial_limits() {
     }
     assert_eq!(outcomes.len(), 2);
     let compare = || termyra_content::compatible_play(json!(book), json!(read().unwrap()));
-    tree.edit("play/stories/print.json", |v| {
+    tree.edit("play/dialogue/printer.json", |v| {
         v["nodes"][0]["text"] = "Rewritten.".into();
         v["nodes"].as_array_mut().unwrap().reverse();
     });
     assert_eq!(compare(), Some(false));
-    tree.edit("play/stories/print.json", |v| {
-        v["people"][0]["topics"][2]["check"]["dc"] = 14.into()
+    tree.edit("play/dialogue/printer.json", |v| {
+        v["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|n| n["id"] == "welcome")
+            .unwrap()["responses"][2]["check"]["dc"] = 14.into()
     });
     assert_eq!(compare(), None);
-    tree.edit("play/stories/print.json", |v| {
-        v["people"][0]["topics"][2]["next"] = 99.into()
+    tree.edit("play/dialogue/printer.json", |v| {
+        v["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|n| n["id"] == "welcome")
+            .unwrap()["responses"][2]["next"] = "missing".into()
     });
     assert!(read().unwrap_err().contains("response 22"));
 }
@@ -895,13 +920,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         creation::Draft,
     };
     let tree = Tree::copy_tree(false);
-    let path = tree.0.join("play/stories");
-    fs::create_dir(&path).unwrap();
-    fs::write(
-        path.join("crossing.json"),
-        include_str!("fixtures/crossing.json"),
-    )
-    .unwrap();
+    tree.fixture("crossing");
     let creation = load(&tree.0).unwrap();
     let data = creation.data();
     let read = || termyra_content::load_play(&tree.0, data);
@@ -926,7 +945,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     let mut other = game.clone();
     for _ in 0..2 {
         game.apply(&book, Talk(521)).unwrap();
-        assert_eq!(game.story.conversation, Some((521, 535)));
+        assert_eq!(game.story.conversation, Some((521, "tide".into())));
         game.apply(&book, Reply(546)).unwrap();
         assert!(game.story.conversation.is_none());
     }
@@ -1026,7 +1045,7 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     let mut lost = game.clone();
     lost.apply(&book, Abandon).unwrap();
     assert!(lost.story.discoveries.contains(&511));
-    assert!(lost.story.decisions.contains(&503));
+    assert!(lost.story.decisions.contains("rope_confirmed"));
     assert!(!lost.story.finished.contains(&550));
     assert!(!lost.inventory.stacks.iter().any(|s| s.item == "dirk"));
     for cmd in [Story(550), Walk(East), Take, Extract] {
@@ -1041,8 +1060,12 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     assert_eq!(game.gold, 3);
     assert!(game.story.finished.contains(&550));
     assert_eq!(
-        game.story.decisions.iter().copied().collect::<Vec<_>>(),
-        [501, 502, 503]
+        game.story
+            .decisions
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["crossing_complete", "crossing_returned", "rope_confirmed"]
     );
     let saved = game.clone();
     for cmd in [Extract, Story(550)] {
@@ -1101,15 +1124,48 @@ fn explicit_layout_dialogue_custody_and_settlement() {
     assert_eq!(game, delivered);
     other.apply(&book, Talk(522)).unwrap();
     assert!(other.responses(&book).is_empty());
-    let source = "play/stories/crossing.json";
+    let source = "play/adventures/crossing.json";
     tree.edit(source, |v| {
-        let a = &mut v["adventures"][0];
+        let a = &mut v[0];
         a["rooms"][1]["entities"] = json!(["deed"]);
-        a["requires"] = json!({"any":[{"read":"deed"},{"decided":503}]});
+        a["requires"] = json!({"any":[{"read":"deed"},{"decided":"rope_confirmed"}]});
     });
     let alternate = read().unwrap();
     tree.edit(source, |v| {
-        let a = &mut v["adventures"][0];
+        v[0]["features"] = json!("archive");
+        v[0]["rooms"][1]["objects"] = json!([{"feature":"ferry_bell"}]);
+        v[0]["requires"] = json!({"all":[{"read":"ferry_bell"}]});
+    });
+    let inscriptions = read().unwrap();
+    let mut reader = Game::new(other.hero.clone(), 42, &inscriptions);
+    for cmd in [Story(550), Walk(East)] {
+        reader.apply(&inscriptions, cmd).unwrap();
+    }
+    let Context::Dungeon(r) = &reader.context else {
+        panic!()
+    };
+    let index = |key: &str| {
+        r.rooms[r.position]
+            .objects
+            .iter()
+            .position(|o| o.id == key)
+            .unwrap() as u8
+    };
+    let (deed, bell) = (index("deed"), index("ferry_bell"));
+    reader
+        .apply(&inscriptions, Interact(deed, Verb::Read))
+        .unwrap();
+    assert!(reader.route(&inscriptions).is_none());
+    reader
+        .apply(&inscriptions, Interact(bell, Verb::Read))
+        .unwrap();
+    assert!(reader.route(&inscriptions).is_some());
+    assert!(reader.valid_world(&inscriptions));
+    assert!(reader.story.quests.is_empty());
+    tree.edit(source, |v| {
+        v[0].as_object_mut().unwrap().remove("features");
+        v[0]["rooms"][1].as_object_mut().unwrap().remove("objects");
+        let a = &mut v[0];
         a["rooms"][1]["item"] = json!("helm");
         a["requires"] = json!({"all":[{"possession":555}]});
     });
@@ -1183,32 +1239,36 @@ fn explicit_layout_dialogue_custody_and_settlement() {
         assert!(g.story.finished.contains(&550));
     }
     for (pointer, value) in [
+        ("/0/requires", json!({"all":[{"read":"missing"}]})),
+        ("/0/requires", json!({"any":[{"possession":556}]})),
+        ("ada/nodes/0/responses/0/service", json!("unknown")),
         (
-            "/adventures/0/requires",
-            json!({"all":[{"read":"missing"}]}),
+            "ada/nodes/0/responses/0/when",
+            json!({"all":[{"tavern":false}]}),
         ),
         (
-            "/adventures/0/requires",
-            json!({"any":[{"possession":556}]}),
-        ),
-        ("/people/0/topics/0/service", json!("unknown")),
-        ("/people/0/topics/0/when", json!({"all":[{"tavern":false}]})),
-        (
-            "/people/1/topics/0/when",
+            "rigger/nodes/0/responses/0/when",
             json!({"all":[{"completed":550}]}),
         ),
         (
-            "/adventures/0/rooms/0",
+            "/0/rooms/0",
             json!({"id":"bank","name":"Bank","description":"Wet.","at":[0,0],"item":"dirk","unique":555}),
         ),
     ] {
+        let (source, pointer) = if let Some(rest) = pointer.strip_prefix("ada") {
+            ("play/dialogue/ada.json", rest)
+        } else if let Some(rest) = pointer.strip_prefix("rigger") {
+            ("play/dialogue/rigger.json", rest)
+        } else {
+            (source, pointer)
+        };
         let original = fs::read(tree.0.join(source)).unwrap();
         tree.edit(source, |v| *v.pointer_mut(pointer).unwrap() = value);
         assert!(read().is_err(), "{pointer}");
         fs::write(tree.0.join(source), original).unwrap();
     }
-    tree.edit("play/stories/crossing.json", |v| {
-        v["adventures"][0]["connections"] = json!([["bank", "pier"]])
+    tree.edit("play/adventures/crossing.json", |v| {
+        v[0]["connections"] = json!([["bank", "pier"]])
     });
     assert!(read().unwrap_err().contains("550"));
 }
@@ -1221,16 +1281,13 @@ fn independent_lesson_and_rearranged_expedition() {
         creation::Draft,
     };
     let tree = Tree::copy_tree(false);
-    let dir = tree.0.join("play/stories");
-    fs::create_dir(&dir).unwrap();
-    let lesson = include_str!("fixtures/lesson.json");
-    fs::write(dir.join("lesson.json"), lesson).unwrap();
+    tree.fixture("lesson");
     let creation = load(&tree.0).unwrap();
     let data = creation.data();
     let read = || termyra_content::load_play(&tree.0, data).unwrap();
-    fs::write(dir.join("bay.json"), include_str!("fixtures/crossing.json")).unwrap();
-    tree.edit("play/stories/bay.json", |v| {
-        let a = &mut v["adventures"][0];
+    tree.fixture("crossing");
+    tree.edit("play/adventures/crossing.json", |v| {
+        let a = &mut v[0];
         a["requires"] = json!({});
         a["when"] = json!({"all":[{"outcome":[81,3]}]});
         a["rooms"][2]["at"] = json!([1, 1]);
@@ -1241,24 +1298,23 @@ fn independent_lesson_and_rearranged_expedition() {
     });
     for (original, eligible) in [(true, "bard"), (false, "mage")] {
         if !original {
-            fs::write(
-                dir.join("lesson.json"),
-                lesson
-                    .replace("bard", eligible)
-                    .replace("Welcome.", "Come inside."),
-            )
-            .unwrap();
-            tree.edit("play/stories/lesson.json", |v| {
+            tree.edit("play/campaigns/lesson.json", |v| {
+                v[0]["when"]["all"][0]["class"] = json!(eligible)
+            });
+            tree.edit("play/dialogue/usher.json", |v| {
+                v["nodes"][0]["text"] = json!("Come inside.");
+                v["nodes"][0]["variants"][0]["when"]["all"][0]["class"] = json!(eligible);
                 v["nodes"].as_array_mut().unwrap().reverse();
-                v["people"].as_array_mut().unwrap().reverse();
-                v["people"][0]["topics"]
+            });
+            tree.edit("play/dialogue/listener.json", |v| {
+                v["nodes"][0]["responses"]
                     .as_array_mut()
                     .unwrap()
-                    .push(json!({"id":108,"label":"Any breaks?","next":95}));
+                    .push(json!({"id":108,"label":"Any breaks?","next":"break"}));
                 v["nodes"]
                     .as_array_mut()
                     .unwrap()
-                    .push(json!({"id":95,"person":73,"text":"One."}));
+                    .push(json!({"id":"break","text":"One.","end":true}));
             });
         }
         let book = read();
@@ -1337,7 +1393,7 @@ fn independent_lesson_and_rearranged_expedition() {
             }
             g.apply(&book, Leave).unwrap();
             let accepted = class.id == eligible;
-            assert_eq!(book.stories.adventures[0].available(&g), accepted);
+            assert_eq!(book.adventures[0].available(&g), accepted);
             assert_eq!(g.apply(&book, Story(550)).is_ok(), accepted);
             if accepted {
                 for action in [Walk(East), Take, Extract] {
@@ -1355,7 +1411,7 @@ fn independent_lesson_and_rearranged_expedition() {
         }
     }
     let b = read();
-    let rooms = b.stories.adventures[0].construct(&b).unwrap();
+    let rooms = b.adventures[0].construct(&b).unwrap();
     assert!(
         rooms[1]
             .links
@@ -1365,9 +1421,9 @@ fn independent_lesson_and_rearranged_expedition() {
             .any(|l| l.dir == South)
     );
     assert_eq!(rooms[2].enemy.as_deref(), Some("sentry"));
-    tree.edit("play/stories/lesson.json", |v| {
-        v["quests"][0]["when"] = json!({"all":[{"active":81}]});
-        v["quests"][1]["when"] = json!({"any":[{"outcome":[80,1]}]});
+    tree.edit("play/quests/lesson.json", |v| {
+        v[0]["when"] = json!({"all":[{"active":81}]});
+        v[1]["when"] = json!({"any":[{"outcome":[80,1]}]});
     });
     assert!(
         termyra_content::load_play(&tree.0, data)
@@ -1375,19 +1431,17 @@ fn independent_lesson_and_rearranged_expedition() {
             .unwrap()
             .contains("cyclic prerequisites")
     );
-    tree.edit("play/stories/lesson.json", |v| {
-        v["quests"][1]["when"] = json!({"any":[{"outcome":[80,1]},{"class":"bard"}]});
+    tree.edit("play/quests/lesson.json", |v| {
+        v[1]["when"] = json!({"any":[{"outcome":[80,1]},{"class":"bard"}]});
     });
     read();
-    for file in ["lesson.json", "bay.json"] {
-        fs::remove_file(dir.join(file)).unwrap();
-    }
-    let clean = read();
-    assert!(clean.stories.people.is_empty() && clean.stories.adventures.is_empty());
+    let bare = Tree::copy_tree(false);
+    let clean = termyra_content::load_play(&bare.0, data).unwrap();
+    assert!(clean.npcs.is_empty() && clean.adventures.is_empty());
 }
 
 #[test]
-fn tin_bell_meetings_and_cross_file_extension() {
+fn tin_bell_meetings_and_new_replies() {
     use engine::{
         adventure::{Command::*, Game},
         combat::Hero,
@@ -1407,10 +1461,9 @@ fn tin_bell_meetings_and_cross_file_extension() {
         g.initialize_inventory(
             &book,
             &grants.iter().map(|x| x.item.clone()).collect::<Vec<_>>(),
-            &actor,
         )
         .unwrap();
-        g.inventory.origin = book.guide.background(&build);
+        g.hero.origin = book.guide.background(&build);
         g
     };
     for (i, class) in book.classes.iter().enumerate() {
@@ -1418,10 +1471,10 @@ fn tin_bell_meetings_and_cross_file_extension() {
         let mut g = founder(i, background);
         for id in 1..=6 {
             g.apply(&book, Talk(id)).unwrap();
-            let first = g.story.conversation;
+            let first = g.story.conversation.clone();
             let (_, node) = g.conversation(&book).unwrap();
             assert_eq!(
-                node.id == 615,
+                node.id == "goblin",
                 id == 6 && data.races[i % data.races.len()].id == "goblin"
             );
             assert!(g.responses(&book).iter().any(|r| r.next.is_some()));
@@ -1432,12 +1485,15 @@ fn tin_bell_meetings_and_cross_file_extension() {
                     assert!(branch.story.conversation.is_none());
                 } else {
                     let (_, line) = branch.conversation(&book).unwrap();
-                    assert_eq!(Some(line.id), topic.next);
-                    assert_eq!(line.person, id);
-                    if line.id == 403 {
+                    assert_eq!(Some(&line.id), topic.next.as_ref());
+                    assert_eq!(branch.conversation(&book).unwrap().0.id, id);
+                    if line.id == "verse" {
                         assert_eq!(
-                            branch.responses(&book).iter().any(|r| r.next == Some(405)),
-                            class.id == "bard" || branch.inventory.trained("performance")
+                            branch
+                                .responses(&book)
+                                .iter()
+                                .any(|r| r.next.as_deref() == Some("harmony")),
+                            class.id == "bard" || branch.hero.trained("performance")
                         );
                     }
                 }
@@ -1448,50 +1504,59 @@ fn tin_bell_meetings_and_cross_file_extension() {
             g.apply(&book, Leave).unwrap();
         }
     }
-    let merchant = book.stories.people.iter().find(|p| p.id == 2).unwrap();
+    let merchant = book.npcs.iter().find(|p| p.id == 2).unwrap();
     assert_eq!(merchant.name, book.market.name);
     let mut g = founder(0, "gravekeeper");
     g.apply(&book, Talk(4)).unwrap();
-    assert!(g.responses(&book).iter().any(|r| r.next == Some(410)));
+    assert!(
+        g.responses(&book)
+            .iter()
+            .any(|r| r.next.as_deref() == Some("graves"))
+    );
     g.apply(&book, Leave).unwrap();
-    let visit = json!({
-        "campaigns":[{"id":90,"title":"Visit","chapters":[{"id":1,"title":"Supper"}]}],
-        "quests":[{"id":91,"campaign":90,"chapter":1,"title":"Book a table","outcomes":[{"id":1,"text":"Booked."}]}],
-        "decisions":[92],
-        "nodes":[{"id":901,"person":1,"text":"By the window?","responses":[
-            {"id":902,"label":"Yes.","next":902,"effects":[{"finish":[91,1]},{"decide":92}]}]},
-            {"id":902,"person":1,"text":"Done."}]
+    fs::write(
+        tree.0.join("play/quests/visit.json"),
+        json!([{"id":91,"title":"Book a table","outcomes":[{"id":1,"text":"Booked."}]}])
+            .to_string(),
+    )
+    .unwrap();
+    tree.edit("play/dialogue/edric.json",|v|{
+        let nodes=v["nodes"].as_array_mut().unwrap();
+        let start=nodes.iter_mut().find(|n|n["id"]=="welcome").unwrap();
+        start["responses"].as_array_mut().unwrap().push(json!(
+            {"id":9901,"label":"A table for two.","when":{"all":[{"met":2}]},"effects":[{"accept":91}],"next":"table"}
+        ));
+        nodes.push(json!({"id":"table","text":"By the window?","responses":[
+            {"id":9902,"label":"Yes.","next":"booked","effects":[{"finish":[91,1]},{"decide":"table_booked"}]}]}));
+        nodes.push(json!({"id":"booked","text":"Done.","end":true}));
     });
-    fs::write(tree.0.join("play/stories/visit.json"), visit.to_string()).unwrap();
-    tree.edit("play/stories/vale.json", |v| {
-        let edric=v["people"].as_array_mut().unwrap().iter_mut().find(|p| p["id"]==1).unwrap();
-        edric["topics"].as_array_mut().unwrap().push(json!({
-            "id":901,"label":"A table for two.","when":{"all":[{"met":2}]},"effects":[{"accept":91}],"next":901
-        }));
-    });
-    tree.edit("play/stories/venn.json", |v| {
+    assert_eq!(
+        termyra_content::compatible_play(json!(book), json!(read())),
+        Some(true)
+    );
+    tree.edit("play/dialogue/mara.json", |v| {
         let opening = v["nodes"]
             .as_array_mut()
             .unwrap()
             .iter_mut()
-            .find(|n| n["id"] == 301)
+            .find(|n| n["id"] == "welcome")
             .unwrap();
         opening["variants"] =
-            json!([{"when":{"all":[{"decided":92}]},"text":"I’ll meet you by the window."}]);
+            json!([{"when":{"all":[{"decided":"table_booked"}]},"text":"I’ll meet you by the window."}]);
     });
     let expanded = read();
     assert!(termyra_content::compatible_play(json!(book), json!(expanded)).is_none());
     assert!(g.valid_world(&expanded));
     g.apply(&expanded, Talk(1)).unwrap();
-    assert!(g.apply(&expanded, Reply(901)).is_err());
+    assert!(g.apply(&expanded, Reply(9901)).is_err());
     for cmd in [
         Reply(101),
         Leave,
         Talk(2),
         Leave,
         Talk(1),
-        Reply(901),
-        Reply(902),
+        Reply(9901),
+        Reply(9902),
         Leave,
         Talk(3),
     ] {
@@ -1504,4 +1569,163 @@ fn tin_bell_meetings_and_cross_file_extension() {
             .when
             .allows(&g)
     );
+}
+
+#[test]
+fn exchanges_reserve_every_copy_and_check_capacity_before_rolling() {
+    use engine::{
+        adventure::{Command::*, Game},
+        combat::Hero,
+    };
+    let tree = Tree::copy_tree(false);
+    tree.fixture("crossing");
+    tree.edit("play/dialogue/ada.json",|v|{
+        let rows=v["nodes"][0]["responses"].as_array_mut().unwrap();
+        for (id,effects) in [(901,json!([{"gold":2},{"take":"dirk"},{"take":"dirk"}])),
+            (902,json!([{"gold":2},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"},{"give":"warhammer"}])),
+            (903,json!([{"take":"dirk"},{"gold":2}]))] {
+            let mut row=json!({"id":id,"label":"Trade","next":"tide","when":{"all":[{"tavern":true}]},"effects":effects});
+            if id!=903{row["check"]=json!({"skill":"investigation","dc":10,"failure":"rope"});}
+            rows.push(row);
+        }
+    });
+    let registry = load(&tree.0).unwrap();
+    let data = registry.data();
+    let b = termyra_content::load_play(&tree.0, data).unwrap();
+    let class = &b.classes[0];
+    let build = data.recommend("human", &class.id, None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    let mut game = Game::new(hero, 83, &b);
+    game.initialize_inventory(&b, &["dirk".into(), "dirk".into()])
+        .unwrap();
+    assert_eq!(
+        game.inventory
+            .stacks
+            .iter()
+            .filter(|s| s.worn.is_none())
+            .count(),
+        1
+    );
+    assert!(game.capacity() < 49);
+    game.apply(&b, Talk(521)).unwrap();
+    let before = game.clone();
+    for id in [901, 902] {
+        assert!(!game.responses(&b).iter().any(|r| r.id == id));
+        assert!(game.apply(&b, Reply(id)).is_err());
+        assert_eq!(game, before);
+    }
+    game.apply(&b, Reply(903)).unwrap();
+    assert_eq!(game.gold, before.gold + 2);
+    assert_eq!(game.inventory.stacks.len(), 1);
+    assert!(game.inventory.stacks[0].worn.is_some());
+    let after = game.clone();
+    assert!(game.apply(&b, Reply(903)).is_err());
+    assert_eq!(game, after);
+}
+
+#[test]
+fn authored_help_leaves_unrelated_failed_move_closed() {
+    use engine::{
+        adventure::{Command::*, Event, Game, Verb},
+        combat::Hero,
+    };
+    let tree = Tree::copy_tree(false);
+    tree.fixture("crossing");
+    tree.edit("play/adventures/crossing.json", |v| {
+        v[0]["rooms"][0]["entities"] = json!(["beam", "mule", "grille"]);
+    });
+    let registry = load(&tree.0).unwrap();
+    let data = registry.data();
+    let b = termyra_content::load_play(&tree.0, data).unwrap();
+    let class = &b.classes[0];
+    let build = data.recommend("human", &class.id, None).unwrap();
+    let (actor, grants) = data.resolve(&build).unwrap();
+    let hero = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
+    for seed in 0..100 {
+        let mut g = Game::new(hero.clone(), seed, &b);
+        g.apply(&b, Story(550)).unwrap();
+        let mut rolled = |i, v| {
+            let events = g.apply(&b, Interact(i, v)).unwrap();
+            let Event::Interaction(o) = &events[0] else {
+                panic!()
+            };
+            let (_, _, roll) = o.check.as_ref().unwrap();
+            (roll.kept + roll.bonus >= roll.target, roll.target)
+        };
+        if rolled(0, Verb::Move).0 || !rolled(1, Verb::Help).0 {
+            continue;
+        }
+        assert_eq!(
+            rolled(2, Verb::Move).1,
+            b.entity("grille").unwrap().shift.as_ref().unwrap().dc
+        );
+        let prior = g.clone();
+        assert!(g.apply(&b, Interact(0, Verb::Move)).is_err());
+        assert_eq!(g, prior);
+        assert!(g.valid_world(&b));
+        return;
+    }
+    panic!("expected a failed move followed by successful help");
+}
+
+#[test]
+fn one_dialogue_owner_and_valid_fact_references() {
+    let tree = Tree::new();
+    let registry = load(&tree.0).unwrap();
+    let read = || termyra_content::load_play(&tree.0, registry.data());
+    let duplicate = tree.0.join("play/dialogue/duplicate.json");
+    fs::copy(tree.0.join("play/dialogue/cael.json"), &duplicate).unwrap();
+    assert!(read().unwrap_err().contains("duplicate conversation"));
+    fs::remove_file(duplicate).unwrap();
+    for (file, field, bad) in [
+        (
+            "dialogue/cael",
+            "/nodes/0/text",
+            json!([{"action":"unsafe\nline"}]),
+        ),
+        (
+            "dialogue/cael",
+            "/nodes/0/text",
+            json!([{"emote":"unknown"}]),
+        ),
+        (
+            "dialogue/cael",
+            "/nodes/0/responses/0",
+            json!({"id":401,"label":"Ask","when":{"all":[{"decided":"absent"}]},"next":"welcome"}),
+        ),
+        ("quests/roads", "/0/discoveries/0/id", json!(101)),
+        ("quests/roads", "/0/discoveries/0/id", json!(9999)),
+    ] {
+        let path = format!("play/{file}.json");
+        let original = fs::read(tree.0.join(&path)).unwrap();
+        tree.edit(&path, |v| *v.pointer_mut(field).unwrap() = bad);
+        assert!(read().is_err(), "{field}");
+        fs::write(tree.0.join(path), original).unwrap();
+    }
+    read().unwrap();
+}
+
+#[test]
+fn independent_catalogue_additions_pin_new_references_only() {
+    let tree = Tree::copy_tree(false);
+    let creation = load(&tree.0).unwrap();
+    let read = || json!(termyra_content::load_play(&tree.0, creation.data()).unwrap());
+    let empty = read();
+    tree.fixture("crossing");
+    let crossing = read();
+    tree.fixture("lesson");
+    let both = read();
+    use termyra_content::compatible_play;
+    assert_eq!(compatible_play(empty, crossing.clone()), Some(true));
+    assert_eq!(compatible_play(crossing.clone(), both.clone()), Some(true));
+    assert_eq!(compatible_play(both.clone(), crossing), None);
+    tree.edit("play/adventures/crossing.json", |v| {
+        v[0]["discoveries"][0]["text"] = json!("The blade was found.")
+    });
+    assert_eq!(compatible_play(both.clone(), read()), Some(false));
+    tree.edit("play/adventures/crossing.json", |v| {
+        v[0]["requires"] = json!({"all":[{"possession":555}]})
+    });
+    assert_eq!(compatible_play(both, read()), None);
 }

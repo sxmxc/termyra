@@ -1,0 +1,9 @@
+[
+  {
+    "id": 70,
+    "name": "Usher",
+    "tavern": true,
+    "description": "A roll of tickets hangs from a belt.",
+    "dialogue": "usher"
+  }
+]

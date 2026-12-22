@@ -41,6 +41,7 @@ fn rejection(e: Error) -> CharacterError {
     match e {
         Error::NoSlot => CharacterError::NoSlot,
         Error::NameTaken => CharacterError::NameTaken,
+        Error::ActionUnavailable => CharacterError::Invalid,
         Error::Unavailable | Error::RequestConflict => CharacterError::Stale,
         Error::Invalid(_) => CharacterError::Invalid,
         _ => CharacterError::Unavailable,

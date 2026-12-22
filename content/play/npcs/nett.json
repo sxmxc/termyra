@@ -1,0 +1,23 @@
+[
+  {
+    "id": 6,
+    "name": "Nett",
+    "title": "Goblin courier",
+    "description": "Nett plays draughts with coat buttons.",
+    "tavern": true,
+    "when": {
+      "any": [
+        {
+          "tavern": true
+        },
+        {
+          "outcome": [
+            11,
+            3
+          ]
+        }
+      ]
+    },
+    "dialogue": "nett"
+  }
+]

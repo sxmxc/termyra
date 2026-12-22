@@ -296,7 +296,7 @@ pub fn project(
                     bounty: e.spec.bounty,
                 });
             }
-            for a in book.stories.adventures.iter().filter(|a| a.available(game)) {
+            for a in book.adventures.iter().filter(|a| a.available(game)) {
                 let destination =
                     u8::try_from(destinations.len()).map_err(|_| Error::Unavailable)?;
                 destinations.push(wire::Destination {
@@ -365,17 +365,11 @@ pub fn project(
         }
         Context::Dungeon(run) => {
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
-            let mut exploration = known(
-                book,
-                run,
-                game.route(book).is_some(),
-                events,
-                &game.inventory.opened,
-            )?;
+            let mut exploration =
+                known(book, run, game.route(book).is_some(), events, &run.opened)?;
             for (id, label, description) in &story.people {
                 let person = book
-                    .stories
-                    .people
+                    .npcs
                     .iter()
                     .find(|p| p.id == *id)
                     .ok_or(Error::Unavailable)?;
@@ -422,6 +416,7 @@ pub fn project(
                         aliases,
                         actions: vec![Verb::Talk],
                         unavailable: vec![],
+                        read: false,
                         document: None,
                         key: None,
                     });
@@ -442,8 +437,8 @@ pub fn project(
                 && !exploration.party.is_empty()
             {
                 exploration.members = t.active().map(Member::key).collect();
-                exploration.scouts = std::iter::once((&game.hero, &game.inventory.origin))
-                    .chain(t.active().map(|m| (&m.hero, &m.kit.origin)))
+                exploration.scouts = std::iter::once((&game.hero, &game.hero.origin))
+                    .chain(t.active().map(|m| (&m.hero, &m.hero.origin)))
                     .map(|(h, origin)| {
                         [
                             ("perception", 4),
@@ -732,7 +727,7 @@ pub fn project(
             result,
             round: b.round,
             foes,
-            effects: b.effects.0.clone(),
+            effects: b.current_effects().0.clone(),
             records,
         })
     };
@@ -900,6 +895,7 @@ fn known(
                 state: view.state,
                 detail: view.detail,
                 actions: view.actions,
+                read: o.tried.contains(&Verb::Read),
                 document: o.state.as_ref().and_then(|s| s.reference),
                 unavailable: view.unavailable,
             });
@@ -1000,6 +996,7 @@ fn known(
             } else {
                 (o.examined && !o.open && !o.collected).then(|| d.detail.clone())
             },
+            read: o.tried.contains(&Verb::Read),
             document: None,
             unavailable: o
                 .tried
@@ -1320,7 +1317,7 @@ fn combat(
             .collect::<Result<_, Error>>()?,
         foes,
         effects: b
-            .effects
+            .current_effects()
             .0
             .iter()
             .copied()
@@ -1345,12 +1342,11 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             None
         }
     });
-    let s = &book.stories;
-    let name = |p: &story::Person| match &p.title {
+    let name = |p: &dialogue::Person| match &p.title {
         Some(t) => format!("{} · {t}", p.name),
         None => p.name.clone(),
     };
-    for p in s.people.iter().filter(|p| game.present(book, p)) {
+    for p in book.npcs.iter().filter(|p| game.present(book, p)) {
         let label = if game.story.met.contains(&p.id) {
             name(p)
         } else {
@@ -1361,13 +1357,12 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
     if let Some((p, n)) = game.conversation(book) {
         view.dialogue = Some(protocol::play::Dialogue {
             speaker: name(p),
-            narration: n.narration.clone(),
-            speech: n
+            lines: n
                 .variants
                 .iter()
                 .find(|v| v.when.allows(game))
                 .map_or(&n.text, |v| &v.text)
-                .clone(),
+                .lines(),
             responses: game
                 .responses(book)
                 .into_iter()
@@ -1387,12 +1382,13 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             }),
         })
     }
-    for q in &s.quests {
-        if let Some(outcome) = game.story.quests.get(&q.id)
-            && let Some(c) = s.campaigns.iter().find(|c| c.id == q.campaign)
-            && let Some(ch) = c.chapters.iter().find(|ch| ch.id == q.chapter)
-        {
-            let mut title = format!("{} / {} / {}", c.title, ch.title, q.title);
+    for q in &book.quests {
+        if let Some(outcome) = game.story.quests.get(&q.id) {
+            let mut title = if let Some((c, ch)) = book.chapter(q.id) {
+                format!("{} / {} / {}", c.title, ch.title, q.title)
+            } else {
+                q.title.clone()
+            };
             let status = if let Some(end) = q.outcomes.iter().find(|v| Some(v.id) == *outcome) {
                 title.push_str(" · ");
                 title.push_str(&end.text);
@@ -1403,10 +1399,18 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             view.journal.push((status.into(), title));
         }
     }
-    for x in &s.discoveries {
+    view.journal.sort_by_key(|(status, _)| status.clone());
+    for x in book.discoveries() {
         if game.story.discoveries.contains(&x.id) {
             view.journal.push(("Discovery".into(), x.text.clone()));
         }
+    }
+    for memorial in &game.record.memorials {
+        view.journal.push(("In memoriam".into(), memorial.clone()));
+    }
+    for receipt in game.record.receipt.iter().chain(&game.record.previous) {
+        view.journal
+            .push(("Expedition".into(), receipt.summary.clone()));
     }
     view
 }
@@ -1638,11 +1642,9 @@ mod tests {
             .unwrap();
         run.position = room;
         run.rooms[room].visited = true;
-        book.stories = serde_json::from_value(serde_json::json!({
-            "people":[{"id":1,"entity":run.rooms[room].objects[slot].id,"name":"Ada Grey","title":"Guide",
-                "introduction":"A traveller","description":"Wet sleeves.","greetings":[{"next":1}]}],
-            "nodes":[{"id":1,"person":1,"text":"Hello."}]
-        })).unwrap();
+        book.npcs = serde_json::from_value(serde_json::json!([{"id":1,"entity":run.rooms[room].objects[slot].id,"name":"Ada Grey","title":"Guide",
+                "introduction":"A traveller","description":"Wet sleeves.","dialogue":"witness"}])).unwrap();
+        book.dialogue=serde_json::from_value(serde_json::json!([{"conversation":"witness","greetings":[{"next":"hello"}],"nodes":[{"id":"hello","text":"Hello.","end":true}]}])).unwrap();
         let ask = Move::Interact(slot as u8, Verb::Talk);
         for (met, heard) in [(false, false), (true, false), (true, true)] {
             let view = project(&book, &game, 1, &[], false).unwrap();

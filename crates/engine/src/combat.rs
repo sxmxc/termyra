@@ -112,6 +112,9 @@ pub struct Enemy {
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hero {
+    pub origin: crate::adventure::Background,
+    pub training: std::collections::BTreeMap<String, i16>,
+    pub proficiencies: Vec<String>,
     #[serde(default, skip_serializing_if = "crate::adventure::Health::clear")]
     pub health: crate::adventure::Health,
     #[serde(default = "first_level")]
@@ -157,6 +160,18 @@ impl Equipment {
     }
 }
 impl Hero {
+    pub(crate) fn reset_skills(&mut self) {
+        self.skills.clone_from(&self.training);
+        for rank in self.skills.values_mut() {
+            *rank *= self.proficiency;
+        }
+    }
+    pub fn trained(&self, skill: &str) -> bool {
+        self.training.get(skill).is_some_and(|n| *n > 0)
+    }
+    pub fn permits(&self, requirements: &[String]) -> bool {
+        requirements.iter().all(|p| self.proficiencies.contains(p))
+    }
     pub fn trigger(&self, kind: Trigger) -> u8 {
         self.triggers
             .iter()
@@ -191,13 +206,53 @@ impl Hero {
         let con = modifier(constitution);
         let die = class.hit_die as i16;
         let max_hp = (die + con).max(1) + i16::from(level - 1) * (die / 2 + 1 + con).max(1);
+        let mut hero = Self {
+            origin: Default::default(),
+            proficiencies: actor.equipment_proficiencies.clone(),
+            health: Default::default(),
+            level,
+            path: None,
+            ranged: false,
+            triggers: vec![],
+            bane: vec![],
+            class: class.id.clone(),
+            attributes: actor.attributes,
+            skills: Default::default(),
+            training: actor
+                .training
+                .iter()
+                .map(|t| (t.skill.clone(), i16::from(t.rank.bonus() / 2)))
+                .collect(),
+            max_hp,
+            hp: max_hp,
+            ac: 10 + dex,
+            dexterity,
+            element: None,
+            weapon: Die::D4,
+            weapon_modifier: modifier(strength),
+            ability_modifier: modifier(actor.attributes[class.attribute as usize]),
+            proficiency,
+            points: 0,
+        };
+        hero.equip_base(
+            grants
+                .iter()
+                .filter_map(|grant| gear.iter().find(|g| g.id == grant.item)),
+        )?;
+        hero.reset_skills();
+        hero.rest(class);
+        Ok(hero)
+    }
+    /// Resolve base equipment identically for creation grants and worn stacks.
+    pub(crate) fn equip_base<'a>(
+        &mut self,
+        items: impl Iterator<Item = &'a Gear>,
+    ) -> Result<(), Error> {
+        let dex = modifier(self.dexterity);
         let mut armor = None;
         let mut shield = None;
         let mut weapon = None;
-        for grant in grants {
-            let Some(item) = gear.iter().find(|g| g.id == grant.item) else {
-                continue;
-            };
+        for item in items {
             let duplicate = match item.effect {
                 Equipment::Light(base) | Equipment::Medium(base) | Equipment::Heavy(base) => {
                     armor.replace(base + item.effect.armor_dex(dex)).is_some()
@@ -205,7 +260,7 @@ impl Hero {
                 Equipment::Shield(value) => shield.replace(value).is_some(),
                 Equipment::Weapon { style, die } => {
                     let bonus =
-                        modifier(actor.attributes[style.attribute(actor.attributes) as usize]);
+                        modifier(self.attributes[style.attribute(self.attributes) as usize]);
                     weapon
                         .replace((die, bonus, item.element, matches!(style, Weapon::Ranged)))
                         .is_some()
@@ -217,34 +272,13 @@ impl Hero {
         }
         // An unarmed strike never grants an item.
         let (weapon, weapon_modifier, element, ranged) =
-            weapon.unwrap_or((Die::D4, modifier(strength), None, false));
-        let mut hero = Self {
-            health: Default::default(),
-            level,
-            path: None,
-            ranged,
-            triggers: vec![],
-            bane: vec![],
-            class: class.id.clone(),
-            attributes: actor.attributes,
-            skills: actor
-                .training
-                .iter()
-                .map(|t| (t.skill.clone(), i16::from(t.rank.bonus() / 2) * proficiency))
-                .collect(),
-            max_hp,
-            hp: max_hp,
-            ac: armor.unwrap_or(10 + dex) + shield.unwrap_or(0),
-            dexterity,
-            element,
-            weapon,
-            weapon_modifier,
-            ability_modifier: modifier(actor.attributes[class.attribute as usize]),
-            proficiency,
-            points: 0,
-        };
-        hero.rest(class);
-        Ok(hero)
+            weapon.unwrap_or((Die::D4, modifier(self.attributes[0]), None, false));
+        self.ac = armor.unwrap_or(10 + dex) + shield.unwrap_or(0);
+        self.weapon = weapon;
+        self.weapon_modifier = weapon_modifier;
+        self.element = element;
+        self.ranged = ranged;
+        Ok(())
     }
     pub fn accuracy(&self) -> i16 {
         self.proficiency + self.health.condition.map_or(0, |(_, n)| i16::from(n))

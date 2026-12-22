@@ -1,0 +1,92 @@
+[
+  {
+    "id": 10,
+    "title": "Find out what became of the Grey Lanterns at Harrowden.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Elian came back alone with a request for medicine."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 100,
+        "text": "The Grey Lanterns went to Harrowden after the earthquake. Edric is keeping their table."
+      },
+      {
+        "id": 101,
+        "text": "Elian showed me a new Avarren coin. The people below ask for salts, linen and a physician."
+      },
+      {
+        "id": 107,
+        "text": "Brin answers two short taps and a long one. She taught me on the Tin Bell table."
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "title": "Arrange help for the sick or go ahead of the supplies.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Mara registered a relief convoy."
+      },
+      {
+        "id": 2,
+        "text": "Cael found two healers."
+      },
+      {
+        "id": 3,
+        "text": "Nett took a small parcel down."
+      },
+      {
+        "id": 4,
+        "text": "Elian stayed to gather supplies."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 102,
+        "text": "Mara copied the request and the route into the mine register."
+      },
+      {
+        "id": 103,
+        "text": "Cael knows the patients’ names. The healers have the way down."
+      },
+      {
+        "id": 104,
+        "text": "Nett knows the route. The letter stayed with Elian."
+      },
+      {
+        "id": 105,
+        "text": "Only Elian and I know the way in. She is buying what she can."
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "title": "Reach the sick ward under Harrowden and bring word back to Elian.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The freight lift is open under mine supervision."
+      },
+      {
+        "id": 2,
+        "text": "The healers took the watch."
+      },
+      {
+        "id": 3,
+        "text": "The courier found a quiet road."
+      },
+      {
+        "id": 4,
+        "text": "The ward is sharing its last clean water."
+      },
+      {
+        "id": 5,
+        "text": "A search party is following the Lanterns."
+      }
+    ]
+  }
+]

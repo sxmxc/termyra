@@ -1,0 +1,78 @@
+[
+  {
+    "id": 20,
+    "title": "Recover the service agreements from the pay office. Hear the heir’s objection.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "I gave my patron the signed book."
+      },
+      {
+        "id": 2,
+        "text": "I left the original with the heir."
+      },
+      {
+        "id": 3,
+        "text": "I took the watch into my own pact."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 200,
+        "text": "My patron wants the signed agreements from the pay office under Harrowden."
+      },
+      {
+        "id": 201,
+        "text": "The seal that binds me also stands surety for unpaid terms under the Last Service."
+      },
+      {
+        "id": 202,
+        "text": "A release at the end of each term appears in the first hand. The extension is in another."
+      },
+      {
+        "id": 203,
+        "text": "Iven heard the terms and disputes his mother’s mark. He will meet me at the Tin Bell."
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "title": "Meet Iven at the Tin Bell when the night levy falls due.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Iven worked the levy and lost his place on the coach."
+      },
+      {
+        "id": 2,
+        "text": "I paid for a relief shift with my own tools."
+      },
+      {
+        "id": 3,
+        "text": "The families joined a challenge to the levy."
+      },
+      {
+        "id": 4,
+        "text": "The watch now comes out of my sleep."
+      },
+      {
+        "id": 5,
+        "text": "Iven and I share the watch until the hearing."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 204,
+        "text": "The ward families will speak for Iven if he can produce the original."
+      },
+      {
+        "id": 205,
+        "text": "My patron has called the night levy. Iven is waiting by the door."
+      },
+      {
+        "id": 206,
+        "text": "Cael will bring the burial register to Iven’s hearing."
+      }
+    ]
+  }
+]

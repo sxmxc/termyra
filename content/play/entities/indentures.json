@@ -1,0 +1,14 @@
+[
+  {
+    "id": "indentures",
+    "name": "brass index",
+    "aliases": [
+      "index",
+      "terms"
+    ],
+    "observation": [
+      "Two strips of brass are riveted beside the books. The lower strip covers an older line."
+    ],
+    "reading": "On default, service falls to the issue of the signer, then to the bearer of the seal."
+  }
+]

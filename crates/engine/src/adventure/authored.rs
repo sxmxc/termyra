@@ -6,14 +6,16 @@ use std::collections::BTreeSet;
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Adventure {
+    #[serde(default)]
+    pub discoveries: Vec<Discovery>,
     pub id: u32,
     pub name: String,
     pub description: String,
     pub objective: String,
     #[serde(default)]
-    pub requires: story::Requirements,
+    pub requires: Requirements,
     #[serde(default)]
-    pub when: story::Requirements,
+    pub when: Requirements,
     pub level: u8,
     pub threat: u8,
     pub bounty: u16,
@@ -21,8 +23,8 @@ pub struct Adventure {
     pub rooms: Vec<Chamber>,
     pub connections: Vec<[String; 2]>,
     pub features: Option<String>,
-    pub completed: Option<u32>,
-    pub returned: Option<u32>,
+    pub completed: Option<String>,
+    pub returned: Option<String>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,7 +80,7 @@ impl Mission {
         let Self::Story { id, .. } = self else {
             return None;
         };
-        b.stories.adventures.iter().find(|a| a.id == *id)
+        b.adventures.iter().find(|a| a.id == *id)
     }
     pub fn seed(&self) -> u64 {
         match self {
@@ -210,6 +212,7 @@ impl Adventure {
                     return Err(invalid);
                 }
                 let mut state = State::new(d);
+                state.helped = d.calm.as_ref().map(|_| false);
                 state.key = entity.clone();
                 objects.push(Object {
                     id: entity.clone(),
@@ -219,16 +222,18 @@ impl Adventure {
             }
             for placement in &chamber.objects {
                 let f = family.ok_or(Error::InvalidDefinition)?;
-                if !f.objects.iter().any(|o| {
-                    o.id == placement.feature
-                        && matches!(
-                            o.kind,
-                            Kind::Chest | Kind::Rubble | Kind::Shrine | Kind::Clue
-                        )
-                }) || placement
-                    .hazard
-                    .as_ref()
-                    .is_some_and(|h| !f.exploration.traps.iter().any(|v| v.name == *h))
+                if !keys.insert(&placement.feature)
+                    || !f.objects.iter().any(|o| {
+                        o.id == placement.feature
+                            && matches!(
+                                o.kind,
+                                Kind::Chest | Kind::Rubble | Kind::Shrine | Kind::Clue
+                            )
+                    })
+                    || placement
+                        .hazard
+                        .as_ref()
+                        .is_some_and(|h| !f.exploration.traps.iter().any(|v| v.name == *h))
                 {
                     return Err(invalid);
                 }

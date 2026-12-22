@@ -149,8 +149,7 @@ fn subject_report(
         initial = Hero::initialize(&s.actor, &s.grants, s.level, class, &book.gear)
             .map_err(|_| Error::Unavailable)?;
         {
-            let kit = Inventory::starting(book, &s.inventory, &s.actor, initial.proficiency)
-                .map_err(|_| Error::Unavailable)?;
+            let kit = Inventory::starting(book, &s.inventory).map_err(|_| Error::Unavailable)?;
             kit.apply(book, &mut initial)
                 .map_err(|_| Error::Unavailable)?;
             starting = Some(kit);
@@ -534,7 +533,7 @@ fn statistics(
         actions,
         effects: battle
             .into_iter()
-            .flat_map(|b| b.effects.0.iter().copied())
+            .flat_map(|b| b.current_effects().0.iter().copied())
             .chain(
                 h.health
                     .effects(h.hp)
@@ -585,8 +584,7 @@ mod tests {
                     grants,
                 };
                 let mut game = Game::new(hero, 2, &book);
-                game.initialize_inventory(&book, &s.inventory, &s.actor)
-                    .unwrap();
+                game.initialize_inventory(&book, &s.inventory).unwrap();
                 game.apply(&book, Command::Depart(3)).unwrap();
                 game.hero.points = 0;
                 game.pack = (0..8)
@@ -597,13 +595,7 @@ mod tests {
                     veteran.hero.level = 20;
                     veteran.hero.proficiency = 6;
                     veteran.hero.path.clone_from(&action.path);
-                    let kit = Inventory::starting(
-                        &book,
-                        &s.inventory,
-                        &s.actor,
-                        veteran.hero.proficiency,
-                    )
-                    .unwrap();
+                    let kit = Inventory::starting(&book, &s.inventory).unwrap();
                     kit.apply(&book, &mut veteran.hero).unwrap();
                     veteran.inventory = kit;
                     let mut sheet = report(&s, d, &book, Some(&veteran)).unwrap();

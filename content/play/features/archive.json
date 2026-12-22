@@ -1,0 +1,99 @@
+[
+  {
+    "id": "debt_writ",
+    "kind": "Book",
+    "name": "Debt writ",
+    "observation": "A debt writ curls at the edges.",
+    "aliases": [
+      "writ"
+    ],
+    "detail": "Two sets of figures show through the scraped vellum. The accounts are forged."
+  },
+  {
+    "id": "roller_lever",
+    "kind": "Lever",
+    "name": "Roller lever",
+    "observation": "A roller lever sticks out of a brass housing.",
+    "aliases": [
+      "lever"
+    ],
+    "detail": "A thin cable runs from the handle to a submerged pulley."
+  },
+  {
+    "id": "iron_gate",
+    "kind": "Gate",
+    "name": "Iron gate",
+    "observation": "An iron gate bars the way.",
+    "aliases": [
+      "door"
+    ],
+    "detail": "The lock takes an iron key."
+  },
+  {
+    "id": "travel_chest",
+    "kind": "Chest",
+    "name": "Travel chest",
+    "observation": "A travel chest rests on worn leather feet.",
+    "aliases": [
+      "box"
+    ],
+    "detail": "A shipping label curls away from the damp leather."
+  },
+  {
+    "id": "wage_box",
+    "kind": "Chest",
+    "name": "Wage box",
+    "observation": "A wage box bears a faded payroll number.",
+    "aliases": [
+      "safe"
+    ],
+    "detail": "A seal of red wax has split."
+  },
+  {
+    "id": "tide_altar",
+    "kind": "Shrine",
+    "name": "Tide altar",
+    "observation": "Water laps against a tide altar.",
+    "aliases": [
+      "altar"
+    ],
+    "detail": "A groove in the altar fits a folded writ. Salt crusts the edges."
+  },
+  {
+    "id": "broken_racks",
+    "kind": "Rubble",
+    "name": "Broken racks",
+    "observation": "Broken racks lean under their own weight.",
+    "aliases": [
+      "debris"
+    ],
+    "detail": "A purse hangs from the top shelf of the leaning rack.",
+    "technique": {
+      "verb": "brace",
+      "skill": "arcana",
+      "dc": 15,
+      "success": "You brace the shelves and reach the purse.",
+      "failure": "The racks buckle."
+    }
+  },
+  {
+    "id": "ferry_bell",
+    "kind": "Clue",
+    "name": "Ferry bell",
+    "observation": "Mist dulls the brass of a ferry bell.",
+    "aliases": [
+      "bell",
+      "prayer"
+    ],
+    "inscription": "The prayer reads, ‘Bring us home.’",
+    "detail": "The boatmen’s prayer circles the rim.",
+    "technique": {
+      "verb": "consecrate",
+      "skill": "performance",
+      "dc": 10,
+      "success": "The bell sounds. Lanterns approach through the thinning fog.",
+      "failure": "The bell cracks. No sound carries across the water.",
+      "neutralizes": "Grave fog"
+    }
+  }
+]

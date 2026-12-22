@@ -1,0 +1,22 @@
+[
+  {
+    "id": 2,
+    "title": "Diagnose the broken press",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Found the fault."
+      },
+      {
+        "id": 2,
+        "text": "Asked for help."
+      }
+    ],
+    "discoveries": [
+      {
+        "id": 3,
+        "text": "The screw is bent."
+      }
+    ]
+  }
+]

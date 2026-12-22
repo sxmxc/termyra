@@ -341,7 +341,7 @@ impl Game {
                 .ok_or(Error::Unavailable)?;
             (&mut m.hero, &mut m.kit, m.xp)
         };
-        let previous = h.proficiency;
+
         if level != h.level + 1 || p.next(h).is_none_or(|n| u64::from(n) > xp) {
             return Err(Error::Unavailable);
         }
@@ -350,9 +350,7 @@ impl Game {
         } else if p.raise(h, choice, b)?.is_none() {
             return Err(Error::Unavailable);
         }
-        for rank in i.skills.values_mut() {
-            *rank = *rank / previous * h.proficiency
-        }
+
         i.apply(b, h)
     }
 }

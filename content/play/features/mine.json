@@ -1,0 +1,98 @@
+[
+  {
+    "id": "shift_journal",
+    "kind": "Book",
+    "name": "Shift journal",
+    "observation": "A shift journal lies open at the last entry.",
+    "aliases": [
+      "journal"
+    ],
+    "detail": "A tally of lost shifts circles an iron rivet."
+  },
+  {
+    "id": "brake_lever",
+    "kind": "Lever",
+    "name": "Brake lever",
+    "observation": "A brake lever rattles in its housing.",
+    "aliases": [
+      "lever"
+    ],
+    "detail": "A taut cable runs into the dark."
+  },
+  {
+    "id": "lift_gate",
+    "kind": "Gate",
+    "name": "Lift gate",
+    "observation": "A lift gate spans the shaft.",
+    "aliases": [
+      "door"
+    ],
+    "detail": "A keyhole is stamped into the wheel. It takes an iron key."
+  },
+  {
+    "id": "ore_chest",
+    "kind": "Chest",
+    "name": "Ore chest",
+    "observation": "An ore chest is streaked with red dust.",
+    "aliases": [
+      "box"
+    ],
+    "detail": "The company seal hides a second hinge."
+  },
+  {
+    "id": "pay_chest",
+    "kind": "Chest",
+    "name": "Pay chest",
+    "observation": "A pay chest bears a stamped number.",
+    "aliases": [
+      "safe"
+    ],
+    "detail": "A strip of lead covers the latch."
+  },
+  {
+    "id": "salt_altar",
+    "kind": "Shrine",
+    "name": "Salt altar",
+    "observation": "A salt altar glitters in the half-light.",
+    "aliases": [
+      "altar"
+    ],
+    "detail": "Hundreds of hands wore the salt smooth."
+  },
+  {
+    "id": "unstable_supports",
+    "kind": "Rubble",
+    "name": "Unstable supports",
+    "observation": "Unstable supports groan under the rock.",
+    "aliases": [
+      "debris"
+    ],
+    "detail": "A miner’s purse swings from a split beam.",
+    "technique": {
+      "verb": "brace",
+      "skill": "survival",
+      "dc": 15,
+      "success": "You prop up the rock and expose a seam of silver.",
+      "failure": "The beam splits."
+    }
+  },
+  {
+    "id": "survey_dial",
+    "kind": "Clue",
+    "name": "Ventilation wheel",
+    "observation": "Dust gathers on the spokes of a ventilation wheel.",
+    "aliases": [
+      "wheel",
+      "vent"
+    ],
+    "detail": "The vanes direct stale air up the shaft.",
+    "technique": {
+      "verb": "vent",
+      "skill": "engineering",
+      "dc": 10,
+      "success": "Air rushes down the shaft. The gas clears from the mine.",
+      "failure": "The vanes seize. The wheel won’t turn again.",
+      "neutralizes": "Choke gas"
+    }
+  }
+]

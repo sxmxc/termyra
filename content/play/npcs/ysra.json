@@ -1,0 +1,10 @@
+[
+  {
+    "id": 5,
+    "name": "Ysra Dain",
+    "title": "Retired adventurer",
+    "description": "Ysra mends a pack with a bent awl.",
+    "tavern": true,
+    "dialogue": "ysra"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "id": 20,
+    "title": "The Inheritance",
+    "when": {
+      "all": [
+        {
+          "class": "warlock"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "In the hand of the bearer",
+        "quests": [
+          20,
+          21
+        ]
+      }
+    ]
+  }
+]

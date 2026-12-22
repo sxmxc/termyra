@@ -1,0 +1,35 @@
+[
+  {
+    "id": 71,
+    "title": "Music class",
+    "when": {
+      "all": [
+        {
+          "class": "bard"
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": 1,
+        "title": "Rhythm",
+        "quests": [
+          80
+        ]
+      }
+    ]
+  },
+  {
+    "id": 72,
+    "title": "Open house",
+    "chapters": [
+      {
+        "id": 2,
+        "title": "Visitors",
+        "quests": [
+          81
+        ]
+      }
+    ]
+  }
+]

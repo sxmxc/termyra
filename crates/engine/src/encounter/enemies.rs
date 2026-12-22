@@ -118,10 +118,10 @@ impl Encounter {
             let h = actor_mut(recipient, founder, team.as_deref_mut())?;
             if player {
                 self.begin_turn_protection();
-                let n = self.effects.take(Regrowth);
+                let n = self.current_effects_mut().take(Regrowth);
                 if n > 0 {
                     self.heal(h, book.progression.regrowth_hp);
-                    self.effects.set(Regrowth, n - 1);
+                    self.current_effects_mut().set(Regrowth, n - 1);
                     if n == 1 {
                         self.record(0, 0, Fact::Expired(Regrowth))
                     }
@@ -238,8 +238,8 @@ impl Encounter {
         book: &Book,
     ) -> Result<(), Error> {
         let id = self.foes[i].id;
-        let guard = self.effects.get(Guard) > 0;
-        let veil = self.effects.take(Veil) > 0;
+        let guard = self.current_effects().get(Guard) > 0;
+        let veil = self.current_effects_mut().take(Veil) > 0;
         let weak = self.foes[i].effects.take(Weaken) > 0;
         let edge = Edge {
             advantage: false,
@@ -277,7 +277,7 @@ impl Encounter {
                             <= i32::from(self.foes[i].maximum)
                                 * i32::from(book.director.frenzy_percent),
                 );
-        let (absorbed, depleted) = self.effects.absorb(raw);
+        let (absorbed, depleted) = self.current_effects_mut().absorb(raw);
         if absorbed > 0 {
             self.record(id, 0, Fact::Absorb(absorbed));
             if depleted {
@@ -287,7 +287,7 @@ impl Encounter {
         let damage = raw - absorbed;
         h.hp = (h.hp - damage).max(0);
         self.record(id, 0, Fact::Hit(roll.kept, attack, h.ac, critical, damage));
-        if h.hp > 0 && self.effects.take(Counter) > 0 {
+        if h.hp > 0 && self.current_effects_mut().take(Counter) > 0 {
             self.record(0, 0, Fact::Expired(Counter));
             self.record(0, id, Fact::Damage(2));
             self.hurt(i, 2);

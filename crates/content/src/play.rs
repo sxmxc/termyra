@@ -58,8 +58,61 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     progression
         .validate(creation)
         .map_err(|_| "play/progression.json: invalid enemy growth, thresholds, XP, class, specialization or skill")?;
+    use crate::narrative::definitions;
+    let features = list!("features", FeatureDefinition);
+    let mut used = BTreeSet::new();
+    let families = list!("families", Family<String>)
+        .into_iter()
+        .map(|f| {
+            let objects = f
+                .objects
+                .iter()
+                .map(|id| {
+                    used.insert(id.clone());
+                    features
+                        .iter()
+                        .find(|o| o.id == *id)
+                        .cloned()
+                        .ok_or_else(|| format!("{}: unknown feature {id}", f.id))
+                })
+                .collect::<Result<_, _>>()?;
+            Ok::<_, String>(Family {
+                objects,
+                id: f.id,
+                title: f.title,
+                passage: f.passage,
+                objective: f.objective,
+                lower_floor: f.lower_floor,
+                accord: f.accord,
+                names: f.names,
+                entry: f.entry,
+                lair: f.lair,
+                rooms: f.rooms,
+                inhabitants: f.inhabitants,
+                boss: f.boss,
+                exploration: f.exploration,
+                alternative: f.alternative,
+                relief: f.relief,
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if let Some(orphan) = features.iter().find(|o| !used.contains(&o.id)) {
+        return Err(format!("unused feature {}", orphan.id));
+    }
+    let mut adventures = definitions(&root, "adventures", 32, |a: &Adventure| a.id)?;
+    for a in &mut adventures {
+        a.rooms.sort_by(|x, y| x.id.cmp(&y.id));
+        for pair in &mut a.connections {
+            pair.sort()
+        }
+        a.connections.sort();
+    }
     let mut book = Book {
-        stories: crate::story::load_stories(&root)?,
+        npcs: definitions(&root, "npcs", 32, |p: &dialogue::Person| p.id)?,
+        dialogue: crate::narrative::conversations(&root)?,
+        quests: definitions(&root, "quests", 64, |q: &quest::Quest| q.id)?,
+        campaigns: definitions(&root, "campaigns", 16, |c: &quest::Campaign| c.id)?,
+        adventures,
         guide,
         entities: list!("entities", Entity),
         incidents: list!("incidents", Incident),
@@ -72,7 +125,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         market: read(&root.join("market.json"))?,
         goods,
         treasures: list!("treasures", Treasure),
-        families: list!("families", Family),
+        families,
         tonics,
         tavern: read(&root.join("tavern.json"))?,
         release,
@@ -84,7 +137,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         .prepare(creation, &book.director)
         .map_err(|e| format!("{}: {e}", root.join("field.json").display()))?;
     book.validate_world()?;
-    crate::story::validate(&book, creation).map_err(|e| format!("play/stories: {e}"))?;
+    crate::narrative::validate(&book, creation)?;
     for f in &mut book.families {
         for t in f.objects.iter_mut().filter_map(|o| o.technique.as_mut()) {
             let stat = creation
@@ -139,7 +192,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 21
+        || r.version != 22
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()
@@ -217,7 +270,8 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
                 && id.len() <= 40
                 && id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
         };
-        if f.accord.as_ref().is_some_and(|a| !label(a) || a.len() > 96)
+        if f.accord.is_some() && !f.lower_floor
+            || f.accord.as_ref().is_some_and(|a| !label(a) || a.len() > 96)
             || !label(&f.title)
             || !label(&f.passage)
             || f.passage.len() > 80

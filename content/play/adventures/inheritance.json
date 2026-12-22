@@ -1,0 +1,95 @@
+[
+  {
+    "id": 200,
+    "name": "The night book",
+    "description": "The old pay office under Harrowden kept the service rolls for the pump crews.",
+    "objective": "Read the brass index, collect the field journal and hear Iven at the pay desk.",
+    "when": {
+      "all": [
+        {
+          "active": 20
+        }
+      ]
+    },
+    "requires": {
+      "all": [
+        {
+          "read": "indentures"
+        },
+        {
+          "possession": 200
+        },
+        {
+          "discovered": 203
+        }
+      ]
+    },
+    "level": 1,
+    "threat": 0,
+    "bounty": 0,
+    "destination": "pay_desk",
+    "rooms": [
+      {
+        "id": "wage_gate",
+        "at": [
+          0,
+          0
+        ],
+        "name": "Wage gate",
+        "description": "A clock with no hands ticks in the wall. Wet footprints lead east."
+      },
+      {
+        "id": "pay_desk",
+        "at": [
+          1,
+          0
+        ],
+        "name": "Pay desk",
+        "description": "A bound field journal lies beneath the brass index.",
+        "entities": [
+          "indentures"
+        ],
+        "people": [
+          21
+        ],
+        "item": "field_journal",
+        "unique": 200
+      },
+      {
+        "id": "counting_room",
+        "at": [
+          1,
+          1
+        ],
+        "name": "Counting room",
+        "description": "Claws scrape the inside of a split cash box.",
+        "enemy": "rat",
+        "gold": 3
+      },
+      {
+        "id": "night_window",
+        "at": [
+          2,
+          1
+        ],
+        "name": "Night window",
+        "description": "A discarded draft still bears the original release clause.",
+        "discovery": 202
+      }
+    ],
+    "connections": [
+      [
+        "wage_gate",
+        "pay_desk"
+      ],
+      [
+        "pay_desk",
+        "counting_room"
+      ],
+      [
+        "counting_room",
+        "night_window"
+      ]
+    ]
+  }
+]

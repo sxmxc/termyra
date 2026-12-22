@@ -1,0 +1,9 @@
+[
+  {
+    "id": 522,
+    "name": "Rigger",
+    "tavern": true,
+    "description": "A coil of rope hangs from one shoulder.",
+    "dialogue": "rigger"
+  }
+]

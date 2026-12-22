@@ -1,0 +1,10 @@
+[
+  {
+    "id": 1,
+    "name": "Edric Vale",
+    "title": "Innkeeper",
+    "description": "Wooden horses crowd Edric’s mantel.",
+    "tavern": true,
+    "dialogue": "edric"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": 21,
+    "name": "Iven Marr",
+    "description": "A young pump fitter with a canvas bag of spanners.",
+    "tavern": true,
+    "when": {
+      "all": [
+        {
+          "class": "warlock"
+        }
+      ],
+      "any": [
+        {
+          "adventure": 200
+        },
+        {
+          "completed": 200
+        }
+      ]
+    },
+    "dialogue": "iven"
+  }
+]

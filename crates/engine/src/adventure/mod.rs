@@ -3,12 +3,15 @@ mod authored;
 pub use authored::*;
 mod board;
 mod company;
+pub mod dialogue;
 mod progression;
+pub mod quest;
 mod recovery;
+mod save;
 mod settlement;
-pub mod story;
 pub use company::*;
 pub use progression::*;
+use quest::{Campaign, Discovery, Quest, Requirements, ResponseEffect};
 pub use recovery::{Affliction, Exposure, Health};
 use settlement::Exit;
 pub use settlement::{ExpeditionRecord, Receipt};
@@ -63,7 +66,11 @@ pub struct Tonic {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Book {
-    pub stories: story::Stories,
+    pub npcs: Vec<dialogue::Person>,
+    pub dialogue: Vec<dialogue::Dialogue>,
+    pub quests: Vec<Quest>,
+    pub campaigns: Vec<Campaign>,
+    pub adventures: Vec<Adventure>,
     pub guide: Guide,
     pub entities: Vec<Entity>,
     pub incidents: Vec<Incident>,
@@ -101,6 +108,7 @@ pub struct Offer {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expedition {
+    pub opened: Vec<(usize, u8)>,
     pub company_percent: u16,
     pub luck_used: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -158,9 +166,9 @@ pub enum Context {
     Fallen,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "board::Saved")]
+#[serde(try_from = "save::Saved")]
 pub struct Game {
-    pub story: story::Knowledge,
+    pub story: dialogue::Knowledge,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub company: Option<Household>,
     pub inventory: Inventory,
@@ -301,7 +309,7 @@ pub struct TreatmentOutcome {
     pub cure: bool,
 }
 impl Game {
-    pub const SAVE_VERSION: u32 = 10;
+    pub const SAVE_VERSION: u32 = 11;
     pub fn acting_companion(&self) -> Option<&Member> {
         let Context::Dungeon(r) = &self.context else {
             return None;
@@ -340,7 +348,7 @@ impl Game {
         let mut opportunities = Stream::new(seed);
         Self {
             version: Self::SAVE_VERSION,
-            story: story::Knowledge::new(seed),
+            story: dialogue::Knowledge::new(seed),
             inventory: Inventory::default(),
             record: ExpeditionRecord::default(),
             company: None,
@@ -602,7 +610,6 @@ impl Game {
         let fits = self.load(book)? < self.capacity();
         let story = if let Command::Story(id) = command {
             let a = book
-                .stories
                 .adventures
                 .iter()
                 .find(|v| v.id == id && v.available(self))
@@ -644,7 +651,7 @@ impl Game {
                     )
                 };
                 self.record.archive();
-                self.inventory.opened.clear();
+
                 self.board.entries.clear();
                 let rooms = spec.construct(book)?;
                 if let Some(a) = spec.adventure(book) {
@@ -676,6 +683,7 @@ impl Game {
                 }
                 let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    opened: vec![],
                     company_percent: Director::new(book)
                         .company_percent(self.hero.level, self.company.as_ref()),
                     luck_used: false,
@@ -922,6 +930,7 @@ impl Game {
                             )?;
                             b
                         } else {
+                            let initiative = self.hero.origin.initiative();
                             let b = Encounter::begin_party(
                                 position as u8,
                                 exit,
@@ -933,7 +942,7 @@ impl Game {
                                 &mut run.combat,
                                 self.company.as_mut(),
                                 &run.patrol_history,
-                                (pressure, self.inventory.origin.initiative()),
+                                (pressure, initiative),
                             )?;
                             if Some(id.as_str()) != run.spec.boss(book) {
                                 let mut ids: Vec<_> =
@@ -956,7 +965,7 @@ impl Game {
             }
             (Context::Dungeon(run), Command::Interact(slot, verb)) if run.encounter.is_none() => {
                 let origin = if run.lead == 0 {
-                    self.inventory.origin.clone()
+                    self.hero.origin.clone()
                 } else {
                     let index = run
                         .lead
@@ -967,27 +976,24 @@ impl Game {
                         .as_ref()
                         .and_then(|t| t.active().nth(index as usize))
                         .ok_or(Error::Unavailable)?;
-                    member.kit.origin.clone()
+                    member.hero.origin.clone()
                 };
                 let mut help = std::collections::BTreeMap::new();
                 let mut leader = None;
                 if let Some(team) = &self.company {
-                    for (id, name, h, kit) in
-                        std::iter::once((0, "Player", &self.hero, &self.inventory)).chain(
-                            team.active().enumerate().map(|(n, m)| {
-                                (
-                                    crate::encounter::FIRST_ALLY + n as u16,
-                                    m.name.as_str(),
-                                    &m.hero,
-                                    &m.kit,
-                                )
-                            }),
-                        )
-                    {
+                    for (id, name, h) in std::iter::once((0, "Player", &self.hero)).chain(
+                        team.active().enumerate().map(|(n, m)| {
+                            (
+                                crate::encounter::FIRST_ALLY + n as u16,
+                                m.name.as_str(),
+                                &m.hero,
+                            )
+                        }),
+                    ) {
                         if id == run.lead {
                             leader = Some(name.to_owned());
                         } else if h.hp > 0 {
-                            for skill in h.skills.keys().filter(|k| kit.trained(k)) {
+                            for skill in h.skills.keys().filter(|k| h.trained(k)) {
                                 help.entry(skill.clone()).or_insert_with(|| name.to_owned());
                             }
                         }

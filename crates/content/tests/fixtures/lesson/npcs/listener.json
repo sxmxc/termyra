@@ -1,0 +1,9 @@
+[
+  {
+    "id": 73,
+    "name": "Listener",
+    "description": "One foot taps in time.",
+    "tavern": true,
+    "dialogue": "listener"
+  }
+]

@@ -350,3 +350,33 @@ pub enum Service {
     Recruit,
     Journal,
 }
+
+/// One ordered, uninterrupted part of a conversation.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Utterance {
+    Speech(String),
+    Action(String),
+    Narration(String),
+    PlayerSpeech(String),
+    PlayerAction(String),
+}
+impl Utterance {
+    pub fn text(&self) -> &str {
+        match self {
+            Self::Speech(s)
+            | Self::Action(s)
+            | Self::Narration(s)
+            | Self::PlayerSpeech(s)
+            | Self::PlayerAction(s) => s,
+        }
+    }
+    pub fn valid(lines: &[Self]) -> bool {
+        (1..=12).contains(&lines.len())
+            && lines.iter().map(|l| l.text().len()).sum::<usize>() <= 1200
+            && lines.iter().all(|l| {
+                let s = l.text();
+                !s.is_empty() && s.len() <= 800 && s.trim() == s && !s.chars().any(char::is_control)
+            })
+    }
+}

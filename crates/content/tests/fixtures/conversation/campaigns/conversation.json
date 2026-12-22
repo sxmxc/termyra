@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "title": "The workshop",
+    "chapters": [
+      {
+        "id": 1,
+        "title": "Repairs",
+        "quests": [
+          2
+        ]
+      }
+    ]
+  }
+]

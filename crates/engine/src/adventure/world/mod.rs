@@ -211,14 +211,32 @@ impl Expedition {
             .filter_map(|o| o.state.as_ref())
             .any(predicate)
     }
+    // A generated incident has one cause. Only its assigned witnesses
+    // and trace receive knows/proven during placement.
     fn heard(&self) -> bool {
         self.instances()
             .any(|o| o.state.as_ref().is_some_and(|s| s.knows) && o.tried.contains(&Verb::Talk))
+    }
+    fn handler_help(&self) -> bool {
+        self.spec.contract().is_some()
+            && self.rooms.iter().any(|r| {
+                r.objects.iter().any(|o| {
+                    o.state
+                        .as_ref()
+                        .and_then(|s| s.subject)
+                        .and_then(|n| r.objects.get(n as usize))
+                        .and_then(|target| target.state.as_ref())
+                        .is_some_and(|s| s.helped == Some(true))
+                })
+            })
     }
     fn support(&self) -> bool {
         self.any(|s| s.helped == Some(true) || s.disposition == Some(Disposition::Friendly))
     }
     pub(super) fn pressure(&self, b: &Book) -> i16 {
+        if self.spec.contract().is_none() {
+            return 0;
+        }
         if self.any(|s| s.disabled == Some(false))
             && self.trail.len() >= Director::new(b).alert_room()
             || self.any(|s| s.disposition == Some(Disposition::Intimidated))
@@ -244,7 +262,12 @@ impl Expedition {
             Goal::Recover => o.collected,
             Goal::Rescue => s.source.is_some_and(|n| r.cleared_obstacle(n)),
             Goal::Investigate => s.proven == Some(true),
-            Goal::Negotiate => s.disposition == Some(Disposition::Friendly),
+            Goal::Negotiate => {
+                s.reference.is_some()
+                    && (o.tried.contains(&Verb::Present)
+                        || o.tried.contains(&Verb::Persuade)
+                            && s.disposition == Some(Disposition::Friendly))
+            }
             Goal::Contain | Goal::Prevent => s.disabled == Some(true),
             Goal::Explore => false,
         }
@@ -270,8 +293,16 @@ impl Expedition {
             .is_some_and(|c| !c.targets.is_empty() && self.progress() == c.targets.len())
     }
     pub(super) fn earned_referral(&self) -> bool {
-        self.heard() && self.any(|s| s.proven == Some(true))
-            || self.support()
+        self.heard() && self.any(|s| self.targeted(s) && s.proven == Some(true))
+            || self.handler_help()
+            || self.rooms.iter().any(|room| {
+                room.objects.iter().enumerate().any(|(i, o)| {
+                    self.relevant_force(room, i)
+                        && o.state
+                            .as_ref()
+                            .is_some_and(|s| s.disposition == Some(Disposition::Friendly))
+                })
+            })
             || self.spec.contract().is_some_and(|c| c.goal == Goal::Rescue)
                 && self.fulfilled()
                 && !self.forced_objective()

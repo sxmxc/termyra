@@ -1,0 +1,11 @@
+[
+  {
+    "id": 521,
+    "name": "Ada Grey",
+    "title": "Surveyor",
+    "introduction": "Surveyor",
+    "tavern": true,
+    "description": "The surveyor measures the water.",
+    "dialogue": "ada"
+  }
+]

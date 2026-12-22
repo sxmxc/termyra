@@ -137,7 +137,8 @@ impl Challenge {
 impl Encounter {
     const MAX_FOES: usize = 4;
     pub(crate) fn matches_challenge(&self, challenge: Challenge) -> bool {
-        self.challenge == challenge
+        self.is_ally(self.focus)
+            && self.challenge == challenge
             && self.fresh.len() <= 3 * (1 + self.allies.len())
             && self.fresh.iter().enumerate().all(|(i, &(id, c))| {
                 matches!(c, Condition::Guard | Condition::Ward | Condition::Counter)
@@ -387,10 +388,10 @@ impl Encounter {
         Ok(())
     }
     fn grant(&mut self, source: u16, c: Condition, n: u8) {
-        if self.effects.get(c) >= n {
+        if self.current_effects().get(c) >= n {
             return;
         }
-        self.effects.set(c, n);
+        self.current_effects_mut().set(c, n);
         if matches!(c, Condition::Guard | Condition::Ward | Condition::Counter)
             && !self.fresh.contains(&(self.focus, c))
         {
@@ -400,7 +401,7 @@ impl Encounter {
     }
     fn begin_turn_protection(&mut self) {
         for c in [Condition::Guard, Condition::Ward, Condition::Counter] {
-            if !self.fresh.contains(&(self.focus, c)) && self.effects.take(c) > 0 {
+            if !self.fresh.contains(&(self.focus, c)) && self.current_effects_mut().take(c) > 0 {
                 self.record(0, 0, Fact::Expired(c));
             }
         }
@@ -412,7 +413,7 @@ impl Encounter {
                 self.grant(self.focus, c, n);
                 return Ok(());
             }
-            self.effects.set(c, n)
+            self.current_effects_mut().set(c, n)
         } else {
             let i = self.index(target)?;
             if c == Condition::Curse {

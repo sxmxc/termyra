@@ -54,7 +54,7 @@ impl Encounter {
             self.founder_back = t.founder_back;
             for (n, m) in t.active().enumerate() {
                 let dex = m.hero.dexterity;
-                let initiative = rng.roll(Die::D20) + modifier(dex) + m.kit.origin.initiative();
+                let initiative = rng.roll(Die::D20) + modifier(dex) + m.hero.origin.initiative();
                 let id = FIRST_ALLY + n as u16;
                 self.allies.push(Ally {
                     id,
@@ -72,16 +72,8 @@ impl Encounter {
         if self.focus == id {
             return Ok(());
         }
-        // The selected combatant owns the existing A7 effect slot.
-        for actor in [self.focus, id] {
-            if actor != 0 {
-                let ally = self
-                    .allies
-                    .iter_mut()
-                    .find(|a| a.id == actor)
-                    .ok_or(Error::Unavailable)?;
-                std::mem::swap(&mut self.effects, &mut ally.effects)
-            }
+        if !self.is_ally(id) {
+            return Err(Error::Unavailable);
         }
         self.focus = id;
         Ok(())
@@ -193,11 +185,27 @@ impl Encounter {
             .collect()
     }
     pub fn effects_for(&self, id: u16) -> Option<&Effects> {
-        if id == self.focus {
+        if id == 0 {
             return Some(&self.effects);
         }
-        let key = if id == 0 { self.focus } else { id };
-        self.allies.iter().find(|a| a.id == key).map(|a| &a.effects)
+        self.allies.iter().find(|a| a.id == id).map(|a| &a.effects)
+    }
+    // Focus is checked by select and validated on snapshot recovery.
+    pub fn current_effects(&self) -> &Effects {
+        self.effects_for(self.focus)
+            .expect("validated combat focus")
+    }
+    pub(super) fn current_effects_mut(&mut self) -> &mut Effects {
+        if self.focus == 0 {
+            &mut self.effects
+        } else {
+            &mut self
+                .allies
+                .iter_mut()
+                .find(|a| a.id == self.focus)
+                .expect("validated combat focus")
+                .effects
+        }
     }
     pub(crate) fn assist(
         &mut self,

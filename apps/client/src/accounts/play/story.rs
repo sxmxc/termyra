@@ -21,10 +21,8 @@ impl Play {
         {
             let h = &mut self.reading.history;
             h.clone_from(&old.reading.history);
-            if let Some(n) = &d.narration {
-                h.push(n.clone());
-            }
-            h.push(format!("{} · {}", d.speaker, d.speech));
+            h.extend(d.lines.iter().map(|l| conversation_line(l, &d.speaker)));
+            self.reading.scroll.set(usize::MAX);
             if let Some(r) = d.responses.get(old.reading.reply) {
                 h.push(format!("> {}", r.1));
             }
@@ -87,5 +85,16 @@ impl Play {
             revision: Some(self.scene.revision.clone()),
             action: Some(action),
         })
+    }
+}
+
+pub(crate) fn conversation_line(line: &protocol::play::Utterance, speaker: &str) -> String {
+    use protocol::play::Utterance::*;
+    match line {
+        Speech(s) => format!("{speaker} · {s}"),
+        Action(s) => format!("* {s}"),
+        Narration(s) => format!("— {s}"),
+        PlayerSpeech(s) => format!("You · {s}"),
+        PlayerAction(s) => format!("> {s}"),
     }
 }

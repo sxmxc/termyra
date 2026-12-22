@@ -371,10 +371,19 @@ impl Game {
                             && (a.enemy == z.enemy || z.enemy.is_none() && z.cleared == a.enemy)))
                     && a.archetype == z.archetype
                     && a.objects.len() == z.objects.len()
-                    && a.objects
-                        .iter()
-                        .zip(&z.objects)
-                        .all(|(base, o)| base.id == o.id && o.valid_transition(base, z, b))
+                    && a.objects.iter().zip(&z.objects).all(|(base, o)| {
+                        base.id == o.id
+                            && o.valid_transition(base, z, b)
+                            && (o.state.is_some()
+                                || !o.tried.contains(&Verb::Read)
+                                || r.spec.definition(b).is_some_and(|f| {
+                                    f.objects.iter().any(|d| {
+                                        d.id == o.id
+                                            && (d.inscription.is_some()
+                                                || d.kind == Kind::BookPage && o.open)
+                                    })
+                                }))
+                    })
             })
     }
 }

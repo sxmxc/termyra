@@ -1,0 +1,240 @@
+{
+  "conversation": "edric",
+  "greetings": [
+    {
+      "when": {
+        "all": [
+          {
+            "met": 1
+          }
+        ]
+      },
+      "next": "return"
+    },
+    {
+      "next": "welcome"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "welcome",
+      "text": "Come round this end. I can hear you better. Edric Vale. If you’re staying, mind the third stair. It tips.",
+      "responses": [
+        {
+          "id": 101,
+          "label": "What cracked the bell?",
+          "next": "frost"
+        },
+        {
+          "id": 102,
+          "label": "Which of those horses is yours?",
+          "next": "brown_horse"
+        },
+        {
+          "id": 103,
+          "label": "Did you ever work down the pit?",
+          "next": "rail"
+        },
+        {
+          "id": 104,
+          "label": "I could use a bed.",
+          "service": "rest",
+          "when": {
+            "all": [
+              {
+                "tavern": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 112,
+          "label": "What if we get back after the kitchen shuts?",
+          "next": "yard"
+        },
+        {
+          "id": 1231,
+          "label": "Have you heard from the Lanterns?",
+          "next": "empty_chair",
+          "when": {
+            "all": [
+              {
+                "discovered": 100
+              }
+            ],
+            "none": [
+              {
+                "decided": "reported_to_elian"
+              }
+            ]
+          }
+        },
+        {
+          "id": 3001,
+          "label": "What’s that tune you keep whistling?",
+          "next": "whistle",
+          "effects": [
+            {
+              "accept": 30
+            }
+          ]
+        },
+        {
+          "id": 3003,
+          "label": "“And mind the cat that stirs the fat.”",
+          "next": "pans",
+          "when": {
+            "all": [
+              {
+                "decided": "learned_breakfast_line"
+              }
+            ]
+          },
+          "effects": [
+            {
+              "finish": [
+                30,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "text": "There you are. Shift that basket and you can have the end seat.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "frost",
+      "text": "Could’ve been the frost. Could’ve been somebody taking a poker to it when the rope came off. I’ve heard both from the same man.",
+      "responses": [
+        {
+          "id": 105,
+          "label": "What did you use it for?",
+          "next": "shift"
+        },
+        {
+          "id": 106,
+          "label": "I’d put my money on the poker.",
+          "next": "bell"
+        }
+      ]
+    },
+    {
+      "id": "shift",
+      "text": "End of shift. Then we had that fall. The families waited here and the keeper gave it a pull for every miner who walked in. You’d hear it out in the yard and run in to see who it was.",
+      "responses": [
+        {
+          "id": 107,
+          "label": "Who gets to ring it now?",
+          "next": "drinks"
+        }
+      ]
+    },
+    {
+      "id": "bell",
+      "text": "So would I. There’s a dent just the width of the one we keep by the fire.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "brown_horse",
+      "text": "The brown one up on the left. Go on, you can say it.",
+      "responses": [
+        {
+          "id": 108,
+          "label": "It’s a very good dog.",
+          "next": "saddle"
+        },
+        {
+          "id": 109,
+          "label": "I like the ears.",
+          "next": "shoes"
+        }
+      ]
+    },
+    {
+      "id": "saddle",
+      "text": [
+        {
+          "action": "Edric gives the little horse a scratch behind one ear."
+        },
+        {
+          "speech": "Thank you. Took me three evenings to get the saddle on him."
+        }
+      ],
+      "reuse": "welcome"
+    },
+    {
+      "id": "shoes",
+      "text": "Aye, they’re new. The first pair came off in the dusting.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "rail",
+      "text": "I used to lay rail down there. You’d get a stretch running sweet as cream and the floor would start to heave. Back you’d go with the same six lads and the same six bars.",
+      "responses": [
+        {
+          "id": 110,
+          "label": "Do you miss the lads?",
+          "next": "crew"
+        },
+        {
+          "id": 111,
+          "label": "Did you leave room for the floor to rise?",
+          "next": "sleepers",
+          "when": {
+            "all": [
+              {
+                "trained": "engineering"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "drinks",
+      "text": "That depends on who’s been waiting. I let a little girl stand on the counter once. She saw her mum through the window before any of us did.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "crew",
+      "text": "Four of them drink here. One’s in Harrowden. And I’ve been trying to get the sixth to come and fix that stair since spring.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "sleepers",
+      "text": "We packed the sleepers up on waste stone so we could dig a bit out. Worked till the wet came in. Then we spent a week fishing our packing out of the sump.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "yard",
+      "text": "Knock on the yard door. I leave a pot there for the late coach. If you’ve got somebody on a litter, shout first so I can get the trestles out of the way.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "empty_chair",
+      "text": "Just Elian. She keeps sitting in Brin’s seat. That way she doesn’t have to look at it.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "whistle",
+      "text": "My dad’s song for getting us out of bed. One line’s gone clean out of my head. Cael knew it last night, only he sang it into his pot. Will you ask him? He thinks I’m after the pot.",
+      "reuse": "welcome"
+    },
+    {
+      "id": "pans",
+      "text": [
+        {
+          "action": "Edric tries it twice, beating time with a ladle."
+        },
+        {
+          "speech": "There! Dad could do the whole thing on three pans and a copper lid. I’ve got two till the tinker comes. You’ll have to do the high bit."
+        }
+      ],
+      "reuse": "welcome"
+    }
+  ]
+}
