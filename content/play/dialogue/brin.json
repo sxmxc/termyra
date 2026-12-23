@@ -43,7 +43,7 @@
         },
         {
           "id": 1102,
-          "label": "Mind if I join the Grey Lanterns for supper?",
+          "label": "Join the Lanterns for supper. The Broken Culvert closes tonight.",
           "next": "supper",
           "when": {
             "all": [
@@ -110,7 +110,7 @@
     },
     {
       "id": "supper",
-      "text": "There’s a price. Tell us the worst thing you’ve had to eat on the road.",
+      "text": "Mara needs that culvert cleared before we eat. If you want the job, go to the board now. Staying? Tell us the worst thing you’ve had to eat on the road.",
       "responses": [
         {
           "id": 1104,

@@ -19,14 +19,14 @@
   },
   {
     "id": "quay",
-    "availability_percent": 18,
-    "families": ["archive"],
+    "availability_percent": 42,
+    "families": ["archive", "mine", "warren"],
     "sites": ["loading"],
     "locals": []
   },
   {
     "id": "nursery",
-    "families": ["glasshouse"],
+    "families": ["glasshouse", "mine", "warren"],
     "sites": ["drugs"],
     "locals": ["gardener"]
   },

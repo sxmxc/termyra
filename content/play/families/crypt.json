@@ -9,6 +9,7 @@
     ],
     "boss": "widow",
     "inhabitants": [
+      "mourner",
       "moth",
       "sentry",
       "acolyte",

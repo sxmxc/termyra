@@ -541,7 +541,7 @@ fn seeded(class_id: &str, b: &Book, seed: u64) -> Game {
     g
 }
 
-fn work(g: &mut Game, b: &Book, key: &str) {
+fn attempt(g: &mut Game, b: &Book, key: &str) {
     let Context::Dungeon(run) = &g.context else {
         panic!()
     };
@@ -556,7 +556,10 @@ fn work(g: &mut Game, b: &Book, key: &str) {
         b,
         &[Interact(slot, Verb::Examine), Interact(slot, w.verb)],
     );
-    assert!(g.story.decisions.contains(key));
+}
+fn work(g: &mut Game, b: &Book, key: &str) {
+    attempt(g, b, key);
+    assert!(g.story.decisions.contains(key), "{key}");
 }
 fn journey(g: &mut Game, b: &Book, id: u32, path: &str) {
     play(g, b, &[Story(id)]);
@@ -665,13 +668,70 @@ fn between(g: &mut Game, b: &Book, q: u32) {
     }
 }
 
+fn shop(g: &mut Game, b: &Book, q: u32, route: &str, retain: bool) {
+    // Price a usable purchase on a branch without changing the
+    // funding or choices of the matched campaign replay.
+    let stock = &g.inventory.account.consignments;
+    let quote = stock.iter().find(|(s, unit)| {
+        u64::from(*unit) <= g.gold
+            && g.fitting(b, s, false).is_ok()
+            && g.load(b).unwrap() + u16::from(s.weight(b).unwrap()) <= g.capacity()
+    });
+    eprintln!(
+        "shop {} {route} {q} gold={} price={}",
+        g.hero.class,
+        g.gold,
+        quote.map_or(0, |v| v.1)
+    );
+    if let Some((item, price)) = quote {
+        let mut buyer = g.clone();
+        let buy = Inventory(InventoryAction::Trade(Trade::Buy, item.key, 1, *price));
+        reject(
+            &mut buyer,
+            b,
+            Inventory(InventoryAction::Trade(Trade::Buy, item.key, 1, price - 1)),
+        );
+        play(&mut buyer, b, &[Rest]);
+        assert_eq!(buyer.inventory.account.consignments, *stock);
+        let preview = buyer.fitting(b, item, false).unwrap();
+        play(&mut buyer, b, &[buy]);
+        reject(&mut buyer, b, buy);
+        assert_eq!(buyer.gold, g.gold - u64::from(*price));
+        let bought = buyer.inventory.stacks.last().unwrap();
+        assert_eq!(bought.roll, item.roll);
+        assert_eq!(bought.item, item.item);
+        assert_eq!(
+            buyer
+                .comparison(b, InventoryAction::Equip(bought.key, false))
+                .unwrap(),
+            preview
+        );
+        if retain {
+            *g = buyer;
+            return;
+        }
+        let sell = Inventory(InventoryAction::Trade(
+            Trade::Sell,
+            bought.key,
+            1,
+            bought.sale(&b.market).unwrap(),
+        ));
+        play(&mut buyer, b, &[sell]);
+        reject(&mut buyer, b, sell);
+        assert!(buyer.gold < g.gold);
+    }
+}
+
 #[test]
 fn every_class_can_resolve_the_road_alone_and_return_to_work() {
     let registry = termyra_content::load(ROOT).unwrap();
     let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
     let read = Interact(0, Verb::Read);
     for (index, class) in b.classes.iter().enumerate() {
-        for full in [false, true] {
+        for route in ["direct", "early", "spaced"] {
+            let full = route != "direct";
+            let spaced = route == "spaced";
+            eprintln!("route {} {route}", class.id);
             let mut g = founder(&class.id, &b);
             if full {
                 journey(&mut g, &b, 101, "E bait S joint E E plank W W N oats");
@@ -796,7 +856,10 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
             ];
             for (q, path, choice) in stages {
                 if full && q == 42 {
-                    personal(&mut g, &b);
+                    start_personal(&mut g, &b);
+                }
+                if full && q == if spaced { 44 } else { 42 } {
+                    finish_personal(&mut g, &b);
                 }
                 if q == 40 || q == 45 {
                     eprintln!("before quest {q} {} {}", g.xp, b.progression.earned(g.xp));
@@ -890,6 +953,7 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                     )));
                 reject(&mut g, &b, Story(id));
                 reject(&mut g, &b, Extract);
+                shop(&mut g, &b, q, route, spaced);
                 let level = b.progression.earned(g.xp);
                 if level > g.hero.level {
                     play(
@@ -984,7 +1048,8 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
             );
             if !full {
                 let mut later = g.clone();
-                personal(&mut later, &b);
+                start_personal(&mut later, &b);
+                finish_personal(&mut later, &b);
                 assert_eq!(later.story.quests[&46], Some(choice));
                 reject(&mut later, &b, Story(461));
             }
@@ -1112,7 +1177,7 @@ fn commissions() -> [(u32, &'static str, Vec<Command>); 8] {
         ),
     ]
 }
-fn personal(g: &mut Game, b: &Book) {
+fn start_personal(g: &mut Game, b: &Book) {
     if g.hero.class == "warlock" {
         play(
             g,
@@ -1159,13 +1224,6 @@ fn personal(g: &mut Game, b: &Book) {
                 Leave,
             ],
         );
-        play(g, b, &[Story(201)]);
-        work(g, b, "timing");
-        play(g, b, &[Walk(East), Talk(48), Reply(4801), Leave]);
-        work(g, b, "cover");
-        play(g, b, &[Extract]);
-        journey(g, b, 202, "undertaking E hear_call E deny");
-        play(g, b, &[Talk(21), Reply(30202), Leave]);
         return;
     }
     let (q, _, path) = commissions()
@@ -1187,6 +1245,22 @@ fn personal(g: &mut Game, b: &Book) {
             Leave,
         ],
     );
+}
+fn finish_personal(g: &mut Game, b: &Book) {
+    if g.hero.class == "warlock" {
+        play(g, b, &[Story(201)]);
+        work(g, b, "timing");
+        play(g, b, &[Walk(East), Talk(48), Reply(4801), Leave]);
+        work(g, b, "cover");
+        play(g, b, &[Extract]);
+        journey(g, b, 202, "undertaking E hear_call E deny");
+        play(g, b, &[Talk(21), Reply(30202), Leave]);
+        return;
+    }
+    let (q, _, _) = commissions()
+        .into_iter()
+        .find(|(_, class, _)| *class == g.hero.class)
+        .unwrap();
     match q {
         60 => {
             journey(g, b, 601, "pairs W S S E E N carried");
@@ -1219,10 +1293,11 @@ fn personal(g: &mut Game, b: &Book) {
             assert_eq!(g.gold, gold + 35);
             reject(g, b, Walk(East));
             play(g, b, &[Walk(South)]);
+            assert!(!g.field_actions(b).any(|w| w.id == "decoy_exit"));
             work(g, b, "bribe");
             assert_eq!(g.gold, gold + 25);
             play(g, b, &[Extract]);
-            journey(g, b, 722, "E smuggle");
+            journey(g, b, 722, "porter_relay E smuggle");
         }
         74 => {
             journey(g, b, 741, "hum E braced pulse N N E E pool");
@@ -1361,4 +1436,53 @@ fn bait_and_a_cleared_nest_give_different_return_paths() {
         &[Walk(East), Walk(West), Walk(West), Walk(West), Extract],
     );
     assert_eq!(g.xp, xp);
+}
+
+#[test]
+fn permission_and_investigation_open_noncombat_routes() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut bard = founder("bard", &b);
+    bard.story.quests.insert(70, Some(2));
+    bard.story.quests.insert(71, Some(1));
+    journey(
+        &mut bard,
+        &b,
+        701,
+        "oar E private_song answer_song N patron_name",
+    );
+    journey(&mut bard, &b, 702, "march E pause_song S audience");
+
+    let mut warlock = founder("warlock", &b);
+    warlock.story.finished.insert(201);
+    warlock.story.quests.insert(22, Some(1));
+    warlock.story.decisions.insert("shutter_code".into());
+    journey(&mut warlock, &b, 202, "undertaking E countercall E deny");
+
+    let mut results = BTreeSet::new();
+    for seed in 0..64 {
+        let mut g = seeded("mage", &b, seed);
+        g.story.finished.insert(741);
+        g.story.quests.insert(75, Some(1));
+        play(&mut g, &b, &[Story(742)]);
+        attempt(&mut g, &b, "harmonics");
+        let shortcut = g.story.decisions.contains("harmonics");
+        assert_eq!(g.field_actions(&b).any(|w| w.id == "west_load"), shortcut);
+        if !shortcut {
+            work(&mut g, &b, "east_load");
+            play(&mut g, &b, &[Walk(East)]);
+            work(&mut g, &b, "mine_brake");
+            play(&mut g, &b, &[Walk(West)]);
+        }
+        work(&mut g, &b, "west_load");
+        play(&mut g, &b, &[Walk(West)]);
+        work(&mut g, &b, "selective");
+        play(&mut g, &b, &[Extract]);
+        assert!(g.story.finished.contains(&742));
+        results.insert(shortcut);
+        if results.len() == 2 {
+            break;
+        }
+    }
+    assert_eq!(results.len(), 2);
 }

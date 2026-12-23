@@ -151,6 +151,9 @@ fn analyze() {
                         continue;
                     }
                     measure_postings(&game, b, rank, &mut out);
+                    if rank < 1000 {
+                        campaign_board(&game, b, seed, &mut out);
+                    }
                 }
                 out.count("boards");
                 let entries = game.board().unwrap();
@@ -368,5 +371,36 @@ fn measure_posting(mut g: Game, b: &Book, rank: usize, source: u32, out: &mut Ou
     } else if rank < 100 {
         let result = trace::play(g, b, false, false);
         out.count(&format!("source {source} trace {}", result["status"]));
+    }
+}
+
+// Compare full boards with a freight promise or a settled crossing.
+// Membership can overlap. Do not count these as ordinary departures.
+fn campaign_board(game: &Game, b: &Book, seed: u64, out: &mut Output) {
+    for settled in [false, true] {
+        let mut g = game.clone();
+        g.story.finished.extend([404, 722]);
+        g.story
+            .decisions
+            .extend(["freight".into(), "public_bay".into(), "smuggle".into()]);
+        if settled {
+            g.story.quests.insert(46, Some(1 + (seed % 7) as u32));
+        }
+        let jobs = g.postings(b);
+        let label = if settled { "settled" } else { "freight" };
+        let mut seen = Vec::new();
+        for entry in g.board().unwrap().iter().chain(&jobs) {
+            let s = &entry.spec;
+            let key = (&s.setting, &s.incident, s.goal, &s.targets);
+            if seen.contains(&key) {
+                out.count(&format!("{label} repeated assignment"));
+            }
+            seen.push(key);
+            if let Some(source) = s.source {
+                out.count(&format!("{label} source {source} {:?}", s.goal));
+                let mut run = g.clone();
+                assert!(run.apply(b, Command::Depart(entry.id)).is_ok() && run.valid_world(b));
+            }
+        }
     }
 }

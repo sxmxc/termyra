@@ -3709,6 +3709,56 @@ fn world_routes_replay_and_settle_once() {
                 };
                 o.clone()
             };
+            let clear = |game: &mut Game, slot: u8, n: u8, verb: Verb, alarms: &mut usize| {
+                let r = dungeon(game);
+                let i = r.position;
+                let h = &r.rooms[i].objects[n as usize];
+                let state = h.state.clone();
+                let key = h.requires;
+                rejected(game, &book, Command::Interact(slot, verb));
+                match state {
+                    Some(State {
+                        disposition: Some(_),
+                        ..
+                    }) => {
+                        rejected(game, &book, Command::Interact(n, Persuade));
+                        act(game, n, Talk);
+                        act(game, n, Threaten);
+                        *alarms += 1;
+                    }
+                    Some(State {
+                        cleared: Some(_), ..
+                    }) => {
+                        act(game, n, Force);
+                    }
+                    None => {
+                        let Context::Dungeon(r) = &mut game.context else {
+                            panic!()
+                        };
+                        let (j, k) = r
+                            .rooms
+                            .iter()
+                            .enumerate()
+                            .find_map(|(j, r)| {
+                                r.objects
+                                    .iter()
+                                    .position(|o| o.key.is_some() && o.key == key)
+                                    .map(|k| (j, k as u8))
+                            })
+                            .unwrap();
+                        r.position = j;
+                        assert!(act(game, k, Read).check.is_none());
+                        act(game, k, Take);
+                        let Context::Dungeon(r) = &mut game.context else {
+                            panic!()
+                        };
+                        r.position = i;
+                        assert!(act(game, n, Unlock).check.is_none());
+                        act(game, n, Open);
+                    }
+                    _ => panic!(),
+                }
+            };
             let mut how = String::new();
             let last = match s.goal {
                 Goal::Explore => {
@@ -3767,51 +3817,7 @@ fn world_routes_replay_and_settle_once() {
                             }
                             guards.insert((guard, item));
                         }
-                        let state = h.state.clone();
-                        let key = h.requires;
-                        rejected(&mut game, &book, Command::Interact(slot, Take));
-                        match state {
-                            Some(State {
-                                disposition: Some(_),
-                                ..
-                            }) => {
-                                rejected(&mut game, &book, Command::Interact(n, Persuade));
-                                act(&mut game, n, Talk);
-                                act(&mut game, n, Threaten);
-                                alarms += 1;
-                            }
-                            Some(State {
-                                cleared: Some(_), ..
-                            }) => {
-                                act(&mut game, n, Force);
-                            }
-                            None => {
-                                let Context::Dungeon(r) = &mut game.context else {
-                                    panic!()
-                                };
-                                let (j, k) = r
-                                    .rooms
-                                    .iter()
-                                    .enumerate()
-                                    .find_map(|(j, r)| {
-                                        r.objects
-                                            .iter()
-                                            .position(|o| o.key.is_some() && o.key == key)
-                                            .map(|k| (j, k as u8))
-                                    })
-                                    .unwrap();
-                                r.position = j;
-                                assert!(act(&mut game, k, Read).check.is_none());
-                                act(&mut game, k, Take);
-                                let Context::Dungeon(r) = &mut game.context else {
-                                    panic!()
-                                };
-                                r.position = i;
-                                assert!(act(&mut game, n, Unlock).check.is_none());
-                                act(&mut game, n, Open);
-                            }
-                            _ => panic!(),
-                        }
+                        clear(&mut game, slot, n, Take, &mut alarms);
                     }
                     let outcome = act(&mut game, slot, Take);
                     assert!(outcome.check.is_none());
@@ -3888,6 +3894,15 @@ fn world_routes_replay_and_settle_once() {
                 }
                 Goal::Prevent | Goal::Contain => {
                     let n = site(&mut game, |s| s.disabled.is_some()).unwrap();
+                    let r = dungeon(&game);
+                    if let Some(source) = r.rooms[r.position].objects[n as usize]
+                        .state
+                        .as_ref()
+                        .unwrap()
+                        .source
+                    {
+                        clear(&mut game, n, source, Disarm, &mut alarms);
+                    }
                     let before = dungeon(&game).observe_entity(&book, n.into()).unwrap();
                     let o = act(&mut game, n, Disarm);
                     if !dungeon(&game).contract_complete() {

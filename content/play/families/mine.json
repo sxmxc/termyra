@@ -9,6 +9,7 @@
     ],
     "boss": "borer",
     "inhabitants": [
+      "knocker",
       "rat",
       "beetle",
       "mite",

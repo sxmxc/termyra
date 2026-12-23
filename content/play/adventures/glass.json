@@ -4,7 +4,7 @@
     "name": "The Other Side of the Glass",
     "level": 9,
     "threat": 2,
-    "bonus_xp": 80,
+    "bonus_xp": 25,
     "bounty": 14,
     "when": {
       "all": [
@@ -109,6 +109,26 @@
                 }
               ]
             }
+          },
+          {
+            "id": "shutter_code",
+            "verb": "interpret",
+            "name": "misaligned catch",
+            "hint": "Compare the brasswork with the reflection.",
+            "result": "One catch lifts twice. The second hand belongs to the clerk at the pay desk.",
+            "when": {
+              "any": [
+                {
+                  "trained": "investigation"
+                },
+                {
+                  "companion_class": "rogue"
+                },
+                {
+                  "item": "lens"
+                }
+              ]
+            }
           }
         ]
       },
@@ -147,6 +167,9 @@
             },
             {
               "decided": "remnant"
+            },
+            {
+              "decided": "shutter_code"
             }
           ]
         },
@@ -279,7 +302,7 @@
     "name": "The First Signatory",
     "level": 16,
     "threat": 4,
-    "bonus_xp": 80,
+    "bonus_xp": 15,
     "bounty": 21,
     "when": {
       "all": [
@@ -377,6 +400,19 @@
                 }
               ]
             }
+          },
+          {
+            "id": "undertext",
+            "verb": "read",
+            "name": "blotted margin",
+            "hint": "Separate the first hand from the later additions.",
+            "result": "The names of the children lie over dried ink. Their father signed before anyone wrote them in.",
+            "check": {
+              "skill": "investigation",
+              "dc": 13,
+              "failed": "undertext_miss",
+              "failure": "Only the top sheet comes clear. Read the oath and take a turn at the window."
+            }
           }
         ]
       },
@@ -402,6 +438,26 @@
             "name": "sending wheel",
             "hint": "Take the clerk’s place for one turn.",
             "result": "A child answers in a kitchen. Someone is reading her the hours."
+          },
+          {
+            "id": "countercall",
+            "verb": "interpret",
+            "name": "return signal",
+            "hint": "Send the summons back to the hand that added the names.",
+            "result": "The clerk answers twice. On the second call he asks who put his children on the rota.",
+            "when": {
+              "any": [
+                {
+                  "decided": "undertext"
+                },
+                {
+                  "decided": "shutter_code"
+                },
+                {
+                  "decided": "teach"
+                }
+              ]
+            }
           }
         ]
       },
@@ -414,7 +470,10 @@
           0
         ],
         "access": {
-          "all": [
+          "any": [
+            {
+              "decided": "countercall"
+            },
             {
               "decided": "hear_call"
             }
@@ -469,6 +528,9 @@
                 },
                 {
                   "decided": "rota"
+                },
+                {
+                  "decided": "countercall"
                 }
               ]
             },

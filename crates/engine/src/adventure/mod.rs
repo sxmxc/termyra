@@ -131,6 +131,9 @@ pub struct Expedition {
     credited: Vec<(usize, u8)>,
     #[serde(default)]
     pub lead: u16,
+    /// Set during a catalogue upgrade if the accepted bonus changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    agreed_bonus: Option<u16>,
     pub spec: Mission,
     #[serde(default)]
     pub keys: Vec<Key>,
@@ -733,6 +736,7 @@ impl Game {
                 }
                 let mut root = Stream::new(spec.seed() ^ 0xc4b19635);
                 self.context = Context::Dungeon(Box::new(Expedition {
+                    agreed_bonus: None,
                     findings: vec![],
                     opened: vec![],
                     company_percent: Director::new(book)

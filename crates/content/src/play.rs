@@ -192,7 +192,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 26
+        || r.version != 27
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

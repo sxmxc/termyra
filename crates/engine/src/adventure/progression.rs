@@ -660,7 +660,11 @@ impl Expedition {
             .map_or(0, |r| u32::from(r.bonus));
         Ok((
             u32::from(completion),
-            relief + self.spec.adventure(b).map_or(0, |a| u32::from(a.bonus_xp)),
+            relief
+                + self
+                    .spec
+                    .adventure(b)
+                    .map_or(0, |a| u32::from(self.agreed_bonus.unwrap_or(a.bonus_xp))),
         ))
     }
 }

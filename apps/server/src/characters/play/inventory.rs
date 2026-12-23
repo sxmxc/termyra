@@ -420,6 +420,9 @@ fn project_page(
     let record = (recipient.is_none() || market).then_some(&g.record);
     let receipt = history.or_else(|| record?.receipt.as_ref());
     if let Some(m) = merchant {
+        for (s, price) in &i.account.consignments {
+            add(s, false, Some((Trade::Buy, *price)))?;
+        }
         for (n, l) in m
             .listings
             .iter()

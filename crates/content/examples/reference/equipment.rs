@@ -118,6 +118,15 @@ impl Catalogue<'_> {
                     .map(|a| &a.id),
             )?;
             line(&mut sources, "Background", &backgrounds);
+            if b.treasures.iter().any(|table| {
+                engine::adventure::Forge::consignment_bases(b, table).any(|base| base.id == g.id)
+            }) {
+                line(
+                    &mut sources,
+                    "[Orla’s rotating stock](/termyra/playing/equipment/#merchant-and-storage)",
+                    "Possible forged piece after completion",
+                );
+            }
             line(
                 &mut sources,
                 "Possible loot",

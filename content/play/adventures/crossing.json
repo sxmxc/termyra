@@ -1179,7 +1179,7 @@
       },
       {
         "id": "walk_4",
-        "name": "Upper walk 4",
+        "name": "Screened rail",
         "description": "Linen screens hang on the south rail. Names on the north face the wall.",
         "at": [
           4,
@@ -1225,7 +1225,7 @@
       },
       {
         "id": "walk_5",
-        "name": "Upper walk 5",
+        "name": "Oil runnel",
         "description": "Oil runs downhill along a groove worn a finger deep in the boards.",
         "at": [
           5,
@@ -1252,7 +1252,7 @@
       },
       {
         "id": "walk_6",
-        "name": "Upper walk 6",
+        "name": "Flour landing",
         "description": "Someone has opened a flour sack to stop a wagon rolling.",
         "at": [
           6,
@@ -1276,7 +1276,7 @@
       },
       {
         "id": "walk_7",
-        "name": "Upper walk 7",
+        "name": "Chalk bridges",
         "description": "A child has drawn the rope bridge in red chalk. There are two bridges.",
         "at": [
           7,

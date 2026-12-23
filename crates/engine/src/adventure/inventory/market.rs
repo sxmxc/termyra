@@ -32,6 +32,9 @@ pub struct Store {
     pub(in crate::adventure) referred: bool,
     pub storage: Vec<Stack>,
     pub sales: Vec<(Stack, u16)>,
+    /// Resolved at settlement, with separate Buy keys above the listing range.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub consignments: Vec<(Stack, u16)>,
     pub sold_out: Vec<String>,
     pub favorites: Vec<u32>,
     upgrades: u8,
@@ -126,6 +129,23 @@ impl Inventory {
     }
 }
 impl Game {
+    pub(in crate::adventure) fn restock(&mut self, b: &Book) -> Result<(), Error> {
+        let inv = &mut self.inventory;
+        inv.account.sold_out.clear();
+        inv.account.consignments.clear();
+        // Sample two different routes. Keep their rolls independent of both
+        // exploration loot and the next board's stream.
+        for entry in self.board.entries.iter().rev().take(2) {
+            let spec = &entry.spec;
+            let mut rng = Stream::new(spec.seed ^ 0x51be_f876);
+            if let Some((mut stack, price)) = b.forge.consignment(b, spec, &self.hero, &mut rng) {
+                stack.key = TONIC_KEY | inv.allocate()?;
+                inv.account.consignments.push((stack, price));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn trade(
         &mut self,
         b: &Book,
@@ -174,6 +194,17 @@ impl Game {
                 self.gold = debit(self.gold)?;
                 inv.account.upgrades += 1;
                 return Ok(());
+            }
+            Buy if key >= TONIC_KEY => {
+                let rows = &mut inv.account.consignments;
+                let n = rows
+                    .iter()
+                    .position(|(s, unit)| s.key == key && *unit == price && count == 1)
+                    .ok_or(Error::Unavailable)?;
+                self.gold = debit(self.gold)?;
+                let (mut stack, _) = rows.remove(n);
+                stack.key &= !TONIC_KEY;
+                stack
             }
             Buy => {
                 let l = market

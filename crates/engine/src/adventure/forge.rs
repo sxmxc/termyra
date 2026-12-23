@@ -156,7 +156,13 @@ impl Workmanship {
                 Effect::Frail => format!("-{n} AC"),
                 Effect::Heavy => format!("-{n} magic"),
                 Effect::Skill(s) => format!("+{n} {}", s.replace('_', " ")),
-                Effect::Hunt(s) => format!("+{n} weapon vs {s}"),
+                Effect::Hunt(s) => format!(
+                    "+{n} weapon vs {}",
+                    b.enemies
+                        .iter()
+                        .find(|e| e.id == *s)
+                        .map_or(s.as_str(), |e| &e.name)
+                ),
             })
         }
         if self.triggers().next().is_some() {
@@ -395,18 +401,78 @@ impl Forge {
         }
         Ok(())
     }
+    /// Bases eligible for a merchant roll from a given route. Unique effects
+    /// are restricted to expedition rewards.
+    pub fn consignment_bases<'a>(
+        b: &'a Book,
+        table: &'a Treasure,
+    ) -> impl Iterator<Item = &'a Good> {
+        table
+            .uncommon
+            .iter()
+            .chain(&table.rare)
+            .filter_map(|id| b.good(id).ok())
+            .filter(|d| d.slot.is_some() && b.market.sale(&d.id).is_some())
+    }
+
+    pub(super) fn consignment(
+        &self,
+        b: &Book,
+        spec: &Offer,
+        hero: &Hero,
+        rng: &mut Stream,
+    ) -> Option<(Stack, u16)> {
+        let table = b.treasures.iter().find(|t| t.id == spec.family)?;
+        let bases: Vec<_> = Self::consignment_bases(b, table).collect();
+        for _ in 0..12 {
+            let d = *bases.get(rng.index(bases.len().max(1)))?;
+            let Some(mut roll) = self.roll(d, spec, b, (1, false), hero, rng) else {
+                continue;
+            };
+            if roll.effects.is_empty()
+                || roll
+                    .effects
+                    .iter()
+                    .any(|(e, _)| e.inactive(hero, b).is_some())
+            {
+                continue;
+            }
+            roll.origin = format!("{} · {}", b.market.name, spec.definition(b)?.title);
+            let effects = roll.effects.len() as u16;
+            let stack = Stack {
+                key: 0,
+                item: d.id.clone(),
+                count: 1,
+                room: None,
+                worn: None,
+                found: false,
+                unique: None,
+                roll: Some(roll),
+            };
+            let base = b.market.listings.iter().find(|l| l.item == d.id)?.price;
+            let price = base
+                .checked_add(12 * effects * effects)?
+                .max(stack.sale(&b.market)?.checked_add(1)?);
+            return Some((stack, price));
+        }
+        None
+    }
+
     pub(super) fn roll(
         &self,
         d: &Good,
         spec: &Offer,
         book: &Book,
-        source: usize,
-        keeper: bool,
+        (source, keeper): (usize, bool),
+        hero: &Hero,
         rng: &mut Stream,
     ) -> Option<Box<Workmanship>> {
         let slot = d.slot?;
         let weight = |a: &Affix| {
-            let relevant = matches!(&a.effect,Effect::Skill(k) if spec.incident(book).is_some_and(|c| c.skill == *k))
+            let relevant = source > 0
+                && matches!(a.effect, Effect::Class(..) | Effect::Path(..))
+                && a.effect.inactive(hero, book).is_none()
+                || matches!(&a.effect,Effect::Skill(k) if spec.incident(book).is_some_and(|c| c.skill == *k))
                 || matches!(&a.effect,Effect::Hunt(k) if Some(k.as_str()) == spec.boss(book));
             usize::from(a.weight)
                 * if relevant {

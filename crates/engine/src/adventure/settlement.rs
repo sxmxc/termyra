@@ -102,9 +102,6 @@ impl Game {
             recovery::rally(&mut self.hero, self.company.as_mut(), b, false)?;
         }
         let finds = self.settle_possessions(b, &old, lost)?;
-        if completed {
-            self.inventory.account.sold_out.clear();
-        }
         let mut summary = format!(
             "{} / {result} / +{xp} XP / {}{} g / rooms {}, fights {}, discoveries {}, doses {} / stacks {} {}",
             old.spec.name(b).ok_or(Error::InvalidDefinition)?,
@@ -219,6 +216,9 @@ impl Game {
         });
         if !matches!(exit, Exit::Defeat(Fate::Died, _)) {
             self.return_home(b)?;
+            if completed {
+                self.restock(b)?;
+            }
             if referral && let Some(c) = old.spec.contract() {
                 self.board.refer(b, &c.family, &c.incident)?;
             }

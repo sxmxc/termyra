@@ -132,7 +132,11 @@ impl Incident {
         if let Some(id) = &self.add {
             let site = b.site(id)?;
             affected.push(site);
-            groups.push(place(&mut population, site)?);
+            let mut addition = place(&mut population, site)?;
+            for m in &mut addition.members {
+                m.access = draw(&mut rng, &m.placement.access);
+            }
+            groups.push(addition);
         }
         let mut local = None;
         if let Some(c) = cause {
@@ -207,6 +211,7 @@ impl<'a> Plan<'a> {
         Assignment {
             setting: &setting.id,
             incident: &event.id,
+            employer: self.employer,
             objective: self.objective,
             subject,
         }
@@ -224,6 +229,7 @@ impl<'a> Plan<'a> {
 struct Assignment<'a> {
     setting: &'a str,
     incident: &'a str,
+    employer: &'a Employer,
     objective: &'a Objective,
     subject: Option<&'a str>,
 }
@@ -280,7 +286,13 @@ impl Game {
             spec.followup = false;
             spec.bounty = Offer::base_bounty(spec.threat) + e.bonus;
             let offset = rng.index(b.families.len());
-            for i in 0..b.families.len() {
+            // A second population draw can give an employer a different
+            // objective for the same incident. Never displace a sole posting.
+            let mut fallback = None;
+            for i in 0..b.families.len() * 2 {
+                if i == b.families.len() {
+                    spec.seed = rng.fork().seed();
+                }
                 let f = &b.families[(i + offset) % b.families.len()];
                 spec.family.clone_from(&f.id);
                 if director
@@ -288,11 +300,22 @@ impl Game {
                     .is_some()
                 {
                     spec.name.clone_from(&f.names[rng.index(f.names.len())]);
-                    if let Some(id) = self.board.next.checked_add(id - 1) {
-                        result.push(Opportunity { id, spec });
+                    if entries.iter().any(|entry| {
+                        let s = &entry.spec;
+                        s.setting == spec.setting
+                            && s.incident == spec.incident
+                            && s.goal == spec.goal
+                            && s.targets == spec.targets
+                    }) {
+                        fallback.get_or_insert_with(|| spec.clone());
+                        continue;
                     }
+                    fallback = Some(spec);
                     break;
                 }
+            }
+            if let (Some(spec), Some(id)) = (fallback, self.board.next.checked_add(id - 1)) {
+                result.push(Opportunity { id, spec });
             }
         }
         result
@@ -349,7 +372,7 @@ impl Director<'_> {
         // Stable ties retain the seeded rotation. A repeated approach
         // costs more than a new assignment involving familiar people.
         let (_, best) = choices.into_iter().min_by_key(|(deferred, c)| {
-            let mut penalty = 5 * u16::from(recent.iter().any(|id| id == c.incident));
+            let mut penalty = 12 * u16::from(recent.iter().any(|id| id == c.incident));
             for old in advertised.iter() {
                 if c.objective.change == old.objective.change {
                     penalty += 6;
@@ -357,7 +380,8 @@ impl Director<'_> {
                         penalty += 8;
                     }
                 }
-                penalty += 4 * u16::from(c.incident == old.incident)
+                penalty += 5 * u16::from(std::ptr::eq(c.employer, old.employer))
+                    + 4 * u16::from(c.incident == old.incident)
                     + 2 * u16::from(c.objective.targets == old.objective.targets)
                     + u16::from(c.setting == old.setting);
             }
@@ -608,6 +632,19 @@ impl Board {
             .iter()
             .position(|e| e.spec.family == family)
             .unwrap_or(0);
+        let advertised: Vec<_> = self
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != index)
+            .filter_map(|(_, entry)| {
+                let spec = &entry.spec;
+                Some(
+                    spec.plan(b)?
+                        .assignment(b.setting(&spec.setting)?, spec.incident(b)?),
+                )
+            })
+            .collect();
         let s = &mut self
             .entries
             .get_mut(index)
@@ -623,10 +660,9 @@ impl Board {
             s.name = f.names[Stream::new(s.seed ^ 0xa11).index(f.names.len())].clone();
         }
         s.followup = true;
-        // Referrals are independent of the regular offers and only avoid
-        // the incident that earned them.
+        // Compare the replacement with the three offers that remain.
         Director::new(b)
-            .assign(s, &[previous.into()], &[])
+            .assign(s, &[previous.into()], &advertised)
             .ok_or(Error::InvalidDefinition)?;
         if !s.valid_offer(b) {
             return Err(Error::InvalidDefinition);

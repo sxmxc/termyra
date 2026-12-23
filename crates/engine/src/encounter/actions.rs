@@ -195,7 +195,11 @@ impl Choice {
         } else {
             0
         };
+        // A committed heavy blow or channel leaves a precise opening.
+        // Use the same flat modifier in previews and resolution.
+        let opening = self.aim == Aim::One && (f.intent.channel() || f.intent.heavy());
         bonus
+            + 2 * i16::from(opening)
             + bane
             + self.damage_modifier()
             + i16::from(self.mark_bonus(f, h))

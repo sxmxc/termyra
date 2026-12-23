@@ -131,6 +131,16 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
             .then_some(true);
     }
     let mut repin = extend_narrative(&old, &mut new)?;
+    if old["release"]["version"] != new["release"]["version"] {
+        // The campaign baseline is the first release with persistent field work.
+        // A changed release still has to reproduce every pinned definition below.
+        if fingerprint(&old)? != CAMPAIGN_RELEASE || new["release"]["version"] != 27 {
+            return None;
+        }
+        extend_generation(&old, &mut new)?;
+        new["release"]["version"] = old["release"]["version"].clone();
+        repin = true;
+    }
     // Independent postings never participate in the ordinary employer draw.
     // Keep the original owner and every existing posting intact.
     for (prior, site) in old["sites"]
@@ -163,6 +173,88 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     }
     (old == new).then_some(repin)
 }
+
+// A saved contract names its setting, incident and source. Selection weights
+// are not consulted on resume. Keep every previously legal combination.
+fn extend_generation(old: &Value, new: &mut Value) -> Option<()> {
+    let sites = old["sites"].as_array()?;
+    new["sites"]
+        .as_array_mut()?
+        .retain(|s| sites.iter().any(|v| v["id"] == s["id"]));
+    let incidents = old["incidents"].as_array()?;
+    new["incidents"]
+        .as_array_mut()?
+        .retain(|c| incidents.iter().any(|v| v["id"] == c["id"]));
+    for (before, after) in old["settings"]
+        .as_array()?
+        .iter()
+        .zip(new["settings"].as_array_mut()?)
+    {
+        let families = after["families"].as_array()?;
+        if !before["families"]
+            .as_array()?
+            .iter()
+            .all(|f| families.contains(f))
+        {
+            return None;
+        }
+        for k in ["families", "availability_percent"] {
+            if let Some(value) = before.get(k) {
+                after[k] = value.clone();
+            } else {
+                after.as_object_mut()?.remove(k);
+            }
+        }
+    }
+    // Extra inhabitants may join future patrols, never edit an existing foe.
+    for (group, field) in [("families", "inhabitants"), ("enemies", "allies")] {
+        for v in new[group].as_array_mut()? {
+            v[field].as_array_mut()?.retain(|id| {
+                old["enemies"]
+                    .as_array()
+                    .is_some_and(|es| es.iter().any(|e| e["id"] == *id))
+            });
+        }
+    }
+    // Resolved workmanship is stored in full. Only the draw changes.
+    for (group, field) in [
+        ("pools", "uncommon"),
+        ("pools", "rare"),
+        ("pools", "source"),
+        ("tuning", "cache"),
+        ("tuning", "keeper"),
+    ] {
+        new["forge"][group][field] = old["forge"][group][field].clone();
+    }
+    // Keep all prior placements, verbs, effects, decisions and failed checks.
+    // New approaches append slots. The reviewed campaign gates are checked
+    // independently so arbitrary restrictions cannot strand a saved character.
+    if fingerprint(&new["adventures"])? != FIELD_RELEASE {
+        return None;
+    }
+    for (a, n) in old["adventures"]
+        .as_array()?
+        .iter()
+        .zip(new["adventures"].as_array_mut()?)
+    {
+        n["bonus_xp"] = a["bonus_xp"].clone();
+        for (r, t) in a["rooms"]
+            .as_array()?
+            .iter()
+            .zip(n["rooms"].as_array_mut()?)
+        {
+            t["access"] = r["access"].clone();
+            let work = r["work"].as_array()?;
+            let updated = t["work"].as_array_mut()?;
+            updated.truncate(work.len());
+            for (w, v) in work.iter().zip(updated) {
+                v["when"] = w["when"].clone();
+            }
+        }
+    }
+    Some(())
+}
+const FIELD_RELEASE: &str = "7442a536847fd6cff6476979f5e8702c2b6ba26f07d8bbb128dc23a007293d8e";
 
 // Match stable IDs at their original owner. Removing the additions must
 // reproduce the earlier ordering and every existing mechanical field.
@@ -355,8 +447,12 @@ mod tests {
         let original = serde_json::to_value(book).unwrap();
         assert_eq!(
             fingerprint(&mechanical(original.clone()).unwrap()).unwrap(),
-            CAMPAIGN_RELEASE,
+            "5fdd6230474f83e5a9f97b1da9b9d38cbff1cfbd34e6d0f37fc943769085c6b2",
             "review the populated upgrade before changing the shipped mechanics"
+        );
+        assert_eq!(
+            fingerprint(&mechanical(original.clone()).unwrap()["adventures"]).unwrap(),
+            FIELD_RELEASE
         );
         let mut edited = original.clone();
         edited["guide"]["trait_text"]["restless"][0] = "New wording.".into();

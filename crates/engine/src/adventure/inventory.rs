@@ -641,8 +641,11 @@ impl Game {
             b.good(&item)?,
             spec,
             b,
-            source,
-            source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b),
+            (
+                source,
+                source == 1 && old.rooms[r.position].enemy.as_deref() == old.spec.boss(b),
+            ),
+            &self.hero,
             &mut rng,
         );
         inv.insert(

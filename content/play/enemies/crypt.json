@@ -76,7 +76,8 @@
       "moth",
       "acolyte",
       "echo",
-      "cantor_guard"
+      "cantor_guard",
+      "mourner"
     ],
     "weak": "Radiant",
     "resist": null,
@@ -134,7 +135,8 @@
       "cantor_guard",
       "knight",
       "acolyte",
-      "magister"
+      "magister",
+      "mourner"
     ],
     "weak": "Arcane",
     "resist": null,
@@ -173,7 +175,8 @@
       "echo",
       "acolyte",
       "knight",
-      "magister"
+      "magister",
+      "mourner"
     ],
     "weak": "Bludgeoning",
     "resist": "Slashing",
@@ -203,7 +206,8 @@
       "echo",
       "cantor_guard",
       "acolyte",
-      "magister"
+      "magister",
+      "mourner"
     ],
     "weak": "Radiant",
     "resist": "Cold",
@@ -234,11 +238,42 @@
       "echo",
       "cantor_guard",
       "magister",
-      "knight"
+      "knight",
+      "mourner"
     ],
     "weak": "Radiant",
     "resist": "Void",
     "variant": null,
+    "reach": "Any"
+  },
+  {
+    "id": "mourner",
+    "name": "Ash Mourner",
+    "role": "Support",
+    "rank": "Standard",
+    "levels": [
+      6,
+      20
+    ],
+    "hp": 7,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 3,
+    "damage": "d6",
+    "weight": 2,
+    "pattern": [
+      "Mend",
+      "Sing",
+      "Attack"
+    ],
+    "allies": [
+      "echo",
+      "knight",
+      "cantor_guard"
+    ],
+    "weak": "Radiant",
+    "resist": "Void",
+    "summon": null,
     "reach": "Any"
   }
 ]

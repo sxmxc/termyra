@@ -76,6 +76,7 @@
       }
     ],
     "employers": [
+      {"source": 17, "request": "Watch office · Recover the registered delivery list.", "when": {"all": [{"decided": "declare"}, {"completed": 722}], "none": []}, "bonus": 16, "goals": [{"change": "Recover", "targets": ["shipment"]}]},
       {
         "request": "The watch needs its missing delivery.",
         "goals": [
@@ -217,6 +218,7 @@
       }
     ],
     "employers": [
+      {"source": 19, "request": "Public landing · Find out why the cart road failed.", "when": {"all": [{"decided": "public_bay"}, {"completed": 404}], "none": [{"resolved": 46}]}, "bonus": 8, "goals": [{"change": "Investigate", "targets": ["trace"]}]},
       {
         "request": "The survey office has lost contact.",
         "goals": [
@@ -314,6 +316,7 @@
       }
     ],
     "employers": [
+      {"source": 16, "request": "Wren · Get my runners out without naming the houses.", "when": {"all": [{"decided": "smuggle"}, {"completed": 722}], "none": []}, "bonus": 12, "goals": [{"change": "Rescue", "targets": ["workers"]}]},
       {
         "request": "The watch wants its people out.",
         "goals": [
@@ -362,6 +365,7 @@
     ],
     "proposal": "Millers load before noon. Weavers load after noon.",
     "employers": [
+      {"source": 15, "request": "Return freight · Get both crews loading the ore carts.", "when": {"all": [{"decided": "freight"}, {"completed": 404}], "none": [{"resolved": 46}]}, "bonus": 9, "goals": [{"change": "Negotiate", "targets": ["first", "second"]}]},
       {
         "request": "The dockmaster needs both families back at work.",
         "goals": [
@@ -383,6 +387,23 @@
     ],
     "location": "Approach",
     "chance": "Danger"
+  },
+  {
+    "id": "magazine",
+    "members": [
+      {
+        "key": "risk",
+        "choose": ["charge"],
+        "access": ["Locked", {"Through": "porter"}, {"Through": "grille"}]
+      }
+    ],
+    "location": "Approach",
+    "employers": [
+      {
+        "request": "The sappers need you inside before the charge fires.",
+        "goals": [{"change": "Prevent", "targets": ["risk"]}]
+      }
+    ]
   },
   {
     "id": "timer",
@@ -415,6 +436,7 @@
     ],
     "location": "Approach",
     "employers": [
+      {"source": 18, "request": "Bread gardens · Stop the dust before it reaches our stock.", "when": {"all": [{"decided": "mixed"}, {"completed": 681}], "none": []}, "bonus": 11, "goals": [{"change": "Contain", "targets": ["risk"]}]},
       {
         "request": "The infirmary wants the source sealed.",
         "goals": [

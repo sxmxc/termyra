@@ -9,6 +9,7 @@
     ],
     "boss": "notary",
     "inhabitants": [
+      "redactor",
       "rat",
       "sentry",
       "ink",

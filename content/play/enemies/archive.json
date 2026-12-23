@@ -17,7 +17,8 @@
       "rat",
       "sentry",
       "seal",
-      "scribe"
+      "scribe",
+      "redactor"
     ],
     "weak": "Radiant",
     "resist": null,
@@ -81,7 +82,8 @@
       "ink",
       "seal",
       "bailiff",
-      "judge"
+      "judge",
+      "redactor"
     ],
     "weak": "Sonic",
     "resist": "Cold",
@@ -110,7 +112,8 @@
     "allies": [
       "scribe",
       "bailiff",
-      "judge"
+      "judge",
+      "redactor"
     ],
     "weak": "Bludgeoning",
     "resist": null,
@@ -140,7 +143,8 @@
       "seal",
       "scribe",
       "clerk",
-      "judge"
+      "judge",
+      "redactor"
     ],
     "weak": "Arcane",
     "resist": "Cold",
@@ -169,7 +173,8 @@
     "allies": [
       "seal",
       "bailiff",
-      "judge"
+      "judge",
+      "redactor"
     ],
     "weak": "Void",
     "resist": "Arcane",
@@ -201,10 +206,41 @@
       "seal",
       "judge",
       "scribe",
-      "bailiff"
+      "bailiff",
+      "redactor"
     ],
     "weak": "Sonic",
     "resist": "Cold",
     "variant": null
+  },
+  {
+    "id": "redactor",
+    "name": "Ink Redactor",
+    "role": "Controller",
+    "rank": "Standard",
+    "levels": [
+      6,
+      20
+    ],
+    "hp": 7,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 3,
+    "damage": "d6",
+    "weight": 2,
+    "pattern": [
+      "Distract",
+      "Cover",
+      "Attack"
+    ],
+    "allies": [
+      "scribe",
+      "seal",
+      "bailiff"
+    ],
+    "weak": "Sonic",
+    "resist": "Cold",
+    "summon": null,
+    "reach": "Any"
   }
 ]

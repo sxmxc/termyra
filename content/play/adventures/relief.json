@@ -13,7 +13,7 @@
         }
       ]
     },
-    "description": "Mara pays for a dry road. The Grey Lanterns took last week’s fee in onions. Brin wants to know who owes a second shovelling.",
+    "description": "Before supper with Brin, Mara pays for a dry road. The Grey Lanterns took last week’s fee in onions. Brin wants to know who owes a second shovelling.",
     "objective": "Follow the handprints. Bring the ditcher down from the ledge and back to the outfall.",
     "destination": "outfall",
     "requires": {
@@ -272,7 +272,7 @@
         }
       ]
     },
-    "description": "A shift comes up in the wrong cage. Two miners are missing at the powder door. Men with chisels are stripping brass off the casualty tubs.",
+    "description": "Go before assigning Sella’s fitters at the pump stairs. Two miners are missing at the powder door. Men with chisels are stripping brass off the casualty tubs.",
     "objective": "Brace the gallery with timber or the ore cart. Reach the stair under the sump.",
     "destination": "old_steps",
     "requires": {

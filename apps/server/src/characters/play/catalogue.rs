@@ -27,6 +27,19 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
         let previous = old["release"]["version"]
             .as_i64()
             .ok_or(Error::Unavailable)?;
+        let mut bonuses = serde_json::Map::new();
+        if previous != i64::from(book.release.version) {
+            for prior in old["adventures"].as_array().ok_or(Error::Unavailable)? {
+                let id = prior["id"].as_u64().ok_or(Error::Unavailable)?;
+                if book
+                    .adventures
+                    .iter()
+                    .any(|a| u64::from(a.id) == id && prior["bonus_xp"] != a.bonus_xp)
+                {
+                    bonuses.insert(id.to_string(), prior["bonus_xp"].clone());
+                }
+            }
+        }
         let repin = game_content::compatible_play(old, new).ok_or_else(|| {
             Error::Content("Incompatible play definitions. Restore the matching catalogue.".into())
         })?;
@@ -40,10 +53,16 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
                  ), repinned AS (
                     UPDATE play_states SET release=updated.digest,
                          state=CASE WHEN $3::bigint=$4::bigint THEN state
+                            WHEN state #>> '{context,Dungeon,spec,source}' = 'Story'
+                              AND state #> '{context,Dungeon,agreed_bonus}' IS NULL
+                              AND $5::text::jsonb ? (state #>> '{context,Dungeon,spec,id}')
+                            THEN jsonb_set(jsonb_set(state,'{release}',to_jsonb($4::bigint)),
+                                '{context,Dungeon,agreed_bonus}',
+                                $5::text::jsonb -> (state #>> '{context,Dungeon,spec,id}'))
                             ELSE jsonb_set(state,'{release}',to_jsonb($4::bigint)) END
                      FROM updated WHERE realm=$1 AND state->'release'=to_jsonb($3::bigint)
                  ) SELECT digest FROM updated",
-            ).bind(realm).bind(&definitions).bind(previous).bind(i64::from(book.release.version)).fetch_one(&mut *tx).await?;
+            ).bind(realm).bind(&definitions).bind(previous).bind(i64::from(book.release.version)).bind(Value::Object(bonuses).to_string()).fetch_one(&mut *tx).await?;
         }
     }
     tx.commit().await?;

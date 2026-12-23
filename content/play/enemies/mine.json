@@ -76,7 +76,8 @@
       "rat",
       "beetle",
       "mite",
-      "charge"
+      "charge",
+      "knocker"
     ],
     "weak": "Cold",
     "resist": null,
@@ -111,7 +112,8 @@
       "mite",
       "beetle",
       "driller",
-      "fault"
+      "fault",
+      "knocker"
     ],
     "weak": "Bludgeoning",
     "resist": "Piercing",
@@ -140,7 +142,8 @@
     "allies": [
       "mite",
       "charge",
-      "fault"
+      "fault",
+      "knocker"
     ],
     "weak": "Cold",
     "resist": "Slashing",
@@ -169,7 +172,8 @@
     "allies": [
       "mite",
       "driller",
-      "fault"
+      "fault",
+      "knocker"
     ],
     "weak": "Cold",
     "resist": null,
@@ -198,7 +202,8 @@
     "allies": [
       "mite",
       "charge",
-      "fault"
+      "fault",
+      "knocker"
     ],
     "weak": "Arcane",
     "resist": "Slashing",
@@ -230,10 +235,41 @@
       "charge",
       "fault",
       "driller",
-      "crusher"
+      "crusher",
+      "knocker"
     ],
     "weak": "Cold",
     "resist": "Bludgeoning",
     "variant": "Frenzied"
+  },
+  {
+    "id": "knocker",
+    "name": "Shaft Knocker",
+    "role": "Scout",
+    "rank": "Standard",
+    "levels": [
+      6,
+      20
+    ],
+    "hp": 7,
+    "ac": 11,
+    "dexterity": 14,
+    "attack": 3,
+    "damage": "d6",
+    "weight": 2,
+    "pattern": [
+      "Alarm",
+      "Prepare",
+      "Crush"
+    ],
+    "allies": [
+      "mite",
+      "driller",
+      "crusher"
+    ],
+    "weak": "Cold",
+    "resist": "Sonic",
+    "summon": "mite",
+    "reach": "Any"
   }
 ]

@@ -285,7 +285,8 @@ impl<'a> Director<'a> {
             return candidates
                 .into_iter()
                 .filter(|(cost, _)| {
-                    best - *cost <= u16::from(self.0.director.variety_slack)
+                    best - *cost
+                        <= u16::from(self.0.director.variety_slack) * (1 + u16::from(c.threat >= 4))
                         && (*cost > 0 || best == 0)
                 })
                 .min_by_key(|(cost, line)| {

@@ -4,7 +4,7 @@
     "name": "The Bishop’s Vigil",
     "level": 13,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 25,
     "bounty": 18,
     "when": {
       "all": [
@@ -72,7 +72,7 @@
             "verb": "close",
             "name": "family screen",
             "hint": "Ask the kin to withdraw. Wait in silence.",
-            "result": "Two voices overlap. Close the choir door or try the kitchen name before you call for a private hearing."
+            "result": "One voice draws breath at the end of each line. Another cuts in before the last word. The bishop’s lips are moving."
           },
           {
             "id": "familiar",
@@ -93,13 +93,33 @@
             "verb": "close",
             "name": "choir door",
             "hint": "Ask the singers to wait outside so the family can hear.",
-            "result": "The last note dies. Behind it, quite distinctly, someone asks to go home.",
+            "result": "The bishop answers on the last beat. In the silence afterwards the woman says quite distinctly, “I want to go home.”",
             "when": {
               "all": [
                 {
                   "decided": "wait"
                 }
               ]
+            }
+          },
+          {
+            "id": "isolate",
+            "verb": "interpret",
+            "name": "overlapping responses",
+            "hint": "Listen for the burial response beneath the official cadence.",
+            "result": "The bishop supplies the assent. The woman behind the screen is counting down to her release.",
+            "when": {
+              "all": [
+                {
+                  "decided": "wait"
+                }
+              ]
+            },
+            "check": {
+              "skill": "religion",
+              "dc": 13,
+              "failed": "isolate_miss",
+              "failure": "The vault returns every syllable. Try the choir door or the kitchen name."
             }
           }
         ]
@@ -141,6 +161,9 @@
                 },
                 {
                   "decided": "exclude"
+                },
+                {
+                  "decided": "isolate"
                 }
               ]
             }
@@ -237,7 +260,7 @@
     "name": "The Underseason",
     "level": 12,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 55,
     "bounty": 17,
     "when": {
       "all": [
@@ -533,7 +556,7 @@
     "name": "The Other Bank",
     "level": 11,
     "threat": 2,
-    "bonus_xp": 80,
+    "bonus_xp": 15,
     "bounty": 16,
     "when": {
       "all": [
@@ -587,6 +610,28 @@
               "failed": "verse_failed",
               "failure": "A little girl laughs. “You sang my uncle!” Take the oar. Leave a breath for his name."
             }
+          },
+          {
+            "id": "rest_beat",
+            "verb": "interpret",
+            "name": "silent stroke",
+            "hint": "Count the gap in the oars instead of singing the answer.",
+            "result": "The stroke falls where the singer drew breath. The rowers make room for you.",
+            "when": {
+              "any": [
+                {
+                  "trained": "performance"
+                },
+                {
+                  "companion_class": "bard"
+                }
+              ],
+              "none": [
+                {
+                  "decided": "oar"
+                }
+              ]
+            }
           }
         ]
       },
@@ -599,9 +644,12 @@
           0
         ],
         "access": {
-          "all": [
+          "any": [
             {
               "decided": "oar"
+            },
+            {
+              "decided": "rest_beat"
             }
           ]
         },
@@ -785,7 +833,7 @@
     "name": "The Hearing by Ear",
     "level": 13,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 10,
     "bounty": 18,
     "when": {
       "all": [
@@ -882,6 +930,9 @@
               "none": [
                 {
                   "decided": "turn"
+                },
+                {
+                  "decided": "pause_song"
                 }
               ],
               "any": [
@@ -907,6 +958,34 @@
               "none": [
                 {
                   "decided": "join"
+                },
+                {
+                  "decided": "pause_song"
+                }
+              ]
+            }
+          },
+          {
+            "id": "pause_song",
+            "verb": "silence",
+            "name": "empty bar",
+            "hint": "Leave the names unsung. Invite the rowers to answer for themselves.",
+            "result": "One oar taps the boards. People rise from the benches to give their own names.",
+            "when": {
+              "any": [
+                {
+                  "decided": "rest_beat"
+                },
+                {
+                  "decided": "private_song"
+                }
+              ],
+              "none": [
+                {
+                  "decided": "join"
+                },
+                {
+                  "decided": "turn"
                 }
               ]
             }
@@ -928,6 +1007,9 @@
             },
             {
               "decided": "turn"
+            },
+            {
+              "decided": "pause_song"
             }
           ]
         },
@@ -953,6 +1035,9 @@
                 },
                 {
                   "decided": "turn"
+                },
+                {
+                  "decided": "pause_song"
                 }
               ]
             }

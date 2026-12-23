@@ -4,7 +4,7 @@
     "name": "The Relief Column",
     "level": 7,
     "threat": 1,
-    "bonus_xp": 80,
+    "bonus_xp": 45,
     "bounty": 12,
     "when": {
       "all": [
@@ -328,7 +328,7 @@
     "name": "Face About",
     "level": 16,
     "threat": 4,
-    "bonus_xp": 80,
+    "bonus_xp": 10,
     "bounty": 21,
     "when": {
       "all": [
@@ -546,7 +546,7 @@
     "name": "A Family at the Hatch",
     "level": 8,
     "threat": 2,
-    "bonus_xp": 80,
+    "bonus_xp": 20,
     "bounty": 13,
     "when": {
       "all": [
@@ -808,7 +808,7 @@
     "name": "The Spare Gloves",
     "level": 15,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 15,
     "bounty": 20,
     "when": {
       "all": [
@@ -852,6 +852,28 @@
             "name": "spare gloves",
             "hint": "Stand the dirty watch before asking another to do it.",
             "result": "Lia relieves you. If you admitted the second family without clean linen, check the tents north before boarding."
+          },
+          {
+            "id": "clean_watch",
+            "verb": "help",
+            "name": "relief gloves",
+            "hint": "Teach a clean change of gloves at the wagon line.",
+            "result": "The nurses take the rail while you check the two families against the passenger list.",
+            "when": {
+              "all": [
+                {
+                  "decided": "dirty"
+                }
+              ],
+              "any": [
+                {
+                  "trained": "medicine"
+                },
+                {
+                  "companion_class": "cleric"
+                }
+              ]
+            }
           }
         ]
       },
@@ -875,6 +897,9 @@
             },
             {
               "decided": "nurses"
+            },
+            {
+              "decided": "clean_watch"
             }
           ]
         },
@@ -1013,7 +1038,7 @@
     "name": "Below the Lick",
     "level": 9,
     "threat": 2,
-    "bonus_xp": 80,
+    "bonus_xp": 25,
     "bounty": 14,
     "when": {
       "all": [
@@ -1229,7 +1254,7 @@
     "name": "The Lead Doe",
     "level": 14,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 40,
     "bounty": 19,
     "when": {
       "all": [

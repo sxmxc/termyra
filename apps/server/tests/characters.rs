@@ -503,8 +503,20 @@ async fn expedition_resume(pool: PgPool) {
     let book = game_content::load_play("../../content", s.catalog()).unwrap();
     game.hero.hp = game.hero.max_hp - 1;
     game.pack = vec!["rowan".into()];
-    run.rooms.iter_mut().find(|r| r.at == dest).unwrap().enemy =
-        Some(run.spec.definition(&book).unwrap().inhabitants[0].clone());
+    // A family may list high-level specialists before its opening patrol.
+    let guard = run
+        .spec
+        .definition(&book)
+        .unwrap()
+        .inhabitants
+        .iter()
+        .find(|id| {
+            book.enemies
+                .iter()
+                .any(|e| e.id == **id && e.eligible(run.spec.level()))
+        })
+        .unwrap();
+    run.rooms.iter_mut().find(|r| r.at == dest).unwrap().enemy = Some(guard.clone());
     save_expedition(&pool, &game).await;
     let battle = play(&replacement, &world, id, next).await.unwrap();
     assert_eq!(battle.revision, "2");
@@ -1916,4 +1928,62 @@ async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
         play(&session, &updated, id, None).await.unwrap();
     }
     assert_eq!(before, snapshot().await.unwrap());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn forged_stock_survives_restart_and_concurrent_purchase(pool: PgPool) {
+    use protocol::{
+        inventory::{InventoryAction, Trade},
+        play::Move,
+    };
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let load = || game_content::load_play("../../content", s.catalog()).unwrap();
+    let world = World::load(&pool, "west", load()).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Indigo")).await.unwrap();
+    let a = roster.enter(id).await.unwrap();
+    play(&a, &world, id, None).await.unwrap();
+    let mut g = load_expedition(&pool).await;
+    let mut seeded = engine::adventure::Game::new(g.hero, 13, &load());
+    seeded.company = g.company;
+    seeded.inventory = g.inventory;
+    g = seeded;
+    g.story.decisions.insert("plank".into());
+    g.gold = 1000;
+    save_expedition(&pool, &g).await;
+    for (i, action) in [Move::Story(101), Move::East, Move::Extract]
+        .into_iter()
+        .enumerate()
+    {
+        play(&a, &world, id, Some((i as i64, action)))
+            .await
+            .unwrap();
+    }
+    let before = load_expedition(&pool).await;
+    let (piece, price) = &before.inventory.account.consignments[0];
+    let reopened = World::load(&pool, "west", load()).await.unwrap();
+    let b = roster.enter(id).await.unwrap();
+    play(&b, &reopened, id, Some((2, Move::Extract)))
+        .await
+        .unwrap();
+    assert_eq!(before, load_expedition(&pool).await);
+    let bag = b.bag(&reopened, id, "3", 0, true).await.unwrap();
+    assert!(bag.valid());
+    let row = bag.rows.iter().find(|r| r.key == piece.key).unwrap();
+    assert_eq!(row.quote.as_ref().unwrap().unit, *price);
+    let buy = Some((
+        3,
+        Move::Inventory(InventoryAction::Trade(Trade::Buy, piece.key, 1, *price)),
+    ));
+    let (left, right) = tokio::join!(play(&b, &reopened, id, buy), play(&b, &reopened, id, buy));
+    assert_eq!(left.unwrap().revision, "4");
+    assert_eq!(right.unwrap().revision, "4");
+    let after = load_expedition(&pool).await;
+    assert_eq!(after.gold, before.gold - u64::from(*price));
+    assert_eq!(after.inventory.stacks.last().unwrap().roll, piece.roll);
+    assert_eq!(
+        after.inventory.account.consignments,
+        &before.inventory.account.consignments[1..]
+    );
 }

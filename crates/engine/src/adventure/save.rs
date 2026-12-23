@@ -45,7 +45,10 @@ impl TryFrom<Saved> for Game {
         }
         if let Context::Dungeon(run) = &context {
             let challenge = run.challenge();
-            if !challenge.valid()
+            if run
+                .agreed_bonus
+                .is_some_and(|n| n > 300 || run.spec.contract().is_some())
+                || !challenge.valid()
                 || run.patrol_history.len() > run.rooms.len()
                 || run
                     .patrol_history

@@ -4,7 +4,7 @@
     "name": "The Bonded Loft",
     "level": 12,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 30,
     "bounty": 17,
     "when": {
       "all": [
@@ -136,7 +136,7 @@
             "id": "heavy",
             "verb": "loot",
             "name": "strongbox",
-            "hint": "Take 35 gold. The extra weight rules out a quiet escape.",
+            "hint": "Take 35 gold. Too heavy for the piling or the decoy. Pay the guard or fight your way out.",
             "result": "The piling creaks. A lantern swings towards you.",
             "when": {
               "none": [
@@ -306,7 +306,7 @@
             "id": "decoy_exit",
             "verb": "move",
             "name": "decoy parcel",
-            "hint": "Sacrifice the parcel.",
+            "hint": "Trade the light parcel for a chance to slip away.",
             "result": "The guard tears into a pound of soap.",
             "when": {
               "none": [
@@ -315,6 +315,9 @@
                 },
                 {
                   "decided": "noisy"
+                },
+                {
+                  "decided": "heavy"
                 }
               ]
             }
@@ -424,7 +427,7 @@
     "name": "The Return Load",
     "level": 15,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 10,
     "bounty": 20,
     "when": {
       "all": [
@@ -437,7 +440,7 @@
       ]
     },
     "description": "Gant has closed the restricted yard. Wren is hauling coal to buy the next six bottles.",
-    "objective": "Get a driver past the search and decide what rides under the sacks.",
+    "objective": "Prepare the load in the queue if you want to keep the route private. Get past inspection.",
     "destination": "yard_gate",
     "requires": {
       "any": [
@@ -492,6 +495,64 @@
                 }
               ]
             }
+          },
+          {
+            "id": "seam",
+            "verb": "secure",
+            "name": "sack hems",
+            "hint": "Stitch the drops into the hems while the inspector weighs the cart.",
+            "result": "Six glass beads knock together like the lead weights in a sail.",
+            "when": {
+              "none": [
+                {
+                  "decided": "coal_run"
+                },
+                {
+                  "decided": "porter_relay"
+                }
+              ]
+            },
+            "check": {
+              "skill": "sleight_of_hand",
+              "dc": 13,
+              "failed": "seam_miss",
+              "failure": "The needle catches the glass. Wren can still take the long way round with the coal."
+            }
+          },
+          {
+            "id": "coal_run",
+            "verb": "move",
+            "name": "coal wagon",
+            "hint": "Pay 6 gold to send the drops round by the coal yard.",
+            "result": "Wren comes back with black cuffs and a clean bill of weight.",
+            "when": {
+              "none": [
+                {
+                  "decided": "seam"
+                },
+                {
+                  "decided": "porter_relay"
+                }
+              ]
+            },
+            "cost": 6
+          },
+          {
+            "id": "porter_relay",
+            "verb": "help",
+            "name": "empty sacks",
+            "hint": "Split the load among the porters. It takes the whole queue and costs you the chance to turn in the rival.",
+            "result": "The porters come back one by one. The other driver is gone.",
+            "when": {
+              "none": [
+                {
+                  "decided": "seam"
+                },
+                {
+                  "decided": "coal_run"
+                }
+              ]
+            }
           }
         ]
       },
@@ -537,6 +598,26 @@
                 {
                   "decided": "cut"
                 }
+              ],
+              "any": [
+                {
+                  "decided": "seam"
+                },
+                {
+                  "decided": "coal_run"
+                },
+                {
+                  "decided": "porter_relay"
+                },
+                {
+                  "decided": "quiet_exit"
+                },
+                {
+                  "trained": "stealth"
+                },
+                {
+                  "companion_class": "rogue"
+                }
               ]
             }
           },
@@ -556,6 +637,9 @@
                 },
                 {
                   "decided": "cut"
+                },
+                {
+                  "decided": "porter_relay"
                 }
               ],
               "all": [
@@ -675,7 +759,7 @@
     "name": "The Hanging Sea",
     "level": 13,
     "threat": 3,
-    "bonus_xp": 80,
+    "bonus_xp": 55,
     "bounty": 18,
     "when": {
       "all": [
@@ -1107,7 +1191,7 @@
     "name": "Two Weights",
     "level": 17,
     "threat": 4,
-    "bonus_xp": 80,
+    "bonus_xp": 20,
     "bounty": 22,
     "when": {
       "all": [
@@ -1159,11 +1243,27 @@
             "hint": "Close the mine door and open the river side.",
             "result": "A gust blows through from the west.",
             "when": {
-              "all": [
+              "any": [
                 {
                   "decided": "mine_brake"
+                },
+                {
+                  "decided": "harmonics"
                 }
               ]
+            }
+          },
+          {
+            "id": "harmonics",
+            "verb": "interpret",
+            "name": "drive hum",
+            "hint": "Compare the beat of the mine chain with the river drive.",
+            "result": "Every ninth link hangs slack. A wedge there will hold the load without a trip to the mine brake.",
+            "check": {
+              "skill": "engineering",
+              "dc": 13,
+              "failed": "harmonics_miss",
+              "failure": "The two shafts beat together. Set the mine brake by hand and ask for a witnessed turn."
             }
           }
         ]
@@ -1245,6 +1345,9 @@
                 },
                 {
                   "decided": "test_river"
+                },
+                {
+                  "decided": "harmonics"
                 }
               ]
             }

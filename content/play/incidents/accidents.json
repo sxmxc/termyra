@@ -68,5 +68,15 @@
     "affects": "workers",
     "report": "The watch paid a ransom. Nobody came back.",
     "obstructions": ["grille", "beam"]
+  },
+  {
+    "id": "fuse",
+    "title": "the burning fuse",
+    "families": ["crypt", "archive", "mine"],
+    "skill": "engineering",
+    "requires": "escort",
+    "affects": "workers",
+    "report": "The escort found a live charge in the passage.",
+    "add": "magazine"
   }
 ]
