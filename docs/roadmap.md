@@ -109,11 +109,13 @@ Make desirable equipment easier to pursue while preserving surprise. Explain sou
 
 ### P8-03 — Player experience, accessibility and social safety
 
-Make routine company and inventory work quicker while keeping advancement choices deliberate. Use the [shared interface](design/gameplay/README.md) to help players find conversations, understand equipment, act on described objects and follow combat. Keep recruitment at the tavern, company management in the sheet and storage with the merchant.
+Carry the visual style of the [Dusk menu](engineering/interface.md#signed-out-menu) into play with original terminal illustrations and a consistent visual language for rolls, combat and comparisons. Extend the [shared interface](design/gameplay/README.md) on both clients so players can follow P8-01 stories in a journal of what they know, judge P8-02 equipment and advance a company without repeated confirmations. Keep recruitment at the tavern, company management in the sheet and storage with the merchant.
+
+Help players find invitations and conversations, act on described objects and manage unwanted gear. Keep choices deliberate and tactical information readable from 80×24 through larger layouts, with or without artwork, motion or color.
 
 Make [current social play](product/gameplay.md#optional-social-play) safe to operate. Limit moderation to existing presence, chat and whispers. Accessibility and enforceable safeguards are release requirements independent of community expansion.
 
-**Acceptance.** Compare routine steps before and after on both clients. Demonstrate accessible core journeys, clear focus and context, and deliberate decisions even under repeated input. Show that players can report and block abuse and operators can review, escalate and enforce restrictions without disclosing private information across accounts or realms.
+**Acceptance.** Compare routine steps before and after on both clients. Demonstrate accessible core journeys with clear focus through resizing and repeated input. Trace a roll to its consequence, a discovery through quest completion and a member’s level choices from preview to applied gains. Show that players can report and block abuse and operators can review, escalate and enforce restrictions without disclosing private information across accounts or realms.
 
 ### P8-04 — Production hardening and release readiness
 
