@@ -19,48 +19,48 @@ pub struct Progression {
     pub regrowth_hp: u8,
     pub burn_hp: u8,
     pub burn_turns: u8,
-    training_levels: [u8; 4],
+    pub training_levels: [u8; 4],
     pub difficulty: Difficulty,
     pub fatal_wounds: u8,
     thresholds: [u32; 20],
-    pub(super) encounter: u16,
-    pub(super) discovery: u16,
-    pub(super) completion: Vec<u16>,
+    pub encounter: u16,
+    pub discovery: u16,
+    pub completion: Vec<u16>,
     attributes: Vec<u8>,
     mastery: Vec<u8>,
     expert: Vec<u8>,
     master: u8,
     pub path_levels: [u8; 4],
-    retraining_per_level: u16,
-    schools: Vec<School>,
+    pub retraining_per_level: u16,
+    pub schools: Vec<School>,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct School {
-    id: String,
-    feature: Feature,
-    paths: [Path; 3],
+pub struct School {
+    pub id: String,
+    pub feature: Feature,
+    pub paths: [Specialization; 3],
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Path {
-    id: String,
-    skill: String,
-    first: Feature,
-    late: Feature,
-    description: String,
-    directions: [Feature; 2],
-    capstone: [Feature; 2],
+pub struct Specialization {
+    pub id: String,
+    pub skill: String,
+    pub first: Feature,
+    pub late: Feature,
+    pub description: String,
+    pub directions: [Feature; 2],
+    pub capstone: [Feature; 2],
 }
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
-enum Feature {
+pub enum Feature {
     Strike,
     Guard,
     Spell,
     Vitality,
 }
 impl Feature {
-    fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Self::Strike => "+1 weapon attack and damage",
             Self::Guard => "+1 AC",
@@ -73,7 +73,7 @@ impl Progression {
     pub fn thresholds(&self) -> [u32; 20] {
         self.thresholds
     }
-    pub(crate) fn rider(&self, rider: Option<Rider>, level: u8) -> Option<Rider> {
+    pub fn rider(&self, rider: Option<Rider>, level: u8) -> Option<Rider> {
         match rider {
             Some(Rider::Aegis(n)) if level >= self.path_levels[3] => Some(Rider::Aegis(n * 2)),
             other => other,

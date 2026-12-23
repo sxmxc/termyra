@@ -10,8 +10,8 @@ pub struct Guide {
     openings: BTreeMap<String, String>,
     pub conditions: Vec<Affliction>,
     training_bonus: i16,
-    races: BTreeMap<String, Knack>,
-    backgrounds: BTreeMap<String, Vec<String>>,
+    pub races: BTreeMap<String, Knack>,
+    pub backgrounds: BTreeMap<String, Vec<String>>,
     traits: BTreeMap<String, Tradeoff>,
     #[serde(default)]
     pub(super) attributes: BTreeMap<String, usize>,
@@ -21,7 +21,7 @@ pub struct Guide {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Knack {
-    skills: Vec<String>,
+    pub skills: Vec<String>,
     luck: bool,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]

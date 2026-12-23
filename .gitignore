@@ -15,3 +15,4 @@ __pycache__/
 /docs/node_modules/
 /docs/.astro/
 /docs/dist/
+/docs/src/content/docs/generated/

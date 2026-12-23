@@ -21,7 +21,7 @@ mod world;
 pub use world::*;
 mod field;
 pub use field::*;
-mod forge;
+pub mod forge;
 pub use forge::*;
 mod inventory;
 use crate::encounter::{Encounter, Knowledge, TurnContext};

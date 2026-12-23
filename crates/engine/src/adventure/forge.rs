@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Forge {
     pub bane_damage: u8,
     value_per_effect: u8,
-    modifier_strength: u8,
+    pub modifier_strength: u8,
     pub(super) pools: Pools,
     tuning: Quality,
     pub materials: Vec<Material>,
@@ -40,30 +40,30 @@ struct Quality {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Material {
-    name: String,
+    pub name: String,
     families: Vec<String>,
-    bases: Vec<String>,
-    weight: i8,
-    value: u8,
+    pub bases: Vec<String>,
+    pub weight: i8,
+    pub value: u8,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Affix {
-    name: String,
-    slots: Vec<Slot>,
+    pub name: String,
+    pub slots: Vec<Slot>,
     #[serde(default)]
-    bases: Vec<String>,
+    pub bases: Vec<String>,
     weight: u8,
     suffix: bool,
-    effect: Effect,
+    pub effect: Effect,
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Relic {
-    name: String,
-    base: String,
-    family: String,
-    effects: Vec<Effect>,
+    pub name: String,
+    pub base: String,
+    pub family: String,
+    pub effects: Vec<Effect>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Effect {
