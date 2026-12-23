@@ -19,4 +19,4 @@ In **Dunwarren** the market extends underground. Many of the town’s people are
 
 At **Saint Orra’s Rest**, pilgrims share lodgings with families visiting the burial grounds. Religious houses train practitioners, care for the sick and keep local funerary customs alive. Priests who travel between settlements bring news of a death to relatives who could never afford the journey.
 
-Divine healing is familiar enough here. Ask two pilgrims where that power comes from and they may spend the whole road to [Lastbridge](https://sxmxc.github.io/termyra/world/tin-bell/) in friendly disagreement.
+Divine healing is familiar enough here. Ask two pilgrims where that power comes from and they may spend the whole road to [Lastbridge](/termyra/world/tin-bell/) in friendly disagreement.

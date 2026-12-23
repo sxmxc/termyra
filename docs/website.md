@@ -1,0 +1,46 @@
+# Maintaining the wiki
+
+Use stable Rust with Cargo and a linker, Node 24 LTS (current patch) or Node 26 and npm. From the workspace root run
+
+```sh
+npm --prefix docs ci
+just docs
+```
+
+Open [the local site](http://localhost:4321/termyra/) or the address Astro prints. Markdown reloads during development. Restart after changing Rust or game content. Stop foreground servers with Ctrl+C. For a background server use `npm --prefix docs run dev -- stop` or `npm --prefix docs run preview -- stop`.
+
+Build the full site and preview the Pagefind index with
+
+```sh
+just docs-build
+npm --prefix docs run preview
+```
+
+Both just recipes run the same npm scripts used by Astro. No installation of the game, database, Docker or browser automation is needed. Run `just check` for repository links and the offline guides. Verify changed pages, search, links and anchors under the Pages base path in production preview.
+
+## Write a guide
+
+Write Markdown with a frontmatter title in [the public collection](src/content/docs/). Use links such as `/termyra/first-adventure/`. Interface and playing articles use Starlight sidebar order. Other sections use [the sidebar configuration](astro.config.mjs). The home and installer pages use Astro for release information. Only reviewed public assets belong in [public](public/). Keep engineering notes, design documents, campaign dialogue, solutions and internal evidence outside the site and search index.
+
+The [hosting articles](src/content/docs/hosting/) also ship as plain Markdown. Give each file a lowercase, hyphenated name and just two frontmatter lines, title followed by slug matching the filename without its extension. Use ordinary Markdown and link to other hosting articles or external sites. [Server packaging](../scripts/lib/operator-docs.mjs) turns titles into headings and site links into local filenames, preserving deployment.md and pki.md. See the [operator index](deployment.md).
+
+## Update the reference
+
+Author [game data](../content/README.md) once. Run `npm --prefix docs run reference` to regenerate only the reference. The [Rust example](../crates/content/examples/reference/main.rs) loads the creation and play catalogues, resolves recommended characters, and uses the same progression, mastery and trade calculations as the game. Existing kinds of content need no wiki edits. For a new kind, select public fields explicitly in the example, link its index and check representative values against the game. Keep general explanations in [rules](src/content/docs/reference/rules.md).
+
+The generator owns only docs/src/content/docs/generated. It replaces marked files there, rejects unexpected files and supplies stable reference slugs in frontmatter. Keep generated Markdown, docs/node_modules, docs/.astro and docs/dist out of Git.
+
+## Replace an illustration
+
+1. Follow the [connected journey prerequisites](testing/checks.md). Use `just verify review` for artifacts/review/journey or `just verify people` for artifacts/review/people. Use disposable services, accounts and characters only. Keep the full galleries local.
+2. For a missing state, use a private temporary checkout and pause the connected journey in [characters.py](../tests/e2e/system/characters.py) or [people.py](../tests/e2e/system/people.py) at that step. Capture the browser with Playwright’s page screenshot at 1280 × 720 or use the native PTY capture and [terminal HTML](../tests/support/gallery.py). Keep the default dark palette, consistent monospace text and a readable terminal size. Let the harness clean up.
+3. Crop account headers, test names, diagnostics and unrelated panels. Reject frames with private text or campaign revelations. For diagrams add a dark margin, numbered cyan circles and fine leaders ending beside the relevant control. Flatten the overlay with the original pixels into a lossless WebP under docs/public/screens. Reuse one image where the clients agree.
+4. Link the image to itself with descriptive alt text. Add an italic caption and an ordinary numbered list as in the [Tavern guide](src/content/docs/interface/tavern.md). Inspect the rendered page in both themes at desktop and phone widths. Open the full image and match every number to the legend. Commit only the selected assets and articles.
+
+## Dependencies
+
+Commit package-lock.json with dependency updates. Run `npm --prefix docs ls --all`, `npm --prefix docs audit` and the full build after a clean install. SVGO 4.1.0 requests css-select 6 (domutils 3) and css-what 7. Its scoped overrides pair css-select 7 with css-what 8 so npm resolves patched domutils 4. Remove the pins when SVGO supports the patched tree directly. Check SVG style selection as well as the site build when updating them.
+
+## Publication
+
+GitHub Actions publishes the documentation to GitHub Pages. Pull requests only build. Local previews use the client Cargo manifest through the shared version helper, without network checks. Pages checks stable native releases for both installers and prefers the source version, then the most recently published verified pair. Without a verified pair it links to Releases. Successful client tag builds refresh Pages from main automatically. The [project site](https://sxmxc.github.io/termyra/) follows main independently of application releases.

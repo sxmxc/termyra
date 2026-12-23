@@ -8,7 +8,7 @@ const base = import.meta.env.BASE_URL;
   template: 'splash',
   description: 'Player guide, game reference and hosting instructions for the terminal and browser RPG.',
   hero: {
-    image: { html: `<a href="${base}start/"><img src="${base}combat.png" width="1130" height="589" alt="See how to read enemy intent in your first battle"></a>` },
+    image: { html: `<a href="${base}interface/combat/"><img src="${base}screens/battle.webp" width="1280" height="698" alt="See how to read enemy intent in your first battle"></a>` },
     tagline: 'A turn-based RPG for terminals and browsers. Meet other players at the tavern, recruit companions and lead your company through private dungeons.',
     actions: [
       { text: 'Play in the browser', link: 'https://termyra.voidmoose.net', icon: 'external' },
@@ -17,10 +17,10 @@ const base = import.meta.env.BASE_URL;
   },
 }}>
   <CardGrid>
-    <LinkCard title="Player Guide" href={base+'start/'} description="Choose a realm, create a character and take your first contract." />
+    <LinkCard title="Your first adventure" href={base+'first-adventure/'} description="Choose a realm, create a character and take your first contract." />
     <LinkCard title="Game Reference" href={base+'reference/'} description="Compare classes, look up a technique or treat a condition." />
     <LinkCard title="Self-Hosting" href={base+'self-hosting/'} description="Install a server, manage realms and protect your backups." />
-    <LinkCard title="Development" href={base+'contributing/'} description="Build the clients, author content and run focused checks." />
+    <LinkCard title="Interface Guide" href={base+'interface/'} description="Read the map, follow the combat order and find your way around the Tin Bell." />
   </CardGrid>
-  <p><a href={base+'install/'}>Download and verify the native client</a>. <a href="https://github.com/sxmxc/termyra">View Termyra on GitHub</a>.</p>
+  <p><a href={base+'playing/'}>Playing Termyra</a> · <a href={base+'world/termyra/'}>Explore the Blackward March</a></p>
 </StarlightPage>

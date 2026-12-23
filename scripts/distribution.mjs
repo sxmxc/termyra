@@ -8,8 +8,9 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { operatorDocs } from "./lib/operator-docs.mjs";
 import { tmpdir } from "node:os";
-import { dirname, join, normalize } from "node:path";
+import { dirname, join } from "node:path";
 import {
   components,
   imageNames as names,
@@ -134,9 +135,6 @@ const files = [
   "config/docker/edge.sh",
   "config/docker/postgres.sh",
   "config/docker/realm-hba.conf",
-  "docs/deployment.md",
-  "docs/configuration.md",
-  "docs/pki.md",
   ...["setup", "stack", "realm", "pki"].map((f) => "scripts/" + f + ".mjs"),
   ...[
     "caddy",
@@ -214,16 +212,9 @@ function assemble(local) {
           compose = compose.replace(old, images[name].ref);
         }
         put(file, compose);
-      } else if (file.startsWith("docs/")) {
-        // Preserve offline links within the bundle and pin source-only references.
-        put(file, read(file).replace(/\]\(([^)\s]+)\)/g, (link, url) => {
-          if (/^(https?:|#)/.test(url)) return link;
-          const path = normalize(join(dirname(file), url));
-          if (files.includes(path.split("#")[0])) return link;
-          return "](" + repository + "/blob/" + revision + "/" + path + ")";
-        }));
       } else put(file, readFileSync(file));
     }
+    for (const [name, body] of operatorDocs()) put("docs/" + name, body);
     const generated = {
       justfile: recipes(),
       "SOURCE.txt": [

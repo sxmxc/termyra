@@ -7,7 +7,9 @@ on:
       - 'content/**'
       - 'apps/client/Cargo.toml'
       - 'scripts/lib/versions.mjs'
-      - 'scripts/README.md'
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'rust-toolchain*'
       - '.github/workflows/docs.yml'
   pull_request:
     paths: *inputs
@@ -52,6 +54,7 @@ jobs:
             ' <<< "$pages")
           fi
           echo "PAGES_CLIENT=$client" >> "$GITHUB_ENV"
+      - run: rustup toolchain install stable --profile minimal --no-self-update
       - uses: withastro/action@v6
         with:
           path: docs

@@ -1,22 +1,25 @@
 ---
-title: Your first contract
+title: Welcome to Termyra
+sidebar:
+  order: 1
 ---
-Open [Termyra in your browser](https://termyra.voidmoose.net) or [install the native client](https://sxmxc.github.io/termyra/install/). Both connect to the same adventures when you choose the same server and realm.
 
-Create an account, verify it with the latest code from your email and sign in. Select a realm. Normal allows recovery after death. **Hardcore death permanently ends your character’s story.**
+You arrive in Lastbridge with a handful of possessions and a company of one. At the Tin Bell you can meet other players, hire companions and choose a contract. Once you step out, the adventure belongs to you. You decide what each companion does and when to take the next turn.
 
-Select a character or choose Quick or Custom creation. Pick a race and class, review the character and press **Y** to confirm.
+## Play in the browser
 
-At the tavern, **C** opens the character sheet. Use **Q/E** to cycle members, **I** for Inventory and **L** for Advancement. Press **G** for the Company tab. Select a member and press **S** to inspect them, **K** for Equipment or **I** for Inventory. Meet candidates through **H** Recruit. Use **M** at the tavern for trade and storage. Left and Right switch between Services and People. Selecting a person opens a conversation. You can hear a request before agreeing to help.
+[Open Termyra](https://termyra.voidmoose.net) in a browser with a keyboard. For a community server, open its HTTPS address instead. Check the server name and **Account online** before signing in. The site chooses the server for you.
 
-**B** opens the Adventure board. Compare assignments with the arrows. **Enter** opens preparation, **D** accepts the contract and **Esc** goes back.
+Use the arrow keys to highlight a choice and **Enter** to select it. You can also click a visible control. When a text field has focus, type normally. Use **Tab** to move between fields. Open **Settings** with **P** to change colors, motion or event speed.
 
-Look at the board again after returning from a job or talking to someone at the inn. People you help can send you work. Read the selected offer to see who needs help, what they know and what earns the bounty. **J** shows your commitments and recent results. Ordinary contracts remain available even if you leave every story alone.
+## Play in a terminal
 
-Type commands and press **Enter**. Use `look` for your surroundings, `help` for commands and `objective` to review the assignment. Act directly on visible people and objects with verbs such as `talk`, `read`, `move`, `take` or `help`. Use `actions <target>` to review remaining options, risks and requirements, even after a failure. **Tab** completes verbs and names and **Up** recalls a command. During combat, use the numbered categories and arrows to select actions.
+[Install the native client](/termyra/install/) and run `termyra`. Press **S** before login to [choose a different server](/termyra/accounts/#connecting-to-a-server). Both clients can resume the same character on the same realm.
 
-Between fights use `people` or `talk to <name>` for conversation and `company` to review ranks and gear. Check the objective before returning. Reaching the destination alone may leave work unfinished. Use `return` to settle. Withdrawing at the entrance after travelling keeps collected spoils without a bounty. You can disconnect and select the same character later to resume.
+## Take your first job
 
-See [Playing on either client](https://sxmxc.github.io/termyra/playing/) for controls, equipment and recovery.
+1. [Create an account and choose a realm](/termyra/accounts/). Normal allows recovery. **Death on Hardcore is permanent.**
+2. [Choose a race and class](/termyra/playing/characters/). Quick creation suggests the rest.
+3. Follow [Your first adventure](/termyra/first-adventure/) from the inn to the road and back.
 
-Read about [the Blackward March](https://sxmxc.github.io/termyra/world/termyra/) and the companies that call it home.
+If a screen is unfamiliar, open the [illustrated interface guide](/termyra/interface/). For the story behind the inn, read about [Lastbridge and the Tin Bell](/termyra/world/tin-bell/).

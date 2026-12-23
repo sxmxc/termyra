@@ -1,0 +1,80 @@
+---
+title: Updates and compatibility
+slug: updates
+---
+
+## Packaged upgrades
+
+For compatible releases only, check the next release notes and verify the new checksum before stopping services. Keep traffic closed during the change. Drain enabled realms where needed, wait for zero players and record which realms to re-enable. Preserve the previous archive, image digests, .env, .runtime, backups and both Docker volumes. From the existing termyra-server directory, with the next file in its parent, run each step only after the preceding step succeeds.
+
+```sh
+archive=termyra-server-REVISION-HASH.tar.gz
+(cd .. && sha256sum -c "$archive.sha256")
+just realm list
+just db-backup
+just down
+# Take a coordinated offline snapshot here, including the data and ca volumes.
+cd ..
+tar -xzf "$archive"
+cd termyra-server
+just setup
+just up
+just status
+just realm list
+```
+
+Extract over the existing operator files, keeping the directory and Docker project stable. Never copy the new example over .env. Setup runs migrations with the new images. Verify fingerprints, login and saved state before reopening traffic. Use `just realm enable west` for each previously enabled realm you drained. On failure keep traffic closed. For compatible schemas stop services and repeat with the prior archive and pinned images. Otherwise [restore the complete snapshot](/termyra/backups/#database-migrations), including the matching configuration and images. A database dump alone cannot restore TLS trust.
+
+## Independent updates
+
+Pair matching realm and client sources for gameplay 32, inspection 19 and inventory 25. Update the native executable and browser bundle together. Accounts stays at 0.3.0. For play 24 or earlier follow [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds). Text corrections alone do not require a reset.
+
+Existing play 25 and save 13 installations can update in place. The realm registers the corrected response prerequisite and repins saves in one transaction. New choices use the corrected rule. Recorded outcomes and receipts stay intact. The previous build rejects the updated catalogue. Keep a matching pre-update backup and build for rollback. Restoring that snapshot would lose later progress.
+
+In a source checkout, `just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](/termyra/commands/).
+
+## Browser releases
+
+Use `just rebuild web` after a source update on an existing installation. Plain up reuses local image tags. The web image builds the browser library with the locked Rust toolchain image and matching wasm-bindgen CLI. The runtime contains Nginx and static files. Docker builds need network access for cold caches. The host needs no Rust toolchain for the image build.
+
+Keep the root document revalidated and the hashed assets immutable. Preserve application/wasm, gzip negotiation and the CSP allowing WASM compilation through `script-src 'self' 'wasm-unsafe-eval'`. Preserve frame, origin, form and connection restrictions. Use the configured WSS allowlist for remote endpoints.
+
+Before replacing a web image record its digest and keep the previous tag. To roll back a compatible UI, restore the previous image reference and recreate only web. Confirm the root and referenced modules load over trusted HTTPS. Established realm sockets are independent of web. Reload to use the new bundle. When the protocol changes, check the release notes for the required client and realm versions before reopening access.
+
+## Image identity
+
+The standard build passes revision and matching component tags without copying Git data. OCI title, version and revision identify each application. Published images use the source https://github.com/sxmxc/termyra and the repositories ghcr.io/sxmxc/termyra-web, ghcr.io/sxmxc/termyra-server and ghcr.io/sxmxc/termyra-accounts. Direct builds without arguments can show unknown labels. Record digests and never reuse published versions.
+
+`just status` reads version and revision labels from each running container, including each local realm. This works even when a rebuild has moved the tag and Docker can no longer inspect the original image ID. Health is separate from version differences. Older images may show unknown. `just rebuild web`, `just rebuild accounts` and `just rebuild realms` replace their respective local groups. Independently hosted realms follow their own maintenance windows. Refresh directory data after replacement. Clients use protocol support for admission and commands, including when application versions differ.
+
+## Fresh initialization for incompatible development builds
+
+Pair these client and realm sources on gameplay 32, play release 25 and save 13. Migration 0014 rejects earlier snapshots. They lack per-caster recovery state and expedition findings. New material pools and supplies change seeded generation. Gameplay now carries XP thresholds. Inspection 19 carries training rank and effective ability power. Inventory 25 permits signed mastery power comparisons that older validators reject. Keep those realms on their matching software with their backups. Use separate fresh realm data for this release. Account and creation versions are unchanged. Changes to opening prose alone need no reset. Remove retired starting_location settings from custom realm files.
+
+For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together. For disposable development characters, the following destructive option is for source checkouts only.
+
+Run `just db-reset` to list local targets. Choose **one** scope.
+
+| Command | Permanent deletion |
+| --- | --- |
+| `just db-reset normal` | Characters, companions, inventory, progression, expeditions and history in Normal. Substitute any bound realm slug. |
+| `just db-reset realms` | The same gameplay data across all configured realms. Accounts, credentials, invitations and registration state survive. |
+| `just db-reset all` | All gameplay **and all account identities, passwords, sessions and invitations**. Recreates an empty Accounts database and enrolls the local realm definitions as enabled. |
+
+All scopes keep database roles, installation credentials, .env, .runtime, realm definitions, certificates, both authorities, volumes, proxy settings and previous backups. Close access and avoid concurrent maintenance. For running realms check `just realm list`, drain each affected realm with `just realm drain normal` and wait for zero players. Use `just realm stop normal` for one or `just down` for the installation. Stop native writers too. Wait for outstanding leases to expire.
+
+For incompatible gameplay data with Accounts retained, run these steps from the same clean checkout and project. Stop on any error.
+
+```sh
+just build
+just db-reset realms
+just setup
+just up
+just status
+just realm list
+just cli
+```
+
+The reset checks local image revisions, starts only PostgreSQL if needed and requires the displayed phrase (for example `RESET realms`). It checks bindings, ownership and connections, backs up before deletion and applies current embedded migrations. Re-enable any previously enabled realms you drained with `just realm enable normal` before login.
+
+A single realm produces a private `backups/SLUG-TIMESTAMP.dump` checked by reading it with pg_restore. Group resets produce one `backups/TIMESTAMP.sql` checked for successful completion and the cluster trailer. Both require a private backups directory (0700 on Unix). Keep the printed file with matching software and trust material. Database drops are **not atomic**. On interruption keep access closed and check the reported drops. Recover a single custom dump with pg_restore into an empty database owned by the original role, or restore the cluster SQL with psql into an isolated matching cluster with the bootstrap role. Verify ownership, identities and records before [cutover](/termyra/backups/#database-migrations).

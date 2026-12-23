@@ -36,3 +36,20 @@ h1, h2, h3, .site-title { font-family: var(--sl-font-mono); letter-spacing: -.03
 @media (max-width: 49.99rem) {
   .hero > .hero-html { display: none; }
 }
+
+.sl-markdown-content a:has(> img) { display: block; cursor: zoom-in; }
+.sl-markdown-content a > img { margin-inline: auto; }
+.sl-markdown-content p:has(> a > img) + p:has(> em:only-child) {
+  margin-top: .45rem;
+  font-size: var(--sl-text-sm);
+  text-align: center;
+}
+.sl-markdown-content td { overflow-wrap: break-word; }
+@media (max-width: 49.99rem) {
+  .sl-markdown-content a:has(> img)::after {
+    content: "Open full size ↗";
+    display: block;
+    text-align: center;
+    font-size: var(--sl-text-sm);
+  }
+}

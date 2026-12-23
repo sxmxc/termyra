@@ -1,86 +1,40 @@
-import { sourceClient } from './src/lib/client-release.mjs';
 import { defineConfig } from 'astro/config';
-import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
-import { visit } from 'unist-util-visit';
-import { dirname, relative, resolve } from 'node:path';
-import { guides } from './src/lib/guides.mjs';
-
-const repo = 'https://github.com/sxmxc/termyra';
-const base = '/termyra';
-
-// Preserve GitHub and offline archive links in the original Markdown.
-function guideLinks() {
-  return (tree, file) => {
-    const source = relative('.', file.path).replaceAll('\\', '/');
-    visit(tree, "image", node => {
-      if (node.url.includes("/public/")) node.url = base + "/" + node.url.split("/public/")[1];
-    });
-    visit(tree, 'link', node => {
-      node.url = node.url.replace(/^https:\/\/sxmxc\.github\.io\/termyra\//, base + '/');
-    });
-    if (!Object.hasOwn(guides, source)) return;
-    if (tree.children[0]?.depth === 1) tree.children.shift();
-    visit(tree, 'link', node => {
-      if (/^(#|https?:|\/)/.test(node.url)) return;
-      const [path, hash] = node.url.split('#');
-      const target = resolve(dirname(file.path), path);
-      const key = relative('.', target).replaceAll('\\', '/');
-      const route = key === 'src/content/docs/website.md' ? 'website' : guides[key];
-      node.url = (route ? base + '/' + route + '/' :
-        repo + (path.endsWith('/') ? '/tree/main/' : '/blob/main/') +
-        relative('..', target).replaceAll('\\', '/')) + (hash ? '#' + hash : '');
-    });
-  };
-}
-
-const link = (label, slug) => ({ label, link: '/' + slug + '/' });
-const topic = (label, id) => ({ label, link: '/playing/#' + id });
-const ref = (label, slug) => link(label, 'reference/' + slug);
+import { sourceClient } from './src/lib/client-release.mjs';
 
 export default defineConfig({
   vite: { define: { 'import.meta.env.SOURCE_CLIENT': JSON.stringify(sourceClient) } },
   site: 'https://sxmxc.github.io',
-  base,
+  base: '/termyra',
   trailingSlash: 'always',
-  markdown: { processor: unified({ remarkPlugins: [guideLinks] }) },
+  redirects: {
+    '/authoring': 'https://github.com/sxmxc/termyra/blob/main/content/README.md',
+    '/contributing': 'https://github.com/sxmxc/termyra/blob/main/CONTRIBUTING.md',
+    '/development': 'https://github.com/sxmxc/termyra/blob/main/docs/development.md',
+    '/website': 'https://github.com/sxmxc/termyra/blob/main/docs/website.md',
+  },
   integrations: [starlight({
     title: 'Termyra',
-    social: [{ icon: 'github', label: 'GitHub', href: repo }],
+    social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/sxmxc/termyra' }],
     customCss: ['./src/styles/custom.css'],
     sidebar: [
-      { label: 'Player Guide', items: [
-        link('Getting started', 'start'), link('Install the native client', 'install'),
-        topic('Connecting to a server', 'connecting-to-a-server'),
-        topic('Accounts and realms', 'account-and-realm-access'),
-        topic('Character creation', 'create-and-manage-characters'),
-        topic('First expedition', 'first-expedition'), topic('Exploration', 'exploration-commands'),
-        topic('Combat', 'tactical-combat'), topic('Companions', 'company'),
-        topic('Inventory and equipment', 'inventory-and-loot'),
-        topic('Recovery and conditions', 'recovery'), topic('Controls', 'display-and-navigation'),
+      { label: 'Getting Started', items: [
+        'start', { label: 'Install the native client', link: '/install/' },
+        'accounts', 'first-adventure',
       ] },
-      { label: 'World', items: [
-        link('Termyra and the Blackward March', 'world/termyra'),
-        link('Lastbridge and the Tin Bell', 'world/tin-bell'),
-        link('Trade, magic and faith', 'world/trade'),
-        link('Avarren and the Closing', 'world/avarren'),
+      { label: 'Interface Guide', collapsed: true, items: [{ autogenerate: { directory: 'interface' } }] },
+      { label: 'Playing Termyra', collapsed: true, items: [{ autogenerate: { directory: 'playing' } }] },
+      { label: 'World', collapsed: true, items: [
+        'world/termyra', 'world/tin-bell', 'world/trade', 'world/avarren',
       ] },
-      { label: 'Game Reference', items: [
-        link('Reference index', 'reference'), ref('Rules and rolls', 'rules'),
-        ref('Classes', 'classes'), ref('Specializations', 'specializations'),
-        ref('Abilities', 'abilities'), ref('Races', 'races'), ref('Backgrounds', 'backgrounds'),
-        ref('Starting traits', 'traits'), ref('Skills', 'skills'), ref('Proficiencies', 'proficiencies'),
-        ref('Equipment', 'equipment'), ref('Generated equipment', 'forge'),
-        ref('Conditions and effects', 'conditions'), ref('Enemies (spoilers)', 'enemies'),
-        ref('Dungeon families (spoilers)', 'families'), ref('Advancement', 'advancement'),
+      { label: 'Game Reference', collapsed: true, items: [
+        'reference', 'reference/rules', 'reference/classes', 'reference/specializations',
+        'reference/abilities', 'reference/races', 'reference/backgrounds', 'reference/traits',
+        'reference/skills', 'reference/proficiencies', 'reference/equipment', 'reference/forge',
+        'reference/conditions', 'reference/advancement', 'reference/enemies', 'reference/families',
       ] },
-      { label: 'Self-Hosting', items: [
-        link('Installation and operations', 'self-hosting'), link('Configuration', 'configuration'),
-        link('Certificates', 'certificates'), link('Command reference', 'commands'),
-      ] },
-      { label: 'Development', items: [
-        link('Contributing', 'contributing'), link('Development workflow', 'development'),
-        link('Content authoring', 'authoring'), link('Documentation website', 'website'),
+      { label: 'Self-Hosting', collapsed: true, items: [
+        'self-hosting', 'configuration', 'networking', 'certificates', 'commands', 'updates', 'backups',
       ] },
     ],
   })],

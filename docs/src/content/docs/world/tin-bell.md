@@ -15,7 +15,7 @@ People still ring it sometimes when a company comes back from a particularly dan
 
 **Edric Vale** worked in the mines before he kept the inn. He knows which companies take the early coach and how many breakfasts to hold back for a late return. He keeps a collection of badly carved wooden horses on the mantel and admits to making the worst of them.
 
-**Orla Reed** buys and sells equipment. An experienced appraiser, she’ll turn a fine scabbard over to look at the stitching before she draws the blade. She trades news of prices with merchants [across the March](https://sxmxc.github.io/termyra/world/trade/) and saves interesting makers’ marks in a book of rubbings.
+**Orla Reed** buys and sells equipment. An experienced appraiser, she’ll turn a fine scabbard over to look at the stitching before she draws the blade. She trades news of prices with merchants [across the March](/termyra/world/trade/) and saves interesting makers’ marks in a book of rubbings.
 
 **Mara Venn** registers contracts, introduces clients and settles accounts. She likes a clear description of the work. A client who writes “recover the goods” can expect to spend a few minutes with Mara naming the goods.
 
@@ -25,4 +25,4 @@ People still ring it sometimes when a company comes back from a particularly dan
 
 **Nett** is a Goblin courier who carries letters between surface towns and underground trading communities. Nett also carries the results of a running game of draughts between distant opponents, one move at a time.
 
-For services available in play, see the [tavern guide](https://sxmxc.github.io/termyra/playing/#tavern).
+For services available in play, see the [tavern guide](/termyra/playing/tavern/).

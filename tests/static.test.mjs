@@ -25,7 +25,17 @@ test("documentation paths, anchors, script references and operator template", ()
     for (const [, link] of body.matchAll(/\]\(([^\s)]+)\)/g)) {
       if (link.includes("://")) continue;
       const [path, hash] = link.split("#");
-      const target = path ? resolve(dirname(file), path) : file;
+      let target = path ? resolve(dirname(file), path) : file;
+      if (path.startsWith("/termyra/")) {
+        const route = path.slice("/termyra/".length).replace(/\/$/, "");
+        const wiki = "docs/src/content/docs/";
+        target = [wiki + route + ".md", wiki + route + "/index.md",
+          wiki + "hosting/" + route + ".md", "docs/public/" + route,
+          "docs/src/pages/" + (route || "index") + ".astro"].find(existsSync);
+        // Generated entries only exist in a full wiki build.
+        if (!target && route.startsWith("reference/")) continue;
+        assert.ok(target, file + " -> " + link);
+      }
       assert.ok(existsSync(target), file + " -> " + link);
       if (hash && target.endsWith(".md")) {
         const headings = Array.from(
@@ -107,4 +117,20 @@ test("Pages prefers matching installers and falls back only to stable native pai
   assert.equal(availableClient(unavailable), undefined);
   assert.equal(availableClient([...unavailable, pair]), "0.0.1");
   assert.equal(availableClient([pair, current]), sourceClient);
+});
+
+test("server bundles have readable, self-contained operator guides", async () => {
+  const { operatorDocs } = await import("../scripts/lib/operator-docs.mjs");
+  const docs = operatorDocs();
+  for (const name of ["deployment", "configuration", "pki", "updates", "backups", "commands"])
+    assert.match(docs.get(name + ".md"), /^# /);
+  for (const [name, body] of docs) {
+    for (const [, url] of body.matchAll(/\]\(([^)]+)\)/g)) {
+      if (url.startsWith("https://") || url.startsWith("http://")) continue;
+      const [file, hash] = url.split("#");
+      const target = docs.get(file || name);
+      assert.ok(target, name + " -> " + url);
+      if (hash) assert.ok(target.toLowerCase().includes("## " + hash.replaceAll("-", " ")), url);
+    }
+  }
 });
