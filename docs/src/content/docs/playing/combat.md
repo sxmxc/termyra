@@ -57,6 +57,8 @@ Compare [starting techniques and resource costs](/termyra/reference/classes/) by
 
 ## Combat effects
 
+A foe preparing a heavy blow or channel leaves an opening. A single-target attack deals 2 extra damage on a hit before weakness or resistance. Check the forecast. Against a heavy blow, Defend can be safer than risking a miss.
+
 | Effect | What changes | When it ends |
 | --- | --- | --- |
 | Interrupt | A hit can stop a channel such as Mend or Sing. A regular Attack has no channel to break. | On hit |

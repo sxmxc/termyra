@@ -2,7 +2,9 @@
 
 [Release prerequisites](../TODO.md#release-prerequisites) track platform and external checks. The [roadmap](roadmap.md) owns acceptance and sequencing. See [compatibility and rollback](src/content/docs/hosting/updates.md#independent-updates) before changing an installation.
 
-P8-01 is accepted and closed. The [campaign traces](testing/checks.md) cover all seven mandates and all nine classes. Personal work concentrated in Chapter III can bring a character to level 15 by its end. Check naturally spaced work, combat-heavy routes and personal continuity after sealing during P8-02. The connected route covers one settlement. Keep the wider independent evaluation under P8-04.
+P8-01 is accepted and closed. P8-02 awaits owner review. The [campaign traces](testing/checks.md) cover all seven mandates and all nine classes. End-of-Chapter-III levels were 11 directly, 12–13 with spaced personal work and 13–14 with concentrated work. The spending route buys the first affordable fitting consignment at each checkpoint. It measures available choices and remaining funds. Player demand, the usefulness of individual finds and sustained play after each ending remain questions for the independent P8-04 evaluation.
+
+The connected campaign covers one settlement. Late-level training uses arranged experience. The full combat and family comparisons use the headless engine. The play 26 upgrade check used a disposable realm with an active personal expedition and pending advancement. Retain populated backups for operator verification.
 
 Controlled builds cover 135 path improvements and both advanced directions. They do not measure how readily players find and use these options. The [advancement review](product/mechanics.md#advancement) includes a strong level-20 party. See the [diagnostic profiles](../scripts/README.md#just-analyze) for the sample weighting.
 

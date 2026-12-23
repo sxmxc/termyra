@@ -63,6 +63,8 @@ Inspect the full list of [materials and modifiers](/termyra/reference/forge/). A
 
 ## Merchant and storage
 
+After you complete a job, check the top of Orla’s Buy tab for up to two forged pieces. Each is sold once. Compare the actual bonuses for your intended wearer before spending gold. If you leave a piece on the counter, completing another expedition replaces the selection. Resting, withdrawing or reconnecting keeps it available.
+
 1. Press <kbd>M</kbd> at the inn.
 2. Switch tabs with <kbd>Left</kbd> / <kbd>Right</kbd>. <kbd>Enter</kbd> opens actions.
 3. Adjust quantity with <kbd>Left</kbd> / <kbd>Right</kbd>, check weight and the total price, then confirm with <kbd>Enter</kbd> or cancel with <kbd>Esc</kbd>. Press <kbd>:</kbd> to use the commands below.

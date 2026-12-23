@@ -10,10 +10,7 @@ Accepted and closed. See the [campaign scope](docs/roadmap.md#p8-01--campaign-ex
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
-- [ ] Compare [Director and combat diagnostics](docs/roadmap.md#evidence-and-closure) with connected play. Investigate frequent recoveries and scarce negotiations. Measure eligibility, assignment mix and repeat offers on complete boards including additional employers, referrals and main and personal campaign outcomes.
-- [ ] Vary inhabitants, encounter choices and repeated enemy groups within expeditions across all five families. Test tactical alternatives, high-threat resource balance, advanced paths, mastery and capstones with solo and full companies at levels 14–20.
-- [ ] Give optional rooms and individual families worthwhile equipment finds for different builds. Verify source guidance, item properties and merchant information against actual availability.
-- [ ] Tune Orla’s equipment, supplies and prices against wealth and competing services at early, middle and late levels. Evaluate limited rotating selections from existing equipment generation with the established completion refresh. Compare purchases and unspent gold.
+Implemented for owner review. See [P8-02 acceptance](docs/roadmap.md#p8-02--procedural-variety-equipment-economy-and-balance), [diagnostic procedures](docs/testing/checks.md) and [verification limits](docs/handoff.md).
 
 ### P8-03 — Player experience, accessibility and social safety
 

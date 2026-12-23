@@ -65,6 +65,8 @@ If a completed expedition supplied a unique item needed for delivery, you can st
 
 After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Deeper caches, locks and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. In the Mine, Archive and Crypt, some equipment can turn up in lighter Mythril. Check the property description for a required class, specialization or action before choosing a wearer. A Keeper draws from rare or advanced bases. Quality still varies.
 
+Check your route back before opening another cache. Caches behind a key or on a lower floor and elite patrols have better odds of valuable equipment. A Keeper drops a rare or advanced base, but the properties still vary. Leaving early protects what you already carry.
+
 Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. When the assignment is complete, `return` shows field XP, completion XP, bonuses and bounty before you decide. Check the room cache before leaving. Open the journal with <kbd>J</kbd> in your pack.
 
 ## Keeper contracts

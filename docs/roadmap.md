@@ -103,6 +103,8 @@ Solo and company routes reach levels 16–20 without mandatory procedural work. 
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
+Play 27 is ready for owner review. P8-03 is the next planned implementation.
+
 Give players reasons to choose a particular employer, family or optional room during and after the campaign. Build on P8-01 decisions in later offers. Tune the existing Director, encounter generation and reusable content across all five families. New inhabitants and enemy combinations should change tactics. Renaming enemies or inflating health adds little variety.
 
 Make desirable equipment easier to pursue while preserving surprise. Explain sources and properties accurately. Give gold competing uses through Orla’s equipment and supplies and existing services throughout progression. Keep rest free and the level cap at 20.

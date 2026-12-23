@@ -43,7 +43,7 @@ Weakness adds half the damage rounded down. Resistance halves it with a minimum 
 
 [Guard, Ward and Counter](/termyra/playing/combat/#combat-effects) expire at the recipient’s next turn after a foe acts. If no foe has acted, they survive one turn start and expire at the following one. Only a stronger grant renews this window. Combat effects clear after the encounter.
 
-Attacks against all foes use half the positive damage modifier, rounded down. Accuracy keeps the full modifier. A miss still spends the cost. Flat healing attached to an attack resolves independently. A support technique can benefit a healthy target if it improves protection. Use Rescue for a fallen ally.
+Single-target hits gain 2 damage against Crush, Surface, Mend, Alarm, Toll and Sing before elemental adjustments. Attacks against all foes use half the positive damage modifier, rounded down. Accuracy keeps the full modifier. A miss still spends the cost. Flat healing attached to an attack resolves independently. A support technique can benefit a healthy target if it improves protection. Use Rescue for a fallen ally.
 
 ## Contracts and settlement
 
