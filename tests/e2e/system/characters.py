@@ -888,6 +888,7 @@ def focused(stack, journey, restart):
         visible(page,"The Tin Bell")
         visible(page,"Complete")
         assert state()["record"]["receipt"]["bounty"]==10,state()["record"]["receipt"]
+        consignment=state()["inventory"]["account"]["consignments"]
         lead_offer=next(e["spec"] for e in state()["board"]["entries"] if e["spec"]["followup"])
         assert lead_offer["family"]=="mine" and lead_offer["incident"]!="mint"
         print("Witness corroboration, failed investigation, changed approach, gear prize, referral and exact buyback passed",flush=True)
@@ -895,6 +896,11 @@ def focused(stack, journey, restart):
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
+        # Match the price of one piece so this purchase leaves the same
+        # recruitment budget. Keep the generated stock through the restart.
+        item,price=consignment[0]
+        assert sql(f"""UPDATE play_states SET state=jsonb_set(state,'{{gold}}',
+            to_jsonb((state->>'gold')::bigint+{price})) RETURNING 1""",normal=True)=="1"
         # Keep the earned referral and arrange a repeatable collapse layout
         # at low threat for the three-actor contact and rescue below.
         issue(json.dumps(dict(json.loads(spec),seed=7802,followup=True,setting="works",incident="collapse",goal="Rescue",targets=["workers"])))
@@ -1186,6 +1192,30 @@ def focused(stack, journey, restart):
         time.sleep(1.05)
         press(page,"m")
         visible(page,"Orla Reed")
+        assert state()["inventory"]["account"]["consignments"]==consignment
+        gold=state()["gold"]
+        press(page,"Enter")
+        visible(page,"Inspect")
+        press(page,"3")
+        visible(page,"COMPARE /")
+        press(page,"Escape")
+        press(page,"Enter")
+        visible(page,"Inspect")
+        press(page,"2")
+        visible(page,"BUY?")
+        press(page,"Enter")
+        visible(page,"COMPARE /")
+        visible(page,"BACKPACK")
+        bought=state()
+        assert bought["gold"]==gold-price
+        assert bought["inventory"]["account"].get("consignments",[])==consignment[1:]
+        assert any(s.get("roll")==item["roll"] for s in bought["inventory"]["stacks"])
+        print("Orla's forged stock survived reopen, restart and withdrawal before purchase",flush=True)
+        press(page,"Escape")
+        press(page,"Escape")
+        visible(page,"[Services]")
+        press(page,"m")
+        visible(page,"Orla Reed")
         trade("sell pearl brine")
         press(page,"Escape")
         time.sleep(1.05)
@@ -1199,6 +1229,45 @@ def focused(stack, journey, restart):
         visible(page,"Game menu")
         press(page,"l")
         visible(page,"1/5 active")
+        # Generated low-threat approaches from the board population. Look
+        # at the subject, then leave the work unfinished in each family.
+        for family,name,seed,level,size,setting,event,goal,targets,direction,subject in [
+            ("archive","Nine Locks",5500036552716088033,13,5,"quay","rota","Negotiate",
+             ["first","second"],"east","disputed deed"),
+            ("glasshouse","The Night Orchard",13748450826460178109,1,7,"nursery","outbreak",
+             "Contain",["risk"],"south","spore vent"),
+            ("warren","Bristleburrow",4624277244200424494,7,12,"works","blast","Prevent",
+             ["risk"],"south","demolition charge"),
+        ]:
+            issue(json.dumps(dict(json.loads(spec),family=family,name=name,seed=seed,level=level,
+                                  size=size,setting=setting,incident=event,goal=goal,targets=targets)))
+            press(page,"Enter")
+            visible(page,"The Tin Bell")
+            press(page,"b")
+            visible(page,"ADVENTURE BOARD")
+            press(page,"Enter")
+            visible(page,"PREPARE EXPEDITION")
+            press(page,"d")
+            visible(page,"Exits ")
+            command(direction)
+            visible(page,subject)
+            if goal=="Negotiate":
+                command("read disputed deed")
+                dm("before noon")
+            command({"east":"west","south":"north"}[direction])
+            dm("Back at")
+            time.sleep(1.05)
+            command("withdraw")
+            visible(page,"forfeit 10 gold bounty")
+            press(page,"y")
+            if "LEVEL UP · EARNED" in page.locator("pre").text_content():
+                press(page,"Escape")
+            visible(page,"Withdrew · no bounty")
+            press(page,"Escape")
+            visible(page,"Game menu")
+            press(page,"l")
+            visible(page,"1/5 active")
+            print("Visited",name,"and withdrew after finding",subject,flush=True)
         offer=json.dumps(dict(json.loads(spec),seed=13104706638876267668,setting="works",
             incident="blast",goal="Investigate",targets=["trace"],name="The Hollow Excavation",
             level=4,threat=3,size=19,bounty=34))
