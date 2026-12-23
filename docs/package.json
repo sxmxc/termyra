@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run reference && astro dev",
-    "build": "npm run reference && astro build",
+    "build": "npm run reference && astro build && node check-build.mjs",
     "preview": "astro preview",
     "reference": "cargo run --quiet --locked -p termyra-content --example reference"
   },

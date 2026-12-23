@@ -68,7 +68,7 @@ Use stable Rust, Cargo, a linker, Node 24+ and npm. Install optional website dep
 
 ### just docs-build
 
-Run `just docs-build` to regenerate reference Markdown, the static site and Pagefind index in docs/dist. Use `npm --prefix docs run preview` to test search. See [site maintenance](../docs/website.md).
+Run `just docs-build` to regenerate reference Markdown, the static site, Pagefind index and sitemap in docs/dist. The build checks that the search and sitemap files exist before reporting success. Use `npm --prefix docs run preview` to test search. See [site maintenance](../docs/website.md).
 
 ### just cli
 
