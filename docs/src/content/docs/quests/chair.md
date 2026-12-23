@@ -11,7 +11,7 @@ title: An Empty Chair
   </dl>
 </aside>
 
-Chapter I of [The Roads Below](/termyra/quests/roads/) begins over supper. Look for [Brin Tallow](/termyra/characters/brin/) and [Elian Voss](/termyra/characters/elian/) among the visitors at the inn. No expedition or skill check is needed to join them.
+Chapter I of [The Roads Below](/termyra/quests/roads/) opens at the inn. Take The Broken Culvert from the story board for paid work before supper. If you start the job, finish it before joining the table. Look for [Brin Tallow](/termyra/characters/brin/) and [Elian Voss](/termyra/characters/elian/) among the visitors at the inn. No expedition or skill check is needed to join them.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — joining the table</summary>
@@ -26,6 +26,6 @@ Chapter I of [The Roads Below](/termyra/quests/roads/) begins over supper. Look 
 <details data-pagefind-ignore>
 <summary>Spoilers — three nights later</summary>
 
-Elian returns alone. Ask where the others are to learn about the shaft collapse, or ask directly what the sick need. Elian saw the [silver coin](/termyra/world/coin/) struck herself. The letter in her hand asks for help with forty-six patients in thirty beds. Offer to help and ask whom to trust. This records her account and opens [the relief decision](/termyra/quests/relief/). Ask [Edric](/termyra/characters/edric/) about the empty seat before completing the ward report.
+Elian returns alone. Ask where the others are to learn about the shaft collapse, or ask directly what the sick need. Elian saw the [silver coin](/termyra/world/coin/) struck herself. The letter in her hand asks for help with forty-six patients in thirty beds. Offer to help and ask whom to trust. This records her account and opens [the relief decision](/termyra/quests/relief/). Check the board for The Harrowden Workings before taking [the pump stairs](/termyra/quests/stairs/). Ask [Edric](/termyra/characters/edric/) about the empty seat before completing the ward report.
 
 </details>

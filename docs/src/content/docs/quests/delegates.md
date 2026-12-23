@@ -11,7 +11,7 @@ title: The delegates
   </dl>
 </aside>
 
-The last undertaking in [The Price of Daylight](/termyra/quests/daylight/) is a conversation at the Tin Bell. Complete the expedition first. No further fighting or dice rolls are required.
+After the last shift in [The Price of Daylight](/termyra/quests/daylight/), meet at the Tin Bell. Your word binds you to a proposal. Return to the board and take The Crossing to carry it out.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — calling the meeting</summary>

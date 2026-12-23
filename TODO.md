@@ -6,9 +6,8 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ### P8-01 — Campaign expansion and progression
 
-- [ ] Expand [The Roads Below](docs/roadmap.md#p8-01--campaign-expansion-and-progression) between existing events. Revisit Tin Bell relationships and vary routes, assistance and later outcomes with saved decisions. Verify all five resolutions and compatible combinations.
-- [ ] Develop all nine [personal class campaigns](docs/design/narrative/class-campaigns.md) beyond their opening assignments. Vary structure and use class strengths. Check distinct consequences in subsequent chapters and continued work.
-- [ ] Trace solo and company progression by chapter with and without optional work. Check underleveled access, natural advancement toward levels 16–20 and meaningful use of late abilities before settlement.
+- [ ] Review [The Roads Below](docs/roadmap.md#p8-01--campaign-expansion-and-progression) and all nine [personal campaigns](docs/design/narrative/class-campaigns.md) in play 26. Check the optional opening jobs, the shorter class conclusions, recognition of prior promises and differences between mandates against the approved narrative.
+- [ ] Review chapter pacing with optional work spread through the journey, particularly late abilities, combat-heavy routes and the effect of doing personal work early. Owner gameplay and creative acceptance remain open.
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 

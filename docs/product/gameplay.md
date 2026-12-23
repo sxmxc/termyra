@@ -68,7 +68,7 @@ Completion may advance objectives and progression. Partial completion preserves 
 
 ## Game master and content
 
-The server orchestrates rule-driven events using validated definitions, current state and commands. Compose modular encounters, generated objectives, reusable narrative and conditional choices with persistent consequences. Owners can extend content without hand-authoring every quest, dungeon or sequence. Explicit adventures remain optional. Both paths share construction, validation, representation, deterministic engine and resolution. Preserve alternatives around essential failed checks. No runtime generative AI.
+The server orchestrates rule-driven events using validated definitions, current state and commands. Compose modular encounters, generated objectives, reusable narrative and conditional choices with persistent consequences. Owners can extend content without hand-authoring every quest, dungeon or sequence. Explicit adventures remain optional. Some accept a journal assignment on departure. Field work can change available actions and routes. A commitment made in conversation can require another expedition before settlement. Both paths share construction, validation, representation, deterministic engine and resolution. Preserve alternatives around essential failed checks. No runtime generative AI.
 
 ## Time and recovery
 

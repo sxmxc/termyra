@@ -62,7 +62,9 @@ An independent AI evaluator played revision `5e2a9abdb6c5` on native and browser
 
 Scores out of ten were entertainment 8, narrative 8, character identity 9, worldbuilding 9, player agency 8, combat 8, economy 5 and willingness to continue 6. These judgments describe that evaluator’s play. Automated [diagnostics](diagnostics.md) measure mechanical outcomes separately. Neither provides human playtest data. Preserve the original evidence under `artifacts/playtest/termyra-playtest-p7-final/`.
 
-For recovery checks use a disposable play 25 realm. Advance a Warlock, rest and leave with full charges. Compare roster, inspection and play after a fresh join on each client. Check 3/3 at levels 10 and 13 and 4/4 at 19. Compare saved state across server replacement. The server tests `roster_tracks_applied_growth_across_pages` and `play_25_harvest_correction_preserves_saved_decisions` exercise class growth, pagination, catalogue registration and reopening.
+Run `cargo test --locked -p termyra-content --test campaigns -- --nocapture` for chapter XP, alternate routes, personal work, mandates and resumed field commands. In `just verify people` follow the native opening through the browser crossing and check the return to the board. For an upgrade start with the preceding release and retain snapshots during a conversation, in an expedition, before a vote and after settlement. Check the full state apart from its release, then reopen and retry a command.
+
+For recovery checks use a disposable play 26 realm. Advance a Warlock, rest and leave with full charges. Compare roster, inspection and play after a fresh join on each client. Check 3/3 at levels 10 and 13 and 4/4 at 19. Compare saved state across server replacement. The server tests `roster_tracks_applied_growth_across_pages` and `play_25_harvest_correction_preserves_saved_decisions` exercise class growth, pagination, catalogue registration and reopening.
 
 ## Linux client lifecycle
 

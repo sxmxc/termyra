@@ -4,7 +4,7 @@ The introductory sections of the [World articles](../../src/content/docs/world/t
 
 ## Writing for P8-01
 
-**Internal design, full spoilers.** P7 is accepted and closed. The two campaign documents distinguish playable material from proposed scenes, places and consequences. Even where an expedition already exists, its extensions describe future play. Keep completed journeys true. Someone who has already settled the crossing owes no further expedition to earn that ending.
+**Internal design, full spoilers.** P7 is accepted and closed. The two campaign documents describe the approved direction. Existing and new refer to the P7 baseline. Play 26 includes all 44 destinations. Consult the [backlog](../../../TODO.md#p8-01--campaign-expansion-and-progression) for remaining differences. Keep completed journeys true. Someone who has already settled the crossing owes no further expedition to earn that ending.
 
 In the [independent journeys](../../roadmap.md#what-p7-showed), Merrit travelled with Velis and Kelda went alone. Each finished eight expeditions, one personal, and ended at level nine. The evaluator could still tell the two rescues apart by who came up on the rope. By the hearing, going from Linn to a series of documents to another official had become familiar. Keep the pleasure of putting evidence together at Lime Gate. Elsewhere let the company learn by trying something. Someone who has carried a patient up the dry stairs understands what Orin does for a living.
 

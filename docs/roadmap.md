@@ -71,7 +71,7 @@ These observations guide priorities. The reviews involved different characters a
 
 ### P8-01 — Campaign expansion and progression
 
-Deepen [The Roads Below](design/narrative/roads-below.md) from seven authored expeditions toward roughly 17–19 in total, counting meaningful alternatives. Preserve the [canon](design/narrative/README.md), identities, existing decisions, five chapters, five resolutions and supported combinations. Use the following P8 pacing estimates in place of the earlier chapter ranges for planning. Neither expedition count nor level determines access or acceptance.
+[The Roads Below](design/narrative/roads-below.md) now has nineteen authored expeditions. Preserve the [canon](design/narrative/README.md), identities, existing decisions, five chapters, five resolutions and supported combinations. Use the following P8 pacing estimates in place of the earlier chapter ranges for planning. Neither expedition count nor level determines access or acceptance.
 
 | Chapter | Approximate levels |
 | --- | --- |
@@ -83,7 +83,7 @@ Deepen [The Roads Below](design/narrative/roads-below.md) from seven authored ex
 
 Between existing events, let recurring characters and Tin Bell regulars respond to earlier promises, losses and discoveries. Change who helps, which routes open and what later decisions cost. Use existing dialogue, quests and adventures to reward exploration, skills, equipment, companion expertise and tactical combat.
 
-Each [personal campaign](design/narrative/class-campaigns.md) currently has one dedicated expedition. Plan for roughly 23–27 across all nine, including those already playable. Carry its consequences through later levels, varying the rhythm and form of each story through existing class mechanics.
+The nine [personal campaigns](design/narrative/class-campaigns.md) have twenty-five dedicated expeditions. Carry its consequences through later levels, varying the rhythm and form of each story through existing class mechanics.
 
 | Player class | Creative direction |
 | --- | --- |

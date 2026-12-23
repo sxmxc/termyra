@@ -39,7 +39,7 @@ Extract over the existing operator files, keeping the directory and Docker proje
 
 Pair matching realm and client sources for gameplay 32, inspection 19 and inventory 25. Update the native executable and browser bundle together. Accounts stays at 0.3.0. For play 24 or earlier follow [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds). Text corrections alone do not require a reset.
 
-Existing play 25 and save 13 installations can update in place. The realm registers the corrected response prerequisite and repins saves in one transaction. New choices use the corrected rule. Recorded outcomes and receipts stay intact. The previous build rejects the updated catalogue. Keep a matching pre-update backup and build for rollback. Restoring that snapshot would lose later progress.
+The standard play 25 catalogue with save 13 can update to play 26 in place. The realm checks both catalogues and repins saves in one transaction. Customized mechanics can prevent this update. Preserve the installation and investigate any rejection. Recorded outcomes and receipts stay intact. The previous build rejects the updated catalogue. Keep a matching pre-update backup and build for rollback. Restoring that snapshot would lose later progress.
 
 ### Choose what to replace in a source checkout
 
@@ -80,7 +80,7 @@ The standard build passes revision and matching component tags without copying G
 
 ## Fresh initialization for incompatible development builds
 
-Pair these client and realm sources on gameplay 32, play release 25 and save 13. Migration 0014 rejects earlier snapshots. They lack per-caster recovery state and expedition findings. New material pools and supplies change seeded generation. Gameplay now carries XP thresholds. Inspection 19 carries training rank and effective ability power. Inventory 25 permits signed mastery power comparisons that older validators reject. Keep those realms on their matching software with their backups. Use separate fresh realm data for this release. Account and creation versions are unchanged. Changes to opening prose alone need no reset. Remove retired starting_location settings from custom realm files.
+Pair these client and realm sources on gameplay 32, play release 26 and save 13. Migration 0014 rejects earlier snapshots. They lack per-caster recovery state and expedition findings. New material pools and supplies change seeded generation. Gameplay now carries XP thresholds. Inspection 19 carries training rank and effective ability power. Inventory 25 permits signed mastery power comparisons that older validators reject. Keep those realms on their matching software with their backups. Use separate fresh realm data for incompatible builds. Account and creation versions are unchanged. Changes to opening prose alone need no reset. Remove retired starting_location settings from custom realm files.
 
 For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together.
 

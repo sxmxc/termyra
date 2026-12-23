@@ -12,7 +12,7 @@ title: The Price of Daylight
   </dl>
 </aside>
 
-The final chapter of [The Roads Below](/termyra/quests/roads/) divides the work between [the last shift](/termyra/quests/shift/) in the field and [the delegates](/termyra/quests/delegates/) at the inn. The second conversation has its own alternatives.
+The final chapter of [The Roads Below](/termyra/quests/roads/) includes work before and after [the last shift](/termyra/quests/shift/) in the field and [the delegates](/termyra/quests/delegates/) at the inn. Check the story board between assignments.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — planning the final expedition</summary>

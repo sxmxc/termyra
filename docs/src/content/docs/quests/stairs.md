@@ -6,12 +6,12 @@ title: The pump stairs
   <strong id="subject">The pump stairs</strong>
   <dl>
     <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
-    <dt>Chapter</dt><dd>II</dd>
-    <dt>Guide</dt><dd><a href="/termyra/quests/people/">The People Below</a></dd>
+    <dt>Chapter</dt><dd>I</dd>
+    <dt>Guide</dt><dd><a href="/termyra/quests/chair/">An Empty Chair</a></dd>
   </dl>
 </aside>
 
-The first expedition of [Chapter II](/termyra/quests/people/) uses the old pump stairs beneath Harrowden. A cold draught and a set of scratches lead in different directions at the foot of the stairs. The board lists Low threat, level 1 and six gold.
+The last expedition of [Chapter I](/termyra/quests/chair/) uses the old pump stairs beneath Harrowden. A cold draught and a set of scratches lead in different directions at the foot of the stairs. The board lists Low threat, level 1 and six gold.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — reaching the lower ward</summary>

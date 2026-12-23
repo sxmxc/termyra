@@ -19,7 +19,7 @@ Water passes through graded stones at the intake of this level 9, Hard assignmen
 1. Ask Linn to hear the pump hand after [Washing day](/termyra/quests/washing/).
 2. From the intake go west and `read gauge`. The bypass holds under test but leaks at changeover.
 3. Go south to the header tank. You need both the reading and this visit for a supervised change.
-4. For a solution independent of earlier choices, go west to the sleeve rack. Use `move grille` (Engineering 12). If the runner jams you can force it at a cost of one HP and one class point. Check the preview first. Return east to the header. You can skip the rack if you have the freight lift, Nett’s drain, Iven’s paid substitute, a Mage companion, Engineering training or a [warhammer](/termyra/reference/equipment/warhammer/).
+4. For a solution independent of earlier choices, go west to the sleeve rack. Use `move grille` (Engineering 12). If the runner jams you can force it at a cost of one HP and one class point. Check the preview first. Return east to the header. You can skip the rack if you have the freight lift, Nett’s drain, a fitter from Iven’s coach (pay a substitute or stand his watch yourself), a Mage companion, Engineering training or a [warhammer](/termyra/reference/equipment/warhammer/).
 5. Go east from the header and south to [Orin](/termyra/characters/orin/). If you came straight down the bucket walk you can still ask him about the joint and go back for the test.
 
 </details>

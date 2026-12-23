@@ -1,6 +1,6 @@
 # The Roads Below
 
-**P8-01 design · full spoilers.** Today the [five chapters](../../../content/play/campaigns/roads.json) contain seven expeditions and 44 rooms across [the ward](../../../content/play/adventures/ward.json) and [the later journeys](../../../content/play/adventures/daylight.json). The design below adds twelve. **Existing** identifies the playable encounter and its decisions. The surrounding action and all **new** journeys are proposals. Read alongside the [Closing](README.md#what-happened-at-the-closing) and [personal campaigns](class-campaigns.md).
+**P8-01 design · full spoilers.** At P7 the [five chapters](../../../content/play/campaigns/roads.json) contained seven expeditions and 44 rooms across [the ward](../../../content/play/adventures/ward.json) and [the later journeys](../../../content/play/adventures/daylight.json). The design below adds twelve. **Existing** identifies the playable encounter and its decisions. The **new** journeys are part of play 26. The design remains the reference for creative review. Read alongside the [Closing](README.md#what-happened-at-the-closing) and [personal campaigns](class-campaigns.md).
 
 The road grows familiar in both directions. First the company needs someone to show them the way down. Later a driver asks whether the turn will take a loaded cart. By the end the player knows which way to turn a stretcher at that corner and who lives in the house that would have to come down to widen it.
 

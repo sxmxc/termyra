@@ -2,7 +2,7 @@
 title: Quests
 ---
 
-Follow a story through the people who ask for help. Read the [Journal](/termyra/interface/conversations/) to find the promise you last made. Each campaign links its assignments in order. Open the named expedition for the site, route, checks and alternatives.
+Follow a story through the people who ask for help. Read the [Journal](/termyra/interface/conversations/) to find the promise you last made. Check the story board after reporting back. A personal campaign may have one or two more journeys after the first commission. Some open when you reach the relevant district on the main road. Open the named expedition for the site, route, checks and alternatives.
 
 ## Main campaign
 
