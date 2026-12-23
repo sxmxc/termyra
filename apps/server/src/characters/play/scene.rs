@@ -1443,36 +1443,77 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
             }),
         })
     }
-    for q in &book.quests {
-        if let Some(outcome) = game.story.quests.get(&q.id) {
-            let mut title = if let Some((c, ch)) = book.chapter(q.id) {
-                format!("{} / {} / {}", c.title, ch.title, q.title)
-            } else {
-                q.title.clone()
-            };
-            let status = if let Some(end) = q.outcomes.iter().find(|v| Some(v.id) == *outcome) {
-                title.push_str(" · ");
-                title.push_str(&end.text);
-                "Completed"
-            } else {
-                "Active"
-            };
-            view.journal.push((status.into(), title));
+    use protocol::play::JournalEntry;
+    let known = |d: &&quest::Discovery| game.story.discoveries.contains(&d.id);
+    // Traverse campaigns in chapter order, then independent undertakings.
+    let campaigns = book
+        .campaigns
+        .iter()
+        .filter(|c| c.when.unconditional())
+        .chain(book.campaigns.iter().filter(|c| !c.when.unconditional()));
+    let ordered = campaigns
+        .flat_map(|c| c.chapters.iter().flat_map(|ch| &ch.quests))
+        .filter_map(|id| book.quests.iter().find(|q| q.id == *id))
+        .chain(book.quests.iter().filter(|q| book.chapter(q.id).is_none()));
+    for q in ordered {
+        let Some(outcome) = game.story.quests.get(&q.id) else {
+            view.journal.extend(
+                q.discoveries
+                    .iter()
+                    .filter(known)
+                    .map(|d| JournalEntry::Discovery(d.text.clone())),
+            );
+            continue;
+        };
+        let assignment = book.adventures.iter().find(|a| a.assignment == Some(q.id));
+        let discoveries = q
+            .discoveries
+            .iter()
+            .chain(assignment.into_iter().flat_map(|a| &a.discoveries))
+            .filter(known)
+            .map(|d| d.text.clone())
+            .collect();
+        view.journal.push(JournalEntry::Quest {
+            title: q.title.clone(),
+            chapter: book
+                .chapter(q.id)
+                .map(|(c, ch)| (c.title.clone(), ch.title.clone())),
+            purpose: assignment.map(|a| a.objective.clone()),
+            resolution: q
+                .outcomes
+                .iter()
+                .find(|v| Some(v.id) == *outcome)
+                .map(|v| v.text.clone()),
+            discoveries,
+        });
+    }
+    for a in &book.adventures {
+        if !a
+            .assignment
+            .is_some_and(|id| game.story.quests.contains_key(&id))
+        {
+            view.journal.extend(
+                a.discoveries
+                    .iter()
+                    .filter(known)
+                    .map(|d| JournalEntry::Discovery(d.text.clone())),
+            );
         }
     }
-    view.journal.sort_by_key(|(status, _)| status.clone());
-    for x in book.discoveries() {
-        if game.story.discoveries.contains(&x.id) {
-            view.journal.push(("Discovery".into(), x.text.clone()));
-        }
-    }
-    for memorial in &game.record.memorials {
-        view.journal.push(("In memoriam".into(), memorial.clone()));
-    }
-    for receipt in game.record.receipt.iter().chain(&game.record.previous) {
-        view.journal
-            .push(("Expedition".into(), receipt.summary.clone()));
-    }
+    view.journal.extend(
+        game.record
+            .memorials
+            .iter()
+            .cloned()
+            .map(JournalEntry::Memorial),
+    );
+    view.journal.extend(
+        game.record
+            .receipt
+            .iter()
+            .chain(&game.record.previous)
+            .map(|r| JournalEntry::Expedition(r.summary.clone())),
+    );
     view
 }
 
@@ -1480,6 +1521,39 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
 mod tests {
     use super::*;
     use engine::creation::Draft;
+    #[test]
+    fn journal_reveals_only_known_links_and_committed_outcome() {
+        use protocol::play::JournalEntry;
+        let creation = game_content::load("../../content").unwrap();
+        let data = creation.data();
+        let book = game_content::load_play("../../content", data).unwrap();
+        let class = &book.classes[0];
+        let build = data.recommend("human", &class.id, None).unwrap();
+        let (actor, grants) = data.resolve(&build).unwrap();
+        let hero = Hero::initialize(&actor, &grants, 1, class, &book.gear).unwrap();
+        let mut game = Game::new(hero, 0, &book);
+        let q = book
+            .quests
+            .iter()
+            .find(|q| !q.discoveries.is_empty() && !q.outcomes.is_empty())
+            .unwrap();
+        game.story.quests.clear();
+        game.story.discoveries.clear();
+        assert!(story_view(&game, &book, &[]).journal.is_empty());
+        game.story.discoveries.insert(q.discoveries[0].id);
+        assert!(
+            matches!(story_view(&game,&book,&[]).journal.as_slice(),[JournalEntry::Discovery(text)] if text==&q.discoveries[0].text)
+        );
+        for outcome in std::iter::once(None).chain(q.outcomes.iter().map(Some)) {
+            game.story.quests.insert(q.id, outcome.map(|o| o.id));
+            let journal = story_view(&game, &book, &[]).journal;
+            assert!(
+                matches!(journal.as_slice(), [JournalEntry::Quest{title, resolution, discoveries,..}]
+                if title==&q.title && resolution.as_ref()==outcome.map(|o|&o.text) && discoveries==&[q.discoveries[0].text.clone()])
+            );
+        }
+    }
+
     #[test]
     fn combat_wire_budget() {
         use engine::{combat::*, encounter::Encounter, resolution::Stream};

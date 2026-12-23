@@ -198,7 +198,12 @@ impl Play {
             ]);
         }
         if self.reading_story() {
-            if !self.reading.journal {
+            if self.reading.journal {
+                out.extend([("Left/Right", "View", false), ("Up/Down", "Entry", false)]);
+                if self.reading.compact.get() && !self.reading.detail {
+                    out.push(("Enter", "Open", false));
+                }
+            } else {
                 out.extend([("Up/Down", "Select", false), ("Enter", "Choose", false)]);
             }
             out.extend([("PgUp/Dn", "Read", false), ("Esc", "Back", false)]);
@@ -395,7 +400,7 @@ impl Play {
         self.mode = match service {
             Service::Recruit => return Some(self.company_request()),
             Service::Journal => {
-                self.reading.journal = true;
+                self.open_journal();
                 return None;
             }
             Service::Merchant => return Some(self.inventory_request(true)),
@@ -599,7 +604,7 @@ impl Play {
             if key == KeyCode::Char('j')
                 && (self.scene.story.prologue.is_some() || !self.scene.story.journal.is_empty())
             {
-                self.reading.journal = true;
+                self.open_journal();
                 return None;
             }
             if self.reading.people {

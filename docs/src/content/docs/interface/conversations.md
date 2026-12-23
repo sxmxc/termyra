@@ -18,9 +18,10 @@ Choose **People** at the inn or type `talk to` followed by a visible name in the
 
 ## Journal
 
-[![Journal showing a completed expedition and the earlier arrival narrative](/termyra/screens/journal.webp)](/termyra/screens/journal.webp)
+Press <kbd>J</kbd> at the inn or type `journal` while exploring. The journal opens on the first view with entries. Use Left and Right to change views and Up and Down to select an entry.
 
-*Press <kbd>J</kbd> at the inn or type `journal` while exploring.*
+- **Active** groups your promises by campaign and shows your current expedition.
+- **Completed** keeps the outcome you reached, recent expedition summaries and memorials.
+- **Discoveries** keeps learned facts together with the undertakings you know about. Look here for your arrival story at the inn.
 
-1. **Expedition.** Read the outcome, XP, gold and secured items. Check undertakings for campaign objectives and discoveries when available. This company has only taken ordinary work.
-2. **Arrival.** Reread your opening story here. <kbd>Page Up</kbd> / <kbd>Page Down</kbd> scrolls longer entries. For an itemized receipt, open Inventory and press <kbd>R</kbd> before the next departure.
+On a compact screen press <kbd>Enter</kbd> to read the selection and <kbd>Esc</kbd> to return to the list. Scroll with Page Up and Page Down. For expedition records open Inventory and press <kbd>J</kbd>. Press <kbd>R</kbd> there for the latest itemized receipt before the next departure.

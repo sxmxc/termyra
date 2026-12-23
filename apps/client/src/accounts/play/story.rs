@@ -6,12 +6,123 @@ pub struct Reading {
     pub fast: bool,
     pub people: bool,
     pub journal: bool,
+    pub section: usize,
+    pub entries: [usize; 3],
+    pub detail: bool,
+    pub compact: std::cell::Cell<bool>,
+    pub offsets: [std::cell::Cell<usize>; 3],
     pub person: usize,
     pub reply: usize,
     pub history: Vec<String>,
     pub scroll: std::cell::Cell<usize>,
 }
+pub struct Page<'a> {
+    pub title: &'a str,
+    pub group: &'a str,
+    pub chapter: Option<&'a str>,
+    pub body: Vec<(&'static str, &'a str)>,
+}
+
 impl Play {
+    pub fn pages(&self, section: usize) -> Vec<Page<'_>> {
+        use protocol::play::JournalEntry::*;
+        let story = &self.scene.story;
+        let mut pages = vec![];
+        if section == 0
+            && let PlayState::Expedition { exploration, .. } = &self.scene.state
+        {
+            pages.push(Page {
+                title: &exploration.dungeon,
+                group: "Expedition",
+                chapter: None,
+                body: vec![("Current objective", &exploration.objective)],
+            });
+        }
+        for entry in &story.journal {
+            match entry {
+                Quest {
+                    title,
+                    chapter,
+                    purpose,
+                    resolution,
+                    discoveries,
+                } => {
+                    let (group, chapter) =
+                        chapter.as_ref().map_or(("Side quests", None), |(c, ch)| {
+                            (c.as_str(), Some(ch.as_str()))
+                        });
+                    if section == 2 && !discoveries.is_empty()
+                        || section == usize::from(resolution.is_some())
+                    {
+                        let mut body = vec![];
+                        if section != 2 {
+                            if let Some(text) = purpose {
+                                body.push((
+                                    if section == 0 {
+                                        "Objective"
+                                    } else {
+                                        "Original task"
+                                    },
+                                    text.as_str(),
+                                ));
+                            }
+                            if let Some(text) = resolution {
+                                body.push(("Outcome", text.as_str()));
+                            }
+                        }
+                        body.extend(discoveries.iter().enumerate().map(|(i, s)| {
+                            (if i == 0 { "What you learned" } else { "" }, s.as_str())
+                        }));
+                        pages.push(Page {
+                            title,
+                            group,
+                            chapter,
+                            body,
+                        });
+                    }
+                }
+                Discovery(text) if section == 2 => pages.push(Page {
+                    title: text,
+                    group: "Discoveries",
+                    chapter: None,
+                    body: vec![],
+                }),
+                Memorial(text) if section == 1 => pages.push(Page {
+                    title: text,
+                    group: "In memoriam",
+                    chapter: None,
+                    body: vec![],
+                }),
+                Expedition(text) if section == 1 => pages.push(Page {
+                    title: text,
+                    group: "Expeditions",
+                    chapter: None,
+                    body: vec![],
+                }),
+                _ => {}
+            }
+        }
+        if section == 2
+            && let Some(lines) = &story.prologue
+        {
+            pages.push(Page {
+                title: "Arrival",
+                group: "Dungeon Master",
+                chapter: None,
+                body: lines.iter().map(|s| ("", s.as_str())).collect(),
+            });
+        }
+        pages
+    }
+    pub fn open_journal(&mut self) {
+        self.reading.journal = true;
+        if self.pages(self.reading.section).is_empty() {
+            self.reading.section = (0..3)
+                .find(|i| !self.pages(*i).is_empty())
+                .unwrap_or_default();
+        }
+    }
+
     pub fn reading_story(&self) -> bool {
         self.scene.story.dialogue.is_some()
             || self.reading.journal
@@ -45,6 +156,35 @@ impl Play {
     pub fn read_input(&mut self, key: KeyCode) -> Option<CharacterCommand> {
         use KeyCode::*;
         let view = &self.scene.story;
+        if self.reading.journal {
+            let section = self.reading.section;
+            let count = self.pages(section).len();
+            let r = &mut self.reading;
+            match key {
+                Esc if r.detail && r.compact.get() => r.detail = false,
+                Esc => {
+                    r.journal = false;
+                    r.detail = false;
+                }
+                Enter if count > 0 => r.detail = true,
+                Left | Right | Tab | BackTab => {
+                    selection::navigate(key, &mut r.section, 3);
+                    r.detail = false;
+                }
+                PageUp | PageDown => {
+                    selection::scroll(key, &r.offsets[section]);
+                    r.detail = true;
+                }
+                _ => {
+                    let old = r.entries[section];
+                    selection::navigate(key, &mut r.entries[section], count.max(1));
+                    if old != r.entries[section] {
+                        r.offsets[section].set(0);
+                    }
+                }
+            }
+            return None;
+        }
         if matches!(key, PageUp | PageDown) {
             selection::scroll(key, &self.reading.scroll);
             return None;
@@ -65,12 +205,6 @@ impl Play {
                     Move::Reply(d.responses.get(self.reading.reply)?.0)
                 }
             }
-        } else if self.reading.journal {
-            if key == Esc {
-                self.reading.journal = false;
-                self.reading.scroll.set(0);
-            }
-            return None;
         } else {
             if key == Esc {
                 self.reading.people = false;

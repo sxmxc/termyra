@@ -683,10 +683,7 @@ impl Play {
             return Ok(None);
         }
         if line == "journal" {
-            if self.scene.story.prologue.is_none() && self.scene.story.journal.is_empty() {
-                return Err("No undertakings or discoveries yet.".into());
-            }
-            self.reading.journal = true;
+            self.open_journal();
             return Ok(None);
         }
         let (verb, arg) = line.split_once(' ').unwrap_or((line, ""));

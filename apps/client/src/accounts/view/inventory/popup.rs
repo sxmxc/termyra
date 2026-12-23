@@ -202,15 +202,10 @@ pub(super) fn dialog(form: &Form, f: &mut Frame<'_>, t: &Theme, u: &Pack, p: &Pl
             if let PlayState::Expedition { exploration, .. } = &p.scene.state {
                 lines.push(Line::styled("ACTIVE CONTRACT", t.title));
                 lines.push(Line::styled(&exploration.objective, t.success));
-            } else {
-                lines.extend(p.journal_lines(t));
             }
             for entry in &b.journal {
                 lines.push(Line::styled(entry, t.ink));
                 lines.push(Line::default())
-            }
-            if matches!(p.scene.state, PlayState::Expedition { .. }) {
-                lines.extend(p.journal_lines(t));
             }
             if lines.is_empty() {
                 lines.push(Line::styled("No expeditions yet.", t.muted))

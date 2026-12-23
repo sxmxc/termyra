@@ -861,6 +861,39 @@ mod gameplay_tests {
     }
 
     #[test]
+    fn journal_keeps_learned_facts_and_compact_position() {
+        use KeyCode::*;
+        use protocol::play::JournalEntry;
+        let mut roster = tavern();
+        let Mode::Play(p) = &mut roster.mode else {
+            panic!()
+        };
+        p.scene.story.journal = vec![
+            JournalEntry::Quest {
+                title: "The ford".into(),
+                chapter: Some(("River".into(), "Winter".into())),
+                purpose: None,
+                resolution: Some("Crossed".into()),
+                discoveries: vec!["Thin ice".into()],
+            },
+            JournalEntry::Discovery("Reeds".into()),
+        ];
+        p.open_journal();
+        assert_eq!(p.reading.section, 1);
+        assert_eq!(p.pages(1)[0].body[0].1, "Crossed");
+        assert_eq!(p.pages(2)[0].body[0].1, "Thin ice");
+        p.reading.compact.set(true);
+        for key in [Right, Down, Enter, PageDown, Esc, Left, Right] {
+            assert!(p.read_input(key).is_none());
+        }
+        assert!(p.reading.journal && !p.reading.detail);
+        assert_eq!(p.reading.entries[2], 1);
+        assert_eq!(p.reading.offsets[2].get(), 3);
+        assert!(p.read_input(Esc).is_none());
+        assert!(!p.reading.journal);
+    }
+
+    #[test]
     fn tavern_browse_review_and_cancel_are_local() {
         use KeyCode::*;
         let mut r = tavern();

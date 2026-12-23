@@ -4,7 +4,7 @@ fn initial_level() -> u8 {
 }
 use super::*;
 pub use tactics::Utterance;
-pub const PLAY_VERSION: u16 = 32;
+pub const PLAY_VERSION: u16 = 33;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -300,7 +300,7 @@ mod tests {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 32);
+        assert_eq!(PLAY_VERSION, 33);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#
@@ -729,6 +729,21 @@ impl Combat {
     }
 }
 
+/// Only learned facts. An unlinked discovery must not reveal an unaccepted quest.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum JournalEntry {
+    Quest {
+        title: String,
+        chapter: Option<(String, String)>,
+        purpose: Option<String>,
+        resolution: Option<String>,
+        discoveries: Vec<String>,
+    },
+    Discovery(String),
+    Memorial(String),
+    Expedition(String),
+}
 /// Only the current character's visible contacts, knowledge and replies.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -738,7 +753,7 @@ pub struct StoryView {
     pub service: Option<Service>,
     pub people: Vec<(u32, String, String)>,
     pub dialogue: Option<Dialogue>,
-    pub journal: Vec<(String, String)>,
+    pub journal: Vec<JournalEntry>,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -769,11 +784,35 @@ impl StoryView {
                         && text(description, 160)
                         && !self.people[..i].iter().any(|p| p.0 == *id)
                 })
-            && self.journal.len() <= 145
             && self
                 .journal
                 .iter()
-                .all(|(k, v)| text(k, 16) && text(v, 330))
+                .map(|entry| match entry {
+                    JournalEntry::Quest { discoveries, .. } => 1 + discoveries.len(),
+                    _ => 1,
+                })
+                .sum::<usize>()
+                <= 145
+            && self.journal.iter().all(|entry| match entry {
+                JournalEntry::Quest {
+                    title,
+                    chapter,
+                    purpose,
+                    resolution,
+                    discoveries,
+                } => {
+                    text(title, 330)
+                        && chapter
+                            .as_ref()
+                            .is_none_or(|(c, ch)| text(c, 160) && text(ch, 160))
+                        && purpose.as_ref().is_none_or(|s| text(s, 600))
+                        && resolution.as_ref().is_none_or(|s| text(s, 330))
+                        && discoveries.iter().all(|s| text(s, 330))
+                }
+                JournalEntry::Discovery(s)
+                | JournalEntry::Memorial(s)
+                | JournalEntry::Expedition(s) => text(s, 330),
+            })
             && self.dialogue.as_ref().is_none_or(|d| {
                 text(&d.speaker, 110)
                     && Utterance::valid(&d.lines)

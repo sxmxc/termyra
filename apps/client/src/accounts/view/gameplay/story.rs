@@ -112,26 +112,86 @@ impl Play {
             foot,
         );
     }
-    pub(in crate::accounts::view) fn journal_lines(&self, t: &Theme) -> Vec<Line<'static>> {
-        self.scene
-            .story
-            .journal
+    fn journal(&self, f: &mut Frame<'_>, area: Rect, t: &Theme) {
+        let r = &self.reading;
+        let section = r.section;
+        let pages = self.pages(section);
+        let selected = r.entries[section];
+        let [tabs, body] = Layout::vertical([Length(2), Fill(1)]).areas(area);
+        let labels = ["Active", "Completed", "Discoveries"];
+        let tabs_line = labels
             .iter()
-            .flat_map(|(status, title)| {
-                [
-                    Line::styled(status.clone(), t.title),
-                    Line::styled(title.clone(), t.ink),
-                    Line::default(),
-                ]
+            .enumerate()
+            .map(|(i, label)| {
+                if section == i {
+                    Span::styled(format!("[{label}] "), t.selected)
+                } else {
+                    Span::styled(format!(" {label}  "), t.muted)
+                }
             })
-            .chain(self.scene.story.prologue.iter().flat_map(|lines| {
-                std::iter::once(Line::styled("Arrival · Dungeon Master", t.title)).chain(
-                    lines
-                        .iter()
-                        .flat_map(|s| [Line::styled(s.clone(), t.ink), Line::default()]),
-                )
-            }))
-            .collect()
+            .collect::<Vec<_>>();
+        f.render_widget(Line::from(tabs_line), tabs);
+        let compact = body.width < 84;
+        r.compact.set(compact);
+        let Some(page) = pages.get(selected) else {
+            f.render_widget(
+                Line::styled(
+                    [
+                        "No current undertakings.",
+                        "No completed work yet.",
+                        "No discoveries yet.",
+                    ][section],
+                    t.muted,
+                ),
+                body,
+            );
+            return;
+        };
+        let [list, detail] = if compact {
+            [body, body]
+        } else {
+            Layout::horizontal([Percentage(38), Fill(1)])
+                .spacing(2)
+                .areas(body)
+        };
+        if !compact || !r.detail {
+            let rows = pages.iter().enumerate().map(|(i, page)| {
+                let mut lines = vec![];
+                if i == 0 || pages[i - 1].group != page.group {
+                    lines.push(Line::styled(page.group, t.title));
+                }
+                lines.push(Line::styled(
+                    format!("{} {}", if i == selected { ">" } else { " " }, page.title),
+                    if i == selected {
+                        t.selected
+                    } else {
+                        t.ink.into()
+                    },
+                ));
+                ratatui::widgets::ListItem::new(lines)
+            });
+            let mut state = ListState::default().with_selected(Some(selected));
+            f.render_stateful_widget(List::new(rows), list, &mut state);
+            if compact {
+                return;
+            }
+        }
+        let mut lines = vec![Line::styled(page.group.to_owned(), t.muted)];
+        if let Some(ch) = page.chapter {
+            lines.push(Line::styled(ch.to_owned(), t.title));
+        }
+        lines.push(Line::styled(
+            page.title.to_owned(),
+            if section == 0 { t.warning } else { t.ink },
+        ));
+        for (label, text) in &page.body {
+            lines.push(Line::default());
+            if !label.is_empty() {
+                lines.push(Line::styled(*label, t.title));
+            }
+            lines.push(Line::styled((*text).to_owned(), t.ink));
+        }
+        reading(f, detail, lines, &r.offsets[section], t);
     }
 
     pub(super) fn contacts(&self, f: &mut Frame<'_>, area: Rect, t: &Theme) {
@@ -270,8 +330,7 @@ impl Play {
             f.render_widget(preview, detail);
         } else if self.reading.journal {
             let area = panel(f, area, t, "JOURNAL", true);
-            let lines = self.journal_lines(t);
-            reading(f, area, lines, &self.reading.scroll, t);
+            self.journal(f, area, t);
         } else {
             let area = panel(f, area, t, "PEOPLE", true);
             self.contacts(f, area, t);
