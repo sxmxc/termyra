@@ -182,3 +182,81 @@ impl Play {
         a.spread(b, out, height.saturating_sub(out.len()), w, scroll)
     }
 }
+
+/// A die face is distinct from an initiative total or a derived modifier.
+fn die(t: &Theme, face: i16) -> Span<'static> {
+    use ratatui::style::Modifier;
+    use theme::Depth;
+    let (rgb, index, basic) = match face {
+        20 => (Color::Rgb(121, 80, 12), 94, Color::Yellow),
+        1 => (Color::Rgb(135, 40, 57), 88, Color::Red),
+        _ => (Color::Rgb(72, 58, 108), 60, Color::Magenta),
+    };
+    let style = match t.depth {
+        Depth::Mono => Style::new().add_modifier(Modifier::REVERSED),
+        Depth::Basic => Style::new().bg(basic).fg(Color::Black),
+        Depth::Indexed => Style::new()
+            .bg(Color::Indexed(index))
+            .fg(Color::Indexed(231)),
+        Depth::Rgb => Style::new().bg(rgb).fg(Color::Rgb(255, 255, 255)),
+    };
+    Span::styled(format!(" d20 {face} "), style.add_modifier(Modifier::BOLD))
+}
+
+fn check_line(t: &Theme, c: &protocol::play::Check, detailed: bool) -> Line<'static> {
+    let mut spans = vec![Span::styled(format!("{} · ", c.skill), t.ink)];
+    if detailed {
+        spans.push(die(t, c.die));
+        spans.push(Span::styled(
+            format!(
+                " {:+} = {} vs DC {} · ",
+                c.modifier,
+                i32::from(c.die) + i32::from(c.modifier),
+                c.target
+            ),
+            t.ink,
+        ));
+    }
+    spans.push(if c.success {
+        Span::styled("Success", t.success)
+    } else {
+        Span::styled("Failure", t.danger)
+    });
+    if detailed && c.skill_bonus != 0 {
+        spans.push(Span::styled(
+            format!(" (includes skill bonus {:+})", c.skill_bonus),
+            t.muted,
+        ));
+    }
+    Line::from(spans)
+}
+
+#[cfg(test)]
+mod dice_tests {
+    use super::*;
+    #[test]
+    fn only_faces_receive_roll_emphasis() {
+        let mut t = Theme::detect();
+        t.depth = theme::Depth::Rgb;
+        let check = protocol::play::Check {
+            skill: "Insight".into(),
+            die: 16,
+            modifier: 4,
+            target: 13,
+            skill_bonus: 2,
+            success: true,
+        };
+        let line = check_line(&t, &check, true);
+        assert_eq!(line.spans[1].content, " d20 16 ");
+        assert!(line.spans[2].content.contains("+4 = 20 vs DC 13"));
+        assert_eq!(line.spans[2].style.bg, None);
+        assert_ne!(line.spans[1].style.bg, die(&t, 20).style.bg);
+        assert_ne!(die(&t, 1).style.bg, die(&t, 20).style.bg);
+        assert_eq!(
+            check_line(&t, &check, false).to_string(),
+            "Insight · Success"
+        );
+        t.depth = theme::Depth::Mono;
+        assert_eq!(check_line(&t, &check, true).to_string(), line.to_string());
+    }
+}

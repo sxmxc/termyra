@@ -14,6 +14,8 @@ A hostile room suspends the command prompt. Read the order below the hero panel.
 
 Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
 
+With **Detailed rolls** on, the highlighted d20 shows the actual face. Read the signed modifier and total beside it, then the target’s AC or the check’s DC. A natural 20 uses gold and a natural 1 uses crimson. In monochrome, read the number and the written outcome. Initiative is shown as a total.
+
 Watch actions, rolls, hits and conditions in order. <kbd>Space</kbd> speeds up the remaining exchange. <kbd>X</kbd> shows the final state immediately. Neither confirms a choice. During combat <kbd>L</kbd> pauses playback for history and <kbd>Esc</kbd> resumes. Reconnecting shows the saved decision. Use [Settings](/termyra/interface/#settings-and-playback) to change the pace.
 
 ## Select an action

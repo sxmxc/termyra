@@ -5,21 +5,42 @@ pub(super) fn result(
     player: &str,
     t: &Theme,
     resource: &str,
-    Record(round, id, to, event): Record,
+    Record(_, id, to, event): Record,
 ) -> Line<'static> {
     let who = if id == 0 { player } else { name(b, id) };
     let target = if to == 0 { player } else { name(b, to) };
     let resource = pool(b, id, resource);
     use Fact::*;
+    let roll = |lead: String, d, m: i16, defense: &str, target: i16, outcome: String, color| {
+        Line::from(vec![
+            Span::styled(lead, t.ink),
+            die(t, d),
+            Span::styled(
+                format!(
+                    " {m:+} = {} vs {defense} {target}  ",
+                    i32::from(d) + i32::from(m)
+                ),
+                t.ink,
+            ),
+            Span::styled(outcome, color),
+        ])
+    };
     let (s, c) = match event {
         Empowered => (format!("{who} queues Crush for {target}"), t.warning),
-        Save(d) => (
-            format!(
-                "Death save {d} vs 10 / {}",
-                if d >= 10 { "Success" } else { "Failure" }
-            ),
-            if d >= 10 { t.success } else { t.danger },
-        ),
+        Save(d) => {
+            return Line::from(vec![
+                Span::styled(format!("{who} · Death save "), t.ink),
+                die(t, d),
+                Span::styled(
+                    if d >= 10 {
+                        " vs DC 10  Success"
+                    } else {
+                        " vs DC 10  Failure"
+                    },
+                    t.ink,
+                ),
+            ]);
+        }
         Initiative(n) => (format!("{who} rolls initiative {n}"), t.muted),
         Used(Skill::Ability(n))
             if let Some((_, _, label)) =
@@ -47,32 +68,35 @@ pub(super) fn result(
             ),
             t.title,
         ),
-        Hit(_, _, _, _, 0) => (
-            format!(
-                "{who} > {target} / 0 HP / {}",
-                if to == 0 || b.party.iter().any(|m| m.0 == to) {
-                    "Ward absorbed hit"
-                } else {
-                    "Immune"
-                }
-            ),
-            t.magic,
-        ),
-        Hit(d, m, ac, crit, n) => (
-            format!(
-                "{who} hits {target}{} · {d} {m:+} vs AC {ac} · -{n} HP",
-                if crit { " (critical)" } else { "" }
-            ),
-            if to == 0 || b.party.iter().any(|m| m.0 == to) {
-                t.danger
-            } else {
-                t.success
-            },
-        ),
-        Miss(d, m, ac) => (
-            format!("{who} misses {target} · {d} {m:+} vs AC {ac}"),
-            t.muted,
-        ),
+        Hit(d, m, ac, crit, n) => {
+            let ally = to == 0 || b.party.iter().any(|m| m.0 == to);
+            let hit = if crit { "CRITICAL HIT" } else { "HIT" };
+            let effect = match (n, ally) {
+                (0, true) => "0 HP · Ward absorbed hit".into(),
+                (0, false) => "0 HP · Immune".into(),
+                _ => format!("-{n} HP"),
+            };
+            return roll(
+                format!("{who} → {target} "),
+                d,
+                m,
+                "AC",
+                ac,
+                format!("{hit}  {effect}"),
+                if ally { t.danger } else { t.success },
+            );
+        }
+        Miss(d, m, ac) => {
+            return roll(
+                format!("{who} → {target} "),
+                d,
+                m,
+                "AC",
+                ac,
+                "MISS".into(),
+                t.muted,
+            );
+        }
         Block => (format!("{target} blocks {who}’s heavy strike."), t.success),
         Absorb(n) => (format!("{target}’s Ward absorbs {n} damage."), t.magic),
         Trait(el, v) => (
@@ -123,13 +147,17 @@ pub(super) fn result(
         Fizzle => (format!("{who} / action fizzles"), t.muted),
         Summon => (format!("{who} summons {target}"), t.warning),
         Defeated => (format!("{who} falls"), t.success),
-        Escape(d, m, dc, ok) => (
-            format!(
-                "Flee {d} {m:+} vs DC {dc} / {}",
-                if ok { "escaped" } else { "failed" }
-            ),
-            t.warning,
-        ),
+        Escape(d, m, dc, ok) => {
+            return roll(
+                format!("{who} · Flee "),
+                d,
+                m,
+                "DC",
+                dc,
+                if ok { "escaped" } else { "failed" }.into(),
+                t.warning,
+            );
+        }
         Damage(n) => (format!("{target} -{n} HP"), t.danger),
         Ready => (
             if b.party.is_empty() {
@@ -140,10 +168,7 @@ pub(super) fn result(
             t.success,
         ),
     };
-    Line::from(vec![
-        Span::styled(format!(" {round:02}  "), t.muted),
-        Span::styled(s, c),
-    ])
+    Line::styled(s, c)
 }
 pub(super) fn initiative(b: &Combat, width: usize) -> String {
     let build = |compact: bool| {
@@ -227,6 +252,9 @@ pub(super) fn compact(
         let Record(_, actor, to, fact) = r;
         let label = |id| if id == 0 { player } else { name(b, id) };
         let previous = i.checked_sub(1).and_then(|j| b.records.get(j));
+        if previous.is_some_and(|v| v.0 != r.0) {
+            lines.push(Line::styled(format!("Round {}", r.0), t.title));
+        }
         let text = match fact {
             Fact::Initiative(_) | Fact::Points(0) | Fact::Heal(0) | Fact::Damage(0) => continue,
             Fact::Applied(..) if previous == Some(&r) => continue,
@@ -245,10 +273,8 @@ pub(super) fn compact(
             Fact::Applied(c, _) if settings.combat_detail == settings::Detail::Compact => {
                 format!("{} gains {c:?}.", label(to))
             }
-            Fact::Miss(..) | Fact::Hit(_, _, _, _, 1..) if settings.detailed_rolls => {
-                let mut line = result(b, player, t, pool_name, r);
-                line.spans.remove(0);
-                lines.push(line);
+            Fact::Miss(..) | Fact::Hit(..) if settings.detailed_rolls => {
+                lines.push(result(b, player, t, pool_name, r));
                 continue;
             }
             Fact::Save(n) if !settings.detailed_rolls => format!(
@@ -262,7 +288,7 @@ pub(super) fn compact(
                 if ok { "escapes." } else { "fails to escape." }
             ),
             Fact::Miss(..) => format!("{} misses {}.", label(actor), label(to)),
-            Fact::Hit(_, _, _, crit, n) if n > 0 => format!(
+            Fact::Hit(_, _, _, crit, n) => format!(
                 "{} hits {} for {n} HP{}",
                 label(actor),
                 label(to),
@@ -270,9 +296,7 @@ pub(super) fn compact(
             ),
             Fact::Ready => format!("{}’s turn.", label(actor)),
             _ => {
-                let mut line = result(b, player, t, pool_name, r);
-                line.spans.remove(0);
-                lines.push(line);
+                lines.push(result(b, player, t, pool_name, r));
                 continue;
             }
         };

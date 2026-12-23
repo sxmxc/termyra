@@ -6,7 +6,7 @@ pub(super) mod company;
 pub(super) mod pack;
 mod playback;
 mod story;
-pub(super) use commands::check_text;
+pub(super) use commands::FeedLine;
 use protocol::{
     play::{Move, PlayState, Scene, Service},
     roster::{CharacterCommand, Sheet},

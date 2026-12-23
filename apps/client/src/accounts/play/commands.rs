@@ -10,14 +10,6 @@ pub enum FeedLine {
     Text(String),
     Check(protocol::play::Check),
 }
-impl FeedLine {
-    pub fn render(&self, detailed: bool) -> String {
-        match self {
-            Self::Text(s) => s.clone(),
-            Self::Check(c) => check_text(c, detailed),
-        }
-    }
-}
 #[derive(Clone, Default)]
 pub struct Prompt {
     pub draft: TextArea<'static>,
@@ -1192,30 +1184,6 @@ fn help(arg: &str) -> &'static str {
             "N S E W · look · examine <object> · search · map · take all · drink · i · score · effects · objective · return · / for chat. Tab completes commands."
         }
     }
-}
-
-pub fn check_text(c: &protocol::play::Check, detailed: bool) -> String {
-    if !detailed {
-        return format!(
-            "{} · {}",
-            c.skill,
-            if c.success { "Success" } else { "Failure" }
-        );
-    }
-    let extra = if c.skill_bonus == 0 {
-        String::new()
-    } else {
-        format!(" (includes skill bonus {:+})", c.skill_bonus)
-    };
-    format!(
-        "{} · d20 {} {:+} = {} vs DC {} · {}{extra}",
-        c.skill,
-        c.die,
-        c.modifier,
-        c.die + c.modifier,
-        c.target,
-        if c.success { "Success" } else { "Failure" },
-    )
 }
 
 fn is_sheet(line: &str) -> bool {

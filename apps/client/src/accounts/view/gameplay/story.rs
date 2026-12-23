@@ -218,14 +218,17 @@ impl Play {
                 lines.push(Line::styled("─", t.title));
             }
             if let Some((die, bonus, dc, ok)) = d.roll {
-                let outcome = if ok { "Success" } else { "Failure" };
-                lines.push(Line::styled(
-                    if self.settings.detailed_rolls {
-                        format!("{outcome} · d20 {die} {bonus:+} vs {dc}")
-                    } else {
-                        outcome.into()
+                lines.push(check_line(
+                    t,
+                    &protocol::play::Check {
+                        skill: "Dialogue".into(),
+                        die,
+                        modifier: bonus,
+                        skill_bonus: 0,
+                        target: dc,
+                        success: ok,
                     },
-                    t.warning,
+                    self.settings.detailed_rolls,
                 ));
             }
             for line in &d.lines {
