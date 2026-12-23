@@ -97,7 +97,7 @@ impl Form {
                     return vec![
                         ("Up/Down", "Level", false),
                         ("[ ]", "Change", false),
-                        ("R", "Recommend", false),
+                        ("R", "Defaults", false),
                         ("Enter", "Review all", false),
                         ("Esc", "Later", false),
                     ];

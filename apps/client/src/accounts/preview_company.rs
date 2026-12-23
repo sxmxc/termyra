@@ -320,6 +320,12 @@ mod tests {
         };
         let l = r.live.as_mut().unwrap();
         assert!(l.can_advance());
+        l.data.advancement.as_mut().unwrap().plan.picks[0] = 1;
+        assert!(matches!(
+            l.management(KeyCode::Char('r'), p),
+            Some(CharacterCommand::Character { plan: Some(plan), .. })
+                if plan.picks.iter().all(|&pick| pick == 0)
+        ));
         let party = l.party.as_ref().unwrap();
         assert!(party.members().flatten().all(|id| {
             party

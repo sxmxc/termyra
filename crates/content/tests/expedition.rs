@@ -1983,6 +1983,21 @@ fn earned_experience_survives_rescue_and_pays_reserves_once() {
         r.boss_defeated = true;
     }
     win.apply(&b, Command::Extract).unwrap();
+    let crew = win
+        .company
+        .as_ref()
+        .unwrap()
+        .active()
+        .map(|m| m.name.as_str())
+        .collect::<Vec<_>>();
+    assert!(
+        win.record
+            .receipt
+            .as_ref()
+            .unwrap()
+            .story
+            .contains(&format!("Company · You · {}", crew.join(" · ")))
+    );
     assert_eq!(win.xp, 62);
     assert_eq!(win.company.as_ref().unwrap().candidates[0].hero.level, 1);
     win.apply(&b, Command::Company(Advance(0, 2, Default::default())))
@@ -3666,6 +3681,7 @@ fn world_routes_replay_and_settle_once() {
     use Verb::*;
     let (book, hero) = setup();
     let mut examples = BTreeSet::new();
+    let mut guards = BTreeSet::new();
     let mut keeper_contracts = BTreeSet::new();
     let mut families = BTreeSet::new();
     let mut outcomes = BTreeSet::new();
@@ -3721,6 +3737,36 @@ fn world_routes_replay_and_settle_once() {
                         };
                     if let Some(n) = holder {
                         let h = &r.rooms[i].objects[n as usize];
+                        if obstacle == "held" && book.entity(&o.id).unwrap().blocked.is_empty() {
+                            let guard = &book.entity(&h.id).unwrap().name;
+                            let item = &book.entity(&o.id).unwrap().name;
+                            assert_eq!(
+                                initial,
+                                format!("You see the {guard} guarding the {item}.")
+                            );
+                            if guards.is_empty() {
+                                let (mut alternate, _) = setup();
+                                for (who, what) in [("watchman", "letters"), ("children", "key")] {
+                                    alternate
+                                        .entities
+                                        .iter_mut()
+                                        .find(|e| e.id == h.id)
+                                        .unwrap()
+                                        .name = who.into();
+                                    alternate
+                                        .entities
+                                        .iter_mut()
+                                        .find(|e| e.id == o.id)
+                                        .unwrap()
+                                        .name = what.into();
+                                    assert_eq!(
+                                        r.observe_entity(&alternate, slot.into()).unwrap().state,
+                                        format!("You see the {who} guarding the {what}.")
+                                    );
+                                }
+                            }
+                            guards.insert((guard, item));
+                        }
                         let state = h.state.clone();
                         let key = h.requires;
                         rejected(&mut game, &book, Command::Interact(slot, Take));
@@ -3931,6 +3977,7 @@ fn world_routes_replay_and_settle_once() {
         keeper_contracts, families,
         "every family must offer its Keeper routes"
     );
+    assert!(guards.len() >= 2);
     assert!(examples.len() == 4 && alarms > 0);
     assert!(outcomes.iter().filter(|(id, _)| id == "collapse").count() >= 3);
 }

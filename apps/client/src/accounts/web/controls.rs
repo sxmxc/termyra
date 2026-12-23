@@ -278,7 +278,7 @@ impl Form {
                 ("[Space]", "Space", "Faster"),
                 ("[X]", "x", "Skip"),
                 ("[Esc]", "Escape", "Back"),
-                ("[R]", "r", "Recommend"),
+                ("[R]", "r", "Defaults"),
                 ("[ ]", "]", "Next option"),
                 ("[Q/E]", "e", "Next member"),
                 ("[Up/Down]", "ArrowDown", "Next level"),

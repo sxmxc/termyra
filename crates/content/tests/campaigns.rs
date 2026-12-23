@@ -740,7 +740,7 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                     .unwrap()
                     .story
                     .iter()
-                    .any(|s| s.contains("Company"))
+                    .any(|s| s == "Company · You")
             );
             reject(&mut g, &b, Story(id));
             reject(&mut g, &b, Extract);

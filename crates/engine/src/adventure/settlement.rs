@@ -174,7 +174,7 @@ impl Game {
             }
             (vec![a.objective.clone(), result.into()], false)
         };
-        let mut crew = String::from("Company · Founder");
+        let mut crew = String::from("Company · You");
         if let Some(team) = &self.company {
             for member in team.active() {
                 crew.push_str(&format!(" · {}", member.name));

@@ -178,9 +178,9 @@ impl Expedition {
             } else if let Some(t) = &h.state {
                 let other = &b.entity(&h.id)?.name;
                 if t.disposition.is_some() {
-                    format!("The {other} guards the {}.", d.name)
+                    format!("You see the {other} guarding the {}.", d.name)
                 } else {
-                    format!("Beyond the {other} lies the {}.", d.name)
+                    format!("You see the {} beyond the {other}.", d.name)
                 }
             } else {
                 let name = &self
@@ -191,7 +191,7 @@ impl Expedition {
                     .find(|v| v.id == h.id)?
                     .name;
                 format!(
-                    "The {} is inside the {} {}.",
+                    "You see the {} inside the {} {}.",
                     d.name,
                     if h.locked { "locked" } else { "closed" },
                     name.to_lowercase()
