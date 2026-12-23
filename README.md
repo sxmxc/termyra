@@ -4,6 +4,11 @@ Termyra is a keyboard-first online RPG for terminals and browsers. Meet other pl
 
 [Play in the browser](https://termyra.voidmoose.net) · [Install the native client](https://sxmxc.github.io/termyra/install/) · [Documentation](https://sxmxc.github.io/termyra/) · [Game reference](https://sxmxc.github.io/termyra/reference/)
 
+## Powered by
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
+![Ratatui badge](https://img.shields.io/badge/Ratatui-000?logo=ratatui&logoColor=fff)
+[![Powered by Ratzilla](https://img.shields.io/badge/Ratzilla-000000?logo=ratatui&logoColor=white)](https://github.com/ratatui/ratzilla)
+
 ## Play
 
 [Your first adventure](https://sxmxc.github.io/termyra/first-adventure/) · [Illustrated controls](https://sxmxc.github.io/termyra/interface/) · [World guide](https://sxmxc.github.io/termyra/world/termyra/)
