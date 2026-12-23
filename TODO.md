@@ -6,8 +6,7 @@ See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
 ### P8-01 — Campaign expansion and progression
 
-- [ ] Review [The Roads Below](docs/roadmap.md#p8-01--campaign-expansion-and-progression) and all nine [personal campaigns](docs/design/narrative/class-campaigns.md) in play 26. Check the optional opening jobs, the shorter class conclusions, recognition of prior promises and differences between mandates against the approved narrative.
-- [ ] Review chapter pacing with optional work spread through the journey, particularly late abilities, combat-heavy routes and the effect of doing personal work early. Owner gameplay and creative acceptance remain open.
+Accepted and closed. See the [campaign scope](docs/roadmap.md#p8-01--campaign-expansion-and-progression).
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 

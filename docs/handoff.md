@@ -2,7 +2,7 @@
 
 [Release prerequisites](../TODO.md#release-prerequisites) track platform and external checks. The [roadmap](roadmap.md) owns acceptance and sequencing. See [compatibility and rollback](src/content/docs/hosting/updates.md#independent-updates) before changing an installation.
 
-The [campaign traces](testing/checks.md) cover all seven mandates and all nine classes. Personal work concentrated in Chapter III can bring a character to level 15 by its end. Check naturally spaced work, combat-heavy routes and personal continuity after sealing in creative review. The connected route covers one settlement. Keep the wider independent evaluation under P8-04.
+P8-01 is accepted and closed. The [campaign traces](testing/checks.md) cover all seven mandates and all nine classes. Personal work concentrated in Chapter III can bring a character to level 15 by its end. Check naturally spaced work, combat-heavy routes and personal continuity after sealing during P8-02. The connected route covers one settlement. Keep the wider independent evaluation under P8-04.
 
 Controlled builds cover 135 path improvements and both advanced directions. They do not measure how readily players find and use these options. The [advancement review](product/mechanics.md#advancement) includes a strong level-20 party. See the [diagnostic profiles](../scripts/README.md#just-analyze) for the sample weighting.
 

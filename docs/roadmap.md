@@ -71,6 +71,8 @@ These observations guide priorities. The reviews involved different characters a
 
 ### P8-01 — Campaign expansion and progression
 
+The owner accepted and closed P8-01 after independent review of play 26, including its architecture, persistent field work, conditional routes, later consequences, playable crossing and homecoming.
+
 [The Roads Below](design/narrative/roads-below.md) now has nineteen authored expeditions. Preserve the [canon](design/narrative/README.md), identities, existing decisions, five chapters, five resolutions and supported combinations. Use the following P8 pacing estimates in place of the earlier chapter ranges for planning. Neither expedition count nor level determines access or acceptance.
 
 | Chapter | Approximate levels |
@@ -97,7 +99,7 @@ The nine [personal campaigns](design/narrative/class-campaigns.md) have twenty-f
 | Mage | Experimentation, magical knowledge and responsibility for the results |
 | Warlock | Bargains for power, personal sacrifice and obligations that return |
 
-**Acceptance.** Show solo and company routes where main and personal play naturally approach levels 16–20 and advanced abilities and specializations matter before the conclusion. Optional adventures can accelerate or extend growth. Keep underleveled attempts possible without mandatory unrelated contracts, grinding, padded rooms or extra fights for length. Demonstrate distinct class experiences, later consequences, every supported ending combination and continued play after settlement.
+Solo and company routes reach levels 16–20 without mandatory procedural work. All five resolutions and both compatible combinations allow continued play.
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
