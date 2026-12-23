@@ -27,6 +27,6 @@ Start with [your first adventure](/termyra/first-adventure/), or choose a task b
 
 ## Common questions
 
-**Why did my attack miss?** Press **L** to compare the die and attack bonus with armor class. A natural 1 misses. Check Fever, rank and disadvantage with **C** and the sheet.
+**Why did my attack miss?** Press <kbd>L</kbd> to compare the die and attack bonus with armor class. A natural 1 misses. Check Fever, rank and disadvantage with <kbd>C</kbd> and the sheet.
 
 **Why can’t I try again?** Changing the lead won’t undo an attempt. New discoveries can change what’s possible. You can also withdraw.

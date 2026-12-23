@@ -8,7 +8,7 @@ Follow Neris, a Dwarf Bard, on an ordinary job from the Tin Bell. Your board, ro
 
 ## Choose a realm
 
-[Sign in](/termyra/accounts/) and use **Up/Down** to highlight a realm. Read the rule on the right. Neris joins Ashenfall with **Enter**. Normal allows recovery after death. **Hardcore death is permanent.**
+[Sign in](/termyra/accounts/) and use <kbd>Up</kbd> / <kbd>Down</kbd> to highlight a realm. Read the rule on the right. Neris joins Ashenfall with <kbd>Enter</kbd>. Normal allows recovery after death. **Hardcore death is permanent.**
 
 [![Ashenfall shows Normal and Available in the realm list](/termyra/screens/realms.webp)](/termyra/screens/realms.webp)
 
@@ -16,7 +16,10 @@ Follow Neris, a Dwarf Bard, on an ordinary job from the Tin Bell. Your board, ro
 
 ## Make a character
 
-Choose **Quick create**. Highlight a race and press **Enter**, then do the same for a [class](/termyra/reference/classes/). Give your character a name and choose **Review**. Use **Left/Right** to inspect training and gear. Class and background are permanent. **Esc** lets you edit before you save with **Y**.
+1. Choose **Quick create**. Highlight a race and press <kbd>Enter</kbd>, then do the same for a [class](/termyra/reference/classes/).
+2. Give your character a name and choose **Review**.
+3. Use <kbd>Left</kbd> / <kbd>Right</kbd> to inspect training and gear. Class and background are permanent.
+4. <kbd>Esc</kbd> lets you edit before you save with <kbd>Y</kbd>.
 
 [![Neris’s creation review with Dwarf, Bard and Charlatan beside the recommended build](/termyra/screens/review.webp)](/termyra/screens/review.webp)
 
@@ -24,19 +27,19 @@ Choose **Quick create**. Highlight a race and press **Enter**, then do the same 
 
 ## Arrive at the Tin Bell
 
-Select your new character and press **Enter**. The Dungeon Master begins with a memory. **Enter** advances, **Space** speeds up the text and **X** skips ahead. You can reread it in the Journal.
+Select your new character and press <kbd>Enter</kbd>. The Dungeon Master begins with a memory. <kbd>Enter</kbd> advances, <kbd>Space</kbd> speeds up the text and <kbd>X</kbd> skips ahead. You can reread it in the Journal.
 
 [![Opening narration about the silver vein beneath the Dwarf halls](/termyra/screens/opening.webp)](/termyra/screens/opening.webp)
 
 *The opening draws on your choices at creation.*
 
-At the [Tavern](/termyra/interface/tavern/), press **Right** to switch from Services to People.
+At the [Tavern](/termyra/interface/tavern/), press <kbd>Right</kbd> to switch from Services to People.
 
 [![Neris in the native Tavern with People selected and Edric Vale highlighted](/termyra/screens/people.webp)](/termyra/screens/people.webp)
 
 *On a small terminal, look below the names for a detail about the selected person.*
 
-Highlight Edric Vale, the innkeeper, and press **Enter**. Pick a question with the arrows. Read his answer before choosing a reply. **Esc** leaves the conversation.
+Highlight Edric Vale, the innkeeper, and press <kbd>Enter</kbd>. Pick a question with the arrows. Read his answer before choosing a reply. <kbd>Esc</kbd> leaves the conversation.
 
 [![Edric answers a question about the wooden horses on his mantel](/termyra/screens/edric.webp)](/termyra/screens/edric.webp)
 
@@ -44,27 +47,27 @@ Highlight Edric Vale, the innkeeper, and press **Enter**. Pick a question with t
 
 ## Pick an ordinary job
 
-Return to Services and press **B**. Compare level, room count, threat and bounty. Read what each employer wants. Story assignments can wait. Neris chooses a Low threat contract in an abandoned mine.
+Return to Services and press <kbd>B</kbd>. Compare level, room count, threat and bounty. Read what each employer wants. Story assignments can wait. Neris chooses a Low threat contract in an abandoned mine.
 
 [![Board listing four contracts in increasing threat order](/termyra/screens/offers.webp)](/termyra/screens/offers.webp)
 
 *The highest bounty here comes with Deadly opposition.*
 
-Press **Enter** to [prepare](/termyra/interface/board/). Check HP, class points, tonics and load. Neris travels alone. You can go back with **Esc** to [recruit a companion](/termyra/playing/company/) or press **C** to check the sheet. Only **D** departs.
+Press <kbd>Enter</kbd> to [prepare](/termyra/interface/board/). Check HP, class points, tonics and load. Neris travels alone. You can go back with <kbd>Esc</kbd> to [recruit a companion](/termyra/playing/company/) or press <kbd>C</kbd> to check the sheet. Only <kbd>D</kbd> departs.
 
 [![Prepare Expedition shows Neris travelling solo with full Inspiration](/termyra/screens/solo.webp)](/termyra/screens/solo.webp)
 
-*Read the assignment again before you press D.*
+*Read the assignment again before you press <kbd>D</kbd>.*
 
 ## Read a room and try a command
 
-At the prompt, type `look` and press **Enter**. Read the room summary and the Dungeon Master’s reply. Look for **Exits**. Type an available direction and press **Enter** to move. A question mark means you have yet to see what lies beyond.
+At the prompt, type `look` and press <kbd>Enter</kbd>. Read the room summary and the Dungeon Master’s reply. Look for **Exits**. Type an available direction and press <kbd>Enter</kbd> to move. A question mark means you have yet to see what lies beyond.
 
 [![Chain bridge with a salt altar, alarm wire, exits and Dungeon Master messages](/termyra/screens/objects.webp)](/termyra/screens/objects.webp)
 
 *The short list supplies names you can use. The text below explains what just happened.*
 
-Try typing `examine ` followed by the first letters of something visible. Press **Tab** to complete the name. If the game finds no match, check the spelling or press **Up** to edit your last command.
+Try typing `examine ` followed by the first letters of something visible. Press <kbd>Tab</kbd> to complete the name. If the game finds no match, check the spelling or press <kbd>Up</kbd> to edit your last command.
 
 Examination is safe. Before taking a risk, type `actions` followed by the name to see what else you could do. A failed check can close an approach. Read the feedback, look for other evidence and use `help` or [the command guide](/termyra/playing/exploration/) when you need another verb.
 
@@ -76,19 +79,24 @@ When the command line disappears, look for **Your turn** and the highlighted foe
 
 *The brackets around You in the order mark the current turn.*
 
-Press **1** for a weapon or **2** to browse your class actions. Compare the cost with your points. A Bard spends Inspiration. [Cutting Note](/termyra/reference/abilities/bard/skill-1/) is free. Its interrupt helps against a channel, but this rat is making an ordinary attack.
+Press <kbd>1</kbd> for a weapon or <kbd>2</kbd> to browse your class actions. Compare the cost with your points. A Bard spends Inspiration. [Cutting Note](/termyra/reference/abilities/bard/skill-1/) is free. Its interrupt helps against a channel, but this rat is making an ordinary attack.
 
-Choose a technique, read the target and damage preview and confirm with **Enter**. **Esc** backs up before you commit. Use **I** to inspect, **C** for conditions or **L** to review the rolls. After victory, **Enter** returns you to [exploration](/termyra/interface/exploration/).
+Choose a technique, read the target and damage preview and confirm with <kbd>Enter</kbd>. <kbd>Esc</kbd> backs up before you commit. Use <kbd>I</kbd> to inspect, <kbd>C</kbd> for conditions or <kbd>L</kbd> to review the rolls. After victory, <kbd>Enter</kbd> returns you to [exploration](/termyra/interface/exploration/).
 
 ## Bring the company home
 
-Type `objective` to check what remains. The rat was only a patrol. Neris follows the remaining passages until she finds the mine’s Keeper. She defeats it, returns to exploration and checks the objective again. Now the board’s condition is met. Your contract may ask for something quite different. Check for loose belongings with `loot`. When the terms are met, type `return`, read the proposed settlement and press **Y** to confirm. If you need a break instead, disconnect and select the character later.
+Type `objective` to check what remains. The rat was only a patrol. Neris follows the remaining passages until she finds the mine’s Keeper. She defeats it, returns to exploration and checks the objective again. Now the board’s condition is met. Your contract may ask for something quite different.
+
+1. Check for loose belongings with `loot`.
+2. When the terms are met, type `return`, read the proposed settlement and press <kbd>Y</kbd> to confirm.
+
+If you need a break instead, disconnect and select the character later.
 
 [![Neris returns to the Tin Bell with 12 gold, 74 XP and Level up available](/termyra/screens/home.webp)](/termyra/screens/home.webp)
 
 *The result appears above Services. Neris still needs to rest to refill Inspiration.*
 
-Press **I**, then **R** to see the receipt before leaving again. The bounty is only part of what you bring back.
+Press <kbd>I</kbd>, then <kbd>R</kbd> to see the receipt before leaving again. The bounty is only part of what you bring back.
 
 [![Receipt showing two expedition gold, ten bounty gold and four secured stacks](/termyra/screens/receipt.webp)](/termyra/screens/receipt.webp)
 
@@ -96,10 +104,10 @@ Press **I**, then **R** to see the receipt before leaving again. The bounty is o
 
 ## Review an earned level
 
-If you earned a level, select the member to advance. You can leave it for later and press **L** at the inn. Read each improvement, compare alternatives with **[** and **]** when offered, then press **Enter** to review.
+If you earned a level, select the member to advance. You can leave it for later and press <kbd>L</kbd> at the inn. Read each improvement, compare alternatives with <kbd>[</kbd> and <kbd>]</kbd> when offered, then press <kbd>Enter</kbd> to review.
 
 [![Neris’s level two confirmation with HP and ability improvements](/termyra/screens/confirm.webp)](/termyra/screens/confirm.webp)
 
-*Enter confirms the plan. Esc returns to editing.*
+*<kbd>Enter</kbd> confirms the plan. <kbd>Esc</kbd> returns to editing.*
 
 If you are still level one, check the [XP table](/termyra/reference/advancement/) and your sheet. You can rest upstairs, talk to the [people at the Tin Bell](/termyra/playing/tavern/) or take another contract whenever you’re ready.

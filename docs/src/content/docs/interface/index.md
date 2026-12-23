@@ -4,7 +4,7 @@ sidebar:
   order: 1
 ---
 
-Look for the highlight and the **>** beside a selected row. Brackets around a letter in the footer show a shortcut. When you see a command line instead, type a word and press **Enter**. **Esc** backs out of a selection. Select any screenshot to read the full-size text.
+Look for the highlight and the **>** beside a selected row. Brackets around a letter in the footer show a shortcut. When you see a command line instead, type a word and press <kbd>Enter</kbd>. <kbd>Esc</kbd> backs out of a selection. Select any screenshot to read the full-size text.
 
 | Where you are | What to open |
 |---|---|
@@ -16,13 +16,24 @@ Look for the highlight and the **>** beside a selected row. Brackets around a le
 
 ## Navigation
 
-Use Left and Right to change class, review and character sheet tabs. Up and Down select choices. Page Up and Page Down scroll longer details. Each sheet tab remembers its own position. On narrow screens, find level, experience and supplies on Overview. In combat, numbers select categories and Enter confirms. Preparing a contract opens a dialog over the board. Esc returns to the highlighted row. Only D departs.
+| Context | Control | Result |
+| --- | --- | --- |
+| Class, review and character sheet | <kbd>Left</kbd> / <kbd>Right</kbd> | Change tabs |
+| Lists | <kbd>Up</kbd> / <kbd>Down</kbd> | Select a choice |
+| Longer details | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Scroll |
+| Combat | Number, then <kbd>Enter</kbd> | Select a category and confirm |
+| Contract preparation | <kbd>Esc</kbd> | Return to the highlighted offer |
+| Contract preparation | <kbd>D</kbd> | Depart |
 
-Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or D to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use Y to confirm, Esc to edit or X to cancel.
+Each sheet tab remembers its position. On narrow screens, find level, experience and supplies on Overview. Preparing a contract opens a dialog over the board.
+
+Browser buttons follow the terminal layout. Click a service to open it. Click another contract to select it, then click the selected contract to prepare. Use **Depart** or <kbd>D</kbd> to commit. Use native text selection and paste in fields. On the identity step choose **Review** after filling in the name and optional pronouns. Use <kbd>Y</kbd> to confirm, <kbd>Esc</kbd> to edit or <kbd>X</kbd> to cancel.
 
 ## Settings and playback
 
-Select **Settings** or press **P** at the opening menu, even offline. In play press **Esc** to open the game menu, then **P**. During playback press **P** directly. Use **Up/Down** to select a preference and **Left/Right** to change it. In the browser you can click a row. **Enter** applies changes, **Esc** cancels and **R** previews the defaults. Apply to keep them.
+Select **Settings** or press <kbd>P</kbd> at the opening menu, even offline. In play press <kbd>Esc</kbd> to open the game menu, then <kbd>P</kbd>. During playback press <kbd>P</kbd> directly.
+
+Use <kbd>Up</kbd> / <kbd>Down</kbd> to select a preference and <kbd>Left</kbd> / <kbd>Right</kbd> to change it. In the browser you can click a row. <kbd>Enter</kbd> applies changes, <kbd>Esc</kbd> cancels and <kbd>R</kbd> previews the defaults. Apply to keep them.
 
 - **Theme** previews colors immediately. Terminal follows the native background. Termyra uses the game palette and is the browser default. Monochrome keeps selection markers. Native **Color depth** offers Auto, ANSI, 256 colors and True color.
 - **Reduced motion** keeps the opening landscape still and limits highlights during play. Auto follows your browser preference. On and Off override automatic detection. Timing is separate.

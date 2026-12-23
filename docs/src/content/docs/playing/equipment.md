@@ -4,13 +4,20 @@ sidebar:
   order: 7
 ---
 
-Press **I** at the inn or type `inventory` between fights. A worn item still appears in the pack and counts towards weight once. Check the **state** of the stack before you move it. A find from this expedition is still at risk, even on a companion.
+Press <kbd>I</kbd> at the inn or type `inventory` between fights. A worn item still appears in the pack and counts towards weight once. Check the **state** of the stack before you move it. A find from this expedition is still at risk, even on a companion.
+
+| Task | Start here |
+| --- | --- |
+| Inspect a stack or compare wearers | [Inventory actions](#inspect-and-compare) |
+| Equip an item or replace a slot | [Equipment](#equip-or-replace-a-piece) |
+| Lend or retrieve a piece | [Company loans](#lend-gear-and-recover-a-loan) |
+| Sell, buy back or store | [Orla’s counter](#merchant-and-storage) |
 
 ## Inspect and compare
 
-1. Use **Tab** to change category and **Up/Down** to highlight an item. **Enter** opens its actions. Check [the item’s own properties](/termyra/interface/inventory/) first.
-2. Use **Q/E** to choose a wearer, then **C** to compare. The new totals belong to that member. Comparing something already worn previews taking it off.
-3. Check which slot would change and what would come off. If blocked, check the required [proficiencies](/termyra/reference/proficiencies/) and whether both hands are free. **Esc** cancels.
+1. Use <kbd>Tab</kbd> to change category and <kbd>Up</kbd> / <kbd>Down</kbd> to highlight an item. <kbd>Enter</kbd> opens its actions. Check [the item’s own properties](/termyra/interface/inventory/) first.
+2. Use <kbd>Q</kbd> / <kbd>E</kbd> to choose a wearer, then <kbd>C</kbd> to compare. The new totals belong to that member. Comparing something already worn previews taking it off.
+3. Check which slot would change and what would come off. If blocked, check the required [proficiencies](/termyra/reference/proficiencies/) and whether both hands are free. <kbd>Esc</kbd> cancels.
 
 [![Steel Pit Helmet compared with an empty head slot](/termyra/screens/compare.webp)](/termyra/screens/compare.webp)
 
@@ -18,24 +25,29 @@ Press **I** at the inn or type `inventory` between fights. A worn item still app
 
 ## Equip or replace a piece
 
-Choose **Equip** and confirm with **Enter**. For a ring choose I or II with **Left/Right**. A two-handed weapon puts your shield back in the pack. To start from a slot, press **K**, select the worn piece and choose **Replace**. **I** returns to inventory.
+- **From the pack**, choose **Equip**. For a ring choose I or II with <kbd>Left</kbd> / <kbd>Right</kbd>. Confirm with <kbd>Enter</kbd>. A two-handed weapon puts your shield back in the pack.
+- **From a slot**, press <kbd>K</kbd>, select the worn piece and choose **Replace**. <kbd>I</kbd> returns to inventory.
 
 ## Lend gear and recover a loan
 
-Select a loose item, switch to an eligible companion and confirm **Equip**. To get it back, open **Company**, select the borrower and press **G**. Remove or replace the loan. The same piece returns to your pack. Leave room before dismissing someone. A companion’s personal kit goes with them.
+1. Select a loose item, switch to an eligible companion and confirm **Equip**.
+2. To get it back, open **Company**, select the borrower and press <kbd>G</kbd>.
+3. Remove or replace the loan. The same piece returns to your pack.
 
-In the field type `company` to reach a deployed borrower. Wait until the fight ends to change gear. In combat **B** lets you inspect the pack and **3** lets the acting member [drink a tonic](/termyra/playing/recovery/#treat-a-member).
+Leave room before dismissing someone. A companion’s personal kit goes with them.
+
+In the field type `company` to reach a deployed borrower. Wait until the fight ends to change gear. In combat <kbd>B</kbd> lets you inspect the pack and <kbd>3</kbd> lets the acting member [drink a tonic](/termyra/playing/recovery/#treat-a-member).
 
 ## Inventory and loot
 
-Type `loot` to see what’s in the room. Press **:** in the cache to enter a command. **Tab** completes a name and **Up/Down** recalls previous commands. Short names work. If several things match, select one with the arrows and **Enter**.
+Type `loot` to see what’s in the room. Press <kbd>:</kbd> in the cache to enter a command. <kbd>Tab</kbd> completes a name and <kbd>Up</kbd> / <kbd>Down</kbd> recalls previous commands. Short names work. If several things match, select one with the arrows and <kbd>Enter</kbd>.
 
 | Task | Example |
 | --- | --- |
 | Inspect or compare a find | `inspect gravebound blade`, `compare warhammer` |
-| Collect or put down a quantity | `take 2 iron`, `drop 2 iron`. Adjust with Left/Right before confirming. |
+| Collect or put down a quantity | `take 2 iron`, `drop 2 iron`. Adjust with <kbd>Left</kbd> / <kbd>Right</kbd> before confirming. |
 | Change equipment | `wield sword`, `wear mail coat`, `equip ring`, `unequip shield`, `remove main hand` |
-| Review the exit and later the receipt | **R** in the pack, then **I** and **R** at the inn before the next departure |
+| Review the exit and later the receipt | <kbd>R</kbd> in the pack, then <kbd>I</kbd> and <kbd>R</kbd> at the inn before the next departure |
 
 Capacity is 20 plus twice your Strength score. Each tonic weighs one. Keys weigh nothing and expire on return. **Take all** collects gold and what fits in room order, including partial stacks. Make space and try again for the rest.
 
@@ -51,13 +63,15 @@ Inspect the full list of [materials and modifiers](/termyra/reference/forge/). A
 
 ## Merchant and storage
 
-Press **M** at the inn. Switch tabs with **Left/Right**. **Enter** opens actions. Adjust quantity with **Left/Right**, check weight and the total price, then confirm with **Enter** or cancel with **Esc**. Press **:** to use the commands below.
+1. Press <kbd>M</kbd> at the inn.
+2. Switch tabs with <kbd>Left</kbd> / <kbd>Right</kbd>. <kbd>Enter</kbd> opens actions.
+3. Adjust quantity with <kbd>Left</kbd> / <kbd>Right</kbd>, check weight and the total price, then confirm with <kbd>Enter</kbd> or cancel with <kbd>Esc</kbd>. Press <kbd>:</kbd> to use the commands below.
 
-| Goal | Tab and procedure | Command |
+| Goal | <kbd>Tab</kbd> and procedure | Command |
 | --- | --- | --- |
-| Buy | **Buy**. Cycle wearers with **W** and compare first. You can buy gear you can’t wear yet. It goes to the pack. Cancel the equipment prompt to keep it loose. | `buy 2 rowan` |
+| Buy | **Buy**. Cycle wearers with <kbd>W</kbd> and compare first. You can buy gear you can’t wear yet. It goes to the pack. Cancel the equipment prompt to keep it loose. | `buy 2 rowan` |
 | Store | **Sell / Store**. Unequip and deposit to remove the weight without selling. | `deposit sword` |
-| Retrieve | **Storage**. Check your load before withdrawing. **U** reviews ten more slots beyond your current capacity, initially 30 stacks. | `withdraw sword` |
+| Retrieve | **Storage**. Check your load before withdrawing. <kbd>U</kbd> reviews ten more slots beyond your current capacity, initially 30 stacks. | `withdraw sword` |
 | Sell | **Sell / Store**. Remove the item and clear Favorite first. Check the sale amount. | `sell silver` |
 | Recover a sale | **Buyback**. The last ten sales are available at the price paid. | `buyback silver` |
 

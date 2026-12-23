@@ -36,8 +36,8 @@ const base = import.meta.env.BASE_URL;
   <Code lang="bash" code="termyra" />
   <p>If the command is missing, add the directory printed by the installer to your user PATH and reopen the terminal.
     Check which copy runs with <code>command -v termyra</code> or <code>Get-Command termyra</code> in PowerShell.</p>
-  <p>Before signing in, press <strong>S</strong> to pick a server with the arrows and Enter.
-    For a private installation, press <strong>A</strong> and enter a name, the operator’s HTTPS address and, if required,
+  <p>Before signing in, press <kbd>S</kbd> to pick a server with the arrows and <kbd>Enter</kbd>.
+    For a private installation, press <kbd>A</kbd> and enter a name, the operator’s HTTPS address and, if required,
     the path to their verified public CA certificate. Keep that file available.
     <a href={base + 'accounts/#connecting-to-a-server'}>Check the certificate and connection settings</a>
     before entering your password. Then <a href={base + 'start/'}>create your account and choose a realm</a>.</p>
@@ -49,10 +49,15 @@ const base = import.meta.env.BASE_URL;
 
   <h2>Manual download and checksum</h2>
   <p>From the <a href={download}>native release assets</a>, download the archive for your system
-    and its matching <code>.sha256</code>. Linux GNU and macOS support x86_64 and aarch64 (Apple silicon on Mac)
-    in <code>.tar.xz</code> archives. Windows x86_64 uses a <code>.zip</code>.</p>
-  <p>Run <code>sha256sum FILE</code> on Linux, <code>shasum -a 256 FILE</code> on macOS or
-    <code>Get-FileHash FILE -Algorithm SHA256</code> in PowerShell, replacing FILE with the archive name.
-    Only extract if the digest matches. In the extracted directory, run <code>./termyra</code> or
+    and its matching <code>.sha256</code>. Replace <code>FILE</code> with the archive name.</p>
+  <table>
+    <thead><tr><th>Platform</th><th>Archive</th><th>Check the digest</th></tr></thead>
+    <tbody>
+      <tr><td>Linux GNU, x86_64 or aarch64</td><td><code>.tar.xz</code></td><td><code>sha256sum FILE</code></td></tr>
+      <tr><td>macOS, x86_64 or Apple silicon (aarch64)</td><td><code>.tar.xz</code></td><td><code>shasum -a 256 FILE</code></td></tr>
+      <tr><td>Windows x86_64, PowerShell</td><td><code>.zip</code></td><td><code>Get-FileHash FILE -Algorithm SHA256</code></td></tr>
+    </tbody>
+  </table>
+  <p><strong>Only extract if the digest matches.</strong> In the extracted directory, run <code>./termyra</code> or
     <code>.\termyra.exe</code> from a terminal.</p>
 </StarlightPage>

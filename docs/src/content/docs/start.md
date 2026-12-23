@@ -10,11 +10,16 @@ You arrive in Lastbridge with a handful of possessions and a company of one. At 
 
 [Open Termyra](https://termyra.voidmoose.net) in a browser with a keyboard. For a community server, open its HTTPS address instead. Check the server name and **Account online** before signing in. The site chooses the server for you.
 
-Use the arrow keys to highlight a choice and **Enter** to select it. You can also click a visible control. When a text field has focus, type normally. Use **Tab** to move between fields. Open **Settings** with **P** to change colors, motion or event speed.
+| Browser task | Control |
+| --- | --- |
+| Highlight a choice | Arrow keys |
+| Select it | <kbd>Enter</kbd> or click a visible control |
+| Move between fields | <kbd>Tab</kbd>, then type normally |
+| Change colors, motion or event speed | <kbd>P</kbd> for Settings |
 
 ## Play in a terminal
 
-[Install the native client](/termyra/install/) and run `termyra`. Press **S** before login to [choose a different server](/termyra/accounts/#connecting-to-a-server). Both clients can resume the same character on the same realm.
+[Install the native client](/termyra/install/) and run `termyra`. Press <kbd>S</kbd> before login to [choose a different server](/termyra/accounts/#connecting-to-a-server). Both clients can resume the same character on the same realm.
 
 ## Take your first job
 

@@ -10,9 +10,11 @@ Read LV alongside HP and the current intention. Inspect a foe to see armor, rank
 
 *Attack is the next move. Neris can act before the rat attacks.*
 
-A hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need. Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
+A hostile room suspends the command prompt. Read the order below the hero panel. Each living actor rolls initiative once. The realm resolves enemy turns up to your next decision. Take as long as you need.
 
-Watch actions, rolls, hits and conditions in order. **Space** speeds up the remaining exchange. **X** shows the final state immediately. Neither confirms a choice. During combat **L** pauses playback for history and **Esc** resumes. Reconnecting shows the saved decision. Use [Settings](/termyra/interface/#settings-and-playback) to change the pace.
+Brackets mark the current actor. The round number after the divider starts the next turn order. An asterisk marks a delayed foe. Summons join next round. Rally and Banner can queue a heavy attack for a later decision. They leave the announced move intact.
+
+Watch actions, rolls, hits and conditions in order. <kbd>Space</kbd> speeds up the remaining exchange. <kbd>X</kbd> shows the final state immediately. Neither confirms a choice. During combat <kbd>L</kbd> pauses playback for history and <kbd>Esc</kbd> resumes. Reconnecting shows the saved decision. Use [Settings](/termyra/interface/#settings-and-playback) to change the pace.
 
 ## Select an action
 
@@ -20,26 +22,28 @@ Decide on a quick action **before** your main action. If an enemy is about to ch
 
 | Key | Choice |
 | --- | --- |
-| **1** | Attack with a weapon |
-| **2** | Browse class actions. Each member remembers their last selection in this fight. |
-| **3** | Drink a tonic |
-| **4** | Defend |
-| **5** | More actions, including Flee |
-| **H** | Rescue a fallen ally |
+| <kbd>1</kbd> | Attack with a weapon |
+| <kbd>2</kbd> | Browse class actions. Each member remembers their last selection in this fight. |
+| <kbd>3</kbd> | Drink a tonic |
+| <kbd>4</kbd> | Defend |
+| <kbd>5</kbd> | More actions, including Flee |
+| <kbd>H</kbd> | Rescue a fallen ally |
 
-Use **Left/Right** for categories and **Up/Down** or a click for rows. **Enter** opens a choice or commits a final selection. **Esc** backs out.
+Use <kbd>Left</kbd> / <kbd>Right</kbd> for categories and <kbd>Up</kbd> / <kbd>Down</kbd> or a click for rows. <kbd>Enter</kbd> opens a choice or commits a final selection. <kbd>Esc</kbd> backs out.
 
-For a pair attack you need two living foes. If only two qualify, both are selected. Otherwise mark them with **Space** and confirm with **Enter**. An all-foe ability such as Finale targets every living foe.
+For a pair attack you need two living foes. If only two qualify, both are selected. Otherwise mark them with <kbd>Space</kbd> and confirm with <kbd>Enter</kbd>. An all-foe ability such as Finale targets every living foe.
 
 Use a quick action to [drink a tonic](/termyra/playing/recovery/#treat-a-member). Healing needs missing HP. A resource tonic can restore missing points at full HP. Check stock separately from the gain. History keeps the tonic name across actor changes.
 
-**I** inspects the selected foe, **C** explains conditions and **L** opens recent history. Press L even over an outcome to review the finishing action. Use arrows, Page Up and Page Down, Home and End or the browser wheel. Esc restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large. Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition.
+<kbd>I</kbd> inspects the selected foe, <kbd>C</kbd> explains conditions and <kbd>L</kbd> opens recent history. Press <kbd>L</kbd> even over an outcome to review the finishing action. Use arrows, <kbd>Page Up</kbd> and <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> or the browser wheel. <kbd>Esc</kbd> restores your prior selection. The last 48 events can be retained. Rejoining may show fewer when the scene is large.
+
+Damage ranges exclude criticals, which double the dice. Unknown traits can change the result. Each discovery lasts through this expedition.
 
 [![Cutting Note target preview showing 70 percent and 4 to 7 normal damage](/termyra/screens/target.webp)](/termyra/screens/target.webp)
 
-*Read the prediction above the action bar. Enter confirms the target.*
+*Read the prediction above the action bar. <kbd>Enter</kbd> confirms the target.*
 
-Compare [starting techniques and resource costs](/termyra/reference/classes/) by class. Press **2** in combat to check the current cost for your character.
+Compare [starting techniques and resource costs](/termyra/reference/classes/) by class. Press <kbd>2</kbd> in combat to check the current cost for your character.
 
 ## Recover class points
 
@@ -53,14 +57,23 @@ Compare [starting techniques and resource costs](/termyra/reference/classes/) by
 
 ## Combat effects
 
-- **Interrupt** can stop a channel such as Mend or Sing on a hit. A regular Attack has no channel to break. **Root** cancels the next Crush or Surface. **Slow** moves the foe to the end of the next round.
-- **Mark** adds 2 damage to the next hit. **Expose** lowers AC by 2 for the next attack, even if it misses. **Curse** adds 1 damage per hit for two target turns.
-- **Weaken** gives disadvantage on the affected actor’s next attack across all its targets. **Veil** gives disadvantage on the next attack against its recipient.
-- **Guard** hinders attacks and blocks heavy blows. **Ward** absorbs damage before HP. **Counter** returns 2 damage on the first hit survived. Only a stronger grant renews these protections. See [timing and rolls](/termyra/reference/rules/#attacks-and-healing).
-- **Burn** costs HP after main actions. Cleanse removes it. **Regrowth** restores HP at turn start. [Check durations and amounts](/termyra/reference/conditions/).
+| Effect | What changes | When it ends |
+| --- | --- | --- |
+| Interrupt | A hit can stop a channel such as Mend or Sing. A regular Attack has no channel to break. | On hit |
+| Root | Cancels a heavy move | Next Crush or Surface |
+| Slow | Moves the foe to the end of the order | Next round |
+| Mark | Adds 2 damage | Next hit |
+| Expose | Lowers AC by 2 | Next attack, even on a miss |
+| Curse | Adds 1 damage per hit | After two target turns |
+| Weaken | Disadvantage across all targets | Affected actor’s next attack |
+| Veil | Disadvantage against the recipient | Next attack against them |
+
+**Guard** hinders attacks and blocks heavy blows. **Ward** absorbs damage before HP. **Counter** returns 2 damage on the first hit survived. Only a stronger grant renews these protections. See [timing and rolls](/termyra/reference/rules/#attacks-and-healing).
+
+**Burn** costs HP after main actions. Cleanse removes it. **Regrowth** restores HP at turn start. [Check durations and amounts](/termyra/reference/conditions/).
 
 ## Leaving a fight
 
-**More → Flee** shows the destination and odds. Failure costs a turn. Escape keeps the expedition active. A member at zero HP can be rescued while an ally stands. Only a wiped company rolls death saves. **Hardcore death is permanent.**
+**More → Flee** shows the destination and odds. Failure costs a turn. <kbd>Escape</kbd> keeps the expedition active. A member at zero HP can be rescued while an ally stands. Only a wiped company rolls death saves. **Hardcore death is permanent.**
 
 [Combat screen](/termyra/interface/combat/) · [Recovery and death saves](/termyra/playing/recovery/)

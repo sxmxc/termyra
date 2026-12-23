@@ -6,11 +6,11 @@ sidebar:
 
 ## Create and manage characters
 
-Choose **Q** for Quick creation or **C** for Custom. Both ask for a [race](/termyra/reference/races/) and [class](/termyra/reference/classes/). A class sets your combat menu, training and personal story. A background tells you how you made a living before Lastbridge. **Class and background are permanent.**
+Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for a [race](/termyra/reference/races/) and [class](/termyra/reference/classes/). A class sets your combat menu, training and personal story. A background tells you how you made a living before Lastbridge. **Class and background are permanent.**
 
 [![Bard class profile and the class list](/termyra/screens/class.webp)](/termyra/screens/class.webp)
 
-*Left and Right switch between Overview, Training and Equipment.*
+*<kbd>Left</kbd> and <kbd>Right</kbd> switch between Overview, Training and Equipment.*
 
 Choose **Quick** for a complete suggestion. Use **Custom** if you want to make any of these decisions yourself.
 
@@ -19,54 +19,67 @@ Choose **Quick** for a complete suggestion. Use **Custom** if you want to make a
 3. Resolve overlapping training. A repeated skill gives you a replacement. Choose up to two compatible [traits](/termyra/reference/traits/) if their drawbacks suit you.
 4. Compare kits. For example, a Bard choosing the sword kit starts with a [Travel Lute](/termyra/reference/equipment/travel-lute/).
 
-Use **Tab** to move between identity fields and actions. Suggestions don’t reserve names. Choose **Review**, then **Y** to save, **Esc** to edit or **X** to cancel. If the connection drops during confirmation, rejoin and check the roster before trying again. An unconfirmed draft ends on disconnect.
+Use <kbd>Tab</kbd> to move between identity fields and actions. Suggestions don’t reserve names. Choose **Review**, then <kbd>Y</kbd> to save, <kbd>Esc</kbd> to edit or <kbd>X</kbd> to cancel. If the connection drops during confirmation, rejoin and check the roster before trying again. An unconfirmed draft ends on disconnect.
 
 ### Return to a character
 
 | Task | Roster control |
 | --- | --- |
-| Play or inspect | **Enter** selects an active character. **I** opens a read-only sheet. |
-| Find another character | **A** switches between active and archived. **R** refreshes. **N** goes to the next page and **F** to the first. |
-| Retire, delete or restore | **M** opens Manage for the highlighted character. Choose **T**, **D** or **U** respectively and review the consequences. Only recoverable archives can be restored. |
-| Choose a different realm | **Esc** |
+| Play or inspect | <kbd>Enter</kbd> selects an active character. <kbd>I</kbd> opens a read-only sheet. |
+| Find another character | <kbd>A</kbd> switches between active and archived. <kbd>R</kbd> refreshes. <kbd>N</kbd> goes to the next page and <kbd>F</kbd> to the first. |
+| Retire, delete or restore | <kbd>M</kbd> opens Manage for the highlighted character. Choose <kbd>T</kbd>, <kbd>D</kbd> or <kbd>U</kbd> respectively and review the consequences. Only recoverable archives can be restored. |
+| Choose a different realm | <kbd>Esc</kbd> |
 
-**Hardcore death is permanent.** Restoring an archive cannot bring a deceased Hardcore character back.
+:::caution[Hardcore death is permanent]
+Restoring an archive cannot bring a deceased Hardcore character back.
+:::
 
 ## Live character sheet
 
-Press **I** on the roster to inspect the highlighted character without taking control. Archived characters also support Enter. Before first play the sheet shows starting values. Press **C** at the tavern, on the board or during preparation. In exploration type **character**, **score** or **status**. During a manual combat decision choose **5 → Character Sheet → Enter**, or press **S** directly, including while choosing targets. **C** still inspects conditions.
+| Where | Open the sheet |
+| --- | --- |
+| Roster | <kbd>I</kbd> inspects without taking control. Archived characters also support <kbd>Enter</kbd>. Before first play the sheet shows starting values. |
+| Tavern, board or preparation | <kbd>C</kbd> |
+| Exploration | `character`, `score` or `status` |
+| Manual combat decision | <kbd>5</kbd> → Character Sheet → <kbd>Enter</kbd>, or <kbd>S</kbd> directly, including while choosing targets. <kbd>C</kbd> still inspects conditions. |
 
-Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection. Browse adjacent entries with **Up/Down** and scroll long details with **Page Up/Down**. **Esc** closes the dialog, then the sheet. In the browser, select tabs and rows directly. Inspection costs no time or actions.
+Use <kbd>Left</kbd> / <kbd>Right</kbd> for tabs and <kbd>Up</kbd> / <kbd>Down</kbd> for rows. <kbd>Enter</kbd> opens inspection. Browse adjacent entries with <kbd>Up</kbd> / <kbd>Down</kbd> and scroll long details with <kbd>Page Up</kbd> / <kbd>Page Down</kbd>. <kbd>Esc</kbd> closes the dialog, then the sheet. In the browser, select tabs and rows directly. Inspection costs no time or actions.
 
-- **Overview** explains defenses, attacks and conditions. On narrow screens use **End** to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
-- **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. **F** includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
+- **Overview** explains defenses, attacks and conditions. On narrow screens use <kbd>End</kbd> to reach Status for identity, supplies and location. Carried gold remains at risk until settlement.
+- **Attributes** separates chosen bonuses from base scores and shows save training. **Skills** starts with trained skills. <kbd>F</kbd> includes all skills or restores the trained list. Try inspecting Investigation before examining a chest.
 - **Abilities** shows combat costs, actions, target requirements and ordinary damage before enemy modifiers. Affordable means you have the resource. You still need a legal combat decision and targets.
-- **Equipment** distinguishes applied gear, carried possessions and packed supplies. In Inventory, choose Drink and use Left/Right to review eligible recipients. In combat only the acting member can drink. **Traits** shows knowledge, class features and field effects.
+- **Equipment** distinguishes applied gear, carried possessions and packed supplies. In Inventory, choose Drink and use <kbd>Left</kbd> / <kbd>Right</kbd> to review eligible recipients. In combat only the acting member can drink. **Traits** shows knowledge, class features and field effects.
 
 [See the illustrated sheet](/termyra/interface/sheet/).
 
 ## Level up
 
-When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press **L** to return. From Company, **A** selects the highlighted member’s Advancement tab. Check who you are developing with **Q/E**. Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
+When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press <kbd>L</kbd> to return. From Company, <kbd>A</kbd> selects the highlighted member’s Advancement tab. Check who you are developing with <kbd>Q</kbd> / <kbd>E</kbd>.
 
-1. Move through earned levels with **Up/Down**. Use **[** and **]** to compare alternatives. The plan starts with the first choice at each step.
-2. Work from the earliest decision forward. Changing one restores defaults for later choices. **R** restores the whole plan. Use **Page Up/Down** to read longer descriptions.
-3. Press **Enter** to review every level for this member. **Esc** goes back. A second **Enter** commits the plan. **Space** speeds up the reveal and **X** finishes it.
+Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
+
+1. Move through earned levels with <kbd>Up</kbd> / <kbd>Down</kbd>. Use <kbd>[</kbd> and <kbd>]</kbd> to compare alternatives. The plan starts with the first choice at each step.
+2. Work from the earliest decision forward. Changing one restores defaults for later choices. <kbd>R</kbd> restores the whole plan. Use <kbd>Page Up</kbd> / <kbd>Page Down</kbd> to read longer descriptions.
+3. Press <kbd>Enter</kbd> to review every level for this member. <kbd>Esc</kbd> goes back. A second <kbd>Enter</kbd> commits the plan. <kbd>Space</kbd> speeds up the reveal and <kbd>X</kbd> finishes it.
 
 [![Level two raises Neris’s maximum HP to 15 and improves ability attacks](/termyra/screens/level.webp)](/termyra/screens/level.webp)
 
 *The preview lists each change before you commit.*
 
-At five, compare all three paths. A second technique follows at ten, a choice at fifteen and a capstone at twenty. Master one previously learned technique at each of levels 6, 9, 14 and 18. You can improve each only once. A second target is useful in a crowd but a pair attack needs two living foes. Lower cost can keep an emergency action available later.
+| Levels | Decision |
+| --- | --- |
+| 5, 10, 15, 20 | Compare three [paths](/termyra/reference/specializations/) at five. A second technique follows at ten, a choice at fifteen and a capstone at twenty. |
+| 6, 9, 14, 18 | Master one previously learned technique each time. You can improve each only once. A pair attack needs two living foes. Lower cost can keep an emergency action available later. |
+| 7, 13, 17 | Promote a different trained skill to Expert at 7 and 13. Choose one Expert skill for Master at 17. At +6 proficiency these ranks contribute +9 and +12. |
 
-Promote a different trained skill to Expert at 7 and 13. Choose one for Master at 17. At +6 proficiency these ranks contribute +9 and +12. Compare Skills before choosing who leads. See [advancement](/termyra/reference/advancement/) for the full schedule.
+Compare Skills before choosing who leads. See [advancement](/termyra/reference/advancement/) for the full schedule.
 
 ## Retraining
 
 Retrain to revisit earned choices such as your specialization or a mastery that needs two targets. You keep your creation choices, class and background. A member needs an applied level with a choice. The first is the attribute decision at level four.
 
 1. At the inn open **People** and ask [Ysra Dain](/termyra/characters/ysra/) to go over the drills.
-2. Select the member with **Q/E**. Check the name and fee. The first retraining is free for each member. Later changes cost three gold per applied level, so a second plan at level six costs eighteen gold.
-3. Rebuild from the original scores through the member’s current level. Check later choices again after changing a path. Review and confirm as for a level up, or back out with **Esc**.
+2. Select the member with <kbd>Q</kbd> / <kbd>E</kbd>. Check the name and fee. The first retraining is free for each member. Later changes cost three gold per applied level, so a second plan at level six costs eighteen gold.
+3. Rebuild from the original scores through the member’s current level. Check later choices again after changing a path. Review and confirm as for a level up, or back out with <kbd>Esc</kbd>.
 
 Review any equipment that requires a particular path or technique afterwards. Retraining doesn’t refill HP or class points. Rest separately.
