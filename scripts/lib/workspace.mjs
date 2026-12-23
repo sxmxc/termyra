@@ -7,30 +7,37 @@ const profiles =
   /^(debug|release|browser|tmp|doc|package|tests|criterion|nextest|flycheck\d+|rust-analyzer|\.rustc_info.json|CACHEDIR.TAG|[\w_]+-(unknown|pc|apple|linux)-[\w-]+)$/;
 const scratch =
   /\.(py|sh|mjs|deb|log\d*|out|env)$|^termyratest|^(?:usr|etc|apps|crates|venv|Cargo.toml|sg\d+)$/;
-function reviewIssues() {
-  const root = "artifacts/review";
+// Evidence may be grouped by run, scenario or client. Never follow links.
+const evidenceFile = /\.(?:md|txt|png|jpe?g|webp|html|jsonl?|csv|zip|tar\.gz)$/i;
+const scratchName = /^scratch(?:[._-]|$)/i;
+const scratchDirectory =
+  /^(?:node_modules|__pycache__|venv|site-packages|target|usr|etc|temporary-server)$/i;
+
+function evidenceIssues(category) {
   const parent = stat("artifacts");
-  if (parent && !parent.isDirectory()) return ["artifacts"];
+  if (!parent) return [];
+  if (!parent.isDirectory()) return ["artifacts"];
+
+  const found = [];
+  function visit(dir) {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      const entry = stat(path);
+      if (!entry || entry.isSymbolicLink() || name.startsWith(".") || scratchName.test(name)) {
+        found.push(path);
+      } else if (entry.isDirectory()) {
+        if (scratchDirectory.test(name)) found.push(path);
+        else visit(path);
+      } else if (!entry.isFile() || !evidenceFile.test(name)) {
+        found.push(path);
+      }
+    }
+  }
+
+  const root = join("artifacts", category);
   const directory = stat(root);
   if (directory && !directory.isDirectory()) return [root];
-  const found = [];
-  for (const name of entries(root)) {
-    const file = join(root, name);
-    if ((name === "journey" || name === "p7" || name === "people") && stat(file)?.isDirectory()) {
-      const allowed = name !== "p7"
-        ? /^[a-z0-9.-]+\.(html|png)$/
-        : /^(?:(?:native|company|reserve|index)\.html|(?:narrow|check|journal|departure|arrival|pier|service)\.png)$/;
-      for (const child of entries(file)) {
-        const path = join(file, child);
-        if (!stat(path)?.isFile() || !allowed.test(child))
-          found.push(path);
-      }
-    } else if (
-      !stat(file)?.isFile() ||
-      !/^(index\.html|(?:native|ratzilla)-(?:[a-z0-9-]+|[0-9]{2}-[A-Za-z0-9-]+)\.png)$/.test(name)
-    )
-      found.push(file);
-  }
+  if (directory) visit(root);
   return found;
 }
 // cargo-dist stages the client alongside archives, installers and checksums.
@@ -133,24 +140,22 @@ function issues() {
       if (entry && !entry.isDirectory()) found.push(path);
     }
   }
-  for (const dir of [".runtime", ".venv", "artifacts"]) {
+  for (const dir of [".runtime", ".venv"]) {
     if (stat(dir)?.isSymbolicLink()) found.push(dir);
-    for (const name of entries(dir)) {
-      if (dir === "artifacts" && name === "playtest") {
-        const root = join(dir, name);
-        if (!stat(root)?.isDirectory()) found.push(root);
-        for (const child of entries(root)) {
-          const path = join(root, child);
-          if (!stat(path)?.isFile() || !/^(report\.md|(?:altar|brace|wheel)\.png)$/.test(child))
-            found.push(path);
-        }
-      } else if (scratch.test(name) || (dir === "artifacts" && name !== "review"))
-        found.push(join(dir, name));
+    for (const name of entries(dir))
+      if (scratch.test(name)) found.push(join(dir, name));
+  }
+  const artifacts = stat("artifacts");
+  if (artifacts && !artifacts.isDirectory()) found.push("artifacts");
+  else {
+    for (const name of entries("artifacts")) {
+      if (name === "review" || name === "playtest")
+        found.push(...evidenceIssues(name));
+      else found.push(join("artifacts", name));
     }
   }
   for (const name of entries("apps/web"))
     if (/^dist\.next(?:-|$)/.test(name)) found.push(join("apps/web", name));
-  found.push(...reviewIssues());
   return found;
 }
 function size(path, seen) {
@@ -190,7 +195,7 @@ export function workspace(action) {
     return;
   }
   if (action === "clean-review") {
-    const unknown = reviewIssues();
+    const unknown = evidenceIssues("review");
     if (unknown.length)
       throw Error(
         "Refusing unrecognized review files or symlinks: " + unknown.join(", "),
