@@ -16,7 +16,7 @@ Each check consumes one approach per site. The lead uses the named skill and att
 
 ## Companions and resources
 
-Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](../playing.md#tactical-combat) covers starting resources and their recovery.
+Players control up to four adventurers in two ranks. A living front rank screens the rear against ordinary melee attackers. Slingers and casters with ranged reach may attack either rank. An announced support target stays fixed. If that ally falls, the action fails. Rear melee attacks lose two points of accuracy and damage. Back-row ranged attacks have no such penalty. Temperament is descriptive. The [class table](https://sxmxc.github.io/termyra/reference/classes/#starting-techniques) compares starting resources and technique costs.
 
 Settlement names the deployed companions, records the assignment and actual outcome, and includes new discoveries and decisions made in the field. The latest receipt and eight previous receipts keep a short history. The Journal continues to show persistent discoveries and campaign outcomes after a receipt expires.
 
@@ -32,7 +32,7 @@ Examination describes physical evidence. Passive Perception compares 10 plus the
 
 ## Combat
 
-Each class starts with [four actions](../playing.md#tactical-combat) alongside weapons, items, Defend and escape. Encounters allow four foes. Ordinary groups below level 4 through Hard start with at most two. Initiative is d20 plus Dexterity, +1 for Restless or −1 for Deep Sleeper. Enemies add encounter pressure. Dexterity then stable actor order breaks ties. A summon joins next round. Dead actors lose pending turns. A disclosed heal fizzles if its target falls. Committed actions spend their costs even on a miss. Flat healing riders resolve independently. A successful damaging attack starts at 1 or more. Weakness adds half rounded down, resistance halves with a floor of 1, immunity cancels damage and wards absorb last.
+Each class starts with [four actions](https://sxmxc.github.io/termyra/playing/combat/) alongside weapons, items, Defend and escape. Encounters allow four foes. Ordinary groups below level 4 through Hard start with at most two. Initiative is d20 plus Dexterity, +1 for Restless or −1 for Deep Sleeper. Enemies add encounter pressure. Dexterity then stable actor order breaks ties. A summon joins next round. Dead actors lose pending turns. A disclosed heal fizzles if its target falls. Committed actions spend their costs even on a miss. Flat healing riders resolve independently. A successful damaging attack starts at 1 or more. Weakness adds half rounded down, resistance halves with a floor of 1, immunity cancels damage and wards absorb last.
 
 Attack rolls use d20 plus proficiency and the weapon or class modifier, including equipment and training. Apply Fever and any rear melee penalty. A natural 1 misses and a natural 20 hits and doubles the damage dice. Otherwise meet or exceed AC. Unarmored defense starts at 10 plus Dexterity. Light armor replaces the base, medium armor caps the Dexterity bonus at two and heavy armor ignores Dexterity. Add shield, gear and training bonuses.
 
@@ -53,7 +53,7 @@ Guard, Ward and Counter expire at the recipient’s next turn after a foe acts. 
 
 Hallow and Beacon can protect a healthy recipient. Rescue targets a fallen ally. Interrupt cancels a channel.
 
-Moths distract, sentinels brace before crushing and acolytes heal. An Echo sings to inflict Burn. Scouts can call reinforcements and cooks rally allies. Rats apply pressure while beetles brace. The [combat controls](../playing.md#tactical-combat) support interruption, targeting and guarding. Flee checks d20 plus Dexterity modifier against 10 plus the highest living foe Dexterity modifier. Success suspends this encounter and spends the main action. Extraction remains a separate exploration decision.
+Moths distract, sentinels brace before crushing and acolytes heal. An Echo sings to inflict Burn. Scouts can call reinforcements and cooks rally allies. Rats apply pressure while beetles brace. The [combat controls](https://sxmxc.github.io/termyra/playing/combat/) support interruption, targeting and guarding. Flee checks d20 plus Dexterity modifier against 10 plus the highest living foe Dexterity modifier. Success suspends this encounter and spends the main action. Extraction remains a separate exploration decision.
 
 ## Advancement
 
@@ -78,7 +78,7 @@ Through Ysra Dain at the Tin Bell each member may rebuild from creation at the c
 
 Fever subtracts one from weapon and ability attack rolls. Pearl brine heals up to 3 HP and cures the drinker’s Fever, even at full HP. Outside combat you can treat a conscious deployed companion. Forcing a spore vent clears the air but causes or preserves Fever. Securing it successfully cures Fever. Escape exhausts the active party (−1 on skill checks). Anyone still down at victory or escape recovers with 1 HP and another wound. Each wound costs one on saves, capped at two. Rest clears all three conditions across the roster.
 
-Three death save successes stabilize a wiped company. Three failures mean defeat. Normal recovery costs expedition spoils. Permanent Hardcore death archives the company. On Hardcore a companion with at least three untreated wounds dies at settlement and returns loaned items. See [recovery](../playing.md#recovery).
+Three death save successes stabilize a wiped company. Three failures mean defeat. Normal recovery costs expedition spoils. Permanent Hardcore death archives the company. On Hardcore a companion with at least three untreated wounds dies at settlement and returns loaned items. See [recovery](https://sxmxc.github.io/termyra/playing/recovery/).
 
 ## Class techniques
 
@@ -170,7 +170,7 @@ New boards offer levels relative to the player (−3, even, +1, +2, bounded to 1
 
 A patrol lead matches the contract. Escorts can lag by a level or reach the end of their natural range up to two levels earlier. For each level above first, add 0.5/1.2/2.3/3 HP for minions, standard enemies, elites and Keepers respectively, rounding down after multiplication. Every two levels add one attack and damage, every four add one armor class. Keepers add their resulting HP times the extra company percentage points divided by 90, rounded down. From level 5 an eligible foe has a 30% chance of its authored variant. Armored adds two armor class. Frenzied adds three strike damage at half HP or below. Cover gives another foe three armor class until it acts. A healer can Mend twice. Split Shot spends three Focus for 2d8 against a pair. Pinning Volley trades damage for control.
 
-Glass Garden and Drowned Archive place the writ and altar independently on reachable upper and lower routes. Signs give the next open direction. Successful local aid can substitute for reading the writ on current boards. Failed aid leaves the writ accessible. Parley at the altar for encounter XP. Only a contract listing the accord as an alternative pays for it. The keeper departs with its loot. Killing the keeper instead preserves the rare drop. Cleared rooms retain the fallen enemy identity. See [controls](../playing.md#keeper-contracts).
+Glass Garden and Drowned Archive place the writ and altar independently on reachable upper and lower routes. Signs give the next open direction. Successful local aid can substitute for reading the writ on current boards. Failed aid leaves the writ accessible. Parley at the altar for encounter XP. Only a contract listing the accord as an alternative pays for it. The keeper departs with its loot. Killing the keeper instead preserves the rare drop. Cleared rooms retain the fallen enemy identity. See [controls](https://sxmxc.github.io/termyra/playing/exploration/#keeper-contracts).
 
 Helping the Gardeners or Boatmen requires the family's clue technique on the upper floor. The attempt is shared by the party. Success neutralizes the corresponding hazard. Only completing the contract and extracting awards the additional 10 XP and records one favor with that community. The board and subsequent greetings reflect past help. Favors belong to the player.
 

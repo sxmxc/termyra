@@ -136,7 +136,7 @@ Run `node --test tests/pki.test.mjs` with Node 24+ and OpenSSL 3. The suite crea
 
 ### Dynamic realm migration
 
-The deployment journey exercises actual core and per-realm Compose projects. It requires the browser, terminal and trust-store prerequisites of the HTTPS journey. A synthetic character enters battle before the provisioner adds Frosthold. The test checks both directories, WSS admission, character recovery, the renewed certificate, unchanged root, uninterrupted battle and unchanged unrelated containers. Separate probes exercise unavailable services from a second network. For a populated upgrade also follow the offline [backup and rollback rehearsal](../deployment.md#database-migrations). Never use player characters as automation fixtures.
+The deployment journey exercises actual core and per-realm Compose projects. It requires the browser, terminal and trust-store prerequisites of the HTTPS journey. A synthetic character enters battle before the provisioner adds Frosthold. The test checks both directories, WSS admission, character recovery, the renewed certificate, unchanged root, uninterrupted battle and unchanged unrelated containers. Separate probes exercise unavailable services from a second network. For a populated upgrade also follow the offline [backup and rollback rehearsal](../src/content/docs/hosting/backups.md#database-migrations). Never use player characters as automation fixtures.
 
 ## Termyra reference comparison
 

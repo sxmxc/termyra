@@ -10,4 +10,4 @@ Add `--ca root.crt` only for a public root certificate verified with that
 administrator. Never accept a private key. Remember Me is optional.
 Invitation-only servers still require email verification.
 
-[Player guide](https://github.com/sxmxc/termyra/blob/main/docs/playing.md)
+[Player guide](https://sxmxc.github.io/termyra/playing/)

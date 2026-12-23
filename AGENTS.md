@@ -27,7 +27,7 @@ Follow higher-level operating instructions and the user's explicit request first
 | How do I work here? | This guide applies throughout. Read every ancestor AGENTS.md down to each file you touch. The nearest guide refines local procedures. Cross-component changes follow all affected guides. |
 | What must players experience? | [Approved requirements](docs/product/requirements.md) govern product behavior. [Mechanics](docs/product/mechanics.md) distinguish implemented rules and provisional tuning. [P5 product direction](docs/product/gameplay.md#p5--dynamic-adventures-and-itemization) is complete under the owner’s conditional closure authorization. |
 | Which designs are settled? | Accepted [decisions](docs/decisions/) govern architecture subject to approved product decisions. [System documentation](docs/architecture/system.md) describes implementation and labels future boundaries. |
-| What comes next? | [Roadmap](docs/roadmap.md) sets milestone order. [Backlog](TODO.md) owns task state, dependencies and acceptance. [Handoff](docs/handoff.md) is a snapshot to verify. |
+| What comes next? | [Roadmap](docs/roadmap.md) sets milestone order. [Backlog](TODO.md) owns task state, dependencies and acceptance. [Open verification](docs/handoff.md) records evidence gaps. |
 | What actually happens? | Inspect source, configuration, tests and runtime evidence. Code can contain defects and tests can encode wrong assumptions. Neither overrides approved behavior. |
 
 Update the owning decision when superseded. In documentation-only work, identify runtime conflicts explicitly without enshrining them as requirements. If code violates a clear requirement, treat it as a defect. If binding sources conflict or a choice would change product behavior, security, architecture or scope beyond authorization, surface the conflict and ask for the specific decision. Continue independent work. Never settle a conflict by silently changing a requirement or test.
@@ -72,7 +72,7 @@ Treat configuration as an operator interface. Keep .env.example accurate and doc
 
 These rules apply to tracked and ignored paths. A clean Git status is insufficient.
 
-- Reserve docs/node_modules, docs/.astro and docs/dist for optional documentation tooling, target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for generated comparisons, artifacts/playtest for preserved independent evidence and backups for operator recovery. See [development](docs/development.md).
+- Reserve docs/node_modules, docs/.astro and docs/dist for optional documentation tooling, docs/src/content/docs/generated for reference Markdown, target for Cargo, .runtime for application state and local proxy settings, .venv for declared Python packages, apps/web/dist for packaged assets, artifacts/review for generated comparisons, artifacts/playtest for preserved independent evidence and backups for operator recovery. See [development](docs/development.md).
 - Use private OS temporary directories for scripts, transient logs, test copies, credentials and certificates. Prefer direct output. Never accumulate numbered outputs or install unrelated tools in the checkout. Use scoped cleanup on success, failure and interruption. Inspect ownership before removing leftovers. Never follow symlinks out of managed paths or infer ownership from names.
 - Keep reusable commands in scripts, helpers under scripts/lib and test implementations in tests or their component. Reuse tests/support and tests/e2e/system. Keep just out of runtime images.
 
@@ -165,7 +165,9 @@ Run broad checks once when justified. Record revision, timing and limitations. R
 
 ## Documentation maintenance
 
-Update the document that owns the behavior. Describe player-visible rules and operational consequences there. Link from other guides. Keep implementation history in Git, completed work out of the active backlog and only current decisions, compatibility limits, meaningful verification gaps and next work in the handoff. Avoid per-assignment reports. Preserve approvals and unique evidence.
+Follow [wiki maintenance](docs/website.md). Use ordinary Starlight Markdown for public guides. The hosting articles also ship offline. Keep engineering notes, campaign designs and answers outside the collection. Generate references from the validated Rust catalogue with `just docs-build`. Never edit generated pages or derive mechanics in the wiki. Select screenshots from disposable connected journeys, crop private identifiers and inspect numbered legends at desktop and mobile sizes.
+
+Update the document that owns the behavior. Describe player-visible rules and operational consequences there. Link from other guides. Keep implementation history in Git, completed work out of the active backlog and only meaningful verification gaps in the handoff. Avoid per-assignment reports. Preserve approvals and unique evidence.
 
 ## Completion
 

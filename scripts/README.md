@@ -14,7 +14,7 @@ Check the Docker context and project name before changing services. Configure th
 
 ### just account invite
 
-With Accounts running, issue a single-use 48-hour invitation. Share its secret privately. Use `just account revoke 42` with the printed numeric ID. Registration policy comes from [configuration](../docs/configuration.md#account-email).
+With Accounts running, issue a single-use 48-hour invitation. Share its secret privately. Use `just account revoke 42` with the printed numeric ID. Registration policy comes from [configuration](../docs/src/content/docs/hosting/configuration.md#account-email).
 
 ### just setup
 
@@ -64,17 +64,17 @@ List running and stopped containers, published ports and health. Compare the che
 
 ### just docs
 
-Install optional website dependencies with `npm --prefix docs ci`. Start the live guide at [localhost](http://localhost:4321/termyra/) using `just docs` or `just docs-dev`. Restart after external game content edits.
+Use stable Rust, Cargo, a linker, Node 24+ and npm. Install optional website dependencies with `npm --prefix docs ci`. Start the live guide at [localhost](http://localhost:4321/termyra/) using `just docs` or `just docs-dev`. Each start generates the reference from the Rust catalogue. Restart after changing game content or Rust.
 
 ### just docs-build
 
-Run `just docs-build` to generate the static site and Pagefind index in docs/dist. Use `npm --prefix docs run preview` to test search. See [site maintenance](../docs/src/content/docs/website.md).
+Run `just docs-build` to regenerate reference Markdown, the static site and Pagefind index in docs/dist. Use `npm --prefix docs run preview` to test search. See [site maintenance](../docs/website.md).
 
 ### just cli
 
 With Node, Rust, a terminal and reachable HTTPS ingress, run `just cli` to build and launch the native client. Direct local development uses `PUBLIC_ORIGIN` and automatically copies the Compose public root for internal TLS when no CA override is set. Quit from the main menu or press Ctrl+C.
 
-For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin or indirect gateway skips the Compose copy. See [public proxy settings](../docs/deployment.md#one-upstream-behind-a-public-proxy). The stack includes compose.http.yaml only for a bundled gateway with HTTP enabled. Status compares configured and published gateway ports without printing trusted addresses. For example, in a POSIX shell run
+For a remote service or native Caddy, set `ACCOUNT_ORIGIN` to its HTTPS origin. Set `ACCOUNT_CA` to the verified public PEM file for a private CA. An explicit origin or indirect gateway skips the Compose copy. See [public proxy settings](../docs/src/content/docs/hosting/networking.md#one-upstream-behind-a-public-proxy). The stack includes compose.http.yaml only for a bundled gateway with HTTP enabled. Status compares configured and published gateway ports without printing trusted addresses. For example, in a POSIX shell run
 
 ```sh
 ACCOUNT_ORIGIN=https://game.example.org ACCOUNT_CA=/path/to/root.crt just cli
@@ -88,7 +88,7 @@ $env:ACCOUNT_CA = "C:\certs\root.crt"
 just cli
 ```
 
-The shell variable `TERMYRA_CREDENTIAL_STORE` accepts `auto` (default), `system`, `file` (Linux only) or `disabled`. See [Remember me](../docs/playing.md#account-and-realm-access) before opting into local storage. Set `TERMYRA_REDUCED_MOTION=1` to skip combat highlights.
+The shell variable `TERMYRA_CREDENTIAL_STORE` accepts `auto` (default), `system`, `file` (Linux only) or `disabled`. See [Remember me](https://sxmxc.github.io/termyra/accounts/#remember-me) before opting into local storage. Set `TERMYRA_REDUCED_MOTION=1` to skip combat highlights.
 
 The recipe takes no arguments. For explicit flags use `node scripts/dev.mjs cli --server https://game.example.org --ca /path/to/root.crt`. Add `--save-server` to save the endpoint for direct client launches.
 
@@ -136,7 +136,7 @@ Use the verified running database to write a private cluster dump under `backups
 
 ### just db-reset
 
-Source only. Run without a target for usage and local slugs. Select a slug for one realm, `realms` for all gameplay or `all` to also delete Accounts. Requires stopped targets, current images, typed confirmation and an automatic private backup. Follow [reset and recovery](../docs/deployment.md#fresh-initialization-for-incompatible-development-builds).
+Source only. Run without a target for usage and local slugs. Select a slug for one realm, `realms` for all gameplay or `all` to also delete Accounts. Requires stopped targets, current images, typed confirmation and an automatic private backup. Follow [reset and recovery](../docs/src/content/docs/hosting/updates.md#fresh-initialization-for-incompatible-development-builds).
 
 ### just db-migrate
 
@@ -224,6 +224,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | --- | --- | --- |
 | scripts/analyze.mjs · developer | analyze | Offline measurements. See [usage](#just-analyze). |
 | scripts/setup.mjs · operator | setup | Node and Docker. Reconcile .env with protected backups and provision database roles, schemas and selected mail service. |
+| scripts/lib/operator-docs.mjs · packaging | internal | Prepare the public hosting articles for offline reading in the archive. |
 | scripts/distribution.mjs · maintainer | image TAG, package | Validate an exact image tag or verify public manifests and assemble the runtime archive. See [publication](../docs/development.md#application-versions). |
 | scripts/lib/caddy.mjs | internal | Verify and export the gateway public root. |
 | scripts/release.mjs · maintainer | release | Preview or push application tags and verify local release images. See [just release](#just-release). |
@@ -277,7 +278,7 @@ These are internal fixtures. Use the owning check command for setup, credential 
 
 ## Internal certificates
 
-Use Node 24+ and OpenSSL 3 in an operator-only checkout. See [certificate operations](../docs/pki.md). Run `node scripts/pki.mjs --help` for direct usage.
+Use Node 24+ and OpenSSL 3 in an operator-only checkout. See [certificate operations](../docs/src/content/docs/hosting/certificates.md). Run `node scripts/pki.mjs --help` for direct usage.
 
 ### just pki
 

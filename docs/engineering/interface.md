@@ -52,7 +52,7 @@ Check real keyboard and pointer flows on both targets. Use `just review` for a f
 
 Render the realm’s available services in order and use typed equipment categories for inspection. Keep shortcuts and labels in the shared view. Display text cannot authorize an action.
 
-Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](../playing.md) cover current solo and company play. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
+Follow the [canonical gameplay design](../design/gameplay/README.md) for dedicated layouts, navigation, evidence and owner approval. The [installed controls](https://sxmxc.github.io/termyra/playing/) cover current solo and company play. Preserve the distinction between extraction and completion and warn of permanent death risk before departure.
 
 ## Termyra widgets
 
@@ -60,6 +60,6 @@ The [approved study](../design/gameplay/README.md) governs cell roles. Use Ratat
 
 ## Settings and event playback
 
-Use the shared [Settings editor](../playing.md#settings-and-playback) for device preferences. Keep a draft for preview and write only on Apply. Platform adapters own storage and wakeups. Pause the presentation while reading combat history, editing settings or chatting. Consume playback controls before evaluating gameplay input. Keep outcome dialogs readable until dismissed.
+Use the shared [Settings editor](https://sxmxc.github.io/termyra/interface/#settings-and-playback) for device preferences. Keep a draft for preview and write only on Apply. Platform adapters own storage and wakeups. Pause the presentation while reading combat history, editing settings or chatting. Consume playback controls before evaluating gameplay input. Keep outcome dialogs readable until dismissed.
 
 Name the actor and target. Group a cost with the action and reveal damage, healing and conditions with the corresponding meters. Keep full calculations in expanded history. Distinguish witness speech, observable events and available commands. Describe payment, optional work and losses separately.

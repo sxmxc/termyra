@@ -1,6 +1,6 @@
 # Roadmap
 
-[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior. See [closed work](../TODO.md#closed-work) for approvals.
+[Backlog](../TODO.md) owns status and stable IDs. [Requirements](product/requirements.md) and [gameplay](product/gameplay.md) define approved behavior.
 
 | Milestone | Player or engineering outcome | Stable tasks |
 | --- | --- | --- |
@@ -23,21 +23,19 @@ For every player-facing increment the realm derives owner, realm, current lease 
 
 Use bounded versioned semantic requests and events, stable errors and safe retries. Verify compatibility, account request generation and the shared decoder on both targets for wire changes. The CLI must expose actions and feedback by keyboard in narrow and normal terminals. The browser must provide semantic controls, focus, zoom and safe text rendering. Both restore context, distinguish unavailable actions and preserve unrelated drafts. Exercise success, interruption, rejection and retry at the affected boundary, including concurrent writes and restart where applicable. Maintain authoring instructions and verify current saves against their pinned content. Apply [impact tiers](testing/checks.md), security, observability, backup, portability and independent deployment throughout.
 
+## Closed work
+
+P0–P3 and the engineering consolidation are complete. The owner accepted the interface checkpoints through 927463b and the integrated RPG at 72f5f5b. Dynamic adventures and itemization closed under conditional authorization at b537d23. Distribution engineering is complete. The owner confirmed Windows and Linux operation without specifying architecture or install method. Publication still requires separate approval.
+
 ## P6 · RPG Depth and Player Experience
 
-The owner accepted the opening mechanics at 38cab74. The follow-up corrections and focused checks close mechanical completeness, conditions and recovery, character calculations and inspection, and pre-stable consolidation.
+The owner accepted the opening mechanics at 38cab74 and conditionally authorized closure after focused verification of interactions, patrols, protection, narration, assignment exposure and presentation. Acceptance covers playback, settings, terminology, comparisons, companion management, advancement, native Quit and Remember Me, version visibility, editorial compatibility, rebuilds and timing hygiene.
 
-P6 is complete under the owner’s conditional authorization. Focused play on both clients and matched generation and combat diagnostics verified the [corrections to the independent findings](../TODO.md#closed-work). The [Director](product/dungeon-master.md) now considers previous patrols and routes to assigned subjects. The P7 foundation is accepted for production authoring. The owner accepted the six Tin Bell regulars, the opening of The Roads Below and the first Warlock arc. The owner also accepted contract sources, procedural work and company advancement through level twenty.
+The independent V20 evaluation of 5edf92514c80 recorded 16 completions and four withdrawals. Its HOLD cited opaque alternatives and repeated patrols. Entertainment scored 6/10, replayability and willingness to continue 5/10 each, economy and command discovery 4/10 each. The corrective checks carry no new score.
 
 ## P7 · Campaigns, Class Identity and Company Progression
 
-The shared sheet, private conversations and authored expeditions support five chapters, nine founder campaigns, conditional equipment and repeatable work after a resolution.
-
-Give the company a place in the world, authored stories worth pursuing, meaningful advancement, deliberate equipment goals and reasons to keep taking procedural work. Follow the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression), [canon](design/narrative/README.md) and [owner acceptance](../TODO.md#closed-work).
-
-1. **Prove a playable sequence (P7-01–02).** Start at the Tin Bell. Play a main campaign sequence and one substantial founder arc through a consequential fork and a later event that plays differently. Support all nine founder classes in the design from the start. Verify both paths before expanding the story catalogue.
-2. **Connect the systems (P7-03–05).** Let discoveries bring new clients and ordinary jobs to the board. Establish progression and resource choices before tuning equipment that depends on them.
-3. **Complete the stories and company loop (P7-06–07).** Finish the main campaign and all founder arcs using the proven interactions. Integrate preparation, spending, history and goals beyond the ending.
+The owner accepted the foundation, six permanent Tin Bell inhabitants (P7-01), the opening of The Roads Below and The Inheritance (P7-02), contract sources and procedural work (P7-03) and advancement through level twenty (P7-04 at 54dbc33). P7-05–07 completed equipment, five chapters, nine class campaigns and continued company play. See the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression) and [canon](design/narrative/README.md).
 
 ### Engineering acceptance
 

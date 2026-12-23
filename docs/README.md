@@ -1,8 +1,8 @@
 # Documentation
 
-[Documentation website](https://sxmxc.github.io/termyra/) · [Site maintenance](src/content/docs/website.md)
+[Documentation website](https://sxmxc.github.io/termyra/) · [Site maintenance](website.md)
 
-[Start here](../README.md) · [Play](playing.md) · [Development and change impact](development.md) · [Command reference](../scripts/README.md) · [Settings and realms](configuration.md) · [Deployment and recovery](deployment.md) · [Diagnostics](testing/diagnostics.md)
+[Start here](../README.md) · [Play](https://sxmxc.github.io/termyra/playing/) · [Development and change impact](development.md) · [Command reference](../scripts/README.md) · [Settings and realms](src/content/docs/hosting/configuration.md) · [Deployment and recovery](deployment.md) · [Diagnostics](testing/diagnostics.md)
 
 [Architecture decisions](decisions/) · [Player interface](engineering/interface.md) · [Content authoring](../content/README.md) · [Account API](api/openapi.json)
 
@@ -19,6 +19,6 @@
 | [Verification procedures](testing/checks.md) | Test prerequisites, coverage and smoke checks |
 | [Roadmap](roadmap.md) | Milestone sequence |
 | [Backlog](../TODO.md) | Task IDs, dependencies and acceptance criteria |
-| [Handoff](handoff.md) | Verified state, limitations and next objective |
+| [Handoff](handoff.md) | Outstanding verification |
 
-For future gameplay read [locations and private adventures](product/gameplay.md), [ADR 006](decisions/006-location-and-time.md) and the [rules reference](product/mechanics.md).
+For gameplay design read [locations and private adventures](product/gameplay.md), [ADR 006](decisions/006-location-and-time.md) and the [rules reference](product/mechanics.md).

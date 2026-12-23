@@ -2,19 +2,19 @@
 
 Termyra is in pre-stable development. Breaking changes are permitted. Replace obsolete implementations directly. Backward compatibility, historical data migrations, deprecated aliases and compatibility adapters require an explicit product requirement or owner request. Current-version persistence, security, integrity and recovery remain mandatory. The owner will establish a supported migration and compatibility policy before stable release.
 
-From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24+, rustup, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](deployment.md#secure-local-stack) for the smaller play-only installation.
+From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24+, rustup, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](src/content/docs/hosting/self-hosting.md#secure-local-stack) for the smaller play-only installation.
 
 ## Container workflow
 
 Configure `.env`, then run `just setup`, `just up` and `just status`. Start a native session with `just cli` or open the configured HTTPS origin.
 
 1. Configure `.env` using [.env.example](../.env.example) or accept defaults. Use `just setup` initially and after settings changes. It preserves identities, provisions databases and starts the selected local dependencies. Use `just doctor` to diagnose configuration and prerequisites.
-2. After a reboot run `just doctor`, `just up`, `just status`. Up waits for container health, builds absent application images and reconciles configuration. Use `just ca` to obtain the public trust root and `just cli` for native play. Use [player instructions](playing.md) for browser and mail.
+2. After a reboot run `just doctor`, `just up`, `just status`. Up waits for container health, builds absent application images and reconciles configuration. Use `just ca` to obtain the public trust root and `just cli` for native play. Use [player instructions](https://sxmxc.github.io/termyra/playing/) for browser and mail.
 3. Use `just logs accounts` or `just realm logs normal`. Omit the service for core services. Ctrl+C stops following. Check db health with `just db-status`. Fix the first failing service. Restore a protected configuration backup on validation failure and resolve port conflicts before retrying. Never rotate passwords by editing .env alone.
 4. `just restart` reuses existing containers. Check status until healthy. `just build` updates tags only. `just rebuild` builds and replaces web, accounts and all directory realms, waits and verifies running images. Limit interruption with `just rebuild accounts`, `just rebuild web` or `just rebuild realms`. The latter builds once and forces replacement of every vacant configured realm even after a cached build. It stops before building if a realm has connected players. Active connections to replaced services can drop.
 5. `just down` explicitly removes the configured containers and network. Database and CA volumes remain. Store backups separately. See [operations](deployment.md) for recovery.
 
-Use `just start web` or `just stop web` for individual core services. `just realm create frosthold normal_v1` creates an independent deployment. Refresh the realm list in either client. Inspect `just realm status frosthold` and `just realm logs frosthold`. For planned maintenance drain, wait for players, then stop, upgrade or restart that deployment. See the [lifecycle commands](../scripts/README.md#core-services-and-independent-realms). Keep .runtime and the internal CA pin with your backups. Enable [scheduled renewal](pki.md#maintenance).
+Use `just start web` or `just stop web` for individual core services. `just realm create frosthold normal_v1` creates an independent deployment. Refresh the realm list in either client. Inspect `just realm status frosthold` and `just realm logs frosthold`. For planned maintenance drain, wait for players, then stop, upgrade or restart that deployment. See the [lifecycle commands](../scripts/README.md#core-services-and-independent-realms). Keep .runtime and the internal CA pin with your backups. Enable [scheduled renewal](src/content/docs/hosting/certificates.md#maintenance).
 
 ## Iterative workflow
 
@@ -34,7 +34,7 @@ The last command expands the current bindings into native loopback routes for Ca
 
 Ctrl+C stops a foreground process. Restart affected native services after source changes and reconnect after realm restarts.
 
-For SSH, run commands on the service host. Tunnel HTTPS and mail with `ssh -L 8443:127.0.0.1:8443 -L 8025:127.0.0.1:8025 user@host` for a localhost origin at those ports. For a separate workstation on a private network use the [remote procedure](deployment.md#remote-deployment), matching browser and CLI origin, DNS, binding, certificate and advertised WSS endpoints. Keep db, mail and the static upstream private. Use [configuration](configuration.md) for listener, upstream and service URL overrides. Use protected authenticated links across hosts.
+For SSH, run commands on the service host. Tunnel HTTPS and mail with `ssh -L 8443:127.0.0.1:8443 -L 8025:127.0.0.1:8025 user@host` for a localhost origin at those ports. For a separate workstation on a private network use the [remote procedure](src/content/docs/hosting/networking.md#remote-deployment), matching browser and CLI origin, DNS, binding, certificate and advertised WSS endpoints. Keep db, mail and the static upstream private. Use [configuration](src/content/docs/hosting/configuration.md) for listener, upstream and service URL overrides. Use protected authenticated links across hosts.
 
 ## Change impact
 
@@ -61,17 +61,17 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 
 Use `just check-full` for combined local coverage when justified. Linux journeys and deployment remain explicit. See [command reference](../scripts/README.md).
 
-The [private PKI commands](pki.md) require OpenSSL 3. Keep deployment state outside target and source control.
+The [private PKI commands](src/content/docs/hosting/certificates.md) require OpenSSL 3. Keep deployment state outside target and source control.
 
 ## Shared client iteration
 
-Use `TERMYRA_CREDENTIAL_STORE=disabled just cli` to skip saved credentials. See [native storage](playing.md#account-and-realm-access) for backend selection. The Linux client journey isolates file storage in a private temporary state directory and disconnects Secret Service. Only enable real system integration on a disposable test account with an isolated keyring. Keep credential tests out of the checkout.
+Use `TERMYRA_CREDENTIAL_STORE=disabled just cli` to skip saved credentials. See [native storage](https://sxmxc.github.io/termyra/accounts/#remember-me) for backend selection. The Linux client journey isolates file storage in a private temporary state directory and disconnects Secret Service. Only enable real system integration on a disposable test account with an isolated keyring. Keep credential tests out of the checkout.
 
 Use `just preview login`, `just preview login-file` and `just preview login-consent` for the native options without connecting. Use `just preview fight-08` for a fixed combat feedback frame.
 
 Run `node scripts/web.mjs setup` once when upgrading a checkout or changing Rust toolchains. It installs the wasm32-unknown-unknown target and a matching wasm-bindgen CLI. Use `node scripts/web.mjs check` to diagnose a missing target or tool. See the [command reference](../scripts/README.md#just-build-web).
 
-Edit the shared views and controllers under apps/client/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](playing.md).
+Edit the shared views and controllers under apps/client/src/accounts. `just cli` rebuilds and runs the terminal. `just build-clients` builds the release binary and browser assets without launching services. For Compose, run `just rebuild web` and refresh the public root. In the foreground workflow leave `just dev-web` running, use `just build-web` in another terminal and refresh. Browser code is loaded once per page. Return to character selection before switching targets. See [controls](https://sxmxc.github.io/termyra/playing/).
 
 ## Termyra visual checks
 
@@ -98,7 +98,7 @@ Use the [preview selectors](../scripts/README.md#character-sheet-previews) for s
 
 ## Generated output
 
-The [documentation website](src/content/docs/website.md) is optional. Use `npm --prefix docs ci` for dependencies, `just docs` for live editing and `just docs-build` for static output. Reserve docs/node_modules, docs/.astro and docs/dist for npm and Astro. Game cleanup commands leave these directories alone.
+The optional [wiki](website.md) requires stable Rust, Cargo, a linker, Node 24+ and npm. Use `npm --prefix docs ci` for dependencies, `just docs` for live editing and `just docs-build` for static output. Both just recipes generate the reference before Astro starts. Reserve docs/node_modules, docs/.astro and docs/dist for npm and Astro, and docs/src/content/docs/generated for the Rust example. Game cleanup commands leave these directories alone.
 
 Use `just disk-usage` to locate growth and `just hygiene` to inspect unexpected build files. Keep target exclusive to Cargo. The dist profile and cargo-dist bundles in target/distrib count as build output. Copy bundles elsewhere before a full build cleanup. `just clean` drops incremental caches, `just clean-build` removes all root Cargo output and `just clean-review` removes generated review evidence. Keep the independent report and its three screenshots in artifacts/playtest. Only generated gallery files belong in artifacts/review. None of these commands removes artifacts/playtest, .runtime, .env, backups, .venv, user tools, volumes or the packaged browser site. The public CA copy and foreground Caddyfile live under .runtime. Web packaging uses a private apps/web/dist.next-* staging directory for same-filesystem renames. Hygiene flags any that survive interruption. Avoid cleanup during active builds or captures.
 
@@ -121,7 +121,7 @@ just up
 just status
 ```
 
-Check the running versions and every realm before reopening access. Preserve the project name. For incompatible pre-stable gameplay data, [reset selected source databases](deployment.md#fresh-initialization-for-incompatible-development-builds) only if their loss is acceptable. Otherwise restore the matching pre-upgrade state and application images together. See [recovery](deployment.md#database-migrations).
+Check the running versions and every realm before reopening access. Preserve the project name. For incompatible pre-stable gameplay data, [reset selected source databases](src/content/docs/hosting/updates.md#fresh-initialization-for-incompatible-development-builds) only if their loss is acceptable. Otherwise restore the matching pre-upgrade state and application images together. See [recovery](src/content/docs/hosting/backups.md#database-migrations).
 
 ## Application versions
 
@@ -149,7 +149,7 @@ The default selects all three applications. For a coordinated subset use `just r
 
 The command checks clean main against live origin/main and checks selected Cargo.lock entries. It requests an atomic push of only missing annotated tags. It never pushes a branch or moves a release tag. A previously released version keeps its original commit, even when main has advanced. Bump affected versions before releasing changed code. If a push fails, run the preview again to check which tags reached origin. A retry reuses matching tags and pushes only the missing ones.
 
-Local Docker builds start after the push and run independently of Actions. Each uses its tagged source in a temporary checkout, so unchanged applications keep their original release identity. BuildKit reuses dependency layers across revisions. The application build consumes the selected source and release metadata. Allow time and disk space for a cold build on the first run. The command verifies image version, revision and title. It updates local project image tags without replacing running containers. Repeating the command after a build failure rebuilds the selected images. It does not restart GitHub jobs. A later `just build` builds the current checkout again and can replace a release image with a development image. See [release commands](../scripts/README.md#just-release) and [independent updates](deployment.md#independent-updates).
+Local Docker builds start after the push and run independently of Actions. Each uses its tagged source in a temporary checkout, so unchanged applications keep their original release identity. BuildKit reuses dependency layers across revisions. The application build consumes the selected source and release metadata. Allow time and disk space for a cold build on the first run. The command verifies image version, revision and title. It updates local project image tags without replacing running containers. Repeating the command after a build failure rebuilds the selected images. It does not restart GitHub jobs. A later `just build` builds the current checkout again and can replace a release image with a development image. See [release commands](../scripts/README.md#just-release) and [independent updates](src/content/docs/hosting/updates.md#independent-updates).
 
 [Application images](../.github/workflows/images.yml) builds each service on native AMD64 and ARM64 runners. The web job compiles one WASM bundle on the build host for both Nginx images. Docker builds use pinned cargo-chef to cache locked dependencies separately from application code and release metadata. Only the build stages need that tool. Each service compiles its own executable. The tag workflow exports intermediate layers to mutable GHCR cache tags named buildcache-amd64, buildcache-arm64 or buildcache-web in the corresponding package. These layers can contain source. Keep secrets out of the build context. Cache tags are disposable and must never be used as application versions.
 
@@ -161,4 +161,4 @@ Wait for successful jobs. Link all packages to sxmxc/termyra, grant this reposit
 
 For a local preflight on clean main with all release tags fetched, Node 24+, just, GNU tar and skopeo, run `node scripts/distribution.mjs package`. It checks the image index, architecture-specific labels and tag commits, then writes target/server-package/termyra-server-REVISION-HASH.tar.gz and its .sha256. Each ID uses 12 hex digits of the Git revision and 12 of the archive checksum. For isolated rehearsal only, `package --local PREFIX` uses locally built PREFIX-accounts:trial, PREFIX-realm:trial and PREFIX-web:trial with the same OCI metadata. These archives require those local IDs and must never be published.
 
-After owner approval run `gh workflow run server-package.yml --ref main -f prerelease=false` or use **Actions → Self-hosting archive → Run workflow** on main. It checks anonymous GHCR reads, pins image digests and publishes a separate bundle-REVISION-HASH release. The [release notes](../.github/bundle-notes.jq) show component versions, architectures and source commits from the archived release.json. Expand the details for protocol versions and image digests. An included prerelease forces prerelease status. It builds no images. Verify the uploaded checksum and [installation instructions](deployment.md#self-hosting-archive). Retry a failed verification after fixing access. If a release was partially created, inspect and recover the matching assets without replacing published files. Deployment needs separate approval.
+After owner approval run `gh workflow run server-package.yml --ref main -f prerelease=false` or use **Actions → Self-hosting archive → Run workflow** on main. It checks anonymous GHCR reads, pins image digests and publishes a separate bundle-REVISION-HASH release. The [release notes](../.github/bundle-notes.jq) show component versions, architectures and source commits from the archived release.json. Expand the details for protocol versions and image digests. An included prerelease forces prerelease status. It builds no images. Verify the uploaded checksum and [installation instructions](src/content/docs/hosting/self-hosting.md#self-hosting-archive). Retry a failed verification after fixing access. If a release was partially created, inspect and recover the matching assets without replacing published files. Deployment needs separate approval.

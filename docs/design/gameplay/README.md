@@ -1,6 +1,6 @@
 # Gameplay interface
 
-Use the [player guide](../../playing.md) for current controls. Resolve gameplay decisions with the owner before changing rules. Preserve account, creation and roster workflows when changing play.
+Use the [player guide](https://sxmxc.github.io/termyra/playing/) for current controls. Resolve gameplay decisions with the owner before changing rules. Preserve account, creation and roster workflows when changing play.
 
 ## Reference set
 
@@ -43,7 +43,7 @@ Enter or Prepare opens review. A distinct **Depart** submits the selected offer 
 
 Keep the dungeon, room, visible names, exits and concise assignment above the scrolling Dungeon Master history. Narrate the surroundings in that history and repeat current observations on `look`. Pair the discovered graph with hero meters, carried gold, tonics and expedition keys. Pin the editable prompt and hints below. At narrow widths use the map command and character or inventory views for secondary information.
 
-Draw only disclosed edges. Show unknown endpoints without disclosing the total, lock or secret state until known. A movement command follows a cardinal edge. Discovery can change available commands and edges. Enter submits one command. Tab cycles visible completions and Up recalls recent commands. Keep slash chat separate. Combat suspends editing until control returns. See the [command reference](../../playing.md#exploration-commands).
+Draw only disclosed edges. Show unknown endpoints without disclosing the total, lock or secret state until known. A movement command follows a cardinal edge. Discovery can change available commands and edges. Enter submits one command. Tab cycles visible completions and Up recalls recent commands. Keep slash chat separate. Combat suspends editing until control returns. See the [command reference](https://sxmxc.github.io/termyra/playing/exploration/#exploration-commands).
 
 The room footer reserves exits, objective and loose supplies. Use [ and ] for long room text and Page Up or Page Down for history. The shared Ratatui widget keeps the cardinal grid fixed, scales cell spacing and clips to a cursor-centered viewport when necessary. Cycle visited rooms with arrows or Tab and inspect the full name below the chart. The route starts at the hero and excludes fog and closed gates.
 
@@ -51,7 +51,7 @@ The [tui-nodes 0.10 manifest](https://docs.rs/crate/tui-nodes/0.10.0/source/Carg
 
 ### Combat
 
-Combat uses the owner-supplied Termyra Combat Pack for the tactical screen. Compare the 80×24 native and 112×30 Ratzilla pairs in artifacts/review/index.html. The [controls and class menus](../../playing.md#tactical-combat) follow the pinned discipline. At small widths shorten actor labels and retain duplicate numbers. Keep full names in inspection. Enemy responses appear immediately in history. There is no extra acknowledgment turn. Outcome panels dim the resolved battlefield, hide stale actions and let L open final history. Split initiative at the round boundary and mark delayed actors with an asterisk. Emphasize changes together for 850 ms using shared Ratatui styles and one timer per exchange. Reduced motion skips the emphasis. Keep the record available in both modes.
+Combat uses the owner-supplied Termyra Combat Pack for the tactical screen. Compare the 80×24 native and 112×30 Ratzilla pairs in artifacts/review/index.html. The [controls and class menus](https://sxmxc.github.io/termyra/playing/combat/) follow the pinned discipline. At small widths shorten actor labels and retain duplicate numbers. Keep full names in inspection. Enemy responses appear immediately in history. There is no extra acknowledgment turn. Outcome panels dim the resolved battlefield, hide stale actions and let L open final history. Split initiative at the round boundary and mark delayed actors with an asterisk. Emphasize changes together for 850 ms using shared Ratatui styles and one timer per exchange. Reduced motion skips the emphasis. Keep the record available in both modes.
 
 Keep a dedicated tactical screen even for one hero and one enemy. Lead with round, active actor and room. Upper left shows enemy rows with target marker, HP, known defenses and disclosed intent. Show the selected action, legal target, authoritative hit chance, damage and cost where known. Upper right keeps party resources and ordered initiative with the active actor marked in text. Separate target, acting combatant and keyboard focus visually.
 
@@ -86,7 +86,7 @@ Keep difficulty independent of readiness. Reference art grants no authority to a
 
 ## Private character inspection
 
-Use the supplied Termyra Sheet Pack for the six inspection tabs and overlays. During private management add Advance, Inventory and Company and show the selected member and company position above the tabs. Keep candidate inspection read-only. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](../../playing.md#live-character-sheet).
+Use the supplied Termyra Sheet Pack for the six inspection tabs and overlays. During private management add Advance, Inventory and Company and show the selected member and company position above the tabs. Keep candidate inspection read-only. Compare all 16 pairs per platform in artifacts/review/index.html. Keep one active table, a contextual explanation, persistent meters where space allows and a centered, scrollable dialog. On compact displays inspect Status on Overview. Show the actual package, chosen skill source, inventory, dungeon and current resource state. A row describes a capability without casting, equipping or advancing play. See [sheet controls](https://sxmxc.github.io/termyra/playing/characters/#live-character-sheet).
 
 ## Corrective sequence and acceptance
 

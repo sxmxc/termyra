@@ -1,6 +1,6 @@
 # Authoring adventures
 
-These examples include hidden circumstances. For player controls see [exploration](../playing.md#field-interactions). The realm loads a validated [play book](../../crates/content/src/play.rs). Follow [play compatibility](../../content/README.md#play-compatibility) when changing an existing catalogue.
+These examples include hidden circumstances. For player controls see [exploration](https://sxmxc.github.io/termyra/playing/exploration/#field-interactions). The realm loads a validated [play book](../../crates/content/src/play.rs). Follow [play compatibility](../../content/README.md#play-compatibility) when changing an existing catalogue.
 
 ## Build an incident
 

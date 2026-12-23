@@ -12,6 +12,6 @@ For a local stack install just, Node 24+, OpenSSL 3 and Docker Compose with Linu
 - Keep rules on the server and simulation reproducible from the same seed, versions and commands. Add focused tests for the affected behavior.
 - Use the shared views for both clients. Check keyboard navigation and narrow layouts with `just preview tavern` and `just preview tavern browser`, substituting the affected scene.
 - Follow [content authoring](content/README.md) for original definitions and validation. Identify provenance and distinguish functional data from creative work under the [licensing policy](LICENSING.md). Discuss mixed assets before submitting.
-- Edit the guide that owns the behavior. Follow [website maintenance](docs/src/content/docs/website.md) for Astro and generated references.
+- Edit the guide that owns the behavior. Follow [website maintenance](docs/website.md) for Astro and generated references.
 
 Run `just check` and the [checks relevant to your change](docs/testing/checks.md), such as `just test engine` or `just docs-build`. Use disposable services for data tests. In a pull request explain why, link any issue and report what you tested. Include useful screenshots for interface changes and call out breaking changes. Leave unrelated rewrites for another discussion.

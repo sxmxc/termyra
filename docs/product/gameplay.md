@@ -6,7 +6,7 @@ The [current runtime](../architecture/system.md) supports private solo and compa
 
 Players should see actions and their effects in order, with the relevant health, resources and conditions visible at each step. Both clients offer local pacing, detail and accessibility settings. Reconnecting shows the current saved scene. Presentation never advances play. Use character names, distinguish speech from narration and keep mechanical costs, targets and consequences explicit. Identify the wearer and where replaced gear will go before a transfer.
 
-[P6](../roadmap.md#p6--rpg-depth-and-player-experience) is accepted under conditional authorization. [P7 requirements](requirements.md#p7--campaigns-class-identity-and-company-progression) extend private expedition memory with authored campaigns and company development. The shared sheet, contextual dialogue, private story facts and explicit expedition objectives are implemented. The owner accepted the production inhabitants and campaigns with P7.
+See [campaign and company requirements](requirements.md#p7--campaigns-class-identity-and-company-progression) for later additions and the [roadmap](../roadmap.md) for acceptance.
 
 ## Entering play
 
@@ -22,7 +22,7 @@ The Tin Bell is the sole playable hub. Each realm has an independent community a
 
 The terminal remains compact and keyboard-first. Use short descriptions, changing opportunities, rumors and useful NPC exchanges to convey activity. Show only implemented interactions. Explain an unavailable action when a real rule prevents it. Preserve draft, focus, scroll and context on both clients.
 
-The [tavern](../playing.md#tavern) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Visitors respond to established decisions. A founder can pursue a personal story alongside the main campaign while ordinary contracts remain available.
+The [tavern](https://sxmxc.github.io/termyra/playing/tavern/) provides the sheet, company, inventory, trading, storage, rest and board. Use the pack for the journal. Keep chat and presence optional. Visitors respond to established decisions. A founder can pursue a personal story alongside the main campaign while ordinary contracts remain available.
 
 The Tin Bell in Lastbridge is the permanent and only playable town hub in the campaign design. Other settlements provide origins, clients and adventure destinations. Keep their services accessible through the inn where applicable.
 
@@ -72,7 +72,7 @@ The server orchestrates rule-driven events using validated definitions, current 
 
 ## Time and recovery
 
-Ordinary decisions have no real-time deadline. Explicit actions alone can advance simulated time under future rules. Rest and recovery are deliberate. No passive character gains, adventure refresh, offline progress or background combat. Suspend on disconnect or lost authority. Reauthorize and resume the last committed context after reconnect or restart, including RNG continuation. Session expiry, administrative deadlines, deletion recovery, reservations and security controls still use real time. Inn rest is free and restores health and class resources and clears treatable conditions. See [recovery](../playing.md#recovery).
+Ordinary decisions have no real-time deadline. Explicit actions alone can advance simulated time under future rules. Rest and recovery are deliberate. No passive character gains, adventure refresh, offline progress or background combat. Suspend on disconnect or lost authority. Reauthorize and resume the last committed context after reconnect or restart, including RNG continuation. Session expiry, administrative deadlines, deletion recovery, reservations and security controls still use real time. Inn rest is free and restores health and class resources and clears treatable conditions. See [recovery](https://sxmxc.github.io/termyra/playing/recovery/).
 
 ## Optional social play
 
