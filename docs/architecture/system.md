@@ -118,6 +118,6 @@ Both adapters separate events from pending replies. The browser queues at most 1
 
 ### Roster readiness
 
-List v9 includes saved HP, armor, resource pool and expedition state when available. Class exploration also uses v9 for ability details. These reads never acquire control or advance time.
+List v9 includes saved HP, armor, resource pool and expedition state when available. Class exploration also uses v9 for ability details. Use the saved points and the pinned discipline’s capacity at the applied level. Unspent advancement does not raise the maximum. These reads never acquire control or advance time.
 
 The private company directory pages candidate and member builds under the controlling epoch and play revision. Gameplay v32 uses stable founder-scoped identities between runs. Each expedition locks the lineup. Only deployed members appear in field management. Ranks and loans can change between fights. Its initiative queue uses formation aliases for the three companions, disjoint from enemy and summon IDs. Companions have no public presence. Each tactical decision advances only to the next player choice. An ally target uses the formation alias followed by 1 in the decision target pair. Ordinary paired attacks require two distinct living enemies.

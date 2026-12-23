@@ -18,6 +18,9 @@ fn key(i: u128) -> NonZeroU128 {
     NonZeroU128::new(i).unwrap()
 }
 async fn store(pool: &PgPool, realm: &str) -> Store {
+    store_with_slots(pool, realm, 1).await
+}
+async fn store_with_slots(pool: &PgPool, realm: &str, slots: u8) -> Store {
     sqlx::query("INSERT INTO realms(id,ruleset) VALUES($1,$2) ON CONFLICT DO NOTHING")
         .bind(realm)
         .bind(if realm == "iron" {
@@ -31,7 +34,7 @@ async fn store(pool: &PgPool, realm: &str) -> Store {
     Store::load(
         pool.clone(),
         realm.into(),
-        1.try_into().unwrap(),
+        slots.try_into().unwrap(),
         game_content::load("../../content").unwrap(),
     )
     .await
@@ -1546,4 +1549,100 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
         PlayState::Expedition { .. }
     ));
     assert_eq!(load_expedition(&pool).await, saved);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
+    use protocol::{company::CompanyAction::Advance, play::Move};
+    use termyra_server::characters::play::World;
+
+    let s = store_with_slots(&pool, "west", 10).await;
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    assert_eq!(book.classes.len(), 9);
+    let world = World::load(
+        &pool,
+        "west",
+        game_content::load_play("../../content", s.catalog()).unwrap(),
+    )
+    .await
+    .unwrap();
+    let roster = s.for_account(1).unwrap();
+    let fresh = roster.create(key(1), &draft(&s, "Newleaf")).await.unwrap();
+    let mut cursor = None;
+    for (index, class) in book.classes.iter().enumerate() {
+        let mut d = draft(&s, &format!("Vale{}", char::from(b'a' + index as u8)));
+        d.build = s.catalog().recommend("human", &class.id, None).unwrap();
+        let id = roster.create(key(index as u128 + 2), &d).await.unwrap();
+        let session = roster.enter(id).await.unwrap();
+        play(&session, &world, id, None).await.unwrap();
+        let db_id = i64::try_from(id.0.get()).unwrap();
+        // Earn the cap up front. Only committed levels may increase the pool.
+        sqlx::query("UPDATE play_states SET state=jsonb_set(state,'{xp}',to_jsonb($2::int)) WHERE realm='west' AND owner=1 AND character_id=$1")
+            .bind(db_id).bind(book.progression.thresholds()[19] as i32).execute(&pool).await.unwrap();
+        let mut levels = std::collections::BTreeSet::from([1, 13, 20]);
+        for &(level, _) in &class.growth {
+            levels.extend([level - 1, level, level + 1]);
+        }
+        let mut revision = 0;
+        for level in levels {
+            if level > 1 {
+                play(
+                    &session,
+                    &world,
+                    id,
+                    Some((
+                        revision,
+                        Move::Company(Advance(0, level, Default::default())),
+                    )),
+                )
+                .await
+                .unwrap();
+                revision += 1;
+            }
+            let scene = play(&session, &world, id, Some((revision, Move::Rest)))
+                .await
+                .unwrap();
+            revision += 1;
+            let expected = class.capacity
+                + class
+                    .growth
+                    .iter()
+                    .filter(|(at, _)| *at <= level)
+                    .map(|(_, gain)| gain)
+                    .sum::<u8>();
+            assert_eq!(scene.capacity, expected);
+            let zero = matches!(
+                class.resource,
+                engine::combat::Resource::Rage | engine::combat::Resource::Conviction
+            );
+            assert_eq!(scene.points, if zero { 0 } else { expected });
+            for points in [scene.points, expected, expected - 1] {
+                if points != scene.points {
+                    sqlx::query("UPDATE play_states SET state=jsonb_set(state,'{hero,points}',to_jsonb($2::int)) WHERE realm='west' AND owner=1 AND character_id=$1")
+                        .bind(db_id).bind(i32::from(points)).execute(&pool).await.unwrap();
+                }
+                let page = roster.list(false, cursor).await.unwrap();
+                let row = page.entries.last().unwrap();
+                assert_eq!((row.id, row.level), (id, Some(level)));
+                let stats = row.readiness.as_ref().unwrap();
+                assert_eq!(
+                    (stats.points, stats.capacity),
+                    (points, expected),
+                    "{} level {level}",
+                    class.id
+                );
+            }
+        }
+        let session = roster.enter(id).await.unwrap();
+        let reopened = play(&session, &world, id, None).await.unwrap();
+        assert_eq!(reopened.level, 20);
+        assert_eq!(reopened.points + 1, reopened.capacity);
+        if index == 6 {
+            cursor = Some(id);
+        }
+    }
+    let first = roster.list(false, None).await.unwrap();
+    assert!(first.more && first.entries[0].id == fresh && first.entries[0].readiness.is_none());
+    let second = roster.list(false, cursor).await.unwrap();
+    assert!(!second.more && second.entries.len() == 2);
 }

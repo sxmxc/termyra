@@ -1,5 +1,6 @@
 //! Reads are scoped to a redeemed owner and realm, including archived characters.
 use super::{CharacterId, Draft, Error, Roster, character_id};
+use engine::combat::Discipline;
 use engine::creation::{Actor, Grant};
 use serde::Deserialize;
 
@@ -90,6 +91,13 @@ impl Roster<'_> {
         const SIZE: usize = 8;
         let cursor =
             i64::try_from(after.map_or(0, |n| n.0.get())).map_err(|_| Error::Unavailable)?;
+        #[derive(Deserialize)]
+        struct PinnedReadiness {
+            #[serde(flatten)]
+            stats: Readiness,
+            growth: Vec<(u8, u8)>,
+            level: u8,
+        }
         #[derive(sqlx::FromRow)]
         struct Row {
             id: i64,
@@ -139,13 +147,11 @@ impl Roster<'_> {
              )
              SELECT p.id, p.name,coalesce((live.state#>>'{hero,level}')::integer,p.level) AS level, p.race_id, p.class_id, p.status, p.expired,
                 coalesce(nullif(live.state#>'{hero,attributes}','[0,0,0,0,0,0]'::jsonb)::text,p.attributes) AS attributes,p.trained,p.recover_until,
-                (SELECT jsonb_build_object('hp',s.state#>'{hero,hp}','max_hp',s.state#>'{hero,max_hp}',
-                        'armor',s.state#>'{hero,ac}','points',s.state#>'{hero,points}',
-                        'resource',c->'resource','capacity',c->'capacity','expedition',(s.state->'context') ? 'Dungeon')::text
-                 FROM play_states s JOIN play_releases pr ON pr.realm=s.realm AND pr.digest=s.release
-                 CROSS JOIN LATERAL jsonb_array_elements(pr.definitions->'classes') c
-                 WHERE p.status='active' AND s.realm=p.realm AND s.owner=$2 AND s.character_id=p.id
-                   AND c->>'id'=s.state#>>'{hero,class}') AS readiness,
+                CASE WHEN p.status='active' AND live.character_id IS NOT NULL THEN jsonb_build_object(
+                        'hp',live.state#>'{hero,hp}','max_hp',live.state#>'{hero,max_hp}',
+                        'armor',live.state#>'{hero,ac}','points',live.state#>'{hero,points}',
+                        'level',live.state#>'{hero,level}','expedition',(live.state->'context') ? 'Dungeon',
+                        'resource',c->'resource','capacity',c->'capacity','growth',c->'growth')::text END AS readiness,
                 COALESCE((SELECT jsonb_array_length(s.state->'pack')::bigint +
                     (SELECT count(*) FROM jsonb_array_elements(s.state#>'{inventory,stacks}') x WHERE x->>'room' IS NULL)
                     FROM play_states s WHERE s.realm=p.realm AND s.character_id=p.id AND s.owner=$2 AND s.state#>'{inventory,stacks}' IS NOT NULL),
@@ -160,6 +166,9 @@ impl Roster<'_> {
                  WHERE class->>'id'=p.class_id) AS class_name
              FROM page p JOIN creation_releases r ON r.realm=p.realm AND r.digest=p.release
              LEFT JOIN play_states live ON live.realm=p.realm AND live.owner=$2 AND live.character_id=p.id
+             LEFT JOIN play_releases pr ON pr.realm=live.realm AND pr.digest=live.release AND p.status='active'
+             LEFT JOIN LATERAL jsonb_array_elements(pr.definitions->'classes') c
+                ON c->>'id'=live.state#>>'{hero,class}'
              ORDER BY p.id",
         )
         .bind(&self.store.realm)
@@ -177,9 +186,17 @@ impl Roster<'_> {
                 readiness: row
                     .readiness
                     .as_deref()
-                    .map(serde_json::from_str)
+                    .map(serde_json::from_str::<PinnedReadiness>)
                     .transpose()
-                    .map_err(|_| Error::Unavailable)?,
+                    .map_err(|_| Error::Unavailable)?
+                    .map(|mut pinned| {
+                        pinned.stats.capacity = Discipline::capacity_at(
+                            pinned.stats.capacity,
+                            &pinned.growth,
+                            pinned.level,
+                        );
+                        pinned.stats
+                    }),
                 id: character_id(row.id)?,
                 name: row.name,
                 race: row.race_id,

@@ -164,12 +164,18 @@ impl Equipment {
         }
     }
 }
+impl Discipline {
+    /// Use the applied level, even if XP qualifies the hero for further advancement.
+    pub fn capacity_at(base: u8, growth: &[(u8, u8)], applied_level: u8) -> u8 {
+        growth
+            .iter()
+            .filter(|(level, _)| *level <= applied_level)
+            .fold(base, |n, (_, gain)| n.saturating_add(*gain))
+    }
+}
 impl Hero {
     pub fn capacity(&self, c: &Discipline) -> u8 {
-        c.growth
-            .iter()
-            .filter(|(level, _)| *level <= self.level)
-            .fold(c.capacity, |n, (_, gain)| n.saturating_add(*gain))
+        Discipline::capacity_at(c.capacity, &c.growth, self.level)
     }
     pub(crate) fn reset_skills(&mut self) {
         self.skills.clear();
