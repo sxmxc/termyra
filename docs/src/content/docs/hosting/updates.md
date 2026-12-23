@@ -21,7 +21,7 @@ just db-backup
 just down
 ```
 
-**Stop here for the [offline snapshot](/termyra/backups/#database-migrations).** Include both volumes and the private files. Resume from the same directory and shell after verifying the copies.
+> **Stop here for the [offline snapshot](/termyra/backups/#database-migrations).** Include both volumes and the private files. Resume from the same directory and shell after verifying the copies.
 
 ```sh
 cd ..
@@ -68,6 +68,8 @@ Use `just rebuild web` after a source update on an existing installation. Plain 
 
 Keep the root document revalidated and the hashed assets immutable. Preserve application/wasm, gzip negotiation and the CSP allowing WASM compilation through `script-src 'self' 'wasm-unsafe-eval'`. Preserve frame, origin, form and connection restrictions. Use the configured WSS allowlist for remote endpoints.
 
+### Roll back a compatible browser release
+
 Before replacing a web image record its digest and keep the previous tag. To roll back a compatible UI, restore the previous image reference and recreate only web. Confirm the root and referenced modules load over trusted HTTPS. Established realm sockets are independent of web. Reload to use the new bundle. When the protocol changes, check the release notes for the required client and realm versions before reopening access.
 
 ## Image identity
@@ -80,7 +82,11 @@ The standard build passes revision and matching component tags without copying G
 
 Pair these client and realm sources on gameplay 32, play release 25 and save 13. Migration 0014 rejects earlier snapshots. They lack per-caster recovery state and expedition findings. New material pools and supplies change seeded generation. Gameplay now carries XP thresholds. Inspection 19 carries training rank and effective ability power. Inventory 25 permits signed mastery power comparisons that older validators reject. Keep those realms on their matching software with their backups. Use separate fresh realm data for this release. Account and creation versions are unchanged. Changes to opening prose alone need no reset. Remove retired starting_location settings from custom realm files.
 
-For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together. For disposable development characters, the following destructive option is for source checkouts only.
+For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together.
+
+### Reset disposable development data
+
+> **Permanent data loss.** This destructive option is for disposable development characters in source checkouts only.
 
 Run `just db-reset` to list local targets. Choose **one** scope.
 
@@ -90,7 +96,11 @@ Run `just db-reset` to list local targets. Choose **one** scope.
 | `just db-reset realms` | The same gameplay data across all configured realms. Accounts, credentials, invitations and registration state survive. |
 | `just db-reset all` | All gameplay **and all account identities, passwords, sessions and invitations**. Recreates an empty Accounts database and enrolls the local realm definitions as enabled. |
 
-All scopes keep database roles, installation credentials, .env, .runtime, realm definitions, certificates, both authorities, volumes, proxy settings and previous backups. Close access and avoid concurrent maintenance. For running realms check `just realm list`, drain each affected realm with `just realm drain normal` and wait for zero players. Use `just realm stop normal` for one or `just down` for the installation. Stop native writers too. Wait for outstanding leases to expire.
+All scopes keep database roles, installation credentials, .env, .runtime, realm definitions, certificates, both authorities, volumes, proxy settings and previous backups.
+
+1. Close access and avoid concurrent maintenance.
+2. For running realms check `just realm list`, drain each affected realm with `just realm drain normal` and wait for zero players.
+3. Use `just realm stop normal` for one or `just down` for the installation. Stop native writers too. Wait for outstanding leases to expire.
 
 For incompatible gameplay data with Accounts retained, run these steps from the same clean checkout and project. Stop on any error.
 
@@ -106,4 +116,8 @@ just cli
 
 The reset checks local image revisions, starts only PostgreSQL if needed and requires the displayed phrase (for example `RESET realms`). It checks bindings, ownership and connections, backs up before deletion and applies current embedded migrations. Re-enable any previously enabled realms you drained with `just realm enable normal` before login.
 
-A single realm produces a private `backups/SLUG-TIMESTAMP.dump` checked by reading it with pg_restore. Group resets produce one `backups/TIMESTAMP.sql` checked for successful completion and the cluster trailer. Both require a private backups directory (0700 on Unix). Keep the printed file with matching software and trust material. Database drops are **not atomic**. On interruption keep access closed and check the reported drops. Recover a single custom dump with pg_restore into an empty database owned by the original role, or restore the cluster SQL with psql into an isolated matching cluster with the bootstrap role. Verify ownership, identities and records before [cutover](/termyra/backups/#database-migrations).
+A single realm produces a private `backups/SLUG-TIMESTAMP.dump` checked by reading it with pg_restore. Group resets produce one `backups/TIMESTAMP.sql` checked for successful completion and the cluster trailer. Both require a private backups directory (0700 on Unix). Keep the printed file with matching software and trust material.
+
+### Recover an interrupted reset
+
+Database drops are **not atomic**. On interruption keep access closed and check the reported drops. Recover a single custom dump with pg_restore into an empty database owned by the original role, or restore the cluster SQL with psql into an isolated matching cluster with the bootstrap role. Verify ownership, identities and records before [cutover](/termyra/backups/#database-migrations).

@@ -7,11 +7,19 @@ For a published server package, follow the archive instructions below. From a so
 
 ## Self-hosting archive
 
-1. On Linux amd64 or arm64 install just, Node 24+, OpenSSL 3, GNU tar, sha256sum and Docker Engine with Compose supporting `!reset` and platform inspection. Allow pulls from GHCR and Docker Hub.
-2. Choose a private directory and check whether the Docker context already has a project named `termyra`. For a second installation set a unique shell `COMPOSE_PROJECT_NAME` consistently and choose separate ports.
-3. Download the matching `termyra-server-<revision>-<hash>.tar.gz` and `.sha256` from [GitHub Releases](https://github.com/sxmxc/termyra/releases) when published. Verify the owner, revision and versions. Obtain the checksum through a trusted channel. It detects corruption.
+### Prerequisites
 
-**Stop on any error.** Only copy the example for a new installation.
+- Linux on amd64 or arm64
+- just, Node 24+, OpenSSL 3, GNU tar and sha256sum
+- Docker Engine with Compose supporting `!reset` and platform inspection
+- Access to pull images from GHCR and Docker Hub
+
+### Verify and extract the archive
+
+1. Choose a private directory and check whether the Docker context already has a project named `termyra`. For a second installation set a unique shell `COMPOSE_PROJECT_NAME` consistently and choose separate ports.
+2. Download the matching `termyra-server-<revision>-<hash>.tar.gz` and `.sha256` from [GitHub Releases](https://github.com/sxmxc/termyra/releases) when published. Verify the owner, revision and versions. Obtain the checksum through a trusted channel. It detects corruption.
+
+> **Stop on any error.** Only copy the example for a new installation.
 
 Start in the private download directory. Check that no file, directory or symlink named `termyra-server` is there. Replace the example filename with the downloaded name.
 
@@ -27,7 +35,18 @@ cp .env.example .env &&
 vi .env
 ```
 
+### Configure and start
+
 Choose how players will connect and how they’ll receive verification codes before starting. Use [networking](/termyra/networking/) and [configuration](/termyra/configuration/) to check the settings.
+
+| Connection | Configuration |
+| --- | --- |
+| Loopback | Local defaults |
+| Private HTTPS | LAN example in `.env.example` |
+| Direct Caddy ACME | Public domain example |
+| Existing public proxy | [Trusted upstream settings](/termyra/networking/#one-upstream-behind-a-public-proxy) |
+
+Set `DB_PORT=off` when native database access is unnecessary. The application images in `release.json` are pinned by digest. They carry migrations, current content, services and browser assets. No source checkout, host compiler or official account is needed.
 
 ```sh
 just setup &&
@@ -36,7 +55,7 @@ just status &&
 just realm list
 ```
 
-Use the local defaults for loopback, the LAN example in .env.example for private HTTPS, the public domain example for direct Caddy ACME, or [trusted upstream settings](/termyra/networking/#one-upstream-behind-a-public-proxy). Set DB_PORT=off when native database access is unnecessary. The application images in release.json are pinned by digest. They carry migrations, current content, services and browser assets. No source checkout, host compiler or official account is needed. For internal TLS run `just ca` and verify the public root fingerprint independently before distributing it.
+> **Internal TLS.** Run `just ca` and verify the public root fingerprint independently before distributing it.
 
 ### Admit the first players
 

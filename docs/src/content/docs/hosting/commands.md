@@ -18,7 +18,12 @@ Run commands in the installation directory with the same Docker context and proj
 
 Set [registration policy and mail delivery](/termyra/configuration/#account-email) before inviting players. Use `just account invite` privately and `just account revoke 42` with the printed ID.
 
-Use `just realm list` to check names, administrative state and availability. To add a Normal realm, run `just realm create west normal_v1`. Check `just realm status west` and verify that players can join through the advertised address. Preserve the new identity in your [backups](/termyra/backups/).
+### Add a Normal realm
+
+1. Use `just realm list` to check names, administrative state and availability.
+2. To add a Normal realm, run `just realm create west normal_v1`.
+3. Check `just realm status west` and verify that players can join through the advertised address.
+4. Preserve the new identity in your [backups](/termyra/backups/).
 
 ### Take one realm out of service
 

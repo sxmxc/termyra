@@ -44,13 +44,24 @@ With internal TLS, Caddy issues and renews a leaf for the public hostname. Its l
 
 ### Test from outside
 
-Verify the private leaf name, chain and renewal, the expected LAN publication and absence of public HTTP on the host. From an independent client check HTTPS without a port, title and assets, registration links, cookie persistence, login, realm selection, WSS upgrade, reconnect and native play. Check for internal names in redirects, CSP and the realm directory. Confirm forwarding from distinct clients and rejection of spoofed sources in an isolated rehearsal. Local status alone cannot verify the public route.
+1. Verify the private leaf name, chain and renewal, the expected LAN publication and absence of public HTTP on the host.
+2. From an independent client check HTTPS without a port, title and assets, registration links, cookie persistence, login, realm selection, WSS upgrade, reconnect and native play.
+3. Check for internal names in redirects, CSP and the realm directory.
+4. Confirm forwarding from distinct clients and rejection of spoofed sources in an isolated rehearsal. Local status alone cannot verify the public route.
 
 ## Private service routing
 
 Caddy verifies Accounts, web and realm service certificates against the private trust bundle. Keep the service listeners private. Only public account API paths, static assets and validated realm WebSocket routes belong on the gateway.
 
-For a remote realm deploy the same realm image on its own network. Use its generated compose.json as a settings inventory. Transfer only that service's selected identity, realm.json, password and public internal trust bundle over a protected channel. Supply the remote database and account HTTPS addresses, require matching server names, and publish the private realm-SLUG DNS record for the proxy. Use private DNS aliases matching the provisioned SANs. Keep the provisioner, signing keys and Docker socket away from the public proxy. Across hosts, use the operator's deployment system for placement and replacement. Local Compose lifecycle commands manage one Docker engine.
+### Connect a remote realm
+
+1. Deploy the same realm image on its own network. Use its generated compose.json as a settings inventory.
+2. Transfer only that service's selected identity, realm.json, password and public internal trust bundle over a protected channel.
+3. Supply the remote database and account HTTPS addresses, require matching server names, and publish the private realm-SLUG DNS record for the proxy. Use private DNS aliases matching the provisioned SANs.
+
+> **Private infrastructure.** Keep the provisioner, signing keys and Docker socket away from the public proxy.
+
+Across hosts, use the operator's deployment system for placement and replacement. Local Compose lifecycle commands manage one Docker engine.
 
 ## Connecting players
 

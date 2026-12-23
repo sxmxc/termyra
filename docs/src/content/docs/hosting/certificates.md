@@ -15,7 +15,7 @@ For a player connecting to a private gateway use [the public gateway root](/term
 
 Use an access-controlled operator account with Node 24+ and OpenSSL 3. Restrict Windows ACLs to the operator before initialization. On Unix keep the private directory at 0700 and keys at 0600. Use a separate checkout per deployment. Keep the public ingress CA and keys separate. Never install the internal CA on player machines.
 
-**If the issuer is missing on an established deployment, stop and restore the matching [backup](/termyra/backups/).**
+> **If the issuer is missing on an established deployment, stop and restore the matching [backup](/termyra/backups/).**
 
 On a new installation setup initializes and pins the root in .env. Run `just pki init` with reconciled settings to initialize core identities separately and `just pki verify` before rollout. `just pki status` reports issuer, remaining days and renewal state. Initialization preserves valid credentials. Keep an encrypted backup of .runtime on separate protected storage, with the deployment's database and configuration backups. Record the CA fingerprint separately. Restore to an isolated location first, compare the fingerprint and verify all identities. Never run initialization against an empty replacement directory for a lost deployment.
 
@@ -35,11 +35,19 @@ On Windows use Task Scheduler with the same working directory, account and comma
 
 ### Activate a replacement
 
-The renewal command verifies each replacement and recreates the selected Compose service. For a realm it stops the previous instance, updates only a matching registry fingerprint and waits for health and registration. Existing players block a realm rotation. Drain that realm and rerun the command. Account and database replacement can briefly affect all realms. Schedule these operations in a maintenance window. A pending activating file records the old fingerprint. Retry the same renewal command after interruption. Remote and native services need equivalent operator-managed activation on their hosts. Verify the new certificate fingerprint and hostname at the listener before retiring the old generation. Roll back an unsuccessful activation by restoring the previous valid generation pointer from the protected backup and reloading only that service.
+The renewal command verifies each replacement and recreates the selected Compose service. For a realm it stops the previous instance, updates only a matching registry fingerprint and waits for health and registration.
+
+- Existing players block a realm rotation. Drain that realm and rerun the command. Account and database replacement can briefly affect all realms. Schedule these operations in a maintenance window.
+- A pending activating file records the old fingerprint. Retry the same renewal command after interruption.
+- Remote and native services need equivalent operator-managed activation on their hosts.
+
+Verify the new certificate fingerprint and hostname at the listener before retiring the old generation. Roll back an unsuccessful activation by restoring the previous valid generation pointer from the protected backup and reloading only that service.
 
 ### Respond to a compromise
 
-For a suspected service compromise, disable its registry identity and terminate active access first. Rotate the compromised credentials and use `node scripts/pki.mjs renew realm-normal --force` for targeted replacement. Ensure the compromised credential is no longer authorized before enabling the service. File rotation alone cannot revoke a valid leaf.
+1. For a suspected service compromise, disable its registry identity and terminate active access first.
+2. Rotate the compromised credentials and use `node scripts/pki.mjs renew realm-normal --force` for targeted replacement.
+3. Ensure the compromised credential is no longer authorized before enabling the service. File rotation alone cannot revoke a valid leaf.
 
 ### Replace the root
 
