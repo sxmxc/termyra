@@ -10,6 +10,7 @@ Only [the Tin Bell](/termyra/world/tin-bell/) in [Lastbridge](/termyra/world/las
 
 | Place | Known for |
 | --- | --- |
+| [Lastbridge](/termyra/world/lastbridge/) | The ore road and [the Tin Bell](/termyra/world/tin-bell/) |
 | [Harrowden](/termyra/world/harrowden/) | Mountain workings, ore traffic and fitters |
 | [Briarholt](/termyra/world/briarholt/) | Grain, seed and irrigation |
 | [Greywake](/termyra/world/greywake/) | River cargo, leather and salvage |
@@ -18,7 +19,11 @@ Only [the Tin Bell](/termyra/world/tin-bell/) in [Lastbridge](/termyra/world/las
 
 ## Historical locations
 
-[Avarren](/termyra/world/avarren/) · [The Roads Below](/termyra/world/roads/) · [Lime Gate](/termyra/world/lime/)
+| Place | Significance |
+| --- | --- |
+| [Avarren](/termyra/world/avarren/) | Kingdom devastated by [the Closing](/termyra/world/closing/) |
+| [The Roads Below](/termyra/world/roads/) | Passages linking underground districts |
+| [Lime Gate](/termyra/world/lime/) | Offices visited during [the noon muster](/termyra/quests/muster/) |
 
 ## Dungeons and expedition sites
 

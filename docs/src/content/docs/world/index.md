@@ -10,7 +10,12 @@ Start with [Termyra](/termyra/world/termyra/) and the [settlements of the March]
 
 ## Factions and organizations
 
-[The Kingdom of Veyr](/termyra/world/veyr/) collects tolls. The watch in [Lastbridge](/termyra/world/lastbridge/) hires independent companies through [Mara Venn](/termyra/characters/mara/). Meet one such company, [the Grey Lanterns](/termyra/world/lanterns/), over supper. The religious houses of [Saint Orra’s Rest](/termyra/world/orra/) send their teaching out with travelling priests.
+| Organization | Work in the March |
+| --- | --- |
+| [The Kingdom of Veyr](/termyra/world/veyr/) | Collects tolls on the roads east of the capital. |
+| [Lastbridge](/termyra/world/lastbridge/) watch | Hires independent companies through [Mara Venn](/termyra/characters/mara/). |
+| [The Grey Lanterns](/termyra/world/lanterns/) | An independent company you can meet over [supper](/termyra/quests/chair/). |
+| Religious houses of [Saint Orra’s Rest](/termyra/world/orra/) | Send their teaching out with travelling priests such as [Brother Cael](/termyra/characters/cael/). |
 
 ## Culture and livelihoods
 

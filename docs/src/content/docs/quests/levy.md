@@ -2,6 +2,15 @@
 title: The night levy
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The night levy</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/warlock/">The Inheritance</a></dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/warlock/">Warlock</a></dd>
+  </dl>
+</aside>
+
 The next part of [The Inheritance](/termyra/quests/warlock/) begins when the book changes hands. Speak to Iven at the Tin Bell. His answers depend on what you agreed at the window.
 
 <details data-pagefind-ignore>

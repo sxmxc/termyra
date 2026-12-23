@@ -2,6 +2,15 @@
 title: The Blackward March
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Blackward March</strong>
+  <dl>
+    <dt>Region</dt><dd>Eastern frontier</dd>
+    <dt>Kingdom</dt><dd><a href="/termyra/world/veyr/">The Kingdom of Veyr</a></dd>
+    <dt>Home town</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+  </dl>
+</aside>
+
 The March runs along the eastern border of [Veyr](/termyra/world/veyr/). The mountains brought prospectors looking for [Mythril](/termyra/reference/materials/mythril/). The work also brought people who could read the ground when a cutting broke into a room with a finished floor.
 
 ## Two kinds of survey

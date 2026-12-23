@@ -2,6 +2,17 @@
 title: The Tin Bell
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Tin Bell</strong>
+  <dl>
+    <dt>Type</dt><dd>Coaching inn</dd>
+    <dt>Town</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Innkeeper</dt><dd><a href="/termyra/characters/edric/">Edric Vale</a></dd>
+    <dt>Access</dt><dd>Only playable town hub</dd>
+    <dt>Services</dt><dd><a href="/termyra/playing/tavern/">Tavern guide</a></dd>
+  </dl>
+</aside>
+
 The Tin Bell is an old coaching inn in [Lastbridge](/termyra/world/lastbridge/). A wagon crossing the ravine may be carrying a client, a crew for the mines or flour for tomorrow’s bread. At the inn they find a common room, a yard door for late arrivals and beds up a flight of stairs. Mind the third step. It tips. The fourth gives away anyone carrying breakfast.
 
 It’s the only playable town hub. Every realm has its own gathering of players here. Independent companies share the room and leave on private expeditions. The [illustrated Tavern guide](/termyra/interface/tavern/) shows how to move between Services and People.
@@ -14,17 +25,28 @@ People still ring it sometimes when a company comes back from a particularly dan
 
 ## People of the inn
 
-**[Edric Vale](/termyra/characters/edric/)** worked in the mines before he kept the inn. He knows which companies take the early coach and how many breakfasts to hold back for a late return. He keeps a collection of badly carved wooden horses on the mantel and admits to making the worst of them.
+| Regular | Occupation | At the inn |
+| --- | --- | --- |
+| [Edric Vale](/termyra/characters/edric/) | Innkeeper | [Rest and recovery](/termyra/playing/recovery/) |
+| [Orla Reed](/termyra/characters/orla/) | Merchant | [Trade and storage](/termyra/playing/equipment/#merchant-and-storage) |
+| [Mara Venn](/termyra/characters/mara/) | Registrar | [Adventure Board](/termyra/interface/board/) |
+| [Ysra Dain](/termyra/characters/ysra/) | Retired adventurer | [Recruitment](/termyra/playing/company/) and [retraining](/termyra/playing/characters/#retraining) |
+| [Brother Cael](/termyra/characters/cael/) | Travelling priest | Conversation about burial customs |
+| [Nett](/termyra/characters/nett/) | Courier | Conversation about underground routes |
 
-**[Orla Reed](/termyra/characters/orla/)** buys and sells equipment. An experienced appraiser, she’ll turn a fine scabbard over to look at the stitching before she draws the blade. She trades news of prices with merchants [across the March](/termyra/world/trade/) and saves interesting makers’ marks in a book of rubbings.
+### Around the common room
 
-**[Mara Venn](/termyra/characters/mara/)** registers contracts, introduces clients and settles accounts. She likes a clear description of the work. A client who writes “recover the goods” can expect to spend a few minutes with Mara naming the goods.
+**Edric Vale** worked in the mines before he kept the inn. He knows which companies take the early coach and how many breakfasts to hold back for a late return. He keeps a collection of badly carved wooden horses on the mantel and admits to making the worst of them.
 
-**[Brother Cael](/termyra/characters/cael/)** is a travelling priest. He helps companies bring their dead home and conducts funerals along his route. He takes care to learn the verses each family sings at a burial.
+**Orla Reed** buys and sells equipment. An experienced appraiser, she’ll turn a fine scabbard over to look at the stitching before she draws the blade. She trades news of prices with merchants [across the March](/termyra/world/trade/) and saves interesting makers’ marks in a book of rubbings.
 
-**[Ysra Dain](/termyra/characters/ysra/)** retired after an expedition that cost the lives of everyone else in her company. She still mends packs for friends. She has strong opinions about which knots a person can undo with one cold hand.
+**Mara Venn** registers contracts, introduces clients and settles accounts. She likes a clear description of the work. A client who writes “recover the goods” can expect to spend a few minutes with Mara naming the goods.
 
-**[Nett](/termyra/characters/nett/)** is a Goblin courier who carries letters between surface towns and underground trading communities. Nett also carries the results of a running game of draughts between distant opponents, one move at a time.
+**Brother Cael** is a travelling priest. He helps companies bring their dead home and conducts funerals along his route. He takes care to learn the verses each family sings at a burial.
+
+**Ysra Dain** retired after an expedition that cost the lives of everyone else in her company. She still mends packs for friends. She has strong opinions about which knots a person can undo with one cold hand.
+
+**Nett** is a Goblin courier who carries letters between surface towns and underground trading communities. Nett also carries the results of a running game of draughts between distant opponents, one move at a time.
 
 For services available in play, see the [tavern guide](/termyra/playing/tavern/).
 

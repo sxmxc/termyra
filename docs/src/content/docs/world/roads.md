@@ -2,6 +2,15 @@
 title: The Roads Below in Avarren
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Roads Below in Avarren</strong>
+  <dl>
+    <dt>Kingdom</dt><dd><a href="/termyra/world/avarren/">Avarren</a></dd>
+    <dt>Type</dt><dd>Underground roads</dd>
+    <dt>History</dt><dd><a href="/termyra/world/closing/">The Closing</a></dd>
+  </dl>
+</aside>
+
 Whole districts of [Avarren](/termyra/world/avarren/) lay underground. Their roads joined growing houses to markets, homes to waterworks and administrative courts to the people who owed or collected a debt. A preserved load could travel between orchards and merchants without coming into daylight.
 
 The passages carried more than freight. Families went to the burial courts, clerks took petitions and engineers ran water across what would later become mine shafts. A route described today as a [warren](/termyra/reference/families/warren/) may include an old transit passage, a kitchen and a working forge.

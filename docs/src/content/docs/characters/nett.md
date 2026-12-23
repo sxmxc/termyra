@@ -2,6 +2,16 @@
 title: Nett
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Nett</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Courier</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Settlement</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Pastime</dt><dd>Draughts</dd>
+  </dl>
+</aside>
+
 Nett is a Goblin courier who carries letters between surface towns and underground workshops. He can be found playing draughts with coat buttons at [the Tin Bell](/termyra/world/tin-bell/). An elbow on his board can disrupt months of correspondence.
 
 ## A game in two towns

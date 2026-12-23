@@ -43,6 +43,24 @@ Describe this stage here.
 
 In production preview check that each section starts closed and opens by keyboard, click and touch. Search for a distinctive hidden phrase and a visible one. Check previews and the table of contents in both themes.
 
+### Article layout
+
+Keep the lead readable on its own. For a subject with useful public facts, put one labelled definition list before it. Use ordinary HTML links inside the block. The [shared stylesheet](src/styles/custom.css) floats the box only when the article has room. Tables and disclosures start below it.
+
+```html
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Edric Vale</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Innkeeper</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+  </dl>
+</aside>
+```
+
+- Keep biography in prose. Quote verified dialogue in a `<blockquote>` with a `<footer>` for the speaker and occasion.
+- Use numbered steps for sequences and narrow tables for alternatives. Right-align quantities with `---:`. Keep the whole table inside the disclosure when choices reveal outcomes.
+- Write keys as `<kbd>Enter</kbd>` and typed commands as code. Use Starlight caution or danger asides for lasting consequences. In offline hosting articles use a Markdown quote starting with a bold warning instead.
+
 ## Update the reference
 
 Author [game data](../content/README.md) once. Run `npm --prefix docs run reference` to regenerate only the reference. The [Rust example](../crates/content/examples/reference/main.rs) loads the creation and play catalogues, resolves recommended characters, and uses the same progression, mastery and trade calculations as the game. Catalogue entries automatically get pages. Add contextual links when a new entry belongs in a story. For a new kind, select public fields explicitly in the example, link its index and check representative values against the game. Keep general explanations in [rules](src/content/docs/reference/rules.md).

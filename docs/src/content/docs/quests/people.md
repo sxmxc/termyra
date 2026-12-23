@@ -2,6 +2,16 @@
 title: The People Below
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The People Below</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+    <dt>Chapter</dt><dd>II</dd>
+    <dt>First trip</dt><dd><a href="/termyra/quests/stairs/">The pump stairs</a></dd>
+    <dt>Then</dt><dd><a href="/termyra/quests/duct/">The return duct</a></dd>
+  </dl>
+</aside>
+
 Chapter II takes the company to [Harrowden](/termyra/world/harrowden/). These are two separate journeys. Start with [the pump stairs](/termyra/quests/stairs/) and return to the inn before [the return duct](/termyra/quests/duct/).
 
 <details data-pagefind-ignore>

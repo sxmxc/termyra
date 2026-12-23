@@ -1,6 +1,16 @@
 ---
 title: Avarren and the Closing
 ---
+
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Avarren and the Closing</strong>
+  <dl>
+    <dt>Type</dt><dd>Historical kingdom</dd>
+    <dt>Roads</dt><dd><a href="/termyra/world/roads/">The Roads Below in Avarren</a></dd>
+    <dt>Event</dt><dd><a href="/termyra/world/closing/">The Closing</a></dd>
+  </dl>
+</aside>
+
 About eight hundred years ago, much of the [Blackward March](/termyra/world/termyra/) belonged to the Kingdom of Avarren. People of many ancestries lived there. Whole districts lay underground, linked by a network of passages called the [**Roads Below**](/termyra/world/roads/).
 
 Engineers brought water to houses and light to orchards. Goods travelled between districts under magical preservation. Clerks kept archives of debts, property and binding agreements. A load of pears could pass from a grower to a carrier to a merchant without ever seeing daylight.

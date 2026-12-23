@@ -2,6 +2,17 @@
 title: The Inheritance
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Inheritance</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/warlock/">Warlock</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/patron/">Your patron</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/book/">The night book</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/levy/">The night levy</a> · <a href="/termyra/quests/collection/">The next collection</a></dd>
+  </dl>
+</aside>
+
 A [Warlock](/termyra/reference/classes/warlock/) has a second place to look for work at the Tin Bell. In a dark window the reflection moves a breath late. [Your patron](/termyra/characters/patron/) wants a book from an old pay office in Harrowden.
 
 ## In the hand of the bearer

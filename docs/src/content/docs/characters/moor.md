@@ -2,6 +2,14 @@
 title: The voice at the bier
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The voice at the bier</strong>
+  <dl>
+    <dt>Location</dt><dd>Funeral nave</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/aisle/">The unclaimed aisle</a></dd>
+  </dl>
+</aside>
+
 A participant in [A Name for Every Grave](/termyra/quests/cleric/) can be heard in the unclaimed aisle. Listen before deciding which prayers to use. A Gravekeeper will recognise the way the sheet has been tied.
 
 <details data-pagefind-ignore>

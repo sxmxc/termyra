@@ -2,6 +2,14 @@
 title: The fitting crew
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The fitting crew</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 A personal contact can bring a [Warlock](/termyra/reference/classes/warlock/) work outside the fixed route through the pay office. The location varies with the board.
 
 <details data-pagefind-ignore>

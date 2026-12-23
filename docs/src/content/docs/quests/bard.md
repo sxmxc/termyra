@@ -2,6 +2,17 @@
 title: The Eighth Verse
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Eighth Verse</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/bard/">Bard</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/patra/">Dame Keel</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/vault/">The echo vault</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/bill/">The supper bill</a></dd>
+  </dl>
+</aside>
+
 [Dame Keel](/termyra/characters/patra/) wants seven verses for a veterans’ dinner. A funeral singer says her mother is owed an eighth. After [supper](/termyra/quests/chair/) a [Bard](/termyra/reference/classes/bard/) can ask who gets paid and take a commission to learn the answer.
 
 Visit [The echo vault](/termyra/quests/vault/) before reporting back. Credit, permission and the safety of the singer become separate questions.

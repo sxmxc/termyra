@@ -2,6 +2,15 @@
 title: Harrowden
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Harrowden</strong>
+  <dl>
+    <dt>Region</dt><dd><a href="/termyra/world/march/">The Blackward March</a></dd>
+    <dt>Known for</dt><dd>Mining</dd>
+    <dt>Access</dt><dd>Workings on expedition</dd>
+  </dl>
+</aside>
+
 Harrowden follows the [Mythril](/termyra/reference/materials/mythril/) seams into the mountains of the [Blackward March](/termyra/world/march/). Ore wagons run down towards [Lastbridge](/termyra/world/lastbridge/). The coach carries fitters and companies back up to work. Parts of the workings are expedition sites. The town itself has no separate services screen.
 
 ## At the working face

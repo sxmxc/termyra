@@ -2,6 +2,14 @@
 title: Your patron
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Your patron</strong>
+  <dl>
+    <dt>Role</dt><dd>Pact patron</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/warlock/">The Inheritance</a></dd>
+  </dl>
+</aside>
+
 The other party to a [Warlock’s](/termyra/reference/classes/warlock/) pact speaks at a dark window in the Tin Bell. Your mouth closes. The reflection’s stays open. No personal name is given in [The Inheritance](/termyra/quests/warlock/).
 
 <details data-pagefind-ignore>

@@ -2,6 +2,14 @@
 title: Lia
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Lia</strong>
+  <dl>
+    <dt>Role</dt><dd>Novice</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/asylum/">The door of asylum</a></dd>
+  </dl>
+</aside>
+
 Lia is a novice preparing to take the watch. She’s copied her vows onto her wrist. At [the sanctuary door](/termyra/quests/asylum/) she wants to compare them with the words on Dame Rell’s blade.
 
 <details data-pagefind-ignore>

@@ -2,6 +2,14 @@
 title: Nell Vey
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Nell Vey</strong>
+  <dl>
+    <dt>Role</dt><dd>Toll keeper</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/wash/">The red wash</a></dd>
+  </dl>
+</aside>
+
 Nell keeps the toll road. She wears a boiled apron over her uniform and has the authority to lift the rope in [The red wash](/termyra/quests/wash/).
 
 <details data-pagefind-ignore>

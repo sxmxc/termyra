@@ -2,6 +2,17 @@
 title: The Missing Standard
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Missing Standard</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/warrior/">Warrior</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/ada/">Ada Rill</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/colours/">The colours stair</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/signature/">The signature</a></dd>
+  </dl>
+</aside>
+
 [Ada Rill](/termyra/characters/ada/) has a professional interest in cloth and a personal interest in one particular length of wool. A rag dealer offered her regimental colours by the yard. She wants a [Warrior](/termyra/reference/classes/warrior/) to find where the cutting began.
 
 After [the supper at the Bell](/termyra/quests/chair/), ask Ada to show you the cut. Follow [The colours stair](/termyra/quests/colours/), then return to Ada. The account on her brother’s memorial is at stake.

@@ -2,6 +2,14 @@
 title: Elian’s contract
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Elian’s contract</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 [Elian Voss](/termyra/characters/elian/) can offer a personal commission among ordinary board contracts. The rooms and opposition vary. Read the origin of the offer as well as its title.
 
 <details data-pagefind-ignore>

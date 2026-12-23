@@ -2,6 +2,15 @@
 title: Briarholt
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Briarholt</strong>
+  <dl>
+    <dt>Region</dt><dd><a href="/termyra/world/march/">The Blackward March</a></dd>
+    <dt>Known for</dt><dd>Grain and seed</dd>
+    <dt>Access</dt><dd>Orchard on expedition</dd>
+  </dl>
+</aside>
+
 Briarholt’s grain goes up the road to [Harrowden](/termyra/world/harrowden/). Growers encourage crops with [magic](/termyra/world/magic/) and preserve seed for the following year. Water borrowed from a neighbour can leave new growth along the irrigation ditch next spring.
 
 ## People on the road

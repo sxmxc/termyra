@@ -21,7 +21,11 @@ Follow a class into its [specializations](/termyra/reference/specializations/) o
 
 ## Pack for the road
 
-[Weapons, armour and accessories](/termyra/reference/equipment/) · [Unique equipment](/termyra/reference/unique/) · [Materials and modifiers](/termyra/reference/forge/) · [Items and quest possessions](/termyra/items/) · [Conditions and treatments](/termyra/reference/conditions/)
+| Question | Reference |
+| --- | --- |
+| What can I equip? | Compare [weapons](/termyra/reference/equipment/#weapons), [armour](/termyra/reference/equipment/#armor) and [accessories](/termyra/reference/equipment/#accessories-and-implements). |
+| What makes a find different? | [Unique equipment](/termyra/reference/unique/) and [materials and modifiers](/termyra/reference/forge/) |
+| What should I carry? | [Items and quest possessions](/termyra/items/) and [conditions and treatments](/termyra/reference/conditions/) |
 
 ## Bestiary (spoilers)
 

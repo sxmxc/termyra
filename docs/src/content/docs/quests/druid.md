@@ -2,6 +2,17 @@
 title: The Garden That Feeds the Dead
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Garden That Feeds the Dead</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/druid/">Druid</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/pella/">Pella Moss</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/orchard/">The borrowed orchard</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/crop/">The next crop</a></dd>
+  </dl>
+</aside>
+
 A pear full of white roots has grown in [Pella Moss’s](/termyra/characters/pella/) onions. She’s losing water as well as land. A [Druid](/termyra/reference/classes/druid/) can ask what happened when she tried digging it up, then agree to follow the growth after [supper](/termyra/quests/chair/).
 
 Take [The borrowed orchard](/termyra/quests/orchard/) and return to Pella. Deciding where the water goes leaves a second question about who gets the next crop.

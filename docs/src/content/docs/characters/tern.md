@@ -2,6 +2,14 @@
 title: Tern Moss
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Tern Moss</strong>
+  <dl>
+    <dt>Role</dt><dd>Brake keeper</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/shift/">The last shift</a></dd>
+  </dl>
+</aside>
+
 Tern keeps the brake at the gate works. The chain has polished his leather apron. He takes the company’s report during [The last shift](/termyra/quests/shift/).
 
 <details data-pagefind-ignore>

@@ -2,6 +2,14 @@
 title: Sella
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Sella</strong>
+  <dl>
+    <dt>Location</dt><dd>Lower ward</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/people/">The People Below</a></dd>
+  </dl>
+</aside>
+
 Sella counts breaths against her own pulse. She’s the person to consult about work in the lower ward during [The People Below](/termyra/quests/people/). Her apron is wet and she has a stool to spare only briefly.
 
 <details data-pagefind-ignore>

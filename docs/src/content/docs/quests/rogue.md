@@ -2,6 +2,17 @@
 title: The King’s Share
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The King’s Share</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/rogue/">Rogue</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/wren/">Wren Pike</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/weight/">The short weight</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/run/">The next run</a></dd>
+  </dl>
+</aside>
+
 [Wren Pike](/termyra/characters/wren/) has lost a shipment to customs. She admits selling salt and invites a [Rogue](/termyra/reference/classes/rogue/) to ask where the money went. Take her offer after [supper](/termyra/quests/chair/). [The short weight](/termyra/quests/weight/) follows the cargo from the landing stage to the scales.
 
 The carrier reckons the return journey could earn a second customs charge. [Inspector Gant](/termyra/characters/gant/) has a set of scales and a different way of reckoning what the run is worth. The houses between them have a claim on the cargo too.

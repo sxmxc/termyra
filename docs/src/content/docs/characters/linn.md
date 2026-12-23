@@ -2,6 +2,14 @@
 title: Linn Vale
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Linn Vale</strong>
+  <dl>
+    <dt>Role</dt><dd>Baker</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+  </dl>
+</aside>
+
 Linn Vale is a baker who cuts a pot-baked loaf by weight. At [the Bell](/termyra/world/tin-bell/) she can cut a slice thin enough to see through. She becomes the company’s regular contact during [The Roads Below](/termyra/quests/roads/).
 
 <details data-pagefind-ignore>

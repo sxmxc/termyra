@@ -2,6 +2,15 @@
 title: The watch
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The watch</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/ranger/">The Broken Migration</a></dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/ranger/">Ranger</a></dd>
+  </dl>
+</aside>
+
 Return to the Tin Bell after [The salt lick](/termyra/quests/salt/) to finish [The Broken Migration](/termyra/quests/ranger/).
 
 [Joss](/termyra/characters/joss/) has heard from Bel. Choose where to post the watch. You won’t need to make another trip to the pass.

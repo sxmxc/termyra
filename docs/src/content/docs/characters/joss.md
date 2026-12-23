@@ -2,6 +2,14 @@
 title: Joss Reed
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Joss Reed</strong>
+  <dl>
+    <dt>Role</dt><dd>Hunter</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/ranger/">The Broken Migration</a></dd>
+  </dl>
+</aside>
+
 Joss is the hunter who brings [The Broken Migration](/termyra/quests/ranger/) to a Ranger. A print drawn in spilled salt shows six toes. Joss has misgivings about [Bel’s](/termyra/characters/bel/) rate per pair of ears. It makes counting young animals difficult.
 
 <details data-pagefind-ignore>

@@ -2,6 +2,14 @@
 title: Inspector Gant
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Inspector Gant</strong>
+  <dl>
+    <dt>Role</dt><dd>Inspector</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/weight/">The short weight</a></dd>
+  </dl>
+</aside>
+
 Gant checks his weights against old copper pennies at the weigh house in [The short weight](/termyra/quests/weight/). A lead seal holds the balance at an angle.
 
 <details data-pagefind-ignore>

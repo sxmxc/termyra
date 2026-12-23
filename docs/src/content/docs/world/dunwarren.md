@@ -2,6 +2,15 @@
 title: Dunwarren
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Dunwarren</strong>
+  <dl>
+    <dt>Region</dt><dd><a href="/termyra/world/march/">The Blackward March</a></dd>
+    <dt>Known for</dt><dd>Trade and repairs</dd>
+    <dt>Access</dt><dd>Setting only</dd>
+  </dl>
+</aside>
+
 A trader can have a cart repaired on the surface of Dunwarren and buy the fittings below. Many residents are [Goblins](/termyra/reference/races/goblin/). The market reaches down into the same network of old passages that carries traffic between workshops.
 
 ## By the steps

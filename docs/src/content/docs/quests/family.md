@@ -2,6 +2,15 @@
 title: The family’s answer
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The family’s answer</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/cleric/">A Name for Every Grave</a></dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/cleric/">Cleric</a></dd>
+  </dl>
+</aside>
+
 Return to the Tin Bell after [The unclaimed aisle](/termyra/quests/aisle/) to finish [A Name for Every Grave](/termyra/quests/cleric/).
 
 When you speak to [Elset](/termyra/characters/kin/) again, listen for news of her father. The family have lived with the consequences of the rite through a winter. The choice here concerns who may speak for them next.

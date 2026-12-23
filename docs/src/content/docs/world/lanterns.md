@@ -2,7 +2,17 @@
 title: The Grey Lanterns
 ---
 
-The Grey Lanterns are a veteran company at [the Tin Bell](/termyra/world/tin-bell/). [Brin Tallow](/termyra/characters/brin/) captains them underground and [Elian Voss](/termyra/characters/elian/) brings them out in one piece. They take work from Mara Venn. A culvert full of muck and a client paying in onions can occupy them for three days.
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Grey Lanterns</strong>
+  <dl>
+    <dt>Company</dt><dd>Adventurers</dd>
+    <dt>Captain</dt><dd><a href="/termyra/characters/brin/">Brin Tallow</a></dd>
+    <dt>Physician</dt><dd><a href="/termyra/characters/elian/">Elian Voss</a></dd>
+    <dt>Base</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+  </dl>
+</aside>
+
+The Grey Lanterns are a veteran company at [the Tin Bell](/termyra/world/tin-bell/). [Brin Tallow](/termyra/characters/brin/) captains them underground and [Elian Voss](/termyra/characters/elian/) brings them out in one piece. They take work from [Mara Venn](/termyra/characters/mara/). A culvert full of muck and a client paying in onions can occupy them for three days.
 
 At supper they charge a story about the worst meal a guest has had on the road. A company of one can join their table in [An Empty Chair](/termyra/quests/chair/). They remain an independent party.
 

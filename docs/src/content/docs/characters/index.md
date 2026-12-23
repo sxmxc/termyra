@@ -21,13 +21,13 @@ Look under People at [the Tin Bell](/termyra/world/tin-bell/) for the regulars a
 
 | Story | People |
 | --- | --- |
-| The Roads Below | [Hal Pike](/termyra/characters/hal/), [Linn Vale](/termyra/characters/linn/), [Marshal Olt](/termyra/characters/olt/), [Nell Vey](/termyra/characters/nell/), [Orin](/termyra/characters/orin/), [Perrin](/termyra/characters/perrin/), [Sella](/termyra/characters/sella/), [Sister Una](/termyra/characters/una/), [Siv Fell](/termyra/characters/siv/), [Tern Moss](/termyra/characters/tern/) |
-| Bard | [Dame Keel](/termyra/characters/patra/), [Linnet Shore](/termyra/characters/linnet/) |
-| Cleric | [Elset Moor](/termyra/characters/kin/), [the voice at the bier](/termyra/characters/moor/) |
-| Druid | [Pella Moss](/termyra/characters/pella/), [Til](/termyra/characters/til/) |
-| Mage | [Eska Lye](/termyra/characters/eska/), [Bryn Fold](/termyra/characters/bryn/) |
-| Paladin | [Custodian Vera](/termyra/characters/custa/), [Lia](/termyra/characters/lia/) |
-| Ranger | [Joss Reed](/termyra/characters/joss/), [Bel](/termyra/characters/bel/) |
-| Rogue | [Wren Pike](/termyra/characters/wren/), [Inspector Gant](/termyra/characters/gant/) |
-| Warlock | [Your patron](/termyra/characters/patron/), [Iven Marr](/termyra/characters/iven/) |
-| Warrior | [Ada Rill](/termyra/characters/ada/), [Penn](/termyra/characters/penn/) |
+| [The Roads Below](/termyra/quests/roads/) | [Hal Pike](/termyra/characters/hal/), [Linn Vale](/termyra/characters/linn/), [Marshal Olt](/termyra/characters/olt/), [Nell Vey](/termyra/characters/nell/), [Orin](/termyra/characters/orin/), [Perrin](/termyra/characters/perrin/), [Sella](/termyra/characters/sella/), [Sister Una](/termyra/characters/una/), [Siv Fell](/termyra/characters/siv/), [Tern Moss](/termyra/characters/tern/) |
+| [Bard](/termyra/quests/bard/) | [Dame Keel](/termyra/characters/patra/), [Linnet Shore](/termyra/characters/linnet/) |
+| [Cleric](/termyra/quests/cleric/) | [Elset Moor](/termyra/characters/kin/), [the voice at the bier](/termyra/characters/moor/) |
+| [Druid](/termyra/quests/druid/) | [Pella Moss](/termyra/characters/pella/), [Til](/termyra/characters/til/) |
+| [Mage](/termyra/quests/mage/) | [Eska Lye](/termyra/characters/eska/), [Bryn Fold](/termyra/characters/bryn/) |
+| [Paladin](/termyra/quests/paladin/) | [Custodian Vera](/termyra/characters/custa/), [Lia](/termyra/characters/lia/) |
+| [Ranger](/termyra/quests/ranger/) | [Joss Reed](/termyra/characters/joss/), [Bel](/termyra/characters/bel/) |
+| [Rogue](/termyra/quests/rogue/) | [Wren Pike](/termyra/characters/wren/), [Inspector Gant](/termyra/characters/gant/) |
+| [Warlock](/termyra/quests/warlock/) | [Your patron](/termyra/characters/patron/), [Iven Marr](/termyra/characters/iven/) |
+| [Warrior](/termyra/quests/warrior/) | [Ada Rill](/termyra/characters/ada/), [Penn](/termyra/characters/penn/) |

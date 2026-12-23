@@ -2,6 +2,17 @@
 title: The Weight of Stone
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Weight of Stone</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/mage/">Mage</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/eska/">Eska Lye</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/seam/">The light seam</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/survey-report/">The survey</a></dd>
+  </dl>
+</aside>
+
 [Eska Lye](/termyra/characters/eska/) checks a surprising reading with a spare instrument. She wants a [Mage](/termyra/reference/classes/mage/) to take measurements while a [Mythril](/termyra/reference/materials/mythril/) saw is running. Meet her after [supper](/termyra/quests/chair/) and agree to inspect [The light seam](/termyra/quests/seam/).
 
 The bench under Eska’s instruments lifts before the needle moves. [Bryn Fold](/termyra/characters/bryn/) can tell you how many workers lose a day’s wages if the saw stops.

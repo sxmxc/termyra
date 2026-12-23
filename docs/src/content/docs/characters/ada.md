@@ -2,6 +2,14 @@
 title: Ada Rill
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Ada Rill</strong>
+  <dl>
+    <dt>Role</dt><dd>Dyer</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/warrior/">The Missing Standard</a></dd>
+  </dl>
+</aside>
+
 Ada is a dyer at [the Bell](/termyra/world/tin-bell/) unpicking a black ribbon from a sleeve. Her brother used to lay his sword along folded cloth for a straight crease. She brings [The Missing Standard](/termyra/quests/warrior/) to a Warrior because another soldier might get an honest answer about his regiment.
 
 <details data-pagefind-ignore>

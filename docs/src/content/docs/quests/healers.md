@@ -2,6 +2,14 @@
 title: The healers’ request
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The healers’ request</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 The ward healers can pass a problem on to an adventuring company. Bring someone trained in [Nature](/termyra/reference/skills/nature/) and check who leads before approaching red dust.
 
 <details data-pagefind-ignore>

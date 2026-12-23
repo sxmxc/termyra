@@ -2,6 +2,16 @@
 title: Mara Venn
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Mara Venn</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Contract registrar</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Settlement</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Service</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 A visitor to [the Tin Bell](/termyra/world/tin-bell/) can usually find Mara Venn under the paperwork. Finding an empty chair beside her is harder. She registers contracts, introduces companies to clients and settles disputes over payment.
 
 ## What constitutes a job

@@ -2,6 +2,14 @@
 title: The crew’s papers
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The crew’s papers</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 The survey office can hire a company to recover papers. Check whether the job names a payroll ledger or a dispatch before picking up another document.
 
 <details data-pagefind-ignore>

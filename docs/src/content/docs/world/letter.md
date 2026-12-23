@@ -2,6 +2,15 @@
 title: The Harrowden letter
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Harrowden letter</strong>
+  <dl>
+    <dt>Addressed to</dt><dd>Any physician</dd>
+    <dt>Quest</dt><dd><a href="/termyra/quests/chair/">An Empty Chair</a></dd>
+    <dt>Discuss at</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+  </dl>
+</aside>
+
 A letter addressed to any physician figures in [An Empty Chair](/termyra/quests/chair/). A thumb has blurred the ink beside a list of names. Its custody is settled in conversation at the inn.
 
 <details data-pagefind-ignore>

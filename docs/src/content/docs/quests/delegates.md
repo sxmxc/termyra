@@ -2,6 +2,15 @@
 title: The delegates
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The delegates</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+    <dt>Chapter</dt><dd>V</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+  </dl>
+</aside>
+
 The last undertaking in [The Price of Daylight](/termyra/quests/daylight/) is a conversation at the Tin Bell. Complete the expedition first. No further fighting or dice rolls are required.
 
 <details data-pagefind-ignore>

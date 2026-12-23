@@ -2,6 +2,14 @@
 title: Elset Moor
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Elset Moor</strong>
+  <dl>
+    <dt>Role</dt><dd>Laundress</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/cleric/">A Name for Every Grave</a></dd>
+  </dl>
+</aside>
+
 Elset is a laundress with three burial cords tied to her belt. She seeks a Cleric for [A Name for Every Grave](/termyra/quests/cleric/). If you hesitate to promise a funeral, she’ll settle for a name. Her father still sets a place every evening.
 
 <details data-pagefind-ignore>

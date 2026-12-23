@@ -2,6 +2,14 @@
 title: Marshal Olt
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Marshal Olt</strong>
+  <dl>
+    <dt>Role</dt><dd>Royal officer</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/muster/">The noon muster</a></dd>
+  </dl>
+</aside>
+
 Olt is the royal officer at the [Lime Gate](/termyra/world/lime/) hearing. He takes off his sword to sit on the narrow bench between a sister of the infirmary and two delegates.
 
 <details data-pagefind-ignore>

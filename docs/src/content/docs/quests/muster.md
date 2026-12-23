@@ -2,14 +2,25 @@
 title: The noon muster
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The noon muster</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+    <dt>Chapter</dt><dd>IV</dd>
+    <dt>Guide</dt><dd><a href="/termyra/quests/muster-chapter/">The Roads Below, Chapter IV</a></dd>
+  </dl>
+</aside>
+
 [Chapter IV](/termyra/quests/muster-chapter/) opens at a clock tower with a cracked bell that strikes noon twice. The assignment carries a bounty of 26 gold at level 11, Deadly threat.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — matching all three records</summary>
 
-Take Linn’s brief after the waterworks. Go north and `read tally`. Go west and `read orders`. Return east through the muster stair to the examining room and `read returns`. All 612 people on the lower stair were cleared for travel that morning. The order bearing the royal and infirmary seals required the gate shut from outside before the last muster.
-
-Go north from the examining room to the public benches. You can avoid the pension chest north of the guardroom unless you want to fight a [Tunnel Auger](/termyra/reference/enemies/driller/) for 26 gold. If an answer is missing at the hearing, make sure you read each record. Looking around the office alone won’t do.
+1. Take Linn’s brief after the waterworks.
+2. Go north and `read tally`.
+3. Go west and `read orders`.
+4. Return east through the muster stair to the examining room and `read returns`. All 612 people on the lower stair were cleared for travel that morning. The order bearing the royal and infirmary seals required the gate shut from outside before the last muster.
+5. Go north from the examining room to the public benches. You can avoid the pension chest north of the guardroom unless you want to fight a [Tunnel Auger](/termyra/reference/enemies/driller/) for 26 gold. If an answer is missing at the hearing, make sure you read each record. Looking around the office alone won’t do.
 
 </details>
 

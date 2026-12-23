@@ -2,6 +2,14 @@
 title: Siv Fell
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Siv Fell</strong>
+  <dl>
+    <dt>Role</dt><dd>Ferrywoman</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/washing/">Washing day</a></dd>
+  </dl>
+</aside>
+
 Siv is a ferrywoman in the burial court. At [Washing day](/termyra/quests/washing/) she dries pages in the folds of her skirt while the register balances on two oars.
 
 <details data-pagefind-ignore>

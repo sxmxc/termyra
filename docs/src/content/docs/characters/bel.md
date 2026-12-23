@@ -2,6 +2,14 @@
 title: Bel
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Bel</strong>
+  <dl>
+    <dt>Role</dt><dd>Barley grower</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/salt/">The salt lick</a></dd>
+  </dl>
+</aside>
+
 Bel grows barley and sleeps in the doorway with a bow across her knees. [Joss](/termyra/characters/joss/) wants to study the tracks. Bel has children to feed and needs either grain or meat. She waits at the grain store in [The salt lick](/termyra/quests/salt/).
 
 <details data-pagefind-ignore>

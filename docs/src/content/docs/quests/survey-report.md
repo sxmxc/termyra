@@ -2,6 +2,15 @@
 title: The survey
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The survey</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/mage/">The Weight of Stone</a></dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/mage/">Mage</a></dd>
+  </dl>
+</aside>
+
 Return to the Tin Bell after [The light seam](/termyra/quests/seam/) to finish [The Weight of Stone](/termyra/quests/mage/).
 
 [Eska](/termyra/characters/eska/) is waiting for the results. Listen to her account of the needle before choosing what to publish. A warning to the district and a signature on the controls carry different responsibilities.

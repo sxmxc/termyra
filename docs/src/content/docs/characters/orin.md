@@ -2,6 +2,14 @@
 title: Orin
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Orin</strong>
+  <dl>
+    <dt>Role</dt><dd>Pump hand</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/lifting/">The lifting house</a></dd>
+  </dl>
+</aside>
+
 Orin is a pump hand at [the lifting house](/termyra/quests/lifting/). The treads have hollows the size of bare heels. He once tried to describe the sound of the wheel to [Linn](/termyra/characters/linn/) in a letter. All he could draw was a circle.
 
 <details data-pagefind-ignore>

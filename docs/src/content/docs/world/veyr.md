@@ -2,6 +2,14 @@
 title: The Kingdom of Veyr
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Kingdom of Veyr</strong>
+  <dl>
+    <dt>Capital</dt><dd>Veyrhold</dd>
+    <dt>Frontier</dt><dd><a href="/termyra/world/march/">The Blackward March</a></dd>
+  </dl>
+</aside>
+
 Veyr is one of the kingdoms of [Termyra](/termyra/world/termyra/). Orders travel east from Veyrhold, the royal capital. On the [Blackward March](/termyra/world/march/), someone waiting for an escort or help with a blocked well may find a local company sooner.
 
 The roads collecting royal tolls can be older than the authority collecting them. About eight centuries separate the present frontier from [Avarren](/termyra/world/avarren/). Several institutions trace their beginnings to defending the surface and evacuating settlements during [the Closing](/termyra/world/closing/).

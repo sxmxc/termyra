@@ -2,11 +2,26 @@
 title: Brin Tallow
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Brin Tallow</strong>
+  <dl>
+    <dt>Role</dt><dd>Captain</dd>
+    <dt>Company</dt><dd><a href="/termyra/world/lanterns/">The Grey Lanterns</a></dd>
+    <dt>Meet at</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/chair/">An Empty Chair</a></dd>
+  </dl>
+</aside>
+
 Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell](/termyra/world/tin-bell/) she likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). She warns guests against talking across Elian.
+
+<blockquote>
+  <p>“I take the Grey Lanterns down holes for money. Elian there gets us back out.”</p>
+  <footer>— Brin Tallow, introducing the company</footer>
+</blockquote>
 
 ## Work and supper
 
-Brin describes the division of labour succinctly. She takes the company down holes and Elian gets them out. [Mara](/termyra/characters/mara/) finds them ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
+[Mara](/termyra/characters/mara/) finds them ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
 
 Brin taps the table with the stump of a finger. Elian suggests asking why the wolf in Brin’s account of the injury had a hinge. The physician also claims they once tried exchanging duties during surgery and Brin kept fainting.
 

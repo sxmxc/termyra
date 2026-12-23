@@ -2,6 +2,14 @@
 title: Bryn Fold
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Bryn Fold</strong>
+  <dl>
+    <dt>Role</dt><dd>Mine operator</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/seam/">The light seam</a></dd>
+  </dl>
+</aside>
+
 Bryn operates the mine at [the light seam](/termyra/quests/seam/). He keeps a pay packet on a string around his neck and a boot on the vibrating pedal. He tells a Dwarf that his tutor in the mountain shops would have stopped a shift for less.
 
 <details data-pagefind-ignore>

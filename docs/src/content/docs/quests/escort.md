@@ -2,6 +2,14 @@
 title: The convoy escort
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The convoy escort</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 A missing escort can bring the company back into the field after [the final hearing](/termyra/quests/delegates/). This is a rescue contract.
 
 <details data-pagefind-ignore>

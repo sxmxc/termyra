@@ -2,6 +2,15 @@
 title: The next crop
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The next crop</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/druid/">The Garden That Feeds the Dead</a></dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/druid/">Druid</a></dd>
+  </dl>
+</aside>
+
 Return to the Tin Bell after [The borrowed orchard](/termyra/quests/orchard/) to finish [The Garden That Feeds the Dead](/termyra/quests/druid/).
 
 [Pella](/termyra/characters/pella/) has news of the harvest. There’s no need to carry grain back in your pack. She can tell you how much the land yielded and who has asked for it.

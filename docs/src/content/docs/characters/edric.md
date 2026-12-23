@@ -2,7 +2,24 @@
 title: Edric Vale
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Edric Vale</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Innkeeper</dd>
+    <dt>Former work</dt><dd>Mine railway worker</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Settlement</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Available</dt><dd>From the start</dd>
+    <dt>Service</dt><dd><a href="/termyra/playing/recovery/">Rest and recovery</a></dd>
+  </dl>
+</aside>
+
 Edric keeps [the Tin Bell](/termyra/world/tin-bell/) in [Lastbridge](/termyra/world/lastbridge/). He likes new arrivals to come round to the end where he can hear them. On a second visit he’ll make room at the end seat, provided you shift the basket.
+
+<blockquote>
+  <p>“If you’re staying, mind the third stair. It tips.”</p>
+  <footer>— Edric Vale, greeting a new arrival</footer>
+</blockquote>
 
 ## Laying rail
 
@@ -16,7 +33,7 @@ Edric knows two accounts of how the shift bell cracked. Frost is one. The other 
 
 He’s much clearer about the sound it made after the pit fell in. The families were waiting at the inn. The keeper rang for every miner who came through the door alive and people ran in from the yard to see who it was. These days Edric lets the people waiting do the ringing. Once he put a little girl up on the counter. She spotted her mother through the window before anyone else.
 
-Edric keeps a pot by the yard door for the late coach. He asks anyone bringing a patient on a litter to shout ahead so he can shift the trestles. In play, ask him for a bed to [rest the company](/termyra/playing/recovery/).
+Edric keeps a pot by the yard door for the late coach. He asks anyone bringing a patient on a litter to shout ahead so he can shift the trestles.
 
 ## Horses and music
 
@@ -24,9 +41,22 @@ The brown wooden horse at the upper left of the mantel is his. It took three eve
 
 His father used to wake the household with a song, three pans and a copper lid. Edric still whistles the tune. [Brother Cael](/termyra/characters/cael/) has heard it often enough to regret knowing [the words](/termyra/quests/breakfast/).
 
+## Talking to Edric
+
+| Ask about | Requirement | What to expect |
+| --- | --- | --- |
+| Cracked bell | None | Ask about the old shift signal or the poker. |
+| Wooden horses | None | Find Edric’s carving and comment on the ears. |
+| Pit work | None | Ask whether he misses his crew. |
+| Rising floor | [Engineering](/termyra/reference/skills/engineering/) | Follow up on pit work to discuss laying sleepers. |
+| Late arrivals | None | Find out what’s left by the yard door. |
+| A bed | In the tavern | [Rest the company](/termyra/playing/recovery/). |
+
+Ask about his whistling to start [Edric’s breakfast song](/termyra/quests/breakfast/). The opening question disappears once you take the errand.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — An Empty Chair</summary>
 
-When the inn shakes, Edric carries children clear. [Brin](/termyra/characters/brin/) asks him to save the [Grey Lanterns’](/termyra/world/lanterns/) seats before the first coach leaves. Ask after them before reporting on the ward. Edric has noticed [Elian](/termyra/characters/elian/) sitting in Brin’s place. He thinks she can bear sitting in it better than looking at it across the table.
+During [An Empty Chair](/termyra/quests/chair/), when the inn shakes, Edric carries children clear. [Brin](/termyra/characters/brin/) asks him to save the [Grey Lanterns’](/termyra/world/lanterns/) seats before the first coach leaves. Ask after them before reporting on the ward. Edric has noticed [Elian](/termyra/characters/elian/) sitting in Brin’s place. He thinks she can bear sitting in it better than looking at it across the table.
 
 </details>

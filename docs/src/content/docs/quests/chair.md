@@ -2,14 +2,24 @@
 title: An Empty Chair
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">An Empty Chair</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+    <dt>Chapter</dt><dd>I</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+  </dl>
+</aside>
+
 Chapter I of [The Roads Below](/termyra/quests/roads/) begins over supper. Look for [Brin Tallow](/termyra/characters/brin/) and [Elian Voss](/termyra/characters/elian/) among the visitors at the inn. No expedition or skill check is needed to join them.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — joining the table</summary>
 
-Greet Elian first. Before asking Brin for supper, ask what she’s tapping. Practise the two short taps and long scrape now if you want to recognise the signal in Chapter II. You can continue without it.
-
-Offer the story about boot leather. Putting off the story leaves you at the table. When the earthquake strikes, pull the bench clear or hold the door open for Edric. Both let you stay with the Lanterns until dawn. A rider brings work from [Harrowden](/termyra/world/harrowden/). The company leaves on the first coach and your personal campaign can now begin.
+1. Greet Elian first.
+2. Before asking Brin for supper, ask what she’s tapping. Practise the two short taps and long scrape now if you want to recognise the signal in Chapter II. You can continue without it.
+3. Offer the story about boot leather. Putting off the story leaves you at the table.
+4. When the earthquake strikes, pull the bench clear or hold the door open for Edric. Both let you stay with the Lanterns until dawn. A rider brings work from [Harrowden](/termyra/world/harrowden/). The company leaves on the first coach and your personal campaign can now begin.
 
 </details>
 

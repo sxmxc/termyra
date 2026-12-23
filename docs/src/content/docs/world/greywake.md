@@ -2,6 +2,15 @@
 title: Greywake
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Greywake</strong>
+  <dl>
+    <dt>Region</dt><dd><a href="/termyra/world/march/">The Blackward March</a></dd>
+    <dt>Known for</dt><dd>Cargo and salvage</dd>
+    <dt>Access</dt><dd>Setting only</dd>
+  </dl>
+</aside>
+
 Greywake makes its living on the river. Boat crews carry goods in bulk. Salvagers work flooded ruins for things small enough to tuck under an arm. A soaked bundle of deeds can pay for a boat if it establishes who owns the landing. The kinds of rooms they work survive in [Drowned Archives](/termyra/reference/families/archive/).
 
 ## Goods and letters

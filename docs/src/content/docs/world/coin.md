@@ -2,6 +2,15 @@
 title: Avarren silver
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Avarren silver</strong>
+  <dl>
+    <dt>Type</dt><dd>Conversation discovery</dd>
+    <dt>Account</dt><dd><a href="/termyra/characters/elian/">Elian Voss</a></dd>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+  </dl>
+</aside>
+
 A coin can tell a traveller something about the mint as well as the metal. This one belongs to [Elian Voss’s account](/termyra/characters/elian/) in The Roads Below. It is a discovery in conversation, separate from the gold you can spend.
 
 <details data-pagefind-ignore>

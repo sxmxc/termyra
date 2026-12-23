@@ -2,6 +2,14 @@
 title: The mine office survey
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The mine office survey</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 A Harrowden survey request can ask for either evidence or people. Compare the verb on the [board posting](/termyra/quests/postings/) with the report in your Journal.
 
 <details data-pagefind-ignore>

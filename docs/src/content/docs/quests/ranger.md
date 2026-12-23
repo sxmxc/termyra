@@ -2,6 +2,17 @@
 title: The Broken Migration
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Broken Migration</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/ranger/">Ranger</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/joss/">Joss Reed</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/salt/">The salt lick</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/watch/">The watch</a></dd>
+  </dl>
+</aside>
+
 [Joss Reed](/termyra/characters/joss/) sketches a six-toed print in salt at the Tin Bell. Hundreds of animals have left good cover for open ground. A grower will pay for skins. The hunter would prefer to know why the animals moved.
 
 As a [Ranger](/termyra/reference/classes/ranger/), offer to walk the trail after [the Lanterns’ supper](/termyra/quests/chair/). Follow [The salt lick](/termyra/quests/salt/) to the grain store and bring word back.

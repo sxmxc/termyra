@@ -2,6 +2,16 @@
 title: Orla Reed
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Orla Reed</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Merchant</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Settlement</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Services</dt><dd><a href="/termyra/playing/equipment/#merchant-and-storage">Trade and storage</a></dd>
+  </dl>
+</aside>
+
 Orla Reed buys and sells equipment at [the Tin Bell](/termyra/world/tin-bell/). She does some of her best work with a needle. A fine scabbard comes across her counter and she’ll turn it over to examine the seam before drawing the blade.
 
 ## A leaking scabbard

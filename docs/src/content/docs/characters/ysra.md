@@ -2,6 +2,16 @@
 title: Ysra Dain
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Ysra Dain</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Retired adventurer</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Settlement</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Services</dt><dd><a href="/termyra/playing/company/">Recruitment</a> and <a href="/termyra/playing/characters/#retraining">retraining</a></dd>
+  </dl>
+</aside>
+
 Ysra Dain has given up going out with a company. She still mends packs for friends at [the Tin Bell](/termyra/world/tin-bell/), introduces [prospective companions](/termyra/playing/company/) and takes parties through their drills for [retraining](/termyra/playing/characters/#retraining).
 
 ## The buckle test

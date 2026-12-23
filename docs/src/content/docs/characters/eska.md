@@ -2,6 +2,14 @@
 title: Eska Lye
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Eska Lye</strong>
+  <dl>
+    <dt>Role</dt><dd>Surveyor</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/mage/">The Weight of Stone</a></dd>
+  </dl>
+</aside>
+
 Eska is a surveyor with two halves of a glass needle in separate envelopes. She thought her instrument had failed until she tried a spare. At the Tin Bell she can show a [Mage](/termyra/quests/mage/) how the bench lifts before the needle moves as the saw starts.
 
 <details data-pagefind-ignore>

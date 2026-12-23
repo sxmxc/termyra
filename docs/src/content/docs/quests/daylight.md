@@ -2,6 +2,16 @@
 title: The Price of Daylight
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Price of Daylight</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+    <dt>Chapter</dt><dd>V</dd>
+    <dt>First trip</dt><dd><a href="/termyra/quests/shift/">The last shift</a></dd>
+    <dt>Then</dt><dd><a href="/termyra/quests/delegates/">The delegates</a></dd>
+  </dl>
+</aside>
+
 The final chapter of [The Roads Below](/termyra/quests/roads/) divides the work between [the last shift](/termyra/quests/shift/) in the field and [the delegates](/termyra/quests/delegates/) at the inn. The second conversation has its own alternatives.
 
 <details data-pagefind-ignore>

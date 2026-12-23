@@ -2,6 +2,17 @@
 title: A Name for Every Grave
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">A Name for Every Grave</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/cleric/">Cleric</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/kin/">Elset Moor</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/aisle/">The unclaimed aisle</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/family/">The family’s answer</a></dd>
+  </dl>
+</aside>
+
 [Elset Moor](/termyra/characters/kin/) comes to the Tin Bell with three burial cords. Brother Cael has three bodies and only two names. The family are waiting for a funeral. After [supper](/termyra/quests/chair/) a [Cleric](/termyra/reference/classes/cleric/) can agree to ask at the bier.
 
 Ask [Cael](/termyra/characters/cael/) who can answer for the body while the search is open. Visit [The unclaimed aisle](/termyra/quests/aisle/) and hear Elset again afterwards.

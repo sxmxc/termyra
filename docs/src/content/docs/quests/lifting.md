@@ -2,16 +2,25 @@
 title: The lifting house
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The lifting house</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+    <dt>Chapter</dt><dd>III</dd>
+    <dt>Guide</dt><dd><a href="/termyra/quests/names/">The Names of the Dead</a></dd>
+  </dl>
+</aside>
+
 Water passes through graded stones at the intake of this level 9, Hard assignment in [Chapter III](/termyra/quests/names/). A line of wet footprints leads along the bucket walk. The bounty is eighteen gold.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — testing the bypass</summary>
 
-Ask Linn to hear the pump hand after [Washing day](/termyra/quests/washing/). From the intake go west and `read gauge`. The bypass holds under test but leaks at changeover. Go south to the header tank. You need both the reading and this visit for a supervised change.
-
-For a solution independent of earlier choices, go west to the sleeve rack. Use `move grille` (Engineering 12). If the runner jams you can force it at a cost of one HP and one class point. Check the preview first. Return east to the header. You can skip the rack if you have the freight lift, Nett’s drain, Iven’s paid substitute, a Mage companion, Engineering training or a [warhammer](/termyra/reference/equipment/warhammer/).
-
-Go east from the header and south to [Orin](/termyra/characters/orin/). If you came straight down the bucket walk you can still ask him about the joint and go back for the test.
+1. Ask Linn to hear the pump hand after [Washing day](/termyra/quests/washing/).
+2. From the intake go west and `read gauge`. The bypass holds under test but leaks at changeover.
+3. Go south to the header tank. You need both the reading and this visit for a supervised change.
+4. For a solution independent of earlier choices, go west to the sleeve rack. Use `move grille` (Engineering 12). If the runner jams you can force it at a cost of one HP and one class point. Check the preview first. Return east to the header. You can skip the rack if you have the freight lift, Nett’s drain, Iven’s paid substitute, a Mage companion, Engineering training or a [warhammer](/termyra/reference/equipment/warhammer/).
+5. Go east from the header and south to [Orin](/termyra/characters/orin/). If you came straight down the bucket walk you can still ask him about the joint and go back for the test.
 
 </details>
 

@@ -2,6 +2,16 @@
 title: Brother Cael
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Brother Cael</strong>
+  <dl>
+    <dt>Occupation</dt><dd>Travelling priest</dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Settlement</dt><dd><a href="/termyra/world/lastbridge/">Lastbridge</a></dd>
+    <dt>Ministry</dt><dd><a href="/termyra/world/burial/">Burial rites</a></dd>
+  </dl>
+</aside>
+
 Brother Cael is a travelling priest who helps companies bring their dead home. At [the Tin Bell](/termyra/world/tin-bell/) he can often be heard trying the same line of a burial verse in successively lower keys.
 
 ## On the ore road

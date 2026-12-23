@@ -2,6 +2,14 @@
 title: Til
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Til</strong>
+  <dl>
+    <dt>Location</dt><dd>Hot beds</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/orchard/">The borrowed orchard</a></dd>
+  </dl>
+</aside>
+
 Til tends the hot beds in [The borrowed orchard](/termyra/quests/orchard/) and weighs scraps before returning them to the soil. In the school kitchen there are two wooden spoons for every bowl.
 
 <details data-pagefind-ignore>

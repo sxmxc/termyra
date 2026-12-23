@@ -2,6 +2,14 @@
 title: Wren Pike
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Wren Pike</strong>
+  <dl>
+    <dt>Role</dt><dd>Carrier</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/rogue/">The King’s Share</a></dd>
+  </dl>
+</aside>
+
 Wren is a carrier who turns a customs token under her thumb. In [The King’s Share](/termyra/quests/rogue/) she’s frank about selling the missing salt. Object to the risk of a customs charge and she counts a second for the return journey.
 
 <details data-pagefind-ignore>

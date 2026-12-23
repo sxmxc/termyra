@@ -2,6 +2,15 @@
 title: The signature
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The signature</strong>
+  <dl>
+    <dt>Campaign</dt><dd><a href="/termyra/quests/warrior/">The Missing Standard</a></dd>
+    <dt>Location</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/warrior/">Warrior</a></dd>
+  </dl>
+</aside>
+
 Return to the Tin Bell after [The colours stair](/termyra/quests/colours/) to finish [The Missing Standard](/termyra/quests/warrior/).
 
 [Ada](/termyra/characters/ada/) can tell you what the widows made of the cloth. The stone says her brother fell fighting beasts. Any change to that account will need someone willing to put a name to it.

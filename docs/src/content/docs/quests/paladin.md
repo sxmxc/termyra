@@ -2,6 +2,17 @@
 title: The Unbroken Oath
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Unbroken Oath</strong>
+  <dl>
+    <dt>Class</dt><dd><a href="/termyra/reference/classes/paladin/">Paladin</a></dd>
+    <dt>Contact</dt><dd><a href="/termyra/characters/custa/">Custodian Vera</a></dd>
+    <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Expedition</dt><dd><a href="/termyra/quests/asylum/">The door of asylum</a></dd>
+    <dt>At the inn</dt><dd><a href="/termyra/quests/house/">The chapter house</a></dd>
+  </dl>
+</aside>
+
 [Custodian Vera](/termyra/characters/custa/) carries an empty sword case. Tomorrow a novice must touch a ceremonial blade that a previous custodian had buried. A [Paladin](/termyra/reference/classes/paladin/) can take the commission after [supper](/termyra/quests/chair/). Ask to hear the words in use today before agreeing to search.
 
 Vera will accept the inscription if the sword stays where it lies. Visit [The door of asylum](/termyra/quests/asylum/) and return to her for a decision about admission.

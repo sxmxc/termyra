@@ -2,6 +2,14 @@
 title: Sister Una
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Sister Una</strong>
+  <dl>
+    <dt>Role</dt><dd>Nurse</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
+  </dl>
+</aside>
+
 Sister Una works with her sister. [Brother Cael](/termyra/characters/cael/) remembers their nursing in [Briarholt](/termyra/world/briarholt/) last winter. He knows one walks in her sleep, though he identifies her only as the younger sister.
 
 <details data-pagefind-ignore>

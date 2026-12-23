@@ -2,7 +2,19 @@
 title: Elian Voss
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Elian Voss</strong>
+  <dl>
+    <dt>Role</dt><dd>Physician</dd>
+    <dt>Company</dt><dd><a href="/termyra/world/lanterns/">The Grey Lanterns</a></dd>
+    <dt>Meet at</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/chair/">An Empty Chair</a></dd>
+  </dl>
+</aside>
+
 The [Grey Lanterns’](/termyra/world/lanterns/) physician stitches her coat at the supper table. Visitors can choose a stool according to whether they need stitches or supper. Elian will move the bloody linen off the dry one.
+
+## Working with Brin
 
 [Brin Tallow](/termyra/characters/brin/) handles the patient while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
 

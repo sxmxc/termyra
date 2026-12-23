@@ -2,6 +2,14 @@
 title: Iven Marr
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">Iven Marr</strong>
+  <dl>
+    <dt>Role</dt><dd>Pump fitter</dd>
+    <dt>Story</dt><dd><a href="/termyra/quests/book/">The night book</a></dd>
+  </dl>
+</aside>
+
 Iven is a young pump fitter with a canvas bag of spanners. He’s the person a [Warlock](/termyra/reference/classes/warlock/) needs to hear at the Harrowden pay desk in [The Inheritance](/termyra/quests/warlock/). He lays a spanner across the drawer and asks the visitor to read the brass plate first.
 
 <details data-pagefind-ignore>

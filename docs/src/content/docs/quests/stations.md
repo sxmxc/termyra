@@ -2,6 +2,14 @@
 title: The station inspection
 ---
 
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The station inspection</strong>
+  <dl>
+    <dt>Type</dt><dd><a href="/termyra/quests/postings/">Personal request</a></dd>
+    <dt>Source</dt><dd><a href="/termyra/interface/board/">Adventure Board</a></dd>
+  </dl>
+</aside>
+
 A later request to inspect service stations uses [investigation rules](/termyra/quests/postings/). Read the event named in the objective before choosing a lead.
 
 <details data-pagefind-ignore>
