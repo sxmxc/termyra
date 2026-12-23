@@ -8,7 +8,7 @@ const profiles =
 const scratch =
   /\.(py|sh|mjs|deb|log\d*|out|env)$|^termyratest|^(?:usr|etc|apps|crates|venv|Cargo.toml|sg\d+)$/;
 // Evidence may be grouped by run, scenario or client. Never follow links.
-const evidenceFile = /\.(?:md|txt|png|jpe?g|webp|html|jsonl?|csv|zip|tar\.gz)$/i;
+const evidenceFile = /\.(?:md|txt|png|jpe?g|webp|html|jsonl?|csv|zip|tar\.gz|sha256|sha512)$/i;
 const scratchName = /^scratch(?:[._-]|$)/i;
 const scratchDirectory =
   /^(?:node_modules|__pycache__|venv|site-packages|target|usr|etc|temporary-server)$/i;
