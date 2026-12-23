@@ -1,7 +1,7 @@
 use super::*;
 use engine::combat::{Aim, CombatSkill, Discipline, Effect, Hero, Resource, Rider};
 
-fn technique(s: &CombatSkill, regen: u8) -> String {
+fn action(s: &CombatSkill) -> String {
     use Effect::*;
     let target = match s.aim {
         Aim::One => "one foe",
@@ -12,10 +12,11 @@ fn technique(s: &CombatSkill, regen: u8) -> String {
         }
         Aim::SelfOnly => "self",
     };
-    let mut parts = vec![format!(
-        "{} · {target}",
-        if s.quick { "Quick" } else { "Main" }
-    )];
+    format!("{} · {target}", if s.quick { "Quick" } else { "Main" })
+}
+fn result(s: &CombatSkill, regen: u8) -> String {
+    use Effect::*;
+    let mut parts = Vec::new();
     if let Some(d) = &s.damage {
         parts.push(format!("{d} damage"))
     }
@@ -69,15 +70,15 @@ impl Catalogue<'_> {
         let g = &b.progression;
         let [first, second, fork, cap] = g.path_levels;
         let mut xp = format!(
-            "Victory earns {} XP and a qualifying discovery earns {} XP. Completion adds XP according to threat. {}. The first retraining is free for each member. Later changes cost {} gold per applied level. [Plan an advancement](/termyra/playing/characters/#level-up).\n\n## Cumulative experience\n\nCheck your [class](/termyra/reference/classes/) for additional training at the same level.\n\n| Level | XP | Proficiency | Highlight |\n|---|---|---|---|\n",
+            "Victory earns {} XP and a qualifying discovery earns {} XP. Completion adds XP according to threat.\n\n| Threat | Completion XP |\n|---|---:|\n{}\n\nThe first retraining is free for each member. Later changes cost {} gold per applied level. [Plan an advancement](/termyra/playing/characters/#level-up).\n\n## Cumulative experience\n\nCheck your [class](/termyra/reference/classes/) for additional training at the same level.\n\n| Level | XP | Proficiency | Highlight |\n|---:|---:|---:|---|\n",
             g.encounter,
             g.discovery,
-            join(
-                ["Low", "Standard", "Hard", "Deadly", "Dire", "Mythic"]
-                    .into_iter()
-                    .zip(g.completion.iter())
-                    .map(|(name, xp)| format!("{name} {xp} XP"))
-            ),
+            ["Low", "Standard", "Hard", "Deadly", "Dire", "Mythic"]
+                .into_iter()
+                .zip(g.completion.iter())
+                .map(|(name, xp)| format!("| {name} | {xp} |"))
+                .collect::<Vec<_>>()
+                .join("\n"),
             g.retraining_per_level
         );
         for threshold in g.thresholds() {
@@ -190,6 +191,7 @@ impl Catalogue<'_> {
                         .map(|(name, n)| format!("{name} {n}")),
                 ),
             );
+            t.push_str("\n## Starting equipment\n\n| Kit | Items |\n|---|---|\n");
             for kit in d
                 .packages
                 .iter()
@@ -218,9 +220,15 @@ impl Catalogue<'_> {
             if a.healing > 0 {
                 line(&mut basic, "Healing", format!("Up to {} HP", a.healing))
             }
-            p.entry(&signature, &a.ability, &c.display_name, basic)?;
+            p.indexed_entry(
+                &signature,
+                &a.ability,
+                &c.display_name,
+                basic,
+                format!("1 | {} | Main · one foe", cost(a.cost)),
+            )?;
             t.push_str(&format!(
-                "\n## {}\n\n| Level | Technique | {resource} |\n|---|---|---|\n| 1 | {} | {} |\n",
+                "\n## {}\n\n| Level | Technique | {resource} |\n|---:|---|---:|\n| 1 | {} | {} |\n",
                 a.menu,
                 link(&signature, &a.ability),
                 a.cost
@@ -252,15 +260,30 @@ impl Catalogue<'_> {
                         line(&mut info, "Capstone", benefit(v))
                     }
                 }
-                info.push_str("\n| Choice | Cost | Action and result |\n|---|---|---|\n");
-                info.push_str(&format!(
-                    "| Base | {} | {} |\n",
-                    cost(s.cost),
-                    technique(s, g.regrowth_hp)
-                ));
+                let target = action(s);
+                line(&mut info, "Action", &target);
+                line(&mut info, "Cost", cost(s.cost));
+                line(&mut info, "Result", result(s, g.regrowth_hp));
+                if !s.mastery.is_empty() {
+                    info.push_str(
+                        "\n## Mastery\n\n| Improvement | Base | With mastery |\n|---|---|---|\n",
+                    );
+                }
                 for upgrade in &s.mastery {
                     use engine::combat::Improvement::*;
                     let u = s.improved(upgrade).ok_or("invalid mastery")?;
+                    let compare = |skill: &CombatSkill| match upgrade {
+                        Efficient => cost(skill.cost),
+                        Damage(_) => format!("{} damage", skill.damage.as_deref().unwrap_or("—")),
+                        Healing(_) if skill.healing == 0 => "None".into(),
+                        Healing(_) => format!("Up to {} HP", skill.healing),
+                        Strength(_) | Control(_) => result(skill, g.regrowth_hp),
+                        Pair(_) | Focus(_) => format!(
+                            "{} · {} damage",
+                            action(skill),
+                            skill.damage.as_deref().unwrap_or("—")
+                        ),
+                    };
                     let label = match upgrade {
                         Efficient => "Lower cost",
                         Damage(_) => "Damage",
@@ -270,42 +293,43 @@ impl Catalogue<'_> {
                         Pair(_) => "Split attack",
                         Focus(_) => "Focus attack",
                     };
-                    info.push_str(&format!(
-                        "| Mastery · {label} | {} | {} |\n",
-                        cost(u.cost),
-                        technique(&u, g.regrowth_hp)
-                    ));
+                    info.push_str(&format!("| {label} | {} | {} |\n", compare(s), compare(&u)));
                 }
                 info.push_str("\n[Effects](/termyra/reference/conditions/) · [Attack rolls](/termyra/reference/rules/#attacks-and-healing)");
-                p.entry(&ability(s), &s.name, &c.display_name, info)?;
+                p.indexed_entry(
+                    &ability(s),
+                    &s.name,
+                    &c.display_name,
+                    info,
+                    format!("{l} | {} | {target}", cost(s.cost)),
+                )?;
             }
             t.push_str(&format!(
-                "\n## Advancement\n\nClass training at levels {} grants {} each time.\n\n",
+                "\n## Advancement\n\nClass training at levels {} grants {} each time. [Compare XP thresholds](/termyra/reference/advancement/).\n\n| Level | Maximum {resource} |\n|---:|---:|\n",
                 join(g.training_levels),
                 school.feature.label()
             ));
             for &(l, _) in &a.growth {
                 t.push_str(&format!(
-                    "- Level {l} · {} maximum {resource}\n",
+                    "| {l} | {} |\n",
                     Discipline::capacity_at(a.capacity, &a.growth, l)
                 ))
             }
+            t.push_str(&format!("\n## Specializations\n\n| Path at level {first} | Specialty | Focus |\n|---|---|---|\n"));
             for path in &school.paths {
                 let name = self.path_name(&path.id)?;
+                let specialty = self.reference("skills", &path.skill)?;
+                let summary = format!("{specialty} | {}", path.description);
                 t.push_str(&format!(
-                    "- {} · {}\n",
-                    link(&spec(&path.id), name),
-                    path.description
+                    "| {} | {summary} |\n",
+                    link(&spec(&path.id), name)
                 ));
                 let mut details = table();
                 line(&mut details, "Class", &class);
                 line(
                     &mut details,
                     "Specialty",
-                    format!(
-                        "{} at levels {first} and {fork}",
-                        self.reference("skills", &path.skill)?
-                    ),
+                    format!("{specialty} at levels {first} and {fork}"),
                 );
                 for (l, e) in [
                     (first, path.first.label().to_string()),
@@ -332,11 +356,12 @@ impl Catalogue<'_> {
                         link(&ability(s), &s.name),
                     )
                 }
-                p.entry(
+                p.indexed_entry(
                     &spec(&path.id),
                     name,
                     &c.display_name,
                     format!("{}\n{details}", path.description),
+                    summary,
                 )?;
             }
             comparison.push_str(&format!("| {class} | {points} | {} |\n", join(starting)));

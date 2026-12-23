@@ -5,7 +5,11 @@ title: Rules and rolls
 
 Spend 27 points on six scores from 8 to 15. Add +2 and +1 to different scores. Each pair of points above 10 adds one to the modifier. A 9 gives −1 and a 15 gives +2. The natural score cap is 20.
 
-Race, class and background grant training in that order. Overlap earns a replacement choice. Resolve the class option first, then replacements and finally extra racial picks. If every class option is taken, choose any remaining skill.
+Race, class and background grant training in that order. Overlap earns a replacement choice.
+
+1. Resolve the class option first. If every class option is taken, choose any remaining skill.
+2. Choose replacements for overlapping training.
+3. Make any extra racial picks.
 
 [Equipment proficiency](/termyra/reference/proficiencies/) lets you wear or wield an item. [Skill training](/termyra/reference/skills/) changes what you add to a roll. Compare the company’s skill bonuses before changing the lead.
 

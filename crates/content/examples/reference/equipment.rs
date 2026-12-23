@@ -56,27 +56,28 @@ impl Catalogue<'_> {
             let mut t = table();
             let listing = b.market.listings.iter().find(|l| l.item == g.id);
             let tonic = b.tonics.iter().find(|a| a.id == g.id);
+            let mut properties = Vec::new();
             let group = match b.gear.iter().find(|v| v.id == g.id) {
                 Some(gear) => match gear.effect {
                     Equipment::Weapon { style, die } => {
-                        line(
-                            &mut t,
-                            "Weapon",
-                            format!(
-                                "{style:?} · d{} {:?}",
-                                die as u8,
-                                gear.element.ok_or("missing weapon element")?
-                            ),
+                        let weapon = format!(
+                            "{style:?} · d{} {:?}",
+                            die as u8,
+                            gear.element.ok_or("missing weapon element")?
                         );
+                        line(&mut t, "Weapon", &weapon);
+                        properties.push(weapon);
                         "Weapons"
                     }
                     Equipment::Shield(n) => {
-                        line(&mut t, "Shield", format!("+{n} AC"));
+                        let shield = format!("+{n} AC");
+                        line(&mut t, "Shield", &shield);
+                        properties.push(shield);
                         "Shields"
                     }
-                    Equipment::Light(n) => armor(&mut t, "Light", n),
-                    Equipment::Medium(n) => armor(&mut t, "Medium", n),
-                    Equipment::Heavy(n) => armor(&mut t, "Heavy", n),
+                    Equipment::Light(n) => armor(&mut t, &mut properties, "Light", n),
+                    Equipment::Medium(n) => armor(&mut t, &mut properties, "Medium", n),
+                    Equipment::Heavy(n) => armor(&mut t, &mut properties, "Heavy", n),
                 },
                 None if tonic.is_some() => "Consumables",
                 None if b.adventures.iter().any(|a| {
@@ -93,9 +94,10 @@ impl Catalogue<'_> {
                 None => "Possessions",
             };
             line(&mut t, "Category", group);
+            let mut sources = String::new();
             for kit in self.d.packages.iter().filter(|k| k.items.contains(&g.id)) {
                 line(
-                    &mut t,
+                    &mut sources,
                     &format!("Starting kit · {}", kit.display_name),
                     self.links(
                         "classes",
@@ -107,20 +109,17 @@ impl Catalogue<'_> {
                     )?,
                 );
             }
+            let backgrounds = self.links(
+                "backgrounds",
+                self.d
+                    .backgrounds
+                    .iter()
+                    .filter(|a| a.starting_possessions.contains(&g.id))
+                    .map(|a| &a.id),
+            )?;
+            line(&mut sources, "Background", &backgrounds);
             line(
-                &mut t,
-                "Background",
-                self.links(
-                    "backgrounds",
-                    self.d
-                        .backgrounds
-                        .iter()
-                        .filter(|a| a.starting_possessions.contains(&g.id))
-                        .map(|a| &a.id),
-                )?,
-            );
-            line(
-                &mut t,
+                &mut sources,
                 "Possible loot",
                 self.links(
                     "families",
@@ -135,7 +134,7 @@ impl Catalogue<'_> {
                 )?,
             );
             line(
-                &mut t,
+                &mut sources,
                 "Same slot and training",
                 self.links(
                     "equipment",
@@ -152,7 +151,7 @@ impl Catalogue<'_> {
                 )?,
             );
             line(
-                &mut t,
+                &mut sources,
                 "Unique form",
                 join(f.relics.iter().filter(|r| r.base == g.id).map(relic_link)),
             );
@@ -165,21 +164,24 @@ impl Catalogue<'_> {
                 )
             }
             line(&mut t, "Quality", &g.quality);
-            line(
-                &mut t,
-                "Requires",
-                self.links("proficiencies", &g.requires)?,
-            );
+            let requires = self.links("proficiencies", &g.requires)?;
+            line(&mut t, "Requires", &requires);
+            if !requires.is_empty() {
+                properties.push(format!("Requires {requires}"));
+            }
             for (label, v) in [
                 ("Weapon power", g.power),
                 ("Magic", g.magic),
                 ("Armor class", g.defense),
             ] {
                 if v != 0 {
-                    line(&mut t, label, format!("{v:+}"))
+                    line(&mut t, label, format!("{v:+}"));
+                    properties.push(format!("{label} {v:+}"));
                 }
             }
             if let Some(k) = &g.skill {
+                let skill = self.reference("skills", k)?;
+                properties.push(format!("+1 {skill}"));
                 line(
                     &mut t,
                     if g.slot.is_some() {
@@ -187,7 +189,7 @@ impl Catalogue<'_> {
                     } else {
                         "+1 carried"
                     },
-                    self.reference("skills", k)?,
+                    skill,
                 )
             }
             line(
@@ -197,9 +199,11 @@ impl Catalogue<'_> {
             );
             if let Some(a) = tonic {
                 if a.healing > 0 {
+                    properties.push(format!("Up to {} HP", a.healing));
                     line(&mut t, "Healing", format!("Up to {} HP", a.healing));
                 }
                 if a.restore > 0 {
+                    properties.push(format!("Up to {} class points", a.restore));
                     line(
                         &mut t,
                         "Class resource",
@@ -213,9 +217,11 @@ impl Catalogue<'_> {
                         .iter()
                         .find(|v| v.id == key)
                         .ok_or("missing condition")?;
+                    properties.push(format!("Treats {}", condition.name));
                     line(&mut t, "Treatment", link("conditions", &condition.name));
                 }
             }
+            let resale = b.market.sale(&g.id);
             if let Some(l) = listing {
                 if l.stock == Stock::Valuable {
                     line(&mut t, "Trade", "Sell to the merchant");
@@ -234,7 +240,7 @@ impl Catalogue<'_> {
                         ),
                     )
                 }
-                if let Some(v) = b.market.sale(&g.id) {
+                if let Some(v) = resale {
                     line(&mut t, "Base resale", format!("{v} gold"))
                 }
             }
@@ -255,15 +261,33 @@ impl Catalogue<'_> {
             } else {
                 &g.description
             };
-            p.entry(
+            if !sources.is_empty() {
+                t.push_str(
+                    "\n## Sources and related gear\n\n| Source or link | Details |\n|---|---|\n",
+                );
+                t.push_str(&sources);
+            }
+            if properties.is_empty() && !backgrounds.is_empty() {
+                properties.push(format!("From {backgrounds}"));
+            }
+            if properties.is_empty() {
+                properties.push(g.slot.map(slot).unwrap_or_else(|| g.description.clone()));
+            }
+            p.indexed_entry(
                 &format!("equipment/{}", g.id),
                 &g.name,
                 group,
                 format!("{introduction}\n{t}"),
+                format!(
+                    "{} | {} | {}",
+                    join(properties),
+                    g.weight,
+                    resale.map_or_else(|| "—".into(), |v| v.to_string())
+                ),
             )?;
         }
         let mut forge = String::from(
-            "Inspect a find to see all its properties. The short name shows only one modifier. [Compare items for a wearer](/termyra/playing/equipment/).\n\n## Rarity\n\nCommon items have no rolled modifiers. Uncommon, Rare, Epic and Legendary pieces carry one through four respectively. Legendary gear also carries the Keeper’s bane. Unique pieces have fixed combinations.\n\n## Materials\n\n| Material | Weight change | Added value | Bases |\n|---|---|---|---|\n",
+            "Inspect a find to see all its properties. The short name shows only one modifier. [Compare items for a wearer](/termyra/playing/equipment/).\n\n## Rarity\n\nCommon items have no rolled modifiers. Uncommon, Rare, Epic and Legendary pieces carry one through four respectively. Legendary gear also carries the Keeper’s bane. Unique pieces have fixed combinations.\n\n## Materials\n\n| Material | Weight change | Added value | Bases |\n|---|---:|---:|---|\n",
         );
         for m in &f.materials {
             let path = route("materials", &m.name);
@@ -349,7 +373,7 @@ impl Catalogue<'_> {
         }
         p.page("forge", "Materials and modifiers", &forge)?;
         let mut conditions = String::from(
-            "Use `effects` in exploration or **C** in combat. Rest treats the whole roster. [Recovery and Hardcore](/termyra/playing/recovery/)\n",
+            "Use `effects` in exploration or <kbd>C</kbd> in combat. Rest treats the whole roster. [Recovery and Hardcore](/termyra/playing/recovery/)\n",
         );
         for c in &b.guide.conditions {
             let remedies = self.links(
@@ -360,17 +384,24 @@ impl Catalogue<'_> {
                     .map(|v| &v.id),
             )?;
             conditions.push_str(&format!(
-                "\n## {}\n\n{} Attack rolls {:+} until treated. {}\n",
+                "\n## {}\n\n{}\n\n| Attack until treated | Remedy |\n|---:|---|\n| {:+} | {} |\n",
                 c.name, c.description, c.attack, remedies
             ));
         }
         let a = &b.progression;
-        conditions.push_str(&format!("\n## Combat effects\n\nBurn costs {} HP after each of {} main actions. Regrowth restores {} HP at the start of each affected turn. [Protection and control](/termyra/playing/combat/#combat-effects) end with the encounter.\n\nOn Hardcore, {} untreated wounds kill a companion at settlement.",a.burn_hp,a.burn_turns,a.regrowth_hp,a.fatal_wounds));
+        conditions.push_str(&format!("\n## Combat effects\n\n| Effect | Timing |\n|---|---|\n| Burn | Lose {} HP after each of {} main actions. |\n| Regrowth | Restore {} HP at the start of each affected turn. |\n\n[Protection and control](/termyra/playing/combat/#combat-effects) end with the encounter.\n\n:::caution[Hardcore]\n{} untreated wounds kill a companion at settlement.\n:::",a.burn_hp,a.burn_turns,a.regrowth_hp,a.fatal_wounds));
         p.page("conditions", "Conditions and effects", &conditions)
     }
 }
 
-fn armor(body: &mut String, grade: &str, ac: impl std::fmt::Display) -> &'static str {
-    line(body, "Armor", format!("{grade} · base AC {ac}"));
+fn armor(
+    body: &mut String,
+    properties: &mut Vec<String>,
+    grade: &str,
+    ac: impl std::fmt::Display,
+) -> &'static str {
+    let armor = format!("{grade} · base AC {ac}");
+    line(body, "Armor", &armor);
+    properties.push(armor);
     "Armor"
 }

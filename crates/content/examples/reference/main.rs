@@ -32,6 +32,9 @@ fn line(body: &mut String, key: &str, value: impl Display) {
         body.push_str(&format!("| {key} | {value} |\n"))
     }
 }
+fn or_dash(text: &str) -> &str {
+    if text.is_empty() { "—" } else { text }
+}
 fn table() -> String {
     "\n| Detail | Value |\n| --- | --- |\n".into()
 }
@@ -44,7 +47,16 @@ struct Pages {
 }
 impl Pages {
     fn entry(&mut self, path: &str, title: &str, group: &str, body: String) -> Result {
-        let mut body = body;
+        self.indexed_entry(path, title, group, body, String::new())
+    }
+    fn indexed_entry(
+        &mut self,
+        path: &str,
+        title: &str,
+        group: &str,
+        mut body: String,
+        cells: String,
+    ) -> Result {
         // One optional Markdown passage beside an existing catalogue entry.
         let note = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../docs/notes")
@@ -58,7 +70,14 @@ impl Pages {
             .or_default()
             .entry(group.into())
             .or_default()
-            .push((title.into(), path.into()));
+            .push((
+                title.into(),
+                if cells.is_empty() {
+                    format!("- {}", link(path, title))
+                } else {
+                    format!("| {} | {cells} |", link(path, title))
+                },
+            ));
         self.page(
             path,
             title,
@@ -105,10 +124,10 @@ impl Pages {
                     "Names and layouts change between contracts. Compare recurring hazards, inhabitants and finds, or browse [fixed expedition sites](/termyra/world/locations/#dungeons-and-expedition-sites)."
                 }
                 "enemies" => {
-                    "Compare [dungeon families](/termyra/reference/families/) for patrols and Keepers. An escort can appear away from its usual ground. Level, threat and party size affect the actual group."
+                    "Compare [dungeon families](/termyra/reference/families/) for patrols and Keepers. Levels are natural ranges. An escort can appear away from its usual ground. Level, threat and party size affect the actual group."
                 }
                 "equipment" => {
-                    "[Inspect, lend or sell equipment](/termyra/playing/equipment/). For unworn supplies see [items](/termyra/items/). Compare [materials and modifiers](/termyra/reference/forge/) and [unique equipment](/termyra/reference/unique/)."
+                    "[Inspect, lend or sell equipment](/termyra/playing/equipment/). Compare weight (Wt.) and base resale value in gold. A dash means no listed resale. For unworn supplies see [items](/termyra/items/). Compare [materials and modifiers](/termyra/reference/forge/) and [unique equipment](/termyra/reference/unique/)."
                 }
                 "unique" => {
                     "These pieces have fixed properties. Compare [all unique finds by family](/termyra/reference/forge/#unique-equipment)."
@@ -144,9 +163,25 @@ impl Pages {
                 if !group.is_empty() {
                     body.push_str(&format!("\n## {group}\n\n"))
                 }
+                body.push_str(match category.as_str() {
+                    "equipment" => "| Item | Properties | Wt. | Gold |\n|---|---|---:|---:|\n",
+                    "abilities" => {
+                        "| Ability | Level | Cost | Action and target |\n|---|---:|---:|---|\n"
+                    }
+                    "enemies" => {
+                        "| Enemy | Levels | Role | Dungeon families |\n|---|---:|---|---|\n"
+                    }
+                    "traits" => "| Trait | Benefit | Drawback |\n|---|---|---|\n",
+                    "races" => "| Race | Training | Field specialty |\n|---|---|---|\n",
+                    "backgrounds" => "| Background | Training | Knowledge |\n|---|---|---|\n",
+                    "skills" => "| Skill | Starting training | Class option |\n|---|---|---|\n",
+                    "specializations" => "| Path | Specialty | Focus |\n|---|---|---|\n",
+                    _ => "",
+                });
                 items.sort();
-                for (name, path) in items {
-                    body.push_str(&format!("- {}\n", link(&path, &name)))
+                for (_, row) in items {
+                    body.push_str(&row);
+                    body.push('\n');
                 }
             }
             self.page(&category, title, &body)?;
@@ -227,28 +262,41 @@ impl Catalogue<'_> {
         for r in &d.races {
             build.race.clone_from(&r.id);
             let mut t = table();
-            line(&mut t, "Training", self.links("skills", &r.trained_skills)?);
+            let training = self.links("skills", &r.trained_skills)?;
+            line(&mut t, "Training", &training);
             line(
                 &mut t,
                 "Open skill picks",
                 r.additional_trained_skill_choices,
             );
-            line(
-                &mut t,
-                "Field specialty",
-                b.guide.training(&build)[0].as_deref().unwrap_or_default(),
-            );
-            p.entry(
+            let training = if r.additional_trained_skill_choices > 0 {
+                join(
+                    [
+                        training,
+                        format!("Open picks · {}", r.additional_trained_skill_choices),
+                    ]
+                    .into_iter()
+                    .filter(|v| !v.is_empty()),
+                )
+            } else {
+                training
+            };
+            let bonuses = b.guide.training(&build);
+            let specialty = bonuses[0].as_deref().unwrap_or_default();
+            line(&mut t, "Field specialty", specialty);
+            p.indexed_entry(
                 &format!("races/{}", r.id),
                 &r.display_name,
                 "",
                 format!("{}\n\n{}\n{t}", r.description, r.lore),
+                format!("{} | {}", or_dash(&training), or_dash(specialty)),
             )?;
         }
         for a in &d.backgrounds {
             build.background.clone_from(&a.id);
             let mut t = table();
-            line(&mut t, "Training", self.links("skills", &a.trained_skills)?);
+            let training = self.links("skills", &a.trained_skills)?;
+            line(&mut t, "Training", &training);
             line(
                 &mut t,
                 "Field specialty",
@@ -260,11 +308,12 @@ impl Catalogue<'_> {
                 self.links("equipment", &a.starting_possessions)?,
             );
             line(&mut t, "Knowledge", &a.starting_knowledge);
-            p.entry(
+            p.indexed_entry(
                 &format!("backgrounds/{}", a.id),
                 &a.display_name,
                 "",
                 format!("{}\n{t}", a.lore),
+                format!("{training} | {}", a.starting_knowledge),
             )?;
         }
         for a in &d.traits {
@@ -282,7 +331,13 @@ impl Catalogue<'_> {
                         .map(|o| &o.id),
                 )?,
             );
-            p.entry(&format!("traits/{}", a.id), &a.display_name, "", t)?;
+            p.indexed_entry(
+                &format!("traits/{}", a.id),
+                &a.display_name,
+                "",
+                t,
+                format!("{} | {}", a.pending_benefit, a.pending_drawback),
+            )?;
         }
         for s in &d.skills {
             let mut t = table();
@@ -302,7 +357,8 @@ impl Catalogue<'_> {
                     training.push(self.reference("backgrounds", &x.id)?);
                 }
             }
-            line(&mut t, "Training", join(training));
+            let training = join(training);
+            line(&mut t, "Training", &training);
             line(
                 &mut t,
                 "Race specialty",
@@ -336,17 +392,14 @@ impl Catalogue<'_> {
                 .map(|v| format!("{:?}", v.verb))
                 .collect::<BTreeSet<_>>();
             line(&mut t, "Field techniques", join(verbs));
-            line(
-                &mut t,
-                "Class option",
-                self.links(
-                    "classes",
-                    d.classes
-                        .iter()
-                        .filter(|x| x.skill_options.contains(&s.id))
-                        .map(|x| &x.id),
-                )?,
-            );
+            let options = self.links(
+                "classes",
+                d.classes
+                    .iter()
+                    .filter(|x| x.skill_options.contains(&s.id))
+                    .map(|x| &x.id),
+            )?;
+            line(&mut t, "Class option", &options);
             line(
                 &mut t,
                 "Equipment",
@@ -360,11 +413,12 @@ impl Catalogue<'_> {
             );
             line(&mut t, "Checks", link("rules", "Training and rolls"));
             let stat = format!("{:?}", s.attribute);
-            p.entry(
+            p.indexed_entry(
                 &format!("skills/{}", s.id),
                 &s.display_name,
                 &stat,
                 format!("{stat} skill\n{t}"),
+                format!("{} | {}", or_dash(&training), or_dash(&options)),
             )?;
         }
         for a in &d.proficiencies {
@@ -502,6 +556,9 @@ impl Catalogue<'_> {
                         .map(equipment::relic_link),
                 ),
             );
+            if !f.exploration.traps.is_empty() {
+                t.push_str("\n## Traps\n\n| Hazard | Save and consequence |\n|---|---|\n");
+            }
             for h in &f.exploration.traps {
                 let loss = match h.consequence {
                     Consequence::Damage(n) => format!("lose {n} HP"),
@@ -604,13 +661,14 @@ impl Catalogue<'_> {
                     format!("+{} armor for an ally", rules.cover),
                 );
             }
+            let mut company = String::new();
             line(
-                &mut t,
+                &mut company,
                 "Possible escorts",
                 self.links("enemies", e.allies.iter().collect::<BTreeSet<_>>())?,
             );
             line(
-                &mut t,
+                &mut company,
                 "Can accompany",
                 self.links(
                     "enemies",
@@ -622,7 +680,7 @@ impl Catalogue<'_> {
             );
             if e.rank == Rank::Keeper {
                 line(
-                    &mut t,
+                    &mut company,
                     "Reinforcements",
                     format!(
                         "On Deadly or higher against a strong company, up to {} eligible escorts can join once at {}% HP or below.",
@@ -630,20 +688,17 @@ impl Catalogue<'_> {
                     ),
                 );
             }
-            line(&mut t, "Can call", self.links("enemies", &e.summon)?);
+            line(&mut company, "Can call", self.links("enemies", &e.summon)?);
+            let families = self.links(
+                "families",
+                locations
+                    .iter()
+                    .filter(|(_, members)| members.contains(&e.id))
+                    .map(|(family, _)| *family),
+            )?;
+            line(&mut company, "Found in", &families);
             line(
-                &mut t,
-                "Found in",
-                self.links(
-                    "families",
-                    locations
-                        .iter()
-                        .filter(|(_, members)| members.contains(&e.id))
-                        .map(|(family, _)| *family),
-                )?,
-            );
-            line(
-                &mut t,
+                &mut company,
                 "Called by",
                 self.links(
                     "enemies",
@@ -655,7 +710,7 @@ impl Catalogue<'_> {
             );
             if e.rank == Rank::Keeper {
                 line(
-                    &mut t,
+                    &mut company,
                     "Keeper of",
                     self.links(
                         "families",
@@ -663,11 +718,16 @@ impl Catalogue<'_> {
                     )?,
                 );
                 line(
-                    &mut t,
+                    &mut company,
                     "Keeper health",
                     "Company size and levels also affect maximum HP.",
                 );
             }
+            if !company.is_empty() {
+                t.push_str("\n## Encounters\n\n| Encounter | Details |\n|---|---|\n");
+                t.push_str(&company);
+            }
+            t.push_str("\n## Growth\n\n| Statistic | Per-level rules |\n|---|---|\n");
             let growth = &b.progression.difficulty;
             let profile = match e.rank {
                 Rank::Minion => 0,
@@ -700,11 +760,11 @@ impl Catalogue<'_> {
             if !journeys.is_empty() {
                 t.push_str(&format!("\n<details data-pagefind-ignore>\n<summary>Spoilers — campaign encounters</summary>\n\n[Expeditions](/termyra/world/locations/#dungeons-and-expedition-sites) with this opponent include {journeys}.\n\n</details>"));
             }
-            p.entry(
+            p.indexed_entry(
                 &format!("enemies/{}", e.id),
                 &e.name,
                 &format!("{:?}", e.rank),
-                format!("[How to read an intention](/termyra/interface/combat/) · [Level and company size](/termyra/reference/rules/#reading-opposition)\n{t}"),
+                format!("[How to read an intention](/termyra/interface/combat/) · [Level and company size](/termyra/reference/rules/#reading-opposition)\n{t}"),format!("{}–{} | {:?} | {families}", e.levels[0], e.levels[1],e.role),
             )?;
         }
         Ok(())
