@@ -3,7 +3,14 @@ title: Configuration and email
 slug: configuration
 ---
 
-Configure the installation in `.env`. Run `just setup` after changes, then `just up` and `just status`. See [deployment](/termyra/self-hosting/) for first installation, proxies and recovery.
+For a new server start with [installation](/termyra/self-hosting/). On an existing server preserve the database passwords and issuer pin. Editing a password in `.env` alone won’t change the password on the database.
+
+## Apply a change
+
+1. Back up the private files first. Edit one assignment in the installation’s root `.env`. Keep the same Docker context and project.
+2. Check the public name and port together. Use [networking](/termyra/networking/) for remote players and [account email](#account-email) for registration.
+3. Run `just setup` and stop if validation fails. Fix duplicate keys or missing credentials before continuing. Then run `just up` and verify with `just status`.
+4. Test the affected task from a player’s network. A healthy mail process alone doesn’t show that a code arrived.
 
 ## Environment variables
 
@@ -24,7 +31,7 @@ Setup fills missing values in the current schema. A protected .env.backup-* is c
 
 Use `just realm create west normal_v1`. New deployments receive a private .runtime/realms/west directory. Keep the ID, routing slug, versioned ruleset, slots, database ownership and endpoint consistent with the registry. Changes to an established binding require migration.
 
-Direct server and diagnostic settings follow.
+### Direct server and diagnostic settings
 
 | Variable | Purpose | Default | Required |
 | --- | --- | --- | --- |
@@ -62,18 +69,37 @@ The server enforces the ruleset binding. Storage enforces permanent Hardcore dea
 
 Every realm has its own Tin Bell. Remove any starting_location option before startup. Unknown fields fail validation. Native launchers select the corresponding file.
 
-
 ## Account email
 
-For invitation-only accounts set `REGISTRATION_MODE=invite`. A missing setting means open. Use closed to stop creation while preserving existing sessions, verification, login and password recovery. Run `just setup` then `just up`. With Accounts running, `just account invite` prints a 48-hour secret once to the administrator’s terminal through Compose exec. Run it in a private session without terminal recording, CI log capture or output redirection. Send it privately and keep only the numeric ID for `just account revoke 42`. Unused codes remain valid until expiration or revocation across mode changes. Accounts stores only a digest and redeems it on successful registration. A delivery failure after commit requires a verification resend. Invitations never verify email.
+### Choose who may register
 
-A trusted small community can use SMTP_MODE=mailpit with the loopback-only inbox. The administrator can see all verification and reset messages and can take over accounts. Tell members before they join. Restrict host access, verify identity independently and relay only that person's code over an authenticated private channel. This tests or delegates delivery and cannot demonstrate control of an external mailbox. Use authenticated STARTTLS when actual mailbox delivery or privacy from inbox operators matters. Never publish Mailpit.
+| `REGISTRATION_MODE` | Who can create an account |
+| --- | --- |
+| `open` (default) | Anyone who can reach the server |
+| `invite` | Players with an unused invitation |
+| `closed` | Nobody. Existing sessions, verification, login and password recovery remain available. |
+
+Apply the change before issuing invitations. With Accounts running, use `just account invite` in a private terminal with recording, redirection and CI capture off. The 48-hour secret appears once. Send it privately and keep only the ID for revocation, for example `just account revoke 42`.
+
+Unused codes survive mode changes until expiration or revocation. Accounts stores a digest and redeems the code on successful registration. Players still need to verify their email. If registration succeeded but delivery failed, fix mail and request a verification resend.
+
+### Deliver to real mailboxes
+
+1. Set `SMTP_MODE=starttls`, the relay’s `SMTP_HOST`, `SMTP_PORT` (default 587) and an authorised `SMTP_FROM`.
+2. Configure `SMTP_USERNAME` and `SMTP_PASSWORD` privately for Accounts. Keep them out of web and realm settings.
+3. Apply the changes. Request a code with a test account, confirm delivery to the intended mailbox and use the newest code. Check spam filtering and relay acceptance if delivery fails.
+
+### Delegate delivery locally
+
+**Anyone with access to Mailpit can read password resets and take over accounts.**
+
+A trusted small community can use SMTP_MODE=mailpit with the loopback-only inbox. Tell members before they join. Restrict host access, verify identity independently and relay only that person's code over an authenticated private channel. This tests or delegates delivery and cannot demonstrate control of an external mailbox. Use authenticated STARTTLS when actual mailbox delivery or privacy from inbox operators matters. Never publish Mailpit.
 
 Open [Mailpit](http://127.0.0.1:8025/) to inspect synthetic messages during manual development. Use disposable addresses only. The inbox is local and unauthenticated. Automated tests use a separate inbox.
 
+### Direct launches
+
 The accounts service reads SMTP_MODE, SMTP_FROM, SMTP_HOST and SMTP_PORT from the environment. For a directly launched Accounts service, SMTP_MODE=local requires an IPv4 loopback host without credentials. Relay mode (starttls) requires SMTP_USERNAME and SMTP_PASSWORD from external secret configuration. Keep them out of realm and web environments. The native launcher uses loopback for Mailpit or the configured authenticated relay.
-
-
 
 ## Consumption and precedence
 

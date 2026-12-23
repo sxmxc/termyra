@@ -3,6 +3,12 @@ title: Updates and compatibility
 slug: updates
 ---
 
+Choose the procedure for the change. A browser rebuild can leave established realm connections running. A migration can make the previous software unable to open a save.
+
+- For a published bundle, follow [packaged upgrades](#packaged-upgrades).
+- For one application, check [compatibility](#independent-updates) before replacing it.
+- For an older incompatible realm, preserve its data and matching software. [Fresh initialization](#fresh-initialization-for-incompatible-development-builds) is for separate data or disposable development characters.
+
 ## Packaged upgrades
 
 For compatible releases only, check the next release notes and verify the new checksum before stopping services. Keep traffic closed during the change. Drain enabled realms where needed, wait for zero players and record which realms to re-enable. Preserve the previous archive, image digests, .env, .runtime, backups and both Docker volumes. From the existing termyra-server directory, with the next file in its parent, run each step only after the preceding step succeeds.
@@ -13,7 +19,11 @@ archive=termyra-server-REVISION-HASH.tar.gz
 just realm list
 just db-backup
 just down
-# Take a coordinated offline snapshot here, including the data and ca volumes.
+```
+
+**Stop here for the [offline snapshot](/termyra/backups/#database-migrations).** Include both volumes and the private files. Resume from the same directory and shell after verifying the copies.
+
+```sh
 cd ..
 tar -xzf "$archive"
 cd termyra-server
@@ -31,7 +41,26 @@ Pair matching realm and client sources for gameplay 32, inspection 19 and invent
 
 Existing play 25 and save 13 installations can update in place. The realm registers the corrected response prerequisite and repins saves in one transaction. New choices use the corrected rule. Recorded outcomes and receipts stay intact. The previous build rejects the updated catalogue. Keep a matching pre-update backup and build for rollback. Restoring that snapshot would lose later progress.
 
-In a source checkout, `just rebuild` builds and replaces all applications. `just build` builds one image per application without replacing running services. `just rebuild web` and `just rebuild accounts` replace a single application. `just rebuild realms` rolls the shared realm image across locally managed deployments. Drain affected realms before planned work. Use `just realm list` and `just realm drain frosthold`, wait for zero players, take `just realm backup frosthold` and run `just realm upgrade frosthold` followed by `just realm enable frosthold`. Rebuild and upgrade force recreation. Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](/termyra/commands/).
+### Choose what to replace in a source checkout
+
+| Command | Scope |
+| --- | --- |
+| `just build` | Build one image per application without replacing services |
+| `just rebuild web` or `just rebuild accounts` | Replace just the named application |
+| `just rebuild realms` | Replace locally managed realms using the shared image |
+| `just rebuild` | Build and replace all applications |
+
+Drain affected realms before planned work. Rebuild and upgrade force recreation.
+
+### Upgrade one local realm
+
+1. Check `just realm list`, then `just realm drain frosthold`. Wait for zero players.
+2. Take `just realm backup frosthold`. For a migration first complete the [coordinated snapshot](/termyra/backups/).
+3. With the replacement image built, run `just realm upgrade frosthold`. Verify registration and health before `just realm enable frosthold`.
+
+### When image IDs differ
+
+Ordinary startup may reuse a container when only build attestations changed. If the image IDs differ, verification requires Docker to resolve the exact platform manifest with `docker image inspect --platform`. If Docker cannot verify that digest, drain and upgrade the affected realm before re-enabling it. Stop and start retain the permanent identity and all database state. See the [command reference](/termyra/commands/).
 
 ## Browser releases
 

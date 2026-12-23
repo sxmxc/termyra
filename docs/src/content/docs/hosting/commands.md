@@ -20,9 +20,16 @@ Set [registration policy and mail delivery](/termyra/configuration/#account-emai
 
 Use `just realm list` to check names, administrative state and availability. To add a Normal realm, run `just realm create west normal_v1`. Check `just realm status west` and verify that players can join through the advertised address. Preserve the new identity in your [backups](/termyra/backups/).
 
-For planned maintenance run `just realm drain west`, wait for zero players and run `just realm backup west`. Use `just realm stop west` and `just realm start west` to interrupt only that realm. Verify health and registration before `just realm enable west`. For image changes follow [independent updates](/termyra/updates/#independent-updates).
+### Take one realm out of service
+
+1. Record the current state and run `just realm drain west`. Wait for zero players. Other realms can keep running.
+2. Run `just realm backup west`. This covers one database. For a migration follow [coordinated backup](/termyra/backups/#database-migrations).
+3. Run `just realm stop west`. For image changes follow [independent updates](/termyra/updates/#independent-updates).
+4. After maintenance use `just realm start west`. Check health and registration with `just realm status west`. If it was enabled before the drain, run `just realm enable west` and test a connection.
 
 ## Troubleshooting
+
+Start with `just status`. If only one realm is affected, compare `just realm status west` and `just realm logs west` before interrupting anything else. If nobody can sign in, check the public route and `just logs accounts` first. Keep private diagnostics out of public reports.
 
 | Symptom | What to check |
 | --- | --- |
