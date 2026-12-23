@@ -24,11 +24,11 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
     if let Some(prior) = prior {
         let old: Value = decode(&prior)?;
         let new: Value = decode(&definitions)?;
-        let added = game_content::compatible_play(old, new).ok_or_else(|| {
+        let repin = game_content::compatible_play(old, new).ok_or_else(|| {
             Error::Content("Incompatible play definitions. Restore the matching catalogue.".into())
         })?;
-        if added {
-            // Pin new IDs before any save can reference them. Both sides of
+        if repin {
+            // Pin the new catalogue before use. Both sides of
             // the immediate foreign key must change in the same statement.
             digest = sqlx::query_scalar(
                 "WITH updated AS (

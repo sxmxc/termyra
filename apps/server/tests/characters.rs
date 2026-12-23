@@ -1646,3 +1646,161 @@ async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
     let second = roster.list(false, cursor).await.unwrap();
     assert!(!second.more && second.entries.len() == 2);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
+    use engine::adventure::{Verb, quest::Fact};
+    use protocol::play::Move::*;
+    use termyra_server::characters::play::World;
+    let s = store_with_slots(&pool, "west", 5).await;
+    let catalogue = |requirement| {
+        let mut b = game_content::load_play("../../content", s.catalog()).unwrap();
+        let gate = b
+            .dialogue
+            .iter_mut()
+            .flat_map(|d| &mut d.nodes)
+            .flat_map(|n| &mut n.responses)
+            .find(|r| r.id == 4590)
+            .unwrap();
+        assert_eq!(gate.when.any[1], Fact::Outcome(69, 1));
+        gate.when.any[1] = requirement;
+        b
+    };
+    let old = World::load(&pool, "west", catalogue(Fact::Outcome(68, 1)))
+        .await
+        .unwrap();
+    let roster = s.for_account(1).unwrap();
+    let mut ids = vec![];
+    for (i, name) in ["Sable", "Indigo", "Rowan", "Juniper", "Alder"]
+        .into_iter()
+        .enumerate()
+    {
+        let mut d = draft(&s, name);
+        d.build = s.catalog().recommend("human", "druid", None).unwrap();
+        let id = roster.create(key(i as u128 + 1), &d).await.unwrap();
+        ids.push(id);
+        let session = roster.enter(id).await.unwrap();
+        play(&session, &old, id, None).await.unwrap();
+        let mut path = vec![];
+        if i == 1 {
+            path.push(Talk(1));
+        }
+        if i >= 2 {
+            path.extend([
+                Arrive,
+                Talk(10),
+                Leave,
+                Talk(11),
+                Reply(1101),
+                Reply(1102),
+                Reply(1104),
+                Reply(1106),
+                Reply(1108),
+                Leave,
+                Talk(10),
+                Reply(1006),
+                Reply(1008),
+                Leave,
+                Talk(68),
+                Reply(6800),
+                Leave,
+                Story(680),
+                East,
+            ]);
+        }
+        if i >= 3 {
+            path.extend([
+                East,
+                West,
+                South,
+                Interact(0, Verb::Force),
+                East,
+                Talk(69),
+                Reply(6801),
+                Leave,
+                Extract,
+                Talk(68),
+                Reply(if i == 3 { 6901 } else { 6902 }),
+                Leave,
+            ]);
+        }
+        if i == 4 {
+            // The old book let a school harvest qualify without a bypass or
+            // cleared pit. A resolution already earned this way must survive.
+            path.extend([
+                Talk(3),
+                Reply(1201),
+                Reply(1203),
+                Leave,
+                Story(100),
+                East,
+                Talk(13),
+                Reply(1310),
+                Leave,
+                East,
+                Talk(12),
+                Reply(1301),
+                Leave,
+                Extract,
+                Talk(10),
+                Reply(1021),
+                Leave,
+            ]);
+            let read = Interact(0, Verb::Read);
+            for (quest, route, answer) in [
+                (40, vec![East, read, North, South, East, East], 4001),
+                (41, vec![South, read, East, East, read, West, North], 4101),
+                (42, vec![West, read, South, East, South], 4203),
+                (
+                    43,
+                    vec![North, read, West, read, East, East, read, North],
+                    4301,
+                ),
+                (44, vec![South, East, North, read, South, East], 4401),
+                (
+                    45,
+                    vec![
+                        East, read, North, West, read, North, South, East, East, North,
+                    ],
+                    4501,
+                ),
+            ] {
+                path.extend([Talk(40), Reply(4000 + quest), Leave, Story(10 * quest + 1)]);
+                path.extend(route);
+                path.push(Talk(quest + 1));
+                if quest == 45 {
+                    path.push(Reply(4590));
+                }
+                path.extend([Reply(answer), Leave, Extract]);
+            }
+            path.extend([Talk(40), Reply(4046), Reply(4090), Reply(4605), Leave]);
+        }
+        for (rev, action) in path.into_iter().enumerate() {
+            play(&session, &old, id, Some((rev as i64, action)))
+                .await
+                .unwrap_or_else(|err| panic!("{action:?}: {err:?}"));
+        }
+    }
+    let snapshot = || {
+        sqlx::query_scalar::<_, String>(
+            "SELECT (to_jsonb(s)-'release')::text FROM play_states s ORDER BY character_id",
+        )
+        .fetch_all(&pool)
+    };
+    let before = snapshot().await.unwrap();
+    let updated = World::load(&pool, "west", catalogue(Fact::Outcome(69, 1)))
+        .await
+        .unwrap();
+    assert_eq!(before, snapshot().await.unwrap());
+    for incompatible in [Fact::Outcome(68, 1), Fact::Outcome(69, 2)] {
+        assert!(matches!(
+            World::load(&pool, "west", catalogue(incompatible)).await,
+            Err(Error::Content(_))
+        ));
+    }
+    for id in ids {
+        let session = roster.enter(id).await.unwrap();
+        play(&session, &updated, id, None).await.unwrap();
+    }
+    assert_eq!(before, snapshot().await.unwrap());
+}

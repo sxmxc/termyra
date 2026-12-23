@@ -677,6 +677,32 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
                 );
             }
             play(&mut g, &b, &[Talk(q + 1)]);
+            if q == 45 && class.id == "druid" {
+                // Isolate the harvest from the independent working bypass.
+                let mut garden = g.clone();
+                garden.story.quests.insert(42, Some(2));
+                garden.story.quests.insert(68, Some(1));
+                garden.story.quests.insert(69, None);
+                reject(&mut garden, &b, Reply(4590));
+                garden.story.quests.insert(69, Some(2));
+                reject(&mut garden, &b, Reply(4590));
+                let mut fed = garden.clone();
+                fed.story.quests.insert(69, Some(1));
+                play(&mut fed, &b, &[Reply(4590)]);
+                assert!(fed.story.decisions.contains("relief_crews"));
+                let Context::Dungeon(run) = &mut garden.context else {
+                    panic!()
+                };
+                let pit = run
+                    .rooms
+                    .iter_mut()
+                    .find(|room| room.archetype == "nest")
+                    .unwrap();
+                pit.visited = true;
+                pit.cleared = pit.enemy.take();
+                play(&mut garden, &b, &[Reply(4590)]);
+                assert_eq!(garden.story.quests[&69], Some(2));
+            }
             if q == 45 {
                 if matches!(ending, 2 | 6) {
                     play(&mut g, &b, &[Reply(4592), Reply(4593)]);
@@ -826,7 +852,7 @@ fn founders_revisit_their_own_witnesses() {
             assert_eq!(after, g);
             play(&mut g, &b, &[Leave]);
         }
-        for choice in [1, 2] {
+        for choice in 1..=if q == 70 { 3 } else { 2 } {
             let mut branch = g.clone();
             play(
                 &mut branch,
@@ -839,9 +865,22 @@ fn founders_revisit_their_own_witnesses() {
                     Talk(q),
                 ],
             );
-            if choice == 2 {
+            if (q == 68 && choice == 1) || q == 70 {
+                let mut alternate = branch.clone();
+                play(&mut alternate, &b, &[Reply((q + 1) * 100 + 2)]);
+                assert_eq!(alternate.story.quests[&q], Some(choice));
+                assert_eq!(alternate.story.quests[&(q + 1)], Some(2));
+                if q == 70 {
+                    let (_, node) = alternate.conversation(&b).unwrap();
+                    let text = node.text.lines();
+                    assert!(text[0].text().contains("Linnet"));
+                    assert!(!text[0].text().contains("glazier"));
+                }
+            }
+            if choice != 1 {
                 reject(&mut branch, &b, Reply((q + 1) * 100 + 1));
             }
+            let choice = choice.min(2);
             play(&mut branch, &b, &[Reply((q + 1) * 100 + choice), Leave]);
             assert_eq!(branch.story.quests[&(q + 1)], Some(choice));
             reject(&mut branch, &b, Story(q * 10));

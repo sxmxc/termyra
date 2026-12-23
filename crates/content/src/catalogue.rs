@@ -105,11 +105,11 @@ fn mechanical(mut book: Value) -> Option<Value> {
 
 // Only new lookup keys may be ignored. Keep relative enemy order because
 // weighted draws iterate the filtered book. Never add effects to owned goods.
-/// None rejects a change. True requires pinning newly available IDs before use.
+/// None rejects a change. True requires repinning the catalogue before use.
 pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     let old = mechanical(old)?;
     let mut new = mechanical(new)?;
-    let mut added = extend_narrative(&old, &mut new)?;
+    let mut repin = extend_narrative(&old, &mut new)?;
     // Independent postings never participate in the ordinary employer draw.
     // Keep the original owner and every existing posting intact.
     for (prior, site) in old["sites"]
@@ -123,7 +123,7 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
         rows.retain(|e| {
             !e["source"].is_u64() || existing.iter().any(|v| v["source"] == e["source"])
         });
-        added |= count != rows.len();
+        repin |= count != rows.len();
     }
     for group in ["enemies", "goods", "gear", "entities"] {
         let mut ids = BTreeSet::new();
@@ -138,9 +138,9 @@ pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
         let rows = new[group].as_array_mut()?;
         let len = rows.len();
         rows.retain(|row| row["id"].as_str().is_some_and(|id| ids.contains(id)));
-        added |= rows.len() != len;
+        repin |= rows.len() != len;
     }
-    (old == new).then_some(added)
+    (old == new).then_some(repin)
 }
 
 // Match stable IDs at their original owner. Removing the additions must
@@ -221,6 +221,28 @@ fn extend_narrative(old: &Value, new: &mut Value) -> Option<bool> {
         {
             let previous = prior["responses"].as_array()?;
             let choices = node["responses"].as_array_mut()?;
+            // Play 25 corrected one unconsumed eligibility check. Match the
+            // entire mechanical response at its original owner and position.
+            // Repin so an older server cannot silently restore the former gate.
+            if old["release"]["version"] == 25
+                && before["conversation"] == "tern"
+                && prior["id"] == "start"
+            {
+                let gate = |quest: u32| {
+                    serde_json::json!({
+                        "id":4590, "next":"relief", "service":null, "check":null,
+                        "effects":[{"decide":"relief_crews"}],
+                        "when":{"all":[{"read":"brakes"},{"read":"ration"},{"visited":"taps"}],
+                            "any":[{"outcome":[42,1]},{"outcome":[quest,1]},{"cleared":"nest"}],"none":[]}
+                    })
+                };
+                for (prev, next) in previous.iter().zip(choices.iter_mut()) {
+                    if prev != next && *prev == gate(68) && *next == gate(69) {
+                        *next = prev.clone();
+                        added = true;
+                    }
+                }
+            }
             if !choices.starts_with(previous) {
                 return None;
             }
