@@ -1,0 +1,1840 @@
+[
+  {
+    "id": 101,
+    "name": "The Broken Culvert",
+    "level": 1,
+    "threat": 0,
+    "bonus_xp": 15,
+    "bounty": 6,
+    "when": {
+      "none": [
+        {
+          "discovered": 100
+        }
+      ]
+    },
+    "description": "Mara pays for a dry road. The Grey Lanterns took last week’s fee in onions. Brin wants to know who owes a second shovelling.",
+    "objective": "Follow the handprints. Bring the ditcher down from the ledge and back to the outfall.",
+    "destination": "outfall",
+    "requires": {
+      "any": [
+        {
+          "decided": "plank"
+        },
+        {
+          "decided": "arch"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "road",
+        "name": "Coach road",
+        "description": "Brin shoulders the arch. Elian spots dry boots and stays her hammer. Prints lead east.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "outfall",
+        "name": "Outfall",
+        "description": "Rats guard the east boards. Spill grain to draw them away and open the south crawl.",
+        "at": [
+          1,
+          0
+        ],
+        "work": [
+          {
+            "id": "bait",
+            "verb": "open",
+            "name": "grain sack",
+            "hint": "Spill grain down the drain to draw the rats off the ledge.",
+            "result": "The first rat dives nose first. The rest follow in a long wet tumble."
+          },
+          {
+            "id": "oats",
+            "verb": "help",
+            "name": "wet oats",
+            "hint": "Spread the salvage on the road to dry.",
+            "result": "Brin tips a last handful into her hat. “That’s breakfast. Who’s bringing the onions?”",
+            "when": {
+              "all": [
+                {
+                  "decided": "plank"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "nest",
+        "name": "Nest under the boards",
+        "description": "A ditcher whistles through his teeth above the nest.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "none": [
+            {
+              "decided": "bait"
+            }
+          ]
+        },
+        "enemy": "rat",
+        "victory": "defeated_nest"
+      },
+      {
+        "id": "drain",
+        "name": "Covered throat",
+        "description": "Water climbs a handspan under a beautifully fitted stone lip.",
+        "at": [
+          1,
+          1
+        ],
+        "work": [
+          {
+            "id": "joint",
+            "verb": "investigate",
+            "name": "rising water",
+            "hint": "Feel for a joint behind the lip.",
+            "result": "The tongue slides sideways under your thumb. Water dives into a much older drain."
+          }
+        ]
+      },
+      {
+        "id": "crawl",
+        "name": "Dry crawl",
+        "description": "The last rat vanishes round the bend. The ledge is east.",
+        "at": [
+          2,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "bait"
+            }
+          ]
+        }
+      },
+      {
+        "id": "ledge",
+        "name": "Ditcher’s ledge",
+        "description": "He lets you take his weight. He has been standing on one foot since dawn.",
+        "at": [
+          3,
+          1
+        ],
+        "work": [
+          {
+            "id": "arch",
+            "verb": "brace",
+            "name": "cracked arch",
+            "hint": "Lead him across while Brin holds the arch.",
+            "result": "He slides the last yard into Elian’s arms. Brin inspects her boots before she lets Elian stitch her.",
+            "when": {
+              "none": [
+                {
+                  "decided": "plank"
+                }
+              ]
+            }
+          },
+          {
+            "id": "plank",
+            "verb": "open",
+            "name": "side sluice",
+            "hint": "Float him out on a plank. Water will reach the grain.",
+            "result": "He steers with one boot. Brin catches him at the mouth amid a brown froth of oats.",
+            "when": {
+              "none": [
+                {
+                  "decided": "arch"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "boards",
+        "name": "Upper boards",
+        "description": "Muddy fingers have drawn a ladder down the wall.",
+        "at": [
+          3,
+          0
+        ],
+        "access": {
+          "none": [
+            {
+              "decided": "bait"
+            }
+          ]
+        }
+      }
+    ],
+    "connections": [
+      [
+        "road",
+        "outfall"
+      ],
+      [
+        "outfall",
+        "nest"
+      ],
+      [
+        "outfall",
+        "drain"
+      ],
+      [
+        "nest",
+        "crawl"
+      ],
+      [
+        "drain",
+        "crawl"
+      ],
+      [
+        "crawl",
+        "ledge"
+      ],
+      [
+        "nest",
+        "boards"
+      ],
+      [
+        "ledge",
+        "boards"
+      ]
+    ],
+    "assignment": 1101,
+    "endings": [
+      {
+        "quest": 1101,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "plank"
+            }
+          ]
+        },
+        "text": "He steers with one boot. Brin catches him at the mouth amid a brown froth of oats."
+      },
+      {
+        "quest": 1101,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "arch"
+            }
+          ]
+        },
+        "text": "He slides the last yard into Elian’s arms. Brin inspects her boots before she lets Elian stitch her."
+      }
+    ]
+  },
+  {
+    "id": 102,
+    "name": "The Harrowden Workings",
+    "level": 2,
+    "threat": 0,
+    "bonus_xp": 45,
+    "bounty": 7,
+    "when": {
+      "all": [
+        {
+          "resolved": 11
+        }
+      ],
+      "none": [
+        {
+          "completed": 100
+        },
+        {
+          "discovered": 108
+        },
+        {
+          "discovered": 109
+        },
+        {
+          "discovered": 110
+        },
+        {
+          "discovered": 111
+        },
+        {
+          "discovered": 112
+        }
+      ]
+    },
+    "description": "A shift comes up in the wrong cage. Two miners are missing at the powder door. Men with chisels are stripping brass off the casualty tubs.",
+    "objective": "Brace the gallery with timber or the ore cart. Reach the stair under the sump.",
+    "destination": "old_steps",
+    "requires": {
+      "all": [
+        {
+          "decided": "sump_open"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "cage",
+        "name": "Winding cage",
+        "description": "“Three weeks’ wages,” says the man with the chisel. “Count it if you like.”",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "brass",
+            "verb": "secure",
+            "name": "brass runners",
+            "hint": "Confiscate the runners and slide a miner clear.",
+            "result": "He spits grit and draws the turn for the next driver on your sleeve.",
+            "when": {
+              "none": [
+                {
+                  "decided": "refit"
+                },
+                {
+                  "decided": "bare"
+                }
+              ]
+            }
+          },
+          {
+            "id": "refit",
+            "verb": "help",
+            "name": "tub fitters",
+            "hint": "Pay 3 gold to refit the tubs.",
+            "result": "Both men bend to the rivets. The tub rolls straight and true.",
+            "when": {
+              "none": [
+                {
+                  "decided": "brass"
+                },
+                {
+                  "decided": "bare"
+                }
+              ]
+            },
+            "cost": 3
+          },
+          {
+            "id": "bare",
+            "verb": "pull",
+            "name": "haul rope",
+            "hint": "Haul by hand and let the brass go. The tubs will ride bare.",
+            "result": "Six hands pull on the rope. The casualty tub scores two deep grooves.",
+            "when": {
+              "none": [
+                {
+                  "decided": "brass"
+                },
+                {
+                  "decided": "refit"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "haul",
+        "name": "Haulage line",
+        "description": "The roof ticks. Timber lies north, beyond the beetles.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "brass"
+            },
+            {
+              "decided": "refit"
+            },
+            {
+              "decided": "bare"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "prop_cart",
+            "verb": "brace",
+            "name": "ore cart",
+            "hint": "Wedge the cart under the beam. Freight will need new rails.",
+            "result": "The springs flatten. The ticking stops.",
+            "when": {
+              "none": [
+                {
+                  "decided": "props"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "timber",
+        "name": "Timber yard",
+        "description": "Iron beetles have eaten the nails clean out of a stack of oak.",
+        "at": [
+          1,
+          -1
+        ],
+        "enemy": "beetle",
+        "work": [
+          {
+            "id": "props",
+            "verb": "take",
+            "name": "oak props",
+            "hint": "Set these under the gallery roof.",
+            "result": "The cart can run again.",
+            "when": {
+              "none": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            }
+          }
+        ],
+        "victory": "defeated_timber"
+      },
+      {
+        "id": "powder",
+        "name": "Powder door",
+        "description": "A voice asks if you could possibly put that lamp out.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "prop_cart"
+            },
+            {
+              "decided": "props"
+            }
+          ]
+        }
+      },
+      {
+        "id": "store",
+        "name": "Dark store",
+        "description": "The second miner crawls out. He leaves his tool chest open.",
+        "at": [
+          2,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "visited": "powder"
+            }
+          ]
+        },
+        "item": "warhammer",
+        "unique": 10204
+      },
+      {
+        "id": "sump",
+        "name": "Sump",
+        "description": "A hot pipe sounds twice. A scrape. Then silence.",
+        "at": [
+          3,
+          0
+        ],
+        "work": [
+          {
+            "id": "answer_pipe",
+            "verb": "move",
+            "name": "hot pipe",
+            "hint": "Answer with Brin’s signal.",
+            "result": "Two answers come back, one from the stair and one from under your feet.",
+            "when": {
+              "all": [
+                {
+                  "discovered": 107
+                }
+              ]
+            }
+          },
+          {
+            "id": "sump_open",
+            "verb": "open",
+            "name": "stone throat",
+            "hint": "Slide the familiar joint or break through the mortar.",
+            "result": "A foot of grey waste drains away from a polished stair.",
+            "when": {
+              "any": [
+                {
+                  "decided": "joint"
+                },
+                {
+                  "trained": "engineering"
+                },
+                {
+                  "visited": "mortar"
+                },
+                {
+                  "decided": "quiet_drain"
+                }
+              ]
+            }
+          },
+          {
+            "id": "quiet_drain",
+            "verb": "investigate",
+            "name": "stone lip",
+            "hint": "Study the old tongue joint before breaking the mortar.",
+            "result": "It slides sideways. The stone throat is ready to open.",
+            "when": {
+              "none": [
+                {
+                  "decided": "joint"
+                },
+                {
+                  "decided": "sump_open"
+                }
+              ]
+            },
+            "check": {
+              "skill": "investigation",
+              "dc": 12,
+              "failed": "quiet_drain_failed",
+              "failure": "The tongue sticks. Follow the water south to reach the soft mortar."
+            }
+          }
+        ]
+      },
+      {
+        "id": "mortar",
+        "name": "Mortar bed",
+        "description": "Water wells through the soft mortar. You can pry it loose from the sump.",
+        "at": [
+          3,
+          1
+        ]
+      },
+      {
+        "id": "old_steps",
+        "name": "Avarren stair",
+        "description": "Below you, someone shakes a tablecloth over a balcony.",
+        "at": [
+          4,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "sump_open"
+            }
+          ]
+        }
+      }
+    ],
+    "connections": [
+      [
+        "cage",
+        "haul"
+      ],
+      [
+        "haul",
+        "timber"
+      ],
+      [
+        "haul",
+        "powder"
+      ],
+      [
+        "timber",
+        "store"
+      ],
+      [
+        "powder",
+        "store"
+      ],
+      [
+        "powder",
+        "sump"
+      ],
+      [
+        "sump",
+        "mortar"
+      ],
+      [
+        "sump",
+        "old_steps"
+      ]
+    ],
+    "assignment": 1102,
+    "endings": [
+      {
+        "quest": 1102,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "sump_open"
+            }
+          ]
+        },
+        "text": "A foot of grey waste drains away from a polished stair."
+      }
+    ]
+  },
+  {
+    "id": 402,
+    "name": "The Bread Gardens",
+    "level": 5,
+    "threat": 1,
+    "bonus_xp": 75,
+    "bounty": 10,
+    "when": {
+      "all": [
+        {
+          "completed": 401
+        }
+      ],
+      "none": [
+        {
+          "resolved": 41
+        },
+        {
+          "active": 41
+        }
+      ]
+    },
+    "description": "Linn’s apprentice has come back with an empty flour sack. Mirror light has boiled the snails in the trough.",
+    "objective": "Cool the shutters and choose which beds to save. Bring the first loaf to the bakers.",
+    "destination": "oven",
+    "requires": {
+      "any": [
+        {
+          "decided": "seed"
+        },
+        {
+          "decided": "greens"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "mirrors",
+        "name": "Mirror wells",
+        "description": "A girl shades the crank for her grandfather. He still spots a fruit thief three beds away.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "cool",
+            "verb": "close",
+            "name": "brass shutters",
+            "hint": "Douse the pivots and swing the shutters shut.",
+            "result": "Steam clears. The girl takes a turn at the crank while he counts for her."
+          }
+        ]
+      },
+      {
+        "id": "terrace",
+        "name": "Hot terrace",
+        "description": "Thorns crawl towards the last scrap of shade.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "cool"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "shade",
+            "verb": "open",
+            "name": "dark strip",
+            "hint": "Give the animals a shady way out through the empty bed.",
+            "result": "Little hooves drum on the glass and the runners follow.",
+            "when": {
+              "none": [
+                {
+                  "decided": "plant"
+                }
+              ]
+            }
+          },
+          {
+            "id": "plant",
+            "verb": "secure",
+            "name": "planting strip",
+            "hint": "Keep the strip for grain. Expect runners at the trough.",
+            "result": "The apprentice fences the strip with broken panes.",
+            "when": {
+              "none": [
+                {
+                  "decided": "shade"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "trough",
+        "name": "Irrigation trough",
+        "description": "The roots are thick as wrists.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "plant"
+            }
+          ]
+        },
+        "enemy": "vine",
+        "victory": "defeated_trough"
+      },
+      {
+        "id": "shade_bed",
+        "name": "Shade bed",
+        "description": "Cold earth breathes under the glass.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "shade"
+            }
+          ]
+        }
+      },
+      {
+        "id": "nursery",
+        "name": "Nursery",
+        "description": "A single channel feeds both beds.",
+        "at": [
+          2,
+          1
+        ],
+        "work": [
+          {
+            "id": "seed",
+            "verb": "pull",
+            "name": "nursery stop",
+            "hint": "Save next year’s seed. The ward loses today’s greens.",
+            "result": "The seed trays float clear. Dinner is bread and onions.",
+            "when": {
+              "none": [
+                {
+                  "decided": "greens"
+                }
+              ]
+            }
+          },
+          {
+            "id": "greens",
+            "verb": "open",
+            "name": "lower beds",
+            "hint": "Save the standing crop. The water will carry the seed away.",
+            "result": "The outer leaves uncurl as the flood takes the trays.",
+            "when": {
+              "none": [
+                {
+                  "decided": "seed"
+                }
+              ]
+            }
+          },
+          {
+            "id": "root_clock",
+            "verb": "investigate",
+            "name": "flowering pear",
+            "hint": "Compare the new buds with last week’s fruit.",
+            "result": "Buds, fruit and rot under one lamp. Til wraps a cutting in his apron for the winter beds.",
+            "when": {
+              "all": [
+                {
+                  "class": "druid"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "oven",
+        "name": "Communal oven",
+        "description": "The apprentice cuts a piping hot heel for the hands who worked the bellows.",
+        "at": [
+          3,
+          1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "seed"
+            },
+            {
+              "decided": "greens"
+            }
+          ]
+        }
+      }
+    ],
+    "connections": [
+      [
+        "mirrors",
+        "terrace"
+      ],
+      [
+        "terrace",
+        "trough"
+      ],
+      [
+        "terrace",
+        "shade_bed"
+      ],
+      [
+        "trough",
+        "nursery"
+      ],
+      [
+        "shade_bed",
+        "nursery"
+      ],
+      [
+        "nursery",
+        "oven"
+      ]
+    ],
+    "assignment": 1402,
+    "endings": [
+      {
+        "quest": 1402,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "seed"
+            }
+          ]
+        },
+        "text": "The seed trays float clear. Dinner is bread and onions."
+      },
+      {
+        "quest": 1402,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "greens"
+            }
+          ]
+        },
+        "text": "The outer leaves uncurl as the flood takes the trays."
+      }
+    ]
+  },
+  {
+    "id": 403,
+    "name": "The Long Descent",
+    "level": 8,
+    "threat": 2,
+    "bonus_xp": 85,
+    "bounty": 11,
+    "when": {
+      "all": [
+        {
+          "completed": 402
+        }
+      ]
+    },
+    "description": "Survey a freight route through the empty flats around a lift shaft. Look for matching floor numbers across the bridges.",
+    "objective": "Spend the timber, cross to the far landing and mark the road. The counterweight holds a fitter’s cache.",
+    "destination": "far",
+    "requires": {
+      "any": [
+        {
+          "decided": "surveyed"
+        },
+        {
+          "decided": "survey_repaired"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "tenement",
+        "name": "Landing 17",
+        "description": "From here you can read a second 17 across the shaft. One stair goes into a kitchen.",
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "kitchen",
+        "name": "Kitchen",
+        "description": "The table folds into a recess. A path runs straight through the pantry wall.",
+        "at": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "pantry",
+        "name": "Pantry",
+        "description": "The landing rails can replace the lost cart. A gap in the wall leads back to the stair.",
+        "at": [
+          1,
+          1
+        ],
+        "item": "fine_file",
+        "unique": 40302,
+        "work": [
+          {
+            "id": "rails",
+            "verb": "take",
+            "name": "landing rails",
+            "hint": "Strip out the landing to replace the buried cart rails.",
+            "result": "Two good lengths come free. The tenants once dried their washing on them.",
+            "when": {
+              "all": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "timber_stack",
+        "name": "Bridge head",
+        "description": "Good timber for one span. Replace any missing rails in the pantry to the south.",
+        "at": [
+          1,
+          0
+        ],
+        "work": [
+          {
+            "id": "wide",
+            "verb": "brace",
+            "name": "broad switchback",
+            "hint": "Shore the cart road through the crusher patrol.",
+            "result": "The first wheels take the bend cleanly.",
+            "when": {
+              "none": [
+                {
+                  "decided": "rope"
+                }
+              ]
+            }
+          },
+          {
+            "id": "rope",
+            "verb": "pull",
+            "name": "rope bridge",
+            "hint": "Lower a bridge above the patrol. Loads must cross by hand.",
+            "result": "The far end catches a balcony. You can cross single file.",
+            "when": {
+              "none": [
+                {
+                  "decided": "wide"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "bend",
+        "name": "Crusher works",
+        "description": "Stone dust drifts from the patrol’s hammers.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "wide"
+            }
+          ]
+        },
+        "enemy": "crusher",
+        "victory": "defeated_bend"
+      },
+      {
+        "id": "bridge",
+        "name": "Rope bridge",
+        "description": "The ropes sing under your boots.",
+        "at": [
+          1,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "rope"
+            }
+          ]
+        }
+      },
+      {
+        "id": "balcony",
+        "name": "Balcony 17",
+        "description": "A family of clay swallows nests in a dead hanging garden.",
+        "at": [
+          2,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "rope"
+            }
+          ]
+        }
+      },
+      {
+        "id": "landing",
+        "name": "Landing 18",
+        "description": "The next number down is seventeen again. A wire runs north.",
+        "at": [
+          3,
+          -1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "rope"
+            },
+            {
+              "cleared": "bend"
+            }
+          ]
+        }
+      },
+      {
+        "id": "pit",
+        "name": "Counterweight pit",
+        "description": "Something is gnawing the cradle cable.",
+        "at": [
+          3,
+          -2
+        ],
+        "enemy": "driller",
+        "victory": "defeated_pit"
+      },
+      {
+        "id": "cache",
+        "name": "Fitter’s recess",
+        "description": "The fitter wrapped a fine blade in a shift calendar.",
+        "at": [
+          4,
+          -2
+        ],
+        "item": "graveblade",
+        "unique": 40309,
+        "work": [
+          {
+            "id": "cradle",
+            "verb": "free",
+            "name": "freight cradle",
+            "hint": "Release the jammed brake for a second lift.",
+            "result": "The carriage rises behind the balcony, steady enough for a bed."
+          }
+        ]
+      },
+      {
+        "id": "far",
+        "name": "Far landing",
+        "description": "Mark the route here. If the cart is buried, fit rails from the pantry first.",
+        "at": [
+          3,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "rope"
+            },
+            {
+              "cleared": "bend"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "surveyed",
+            "verb": "secure",
+            "name": "survey line",
+            "hint": "Mark the transfer point and secure the return line.",
+            "result": "Your knot holds. A driver can follow the line even with a lamp out.",
+            "when": {
+              "none": [
+                {
+                  "decided": "prop_cart"
+                }
+              ]
+            }
+          },
+          {
+            "id": "patched",
+            "verb": "brace",
+            "name": "rail bed",
+            "hint": "Fit the salvaged rails or ask a Warrior to hold the bed.",
+            "result": "Two rails settle into the grooves.",
+            "when": {
+              "all": [
+                {
+                  "decided": "prop_cart"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "rails"
+                },
+                {
+                  "companion_class": "warrior"
+                },
+                {
+                  "trained": "engineering"
+                }
+              ]
+            }
+          },
+          {
+            "id": "survey_repaired",
+            "verb": "secure",
+            "name": "patched line",
+            "hint": "Mark the transfer point on the new rails.",
+            "result": "The first cart rolls as far as the mark.",
+            "when": {
+              "all": [
+                {
+                  "decided": "patched"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "tenement",
+        "kitchen"
+      ],
+      [
+        "kitchen",
+        "pantry"
+      ],
+      [
+        "tenement",
+        "timber_stack"
+      ],
+      [
+        "pantry",
+        "timber_stack"
+      ],
+      [
+        "timber_stack",
+        "bend"
+      ],
+      [
+        "timber_stack",
+        "bridge"
+      ],
+      [
+        "bend",
+        "balcony"
+      ],
+      [
+        "bridge",
+        "balcony"
+      ],
+      [
+        "balcony",
+        "landing"
+      ],
+      [
+        "landing",
+        "pit"
+      ],
+      [
+        "pit",
+        "cache"
+      ],
+      [
+        "bend",
+        "far"
+      ],
+      [
+        "landing",
+        "far"
+      ]
+    ],
+    "assignment": 1403,
+    "endings": [
+      {
+        "quest": 1403,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "surveyed"
+            }
+          ]
+        },
+        "text": "Your knot holds. A driver can follow the line even with a lamp out."
+      },
+      {
+        "quest": 1403,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "survey_repaired"
+            }
+          ]
+        },
+        "text": "The first cart rolls as far as the mark."
+      }
+    ]
+  },
+  {
+    "id": 404,
+    "name": "The First Cart",
+    "level": 7,
+    "threat": 2,
+    "bonus_xp": 95,
+    "bounty": 12,
+    "when": {
+      "all": [
+        {
+          "completed": 403
+        }
+      ]
+    },
+    "description": "Linn puts the empty sack beside the cart. The people who answered Elian’s letter are coming to collect on their promises.",
+    "objective": "Take the load through the turning bay. Find someone to receive it at the ward.",
+    "destination": "ward_door",
+    "requires": {
+      "all": [
+        {
+          "decided": "delivered"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "bay",
+        "name": "Turning bay",
+        "description": "Mine yard east, sisters north, Nett west, mules south. Carry hand loads over a rope route.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "portage",
+            "verb": "move",
+            "name": "hand loads",
+            "hint": "Break the load into bundles for the rope bridge.",
+            "result": "The porters form a line from one painted seventeen to the other.",
+            "when": {
+              "all": [
+                {
+                  "decided": "rope"
+                }
+              ],
+              "none": [
+                {
+                  "decided": "cradle"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "depot",
+        "name": "Mine yard",
+        "description": "Perrin’s clerk plants a stake in the turning circle.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "outcome": [
+                11,
+                1
+              ]
+            }
+          ],
+          "any": [
+            {
+              "decided": "wide"
+            },
+            {
+              "decided": "cradle"
+            },
+            {
+              "decided": "portage"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "public_bay",
+            "verb": "move",
+            "name": "stranded wagon",
+            "hint": "Keep a public lane. The ward must guard it at evacuation.",
+            "result": "Neighbours chalk a watch list on the wheel.",
+            "when": {
+              "none": [
+                {
+                  "decided": "fence"
+                },
+                {
+                  "decided": "clerk"
+                }
+              ]
+            }
+          },
+          {
+            "id": "fence",
+            "verb": "brace",
+            "name": "depot fence",
+            "hint": "Trade control of the bay for a second team.",
+            "result": "The clerk brings two greys and starts taking names.",
+            "when": {
+              "none": [
+                {
+                  "decided": "public_bay"
+                },
+                {
+                  "decided": "clerk"
+                }
+              ]
+            }
+          },
+          {
+            "id": "clerk",
+            "verb": "present",
+            "name": "lift tally",
+            "hint": "Challenge the clerk with the passengers on his tally.",
+            "result": "The riders put their names to a common claim. A team waits for the evacuation.",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    12,
+                    1
+                  ]
+                }
+              ],
+              "none": [
+                {
+                  "decided": "fence"
+                },
+                {
+                  "decided": "public_bay"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rounds",
+        "name": "Steam passage",
+        "description": "The sisters hesitate at the bound attendant. Carry the linen east through the steam.",
+        "at": [
+          0,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "outcome": [
+                11,
+                2
+              ]
+            }
+          ],
+          "any": [
+            {
+              "decided": "wide"
+            },
+            {
+              "decided": "cradle"
+            },
+            {
+              "decided": "portage"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "linen",
+            "verb": "move",
+            "name": "clean bedding",
+            "hint": "Spend the spare linen on separate rounds.",
+            "result": "The sisters carry a bundle to each side.",
+            "when": {
+              "none": [
+                {
+                  "decided": "watch"
+                }
+              ]
+            }
+          },
+          {
+            "id": "watch",
+            "verb": "help",
+            "name": "family watch",
+            "hint": "Stand the first watch together.",
+            "result": "The attendant teaches a sister how to settle a crying baby.",
+            "when": {
+              "none": [
+                {
+                  "decided": "linen"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "drop",
+        "name": "Drain mouth",
+        "description": "Boots stop whenever Nett stops.",
+        "at": [
+          -1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "outcome": [
+                11,
+                3
+              ]
+            }
+          ],
+          "any": [
+            {
+              "decided": "wide"
+            },
+            {
+              "decided": "cradle"
+            },
+            {
+              "decided": "portage"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "false_drop",
+            "verb": "sneak",
+            "name": "decoy bag",
+            "hint": "Lead the watcher to a false door.",
+            "result": "He buys an empty bag for a silver bit.",
+            "when": {
+              "none": [
+                {
+                  "decided": "hush"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "unload_open"
+                },
+                {
+                  "outcome": [
+                    12,
+                    3
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "hush",
+            "verb": "present",
+            "name": "hush money",
+            "hint": "Pay 4 gold for silence this trip.",
+            "result": "He pockets the money and asks about the next load.",
+            "when": {
+              "none": [
+                {
+                  "decided": "false_drop"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "unload_open"
+                },
+                {
+                  "outcome": [
+                    12,
+                    3
+                  ]
+                }
+              ]
+            },
+            "cost": 4
+          },
+          {
+            "id": "unload_open",
+            "verb": "move",
+            "name": "exposed load",
+            "hint": "Without Nett’s rope you must unload in sight of the houses.",
+            "result": "A buyer watches you carry the last bag through the door.",
+            "when": {
+              "none": [
+                {
+                  "outcome": [
+                    12,
+                    3
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "team",
+        "name": "Stranded team",
+        "description": "Elian has found linen and a pair of mules up to their knees in mud.",
+        "at": [
+          0,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "outcome": [
+                11,
+                4
+              ]
+            }
+          ],
+          "any": [
+            {
+              "decided": "wide"
+            },
+            {
+              "decided": "cradle"
+            },
+            {
+              "decided": "portage"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "freight",
+            "verb": "pull",
+            "name": "mine harness",
+            "hint": "Pull with the miners. Promise return freight.",
+            "result": "The miners load ore for the ride up.",
+            "when": {
+              "none": [
+                {
+                  "decided": "relay"
+                }
+              ]
+            }
+          },
+          {
+            "id": "relay",
+            "verb": "help",
+            "name": "household relay",
+            "hint": "Take neighbours off water duty to carry private loads.",
+            "result": "The first family hands over at the kitchen turn.",
+            "when": {
+              "none": [
+                {
+                  "decided": "freight"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ward_door",
+        "name": "Ward receiving door",
+        "description": "Linn brings a scale and the empty sack. Unload at the southeast receiving door.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "public_bay"
+            },
+            {
+              "decided": "fence"
+            },
+            {
+              "decided": "linen"
+            },
+            {
+              "decided": "watch"
+            },
+            {
+              "decided": "false_drop"
+            },
+            {
+              "decided": "hush"
+            },
+            {
+              "decided": "freight"
+            },
+            {
+              "decided": "relay"
+            },
+            {
+              "decided": "clerk"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "delivered",
+            "verb": "help",
+            "name": "unloading crew",
+            "hint": "Unload seed or flour with Linn.",
+            "result": "She weighs out the last ounce, shakes the sack and folds it small."
+          }
+        ]
+      },
+      {
+        "id": "alley",
+        "name": "Soap alley",
+        "description": "A seller counts out yesterday’s silver.",
+        "at": [
+          1,
+          -1
+        ]
+      },
+      {
+        "id": "back",
+        "name": "Back court",
+        "description": "Clean shirts hang from the eaves.",
+        "at": [
+          -1,
+          1
+        ]
+      },
+      {
+        "id": "yard",
+        "name": "Cart yard",
+        "description": "Children have drawn coach wheels in the dust.",
+        "at": [
+          0,
+          2
+        ]
+      },
+      {
+        "id": "pass",
+        "name": "Receiving hatch",
+        "description": "A painted hand points north.",
+        "at": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "lane",
+        "name": "Carrier lane",
+        "description": "The carrier keeps to the shadows under the eaves.",
+        "at": [
+          -1,
+          2
+        ]
+      },
+      {
+        "id": "boilers",
+        "name": "Steam passage",
+        "description": "Close your eyes against the steam and turn south with the sheets.",
+        "at": [
+          2,
+          -1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "watch"
+            },
+            {
+              "decided": "linen"
+            }
+          ]
+        }
+      },
+      {
+        "id": "linen_walk",
+        "name": "Linen walk",
+        "description": "A sister takes the other end of the basket. The ward lies south.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "watch"
+            },
+            {
+              "decided": "linen"
+            }
+          ]
+        }
+      },
+      {
+        "id": "laundry",
+        "name": "Ward laundry",
+        "description": "The ward door opens west into the street.",
+        "at": [
+          2,
+          1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "watch"
+            },
+            {
+              "decided": "linen"
+            }
+          ]
+        }
+      }
+    ],
+    "connections": [
+      [
+        "bay",
+        "depot"
+      ],
+      [
+        "bay",
+        "rounds"
+      ],
+      [
+        "bay",
+        "drop"
+      ],
+      [
+        "bay",
+        "team"
+      ],
+      [
+        "depot",
+        "ward_door"
+      ],
+      [
+        "team",
+        "ward_door"
+      ],
+      [
+        "depot",
+        "alley"
+      ],
+      [
+        "rounds",
+        "alley"
+      ],
+      [
+        "drop",
+        "back"
+      ],
+      [
+        "team",
+        "back"
+      ],
+      [
+        "team",
+        "yard"
+      ],
+      [
+        "ward_door",
+        "pass"
+      ],
+      [
+        "yard",
+        "pass"
+      ],
+      [
+        "back",
+        "lane"
+      ],
+      [
+        "yard",
+        "lane"
+      ],
+      [
+        "alley",
+        "boilers"
+      ],
+      [
+        "boilers",
+        "linen_walk"
+      ],
+      [
+        "linen_walk",
+        "laundry"
+      ],
+      [
+        "laundry",
+        "ward_door"
+      ]
+    ],
+    "assignment": 1404,
+    "endings": [
+      {
+        "quest": 1404,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "delivered"
+            }
+          ]
+        },
+        "text": "She weighs out the last ounce, shakes the sack and folds it small."
+      }
+    ]
+  }
+]

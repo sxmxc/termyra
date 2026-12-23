@@ -67,6 +67,16 @@
       "variants": [
         {
           "when": {
+            "all": [
+              {
+                "resolved": 46
+              }
+            ]
+          },
+          "text": "Try undoing that buckle one-handed. Good. Now tell me who walked at the back. Take your time."
+        },
+        {
+          "when": {
             "any": [
               {
                 "companion_class": "warrior"

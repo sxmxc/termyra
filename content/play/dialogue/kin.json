@@ -2,6 +2,16 @@
   "conversation": "kin",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 661
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -157,6 +167,58 @@
     {
       "id": "close2",
       "text": "We all signed. The bishop took us off the burial fund. We’ll dig for each other.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "My aunt wants to know whether a bishop’s boots cost more than a burial. I think she means to find out.",
+      "responses": [
+        {
+          "id": 30661,
+          "label": "What did the family make of the vigil?",
+          "next": "account"
+        },
+        {
+          "id": 32661,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "The ones the bishop left outside have started taking turns at the door. They ask people going in to say exactly who sent them.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "rehear"
+              }
+            ]
+          },
+          "text": "They asked us to come in one at a time. I had my answer all ready. Then they asked what I’d heard. It took me quite a while."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "bury"
+              }
+            ]
+          },
+          "text": "Cael blistered both hands. Mother could have told him to turn the spade round. I did eventually."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Elset makes a little space between two cousins. Nobody asks you to say grace."
+        }
+      ],
       "end": true
     }
   ]

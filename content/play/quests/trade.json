@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1721,
+    "title": "Get inside.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Wren hooks your collar with a boat pole and hauls you aboard."
+      },
+      {
+        "id": 2,
+        "text": "The lantern turns towards the river."
+      },
+      {
+        "id": 3,
+        "text": "The watch has a good description."
+      },
+      {
+        "id": 4,
+        "text": "The guard tears into a pound of soap."
+      }
+    ]
+  },
+  {
+    "id": 1722,
+    "title": "Get a driver past the search and decide what rides under the sacks.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Six bottles vanish into six coal scuttles."
+      },
+      {
+        "id": 2,
+        "text": "Gant pays. Wren takes another coal shift."
+      },
+      {
+        "id": 3,
+        "text": "Each household signs for its bottle."
+      },
+      {
+        "id": 4,
+        "text": "Wren adds your cut to the next toll."
+      }
+    ]
+  },
+  {
+    "id": 1741,
+    "title": "Prepare the test and apply a pulse.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Water falls like a dropped curtain. The air smells of salt."
+      },
+      {
+        "id": 2,
+        "text": "The sea climbs slowly to its old height."
+      },
+      {
+        "id": 3,
+        "text": "One drop hangs above the empty benches."
+      }
+    ]
+  },
+  {
+    "id": 1742,
+    "title": "Load one gallery at a time.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "One lane can now run independently."
+      },
+      {
+        "id": 2,
+        "text": "Bryn supplies a watch in exchange for the mine wheel."
+      },
+      {
+        "id": 3,
+        "text": "Bryn takes off his hat and goes to speak to the shift."
+      }
+    ]
+  }
+]

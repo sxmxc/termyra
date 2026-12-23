@@ -2,6 +2,16 @@
   "conversation": "joss",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 642
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -157,6 +167,58 @@
     {
       "id": "close2",
       "text": "Bel’s paying in barley. I put a sack aside for the ward.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "Bel sent me a length of salt crust with six little holes punched through it. I thought it was a flute. Go on, have your laugh.",
+      "responses": [
+        {
+          "id": 30642,
+          "label": "Has anyone seen the doe since?",
+          "next": "account"
+        },
+        {
+          "id": 32642,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "She walked the whole column round the break, then came back for a mouthful of seed. Bel reckons we’ve taught her to charge a toll.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "barns"
+              }
+            ]
+          },
+          "text": "In the barley, of course. Every farmer had time to get out. Half of them went straight back for their dogs."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "high_road"
+              }
+            ]
+          },
+          "text": "She’s been using your stretcher marks as scratching posts. We’ll have to cut them higher next time."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Joss blows experimentally across the holes. A white dusting settles on the stew."
+        }
+      ],
       "end": true
     }
   ]

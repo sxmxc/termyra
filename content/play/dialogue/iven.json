@@ -2,6 +2,16 @@
   "conversation": "iven",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 202
+          }
+        ]
+      }
+    },
+    {
       "next": "waiting",
       "when": {
         "all": [
@@ -572,6 +582,68 @@
         },
         {
           "speech": "I’ve never seen her sleep through the bell before. I let her."
+        }
+      ],
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "I’ve been trying to leave a message on the glass the way Mother taught me. So far all I can leave is a thumbprint.",
+      "responses": [
+        {
+          "id": 30202,
+          "label": "What happens when the wheel calls?",
+          "next": "account"
+        },
+        {
+          "id": 32202,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "Another window lights. I used to think there was only ours. Someone taps back now if I put a candle up.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "enforce"
+              }
+            ]
+          },
+          "text": "The old clerk answers to his own name. I keep a copy of every agreement in the flour tin now."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "deny"
+              }
+            ]
+          },
+          "text": "They have to bring a name to the hearing. A blank won’t do. I’m practising saying “whose?” without smiling."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "own_watch"
+              }
+            ]
+          },
+          "text": "I’ve marked your nights in the almanac. If you see a little loaf in the margin, that means I’m bringing supper."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Iven slides a warm heel of bread across the table. His hands smell of lamp oil."
         }
       ],
       "end": true

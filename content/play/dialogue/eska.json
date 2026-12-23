@@ -2,6 +2,16 @@
   "conversation": "eska",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 742
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -157,6 +167,58 @@
     {
       "id": "close2",
       "text": "The night men got their families out. Nobody will sign off on the branch now.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "A shell on my mantelpiece has learnt the noise Bryn makes when he sits down. I’m trying to teach it a nicer one.",
+      "responses": [
+        {
+          "id": 30742,
+          "label": "What have you done with the river drive?",
+          "next": "account"
+        },
+        {
+          "id": 32742,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "Bryn hung his hat on the lever. Nobody’s got the nerve to move it. I’ve had my best week’s sleep in years.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "selective"
+              }
+            ]
+          },
+          "text": "Stopped the mine wheel with a cup balanced on the other governor. The cup stayed put. The tea climbed out."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "commercial"
+              }
+            ]
+          },
+          "text": "Bryn keeps the big wheel running. I get a watch and the loan of a very small one. He insists I sign for it every morning."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Eska brushes a pale line of salt off the table. It forms again as the fiddle starts up."
+        }
+      ],
       "end": true
     }
   ]

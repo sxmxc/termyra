@@ -84,7 +84,19 @@
     {
       "id": "return",
       "text": "Give me a moment. I’ve just put yesterday’s date on three copies.",
-      "reuse": "welcome"
+      "reuse": "welcome",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "resolved": 46
+              }
+            ]
+          },
+          "text": "Two bills for one cart. Would you mind sitting on that stool till both drivers get here? I’d like a witness."
+        }
+      ]
     },
     {
       "id": "clients",

@@ -628,7 +628,7 @@ impl Game {
             let a = book
                 .adventures
                 .iter()
-                .find(|v| v.id == id && v.available(self))
+                .find(|v| v.id == id && v.available(self, book))
                 .ok_or(Error::Unavailable)?;
             Some(a.mission(self.opportunities.fork().seed()))
         } else {
@@ -641,6 +641,21 @@ impl Game {
                 .into_iter()
                 .find(|e| e.id == id)
                 .map(|e| e.spec)
+        } else {
+            None
+        };
+        if let Command::Walk(dir) = command
+            && !self.can_enter(book, dir)
+        {
+            return Err(Error::Unavailable);
+        }
+        let work = if let Command::Interact(slot, _) = command
+            && let Context::Dungeon(run) = &self.context
+            && run.encounter.is_none()
+            && let Some(index) =
+                usize::from(slot).checked_sub(run.rooms[run.position].objects.len())
+        {
+            self.field_actions(book).nth(index)
         } else {
             None
         };
@@ -679,14 +694,23 @@ impl Game {
                 self.record.archive();
 
                 self.board.entries.clear();
-                let rooms = spec.construct(book)?;
+                let mut rooms = spec.construct(book)?;
                 if let Some(a) = spec.adventure(book) {
-                    for (i, r) in rooms.iter().enumerate() {
+                    if let Some(id) = a.assignment {
+                        self.story.quests.entry(id).or_insert(None);
+                    }
+                    for (i, r) in rooms.iter_mut().enumerate() {
                         let c = a
                             .rooms
                             .iter()
                             .find(|c| c.id == r.archetype)
                             .ok_or(Error::InvalidDefinition)?;
+                        if c.victory
+                            .as_ref()
+                            .is_some_and(|k| self.story.decisions.contains(k))
+                        {
+                            r.cleared = r.enemy.take();
+                        }
                         if let Some(item) = &c.item
                             && c.unique
                                 .is_none_or(|id| !self.owned_stacks().any(|s| s.unique == Some(id)))
@@ -807,6 +831,14 @@ impl Game {
                     run.battles = run.battles.checked_add(1).ok_or(Error::Limit)?;
                     run.boss_defeated |= Some(lead.as_str()) == run.spec.boss(book);
                     run.rooms[run.position].cleared = Some(lead);
+                    if let Some(key) = run
+                        .spec
+                        .adventure(book)
+                        .and_then(|a| a.rooms.iter().find(|c| c.at == run.rooms[run.position].at))
+                        .and_then(|c| c.victory.as_ref())
+                    {
+                        self.story.decisions.insert(key.clone());
+                    }
                     run.earned = run
                         .earned
                         .checked_add(u32::from(book.progression.encounter))
@@ -1035,7 +1067,28 @@ impl Game {
                     crate::encounter::actor_mut(run.lead, &mut self.hero, self.company.as_mut())?;
 
                 let prior_condition = lead.health.condition;
-                let mut outcome = run.interact(book, lead, slot, verb, &help, &origin)?;
+                let mut outcome = if let Some(w) = work {
+                    let mut out = Outcome::new(verb);
+                    if verb == w.verb
+                        && let Some(test) = &w.check
+                    {
+                        let index = *book
+                            .guide
+                            .attributes
+                            .get(&test.skill)
+                            .ok_or(Error::InvalidDefinition)?;
+                        run.roll_check(
+                            lead,
+                            &origin,
+                            &help,
+                            (&test.skill, index, test.dc),
+                            &mut out,
+                        );
+                    }
+                    w.perform(&mut self.story, &mut self.gold, verb, out)?
+                } else {
+                    run.interact(book, lead, slot, verb, &help, &origin)?
+                };
                 if (outcome.discovery
                     || outcome.check.as_ref().is_some_and(|(_, _, roll)| {
                         matches!(roll.degree(false), Degree::Success | Degree::Exceptional)
@@ -1081,7 +1134,14 @@ impl Game {
                     lead.hp = 1;
                     outcome.text.push_str(" Allies stabilize the lead.");
                 }
-                Ok((Event::Interaction(outcome), 0))
+                Ok((
+                    Event::Interaction(outcome),
+                    if work.is_some() && verb != Verb::Examine {
+                        60
+                    } else {
+                        0
+                    },
+                ))
             }
             (Context::Dungeon(run), Command::Take | Command::TakeGold)
                 if run.encounter.is_none() =>

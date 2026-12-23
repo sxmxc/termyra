@@ -132,8 +132,11 @@ fn quest_dependencies(b: &Book) -> Result<(), String> {
 pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
     let quest = |id: u32| b.quests.iter().find(|q| q.id == id);
     let outcome = |id: u32, n: u32| quest(id).is_some_and(|q| q.outcomes.iter().any(|v| v.id == n));
-    let keys: BTreeSet<_> = b.decision_keys().collect();
-    if keys.len() > 512 || keys.iter().any(|k| !valid_key(k)) {
+    let mut keys = BTreeMap::new();
+    for key in b.decision_keys() {
+        *keys.entry(key).or_insert(0usize) += 1;
+    }
+    if keys.len() > 512 || keys.keys().any(|k| !valid_key(k)) {
         return Err("invalid decision key or too many decisions".into());
     }
     unique(b.discoveries().map(|d| d.id), 64)
@@ -179,7 +182,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         Fact::Adventure(id) | Fact::Completed(id) => b.adventures.iter().any(|v| v.id == *id),
         Fact::Met(id) => person(*id).is_some(),
         Fact::Discovered(id) | Fact::Undiscovered(id) => discovery(id),
-        Fact::Decided(id) => keys.contains(id.as_str()),
+        Fact::Decided(id) => keys.contains_key(id.as_str()),
         Fact::Resolved(id) | Fact::Active(id) => quest(*id).is_some(),
         Fact::Outcome(id, n) => outcome(*id, *n),
         Fact::Class(k) | Fact::CompanionClass(k) => d.classes.iter().any(|v| v.id == *k),
@@ -226,40 +229,97 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         }
     }
     let mut possessions = BTreeSet::new();
+    let shared = |key: &String| keys.get(key.as_str()) != Some(&1);
     for a in &b.adventures {
-        if !ok(&a.when)
-            || !ok(&a.requires)
+        let local = |req: &Requirements| {
+            ok(req)
+                && !req
+                    .all
+                    .iter()
+                    .chain(&req.any)
+                    .chain(&req.none)
+                    .any(|f| match f {
+                        Fact::Visited(k) | Fact::Cleared(k) => !a.rooms.iter().any(|r| r.id == *k),
+                        Fact::Examined(k) | Fact::Read(k) | Fact::Disabled(k) | Fact::Moved(k) => {
+                            !a.rooms.iter().any(|r| {
+                                r.entities.contains(k)
+                                    || r.objects.iter().any(|o| {
+                                        &o.feature == k
+                                            && a.features
+                                                .as_ref()
+                                                .and_then(|id| {
+                                                    b.families.iter().find(|f| &f.id == id)
+                                                })
+                                                .is_some_and(|family| {
+                                                    family.objects.iter().any(|d| {
+                                                        &d.id == k
+                                                            && (matches!(f, Fact::Examined(_))
+                                                                || matches!(f, Fact::Read(_))
+                                                                    && d.inscription.is_some())
+                                                    })
+                                                })
+                                    })
+                            })
+                        }
+                        Fact::Adventure(id) => *id != a.id,
+                        _ => false,
+                    })
+        };
+        if a.assignment.is_some_and(|id| {
+            quest(id).is_none() || a.endings.is_empty() || a.endings.iter().any(|e| e.quest != id)
+        }) || a
+            .return_lines
+            .iter()
+            .any(|l| !ok(&l.when) || !text(&l.text, 160))
+            || !a.return_lines.is_empty()
+                && (a.endings.is_empty()
+                    || a.return_lines.len() < 2
+                    || !a
+                        .return_lines
+                        .last()
+                        .is_some_and(|l| l.when.unconditional())
+                    || a.return_lines
+                        .iter()
+                        .map(|l| l.text.len() + 1)
+                        .sum::<usize>()
+                        > 600)
+            || a.bonus_xp > 300
+            || a.endings.len() > 16
+            || a.endings.iter().any(|e| {
+                !local(&e.when)
+                    || !outcome(e.quest, e.outcome)
+                    || !text(&e.text, 160)
+                    || a.assignment != Some(e.quest) && !a.when.all.contains(&Fact::Active(e.quest))
+            })
+            || a.rooms.iter().any(|r| {
+                !local(&r.access)
+                    || r.at == engine::adventure::Place(0, 0) && !r.access.unconditional()
+                    || r.victory
+                        .as_ref()
+                        .is_some_and(|key| r.enemy.is_none() || shared(key))
+                    || r.work.iter().any(|w| {
+                        use engine::adventure::Verb;
+                        shared(&w.id)
+                            || w.check.as_ref().is_some_and(|c| {
+                                shared(&c.failed)
+                                    || !skill(&c.skill)
+                                    || !(5..=30).contains(&c.dc)
+                                    || !text(&c.failure, 160)
+                            })
+                            || !local(&w.when)
+                            || !text(&w.name, 40)
+                            || !text(&w.result, 160)
+                            || !text(&w.hint, 160)
+                            || matches!(
+                                w.verb,
+                                Verb::Examine | Verb::Talk | Verb::Force | Verb::Pray
+                            )
+                    })
+            })
+            || !ok(&a.when)
+            || !local(&a.requires)
             || a.requires.all.contains(&Fact::Completed(a.id))
             || a.requires.all.contains(&Fact::Tavern(true))
-            || a.requires
-                .all
-                .iter()
-                .chain(&a.requires.any)
-                .chain(&a.requires.none)
-                .any(|f| match f {
-                    Fact::Visited(k) | Fact::Cleared(k) => !a.rooms.iter().any(|r| r.id == *k),
-                    Fact::Examined(k) | Fact::Read(k) | Fact::Disabled(k) | Fact::Moved(k) => {
-                        !a.rooms.iter().any(|r| {
-                            r.entities.contains(k)
-                                || r.objects.iter().any(|o| {
-                                    &o.feature == k
-                                        && a.features
-                                            .as_ref()
-                                            .and_then(|id| b.families.iter().find(|f| &f.id == id))
-                                            .is_some_and(|family| {
-                                                family.objects.iter().any(|d| {
-                                                    &d.id == k
-                                                        && (matches!(f, Fact::Examined(_))
-                                                            || matches!(f, Fact::Read(_))
-                                                                && d.inscription.is_some())
-                                                })
-                                            })
-                                })
-                        })
-                    }
-                    Fact::Adventure(id) => *id != a.id,
-                    _ => false,
-                })
             || a.rooms.iter().any(|r| {
                 r.unique.is_some_and(|id| {
                     id == 0

@@ -91,6 +91,12 @@
               },
               {
                 "decided": "tested_gate"
+              },
+              {
+                "decided": "high_road"
+              },
+              {
+                "decided": "selective"
               }
             ]
           }
@@ -246,6 +252,15 @@
               },
               {
                 "moved": "grille"
+              },
+              {
+                "decided": "declare"
+              },
+              {
+                "decided": "tank"
+              },
+              {
+                "decided": "reform"
               }
             ]
           }

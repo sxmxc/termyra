@@ -103,12 +103,33 @@ fn mechanical(mut book: Value) -> Option<Value> {
     Some(book)
 }
 
+fn fingerprint(v: &Value) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    serde_json::to_vec(v).ok().map(|bytes| {
+        Sha256::digest(bytes)
+            .as_slice()
+            .iter()
+            .map(|n| format!("{n:02x}"))
+            .collect::<String>()
+    })
+}
+
+const CAMPAIGN_RELEASE: &str = "51d10be17a0a3e9e782bb30ce0818a97318f383935e0effd1afe39b0dffb93f6";
+
 // Only new lookup keys may be ignored. Keep relative enemy order because
 // weighted draws iterate the filtered book. Never add effects to owned goods.
 /// None rejects a change. True requires repinning the catalogue before use.
 pub fn compatible_play(old: Value, new: Value) -> Option<bool> {
     let old = mechanical(old)?;
     let mut new = mechanical(new)?;
+    if old["release"]["version"] == 25 && new["release"]["version"] == 26 {
+        // Only the reviewed pair of mechanical catalogues may change existing
+        // gates. Editorial differences are already normalized on both sides.
+        return (fingerprint(&old)?
+            == "d75a4aa185e05d08e1ea0e34de7f9fc85bbe85f16d475c45895050043c397ed2"
+            && fingerprint(&new)? == CAMPAIGN_RELEASE)
+            .then_some(true);
+    }
     let mut repin = extend_narrative(&old, &mut new)?;
     // Independent postings never participate in the ordinary employer draw.
     // Keep the original owner and every existing posting intact.
@@ -260,7 +281,26 @@ fn story_prose(s: &mut Value) -> Option<()> {
         for k in ["name", "description", "objective"] {
             a.as_object_mut()?.remove(k);
         }
+        if let Some(lines) = a.get_mut("return_lines").and_then(Value::as_array_mut) {
+            for l in lines {
+                l.as_object_mut()?.remove("text");
+            }
+        }
+        if let Some(endings) = a.get_mut("endings").and_then(Value::as_array_mut) {
+            for e in endings {
+                e.as_object_mut()?.remove("text");
+            }
+        }
         for room in a["rooms"].as_array_mut()? {
+            if let Some(actions) = room.get_mut("work").and_then(Value::as_array_mut) {
+                for w in actions {
+                    if let Some(c) = w.get_mut("check").and_then(Value::as_object_mut) {
+                        c.remove("failure");
+                    }
+                    w.as_object_mut()?.remove("hint");
+                    w.as_object_mut()?.remove("result");
+                }
+            }
             room.as_object_mut()?.remove("name");
             room.as_object_mut()?.remove("description");
         }
@@ -313,6 +353,11 @@ mod tests {
         let creation = crate::load("../../content").unwrap();
         let book = crate::load_play("../../content", creation.data()).unwrap();
         let original = serde_json::to_value(book).unwrap();
+        assert_eq!(
+            fingerprint(&mechanical(original.clone()).unwrap()).unwrap(),
+            CAMPAIGN_RELEASE,
+            "review the populated upgrade before changing the shipped mechanics"
+        );
         let mut edited = original.clone();
         edited["guide"]["trait_text"]["restless"][0] = "New wording.".into();
         edited["guide"]["conditions"][0]["description"] = "New wording.".into();

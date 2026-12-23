@@ -2,6 +2,16 @@
   "conversation": "patra",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 702
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -170,6 +180,58 @@
     {
       "id": "close2",
       "text": "I’ll cross the song off the supper bill. If they want another verse, they can ask Linnet themselves.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "The veterans have voted to pay the boat singer. Mind you, they voted to pay her out of my purse.",
+      "responses": [
+        {
+          "id": 30702,
+          "label": "What did you hear from the back of the hall?",
+          "next": "account"
+        },
+        {
+          "id": 32702,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "The door latch. Somebody let Linnet out very quietly. I thought the song was still going until I realised I was humming it myself.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "audience"
+              }
+            ]
+          },
+          "text": "A woman on the stair said a name I’d never heard. The man beside me took his hat off. He’d been wearing it indoors for thirty years."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "fee"
+              }
+            ]
+          },
+          "text": "My own march, beautifully sung. By the time I got outside every witness had gone. I hope they paid you in good silver."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Keel taps a bar against the lip of her mug. This time she leaves the gap."
+        }
+      ],
       "end": true
     }
   ]

@@ -48,6 +48,20 @@ pub(super) enum Exit {
 impl Game {
     pub(super) fn settle(&mut self, b: &Book, exit: Exit) -> Result<Event, Error> {
         let route = self.route(b);
+        let ending = if route.is_some()
+            && matches!(exit, Exit::Extract)
+            && let Context::Dungeon(run) = &self.context
+            && let Some(a) = run.spec.adventure(b).filter(|a| !a.endings.is_empty())
+        {
+            let mut eligible = a.endings.iter().filter(|e| e.when.allows(self));
+            let selected = eligible.next().ok_or(Error::InvalidDefinition)?;
+            if eligible.next().is_some() {
+                return Err(Error::InvalidDefinition);
+            }
+            Some(selected)
+        } else {
+            None
+        };
         let Context::Dungeon(old) = std::mem::replace(&mut self.context, Context::Fallen) else {
             return Err(Error::Unavailable);
         };
@@ -174,6 +188,14 @@ impl Game {
             }
             (vec![a.objective.clone(), result.into()], false)
         };
+        if let Some(e) = ending {
+            self.story.finish(e.quest, e.outcome)?;
+            self.story.opening = old
+                .spec
+                .adventure(b)
+                .is_some_and(|a| !a.return_lines.is_empty());
+            story.push(e.text.clone());
+        }
         let mut crew = String::from("Company · You");
         if let Some(team) = &self.company {
             for member in team.active() {

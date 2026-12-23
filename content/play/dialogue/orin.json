@@ -78,6 +78,12 @@
               },
               {
                 "item": "warhammer"
+              },
+              {
+                "outcome": [
+                  21,
+                  4
+                ]
               }
             ]
           }
@@ -115,6 +121,25 @@
         }
       ],
       "variants": [
+        {
+          "when": {
+            "any": [
+              {
+                "outcome": [
+                  21,
+                  2
+                ]
+              },
+              {
+                "outcome": [
+                  21,
+                  4
+                ]
+              }
+            ]
+          },
+          "text": "I want to go. Iven made the coach. His fitters can hold the joint for you if you read the gauge and visit the header. I used to take the readings. A thousand kitchens depend on us."
+        },
         {
           "when": {
             "all": [

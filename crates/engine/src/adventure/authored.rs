@@ -19,6 +19,15 @@ pub struct Adventure {
     pub level: u8,
     pub threat: u8,
     pub bounty: u16,
+    #[serde(default)]
+    pub bonus_xp: u16,
+    /// One applicable ending is committed only on successful extraction.
+    #[serde(default)]
+    pub endings: Vec<AdventureEnding>,
+    /// Accept this quest on departure, retaining it through withdrawal.
+    pub assignment: Option<u32>,
+    #[serde(default)]
+    pub return_lines: Vec<ReturnLine>,
     pub destination: String,
     pub rooms: Vec<Chamber>,
     pub connections: Vec<[String; 2]>,
@@ -34,8 +43,14 @@ pub struct Chamber {
     pub description: String,
     pub at: Place,
     #[serde(default)]
+    pub access: Requirements,
+    #[serde(default)]
+    pub work: Vec<FieldAction>,
+    #[serde(default)]
     pub gold: u16,
     pub enemy: Option<String>,
+    /// Remember victory on later departures from this site.
+    pub victory: Option<String>,
     pub item: Option<String>,
     pub unique: Option<u32>,
     pub recovered: Option<u32>,
@@ -155,8 +170,18 @@ impl Mission {
     }
 }
 impl Adventure {
-    pub fn available(&self, g: &Game) -> bool {
-        !g.story.finished.contains(&self.id) && self.when.allows(g)
+    pub fn available(&self, g: &Game, book: &Book) -> bool {
+        !g.story.finished.contains(&self.id)
+            && self.when.allows(g)
+            && self
+                .assignment
+                .is_none_or(|id| match g.story.quests.get(&id) {
+                    Some(result) => result.is_none(),
+                    None => {
+                        book.quests.iter().any(|q| q.id == id && q.when.allows(g))
+                            && book.chapter(id).is_none_or(|(c, _)| c.when.allows(g))
+                    }
+                })
     }
     pub(super) fn mission(&self, seed: u64) -> Mission {
         Mission::Story {
@@ -192,7 +217,7 @@ impl Adventure {
                     .as_ref()
                     .is_some_and(|k| !b.enemies.iter().any(|e| e.id == *k))
                 || chamber.item.as_ref().is_some_and(|k| b.good(k).is_err())
-                || chamber.objects.len() + chamber.entities.len() > 8
+                || chamber.objects.len() + chamber.entities.len() + chamber.work.len() > 8
             {
                 return Err(invalid);
             }
@@ -304,5 +329,150 @@ impl Adventure {
             return Err(invalid);
         }
         Ok(rooms)
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdventureEnding {
+    pub quest: u32,
+    pub outcome: u32,
+    pub when: Requirements,
+    pub text: String,
+}
+
+/// Persistent work at a specific placement. Eligibility is rechecked on the
+/// command candidate. Slots follow the ordinary objects in the current room.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldAction {
+    pub check: Option<FieldCheck>,
+    pub id: String,
+    pub name: String,
+    pub hint: String,
+    pub verb: Verb,
+    pub result: String,
+    #[serde(default)]
+    pub cost: u16,
+    #[serde(default)]
+    pub reward: u8,
+    #[serde(default)]
+    pub when: Requirements,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldCheck {
+    pub skill: String,
+    pub dc: i16,
+    pub failed: String,
+    pub failure: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReturnLine {
+    pub when: Requirements,
+    pub text: String,
+}
+
+impl Game {
+    /// Reconstruct the three arrival passages from durable facts, including on reconnect.
+    pub fn homecoming(&self, b: &Book) -> Option<[String; 3]> {
+        if !self.story.opening {
+            return None;
+        }
+        let a = b
+            .adventures
+            .iter()
+            .find(|a| !a.return_lines.is_empty() && self.story.finished.contains(&a.id))?;
+        let ending = a
+            .endings
+            .iter()
+            .find(|e| self.story.quests.get(&e.quest) == Some(&Some(e.outcome)))?;
+        let mut lines = a.return_lines.iter().filter(|line| line.when.allows(self));
+        let home = lines.next_back()?.text.clone();
+        let news = lines.map(|l| l.text.as_str()).collect::<Vec<_>>().join(" ");
+        Some([ending.text.clone(), news, home])
+    }
+
+    pub fn field_actions<'a, 'b: 'a>(
+        &'a self,
+        b: &'b Book,
+    ) -> impl Iterator<Item = &'b FieldAction> + 'a {
+        let chamber = match &self.context {
+            Context::Dungeon(r) => r
+                .spec
+                .adventure(b)
+                .and_then(|a| a.rooms.iter().find(|c| c.at == r.rooms[r.position].at)),
+            _ => None,
+        };
+        chamber
+            .into_iter()
+            .flat_map(|c| &c.work)
+            .filter(|w| w.when.allows(self))
+    }
+
+    pub fn accessible(&self, b: &Book, to: Place) -> bool {
+        let Context::Dungeon(r) = &self.context else {
+            return false;
+        };
+        r.spec
+            .adventure(b)
+            .is_none_or(|a| a.rooms.iter().any(|c| c.at == to && c.access.allows(self)))
+    }
+
+    pub fn can_enter(&self, b: &Book, dir: Direction) -> bool {
+        let Context::Dungeon(r) = &self.context else {
+            return false;
+        };
+        r.can_walk(dir) && self.accessible(b, r.rooms[r.position].at.step(dir))
+    }
+}
+
+impl FieldAction {
+    pub fn observation(&self, story: &dialogue::Knowledge) -> (&str, bool) {
+        if story.decisions.contains(&self.id) {
+            return (&self.result, true);
+        }
+        if let Some(c) = &self.check
+            && story.decisions.contains(&c.failed)
+        {
+            return (&c.failure, true);
+        }
+        (&self.hint, false)
+    }
+
+    pub(super) fn perform(
+        &self,
+        story: &mut dialogue::Knowledge,
+        gold: &mut u64,
+        verb: Verb,
+        mut out: Outcome,
+    ) -> Result<Outcome, Error> {
+        let (description, spent) = self.observation(story);
+        if verb == Verb::Examine {
+            out.text = description.to_owned();
+        } else if verb != self.verb || spent {
+            return Err(Error::Unavailable);
+        } else if let Some(c) = &self.check
+            && out
+                .check
+                .as_ref()
+                .is_some_and(|(_, _, r)| r.kept + r.bonus < r.target)
+        {
+            story.decisions.insert(c.failed.clone());
+            out.text = c.failure.clone();
+        } else {
+            *gold = gold
+                .checked_sub(u64::from(self.cost))
+                .ok_or(Error::Unavailable)?
+                .checked_add(u64::from(self.reward))
+                .ok_or(Error::Limit)?;
+            story.decisions.insert(self.id.clone());
+            out.gold = self.reward;
+            out.text = self.result.clone();
+        }
+        Ok(out)
     }
 }

@@ -1,0 +1,1514 @@
+[
+  {
+    "id": 601,
+    "name": "The Relief Column",
+    "level": 7,
+    "threat": 1,
+    "bonus_xp": 80,
+    "bounty": 12,
+    "when": {
+      "all": [
+        {
+          "resolved": 61
+        },
+        {
+          "completed": 401
+        }
+      ]
+    },
+    "description": "Above Harrowden, the new corporal wants one clean success. Her advance party has crawled under an overturned wagon.",
+    "objective": "Post the section. Reach the wounded and get them over the parapet.",
+    "destination": "wounded",
+    "requires": {
+      "any": [
+        {
+          "decided": "carried"
+        },
+        {
+          "decided": "panniers"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "column",
+        "name": "Switchback",
+        "description": "Slingers are ranging on the wagon from a scrap yard.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "shields",
+            "verb": "brace",
+            "name": "shield line",
+            "hint": "Cover the yard. Fight through the exposed rear.",
+            "result": "Shields ring like pans. The rear rank falls back.",
+            "when": {
+              "none": [
+                {
+                  "decided": "lift_wagon"
+                },
+                {
+                  "decided": "pairs"
+                }
+              ]
+            }
+          },
+          {
+            "id": "lift_wagon",
+            "verb": "help",
+            "name": "lifting party",
+            "hint": "Send fighters under the wagon. Face the slingers yourself.",
+            "result": "The axle rises a handspan.",
+            "when": {
+              "none": [
+                {
+                  "decided": "shields"
+                },
+                {
+                  "decided": "pairs"
+                }
+              ]
+            }
+          },
+          {
+            "id": "pairs",
+            "verb": "pull",
+            "name": "parapet rope",
+            "hint": "Order a withdrawal in pairs under your guard. Leave the panniers.",
+            "result": "The corporal repeats your order down the line.",
+            "when": {
+              "none": [
+                {
+                  "decided": "shields"
+                },
+                {
+                  "decided": "lift_wagon"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rear",
+        "name": "Rear rank",
+        "description": "A raider has slipped through the gap.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "shields"
+            }
+          ]
+        },
+        "enemy": "brute",
+        "victory": "defeated_rear"
+      },
+      {
+        "id": "scrap",
+        "name": "Scrap yard",
+        "description": "Iron offcuts fly over the wall.",
+        "at": [
+          0,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "lift_wagon"
+            }
+          ]
+        },
+        "enemy": "slinger",
+        "victory": "defeated_scrap"
+      },
+      {
+        "id": "parapet",
+        "name": "Parapet",
+        "description": "A narrow rope descent winds south below the road.",
+        "at": [
+          -1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pairs"
+            }
+          ]
+        }
+      },
+      {
+        "id": "descent",
+        "name": "Rope descent",
+        "description": "They come down two at a time, each with an arm round the other.",
+        "at": [
+          -1,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pairs"
+            }
+          ]
+        }
+      },
+      {
+        "id": "ditch",
+        "name": "Road ditch",
+        "description": "One soldier has carried his friend’s pack all the way down.",
+        "at": [
+          -1,
+          2
+        ]
+      },
+      {
+        "id": "bank",
+        "name": "Bank",
+        "description": "The wounded are east under the wagon.",
+        "at": [
+          0,
+          2
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pairs"
+            }
+          ]
+        }
+      },
+      {
+        "id": "wagon_side",
+        "name": "Wagon side",
+        "description": "The corporal counts twice.",
+        "at": [
+          1,
+          2
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pairs"
+            }
+          ]
+        }
+      },
+      {
+        "id": "wounded",
+        "name": "Advance party",
+        "description": "A boy asks if he can take his boots off now.",
+        "at": [
+          1,
+          1
+        ],
+        "work": [
+          {
+            "id": "carried",
+            "verb": "help",
+            "name": "wounded soldiers",
+            "hint": "Bring the whole section home.",
+            "result": "Ada crosses three names off her list of bereavement calls.",
+            "when": {
+              "none": [
+                {
+                  "decided": "panniers"
+                }
+              ]
+            }
+          },
+          {
+            "id": "panniers",
+            "verb": "take",
+            "name": "medical panniers",
+            "hint": "Press the attack. The rear section must scatter.",
+            "result": "Three bags of dressings and no one to carry them.",
+            "when": {
+              "none": [
+                {
+                  "decided": "carried"
+                },
+                {
+                  "decided": "pairs"
+                }
+              ]
+            },
+            "reward": 12
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "column",
+        "rear"
+      ],
+      [
+        "column",
+        "scrap"
+      ],
+      [
+        "column",
+        "parapet"
+      ],
+      [
+        "scrap",
+        "descent"
+      ],
+      [
+        "parapet",
+        "descent"
+      ],
+      [
+        "descent",
+        "ditch"
+      ],
+      [
+        "scrap",
+        "bank"
+      ],
+      [
+        "ditch",
+        "bank"
+      ],
+      [
+        "bank",
+        "wagon_side"
+      ],
+      [
+        "rear",
+        "wounded"
+      ],
+      [
+        "scrap",
+        "wounded"
+      ],
+      [
+        "wagon_side",
+        "wounded"
+      ]
+    ],
+    "assignment": 1601,
+    "endings": [
+      {
+        "quest": 1601,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "carried"
+            }
+          ]
+        },
+        "text": "Ada crosses three names off her list of bereavement calls."
+      },
+      {
+        "quest": 1601,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "panniers"
+            }
+          ]
+        },
+        "text": "Three bags of dressings and no one to carry them."
+      }
+    ]
+  },
+  {
+    "id": 602,
+    "name": "Face About",
+    "level": 16,
+    "threat": 4,
+    "bonus_xp": 80,
+    "bounty": 21,
+    "when": {
+      "all": [
+        {
+          "resolved": 61
+        },
+        {
+          "completed": 601
+        }
+      ]
+    },
+    "description": "An order closes the relief stair at the mine mouth. Families are still climbing. The upper landing really is splitting.",
+    "objective": "Take the weight off the landing or defend the long descent. Muster the survivors.",
+    "destination": "muster_line",
+    "requires": {
+      "any": [
+        {
+          "decided": "section"
+        },
+        {
+          "decided": "scatter"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "split",
+        "name": "Splitting landing",
+        "description": "The braces are cut low on the inside. A lieutenant holds out a written order.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "stores_lost",
+            "verb": "move",
+            "name": "company stores",
+            "hint": "Tip the stores over the wall to keep the landing open.",
+            "result": "The crack stops widening.",
+            "when": {
+              "none": [
+                {
+                  "decided": "obey"
+                },
+                {
+                  "decided": "refuse"
+                }
+              ]
+            }
+          },
+          {
+            "id": "obey",
+            "verb": "close",
+            "name": "upper stair",
+            "hint": "Enforce the closure and defend the longer route.",
+            "result": "The lieutenant sends the families down.",
+            "when": {
+              "none": [
+                {
+                  "decided": "stores_lost"
+                },
+                {
+                  "decided": "refuse"
+                }
+              ]
+            }
+          },
+          {
+            "id": "refuse",
+            "verb": "present",
+            "name": "signed correction",
+            "hint": "Face the officers with Penn’s testimony.",
+            "result": "The corporal reads the order and the correction together.",
+            "when": {
+              "none": [
+                {
+                  "decided": "stores_lost"
+                },
+                {
+                  "decided": "obey"
+                }
+              ],
+              "all": [
+                {
+                  "outcome": [
+                    61,
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "detour",
+        "name": "Long descent",
+        "description": "The column has drawn a patrol.",
+        "at": [
+          0,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "obey"
+            }
+          ]
+        },
+        "enemy": "shield",
+        "victory": "defeated_detour"
+      },
+      {
+        "id": "muster_line",
+        "name": "Muster line",
+        "description": "The corporal watches the families for the face of her youngest.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "stores_lost"
+            },
+            {
+              "decided": "refuse"
+            },
+            {
+              "cleared": "detour"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "section",
+            "verb": "secure",
+            "name": "rear rank",
+            "hint": "Keep the soldiers together to protect the queue.",
+            "result": "Ada hands the corporal an invitation to dinner.",
+            "when": {
+              "none": [
+                {
+                  "decided": "scatter"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "carried"
+                },
+                {
+                  "decided": "refuse"
+                }
+              ]
+            }
+          },
+          {
+            "id": "scatter",
+            "verb": "help",
+            "name": "family groups",
+            "hint": "Let volunteers go with individual households.",
+            "result": "Ada takes the invitations from door to door.",
+            "when": {
+              "none": [
+                {
+                  "decided": "section"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "split",
+        "detour"
+      ],
+      [
+        "split",
+        "muster_line"
+      ]
+    ],
+    "assignment": 1602,
+    "endings": [
+      {
+        "quest": 1602,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "section"
+            }
+          ]
+        },
+        "text": "Ada hands the corporal an invitation to dinner."
+      },
+      {
+        "quest": 1602,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "scatter"
+            }
+          ]
+        },
+        "text": "Ada takes the invitations from door to door."
+      }
+    ]
+  },
+  {
+    "id": 621,
+    "name": "A Family at the Hatch",
+    "level": 8,
+    "threat": 2,
+    "bonus_xp": 80,
+    "bounty": 13,
+    "when": {
+      "all": [
+        {
+          "resolved": 63
+        }
+      ]
+    },
+    "description": "A laundress brings a feverish boy to Lia. His grandmother refuses to lose sight of him.",
+    "objective": "Walk from the well to the beds. Arrange isolation and decide whether a second household can come in.",
+    "destination": "hatch",
+    "requires": {
+      "any": [
+        {
+          "decided": "nurses"
+        },
+        {
+          "decided": "exposed"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "well",
+        "name": "Well",
+        "description": "Lia fills a cup and marks the clean side of the path.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "triage",
+            "verb": "investigate",
+            "name": "drinking cup",
+            "hint": "Check the marks round the rim before admitting the family.",
+            "result": "The rim is clean. The boy has sores on his hands. Lia brings a cup with two handles.",
+            "check": {
+              "skill": "medicine",
+              "dc": 13,
+              "failed": "triage_failed",
+              "failure": "The water smells of lime. Lia points south to the boiling shed. Wash everything."
+            }
+          }
+        ]
+      },
+      {
+        "id": "lodge",
+        "name": "Gate lodge",
+        "description": "A little boy turns his face away from the cup.",
+        "at": [
+          1,
+          0
+        ],
+        "work": [
+          {
+            "id": "dorm",
+            "verb": "open",
+            "name": "dormitory",
+            "hint": "Empty the dormitory for isolation.",
+            "result": "Lia moves her own bed first. For clean bedding visit the shed south of the well.",
+            "when": {
+              "none": [
+                {
+                  "decided": "canvas"
+                },
+                {
+                  "decided": "personal"
+                }
+              ],
+              "all": [
+                {
+                  "outcome": [
+                    63,
+                    1
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "canvas",
+            "verb": "brace",
+            "name": "roof canvas",
+            "hint": "Stretch the order’s canvas over a clean lane.",
+            "result": "A line of lanterns marks the lane through the tents. For clean bedding visit the shed south of the well.",
+            "when": {
+              "none": [
+                {
+                  "decided": "dorm"
+                },
+                {
+                  "decided": "personal"
+                }
+              ],
+              "all": [
+                {
+                  "outcome": [
+                    63,
+                    2
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "personal",
+            "verb": "help",
+            "name": "personal watch",
+            "hint": "Keep the family together under your own guard.",
+            "result": "Grandmother wets a cloth. “He’ll suck on this. Try.” For clean bedding visit the shed south of the well.",
+            "when": {
+              "none": [
+                {
+                  "decided": "dorm"
+                },
+                {
+                  "decided": "canvas"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "hatch",
+        "name": "Bread hatch",
+        "description": "Another family knocks. The clean sheets are still on the line.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "dorm"
+            },
+            {
+              "decided": "canvas"
+            },
+            {
+              "decided": "personal"
+            }
+          ]
+        },
+        "people": [
+          63
+        ],
+        "work": [
+          {
+            "id": "nurses",
+            "verb": "close",
+            "name": "bread hatch",
+            "hint": "Wait for clean bedding. Train the next watch.",
+            "result": "Lia sends Nell two practiced nurses.",
+            "when": {
+              "none": [
+                {
+                  "decided": "exposed"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "boil"
+                },
+                {
+                  "decided": "triage"
+                },
+                {
+                  "companion_class": "cleric"
+                }
+              ]
+            }
+          },
+          {
+            "id": "exposed",
+            "verb": "open",
+            "name": "second door",
+            "hint": "Admit them now despite possible exposure.",
+            "result": "Grandmother divides the blankets. Nell will need a list of contacts.",
+            "when": {
+              "none": [
+                {
+                  "decided": "nurses"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "linen",
+        "name": "Boiling shed",
+        "description": "The copper bubbles. A rack of wet sheets separates the two paths.",
+        "at": [
+          0,
+          1
+        ],
+        "access": {},
+        "work": [
+          {
+            "id": "boil",
+            "verb": "help",
+            "name": "wash copper",
+            "hint": "Boil clean linen before you admit another household.",
+            "result": "Lia holds a corner while you wring the sheets. She marks the clean path in lime."
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "well",
+        "lodge"
+      ],
+      [
+        "lodge",
+        "hatch"
+      ],
+      [
+        "well",
+        "linen"
+      ],
+      [
+        "linen",
+        "hatch"
+      ]
+    ],
+    "assignment": 1621,
+    "endings": [
+      {
+        "quest": 1621,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "nurses"
+            }
+          ]
+        },
+        "text": "Lia sends Nell two practiced nurses."
+      },
+      {
+        "quest": 1621,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "exposed"
+            }
+          ]
+        },
+        "text": "Grandmother divides the blankets. Nell will need a list of contacts."
+      }
+    ]
+  },
+  {
+    "id": 622,
+    "name": "The Spare Gloves",
+    "level": 15,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 20,
+    "when": {
+      "all": [
+        {
+          "resolved": 63
+        },
+        {
+          "completed": 621
+        }
+      ]
+    },
+    "description": "Vera offers wagons if her officers choose who boards. A spare pair of gloves hangs at Rell’s post.",
+    "objective": "Trace the guard change and settle who boards.",
+    "destination": "post",
+    "requires": {
+      "any": [
+        {
+          "decided": "reform"
+        },
+        {
+          "decided": "escort_out"
+        },
+        {
+          "decided": "loyal"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "track",
+        "name": "Rell’s gallery",
+        "description": "Each departing guard left gloves for the next person through.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "dirty",
+            "verb": "take",
+            "name": "spare gloves",
+            "hint": "Stand the dirty watch before asking another to do it.",
+            "result": "Lia relieves you. If you admitted the second family without clean linen, check the tents north before boarding."
+          }
+        ]
+      },
+      {
+        "id": "post",
+        "name": "Admission post",
+        "description": "A list on the wagon names the passengers.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "dirty"
+            }
+          ],
+          "any": [
+            {
+              "decided": "trace"
+            },
+            {
+              "decided": "nurses"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "reform",
+            "verb": "present",
+            "name": "witnessed amendment",
+            "hint": "Have the officers sign a new admission rule.",
+            "result": "Lia holds the page while the officer takes off his gloves.",
+            "when": {
+              "none": [
+                {
+                  "decided": "escort_out"
+                },
+                {
+                  "decided": "loyal"
+                }
+              ]
+            }
+          },
+          {
+            "id": "escort_out",
+            "verb": "help",
+            "name": "refused families",
+            "hint": "Walk the exposed footway with those refused.",
+            "result": "They lose the wagon roof and gain an escort.",
+            "when": {
+              "none": [
+                {
+                  "decided": "reform"
+                },
+                {
+                  "decided": "loyal"
+                }
+              ]
+            }
+          },
+          {
+            "id": "loyal",
+            "verb": "secure",
+            "name": "order wagons",
+            "hint": "Accept Vera’s list and protect the handover.",
+            "result": "The wagons move in order. Lia stays with the last household.",
+            "when": {
+              "none": [
+                {
+                  "decided": "reform"
+                },
+                {
+                  "decided": "escort_out"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "contact",
+        "name": "Contact tents",
+        "description": "Two names on the list share a bed. Someone has counted them as a single passenger.",
+        "at": [
+          0,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "exposed"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "trace",
+            "verb": "read",
+            "name": "bed cards",
+            "hint": "Trace the two households before the coaches leave.",
+            "result": "One name on each card. Lia finds room for the other passenger."
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "track",
+        "post"
+      ],
+      [
+        "track",
+        "contact"
+      ]
+    ],
+    "assignment": 1622,
+    "endings": [
+      {
+        "quest": 1622,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "reform"
+            }
+          ]
+        },
+        "text": "Lia holds the page while the officer takes off his gloves."
+      },
+      {
+        "quest": 1622,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "escort_out"
+            }
+          ]
+        },
+        "text": "They lose the wagon roof and gain an escort."
+      },
+      {
+        "quest": 1622,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "loyal"
+            }
+          ]
+        },
+        "text": "The wagons move in order. Lia stays with the last household."
+      }
+    ]
+  },
+  {
+    "id": 641,
+    "name": "Below the Lick",
+    "level": 9,
+    "threat": 2,
+    "bonus_xp": 80,
+    "bounty": 14,
+    "when": {
+      "all": [
+        {
+          "resolved": 65
+        }
+      ]
+    },
+    "description": "The smallest six-toed prints vanish into a salt chimney. Bel wants something useful to plant.",
+    "objective": "Find the draught. Test the seep before deciding where to send the brine.",
+    "destination": "seep",
+    "requires": {
+      "any": [
+        {
+          "decided": "flooded"
+        },
+        {
+          "decided": "forage"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "salt",
+        "name": "Salt chimney",
+        "description": "Your lamp goes out. Something warm brushes your ankle.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "moss",
+            "verb": "search",
+            "name": "culled hoof",
+            "hint": "Check the hoof and stomach for forage.",
+            "result": "White moss in both. It still smells of warm rain.",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    64,
+                    2
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "does",
+            "verb": "investigate",
+            "name": "nursing group",
+            "hint": "Follow the smallest hoofprints.",
+            "result": "A nursing doe tears white moss off a ledge.",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    64,
+                    1
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "chaff",
+            "verb": "open",
+            "name": "chaff pouch",
+            "hint": "Float chaff into the draught.",
+            "result": "A current carries it under the garden floor.",
+            "when": {
+              "any": [
+                {
+                  "decided": "moss"
+                },
+                {
+                  "decided": "does"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "shelf",
+        "name": "Under the glass",
+        "description": "A cracked channel pours salt over pale moss.",
+        "at": [
+          0,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "chaff"
+            }
+          ]
+        }
+      },
+      {
+        "id": "camp",
+        "name": "Dry camp",
+        "description": "A surveyor left a pack beside the grazing marks.",
+        "at": [
+          -1,
+          1
+        ],
+        "item": "survey",
+        "unique": 64102
+      },
+      {
+        "id": "seep",
+        "name": "Fresh seep",
+        "description": "One strip of moss still grows below the seep.",
+        "at": [
+          1,
+          1
+        ],
+        "work": [
+          {
+            "id": "tested",
+            "verb": "investigate",
+            "name": "fresh moss",
+            "hint": "Try a handful in fresh water.",
+            "result": "The moss unrolls to twice its size."
+          },
+          {
+            "id": "flooded",
+            "verb": "open",
+            "name": "brine channel",
+            "hint": "Restore the shelf. Flood the shortcut.",
+            "result": "Fresh shoots lift as the lower path goes under.",
+            "when": {
+              "none": [
+                {
+                  "decided": "forage"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "tested"
+                }
+              ]
+            }
+          },
+          {
+            "id": "forage",
+            "verb": "close",
+            "name": "seep",
+            "hint": "Leave the path dry. The herd must climb.",
+            "result": "You take Bel a cutting and a warning.",
+            "when": {
+              "none": [
+                {
+                  "decided": "flooded"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "tested"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "salt",
+        "shelf"
+      ],
+      [
+        "shelf",
+        "camp"
+      ],
+      [
+        "shelf",
+        "seep"
+      ]
+    ],
+    "assignment": 1641,
+    "endings": [
+      {
+        "quest": 1641,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "flooded"
+            }
+          ]
+        },
+        "text": "Fresh shoots lift as the lower path goes under."
+      },
+      {
+        "quest": 1641,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "forage"
+            }
+          ]
+        },
+        "text": "You take Bel a cutting and a warning."
+      }
+    ]
+  },
+  {
+    "id": 642,
+    "name": "The Lead Doe",
+    "level": 14,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 19,
+    "when": {
+      "all": [
+        {
+          "resolved": 65
+        },
+        {
+          "completed": 641
+        }
+      ]
+    },
+    "description": "The herd is running uphill against the wind. There is a second trail under the first.",
+    "objective": "Find what follows the doe and choose where to send the warning.",
+    "destination": "ridge",
+    "requires": {
+      "any": [
+        {
+          "decided": "high_road"
+        },
+        {
+          "decided": "barns"
+        },
+        {
+          "decided": "lure"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "prints",
+        "name": "Rising ground",
+        "description": "A ridge of loose earth runs under the frightened herd.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "scent",
+            "verb": "investigate",
+            "name": "broken crust",
+            "hint": "Look for the pressure wave below the tracks.",
+            "result": "A ripple runs against the wind. The doe is dodging something below her.",
+            "check": {
+              "skill": "survival",
+              "dc": 14,
+              "failed": "scent_failed",
+              "failure": "The salt crumbles. Climb north and watch from above."
+            }
+          }
+        ]
+      },
+      {
+        "id": "short",
+        "name": "Dry shortcut",
+        "description": "The doe turns north. Something underneath the crust follows her.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "forage"
+            }
+          ]
+        }
+      },
+      {
+        "id": "climb",
+        "name": "Chimney climb",
+        "description": "Salt cuts through your gloves.",
+        "at": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "wind",
+        "name": "Wind gap",
+        "description": "Hooves strike stone in the distance.",
+        "at": [
+          1,
+          -1
+        ],
+        "work": [
+          {
+            "id": "downwind",
+            "verb": "move",
+            "name": "salt dust",
+            "hint": "Scatter dust across the trail. Watch which side the doe avoids.",
+            "result": "Her ears turn back. A second line of dust rises behind her, against the wind."
+          }
+        ]
+      },
+      {
+        "id": "ridge",
+        "name": "Ridge",
+        "description": "The doe steps sideways just before the ridge erupts.",
+        "at": [
+          2,
+          0
+        ],
+        "work": [
+          {
+            "id": "high_road",
+            "verb": "secure",
+            "name": "high traverse",
+            "hint": "Mark a stretcher route. Leave the farms to the scouts.",
+            "result": "The first bearers clear the break.",
+            "when": {
+              "none": [
+                {
+                  "decided": "barns"
+                },
+                {
+                  "decided": "lure"
+                }
+              ],
+              "all": [
+                {
+                  "visited": "traverse"
+                }
+              ]
+            }
+          },
+          {
+            "id": "barns",
+            "verb": "help",
+            "name": "barn watch",
+            "hint": "Turn back and warn the farms.",
+            "result": "The next cart brings grain.",
+            "when": {
+              "none": [
+                {
+                  "decided": "high_road"
+                },
+                {
+                  "decided": "lure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "lure",
+            "verb": "move",
+            "name": "stored seed",
+            "hint": "Draw the herd clear of the column.",
+            "result": "The herd turns as one at the smell of grain.",
+            "when": {
+              "none": [
+                {
+                  "decided": "high_road"
+                },
+                {
+                  "decided": "barns"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "seed"
+                },
+                {
+                  "decided": "forage"
+                },
+                {
+                  "decided": "scent"
+                }
+              ]
+            }
+          }
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "scent"
+            },
+            {
+              "decided": "downwind"
+            },
+            {
+              "companion_class": "ranger"
+            }
+          ]
+        }
+      },
+      {
+        "id": "traverse",
+        "name": "High traverse",
+        "description": "A litter would fit along the ridge.",
+        "at": [
+          2,
+          -1
+        ]
+      },
+      {
+        "id": "stone",
+        "name": "Bare stone",
+        "description": "A fault eater rises under your false trail. The lead doe breaks for the ridge.",
+        "at": [
+          2,
+          1
+        ],
+        "enemy": "fault",
+        "victory": "defeated_stone"
+      }
+    ],
+    "connections": [
+      [
+        "prints",
+        "short"
+      ],
+      [
+        "prints",
+        "climb"
+      ],
+      [
+        "short",
+        "wind"
+      ],
+      [
+        "climb",
+        "wind"
+      ],
+      [
+        "short",
+        "ridge"
+      ],
+      [
+        "wind",
+        "traverse"
+      ],
+      [
+        "ridge",
+        "traverse"
+      ],
+      [
+        "ridge",
+        "stone"
+      ]
+    ],
+    "assignment": 1642,
+    "endings": [
+      {
+        "quest": 1642,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "high_road"
+            }
+          ]
+        },
+        "text": "The first bearers clear the break."
+      },
+      {
+        "quest": 1642,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "barns"
+            }
+          ]
+        },
+        "text": "The next cart brings grain."
+      },
+      {
+        "quest": 1642,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "lure"
+            }
+          ]
+        },
+        "text": "The herd turns as one at the smell of grain."
+      }
+    ]
+  }
+]

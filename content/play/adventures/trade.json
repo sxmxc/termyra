@@ -1,0 +1,1359 @@
+[
+  {
+    "id": 721,
+    "name": "The Bonded Loft",
+    "level": 12,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 17,
+    "when": {
+      "all": [
+        {
+          "resolved": 73
+        }
+      ]
+    },
+    "description": "Fever drops sit over a tidal counting room. Wren wants the case. A rival pays better for Gant’s seal.",
+    "objective": "Get inside. Swap the cases and escape through the piling or past the watch.",
+    "destination": "loft",
+    "requires": {
+      "any": [
+        {
+          "decided": "quiet_exit"
+        },
+        {
+          "decided": "bribe"
+        },
+        {
+          "decided": "noisy"
+        },
+        {
+          "decided": "decoy_exit"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "tide",
+        "name": "Tidal counting room",
+        "description": "The weighing chain rattles at every seventh surge.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "license",
+            "verb": "present",
+            "name": "licensed return",
+            "hint": "Show the licence and use the scales.",
+            "result": "The clerk points up the stairs.",
+            "when": {
+              "none": [
+                {
+                  "decided": "climb_in"
+                },
+                {
+                  "decided": "coal"
+                }
+              ],
+              "all": [
+                {
+                  "outcome": [
+                    72,
+                    1
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "climb_in",
+            "verb": "open",
+            "name": "hollow piling",
+            "hint": "Climb inside and cut through the floor.",
+            "result": "You lift a plug of tarred oak.",
+            "when": {
+              "none": [
+                {
+                  "decided": "license"
+                },
+                {
+                  "decided": "coal"
+                }
+              ]
+            }
+          },
+          {
+            "id": "coal",
+            "verb": "sneak",
+            "name": "coal wagon",
+            "hint": "Hide under Wren’s coal.",
+            "result": "The wagon tips. You land in a black heap.",
+            "when": {
+              "none": [
+                {
+                  "decided": "license"
+                },
+                {
+                  "decided": "climb_in"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "loft",
+        "name": "Customs loft",
+        "description": "An open strongbox sits beside the scales. The piling is east. The watch is south.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "license"
+            },
+            {
+              "decided": "climb_in"
+            },
+            {
+              "decided": "coal"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "drops",
+            "verb": "move",
+            "name": "medicine case",
+            "hint": "Swap the cases as the chain rattles.",
+            "result": "The beam swings once and comes level."
+          },
+          {
+            "id": "heavy",
+            "verb": "loot",
+            "name": "strongbox",
+            "hint": "Take 35 gold. The extra weight rules out a quiet escape.",
+            "result": "The piling creaks. A lantern swings towards you.",
+            "when": {
+              "none": [
+                {
+                  "decided": "seal_copy"
+                },
+                {
+                  "decided": "quiet_exit"
+                },
+                {
+                  "decided": "bribe"
+                },
+                {
+                  "decided": "noisy"
+                },
+                {
+                  "decided": "decoy_exit"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "drops"
+                }
+              ]
+            },
+            "reward": 35
+          },
+          {
+            "id": "seal_copy",
+            "verb": "take",
+            "name": "seal impression",
+            "hint": "Sell an impression to the rival for 15 gold. Expect another cart.",
+            "result": "The wax takes even the nick on the rim.",
+            "when": {
+              "none": [
+                {
+                  "decided": "heavy"
+                },
+                {
+                  "decided": "quiet_exit"
+                },
+                {
+                  "decided": "bribe"
+                },
+                {
+                  "decided": "noisy"
+                },
+                {
+                  "decided": "decoy_exit"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "drops"
+                }
+              ]
+            },
+            "reward": 15
+          }
+        ]
+      },
+      {
+        "id": "piling",
+        "name": "Hollow piling",
+        "description": "A narrow ledge slopes down to the water.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "drops"
+            }
+          ],
+          "none": [
+            {
+              "decided": "heavy"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "quiet_exit",
+            "verb": "sneak",
+            "name": "water ledge",
+            "hint": "Slip down between weighings.",
+            "result": "Wren hooks your collar with a boat pole and hauls you aboard.",
+            "when": {
+              "none": [
+                {
+                  "decided": "noisy"
+                },
+                {
+                  "decided": "bribe"
+                },
+                {
+                  "decided": "decoy_exit"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "watch_loft",
+        "name": "Watch landing",
+        "description": "A guard holds out a palm.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "drops"
+            }
+          ],
+          "none": [
+            {
+              "decided": "quiet_exit"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "bribe",
+            "verb": "present",
+            "name": "guard payment",
+            "hint": "Pay 10 gold to pass.",
+            "result": "The lantern turns towards the river.",
+            "when": {
+              "none": [
+                {
+                  "decided": "noisy"
+                },
+                {
+                  "decided": "decoy_exit"
+                }
+              ]
+            },
+            "cost": 10
+          },
+          {
+            "id": "noisy",
+            "verb": "open",
+            "name": "back gate",
+            "hint": "Leave by force after beating the bruiser.",
+            "result": "The watch has a good description.",
+            "when": {
+              "none": [
+                {
+                  "decided": "bribe"
+                },
+                {
+                  "decided": "decoy_exit"
+                }
+              ],
+              "all": [
+                {
+                  "cleared": "muscle"
+                }
+              ]
+            }
+          },
+          {
+            "id": "decoy_exit",
+            "verb": "move",
+            "name": "decoy parcel",
+            "hint": "Sacrifice the parcel.",
+            "result": "The guard tears into a pound of soap.",
+            "when": {
+              "none": [
+                {
+                  "decided": "bribe"
+                },
+                {
+                  "decided": "noisy"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "muscle",
+        "name": "Back stairs",
+        "description": "A hired bruiser takes a good look at your face.",
+        "at": [
+          2,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "drops"
+            }
+          ],
+          "none": [
+            {
+              "decided": "quiet_exit"
+            }
+          ]
+        },
+        "enemy": "brute",
+        "victory": "defeated_muscle"
+      }
+    ],
+    "connections": [
+      [
+        "tide",
+        "loft"
+      ],
+      [
+        "loft",
+        "piling"
+      ],
+      [
+        "loft",
+        "watch_loft"
+      ],
+      [
+        "piling",
+        "muscle"
+      ],
+      [
+        "watch_loft",
+        "muscle"
+      ]
+    ],
+    "assignment": 1721,
+    "endings": [
+      {
+        "quest": 1721,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "quiet_exit"
+            }
+          ]
+        },
+        "text": "Wren hooks your collar with a boat pole and hauls you aboard."
+      },
+      {
+        "quest": 1721,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "bribe"
+            }
+          ]
+        },
+        "text": "The lantern turns towards the river."
+      },
+      {
+        "quest": 1721,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "noisy"
+            }
+          ]
+        },
+        "text": "The watch has a good description."
+      },
+      {
+        "quest": 1721,
+        "outcome": 4,
+        "when": {
+          "all": [
+            {
+              "decided": "decoy_exit"
+            }
+          ]
+        },
+        "text": "The guard tears into a pound of soap."
+      }
+    ]
+  },
+  {
+    "id": 722,
+    "name": "The Return Load",
+    "level": 15,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 20,
+    "when": {
+      "all": [
+        {
+          "resolved": 73
+        },
+        {
+          "completed": 721
+        }
+      ]
+    },
+    "description": "Gant has closed the restricted yard. Wren is hauling coal to buy the next six bottles.",
+    "objective": "Get a driver past the search and decide what rides under the sacks.",
+    "destination": "yard_gate",
+    "requires": {
+      "any": [
+        {
+          "decided": "smuggle"
+        },
+        {
+          "decided": "tender"
+        },
+        {
+          "decided": "declare"
+        },
+        {
+          "decided": "cut"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "inspection",
+        "name": "Inspection queue",
+        "description": "The driver ahead keeps looking back.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "counterfeit",
+            "verb": "read",
+            "name": "duplicate seal",
+            "hint": "Check the other cart for the nick in your copy.",
+            "result": "There it is. You know who sent this cart.",
+            "when": {
+              "all": [
+                {
+                  "decided": "seal_copy"
+                }
+              ]
+            }
+          },
+          {
+            "id": "driver",
+            "verb": "help",
+            "name": "replacement driver",
+            "hint": "Give Wren the reins. Your description is posted.",
+            "result": "You take the sacks. Wren drives.",
+            "when": {
+              "all": [
+                {
+                  "decided": "noisy"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "yard_gate",
+        "name": "Restricted yard",
+        "description": "The inspector weighs the empty sacks.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "driver"
+            },
+            {
+              "decided": "quiet_exit"
+            },
+            {
+              "decided": "bribe"
+            },
+            {
+              "decided": "decoy_exit"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "smuggle",
+            "verb": "sneak",
+            "name": "medicine load",
+            "hint": "Hide the drops. Keep Wren’s private route.",
+            "result": "Six bottles vanish into six coal scuttles.",
+            "when": {
+              "none": [
+                {
+                  "decided": "tender"
+                },
+                {
+                  "decided": "declare"
+                },
+                {
+                  "decided": "cut"
+                }
+              ]
+            }
+          },
+          {
+            "id": "tender",
+            "verb": "present",
+            "name": "rival cart",
+            "hint": "Expose both lines for a 40 gold reward.",
+            "result": "Gant pays. Wren takes another coal shift.",
+            "when": {
+              "none": [
+                {
+                  "decided": "smuggle"
+                },
+                {
+                  "decided": "declare"
+                },
+                {
+                  "decided": "cut"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "counterfeit"
+                }
+              ]
+            },
+            "reward": 40
+          },
+          {
+            "id": "declare",
+            "verb": "read",
+            "name": "declared service",
+            "hint": "Record each address for a paid stop.",
+            "result": "Each household signs for its bottle.",
+            "when": {
+              "none": [
+                {
+                  "decided": "smuggle"
+                },
+                {
+                  "decided": "tender"
+                },
+                {
+                  "decided": "cut"
+                }
+              ]
+            },
+            "reward": 12
+          },
+          {
+            "id": "cut",
+            "verb": "take",
+            "name": "carrier cut",
+            "hint": "Collect 30 gold and pay the watch 8 up front.",
+            "result": "Wren adds your cut to the next toll.",
+            "when": {
+              "none": [
+                {
+                  "decided": "smuggle"
+                },
+                {
+                  "decided": "tender"
+                },
+                {
+                  "decided": "declare"
+                }
+              ]
+            },
+            "cost": 8,
+            "reward": 30
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "inspection",
+        "yard_gate"
+      ]
+    ],
+    "assignment": 1722,
+    "endings": [
+      {
+        "quest": 1722,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "smuggle"
+            }
+          ]
+        },
+        "text": "Six bottles vanish into six coal scuttles."
+      },
+      {
+        "quest": 1722,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "tender"
+            }
+          ]
+        },
+        "text": "Gant pays. Wren takes another coal shift."
+      },
+      {
+        "quest": 1722,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "declare"
+            }
+          ]
+        },
+        "text": "Each household signs for its bottle."
+      },
+      {
+        "quest": 1722,
+        "outcome": 4,
+        "when": {
+          "all": [
+            {
+              "decided": "cut"
+            }
+          ]
+        },
+        "text": "Wren adds your cut to the next toll."
+      }
+    ]
+  },
+  {
+    "id": 741,
+    "name": "The Hanging Sea",
+    "level": 13,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 18,
+    "when": {
+      "all": [
+        {
+          "resolved": 75
+        }
+      ]
+    },
+    "description": "A pulse travels between cuts in the upper mine. Eska has followed it to a sheet of water hanging above a row of desks.",
+    "objective": "Prepare the test and apply a pulse. Bleed the charge or reach the second regulator.",
+    "destination": "bench",
+    "requires": {
+      "any": [
+        {
+          "decided": "bleed"
+        },
+        {
+          "decided": "pool"
+        },
+        {
+          "decided": "drained"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "sea",
+        "name": "Suspended water",
+        "description": "A shoal of shells turns at the sound of your breathing.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "hum",
+            "verb": "calm",
+            "name": "tiny shells",
+            "hint": "Hum a falling scale.",
+            "result": "On the fourth note they descend to feed. Eska catches the pitch in a little glass jar."
+          }
+        ]
+      },
+      {
+        "id": "bench",
+        "name": "Test bench",
+        "description": "Brake north, discharge bath south, cutting face east. Three needles point straight up.",
+        "at": [
+          1,
+          0
+        ],
+        "work": [
+          {
+            "id": "sample",
+            "verb": "take",
+            "name": "water sample",
+            "hint": "Isolate a sample. The cutters stay at the face.",
+            "result": "A single drop hangs like a plum.",
+            "when": {
+              "none": [
+                {
+                  "decided": "braced"
+                },
+                {
+                  "decided": "face"
+                }
+              ]
+            }
+          },
+          {
+            "id": "braced",
+            "verb": "brace",
+            "name": "gallery supports",
+            "hint": "Brace the gallery for a way back.",
+            "result": "Eska tests each wedge with her heel.",
+            "when": {
+              "none": [
+                {
+                  "decided": "sample"
+                },
+                {
+                  "decided": "face"
+                }
+              ]
+            }
+          },
+          {
+            "id": "face",
+            "verb": "free",
+            "name": "cutters",
+            "hint": "Pay Bryn 5 gold to stop the saw and clear the face.",
+            "result": "Bryn counts heads twice.",
+            "when": {
+              "none": [
+                {
+                  "decided": "sample"
+                },
+                {
+                  "decided": "braced"
+                }
+              ],
+              "all": [
+                {
+                  "outcome": [
+                    74,
+                    2
+                  ]
+                }
+              ]
+            },
+            "cost": 5
+          },
+          {
+            "id": "pulse",
+            "verb": "pull",
+            "name": "pulse lever",
+            "hint": "Apply the pulse. The bench will rise.",
+            "result": "The bench lifts you off your feet. A distant brake sings.",
+            "when": {
+              "any": [
+                {
+                  "decided": "braced"
+                },
+                {
+                  "decided": "face"
+                },
+                {
+                  "decided": "sample"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "bath_sea",
+        "name": "Discharge bath",
+        "description": "The bleeder points into a dry bath.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pulse"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "bleed",
+            "verb": "vent",
+            "name": "bleeder",
+            "hint": "Drain the sea and stop the test.",
+            "result": "Water falls like a dropped curtain. The air smells of salt.",
+            "when": {
+              "none": [
+                {
+                  "decided": "pool"
+                },
+                {
+                  "decided": "drained"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "face_sea",
+        "name": "Cutting face",
+        "description": "A trapped cutter beats on a pipe. The way to the brake runs back past the bench.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pulse"
+            },
+            {
+              "outcome": [
+                74,
+                2
+              ]
+            }
+          ],
+          "none": [
+            {
+              "decided": "face"
+            },
+            {
+              "decided": "bleed"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "free_men",
+            "verb": "free",
+            "name": "trapped cutters",
+            "hint": "Lift the last beam clear.",
+            "result": "Bryn leads the men back along the pipe."
+          }
+        ]
+      },
+      {
+        "id": "bridge_sea",
+        "name": "Singing brake",
+        "description": "The pitch rises with each footstep.",
+        "at": [
+          1,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pulse"
+            }
+          ],
+          "any": [
+            {
+              "decided": "free_men"
+            },
+            {
+              "decided": "face"
+            },
+            {
+              "outcome": [
+                74,
+                1
+              ]
+            }
+          ],
+          "none": [
+            {
+              "decided": "bleed"
+            }
+          ]
+        }
+      },
+      {
+        "id": "floor",
+        "name": "Loose floor",
+        "description": "A tunnel auger bucks under the boards.",
+        "at": [
+          2,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "pulse"
+            },
+            {
+              "visited": "bridge_sea"
+            }
+          ],
+          "none": [
+            {
+              "decided": "bleed"
+            }
+          ]
+        },
+        "enemy": "driller",
+        "victory": "defeated_floor"
+      },
+      {
+        "id": "sound",
+        "name": "Listening tube",
+        "description": "The shells mark a safe interval.",
+        "at": [
+          1,
+          -2
+        ],
+        "access": {
+          "all": [
+            {
+              "visited": "bridge_sea"
+            },
+            {
+              "decided": "hum"
+            }
+          ]
+        }
+      },
+      {
+        "id": "vault_sea",
+        "name": "Shell vault",
+        "description": "Shells have grown over a book of tide tables.",
+        "at": [
+          2,
+          -2
+        ],
+        "item": "tidebook",
+        "unique": 74107
+      },
+      {
+        "id": "regulator",
+        "name": "Second regulator",
+        "description": "The last brake chatters like teeth.",
+        "at": [
+          3,
+          -2
+        ],
+        "work": [
+          {
+            "id": "pool",
+            "verb": "secure",
+            "name": "return brake",
+            "hint": "Return along the braces and save the pool.",
+            "result": "The sea climbs slowly to its old height.",
+            "when": {
+              "none": [
+                {
+                  "decided": "drained"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "braced"
+                }
+              ]
+            }
+          },
+          {
+            "id": "drained",
+            "verb": "close",
+            "name": "sample valve",
+            "hint": "Save the reading and drain the unstable pool.",
+            "result": "One drop hangs above the empty benches.",
+            "when": {
+              "none": [
+                {
+                  "decided": "pool"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "sea",
+        "bench"
+      ],
+      [
+        "bench",
+        "bath_sea"
+      ],
+      [
+        "bench",
+        "face_sea"
+      ],
+      [
+        "bench",
+        "bridge_sea"
+      ],
+      [
+        "face_sea",
+        "floor"
+      ],
+      [
+        "bridge_sea",
+        "floor"
+      ],
+      [
+        "bridge_sea",
+        "sound"
+      ],
+      [
+        "floor",
+        "vault_sea"
+      ],
+      [
+        "sound",
+        "vault_sea"
+      ],
+      [
+        "vault_sea",
+        "regulator"
+      ]
+    ],
+    "assignment": 1741,
+    "endings": [
+      {
+        "quest": 1741,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "bleed"
+            }
+          ]
+        },
+        "text": "Water falls like a dropped curtain. The air smells of salt."
+      },
+      {
+        "quest": 1741,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "pool"
+            }
+          ]
+        },
+        "text": "The sea climbs slowly to its old height."
+      },
+      {
+        "quest": 1741,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "drained"
+            }
+          ]
+        },
+        "text": "One drop hangs above the empty benches."
+      }
+    ]
+  },
+  {
+    "id": 742,
+    "name": "Two Weights",
+    "level": 17,
+    "threat": 4,
+    "bonus_xp": 80,
+    "bounty": 22,
+    "when": {
+      "all": [
+        {
+          "resolved": 75
+        },
+        {
+          "completed": 741
+        }
+      ]
+    },
+    "description": "Eska wants to isolate the river drive. Bryn wants the mine to keep working.",
+    "objective": "Load one gallery at a time. Set both brakes and choose who works the mine wheel.",
+    "destination": "west_weight",
+    "requires": {
+      "any": [
+        {
+          "decided": "selective"
+        },
+        {
+          "decided": "commercial"
+        },
+        {
+          "decided": "shutdown"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "balance",
+        "name": "Balance arm",
+        "description": "The door on the heavy side rises. The other drops.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "east_load",
+            "verb": "pull",
+            "name": "east weight",
+            "hint": "Load the mine gallery.",
+            "result": "The east door rises a foot at a time."
+          },
+          {
+            "id": "west_load",
+            "verb": "move",
+            "name": "west weight",
+            "hint": "Close the mine door and open the river side.",
+            "result": "A gust blows through from the west.",
+            "when": {
+              "all": [
+                {
+                  "decided": "mine_brake"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "east_weight",
+        "name": "Mine drive",
+        "description": "A shell trembles on the scale pan.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "east_load"
+            }
+          ],
+          "none": [
+            {
+              "decided": "west_load"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "mine_brake",
+            "verb": "secure",
+            "name": "mine brake",
+            "hint": "Set the mine brake before shifting the load.",
+            "result": "The wheel stops just short of the red line."
+          }
+        ]
+      },
+      {
+        "id": "west_weight",
+        "name": "River drive",
+        "description": "The fitters listen to the rumble of an auger.",
+        "at": [
+          -1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "west_load"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "test_river",
+            "verb": "investigate",
+            "name": "witnessed test",
+            "hint": "Ask the fitters to witness a full turn.",
+            "result": "The fitters scratch the interval on the casing. A man with a pocket watch checks it twice."
+          },
+          {
+            "id": "selective",
+            "verb": "secure",
+            "name": "local controls",
+            "hint": "Entrust selective operation to local engineers.",
+            "result": "One lane can now run independently.",
+            "when": {
+              "none": [
+                {
+                  "decided": "commercial"
+                },
+                {
+                  "decided": "shutdown"
+                }
+              ],
+              "any": [
+                {
+                  "outcome": [
+                    75,
+                    1
+                  ]
+                },
+                {
+                  "decided": "test_river"
+                }
+              ]
+            }
+          },
+          {
+            "id": "commercial",
+            "verb": "help",
+            "name": "mine watch",
+            "hint": "Hold the reading under attack for Bryn.",
+            "result": "Bryn supplies a watch in exchange for the mine wheel.",
+            "when": {
+              "none": [
+                {
+                  "decided": "selective"
+                },
+                {
+                  "decided": "shutdown"
+                }
+              ],
+              "all": [
+                {
+                  "cleared": "auger"
+                }
+              ]
+            }
+          },
+          {
+            "id": "shutdown",
+            "verb": "close",
+            "name": "mine end",
+            "hint": "Drop the load to protect the fitters.",
+            "result": "Bryn takes off his hat and goes to speak to the shift.",
+            "when": {
+              "none": [
+                {
+                  "decided": "selective"
+                },
+                {
+                  "decided": "commercial"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "auger",
+        "name": "Auger run",
+        "description": "The auger follows the pulse.",
+        "at": [
+          -2,
+          0
+        ],
+        "enemy": "driller",
+        "victory": "defeated_auger"
+      }
+    ],
+    "connections": [
+      [
+        "balance",
+        "east_weight"
+      ],
+      [
+        "balance",
+        "west_weight"
+      ],
+      [
+        "west_weight",
+        "auger"
+      ]
+    ],
+    "assignment": 1742,
+    "endings": [
+      {
+        "quest": 1742,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "selective"
+            }
+          ]
+        },
+        "text": "One lane can now run independently."
+      },
+      {
+        "quest": 1742,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "commercial"
+            }
+          ]
+        },
+        "text": "Bryn supplies a watch in exchange for the mine wheel."
+      },
+      {
+        "quest": 1742,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "shutdown"
+            }
+          ]
+        },
+        "text": "Bryn takes off his hat and goes to speak to the shift."
+      }
+    ]
+  }
+]

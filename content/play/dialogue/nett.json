@@ -102,7 +102,19 @@
     {
       "id": "return",
       "text": "Oh, good. Somebody who knows to keep their elbows off the board.",
-      "reuse": "welcome"
+      "reuse": "welcome",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "resolved": 46
+              }
+            ]
+          },
+          "text": "I’ve carried a draughts move all the way from Briarholt. Come with me. You’ll want to see the wheelwright’s face."
+        }
+      ]
     },
     {
       "id": "miller",

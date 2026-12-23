@@ -1,0 +1,582 @@
+[
+  {
+    "id": 201,
+    "name": "The Other Side of the Glass",
+    "level": 9,
+    "threat": 2,
+    "bonus_xp": 80,
+    "bounty": 14,
+    "when": {
+      "all": [
+        {
+          "resolved": 22
+        }
+      ]
+    },
+    "description": "A paid favour, if you want it. Calls from a shuttered watch house are arriving in the wrong kitchens.",
+    "objective": "Find the other bearer and change the sightlines.",
+    "destination": "glass",
+    "requires": {
+      "any": [
+        {
+          "decided": "cover"
+        },
+        {
+          "decided": "paid_glass"
+        },
+        {
+          "decided": "teach"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "panes",
+        "name": "Black panes",
+        "description": "A toll booth gives way to a bedroom. A woman raises her hand as you raise yours.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "heat",
+            "verb": "investigate",
+            "name": "cut finger",
+            "hint": "Follow the link across the glass.",
+            "result": "The cut cools. A brazier flares in a distant house. Who pays for that fire?",
+            "when": {
+              "all": [
+                {
+                  "path": "infernal"
+                }
+              ]
+            }
+          },
+          {
+            "id": "fold",
+            "verb": "investigate",
+            "name": "distant panes",
+            "hint": "Follow the link across the glass.",
+            "result": "The two panes touch. You see your own back watching her.",
+            "when": {
+              "all": [
+                {
+                  "path": "eldritch"
+                }
+              ]
+            }
+          },
+          {
+            "id": "remnant",
+            "verb": "investigate",
+            "name": "lingering hand",
+            "hint": "Follow the link across the glass.",
+            "result": "A dead hand keeps answering after the living one has gone.",
+            "when": {
+              "all": [
+                {
+                  "path": "necromancer"
+                }
+              ]
+            }
+          },
+          {
+            "id": "timing",
+            "verb": "move",
+            "name": "paired shutters",
+            "hint": "Use the fitter’s help or the count you learnt on watch.",
+            "result": "The far shutter stops at the same angle as yours.",
+            "when": {
+              "any": [
+                {
+                  "outcome": [
+                    21,
+                    2
+                  ]
+                },
+                {
+                  "outcome": [
+                    21,
+                    4
+                  ]
+                },
+                {
+                  "outcome": [
+                    21,
+                    5
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "glass_guard",
+        "name": "Maintenance passage",
+        "description": "Glass has grown over the guards’ eyes.",
+        "at": [
+          0,
+          -1
+        ],
+        "enemy": "sentry",
+        "victory": "defeated_glass_guard"
+      },
+      {
+        "id": "glass",
+        "name": "Bearer’s window",
+        "description": "She has covered the pane to hide the hours her children are alone.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "timing"
+            },
+            {
+              "cleared": "glass_guard"
+            },
+            {
+              "decided": "heat"
+            },
+            {
+              "decided": "fold"
+            },
+            {
+              "decided": "remnant"
+            }
+          ]
+        },
+        "people": [
+          48
+        ],
+        "work": [
+          {
+            "id": "cover",
+            "verb": "close",
+            "name": "paired panes",
+            "hint": "Close the panes in pairs to conceal her crossing.",
+            "result": "She walks home unseen.",
+            "when": {
+              "none": [
+                {
+                  "decided": "paid_glass"
+                },
+                {
+                  "decided": "teach"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "gutter"
+                }
+              ]
+            }
+          },
+          {
+            "id": "paid_glass",
+            "verb": "open",
+            "name": "whole gallery",
+            "hint": "Expose every window for 20 gold.",
+            "result": "The patron pays in warm coins. The children draw the curtains.",
+            "when": {
+              "none": [
+                {
+                  "decided": "cover"
+                },
+                {
+                  "decided": "teach"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "gutter"
+                }
+              ]
+            },
+            "reward": 20
+          },
+          {
+            "id": "teach",
+            "verb": "help",
+            "name": "other bearers",
+            "hint": "Show each bearer how to close their own pane.",
+            "result": "One kitchen at a time goes dark.",
+            "when": {
+              "none": [
+                {
+                  "decided": "cover"
+                },
+                {
+                  "decided": "paid_glass"
+                }
+              ],
+              "all": [
+                {
+                  "decided": "gutter"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "panes",
+        "glass_guard"
+      ],
+      [
+        "panes",
+        "glass"
+      ]
+    ],
+    "assignment": 1201,
+    "endings": [
+      {
+        "quest": 1201,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "cover"
+            }
+          ]
+        },
+        "text": "She walks home unseen."
+      },
+      {
+        "quest": 1201,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "paid_glass"
+            }
+          ]
+        },
+        "text": "The patron pays in warm coins. The children draw the curtains."
+      },
+      {
+        "quest": 1201,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "teach"
+            }
+          ]
+        },
+        "text": "One kitchen at a time goes dark."
+      }
+    ]
+  },
+  {
+    "id": 202,
+    "name": "The First Signatory",
+    "level": 16,
+    "threat": 4,
+    "bonus_xp": 80,
+    "bounty": 21,
+    "when": {
+      "all": [
+        {
+          "resolved": 22
+        },
+        {
+          "completed": 201
+        }
+      ]
+    },
+    "description": "A child’s voice echoes from the sending side of the glass. The first pay desk is still answering.",
+    "objective": "Read the original undertaking. Take one turn at the wheel and decide which calls you will answer.",
+    "destination": "pay_window",
+    "requires": {
+      "any": [
+        {
+          "decided": "discharge"
+        },
+        {
+          "decided": "enforce"
+        },
+        {
+          "decided": "deny"
+        },
+        {
+          "decided": "own_watch"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "first",
+        "name": "First pay desk",
+        "description": "A clerk has written six children’s names in the margin.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "undertaking",
+            "verb": "read",
+            "name": "original undertaking",
+            "hint": "Read the clerk’s own oath.",
+            "result": "He pledged to find relief. Another hand added his household. He denies ever meeting the patron."
+          },
+          {
+            "id": "contest",
+            "verb": "read",
+            "name": "hearing register",
+            "hint": "Read the names you agreed to stand surety for.",
+            "result": "Every page has a place for the claimant’s answer. Two are already crossed out.",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    22,
+                    1
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "receipt",
+            "verb": "present",
+            "name": "final receipt",
+            "hint": "Show the clerk where your own agreement ends.",
+            "result": "He blots out the line for your heir. “I can offer you paid work, if you like.”",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    22,
+                    2
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "rota",
+            "verb": "help",
+            "name": "fitting crew",
+            "hint": "Ask the willing crew to take the first call.",
+            "result": "“Give us the heavy wheel. Yours squeaks.” They trade places with the clerk.",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    22,
+                    3
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "turn",
+        "name": "Sending wheel",
+        "description": "The wheel sticks every seventh turn.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "undertaking"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "hear_call",
+            "verb": "pull",
+            "name": "sending wheel",
+            "hint": "Take the clerk’s place for one turn.",
+            "result": "A child answers in a kitchen. Someone is reading her the hours."
+          }
+        ]
+      },
+      {
+        "id": "pay_window",
+        "name": "Pay window",
+        "description": "The patron offers a chair and a wage. Earlier agreements stand.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "hear_call"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "discharge",
+            "verb": "take",
+            "name": "final wages",
+            "hint": "Find a willing successor for the clerk. Collect his 15 gold fee. Your own terms stand.",
+            "result": "The next window answers. Your own stays dark.",
+            "when": {
+              "none": [
+                {
+                  "decided": "enforce"
+                },
+                {
+                  "decided": "deny"
+                },
+                {
+                  "decided": "own_watch"
+                }
+              ]
+            },
+            "reward": 15
+          },
+          {
+            "id": "enforce",
+            "verb": "secure",
+            "name": "paid office",
+            "hint": "Collect from actual signers for 25 gold.",
+            "result": "Your first caller is the clerk. He brings his own agreement.",
+            "when": {
+              "none": [
+                {
+                  "decided": "discharge"
+                },
+                {
+                  "decided": "deny"
+                },
+                {
+                  "decided": "own_watch"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "contest"
+                },
+                {
+                  "decided": "receipt"
+                },
+                {
+                  "decided": "rota"
+                }
+              ]
+            },
+            "reward": 25
+          },
+          {
+            "id": "deny",
+            "verb": "close",
+            "name": "blank register",
+            "hint": "Deny the right to collect from a blank.",
+            "result": "The bearers keep the wheel turning through the hearing.",
+            "when": {
+              "none": [
+                {
+                  "decided": "discharge"
+                },
+                {
+                  "decided": "enforce"
+                },
+                {
+                  "decided": "own_watch"
+                }
+              ]
+            }
+          },
+          {
+            "id": "own_watch",
+            "verb": "help",
+            "name": "voluntary watch",
+            "hint": "Stand stated nights and answer in person.",
+            "result": "You write down your own nights. No space is left for a second name.",
+            "when": {
+              "none": [
+                {
+                  "decided": "discharge"
+                },
+                {
+                  "decided": "enforce"
+                },
+                {
+                  "decided": "deny"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "first",
+        "turn"
+      ],
+      [
+        "turn",
+        "pay_window"
+      ]
+    ],
+    "assignment": 1202,
+    "endings": [
+      {
+        "quest": 1202,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "discharge"
+            }
+          ]
+        },
+        "text": "The next window answers. Your own stays dark."
+      },
+      {
+        "quest": 1202,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "enforce"
+            }
+          ]
+        },
+        "text": "Your first caller is the clerk. He brings his own agreement."
+      },
+      {
+        "quest": 1202,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "deny"
+            }
+          ]
+        },
+        "text": "The bearers keep the wheel turning through the hearing."
+      },
+      {
+        "quest": 1202,
+        "outcome": 4,
+        "when": {
+          "all": [
+            {
+              "decided": "own_watch"
+            }
+          ]
+        },
+        "text": "You write down your own nights. No space is left for a second name."
+      }
+    ]
+  }
+]

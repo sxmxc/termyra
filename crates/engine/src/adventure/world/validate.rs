@@ -403,6 +403,11 @@ impl Game {
         initial.len() == r.rooms.len()
             && initial.iter().zip(&r.rooms).all(|(a, z)| {
                 a.at == z.at
+                    && r.spec
+                        .adventure(b)
+                        .and_then(|site| site.rooms.iter().find(|room| room.at == z.at))
+                        .and_then(|room| room.victory.as_ref())
+                        .is_none_or(|key| self.story.decisions.contains(key) == z.cleared.is_some())
                     && (r.spec.contract().is_some()
                         || (a.links == z.links
                             && (a.enemy == z.enemy || z.enemy.is_none() && z.cleared == a.enemy)))

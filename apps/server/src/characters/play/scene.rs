@@ -302,7 +302,7 @@ pub fn project(
                     bounty: e.spec.bounty,
                 });
             }
-            for a in book.adventures.iter().filter(|a| a.available(game)) {
+            for a in book.adventures.iter().filter(|a| a.available(game, book)) {
                 let destination =
                     u8::try_from(destinations.len()).map_err(|_| Error::Unavailable)?;
                 destinations.push(wire::Destination {
@@ -392,6 +392,35 @@ pub fn project(
             let room = run.rooms.get(run.position).ok_or(Error::Unavailable)?;
             let mut exploration =
                 known(book, run, game.route(book).is_some(), events, &run.opened)?;
+            exploration.links.retain(|(from, to, _)| {
+                [from, to]
+                    .into_iter()
+                    .all(|v| game.accessible(book, Place(room.at.0 + v[0], room.at.1 + v[1])))
+            });
+            for w in game.field_actions(book) {
+                let (state, done) = w.observation(&game.story);
+                let mut actions = vec![Verb::Examine];
+                let mut unavailable = vec![];
+                if !done {
+                    if game.gold >= u64::from(w.cost) {
+                        actions.push(w.verb)
+                    } else {
+                        unavailable.push((w.verb, format!("Need {} gold.", w.cost)))
+                    }
+                }
+                exploration.objects.push(Visible {
+                    person: None,
+                    name: w.name.clone(),
+                    state: state.to_owned(),
+                    detail: None,
+                    aliases: vec![],
+                    actions,
+                    unavailable,
+                    read: false,
+                    document: None,
+                    key: None,
+                });
+            }
             for (id, label, description) in &story.people {
                 let person = book
                     .npcs
@@ -580,7 +609,7 @@ pub fn project(
                         (East, Direction::East),
                         (West, Direction::West),
                     ] {
-                        if run.can_walk(direction)
+                        if game.can_enter(book, direction)
                             && let Some(next) =
                                 run.rooms.iter().find(|r| r.at == room.at.step(direction))
                         {
@@ -1363,7 +1392,9 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
     }
     if game.context == Context::Home {
         view.opening = game.story.opening;
-        view.prologue = book.guide.opening(&game.hero);
+        view.prologue = game
+            .homecoming(book)
+            .or_else(|| book.guide.opening(&game.hero));
     }
     view.service = events.iter().find_map(|e| {
         if let Event::Open(s) = e {

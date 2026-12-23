@@ -2,7 +2,7 @@
 use engine::{
     CharacterId,
     adventure::{Command::*, Direction::*, *},
-    combat::{CompanyAction, Decision, Hero, InventoryAction, Skill, Trade},
+    combat::{Aim, CompanyAction, Decision, Hero, InventoryAction, Skill, Trade},
 };
 use std::collections::BTreeSet;
 const ROOT: &str = "../../content";
@@ -518,6 +518,9 @@ fn fan_walk_search_and_both_realms_use_regular_combat() {
 }
 
 fn founder(class_id: &str, b: &Book) -> Game {
+    seeded(class_id, b, 31)
+}
+fn seeded(class_id: &str, b: &Book, seed: u64) -> Game {
     let registry = termyra_content::load(ROOT).unwrap();
     let data = registry.data();
     let build = data.recommend("human", class_id, None).unwrap();
@@ -525,7 +528,7 @@ fn founder(class_id: &str, b: &Book) -> Game {
     let class = b.classes.iter().find(|c| c.id == class_id).unwrap();
     let mut h = Hero::initialize(&actor, &grants, 1, class, &b.gear).unwrap();
     h.origin = b.guide.background(&build);
-    let mut g = Game::new(h, 31, b);
+    let mut g = Game::new(h, seed, b);
     g.initialize_inventory(
         b,
         &grants.iter().map(|g| g.item.clone()).collect::<Vec<_>>(),
@@ -535,8 +538,131 @@ fn founder(class_id: &str, b: &Book) -> Game {
         .unwrap();
     g.story.opening = true;
     play(&mut g, b, &[Arrive]);
-    opening(&mut g, b);
     g
+}
+
+fn work(g: &mut Game, b: &Book, key: &str) {
+    let Context::Dungeon(run) = &g.context else {
+        panic!()
+    };
+    let (i, w) = g
+        .field_actions(b)
+        .enumerate()
+        .find(|(_, w)| w.id == key)
+        .unwrap_or_else(|| panic!("missing {key} at {}", run.rooms[run.position].archetype));
+    let slot = (run.rooms[run.position].objects.len() + i) as u8;
+    play(
+        g,
+        b,
+        &[Interact(slot, Verb::Examine), Interact(slot, w.verb)],
+    );
+    assert!(g.story.decisions.contains(key));
+}
+fn journey(g: &mut Game, b: &Book, id: u32, path: &str) {
+    play(g, b, &[Story(id)]);
+    for step in path.split_whitespace() {
+        let dir = match step {
+            "N" => North,
+            "S" => South,
+            "E" => East,
+            "W" => West,
+            _ => {
+                work(g, b, step);
+                continue;
+            }
+        };
+        play(g, b, &[Walk(dir)]);
+    }
+    play(g, b, &[Extract]);
+    assert!(g.story.finished.contains(&id), "{id}");
+    reject(g, b, Story(id));
+}
+fn between(g: &mut Game, b: &Book, q: u32) {
+    match q {
+        41 => {
+            journey(g, b, 402, "cool E shade S E seed E");
+            journey(
+                g,
+                b,
+                403,
+                if g.story.decisions.contains("prop_cart") {
+                    "E S rails N rope N E E S patched survey_repaired"
+                } else {
+                    "E rope N E E S surveyed"
+                },
+            );
+            journey(g, b, 404, "portage E public_bay S delivered");
+        }
+        42 => journey(g, b, 412, "E lamps N rinse_bell E press_bell E shoes"),
+        43 => {
+            journey(
+                g,
+                b,
+                422,
+                if g.story.quests[&42] == Some(2) {
+                    "E borrow prime E evac_bath"
+                } else {
+                    "E prime E evac_bath"
+                },
+            );
+            eprintln!("end III {} {}", g.xp, b.progression.earned(g.xp));
+            journey(g, b, 423, "E wheel_off axle E N W witness");
+        }
+        44 => journey(
+            g,
+            b,
+            432,
+            if g.story.quests[&43] == Some(2) {
+                "W wagon W joint_guard E E N"
+            } else {
+                "E decoy N chapel W"
+            },
+        ),
+        45 => {
+            journey(g, b, 442, "beds E drop_rail S E mill");
+            if g.hero.class == "mage" && g.hero.level >= 16 {
+                let mut fight = g.clone();
+                play(&mut fight, b, &[Story(443)]);
+                work(&mut fight, b, "caught");
+                play(&mut fight, b, &[Walk(East), Walk(East)]);
+                let Context::Dungeon(run) = &fight.context else {
+                    panic!()
+                };
+                let battle = run.encounter.as_ref().unwrap();
+                let rules = b.classes.iter().find(|c| c.id == fight.hero.class).unwrap();
+                let choices = battle.choices(&fight.hero, rules, b, &[]).unwrap();
+                let spell = choices
+                    .iter()
+                    .filter(|a| {
+                        matches!(a.skill, Skill::Ability(_))
+                            && a.dice.is_some()
+                            && matches!(a.aim, Aim::All | Aim::One)
+                            && a.reason(battle, &fight.hero).is_none()
+                    })
+                    .max_by_key(|a| a.cost)
+                    .unwrap();
+                let targets = if spell.aim == Aim::All {
+                    [0, 0]
+                } else {
+                    [battle.living().next().unwrap().id, 0]
+                };
+                eprintln!(
+                    "level {} against {} guards: {}",
+                    fight.hero.level,
+                    battle.living().count(),
+                    spell.name
+                );
+                let cast = Decide(Decision {
+                    encounter: battle.room,
+                    skill: spell.skill,
+                    targets,
+                });
+                play(&mut fight, b, &[cast]);
+            }
+            journey(g, b, 443, "caught E N crew S sen");
+        }
+        _ => {}
+    }
 }
 
 #[test]
@@ -545,232 +671,326 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
     let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
     let read = Interact(0, Verb::Read);
     for (index, class) in b.classes.iter().enumerate() {
-        let mut g = founder(&class.id, &b);
-        let ending = index as u32 % 7 + 1;
-        play(
-            &mut g,
-            &b,
-            &[
-                Talk(3),
-                Reply(1201),
-                Reply(1203),
-                Leave,
-                Story(100),
-                Walk(East),
-                Talk(13),
-                Reply(1310),
-                Leave,
-                Walk(East),
-                Talk(12),
-                Reply(1301),
-                Leave,
-                Extract,
-                Talk(10),
-                Reply(1021),
-                Leave,
-            ],
-        );
-        let stages = [
-            (
-                40,
-                vec![
-                    Walk(East),
-                    read,
-                    Walk(North),
-                    Walk(South),
-                    Walk(East),
-                    Walk(East),
-                ],
-                if ending == 1 { 2 } else { 1 },
-            ),
-            (
-                41,
-                vec![
-                    Walk(South),
-                    read,
-                    Walk(East),
-                    Walk(East),
-                    read,
-                    Walk(West),
-                    Walk(North),
-                ],
-                if ending == 3 { 2 } else { 1 },
-            ),
-            (
-                42,
-                vec![Walk(West), read, Walk(South), Walk(East), Walk(South)],
-                if ending == 4 {
-                    3
-                } else if ending == 3 {
-                    2
-                } else {
-                    1
-                },
-            ),
-            (
-                43,
-                vec![
-                    Walk(North),
-                    read,
-                    Walk(West),
-                    read,
-                    Walk(East),
-                    Walk(East),
-                    read,
-                    Walk(North),
-                ],
-                if ending == 3 { 2 } else { 1 },
-            ),
-            (
-                44,
-                vec![
-                    Walk(South),
-                    Walk(East),
-                    Walk(North),
-                    read,
-                    Walk(South),
-                    Walk(East),
-                ],
-                if ending == 7 { 3 } else { 1 },
-            ),
-            (
-                45,
-                vec![
-                    Walk(East),
-                    read,
-                    Walk(North),
-                    Walk(West),
-                    read,
-                    Walk(North),
-                    Walk(South),
-                    Walk(East),
-                    Walk(East),
-                    Walk(North),
-                ],
-                match ending {
-                    2 | 6 => 2,
-                    3 => 3,
-                    _ => 1,
-                },
-            ),
-        ];
-        for (q, path, choice) in stages {
-            let id = q * 10 + 1;
-            play(&mut g, &b, &[Talk(40), Reply(4000 + q), Leave, Story(id)]);
-            if q == 40 {
-                play(&mut g, &b, &[Walk(East), Walk(West), Extract]);
-                assert!(!g.story.finished.contains(&id));
-                play(&mut g, &b, &[Story(id)]);
+        for full in [false, true] {
+            let mut g = founder(&class.id, &b);
+            if full {
+                journey(&mut g, &b, 101, "E bait S joint E E plank W W N oats");
+                if index % 2 == 1 {
+                    let key = g.company.as_ref().unwrap().candidates[0].key();
+                    play(&mut g, &b, &[Company(CompanyAction::Hire(key, 0))]);
+                }
             }
-            play(&mut g, &b, &path);
-            if q == 44 && ending == 7 {
-                play(
+            opening(&mut g, &b);
+            let ending = index as u32 % 7 + 1;
+            play(&mut g, &b, &[Talk(3), Reply(1201), Reply(1203), Leave]);
+            if full {
+                journey(
                     &mut g,
                     &b,
-                    &[
-                        Walk(West),
-                        Walk(South),
-                        Interact(0, Verb::Force),
-                        Walk(North),
-                        Walk(East),
-                    ],
+                    102,
+                    "brass E prop_cart E E answer_pipe sump_open E",
                 );
             }
-            play(&mut g, &b, &[Talk(q + 1)]);
-            if q == 45 && class.id == "druid" {
-                // Isolate the harvest from the independent working bypass.
-                let mut garden = g.clone();
-                garden.story.quests.insert(42, Some(2));
-                garden.story.quests.insert(68, Some(1));
-                garden.story.quests.insert(69, None);
-                reject(&mut garden, &b, Reply(4590));
-                garden.story.quests.insert(69, Some(2));
-                reject(&mut garden, &b, Reply(4590));
-                let mut fed = garden.clone();
-                fed.story.quests.insert(69, Some(1));
-                play(&mut fed, &b, &[Reply(4590)]);
-                assert!(fed.story.decisions.contains("relief_crews"));
-                let Context::Dungeon(run) = &mut garden.context else {
-                    panic!()
-                };
-                let pit = run
-                    .rooms
-                    .iter_mut()
-                    .find(|room| room.archetype == "nest")
-                    .unwrap();
-                pit.visited = true;
-                pit.cleared = pit.enemy.take();
-                play(&mut garden, &b, &[Reply(4590)]);
-                assert_eq!(garden.story.quests[&69], Some(2));
-            }
-            if q == 45 {
-                if matches!(ending, 2 | 6) {
-                    play(&mut g, &b, &[Reply(4592), Reply(4593)]);
-                }
-                if matches!(ending, 5 | 6) {
-                    play(&mut g, &b, &[Reply(4590)]);
-                }
-            }
-            play(&mut g, &b, &[Reply(q * 100 + choice), Leave]);
-            if q == 40 && index == 0 {
-                let mut interrupted = g.clone();
-                play(
-                    &mut interrupted,
-                    &b,
-                    &[
-                        Abandon,
-                        Story(id),
-                        Walk(East),
-                        Walk(East),
-                        Walk(East),
-                        Talk(41),
-                    ],
-                );
-                reject(&mut interrupted, &b, Reply(4001));
-                play(&mut interrupted, &b, &[Leave, Extract]);
-                assert_eq!(interrupted.story.quests[&40], Some(choice));
-                assert!(interrupted.story.finished.contains(&id));
-            }
-            play(&mut g, &b, &[Extract]);
-            assert!(g.story.finished.contains(&id));
-            assert!(
-                g.record
-                    .receipt
-                    .as_ref()
-                    .unwrap()
-                    .story
-                    .iter()
-                    .any(|s| s == "Company · You")
+            play(
+                &mut g,
+                &b,
+                &[
+                    Story(100),
+                    Walk(East),
+                    Talk(13),
+                    Reply(1310),
+                    Leave,
+                    Walk(East),
+                    Talk(12),
+                    Reply(1301),
+                    Leave,
+                    Extract,
+                    Talk(10),
+                    Reply(1021),
+                    Leave,
+                ],
             );
-            reject(&mut g, &b, Story(id));
-            reject(&mut g, &b, Extract);
-            let level = b.progression.earned(g.xp);
-            if level > g.hero.level {
-                play(
-                    &mut g,
-                    &b,
-                    &[Company(CompanyAction::Advance(
-                        0,
-                        level,
-                        Default::default(),
-                    ))],
-                );
+            let stages = [
+                (
+                    40,
+                    vec![
+                        Walk(East),
+                        read,
+                        Walk(North),
+                        Walk(South),
+                        Walk(East),
+                        Walk(East),
+                    ],
+                    if ending == 1 { 2 } else { 1 },
+                ),
+                (
+                    41,
+                    vec![
+                        Walk(South),
+                        read,
+                        Walk(East),
+                        Walk(East),
+                        read,
+                        Walk(West),
+                        Walk(North),
+                    ],
+                    if ending == 3 { 2 } else { 1 },
+                ),
+                (
+                    42,
+                    vec![Walk(West), read, Walk(South), Walk(East), Walk(South)],
+                    if ending == 4 {
+                        3
+                    } else if ending == 3 {
+                        2
+                    } else {
+                        1
+                    },
+                ),
+                (
+                    43,
+                    vec![
+                        Walk(North),
+                        read,
+                        Walk(West),
+                        read,
+                        Walk(East),
+                        Walk(East),
+                        read,
+                        Walk(North),
+                    ],
+                    if ending == 3 { 2 } else { 1 },
+                ),
+                (
+                    44,
+                    vec![
+                        Walk(South),
+                        Walk(East),
+                        Walk(North),
+                        read,
+                        Walk(South),
+                        Walk(East),
+                    ],
+                    if ending == 7 { 3 } else { 1 },
+                ),
+                (
+                    45,
+                    vec![
+                        Walk(East),
+                        read,
+                        Walk(North),
+                        Walk(West),
+                        read,
+                        Walk(North),
+                        Walk(South),
+                        Walk(East),
+                        Walk(East),
+                        Walk(North),
+                    ],
+                    match ending {
+                        2 | 6 => 2,
+                        3 => 3,
+                        _ => 1,
+                    },
+                ),
+            ];
+            for (q, path, choice) in stages {
+                if full && q == 42 {
+                    personal(&mut g, &b);
+                }
+                if q == 40 || q == 45 {
+                    eprintln!("before quest {q} {} {}", g.xp, b.progression.earned(g.xp));
+                }
+                between(&mut g, &b, q);
+                if q == 41 {
+                    eprintln!("end II {} {}", g.xp, b.progression.earned(g.xp));
+                }
+                let id = q * 10 + 1;
+                play(&mut g, &b, &[Talk(40), Reply(4000 + q), Leave, Story(id)]);
+                if q == 40 {
+                    play(&mut g, &b, &[Walk(East), Walk(West), Extract]);
+                    assert!(!g.story.finished.contains(&id));
+                    play(&mut g, &b, &[Story(id)]);
+                }
+                play(&mut g, &b, &path);
+                if q == 44 && ending == 7 {
+                    play(
+                        &mut g,
+                        &b,
+                        &[
+                            Walk(West),
+                            Walk(South),
+                            Interact(0, Verb::Force),
+                            Walk(North),
+                            Walk(East),
+                        ],
+                    );
+                }
+                play(&mut g, &b, &[Talk(q + 1)]);
+                if q == 45 && class.id == "druid" {
+                    // Isolate the harvest from the independent working bypass.
+                    let mut garden = g.clone();
+                    garden.story.quests.insert(42, Some(2));
+                    garden.story.quests.insert(68, Some(1));
+                    garden.story.quests.insert(69, None);
+                    reject(&mut garden, &b, Reply(4590));
+                    garden.story.quests.insert(69, Some(2));
+                    reject(&mut garden, &b, Reply(4590));
+                    let mut fed = garden.clone();
+                    fed.story.quests.insert(69, Some(1));
+                    play(&mut fed, &b, &[Reply(4590)]);
+                    assert!(fed.story.decisions.contains("relief_crews"));
+                    let Context::Dungeon(run) = &mut garden.context else {
+                        panic!()
+                    };
+                    let pit = run
+                        .rooms
+                        .iter_mut()
+                        .find(|room| room.archetype == "nest")
+                        .unwrap();
+                    pit.visited = true;
+                    pit.cleared = pit.enemy.take();
+                    play(&mut garden, &b, &[Reply(4590)]);
+                    assert_eq!(garden.story.quests[&69], Some(2));
+                }
+                if q == 45 {
+                    if matches!(ending, 2 | 6) {
+                        play(&mut g, &b, &[Reply(4592), Reply(4593)]);
+                    }
+                    if matches!(ending, 5 | 6) {
+                        play(&mut g, &b, &[Reply(4590)]);
+                    }
+                }
+                play(&mut g, &b, &[Reply(q * 100 + choice), Leave]);
+                if q == 40 && index == 0 {
+                    let mut interrupted = g.clone();
+                    play(
+                        &mut interrupted,
+                        &b,
+                        &[
+                            Abandon,
+                            Story(id),
+                            Walk(East),
+                            Walk(East),
+                            Walk(East),
+                            Talk(41),
+                        ],
+                    );
+                    reject(&mut interrupted, &b, Reply(4001));
+                    play(&mut interrupted, &b, &[Leave, Extract]);
+                    assert_eq!(interrupted.story.quests[&40], Some(choice));
+                    assert!(interrupted.story.finished.contains(&id));
+                }
+                play(&mut g, &b, &[Extract]);
+                assert!(g.story.finished.contains(&id));
+                assert!(g.record.receipt.as_ref().unwrap().story.iter().any(|s| s
+                    == &g.company.iter().flat_map(|t| t.active()).fold(
+                        String::from("Company · You"),
+                        |line, m| format!("{line} · {}", m.name)
+                    )));
+                reject(&mut g, &b, Story(id));
+                reject(&mut g, &b, Extract);
+                let level = b.progression.earned(g.xp);
+                if level > g.hero.level {
+                    play(
+                        &mut g,
+                        &b,
+                        &[Company(CompanyAction::Advance(
+                            0,
+                            level,
+                            Default::default(),
+                        ))],
+                    );
+                }
             }
+            play(&mut g, &b, &[Talk(40), Reply(4046), Reply(4090)]);
+            if ending != 3 {
+                reject(&mut g, &b, Reply(4603));
+            }
+            assert!(b.progression.earned(g.xp) >= 16);
+            eprintln!("before crossing {} {}", g.xp, b.progression.earned(g.xp));
+            let choice = ending;
+            play(&mut g, &b, &[Reply(4600 + choice), Leave]);
+            assert_eq!(g.story.quests[&46], None);
+            play(&mut g, &b, &[Story(461)]);
+            work(&mut g, &b, "safe");
+            play(&mut g, &b, &[Walk(East), Walk(West), Extract, Talk(40)]);
+            reject(&mut g, &b, Reply(4090));
+            play(&mut g, &b, &[Leave, Story(461), Walk(East), Walk(East)]);
+            work(&mut g, &b, "orders");
+            let job = [
+                "closing", "midwife", "convoy", "terms", "empty", "both", "child",
+            ][(choice - 1) as usize];
+            for _ in 2..choice {
+                play(&mut g, &b, &[Walk(East)])
+            }
+            if choice == 1 {
+                play(&mut g, &b, &[Walk(West)])
+            }
+            play(&mut g, &b, &[Walk(South)]);
+            work(&mut g, &b, &format!("step_{job}"));
+            match choice {
+                2 | 5 => play(&mut g, &b, &[Walk(South)]),
+                3 | 4 | 7 => {
+                    play(&mut g, &b, &[Walk(North)]);
+                    work(
+                        &mut g,
+                        &b,
+                        match choice {
+                            3 => "escort_wagon",
+                            4 => "deposition",
+                            _ => "back_count",
+                        },
+                    );
+                    play(&mut g, &b, &[Walk(South)]);
+                    if choice == 7 {
+                        play(&mut g, &b, &[Walk(South)]);
+                    }
+                }
+                _ => {}
+            }
+            if choice == 5 {
+                work(&mut g, &b, "adult_shift");
+                play(&mut g, &b, &[Walk(North)])
+            }
+            work(&mut g, &b, job);
+            if matches!(choice, 2 | 7) {
+                play(&mut g, &b, &[Walk(North)])
+            }
+            play(&mut g, &b, &[Walk(North)]);
+            for _ in choice..3 {
+                play(&mut g, &b, &[Walk(East)])
+            }
+            for _ in 3..choice {
+                play(&mut g, &b, &[Walk(West)])
+            }
+            play(&mut g, &b, &[Walk(North)]);
+            work(&mut g, &b, "signal");
+            play(&mut g, &b, &[Extract]);
+            assert!(g.homecoming(&b).is_some());
+            play(&mut g, &b, &[Arrive]);
+            reject(&mut g, &b, Story(461));
+            eprintln!(
+                "{} full={full} {} XP level {}",
+                class.id,
+                g.xp,
+                b.progression.earned(g.xp)
+            );
+            assert_eq!(g.story.quests[&46], Some(choice));
+            assert!(
+                g.postings(&b)
+                    .iter()
+                    .any(|o| o.spec.source.is_some_and(|s| s >= 10))
+            );
+            if !full {
+                let mut later = g.clone();
+                personal(&mut later, &b);
+                assert_eq!(later.story.quests[&46], Some(choice));
+                reject(&mut later, &b, Story(461));
+            }
+            let job = g.board().unwrap()[0].id;
+            play(&mut g, &b, &[Depart(job)]);
         }
-        play(&mut g, &b, &[Talk(40), Reply(4046), Reply(4090)]);
-        if ending != 3 {
-            reject(&mut g, &b, Reply(4603));
-        }
-        let choice = ending;
-        play(&mut g, &b, &[Reply(4600 + choice), Leave]);
-        assert_eq!(g.story.quests[&46], Some(choice));
-        assert!(
-            g.postings(&b)
-                .iter()
-                .any(|o| o.spec.source.is_some_and(|s| s >= 10))
-        );
-        let job = g.board().unwrap()[0].id;
-        play(&mut g, &b, &[Depart(job)]);
     }
 }
 
@@ -778,8 +998,58 @@ fn every_class_can_resolve_the_road_alone_and_return_to_work() {
 fn founders_revisit_their_own_witnesses() {
     let registry = termyra_content::load(ROOT).unwrap();
     let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    for (q, class, path) in commissions() {
+        let mut g = founder(class, &b);
+        opening(&mut g, &b);
+        play(&mut g, &b, &[Talk(q), Reply(q * 100), Leave, Story(q * 10)]);
+        play(&mut g, &b, &path);
+        if matches!(q, 60 | 62 | 72) {
+            let check = Reply(q * 100 + 98);
+            play(&mut g, &b, &[Talk(q + 1), check]);
+            let after = g.clone();
+            play(&mut g, &b, &[check]);
+            assert_eq!(after, g);
+            play(&mut g, &b, &[Leave]);
+        }
+        for choice in 1..=if q == 70 { 3 } else { 2 } {
+            let mut branch = g.clone();
+            play(
+                &mut branch,
+                &b,
+                &[
+                    Talk(q + 1),
+                    Reply(q * 100 + choice),
+                    Leave,
+                    Extract,
+                    Talk(q),
+                ],
+            );
+            if (q == 68 && choice == 1) || q == 70 {
+                let mut alternate = branch.clone();
+                play(&mut alternate, &b, &[Reply((q + 1) * 100 + 2)]);
+                assert_eq!(alternate.story.quests[&q], Some(choice));
+                assert_eq!(alternate.story.quests[&(q + 1)], Some(2));
+                if q == 70 {
+                    let (_, node) = alternate.conversation(&b).unwrap();
+                    let text = node.text.lines();
+                    assert!(text[0].text().contains("Linnet"));
+                    assert!(!text[0].text().contains("glazier"));
+                }
+            }
+            if choice != 1 {
+                reject(&mut branch, &b, Reply((q + 1) * 100 + 1));
+            }
+            let choice = choice.min(2);
+            play(&mut branch, &b, &[Reply((q + 1) * 100 + choice), Leave]);
+            assert_eq!(branch.story.quests[&(q + 1)], Some(choice));
+            reject(&mut branch, &b, Story(q * 10));
+        }
+    }
+}
+
+fn commissions() -> [(u32, &'static str, Vec<Command>); 8] {
     let read = Interact(0, Verb::Read);
-    for (q, class, path) in [
+    [
         (
             60,
             "warrior",
@@ -840,50 +1110,255 @@ fn founders_revisit_their_own_witnesses() {
             "mage",
             vec![Walk(East), read, Walk(East), read, Walk(North), Walk(West)],
         ),
-    ] {
-        let mut g = founder(class, &b);
-        play(&mut g, &b, &[Talk(q), Reply(q * 100), Leave, Story(q * 10)]);
-        play(&mut g, &b, &path);
-        if matches!(q, 60 | 62 | 72) {
-            let check = Reply(q * 100 + 98);
-            play(&mut g, &b, &[Talk(q + 1), check]);
-            let after = g.clone();
-            play(&mut g, &b, &[check]);
-            assert_eq!(after, g);
-            play(&mut g, &b, &[Leave]);
-        }
-        for choice in 1..=if q == 70 { 3 } else { 2 } {
-            let mut branch = g.clone();
-            play(
-                &mut branch,
-                &b,
-                &[
-                    Talk(q + 1),
-                    Reply(q * 100 + choice),
-                    Leave,
-                    Extract,
-                    Talk(q),
-                ],
-            );
-            if (q == 68 && choice == 1) || q == 70 {
-                let mut alternate = branch.clone();
-                play(&mut alternate, &b, &[Reply((q + 1) * 100 + 2)]);
-                assert_eq!(alternate.story.quests[&q], Some(choice));
-                assert_eq!(alternate.story.quests[&(q + 1)], Some(2));
-                if q == 70 {
-                    let (_, node) = alternate.conversation(&b).unwrap();
-                    let text = node.text.lines();
-                    assert!(text[0].text().contains("Linnet"));
-                    assert!(!text[0].text().contains("glazier"));
-                }
-            }
-            if choice != 1 {
-                reject(&mut branch, &b, Reply((q + 1) * 100 + 1));
-            }
-            let choice = choice.min(2);
-            play(&mut branch, &b, &[Reply((q + 1) * 100 + choice), Leave]);
-            assert_eq!(branch.story.quests[&(q + 1)], Some(choice));
-            reject(&mut branch, &b, Story(q * 10));
-        }
+    ]
+}
+fn personal(g: &mut Game, b: &Book) {
+    if g.hero.class == "warlock" {
+        play(
+            g,
+            b,
+            &[
+                Talk(20),
+                Reply(2002),
+                Leave,
+                Story(200),
+                Walk(East),
+                Take,
+                Interact(0, Verb::Read),
+                Talk(21),
+                Reply(2101),
+                Reply(2105),
+            ],
+        );
+        let reply = if g.story.conversation.as_ref().unwrap().1 == "handwriting" {
+            2106
+        } else {
+            2107
+        };
+        play(
+            g,
+            b,
+            &[
+                Reply(reply),
+                Leave,
+                Extract,
+                Talk(20),
+                Reply(2006),
+                Leave,
+                Talk(21),
+                Reply(2115),
+                Leave,
+                Talk(21),
+                Reply(2200),
+                Leave,
+                Talk(20),
+                Reply(2203),
+                Leave,
+                Talk(21),
+                Reply(2206),
+                Leave,
+            ],
+        );
+        play(g, b, &[Story(201)]);
+        work(g, b, "timing");
+        play(g, b, &[Walk(East), Talk(48), Reply(4801), Leave]);
+        work(g, b, "cover");
+        play(g, b, &[Extract]);
+        journey(g, b, 202, "undertaking E hear_call E deny");
+        play(g, b, &[Talk(21), Reply(30202), Leave]);
+        return;
     }
+    let (q, _, path) = commissions()
+        .into_iter()
+        .find(|(_, class, _)| *class == g.hero.class)
+        .unwrap();
+    play(g, b, &[Talk(q), Reply(q * 100), Leave, Story(q * 10)]);
+    play(g, b, &path);
+    play(
+        g,
+        b,
+        &[
+            Talk(q + 1),
+            Reply(q * 100 + 1),
+            Leave,
+            Extract,
+            Talk(q),
+            Reply((q + 1) * 100 + 1),
+            Leave,
+        ],
+    );
+    match q {
+        60 => {
+            journey(g, b, 601, "pairs W S S E E N carried");
+            journey(g, b, 602, "refuse E section");
+        }
+        62 => {
+            journey(g, b, 621, "S boil N E dorm S nurses");
+            journey(g, b, 622, "dirty E reform");
+        }
+        64 => {
+            journey(g, b, 641, "does chaff S E tested flooded");
+            journey(g, b, 642, "N E downwind E S high_road");
+        }
+        66 => journey(g, b, 661, "quiet E wait exclude S rehear"),
+        68 => journey(g, b, 681, "branch E roses S E stock E N mixed"),
+        70 => {
+            journey(g, b, 701, "oar E permission answer_song N counter");
+            journey(g, b, 702, "march E join S audience");
+        }
+        72 => {
+            play(g, b, &[Story(721)]);
+            work(g, b, "license");
+            play(g, b, &[Walk(East)]);
+            work(g, b, "drops");
+            let gold = g.gold;
+            work(g, b, "heavy");
+            assert_eq!(g.gold, gold + 35);
+            reject(g, b, Walk(East));
+            play(g, b, &[Walk(West), Extract, Story(721), Walk(East)]);
+            assert_eq!(g.gold, gold + 35);
+            reject(g, b, Walk(East));
+            play(g, b, &[Walk(South)]);
+            work(g, b, "bribe");
+            assert_eq!(g.gold, gold + 25);
+            play(g, b, &[Extract]);
+            journey(g, b, 722, "E smuggle");
+        }
+        74 => {
+            journey(g, b, 741, "hum E braced pulse N N E E pool");
+            journey(g, b, 742, "east_load E mine_brake W west_load W selective");
+        }
+        _ => unreachable!(),
+    }
+    let last = q * 10 + if matches!(q, 66 | 68) { 1 } else { 2 };
+    play(g, b, &[Talk(q), Reply(30000 + last), Leave]);
+}
+
+#[test]
+fn relief_and_custody_open_distinct_approaches() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let base = founder("bard", &b);
+    for (i, route, entry) in [
+        (1, "E fence S delivered", East),
+        (2, "N watch E E S S W delivered", North),
+        (3, "W unload_open false_drop S S E E N delivered", West),
+        (4, "S relay E delivered", South),
+    ] {
+        let mut g = base.clone();
+        g.story.finished.insert(403);
+        g.story.decisions.insert("wide".into());
+        g.story.quests.insert(11, Some(i));
+        let mut probe = g.clone();
+        play(&mut probe, &b, &[Story(404)]);
+        for d in [North, South, East, West] {
+            if d != entry {
+                reject(&mut probe, &b, Walk(d));
+            }
+        }
+        journey(&mut g, &b, 404, route);
+    }
+    for (i, route) in [
+        (1, "E decoy N hide W"),
+        (2, "W wagon W withdraw E E N"),
+        (3, "S sound tow S bags N N N"),
+    ] {
+        let mut g = base.clone();
+        g.story.finished.insert(431);
+        g.story.quests.insert(43, Some(i));
+        journey(&mut g, &b, 432, route);
+        assert_eq!(g.story.quests[&43], Some(i));
+    }
+}
+
+#[test]
+fn field_work_survives_withdrawal_and_rejects_spent_or_unaffordable_actions() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let mut b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let site = b.adventures.iter_mut().find(|a| a.id == 102).unwrap();
+    site.id = 9102;
+    site.name = "The trial yard".into();
+    let mut results = BTreeSet::new();
+    for seed in 0..32 {
+        if results.len() == 2 {
+            break;
+        }
+        let mut g = seeded("ranger", &b, seed);
+        g.story.quests.insert(11, Some(4));
+        g.gold = 2;
+        play(&mut g, &b, &[Story(9102)]);
+        reject(&mut g, &b, Interact(1, Verb::Help));
+        reject(&mut g, &b, Walk(East));
+        work(&mut g, &b, "brass");
+        reject(&mut g, &b, Interact(0, Verb::Secure));
+        play(&mut g, &b, &[Walk(East)]);
+        work(&mut g, &b, "prop_cart");
+        play(&mut g, &b, &[Walk(East), Walk(East)]);
+        let mut trial = g;
+        play(&mut trial, &b, &[Interact(0, Verb::Investigate)]);
+        reject(&mut trial, &b, Interact(0, Verb::Investigate));
+        let success = trial.story.decisions.contains("quiet_drain");
+        results.insert(success);
+        if !success {
+            play(&mut trial, &b, &[Walk(South), Walk(North)]);
+        }
+        work(&mut trial, &b, "sump_open");
+        play(
+            &mut trial,
+            &b,
+            &[
+                Abandon,
+                Story(9102),
+                Walk(East),
+                Walk(East),
+                Walk(East),
+                Walk(East),
+                Extract,
+            ],
+        );
+        assert_eq!(trial.story.quests[&1102], Some(1));
+    }
+    assert_eq!(results.len(), 2);
+}
+
+#[test]
+fn bait_and_a_cleared_nest_give_different_return_paths() {
+    let registry = termyra_content::load(ROOT).unwrap();
+    let b = termyra_content::load_play(ROOT, registry.data()).unwrap();
+    let mut g = founder("warrior", &b);
+    play(&mut g, &b, &[Story(101), Walk(East)]);
+    let mut quiet = g.clone();
+    work(&mut quiet, &b, "bait");
+    reject(&mut quiet, &b, Walk(East));
+    play(&mut quiet, &b, &[Walk(South), Walk(East)]);
+    play(&mut g, &b, &[Walk(East)]);
+    for _ in 0..32 {
+        let Context::Dungeon(run) = &g.context else {
+            panic!()
+        };
+        let Some(encounter) = &run.encounter else {
+            break;
+        };
+        let attack = Decide(Decision {
+            encounter: encounter.room,
+            skill: Skill::Weapon,
+            targets: [encounter.living().next().unwrap().id, 0],
+        });
+        play(&mut g, &b, &[attack]);
+    }
+    assert!(g.story.decisions.contains("defeated_nest"));
+    play(&mut g, &b, &[Walk(West), Walk(West), Extract]);
+    let xp = g.xp;
+    assert!(xp > 0);
+    play(&mut g, &b, &[Story(101), Walk(East), Walk(East)]);
+    let mut corrupt = g.clone();
+    corrupt.story.decisions.remove("defeated_nest");
+    assert!(!corrupt.valid_world(&b));
+    reject(&mut g, &b, Walk(South));
+    play(
+        &mut g,
+        &b,
+        &[Walk(East), Walk(West), Walk(West), Walk(West), Extract],
+    );
+    assert_eq!(g.xp, xp);
 }

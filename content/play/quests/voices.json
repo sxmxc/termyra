@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1661,
+    "title": "Stop the choir.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Siv invites independent mourners to the screens."
+      },
+      {
+        "id": 2,
+        "text": "Cael takes the second spade."
+      },
+      {
+        "id": 3,
+        "text": "The excluded attendants leave together."
+      }
+    ]
+  },
+  {
+    "id": 1681,
+    "title": "Try one branch.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The growers cross three rows off their order book."
+      },
+      {
+        "id": 2,
+        "text": "Til counts meals until winter. The shutters still need hands."
+      },
+      {
+        "id": 3,
+        "text": "Pella orders flour before the price rises."
+      }
+    ]
+  },
+  {
+    "id": 1701,
+    "title": "Take an oar, carry the answer across the lock and follow the tune ashore.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The printer hands you a wet stack."
+      },
+      {
+        "id": 2,
+        "text": "The singer gives you the high part."
+      },
+      {
+        "id": 3,
+        "text": "Keel paid for a second evening. The boat singer got nothing."
+      }
+    ]
+  },
+  {
+    "id": 1702,
+    "title": "Set the pace and answer the chorus.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The audience walks them home. Nobody asks the silent ones for names."
+      },
+      {
+        "id": 2,
+        "text": "The escort marches out to applause."
+      },
+      {
+        "id": 3,
+        "text": "Linnet slips away while the last lamps are being put out."
+      }
+    ]
+  }
+]

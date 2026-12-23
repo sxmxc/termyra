@@ -99,7 +99,7 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
     if let Some(orphan) = features.iter().find(|o| !used.contains(&o.id)) {
         return Err(format!("unused feature {}", orphan.id));
     }
-    let mut adventures = definitions(&root, "adventures", 32, |a: &Adventure| a.id)?;
+    let mut adventures = definitions(&root, "adventures", 48, |a: &Adventure| a.id)?;
     for a in &mut adventures {
         a.rooms.sort_by(|x, y| x.id.cmp(&y.id));
         for pair in &mut a.connections {
@@ -192,7 +192,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 25
+        || r.version != 26
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

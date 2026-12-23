@@ -2,6 +2,16 @@
   "conversation": "ada",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 602
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -157,6 +167,48 @@
     {
       "id": "close2",
       "text": "We’ll lay it across the table when we eat together. The boys can ask us what it means.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "Penn wants me to dye a sleeve for him. He brought me the whole coat. The other sleeve’s a better colour, he says.",
+      "responses": [
+        {
+          "id": 30602,
+          "label": "Who came to dinner?",
+          "next": "account"
+        },
+        {
+          "id": 32602,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "I took a plate round to each of them. By the time I got to Penn the gravy had set. He ate it with a knife.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "section"
+              }
+            ]
+          },
+          "text": "The corporal brought her whole section. I had to send the boys round for chairs. She asked if they could come again next week."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Ada pushes a basket of black ribbons under the bench. Penn has pinned one to the inside of his cap."
+        }
+      ],
       "end": true
     }
   ]

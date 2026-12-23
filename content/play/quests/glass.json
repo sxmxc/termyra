@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1201,
+    "title": "Find the other bearer and change the sightlines.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "She walks home unseen."
+      },
+      {
+        "id": 2,
+        "text": "The patron pays in warm coins. The children draw the curtains."
+      },
+      {
+        "id": 3,
+        "text": "One kitchen at a time goes dark."
+      }
+    ]
+  },
+  {
+    "id": 1202,
+    "title": "Read the original undertaking.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The next window answers. Your own stays dark."
+      },
+      {
+        "id": 2,
+        "text": "Your first caller is the clerk. He brings his own agreement."
+      },
+      {
+        "id": 3,
+        "text": "The bearers keep the wheel turning through the hearing."
+      },
+      {
+        "id": 4,
+        "text": "You write down your own nights. No space is left for a second name."
+      }
+    ]
+  }
+]

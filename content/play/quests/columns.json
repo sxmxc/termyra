@@ -1,0 +1,94 @@
+[
+  {
+    "id": 1601,
+    "title": "Post the section.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Ada crosses three names off her list of bereavement calls."
+      },
+      {
+        "id": 2,
+        "text": "Three bags of dressings and no one to carry them."
+      }
+    ]
+  },
+  {
+    "id": 1602,
+    "title": "Take the weight off the landing or defend the long descent.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Ada hands the corporal an invitation to dinner."
+      },
+      {
+        "id": 2,
+        "text": "Ada takes the invitations from door to door."
+      }
+    ]
+  },
+  {
+    "id": 1621,
+    "title": "Walk from the well to the beds.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Lia sends Nell two practiced nurses."
+      },
+      {
+        "id": 2,
+        "text": "Grandmother divides the blankets. Nell will need a list of contacts."
+      }
+    ]
+  },
+  {
+    "id": 1622,
+    "title": "Trace the guard change and settle who boards.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Lia holds the page while the officer takes off his gloves."
+      },
+      {
+        "id": 2,
+        "text": "They lose the wagon roof and gain an escort."
+      },
+      {
+        "id": 3,
+        "text": "The wagons move in order. Lia stays with the last household."
+      }
+    ]
+  },
+  {
+    "id": 1641,
+    "title": "Find the draught.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "Fresh shoots lift as the lower path goes under."
+      },
+      {
+        "id": 2,
+        "text": "You take Bel a cutting and a warning."
+      }
+    ]
+  },
+  {
+    "id": 1642,
+    "title": "Find what follows the doe and choose where to send the warning.",
+    "outcomes": [
+      {
+        "id": 1,
+        "text": "The first bearers clear the break."
+      },
+      {
+        "id": 2,
+        "text": "The next cart brings grain."
+      },
+      {
+        "id": 3,
+        "text": "The herd turns as one at the smell of grain."
+      }
+    ]
+  }
+]

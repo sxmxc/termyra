@@ -24,6 +24,9 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
     if let Some(prior) = prior {
         let old: Value = decode(&prior)?;
         let new: Value = decode(&definitions)?;
+        let previous = old["release"]["version"]
+            .as_i64()
+            .ok_or(Error::Unavailable)?;
         let repin = game_content::compatible_play(old, new).ok_or_else(|| {
             Error::Content("Incompatible play definitions. Restore the matching catalogue.".into())
         })?;
@@ -35,9 +38,12 @@ pub(super) async fn register(pool: &PgPool, realm: &str, book: &Book) -> Result<
                     UPDATE play_releases SET definitions=d, digest=sha256(convert_to(d::text,'UTF8'))
                     FROM (SELECT $2::text::jsonb d) source WHERE realm=$1 RETURNING digest
                  ), repinned AS (
-                    UPDATE play_states SET release=updated.digest FROM updated WHERE realm=$1
+                    UPDATE play_states SET release=updated.digest,
+                         state=CASE WHEN $3::bigint=$4::bigint THEN state
+                            ELSE jsonb_set(state,'{release}',to_jsonb($4::bigint)) END
+                     FROM updated WHERE realm=$1 AND state->'release'=to_jsonb($3::bigint)
                  ) SELECT digest FROM updated",
-            ).bind(realm).bind(&definitions).fetch_one(&mut *tx).await?;
+            ).bind(realm).bind(&definitions).bind(previous).bind(i64::from(book.release.version)).fetch_one(&mut *tx).await?;
         }
     }
     tx.commit().await?;

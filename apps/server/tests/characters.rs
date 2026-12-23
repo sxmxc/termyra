@@ -1655,6 +1655,7 @@ async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
     let s = store_with_slots(&pool, "west", 5).await;
     let catalogue = |requirement| {
         let mut b = game_content::load_play("../../content", s.catalog()).unwrap();
+        b.release.version = 25;
         let gate = b
             .dialogue
             .iter_mut()
@@ -1765,6 +1766,92 @@ async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
                     4501,
                 ),
             ] {
+                let action = |v| Interact(0, v);
+                match quest {
+                    41 => path.extend([
+                        Story(402),
+                        action(Verb::Close),
+                        East,
+                        action(Verb::Open),
+                        South,
+                        East,
+                        action(Verb::Pull),
+                        East,
+                        Extract,
+                        Story(403),
+                        East,
+                        Interact(1, Verb::Pull),
+                        North,
+                        East,
+                        East,
+                        South,
+                        action(Verb::Secure),
+                        Extract,
+                        Story(404),
+                        action(Verb::Move),
+                        East,
+                        action(Verb::Move),
+                        South,
+                        action(Verb::Help),
+                        Extract,
+                    ]),
+                    42 => path.extend([
+                        Story(412),
+                        East,
+                        North,
+                        action(Verb::Silence),
+                        East,
+                        action(Verb::Silence),
+                        East,
+                        action(Verb::Free),
+                        Extract,
+                    ]),
+                    43 => path.extend([
+                        Story(422),
+                        East,
+                        action(Verb::Open),
+                        East,
+                        Interact(1, Verb::Help),
+                        Extract,
+                        Story(423),
+                        East,
+                        action(Verb::Move),
+                        Interact(1, Verb::Pull),
+                        East,
+                        North,
+                        West,
+                        Interact(2, Verb::Help),
+                        Extract,
+                    ]),
+                    44 => path.extend([
+                        Story(432),
+                        East,
+                        action(Verb::Move),
+                        North,
+                        action(Verb::Open),
+                        West,
+                        Extract,
+                    ]),
+                    45 => path.extend([
+                        Story(442),
+                        action(Verb::Pull),
+                        East,
+                        action(Verb::Pull),
+                        South,
+                        East,
+                        action(Verb::Brace),
+                        Extract,
+                        Story(443),
+                        action(Verb::Brace),
+                        East,
+                        North,
+                        action(Verb::Help),
+                        South,
+                        action(Verb::Secure),
+                        Extract,
+                    ]),
+                    _ => {}
+                }
                 path.extend([Talk(40), Reply(4000 + quest), Leave, Story(10 * quest + 1)]);
                 path.extend(route);
                 path.push(Talk(quest + 1));
@@ -1773,7 +1860,33 @@ async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
                 }
                 path.extend([Reply(answer), Leave, Extract]);
             }
-            path.extend([Talk(40), Reply(4046), Reply(4090), Reply(4605), Leave]);
+            path.extend([
+                Talk(40),
+                Reply(4046),
+                Reply(4090),
+                Reply(4605),
+                Leave,
+                Story(461),
+                Interact(0, Verb::Secure),
+                East,
+                East,
+                Interact(0, Verb::Read),
+                East,
+                East,
+                East,
+                South,
+                Interact(0, Verb::Move),
+                South,
+                Interact(0, Verb::Help),
+                North,
+                Interact(1, Verb::Pull),
+                North,
+                West,
+                West,
+                North,
+                Interact(0, Verb::Pull),
+                Extract,
+            ]);
         }
         for (rev, action) in path.into_iter().enumerate() {
             play(&session, &old, id, Some((rev as i64, action)))

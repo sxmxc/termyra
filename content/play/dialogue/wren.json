@@ -2,6 +2,16 @@
   "conversation": "wren",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 722
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -170,6 +180,68 @@
     {
       "id": "close2",
       "text": "One bottle outside every door again. I’ve taken work hauling coal to pay for the next six.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "Gant came round to ask what I do with the empty bottles. I told him I keep inspectors in them.",
+      "responses": [
+        {
+          "id": 30722,
+          "label": "How did the load pay?",
+          "next": "account"
+        },
+        {
+          "id": 32722,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "I’ve put your cut down as a toll. Next time you want to travel free, take it up with the toll keeper. That’ll be me.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "smuggle"
+              }
+            ]
+          },
+          "text": "Nobody at customs is going to bother a woman carrying her own coal. At this rate I’ll have to buy a stove."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "tender"
+              }
+            ]
+          },
+          "text": "You tell me. Gant got both routes and I got the late shift. If you want a drink, you can buy it."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "declare"
+              }
+            ]
+          },
+          "text": "The signatures got us through. Old Arren drew a fish for his name. Gant made him draw it again to prove it was his."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Wren props a boot on the spare chair, then thinks better of it and hooks the chair out for you."
+        }
+      ],
       "end": true
     }
   ]

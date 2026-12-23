@@ -2,6 +2,16 @@
   "conversation": "pella",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 681
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -170,6 +180,58 @@
     {
       "id": "close2",
       "text": "I took the cart down myself. Til let me ring the dinner bell.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "Someone’s taught the schoolchildren to graft. I’ve got a plum tree with four kinds of pear on it and a label that says “guess”.",
+      "responses": [
+        {
+          "id": 30681,
+          "label": "How are you feeding the school?",
+          "next": "account"
+        },
+        {
+          "id": 32681,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "Flour by the sack. Til’s trying to make dumplings. He keeps lifting the lid to see if they’re done.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "mixed"
+              }
+            ]
+          },
+          "text": "We give a bed a winter while the other two work. The children keep a chart of when to move the beetles. Twice now they’ve caught me on the wrong day."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "forced_crop"
+              }
+            ]
+          },
+          "text": "Every bowl was full. Now the little ones are out with spoons picking mould off the roots. I miss those beetles."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Pella cuts a pear into uneven quarters and takes the bruised one."
+        }
+      ],
       "end": true
     }
   ]

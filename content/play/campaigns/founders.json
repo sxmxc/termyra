@@ -17,6 +17,20 @@
           60,
           61
         ]
+      },
+      {
+        "id": 2,
+        "title": "The Relief Column",
+        "quests": [
+          1601
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Face About",
+        "quests": [
+          1602
+        ]
       }
     ]
   },
@@ -37,6 +51,20 @@
         "quests": [
           62,
           63
+        ]
+      },
+      {
+        "id": 2,
+        "title": "A Family at the Hatch",
+        "quests": [
+          1621
+        ]
+      },
+      {
+        "id": 3,
+        "title": "The Spare Gloves",
+        "quests": [
+          1622
         ]
       }
     ]
@@ -59,6 +87,20 @@
           64,
           65
         ]
+      },
+      {
+        "id": 2,
+        "title": "Below the Lick",
+        "quests": [
+          1641
+        ]
+      },
+      {
+        "id": 3,
+        "title": "The Lead Doe",
+        "quests": [
+          1642
+        ]
       }
     ]
   },
@@ -79,6 +121,13 @@
         "quests": [
           66,
           67
+        ]
+      },
+      {
+        "id": 2,
+        "title": "The Bishop’s Vigil",
+        "quests": [
+          1661
         ]
       }
     ]
@@ -101,6 +150,13 @@
           68,
           69
         ]
+      },
+      {
+        "id": 2,
+        "title": "The Underseason",
+        "quests": [
+          1681
+        ]
       }
     ]
   },
@@ -121,6 +177,20 @@
         "quests": [
           70,
           71
+        ]
+      },
+      {
+        "id": 2,
+        "title": "The Other Bank",
+        "quests": [
+          1701
+        ]
+      },
+      {
+        "id": 3,
+        "title": "The Hearing by Ear",
+        "quests": [
+          1702
         ]
       }
     ]
@@ -143,6 +213,20 @@
           72,
           73
         ]
+      },
+      {
+        "id": 2,
+        "title": "The Bonded Loft",
+        "quests": [
+          1721
+        ]
+      },
+      {
+        "id": 3,
+        "title": "The Return Load",
+        "quests": [
+          1722
+        ]
       }
     ]
   },
@@ -163,6 +247,20 @@
         "quests": [
           74,
           75
+        ]
+      },
+      {
+        "id": 2,
+        "title": "The Hanging Sea",
+        "quests": [
+          1741
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Two Weights",
+        "quests": [
+          1742
         ]
       }
     ]

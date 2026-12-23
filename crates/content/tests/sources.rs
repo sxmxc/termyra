@@ -1405,7 +1405,7 @@ fn independent_lesson_and_rearranged_expedition() {
             }
             g.apply(&book, Leave).unwrap();
             let accepted = class.id == eligible;
-            assert_eq!(book.adventures[0].available(&g), accepted);
+            assert_eq!(book.adventures[0].available(&g, &book), accepted);
             assert_eq!(g.apply(&book, Story(550)).is_ok(), accepted);
             if accepted {
                 for action in [Walk(East), Take, Extract] {
@@ -1706,6 +1706,21 @@ fn one_dialogue_owner_and_valid_fact_references() {
             "/nodes/0/responses/0",
             json!({"id":401,"label":"Ask","when":{"all":[{"decided":"absent"}]},"next":"welcome"}),
         ),
+        (
+            "adventures/relief",
+            "/0/rooms/1/work/0/id",
+            json!("mandate_1"),
+        ),
+        (
+            "adventures/relief",
+            "/0/rooms/1/work/1/when",
+            json!({"all":[{"visited":"floodgate"}]}),
+        ),
+        (
+            "adventures/relief",
+            "/0/rooms/1/work/0/verb",
+            json!("examine"),
+        ),
         ("quests/roads", "/0/discoveries/0/id", json!(101)),
         ("quests/roads", "/0/discoveries/0/id", json!(9999)),
     ] {
@@ -1889,9 +1904,9 @@ fn chapters_extend_only_with_new_quests() {
     let expanded = read();
     assert_eq!(compatible_play(old.clone(), expanded.clone()), Some(true));
     assert_eq!(compatible_play(expanded, old.clone()), None);
-    tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([80, 12]));
+    tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([80, 40]));
     assert_eq!(compatible_play(old.clone(), read()), None);
-    tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([12, 30]));
+    tree.edit(path, |v| v[0]["chapters"][1]["quests"] = json!([40, 30]));
     assert_eq!(compatible_play(old, read()), None);
 }
 

@@ -141,7 +141,19 @@
     {
       "id": "return",
       "text": "Come and sit. I’ve got a little while before I’m needed.",
-      "reuse": "welcome"
+      "reuse": "welcome",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "resolved": 46
+              }
+            ]
+          },
+          "text": "They asked for the short ending. I sang it in one breath. I wish I knew how much she heard."
+        }
+      ]
     },
     {
       "id": "verse",

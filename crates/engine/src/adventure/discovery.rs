@@ -162,6 +162,22 @@ pub struct Outcome {
     pub gold: u8,
     pub discovery: bool,
 }
+impl Outcome {
+    pub(super) fn new(verb: Verb) -> Self {
+        Outcome {
+            rerolled: None,
+            trap_save: None,
+            followup: vec![],
+            verb,
+            text: String::new(),
+            participants: None,
+            check: None,
+            damage: 0,
+            gold: 0,
+            discovery: false,
+        }
+    }
+}
 impl Object {
     pub fn actions(&self, kind: Kind, keys: &[Key]) -> Vec<Verb> {
         use Verb::*;
@@ -453,18 +469,7 @@ impl Expedition {
     ) -> Result<Outcome, Error> {
         use Verb::*;
 
-        let mut out = Outcome {
-            rerolled: None,
-            trap_save: None,
-            followup: vec![],
-            verb,
-            text: String::new(),
-            participants: None,
-            check: None,
-            damage: 0,
-            gold: 0,
-            discovery: false,
-        };
+        let mut out = Outcome::new(verb);
 
         let slot = usize::from(slot);
         if !self.actions(book, slot).is_some_and(|a| a.contains(&verb))

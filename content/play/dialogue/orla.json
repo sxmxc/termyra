@@ -62,7 +62,19 @@
     {
       "id": "return",
       "text": "You can put your things here. I’ve cleared you a bit of counter.",
-      "reuse": "welcome"
+      "reuse": "welcome",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "resolved": 46
+              }
+            ]
+          },
+          "text": "Twelve waterproof bags by market day. Before I cut one, get the owner of this seam in here. I want her to see where the water gets through."
+        }
+      ]
     },
     {
       "id": "leak",

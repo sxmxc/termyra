@@ -12,6 +12,11 @@
         {
           "active": 12
         }
+      ],
+      "none": [
+        {
+          "active": 1102
+        }
       ]
     },
     "destination": "lower_ward",
@@ -97,9 +102,18 @@
           0
         ],
         "name": "Lower ward",
-        "description": "Beds fill a disused washhouse. The water in the copper has a skin of oil.",
+        "description": "Washing hangs over a street. A child brings wedding stools into the sickroom.",
         "people": [
           12
+        ],
+        "work": [
+          {
+            "id": "stool",
+            "verb": "help",
+            "name": "wedding stools",
+            "hint": "Carry a stool in for the visitor.",
+            "result": "“Back as soon as he can stand,” Sella says. “They’ve still got the dancing.”"
+          }
         ]
       }
     ],

@@ -109,7 +109,19 @@
     {
       "id": "return",
       "text": "There you are. Shift that basket and you can have the end seat.",
-      "reuse": "welcome"
+      "reuse": "welcome",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "resolved": 46
+              }
+            ]
+          },
+          "text": "I’ve given Linn the quiet end. Can you pass that horse down? I made the wheels wide enough for this table and now the little devil won’t stay put."
+        }
+      ]
     },
     {
       "id": "frost",

@@ -29,7 +29,7 @@
   "nodes": [
     {
       "id": "welcome",
-      "text": "Brin Tallow. I take the Grey Lanterns down holes for money. Elian there gets us back out. Say hello to her before you sit. She hates being talked across.",
+      "text": "Brin Tallow. I take the Lanterns down holes. Elian gets us back. Mara’s paying for a look at the culvert before supper. Meet Elian first. She hates being talked across.",
       "responses": [
         {
           "id": 1101,
@@ -50,6 +50,11 @@
               {
                 "met": 10
               }
+            ],
+            "none": [
+              {
+                "active": 1101
+              }
             ]
           }
         },
@@ -63,7 +68,19 @@
     {
       "id": "return",
       "text": "Take the end by the wall. I like room for my elbows.",
-      "reuse": "welcome"
+      "reuse": "welcome",
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "completed": 101
+              }
+            ]
+          },
+          "text": "Save me the end by the wall. My stitches are pulling. I’ll tell you what we got paid for that culvert if you promise to keep a straight face."
+        }
+      ]
     },
     {
       "id": "tapping",
@@ -190,6 +207,21 @@
           "id": 1190,
           "label": "What did you see on the other side?",
           "next": "shaft"
+        },
+        {
+          "id": 1198,
+          "label": "Tap twice and scrape under the table.",
+          "next": "answer_tap",
+          "when": {
+            "all": [
+              {
+                "resolved": 46
+              },
+              {
+                "discovered": 107
+              }
+            ]
+          }
         }
       ]
     },
@@ -197,6 +229,15 @@
       "id": "shaft",
       "text": "Men winding the fan by hand beside a wheel that turned by itself. One of them said his father was in it. I thought he meant caught in the spokes.",
       "reuse": "back"
+    },
+    {
+      "id": "answer_tap",
+      "text": [
+        {
+          "action": "Two taps and a scrape come back from the far end. Elian carries on with her story."
+        }
+      ],
+      "end": true
     }
   ]
 }

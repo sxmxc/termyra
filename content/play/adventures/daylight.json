@@ -188,6 +188,15 @@
         ],
         "entities": [
           "extension"
+        ],
+        "work": [
+          {
+            "id": "renewal",
+            "verb": "read",
+            "name": "winter renewals",
+            "hint": "Read the signatures below the dates.",
+            "result": "Sen kept signing through three years of record harvests."
+          }
         ]
       },
       {
@@ -297,7 +306,16 @@
           -1,
           1
         ],
-        "discovery": 421
+        "discovery": 421,
+        "work": [
+          {
+            "id": "buckets",
+            "verb": "move",
+            "name": "bucket chain",
+            "hint": "Fill the header by hand and listen.",
+            "result": "The joint hammers under load. There is a sleeve west of here."
+          }
+        ]
       },
       {
         "id": "splice",
@@ -546,6 +564,25 @@
         ],
         "entities": [
           "linen"
+        ],
+        "work": [
+          {
+            "id": "wash_sheets",
+            "verb": "take",
+            "name": "household sheets",
+            "hint": "Cut sheets into clean dressings.",
+            "result": "Nell folds each strip twice. The last one still bears a laundry mark.",
+            "when": {
+              "any": [
+                {
+                  "decided": "stop_line"
+                },
+                {
+                  "decided": "linen"
+                }
+              ]
+            }
+          }
         ]
       },
       {
@@ -564,6 +601,22 @@
         "at": [
           1,
           1
+        ],
+        "work": [
+          {
+            "id": "clear_chapel",
+            "verb": "help",
+            "name": "sheltered families",
+            "hint": "Move the witnesses inside the isolation line.",
+            "result": "The family carry the old man’s bed themselves.",
+            "when": {
+              "all": [
+                {
+                  "decided": "chapel"
+                }
+              ]
+            }
+          }
         ]
       },
       {
@@ -652,6 +705,22 @@
         "at": [
           0,
           0
+        ],
+        "work": [
+          {
+            "id": "rig",
+            "verb": "secure",
+            "name": "pit line",
+            "hint": "Rig a line across the flooded lower stair.",
+            "result": "The first bearer clips on and crawls across.",
+            "when": {
+              "all": [
+                {
+                  "decided": "broken_drive"
+                }
+              ]
+            }
+          }
         ]
       },
       {
@@ -665,7 +734,8 @@
         "entities": [
           "ration"
         ],
-        "discovery": 451
+        "discovery": 451,
+        "access": {}
       },
       {
         "id": "works",

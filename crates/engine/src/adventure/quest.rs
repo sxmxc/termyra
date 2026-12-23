@@ -179,7 +179,16 @@ impl Book {
     pub fn decision_keys(&self) -> impl Iterator<Item = &str> {
         self.adventures
             .iter()
-            .flat_map(|a| a.completed.iter().chain(&a.returned))
+            .flat_map(|a| {
+                a.completed
+                    .iter()
+                    .chain(&a.returned)
+                    .chain(a.rooms.iter().flat_map(|r| {
+                        r.victory.iter().chain(r.work.iter().flat_map(|w| {
+                            std::iter::once(&w.id).chain(w.check.iter().map(|c| &c.failed))
+                        }))
+                    }))
+            })
             .chain(
                 self.replies()
                     .flat_map(|r| &r.effects)

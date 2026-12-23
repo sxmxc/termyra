@@ -63,6 +63,9 @@
               },
               {
                 "tavern": true
+              },
+              {
+                "completed": 404
               }
             ]
           }
@@ -83,6 +86,9 @@
               },
               {
                 "tavern": true
+              },
+              {
+                "completed": 412
               }
             ]
           }
@@ -103,6 +109,9 @@
               },
               {
                 "tavern": true
+              },
+              {
+                "completed": 423
               }
             ]
           }
@@ -123,6 +132,9 @@
               },
               {
                 "tavern": true
+              },
+              {
+                "completed": 432
               }
             ]
           }
@@ -143,6 +155,9 @@
               },
               {
                 "tavern": true
+              },
+              {
+                "completed": 443
               }
             ]
           }
@@ -176,6 +191,29 @@
               {
                 "active": 46
               }
+            ],
+            "none": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
+              }
             ]
           }
         },
@@ -193,6 +231,39 @@
         }
       ],
       "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "active": 46
+              }
+            ],
+            "any": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
+              }
+            ]
+          },
+          "text": "Your half of the pin is here. The Crossing is on the board. They’re waiting for you."
+        },
         {
           "when": {
             "all": [
@@ -283,18 +354,15 @@
     },
     {
       "id": "settle",
-      "text": "The dead are still pulling the gate chain. A release takes six replacement crews. Without private witnesses the council can change a term as easily as it did before.",
+      "text": "You can only turn the pin the way you drilled it. Royal keys belong to the convoy. A release needs six drilled crews. Hearings need private witnesses and civilian control. If families crossed early, count them before sealing. The vote stands even if you turn back.",
       "responses": [
         {
           "id": 4601,
           "label": "Send the pin back in the sealing position.",
-          "next": "ending_1",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                1
-              ]
+              "decide": "mandate_1"
             }
           ],
           "when": {
@@ -315,6 +383,27 @@
                   44,
                   3
                 ]
+              },
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
               }
             ]
           }
@@ -322,13 +411,10 @@
         {
           "id": 4602,
           "label": "Give the pin to the ward delegates. Open the road.",
-          "next": "ending_2",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                2
-              ]
+              "decide": "mandate_2"
             }
           ],
           "when": {
@@ -342,19 +428,39 @@
                   2
                 ]
               }
+            ],
+            "none": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
+              }
             ]
           }
         },
         {
           "id": 4603,
           "label": "Hand the crossings to the royal engineers.",
-          "next": "ending_3",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                3
-              ]
+              "decide": "mandate_3"
             }
           ],
           "when": {
@@ -368,19 +474,39 @@
                   3
                 ]
               }
+            ],
+            "none": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
+              }
             ]
           }
         },
         {
           "id": 4604,
           "label": "Give each worker a private hearing and a term they can refuse.",
-          "next": "ending_4",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                4
-              ]
+              "decide": "mandate_4"
             }
           ],
           "when": {
@@ -421,6 +547,27 @@
                   45,
                   3
                 ]
+              },
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
               }
             ]
           }
@@ -428,13 +575,10 @@
         {
           "id": 4605,
           "label": "Free the crews. Keep the seal set while living crews take over.",
-          "next": "ending_5",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                5
-              ]
+              "decide": "mandate_5"
             }
           ],
           "when": {
@@ -451,19 +595,39 @@
               {
                 "decided": "relief_crews"
               }
+            ],
+            "none": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
+              }
             ]
           }
         },
         {
           "id": 4606,
           "label": "Open the road and release the crews together.",
-          "next": "ending_6",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                6
-              ]
+              "decide": "mandate_6"
             }
           ],
           "when": {
@@ -480,19 +644,39 @@
               {
                 "decided": "relief_crews"
               }
+            ],
+            "none": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
+              }
             ]
           }
         },
         {
           "id": 4607,
           "label": "Count the families in the sheds, then seal behind them.",
-          "next": "ending_7",
+          "next": "promised",
           "effects": [
             {
-              "finish": [
-                46,
-                7
-              ]
+              "decide": "mandate_7"
             }
           ],
           "when": {
@@ -511,6 +695,29 @@
                   44,
                   3
                 ]
+              }
+            ],
+            "none": [
+              {
+                "decided": "mandate_1"
+              },
+              {
+                "decided": "mandate_2"
+              },
+              {
+                "decided": "mandate_3"
+              },
+              {
+                "decided": "mandate_4"
+              },
+              {
+                "decided": "mandate_5"
+              },
+              {
+                "decided": "mandate_6"
+              },
+              {
+                "decided": "mandate_7"
               }
             ]
           }
@@ -550,6 +757,111 @@
           "id": 4094,
           "label": "And the Lanterns?",
           "next": "lanterns"
+        },
+        {
+          "id": 47001,
+          "label": "Read the letter from the gate.",
+          "next": "ending_1",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 47002,
+          "label": "Read the letter from the gate.",
+          "next": "ending_2",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 47003,
+          "label": "Read the letter from the gate.",
+          "next": "ending_3",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  3
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 47004,
+          "label": "Read the letter from the gate.",
+          "next": "ending_4",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 47005,
+          "label": "Read the letter from the gate.",
+          "next": "ending_5",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  5
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 47006,
+          "label": "Read the letter from the gate.",
+          "next": "ending_6",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  6
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 47007,
+          "label": "Read the letter from the gate.",
+          "next": "ending_7",
+          "when": {
+            "all": [
+              {
+                "outcome": [
+                  46,
+                  7
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -824,6 +1136,11 @@
         }
       ],
       "reuse": "after"
+    },
+    {
+      "id": "promised",
+      "text": "I’ve given the runner your word. Take the pin down to the Crossing. If you turn back, I’ll keep it here for you.",
+      "end": true
     }
   ]
 }

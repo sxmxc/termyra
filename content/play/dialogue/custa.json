@@ -2,6 +2,16 @@
   "conversation": "custa",
   "greetings": [
     {
+      "next": "supper_news",
+      "when": {
+        "all": [
+          {
+            "completed": 622
+          }
+        ]
+      }
+    },
+    {
       "next": "close1",
       "when": {
         "all": [
@@ -157,6 +167,58 @@
     {
       "id": "close2",
       "text": "We can feed them from the hatch. Tomorrow I’ll have to explain where the flour went.",
+      "end": true
+    },
+    {
+      "id": "supper_news",
+      "text": "Lia’s washing those gloves in my soup kettle. You can tell her I did notice.",
+      "responses": [
+        {
+          "id": 30622,
+          "label": "What are you doing about the next wagon?",
+          "next": "account"
+        },
+        {
+          "id": 32622,
+          "label": "Can I sit with you a while?",
+          "next": "company"
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "text": "I’ll read the names myself. The worst of it is knowing precisely how many we could have taken if I’d left the order’s trunks behind.",
+      "end": true,
+      "variants": [
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "reform"
+              }
+            ]
+          },
+          "text": "We’ve given the hatch keeper a copy. Last night a sergeant tried to pull rank. She asked him to read his own signature aloud."
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "decided": "escort_out"
+              }
+            ]
+          },
+          "text": "I’m walking with Lia. If I have to tell a woman she can’t ride, I can carry one of her bags."
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "text": [
+        {
+          "action": "Vera puts the lid back on the kettle. Together you watch steam rise through the little hole in the handle."
+        }
+      ],
       "end": true
     }
   ]

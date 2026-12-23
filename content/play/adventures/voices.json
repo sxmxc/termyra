@@ -1,0 +1,1048 @@
+[
+  {
+    "id": 661,
+    "name": "The Bishop’s Vigil",
+    "level": 13,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 18,
+    "when": {
+      "all": [
+        {
+          "resolved": 67
+        },
+        {
+          "completed": 411
+        }
+      ]
+    },
+    "description": "The bishop will restore the burial fund if the officiant may answer for the silent. Bring witnesses to the mortuary chapel.",
+    "objective": "Stop the choir. Give the attendant time to finish the response alone.",
+    "destination": "grave",
+    "requires": {
+      "any": [
+        {
+          "decided": "rehear"
+        },
+        {
+          "decided": "bury"
+        },
+        {
+          "decided": "kin_rule"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "choir",
+        "name": "Choir stalls",
+        "description": "Cael holds the last note until you raise a hand.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "quiet",
+            "verb": "silence",
+            "name": "choir",
+            "hint": "Cut off the sustained note.",
+            "result": "A small voice is counting beats behind the screen."
+          }
+        ]
+      },
+      {
+        "id": "screen",
+        "name": "Family screen",
+        "description": "The family begin the answer out of habit.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "quiet"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "wait",
+            "verb": "close",
+            "name": "family screen",
+            "hint": "Ask the kin to withdraw. Wait in silence.",
+            "result": "Two voices overlap. Close the choir door or try the kitchen name before you call for a private hearing."
+          },
+          {
+            "id": "familiar",
+            "verb": "help",
+            "name": "kitchen name",
+            "hint": "Use the pet name you heard between the wash bells.",
+            "result": "The bishop starts to answer. The woman hushes him. “I can answer for myself.”",
+            "when": {
+              "all": [
+                {
+                  "decided": "listen"
+                }
+              ]
+            }
+          },
+          {
+            "id": "exclude",
+            "verb": "close",
+            "name": "choir door",
+            "hint": "Ask the singers to wait outside so the family can hear.",
+            "result": "The last note dies. Behind it, quite distinctly, someone asks to go home.",
+            "when": {
+              "all": [
+                {
+                  "decided": "wait"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "grave",
+        "name": "Open graves",
+        "description": "The bishop waits for the missing word.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "wait"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "rehear",
+            "verb": "secure",
+            "name": "private rehearing",
+            "hint": "Bar witnesses from answering. Admit what you could not hear.",
+            "result": "Siv invites independent mourners to the screens.",
+            "when": {
+              "none": [
+                {
+                  "decided": "bury"
+                },
+                {
+                  "decided": "kin_rule"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "familiar"
+                },
+                {
+                  "decided": "exclude"
+                }
+              ]
+            }
+          },
+          {
+            "id": "bury",
+            "verb": "help",
+            "name": "unfunded burial",
+            "hint": "Refuse renewal and help dig.",
+            "result": "Cael takes the second spade.",
+            "when": {
+              "none": [
+                {
+                  "decided": "rehear"
+                },
+                {
+                  "decided": "kin_rule"
+                }
+              ]
+            }
+          },
+          {
+            "id": "kin_rule",
+            "verb": "present",
+            "name": "family direction",
+            "hint": "Let kin give the direction.",
+            "result": "The excluded attendants leave together.",
+            "when": {
+              "none": [
+                {
+                  "decided": "rehear"
+                },
+                {
+                  "decided": "bury"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "choir",
+        "screen"
+      ],
+      [
+        "screen",
+        "grave"
+      ]
+    ],
+    "assignment": 1661,
+    "endings": [
+      {
+        "quest": 1661,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "rehear"
+            }
+          ]
+        },
+        "text": "Siv invites independent mourners to the screens."
+      },
+      {
+        "quest": 1661,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "bury"
+            }
+          ]
+        },
+        "text": "Cael takes the second spade."
+      },
+      {
+        "quest": 1661,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "kin_rule"
+            }
+          ]
+        },
+        "text": "The excluded attendants leave together."
+      }
+    ]
+  },
+  {
+    "id": 681,
+    "name": "The Underseason",
+    "level": 12,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 17,
+    "when": {
+      "all": [
+        {
+          "resolved": 69
+        }
+      ],
+      "any": [
+        {
+          "completed": 402
+        },
+        {
+          "active": 41
+        },
+        {
+          "resolved": 41
+        }
+      ]
+    },
+    "description": "Til brings a pear that has flowered again before it ripened. Beneath the school gardens, winter and high summer share a wall.",
+    "objective": "Try one branch. Cross the hot beds and choose a planting for the next shift.",
+    "destination": "furrows",
+    "requires": {
+      "any": [
+        {
+          "decided": "mixed"
+        },
+        {
+          "decided": "forced_crop"
+        },
+        {
+          "decided": "dry"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "winter",
+        "name": "Cold sill",
+        "description": "Beetles sleep in the bark. Their young eat the mould off the next crop.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "branch",
+            "verb": "move",
+            "name": "mirror shard",
+            "hint": "Warm a single branch before opening the shutters.",
+            "result": "The pear swells. Every beetle on the branch curls up dead."
+          }
+        ]
+      },
+      {
+        "id": "hot",
+        "name": "Hot beds",
+        "description": "Graft roses turn to follow a trailing root.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "root_clock"
+            },
+            {
+              "decided": "branch"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "roses",
+            "verb": "pull",
+            "name": "living root",
+            "hint": "Lure the roses into the old pear house.",
+            "result": "Their thorns catch in the rafters."
+          }
+        ]
+      },
+      {
+        "id": "nursery_d",
+        "name": "School nursery",
+        "description": "A rose lashes across the benches.",
+        "at": [
+          2,
+          0
+        ],
+        "access": {
+          "none": [
+            {
+              "decided": "roses"
+            }
+          ]
+        },
+        "enemy": "rose",
+        "victory": "defeated_nursery_d"
+      },
+      {
+        "id": "pear",
+        "name": "Old pear house",
+        "description": "An empty frame still holds the shape of a tree.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "roses"
+            }
+          ]
+        }
+      },
+      {
+        "id": "cold",
+        "name": "Cold drain",
+        "description": "A jar of seed bears three alternating marks.",
+        "at": [
+          2,
+          1
+        ],
+        "item": "pruners",
+        "unique": 68104,
+        "work": [
+          {
+            "id": "stock",
+            "verb": "take",
+            "name": "seed stock",
+            "hint": "Save enough to rest one bed in three.",
+            "result": "The planting marks fit Til’s school calendar."
+          }
+        ]
+      },
+      {
+        "id": "furrows",
+        "name": "Last furrow",
+        "description": "Pella turns the tray twice. Both times the roots turn towards the graves.",
+        "at": [
+          3,
+          0
+        ],
+        "work": [
+          {
+            "id": "mixed",
+            "verb": "move",
+            "name": "sale rows",
+            "hint": "Trade saleable rows for a slower living watch.",
+            "result": "The growers cross three rows off their order book.",
+            "when": {
+              "none": [
+                {
+                  "decided": "forced_crop"
+                },
+                {
+                  "decided": "dry"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "stock"
+                },
+                {
+                  "decided": "root_clock"
+                }
+              ]
+            }
+          },
+          {
+            "id": "forced_crop",
+            "verb": "open",
+            "name": "summer shutters",
+            "hint": "Force a school crop at the cost of the beetles.",
+            "result": "Til counts meals until winter. The shutters still need hands.",
+            "when": {
+              "none": [
+                {
+                  "decided": "mixed"
+                },
+                {
+                  "decided": "dry"
+                }
+              ]
+            }
+          },
+          {
+            "id": "dry",
+            "verb": "close",
+            "name": "farm sluices",
+            "hint": "Save farm water. Buy flour for the school.",
+            "result": "Pella orders flour before the price rises.",
+            "when": {
+              "none": [
+                {
+                  "decided": "mixed"
+                },
+                {
+                  "decided": "forced_crop"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "spring",
+        "name": "First spring",
+        "description": "The glass smells of thawing earth.",
+        "at": [
+          3,
+          1
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "winter",
+        "hot"
+      ],
+      [
+        "hot",
+        "nursery_d"
+      ],
+      [
+        "hot",
+        "pear"
+      ],
+      [
+        "nursery_d",
+        "cold"
+      ],
+      [
+        "pear",
+        "cold"
+      ],
+      [
+        "nursery_d",
+        "furrows"
+      ],
+      [
+        "cold",
+        "spring"
+      ],
+      [
+        "furrows",
+        "spring"
+      ]
+    ],
+    "assignment": 1681,
+    "endings": [
+      {
+        "quest": 1681,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "mixed"
+            }
+          ]
+        },
+        "text": "The growers cross three rows off their order book."
+      },
+      {
+        "quest": 1681,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "forced_crop"
+            }
+          ]
+        },
+        "text": "Til counts meals until winter. The shutters still need hands."
+      },
+      {
+        "quest": 1681,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "dry"
+            }
+          ]
+        },
+        "text": "Pella orders flour before the price rises."
+      }
+    ]
+  },
+  {
+    "id": 701,
+    "name": "The Other Bank",
+    "level": 11,
+    "threat": 2,
+    "bonus_xp": 80,
+    "bounty": 16,
+    "when": {
+      "all": [
+        {
+          "resolved": 71
+        }
+      ]
+    },
+    "description": "On the Lastbridge ferry the passengers come in half a beat early. Trade places with the singer and find out why.",
+    "objective": "Take an oar, carry the answer across the lock and follow the tune ashore.",
+    "destination": "singer",
+    "requires": {
+      "any": [
+        {
+          "decided": "sheets"
+        },
+        {
+          "decided": "counter"
+        },
+        {
+          "decided": "patron_name"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "boat",
+        "name": "Ferry bench",
+        "description": "An oar knocks against the post in time with the march.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "oar",
+            "verb": "pull",
+            "name": "rowing oar",
+            "hint": "Take the rowing part. Sing on the downstroke.",
+            "result": "“Breathe there! That’s where the names go.” Ask whose words you may carry across the lock."
+          },
+          {
+            "id": "verse",
+            "verb": "interpret",
+            "name": "ferry answer",
+            "hint": "Try the answer before you take the oar.",
+            "result": "The passengers leave you the high part. The boatman lends you his seat.",
+            "check": {
+              "skill": "performance",
+              "dc": 14,
+              "failed": "verse_failed",
+              "failure": "A little girl laughs. “You sang my uncle!” Take the oar. Leave a breath for his name."
+            }
+          }
+        ]
+      },
+      {
+        "id": "beat",
+        "name": "Lock chamber",
+        "description": "The passengers leave room for those who never arrived.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "oar"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "answer_song",
+            "verb": "help",
+            "name": "boat singer",
+            "hint": "Leave half a beat for the names and carry the answer.",
+            "result": "The far bank answers before the lock gates touch.",
+            "when": {
+              "any": [
+                {
+                  "decided": "permission"
+                },
+                {
+                  "decided": "private_song"
+                }
+              ]
+            }
+          },
+          {
+            "id": "permission",
+            "verb": "help",
+            "name": "boat singer",
+            "hint": "Ask which names you may sing ashore.",
+            "result": "“Mine if you like. My sister’s staying here.” She sings you the difference.",
+            "when": {
+              "none": [
+                {
+                  "outcome": [
+                    70,
+                    2
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "private_song",
+            "verb": "silence",
+            "name": "family verse",
+            "hint": "Leave the Shores out. Linnet has already heard her name in the street.",
+            "result": "Linnet turns away. A passenger teaches you the rowing part in a whisper.",
+            "when": {
+              "all": [
+                {
+                  "outcome": [
+                    70,
+                    2
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "singer",
+        "name": "Street corner",
+        "description": "A recruiting singer has your cadence on a printed sheet.",
+        "at": [
+          1,
+          -1
+        ],
+        "access": {
+          "all": [
+            {
+              "decided": "answer_song"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "sheets",
+            "verb": "take",
+            "name": "printed sheets",
+            "hint": "Buy the run back for 5 gold.",
+            "result": "The printer hands you a wet stack.",
+            "when": {
+              "none": [
+                {
+                  "decided": "counter"
+                },
+                {
+                  "decided": "patron_name"
+                }
+              ]
+            },
+            "cost": 5
+          },
+          {
+            "id": "counter",
+            "verb": "interpret",
+            "name": "new verse",
+            "hint": "Learn the recruiting tune well enough to answer.",
+            "result": "The singer gives you the high part.",
+            "when": {
+              "none": [
+                {
+                  "decided": "sheets"
+                },
+                {
+                  "decided": "patron_name"
+                }
+              ]
+            }
+          },
+          {
+            "id": "patron_name",
+            "verb": "read",
+            "name": "printer imprint",
+            "hint": "Trace the payment.",
+            "result": "Keel paid for a second evening. The boat singer got nothing.",
+            "when": {
+              "none": [
+                {
+                  "decided": "sheets"
+                },
+                {
+                  "decided": "counter"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "boat",
+        "beat"
+      ],
+      [
+        "beat",
+        "singer"
+      ]
+    ],
+    "assignment": 1701,
+    "endings": [
+      {
+        "quest": 1701,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "sheets"
+            }
+          ]
+        },
+        "text": "The printer hands you a wet stack."
+      },
+      {
+        "quest": 1701,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "counter"
+            }
+          ]
+        },
+        "text": "The singer gives you the high part."
+      },
+      {
+        "quest": 1701,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "patron_name"
+            }
+          ]
+        },
+        "text": "Keel paid for a second evening. The boat singer got nothing."
+      }
+    ]
+  },
+  {
+    "id": 702,
+    "name": "The Hearing by Ear",
+    "level": 13,
+    "threat": 3,
+    "bonus_xp": 80,
+    "bounty": 18,
+    "when": {
+      "all": [
+        {
+          "resolved": 71
+        },
+        {
+          "completed": 701
+        }
+      ]
+    },
+    "description": "A paid chorus fills the landing hall. The families wait outside for a chance to be heard.",
+    "objective": "Set the pace and answer the chorus. Settle credit and door money.",
+    "destination": "doors",
+    "requires": {
+      "any": [
+        {
+          "decided": "audience"
+        },
+        {
+          "decided": "fee"
+        },
+        {
+          "decided": "refusal_song"
+        }
+      ]
+    },
+    "rooms": [
+      {
+        "id": "hall",
+        "name": "Landing hall",
+        "description": "A veteran beats time with his cane.",
+        "at": [
+          0,
+          0
+        ],
+        "work": [
+          {
+            "id": "march",
+            "verb": "help",
+            "name": "marchers",
+            "hint": "Open with the veterans’ march.",
+            "result": "The veterans know every word. If the recruiting tune defeats you, turn towards the families at the door.",
+            "when": {
+              "none": [
+                {
+                  "decided": "boat_time"
+                }
+              ]
+            }
+          },
+          {
+            "id": "boat_time",
+            "verb": "open",
+            "name": "river windows",
+            "hint": "Let the rowers set the pace.",
+            "result": "The echo comes back half a beat early.",
+            "when": {
+              "none": [
+                {
+                  "decided": "march"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "chorus",
+        "name": "Paid chorus",
+        "description": "The first rank sings loud enough to drown the river.",
+        "at": [
+          1,
+          0
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "march"
+            },
+            {
+              "decided": "boat_time"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "join",
+            "verb": "interpret",
+            "name": "missing beat",
+            "hint": "Join the two tunes where the names belong.",
+            "result": "A woman sings one name from the stair.",
+            "when": {
+              "none": [
+                {
+                  "decided": "turn"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "counter"
+                },
+                {
+                  "decided": "verse"
+                },
+                {
+                  "decided": "boat_time"
+                }
+              ]
+            }
+          },
+          {
+            "id": "turn",
+            "verb": "move",
+            "name": "front benches",
+            "hint": "Stop singing. Turn the listeners towards the doors.",
+            "result": "The paid chorus falters.",
+            "when": {
+              "none": [
+                {
+                  "decided": "join"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "doors",
+        "name": "Hall doors",
+        "description": "The families decide who comes in.",
+        "at": [
+          1,
+          1
+        ],
+        "access": {
+          "any": [
+            {
+              "decided": "join"
+            },
+            {
+              "decided": "turn"
+            }
+          ]
+        },
+        "work": [
+          {
+            "id": "audience",
+            "verb": "help",
+            "name": "willing singers",
+            "hint": "Give the willing witnesses the floor and the receipts.",
+            "result": "The audience walks them home. Nobody asks the silent ones for names.",
+            "when": {
+              "none": [
+                {
+                  "decided": "fee"
+                },
+                {
+                  "decided": "refusal_song"
+                }
+              ],
+              "any": [
+                {
+                  "decided": "permission"
+                },
+                {
+                  "decided": "turn"
+                }
+              ]
+            }
+          },
+          {
+            "id": "fee",
+            "verb": "take",
+            "name": "recruiting fee",
+            "hint": "Sell your performance for 25 gold.",
+            "result": "The escort marches out to applause.",
+            "when": {
+              "none": [
+                {
+                  "decided": "audience"
+                },
+                {
+                  "decided": "refusal_song"
+                }
+              ]
+            },
+            "reward": 25
+          },
+          {
+            "id": "refusal_song",
+            "verb": "close",
+            "name": "stage curtain",
+            "hint": "Honour a refusal. End the evening.",
+            "result": "Linnet slips away while the last lamps are being put out.",
+            "when": {
+              "none": [
+                {
+                  "decided": "audience"
+                },
+                {
+                  "decided": "fee"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "connections": [
+      [
+        "hall",
+        "chorus"
+      ],
+      [
+        "chorus",
+        "doors"
+      ]
+    ],
+    "assignment": 1702,
+    "endings": [
+      {
+        "quest": 1702,
+        "outcome": 1,
+        "when": {
+          "all": [
+            {
+              "decided": "audience"
+            }
+          ]
+        },
+        "text": "The audience walks them home. Nobody asks the silent ones for names."
+      },
+      {
+        "quest": 1702,
+        "outcome": 2,
+        "when": {
+          "all": [
+            {
+              "decided": "fee"
+            }
+          ]
+        },
+        "text": "The escort marches out to applause."
+      },
+      {
+        "quest": 1702,
+        "outcome": 3,
+        "when": {
+          "all": [
+            {
+              "decided": "refusal_song"
+            }
+          ]
+        },
+        "text": "Linnet slips away while the last lamps are being put out."
+      }
+    ]
+  }
+]
