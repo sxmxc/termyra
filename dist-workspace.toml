@@ -23,3 +23,6 @@ precise-builds = true
 source-tarball = false
 # Extra static files to include in each App (path relative to this Cargo.toml's dir)
 include = ["LICENSING.md"]
+
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15-intel"
