@@ -1,0 +1,3 @@
+A crypt may fill a burial district. A procession could pass a bell porch, steps and choir stalls on its way to a chapel. Behind such public rooms lie the trades of burial, from mask kilns to candle lifts. Some passages still serve mourners. Travellers also report restless spirits.
+
+On a contract look for inscriptions, funeral masks and choir gates. Needles threaten the unwary and a curse can drain points before the next encounter. Compare [burial practices](/termyra/world/burial/) and the fixed [unclaimed aisle](/termyra/quests/aisle/). A familiar Keeper title can recur in a different district.

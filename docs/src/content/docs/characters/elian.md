@@ -1,0 +1,25 @@
+---
+title: Elian Voss
+---
+
+The [Grey Lanterns’](/termyra/world/lanterns/) physician stitches her coat at the supper table. Visitors can choose a stool according to whether they need stitches or supper. Elian will move the bloody linen off the dry one.
+
+[Brin Tallow](/termyra/characters/brin/) handles the patient while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
+
+<details data-pagefind-ignore>
+<summary>Spoilers — Elian’s account of Harrowden</summary>
+
+Elian follows the Lanterns into the opened seam. She remembers washing hung out among houses under the mine. She stays to treat the sick while Brin looks for the source of the bad air. After the shaft comes down she can hear picks beyond the fan house until coughing drowns them out.
+
+She returns three nights after departure with both heels worn through. [Edric](/termyra/characters/edric/) notices which chair she takes. She has [silver](/termyra/world/coin/) struck the previous day and a [request](/termyra/world/letter/) from Sella. She promised secrecy but the mine owners control the carts. She can direct you to three contacts or collect worn sheets from laundries while you go ahead.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — reports from the ward</summary>
+
+When you report a supervised lift she means to explain the broken promise to Sella in person. For Nett’s much smaller parcel she’ll cut sheets to fit. She once saw him produce three live hens from that bag. She remembers feeling extravagant washing in half a cup and knows how much rationing costs.
+
+Ask about her stores for [a recovery contract](/termyra/quests/medicine/). Even while counting the boots on each coach she insists the company return alive. If Brin comes home Elian tries blocking the bedroom door with a chair to keep her resting. Brin climbs over.
+
+</details>

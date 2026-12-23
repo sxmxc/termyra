@@ -1,0 +1,1 @@
+The gloves reward catching a channel in progress. Look for Mend or Sing in the intention panel. An attack such as [Cutting Note](/termyra/reference/abilities/bard/skill-1/) can break it. Against a simple attack there’s nothing to interrupt. The gloves also suit a lead tracking creatures between fights.

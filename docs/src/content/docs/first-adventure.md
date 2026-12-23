@@ -82,7 +82,7 @@ Choose a technique, read the target and damage preview and confirm with **Enter*
 
 ## Bring the company home
 
-Type `objective` to check what remains. A won fight may leave the assignment unfinished. Check for loose belongings with `loot`. When the terms are met, type `return`, read the proposed settlement and press **Y** to confirm. If you need a break instead, disconnect and select the character later.
+Type `objective` to check what remains. The rat was only a patrol. Neris follows the remaining passages until she finds the mine’s Keeper. She defeats it, returns to exploration and checks the objective again. Now the board’s condition is met. Your contract may ask for something quite different. Check for loose belongings with `loot`. When the terms are met, type `return`, read the proposed settlement and press **Y** to confirm. If you need a break instead, disconnect and select the character later.
 
 [![Neris returns to the Tin Bell with 12 gold, 74 XP and Level up available](/termyra/screens/home.webp)](/termyra/screens/home.webp)
 

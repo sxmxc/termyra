@@ -1,0 +1,28 @@
+---
+title: The pump stairs
+---
+
+The first expedition of [Chapter II](/termyra/quests/people/) uses the old pump stairs beneath Harrowden. A cold draught and a set of scratches lead in different directions at the foot of the stairs. The board lists Low threat, level 1 and six gold.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — reaching the lower ward</summary>
+
+Go east to the split main. The tool cage south of the entrance is optional, with a rat and three gold in a chest. At the main speak to whoever followed your [arrangements](/termyra/quests/relief/).
+
+- Ask [Perrin](/termyra/characters/perrin/) what the clerk wants. The lift can bring water within minutes if the clerk records everyone passing through.
+- Show [Sister Una](/termyra/characters/una/) the washhouse on the map. The sisters can take the night watch.
+- Ask [Nett](/termyra/characters/nett/) to make another trip. He needs a partner on the rope.
+- Travelling ahead alone leaves no helper here.
+
+For a second lead go north to the fan walk. Prepare for a [Shard Mite](/termyra/reference/enemies/mite/). Look for a trimmed lamp and a loose [dirk](/termyra/reference/equipment/dirk/). Return south. The ward is east of the main.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — committing the fitters and reporting back</summary>
+
+Ask [Sella](/termyra/characters/sella/) about the Lanterns before deciding. Her eldest went with them. You can put your helper’s plan into effect, ask the households for their water and confirm rationing, or mention the lamp if you learned Brin’s rhythm. Tap the pipe and send two fitters to search after the reply. You can also let them stay and reconsider. Rationing works even if you came alone.
+
+If Iven is waiting for witnesses and you gave the sisters the watch, ask Sella about his mother **before leaving**. Return and tell Elian what you did. Lift, nurses, courier and search can bring [personal requests](/termyra/quests/postings/) for survey, growing-bed, dispatch and crew-paper work respectively. Rationing gives no such introduction. Speak to Linn about [the return duct](/termyra/quests/duct/).
+
+</details>

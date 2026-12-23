@@ -1,0 +1,23 @@
+---
+title: The lifting house
+---
+
+Water passes through graded stones at the intake of this level 9, Hard assignment in [Chapter III](/termyra/quests/names/). A line of wet footprints leads along the bucket walk. The bounty is eighteen gold.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — testing the bypass</summary>
+
+Ask Linn to hear the pump hand after [Washing day](/termyra/quests/washing/). From the intake go west and `read gauge`. The bypass holds under test but leaks at changeover. Go south to the header tank. You need both the reading and this visit for a supervised change.
+
+For a solution independent of earlier choices, go west to the sleeve rack. Use `move grille` (Engineering 12). If the runner jams you can force it at a cost of one HP and one class point. Check the preview first. Return east to the header. You can skip the rack if you have the freight lift, Nett’s drain, Iven’s paid substitute, a Mage companion, Engineering training or a [warhammer](/termyra/reference/equipment/warhammer/).
+
+Go east from the header and south to [Orin](/termyra/characters/orin/). If you came straight down the bucket walk you can still ask him about the joint and go back for the test.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — who supplies the water</summary>
+
+Holding the joint during changeover frees Orin, keeps the taps running and releases the bucket crews for [the last shift](/termyra/quests/shift/). Letting him leave immediately empties the pipe and creates a need for carts. Asking him to stay preserves the supply at the cost of another promise. He agrees for the sake of the sleeping households. Tell Linn what happened, then follow her lead to [Lime Gate](/termyra/quests/muster-chapter/).
+
+</details>

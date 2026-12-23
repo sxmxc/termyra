@@ -12,9 +12,16 @@ Press **B** for the Adventure board. **S** jumps to the first Story row when pre
 
 The board offers Crypt, Goblin Warrens, Abandoned Mine, Glass Garden and Drowned Archive contracts. The room estimate is approximate. Compare the contract level with your own. It sets the usual level of opposition. Threat describes how much opposition can appear together, including specialists and elites. Higher threats favor assignments farther from the entrance or behind more patrols. Short routes and peaceful solutions remain possible. Bringing more experienced companions allows larger groups. Reserves stay out of the calculation. Resting or changing equipment leaves the offer intact.
 
-The two tougher offers rise in threat at levels 10 and 15. Current contracts keep their terms. The [game reference](/termyra/reference/) contains detailed mechanics. Its enemy and dungeon pages include spoilers.
+The two tougher offers rise in threat at levels 10 and 15. Current contracts keep their terms. The [Game Wiki](/termyra/reference/) contains detailed mechanics. Its enemy and dungeon pages include spoilers.
 
 [Review the board and prepare](/termyra/interface/board/). In the field, use the [exploration screen](/termyra/interface/exploration/) to match names and exits to your commands.
+
+## Find a command
+
+1. Type `objective` for the assignment and `look` for the room. Choose a name from the description.
+2. Try `examine statue` with the name you found. Examination is safe. Use **Tab** to complete a partial name and **Shift+Tab** to go back. If two names match, use the full name or the number offered.
+3. Type `actions statue` for available approaches. Look up an unfamiliar verb with `help`, for example `help search`.
+4. Check `lead` before attempting a roll. Failure can close an approach. Changing the lead won’t restore it. Look for a new clue or another way through.
 
 ## Exploration commands
 
@@ -28,7 +35,7 @@ The two tougher offers rise in threat at levels 10 and 15. Current contracts kee
 | Leave | `return`, `extract` or `abandon` as described in [withdrawal](#journal-and-withdrawal). Y confirms and Esc cancels. Esc then L from an empty prompt releases control and keeps the expedition. |
 | Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/mute Name`, `/unmute Name`. Away from home you see a realm count and can address known contacts. |
 
-Tab and Shift+Tab cycle completions. Up and Down recall commands. Use Left, Right, Home, End, Delete and Backspace to edit. Page Up and Page Down read recent outcomes. Slash messages stay out of command history. Map symbols are @ you, E entrance, o visited, ? unexplored, + locked, : secret, ! hazard, $ supplies and B boss.
+Up and Down recall commands. Use Left, Right, Home, End, Delete and Backspace to edit. Page Up and Page Down read recent outcomes. Slash messages stay out of command history. Map symbols are @ you, E entrance, o visited, ? unexplored, + locked, : secret, ! hazard, $ supplies and B boss.
 
 Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited rooms. The caption shows remembered details and a route from you to the entrance through known, passable links. Esc returns without moving. Use [ and ] to scroll a long room description.
 
@@ -36,9 +43,9 @@ Use `~` to inspect the map without losing a draft. Arrows and Tab cycle visited 
 
 *An unknown destination stays marked with a question mark until you visit.*
 
-Use names from the description. `examine the statue`, `look at the statue` and `x statue` mean the same thing. Short names work when they identify one target. If two objects match, use a full name or the number in the question.
+### When wording gets in the way
 
-Examination is safe. Read a document to learn its contents. A detected trigger names the object it belongs to. Use `seal` for `secure`, `intimidate` for `threaten` and `withdraw` for `return`. Page Up and Page Down scroll long confirmations. Other actions can involve a check, and a failed attempt may close off that approach. Type `help search` or `help` followed by another verb for its meaning. Depending on what you see, you can also `turn`, `repair`, `sneak past` or `pray at` something. For a tool and target, use a phrase such as `use a key on the door`.
+`look at the statue` and `x statue` also examine it. For a tool and target try `use a key on the door`. A detected trigger names its object. Read a document to learn its contents. Other options include `turn`, `repair`, `sneak past` and `pray at`. The game accepts `seal` for `secure`, `intimidate` for `threaten` and `withdraw` for `return`.
 
 ## Field interactions
 
@@ -60,6 +67,14 @@ The board states what earns the bounty. Defeating a Keeper or exploring the map 
 
 Read live events from top to bottom. Use Page Up and Page Down to review, then End to return to the latest events. In chat, focus the tabs first. Use **L** for combat history.
 
-Press **J** inside your pack to read recent expedition summaries, newest first. Use Left and Right to page through the last eight itemized receipts, including during another expedition. Esc returns to the summaries. **I** then **R** at the tavern opens the last itemized receipt until the next departure. In the field use `lead` to compare scouts with the arrow keys. Use `return` at the entrance after exploring to secure collected spoils without a bounty. Once the objective is complete, return from anywhere. Use `abandon` outside battle after travelling to leave immediately, forfeiting field loot and the bounty. Confirm with **Y** or cancel with Esc.
+Press **J** inside the pack for expedition summaries, newest first. Use **Left/Right** for the last eight receipts and **Esc** to return to summaries. At the inn **I** then **R** shows the last receipt until departure.
+
+| Situation | How to leave | What you keep |
+| --- | --- | --- |
+| Assignment complete | `return` anywhere outside battle | Carried finds, gold and promised payment |
+| Unfinished, after exploring | Go back to the entrance and `return` | Carried spoils without the bounty |
+| Unable to reach the entrance after travelling | `abandon` outside battle | No expedition loot or bounty |
+
+Check the preview and press **Y** to confirm or **Esc** to stay.
 
 For a break, press **Esc** at an empty prompt and **L** to release control. Select the same character to resume on either client. Nothing advances while disconnected.

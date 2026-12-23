@@ -1,0 +1,1 @@
+The mask rewards a healer who spends a turn on someone else. A wounded frontliner about to face another attack can use both parts of the benefit. For a fallen ally, start with [Rescue](/termyra/playing/recovery/#when-someone-falls).

@@ -69,10 +69,15 @@ impl Catalogue<'_> {
         let g = &b.progression;
         let [first, second, fork, cap] = g.path_levels;
         let mut xp = format!(
-            "Victory earns {} XP and a qualifying discovery earns {} XP. Completion awards by tier, starting at zero, are {} XP. The first retraining is free for each member. Later changes cost {} gold per applied level. [Plan an advancement](/termyra/playing/characters/#level-up).\n\n## Cumulative experience\n\nCheck your [class](/termyra/reference/classes/) for additional training at the same level.\n\n| Level | XP | Proficiency | Highlight |\n|---|---|---|---|\n",
+            "Victory earns {} XP and a qualifying discovery earns {} XP. Completion adds XP according to threat. {}. The first retraining is free for each member. Later changes cost {} gold per applied level. [Plan an advancement](/termyra/playing/characters/#level-up).\n\n## Cumulative experience\n\nCheck your [class](/termyra/reference/classes/) for additional training at the same level.\n\n| Level | XP | Proficiency | Highlight |\n|---|---|---|---|\n",
             g.encounter,
             g.discovery,
-            join(&g.completion),
+            join(
+                ["Low", "Standard", "Hard", "Deadly", "Dire", "Mythic"]
+                    .into_iter()
+                    .zip(g.completion.iter())
+                    .map(|(name, xp)| format!("{name} {xp} XP"))
+            ),
             g.retraining_per_level
         );
         for threshold in g.thresholds() {
@@ -113,10 +118,32 @@ impl Catalogue<'_> {
                 Resource::PactCharges => "Pact charges".into(),
                 v => format!("{v:?}"),
             };
+            let cost = |n: u8| {
+                format!(
+                    "{n} {}",
+                    if n == 1 && a.resource == Resource::PactCharges {
+                        "Pact charge"
+                    } else {
+                        &resource
+                    }
+                )
+            };
             let class = self.reference("classes", id)?;
             let spec = |key: &str| format!("specializations/{id}/{key}");
             let ability = |s: &CombatSkill| format!("abilities/{id}/skill-{}", s.id);
             let mut t = table();
+            if let Some(story) = b.campaigns.iter().find(|v| {
+                v.when
+                    .all
+                    .contains(&engine::adventure::quest::Fact::Class(id.clone()))
+            }) {
+                line(
+                    &mut t,
+                    "Personal campaign",
+                    format!("[{}](/termyra/quests/{id}/)", story.title),
+                );
+            }
+            line(&mut t, "Rules", link("rules", "Rolls and training"));
             line(&mut t, "Primary attribute", format!("{:?}", a.attribute));
             line(&mut t, "Hit die", format!("d{}", a.hit_die as u8));
             line(&mut t, "Saves", join(a.saves.map(|v| format!("{v:?}"))));
@@ -127,8 +154,8 @@ impl Catalogue<'_> {
                     &mut t,
                     "Recovery",
                     format!(
-                        "{} {resource} {}",
-                        a.recovery,
+                        "{} {}",
+                        cost(a.recovery),
                         match a.resource {
                             Resource::Rage | Resource::Conviction =>
                                 "after a free main attack or Defend",
@@ -181,7 +208,7 @@ impl Catalogue<'_> {
             line(
                 &mut basic,
                 "Main action",
-                format!("One foe · {} {resource}", a.cost),
+                format!("One foe · {}", cost(a.cost)),
             );
             line(
                 &mut basic,
@@ -219,24 +246,35 @@ impl Catalogue<'_> {
                 if let Some(element) = s.element {
                     line(&mut info, "Damage type", format!("{element:?}"))
                 }
-                line(
-                    &mut info,
-                    &format!("{} {resource}", s.cost),
-                    technique(s, g.regrowth_hp),
-                );
                 if let Some(r) = g.rider(s.rider, l) {
                     line(&mut info, "Path benefit", benefit(r));
                     if let Some(v) = g.rider(s.rider, cap).filter(|v| *v != r) {
                         line(&mut info, "Capstone", benefit(v))
                     }
                 }
+                info.push_str("\n| Choice | Cost | Action and result |\n|---|---|---|\n");
+                info.push_str(&format!(
+                    "| Base | {} | {} |\n",
+                    cost(s.cost),
+                    technique(s, g.regrowth_hp)
+                ));
                 for upgrade in &s.mastery {
+                    use engine::combat::Improvement::*;
                     let u = s.improved(upgrade).ok_or("invalid mastery")?;
-                    line(
-                        &mut info,
-                        "Mastery option",
-                        format!("{} {resource} · {}", u.cost, technique(&u, g.regrowth_hp)),
-                    );
+                    let label = match upgrade {
+                        Efficient => "Lower cost",
+                        Damage(_) => "Damage",
+                        Healing(_) => "Healing",
+                        Strength(_) => "Strength",
+                        Control(_) => "Change effect",
+                        Pair(_) => "Split attack",
+                        Focus(_) => "Focus attack",
+                    };
+                    info.push_str(&format!(
+                        "| Mastery · {label} | {} | {} |\n",
+                        cost(u.cost),
+                        technique(&u, g.regrowth_hp)
+                    ));
                 }
                 info.push_str("\n[Effects](/termyra/reference/conditions/) · [Attack rolls](/termyra/reference/rules/#attacks-and-healing)");
                 p.entry(&ability(s), &s.name, &c.display_name, info)?;

@@ -20,15 +20,36 @@ Both just recipes run the same npm scripts used by Astro. No installation of the
 
 ## Write a guide
 
-Write Markdown with a frontmatter title in [the public collection](src/content/docs/). Use links such as `/termyra/first-adventure/`. Interface and playing articles use Starlight sidebar order. Other sections use [the sidebar configuration](astro.config.mjs). The home and installer pages use Astro for release information. Only reviewed public assets belong in [public](public/). Keep engineering notes, design documents, campaign dialogue, solutions and internal evidence outside the site and search index.
+Write Markdown with a frontmatter title in [the public collection](src/content/docs/). Use links such as `/termyra/first-adventure/`. Interface and playing articles use Starlight sidebar order. Other sections use [the sidebar configuration](astro.config.mjs). The home and installer pages use Astro for release information. Only reviewed public assets belong in [public](public/). Keep engineering notes, design documents, raw dialogue and internal evidence outside the site and search index.
 
 The [hosting articles](src/content/docs/hosting/) also ship as plain Markdown. Give each file a lowercase, hyphenated name and just two frontmatter lines, title followed by slug matching the filename without its extension. Use ordinary Markdown and link to other hosting articles or external sites. [Server packaging](../scripts/lib/operator-docs.mjs) turns titles into headings and site links into local filenames, preserving deployment.md and pki.md. See the [operator index](deployment.md).
 
+## Add a Game Wiki article
+
+Use one page per subject in [characters](src/content/docs/characters/), [world](src/content/docs/world/) or [quests](src/content/docs/quests/). Check the dialogue, including conditional replies, against [narrative design](design/narrative/README.md) and playable routes. Attribute uncertain accounts. Distinguish a place mentioned by a traveller from a place a player can visit.
+
+Link the article from its subject index and from related people, places or objects. Link back in context. Keep existing slugs and useful headings stable. Reserve sidebar entries for browsing. Check links from the [wiki home](src/content/docs/reference/index.md) through to individual pages.
+
+Keep guides, introductions, headings, links outside disclosures, filenames and metadata safe for a first visit. Leave everyday life and public history visible. Put solutions, identities, later developments and endings behind separate neutral labels. Leave blank lines around the inner Markdown.
+
+```html
+<details data-pagefind-ignore>
+<summary>Spoilers — An Empty Chair, supper</summary>
+
+Describe this stage here.
+
+</details>
+```
+
+In production preview check that each section starts closed and opens by keyboard, click and touch. Search for a distinctive hidden phrase and a visible one. Check previews and the table of contents in both themes.
+
 ## Update the reference
 
-Author [game data](../content/README.md) once. Run `npm --prefix docs run reference` to regenerate only the reference. The [Rust example](../crates/content/examples/reference/main.rs) loads the creation and play catalogues, resolves recommended characters, and uses the same progression, mastery and trade calculations as the game. Existing kinds of content need no wiki edits. For a new kind, select public fields explicitly in the example, link its index and check representative values against the game. Keep general explanations in [rules](src/content/docs/reference/rules.md).
+Author [game data](../content/README.md) once. Run `npm --prefix docs run reference` to regenerate only the reference. The [Rust example](../crates/content/examples/reference/main.rs) loads the creation and play catalogues, resolves recommended characters, and uses the same progression, mastery and trade calculations as the game. Catalogue entries automatically get pages. Add contextual links when a new entry belongs in a story. For a new kind, select public fields explicitly in the example, link its index and check representative values against the game. Keep general explanations in [rules](src/content/docs/reference/rules.md).
 
 The generator owns only docs/src/content/docs/generated. It replaces marked files there, rejects unexpected files and supplies stable reference slugs in frontmatter. Keep generated Markdown, docs/node_modules, docs/.astro and docs/dist out of Git.
+
+For editorial context on an individual entry, mirror its public path after `reference/` under [notes](notes/) with a Markdown file and no frontmatter. For example, [travel-lute.md](notes/equipment/travel-lute.md) appears above the catalogue properties at `/termyra/reference/equipment/travel-lute/`. Leave prices, requirements, effects and loot relationships to Rust. Regenerate after changing notes and review the combined page.
 
 ## Replace an illustration
 
@@ -40,6 +61,10 @@ The generator owns only docs/src/content/docs/generated. It replaces marked file
 ## Dependencies
 
 Commit package-lock.json with dependency updates. Run `npm --prefix docs ls --all`, `npm --prefix docs audit` and the full build after a clean install. SVGO 4.1.0 requests css-select 6 (domutils 3) and css-what 7. Its scoped overrides pair css-select 7 with css-what 8 so npm resolves patched domutils 4. Remove the pins when SVGO supports the patched tree directly. Check SVG style selection as well as the site build when updating them.
+
+## Check the output
+
+Wait for `just docs-build` to finish before copying docs/dist. The last step checks Pagefind and both sitemap files. If Astro stops during indexing, run `npm --prefix docs exec -- pagefind --version` on the build host. A native binary can terminate before Astro reports an error. Use a compatible build host or point `PAGEFIND_BINARY_PATH` at a compatible executable for the locked version. Rebuild and test a search before distributing the result.
 
 ## Publication
 

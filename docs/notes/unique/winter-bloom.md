@@ -1,0 +1,1 @@
+Compare this reliquary with the [Briar Gauntlets](/termyra/reference/unique/briar-gauntlets/) when choosing a lead for the Garden. Both help with Nature. The bloom favours a character who also treats injuries and can afford to lose some armor.

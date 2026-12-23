@@ -1,0 +1,1 @@
+Inspect [Orla’s scabbard](/termyra/characters/orla/) at the Bell. An Artisan can recognise the two threads of a repair. The [workshops of Harrowden](/termyra/world/craft/) supply some of her harder puzzles.

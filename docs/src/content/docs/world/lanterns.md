@@ -1,0 +1,16 @@
+---
+title: The Grey Lanterns
+---
+
+The Grey Lanterns are a veteran company at [the Tin Bell](/termyra/world/tin-bell/). [Brin Tallow](/termyra/characters/brin/) captains them underground and [Elian Voss](/termyra/characters/elian/) brings them out in one piece. They take work from Mara Venn. A culvert full of muck and a client paying in onions can occupy them for three days.
+
+At supper they charge a story about the worst meal a guest has had on the road. A company of one can join their table in [An Empty Chair](/termyra/quests/chair/). They remain an independent party.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the Harrowden expedition</summary>
+
+After the earthquake they help clear the inn and take the first coach to the mine. Brin and Sella’s son go beyond the fan while Elian tends the sick. A collapse divides them. The physician returns with a letter three nights later. A lamp with a trimmed wick and a signal through the pipe can send fitters after the missing party.
+
+At [the windlass](/termyra/quests/duct/) the captain can return with the boy or remain missing. Later either the porters learn Brin’s signal or the carters are still being asked to look for brass heels.
+
+</details>

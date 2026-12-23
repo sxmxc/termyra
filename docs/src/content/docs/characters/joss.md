@@ -1,0 +1,12 @@
+---
+title: Joss Reed
+---
+
+Joss is the hunter who brings [The Broken Migration](/termyra/quests/ranger/) to a Ranger. A print drawn in spilled salt shows six toes. Joss has misgivings about [Bel’s](/termyra/characters/bel/) rate per pair of ears. It makes counting young animals difficult.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — following the young</summary>
+
+If the herd finds a way round the farms, Joss sees the young using the pass alone. A watcher can use their turns to warn of tremors. After a cull Joss receives meat and needs somewhere to send the beaters. Guarding the barns brings payment in barley and a sack for the ward.
+
+</details>

@@ -1,0 +1,16 @@
+---
+title: The Weight of Stone
+---
+
+[Eska Lye](/termyra/characters/eska/) checks a surprising reading with a spare instrument. She wants a [Mage](/termyra/reference/classes/mage/) to take measurements while a [Mythril](/termyra/reference/materials/mythril/) saw is running. Meet her after [supper](/termyra/quests/chair/) and agree to inspect [The light seam](/termyra/quests/seam/).
+
+The bench under Eska’s instruments lifts before the needle moves. [Bryn Fold](/termyra/characters/bryn/) can tell you how many workers lose a day’s wages if the saw stops.
+
+The return assignment is [The survey](/termyra/quests/survey-report/).
+
+<details data-pagefind-ignore>
+<summary>Spoilers — The Weight of Stone, outcomes</summary>
+
+Company control keeps the saw running at a limit. The copy of the report that arrives at the inn leaves out the interval between the cut and the fracture. Halting the cut lets independent engineers put their names to the survey. A public warning can clear families from danger, but a certified brake is the result that helps [Tern](/termyra/characters/tern/) at the crossing.
+
+</details>

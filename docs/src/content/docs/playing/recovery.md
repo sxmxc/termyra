@@ -4,6 +4,14 @@ sidebar:
   order: 8
 ---
 
+## When someone falls
+
+**At zero HP a member is downed.** If anyone is still standing in battle, keep playing their turns. Press **H** and choose the fallen ally for Rescue. This spends the rescuer’s main action and restores one HP. A tonic can’t revive a fallen member.
+
+If you win or escape first, each member still down rallies with one HP and a wound. A solo character has nobody to help. When the last member falls the whole company faces [death saves](#death-and-hardcore).
+
+## Identify a condition
+
 During exploration type `effects`, `conditions` or `effects Nim` with a deployed companion’s name. Tab completes names. On the character sheet, select a condition under Overview and press Enter. In combat press **C** and use Up and Down to read effects for both sides.
 
 | Condition | Consequence | What to do |
@@ -13,7 +21,18 @@ During exploration type `effects`, `conditions` or `effects Nim` with a deployed
 | Wounds | −1 to saves per wound, up to −2 | Rescue fallen allies with H before victory or escape. Anyone still down rallies with 1 HP and a wound. Rest before leaving again. |
 | Downed | Cannot act | Rescue while allies stand. When nobody can act, roll death saves with Enter. Three successes stabilize the party. Three failures mean defeat. |
 
-Review the projected cost before confirming force on an obstruction or danger. Costs depend on the target. A triggered trap calls for a DC 10 save. Strength resists hooks or falling shale and Dexterity avoids needles, spikes or blades. Constitution resists Fever from gas. Intelligence resists grave fog and Charisma resists a curse, both of which drain class points. Wisdom resists exhaustion from whispering thorns. Resting upstairs treats everyone, including reserves.
+### Before taking a risk
+
+A triggered trap calls for a DC 10 save. Check the lead’s strengths before choosing who goes first. Forcing an obstruction has its own cost. Read the preview before confirming.
+
+| Save | Danger |
+| --- | --- |
+| Strength or Dexterity | Hooks and shale test Strength. Needles, spikes and blades test Dexterity. |
+| Constitution | Gas can cause Fever. |
+| Intelligence or Charisma | Grave fog tests Intelligence and a curse tests Charisma. Both can drain class points. |
+| Wisdom | Whispering thorns can cause Exhaustion. |
+
+Rest upstairs to treat the entire roster, including reserves.
 
 ## Treat a member
 
@@ -27,8 +46,10 @@ Compare [tonics](/termyra/reference/equipment/#consumables) before spending gold
 
 ## Death and Hardcore
 
-**On Hardcore, three untreated wounds kill a companion at settlement.** Their personal kit leaves with them. Loans return to your pack, even if this requires unloading before the next departure. The journal records the death. If you fail three death saves on Hardcore, your character and company are permanently archived.
+When nobody can act, press **Enter** for each death save. Each roll needs 10 or higher on an unmodified d20. Three successes stabilize the company for rescue. Three failures mean defeat.
 
-When nobody can act, press Enter to roll death saves until three successes or failures. Rescue after a wipe and Normal revival cost expedition spoils. Earned encounter and discovery XP survives rescue. Only completion pays a bounty.
+Rescue and Normal revival cost expedition gold and finds. Earned encounter and discovery XP survives rescue. Only completion pays a bounty.
+
+**On Hardcore, three untreated wounds kill a companion at settlement.** Their personal kit leaves with them. Loans return to your pack, even if this requires unloading before the next departure. The journal records the death. If you fail three death saves on Hardcore, your character and company are permanently archived.
 
 [Look up treatments](/termyra/reference/equipment/#consumables) · [Combat effects](/termyra/playing/combat/#combat-effects)

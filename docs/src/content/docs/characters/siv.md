@@ -1,0 +1,19 @@
+---
+title: Siv Fell
+---
+
+Siv is a ferrywoman in the burial court. At [Washing day](/termyra/quests/washing/) she dries pages in the folds of her skirt while the register balances on two oars.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — from mourners to petitions</summary>
+
+Siv used to row mourners. Now the fare is for carrying petitions. Her grandmother was a little girl when she heard [Orin](/termyra/characters/orin/) ask to go. Siv’s father is on the rolls too. If you publish she wants his name written large enough for the foreman to read. If you keep the register private her sister has a dry loft over the ovens and the families will take turns watching it.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — Chapter V</summary>
+
+Under the revised terms of [the Last Service](/termyra/quests/delegates/) Siv sets two chairs behind a screen. Each worker can call a witness before answering.
+
+</details>

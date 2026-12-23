@@ -1,4 +1,4 @@
-//! Write only public catalogue entries. Narrative and quest data stay in the book.
+//! Build public catalogue pages. Story passages are reviewed Markdown, never dialogue exports.
 mod classes;
 mod equipment;
 use engine::{
@@ -44,6 +44,14 @@ struct Pages {
 }
 impl Pages {
     fn entry(&mut self, path: &str, title: &str, group: &str, body: String) -> Result {
+        let mut body = body;
+        // One optional Markdown passage beside an existing catalogue entry.
+        let note = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../docs/notes")
+            .join(format!("{}.md", slug(path)));
+        if note.try_exists()? {
+            body = format!("{}\n\n{body}", fs::read_to_string(note)?.trim());
+        }
         let category = path.split('/').next().ok_or("missing category")?;
         self.groups
             .entry(category.into())
@@ -70,7 +78,7 @@ impl Pages {
             String::new()
         } else {
             format!(
-                "[Game reference](/termyra/reference/) · Play release {}\n\n",
+                "[Game Wiki](/termyra/reference/) · Play release {}\n\n",
                 self.release
             )
         };
@@ -86,15 +94,52 @@ impl Pages {
         for (category, groups) in std::mem::take(&mut self.groups) {
             let title = match category.as_str() {
                 "traits" => "Starting traits",
+                "unique" => "Unique equipment",
                 "proficiencies" => "Equipment proficiencies",
-                "enemies" => "Enemies (spoilers)",
-                "families" => "Dungeon families (spoilers)",
+                "enemies" => "Bestiary",
+                "families" => "Dungeon families",
                 _ => &format!("{}{}", category[..1].to_uppercase(), &category[1..]),
             };
-            let mut body = String::new();
-            if matches!(category.as_str(), "families" | "enemies") {
-                body.push_str("These entries reveal opponents and hazards.\n")
-            }
+            let mut body = String::from(match category.as_str() {
+                "families" => {
+                    "Names and layouts change between contracts. Compare recurring hazards, inhabitants and finds, or browse [fixed expedition sites](/termyra/world/locations/#dungeons-and-expedition-sites)."
+                }
+                "enemies" => {
+                    "Compare [dungeon families](/termyra/reference/families/) for patrols and Keepers. An escort can appear away from its usual ground. Level, threat and party size affect the actual group."
+                }
+                "equipment" => {
+                    "[Inspect, lend or sell equipment](/termyra/playing/equipment/). For unworn supplies see [items](/termyra/items/). Compare [materials and modifiers](/termyra/reference/forge/) and [unique equipment](/termyra/reference/unique/)."
+                }
+                "unique" => {
+                    "These pieces have fixed properties. Compare [all unique finds by family](/termyra/reference/forge/#unique-equipment)."
+                }
+                "materials" => {
+                    "Compare [weight and value changes](/termyra/reference/forge/#materials) or choose a material for compatible gear."
+                }
+                "abilities" => {
+                    "Values here precede training, equipment and combat effects. Compare [class resources](/termyra/playing/combat/#recover-class-points) before planning mastery."
+                }
+                "skills" => {
+                    "Choose a skill to see who trains in it and what equipment helps. [How checks work](/termyra/reference/rules/#checks-and-saves)."
+                }
+                "traits" => {
+                    "Choose up to two compatible traits at creation. Compare drawbacks as well as benefits."
+                }
+                "backgrounds" => {
+                    "Your former trade supplies skills, knowledge and personal belongings. Explore [life in the March](/termyra/world/culture/)."
+                }
+                "races" => {
+                    "Compare starting training with [class choices](/termyra/reference/classes/) or read about [peoples and customs](/termyra/world/culture/)."
+                }
+                "proficiencies" => {
+                    "Match the training required by an item to the class of its intended wearer."
+                }
+                "specializations" => {
+                    "Choose a path at level five. Check the skill specialty and both techniques before deciding."
+                }
+                _ => "",
+            });
+            body.push_str("\n\n");
             for (group, mut items) in groups {
                 if !group.is_empty() {
                     body.push_str(&format!("\n## {group}\n\n"))
@@ -355,9 +400,64 @@ impl Catalogue<'_> {
         }
         Ok(())
     }
+    fn field_hazards(&self, family: &str) -> String {
+        let b = self.b;
+        let sites = b
+            .settings
+            .iter()
+            .filter(|x| x.families.iter().any(|id| id == family))
+            .flat_map(|x| &x.sites)
+            .chain(
+                b.incidents
+                    .iter()
+                    .filter(|x| x.families.iter().any(|id| id == family))
+                    .flat_map(|x| &x.add),
+            )
+            .collect::<BTreeSet<_>>();
+        let ids = b
+            .sites
+            .iter()
+            .filter(|s| sites.contains(&s.id))
+            .flat_map(|s| &s.members)
+            .flat_map(|m| &m.choose)
+            .collect::<BTreeSet<_>>();
+        join(
+            b.entities
+                .iter()
+                .filter(|e| e.disarm.is_some() && ids.contains(&e.id))
+                .map(|e| &e.name),
+        )
+    }
+
     fn encounters(&self, p: &mut Pages) -> Result {
         let b = self.b;
+        use engine::combat::{Intent, Rank};
+        let mut locations = BTreeMap::new();
         for f in &b.families {
+            // Only leads select escorts. A Keeper's later wave uses the same
+            // pool. An escort may call a summon, but cannot form a new patrol.
+            let leads = f
+                .inhabitants
+                .iter()
+                .chain([&f.boss])
+                .collect::<BTreeSet<_>>();
+            let escorts = b
+                .enemies
+                .iter()
+                .filter(|e| leads.contains(&e.id))
+                .flat_map(|e| &e.allies)
+                .collect::<BTreeSet<_>>();
+            let members = leads.union(&escorts).copied().collect::<BTreeSet<_>>();
+            let summons = b
+                .enemies
+                .iter()
+                .filter(|e| members.contains(&e.id))
+                .flat_map(|e| &e.summon)
+                .collect::<BTreeSet<_>>();
+            locations.insert(
+                &f.id,
+                members.union(&summons).copied().collect::<BTreeSet<_>>(),
+            );
             let mut t = table();
             line(&mut t, "Possible names", join(&f.names));
             line(
@@ -365,7 +465,43 @@ impl Catalogue<'_> {
                 "Inhabitants",
                 self.links("enemies", &f.inhabitants)?,
             );
+            line(
+                &mut t,
+                "Visiting escorts",
+                self.links("enemies", escorts.difference(&leads).copied())?,
+            );
             line(&mut t, "Keeper", self.reference("enemies", &f.boss)?);
+            line(&mut t, "Summons", self.links("enemies", summons)?);
+            line(&mut t, "Field hazards", self.field_hazards(&f.id));
+            let loot = b
+                .treasures
+                .iter()
+                .find(|v| v.id == f.id)
+                .ok_or("missing treasure")?;
+            line(
+                &mut t,
+                "Possible finds",
+                self.links(
+                    "equipment",
+                    loot.common
+                        .iter()
+                        .chain(&loot.uncommon)
+                        .chain(&loot.rare)
+                        .chain(&loot.advanced)
+                        .collect::<BTreeSet<_>>(),
+                )?,
+            );
+            line(
+                &mut t,
+                "Unique finds",
+                join(
+                    b.forge
+                        .relics
+                        .iter()
+                        .filter(|r| r.family == f.id)
+                        .map(equipment::relic_link),
+                ),
+            );
             for h in &f.exploration.traps {
                 let loss = match h.consequence {
                     Consequence::Damage(n) => format!("lose {n} HP"),
@@ -375,10 +511,15 @@ impl Catalogue<'_> {
                         .ok_or("missing condition")?
                         .name
                         .clone(),
+                    Consequence::Drain(1) => "lose up to one class point".into(),
                     Consequence::Drain(n) => format!("lose up to {n} class points"),
                     Consequence::Exhaustion => "Exhaustion".into(),
                 };
-                line(&mut t, &h.name, format!("{:?} save against {loss}", h.save));
+                line(
+                    &mut t,
+                    &h.name,
+                    format!("{:?} save (DC 10) · on failure, {loss}", h.save),
+                );
             }
             p.entry(&format!("families/{}", f.id), &f.title, "", t)?;
         }
@@ -423,7 +564,7 @@ impl Catalogue<'_> {
             if let Some(v) = e.variant {
                 line(
                     &mut t,
-                    "Variant",
+                    "Possible variant from level 5",
                     match v {
                         engine::combat::Variant::Armored => {
                             format!("Armored (+{} AC)", b.director.armored)
@@ -435,17 +576,70 @@ impl Catalogue<'_> {
                     },
                 )
             }
-            line(&mut t, "Allies", self.links("enemies", &e.allies)?);
+            for (label, value) in [
+                ("Weakness", e.weak),
+                ("Resistance", e.resist),
+                ("Immunity", e.immune),
+            ] {
+                if let Some(element) = value {
+                    line(&mut t, label, format!("{element:?}"));
+                }
+            }
+            let rules = &b.director;
+            if e.pattern.contains(&Intent::Mend) {
+                line(
+                    &mut t,
+                    "Mend",
+                    format!(
+                        "Up to {} HP per use, {} uses",
+                        e.mend.unwrap_or(rules.mend),
+                        rules.mend_limit
+                    ),
+                );
+            }
+            if e.pattern.contains(&Intent::Cover) {
+                line(
+                    &mut t,
+                    "Cover",
+                    format!("+{} armor for an ally", rules.cover),
+                );
+            }
+            line(
+                &mut t,
+                "Possible escorts",
+                self.links("enemies", e.allies.iter().collect::<BTreeSet<_>>())?,
+            );
+            line(
+                &mut t,
+                "Can accompany",
+                self.links(
+                    "enemies",
+                    b.enemies
+                        .iter()
+                        .filter(|x| x.allies.contains(&e.id))
+                        .map(|x| &x.id),
+                )?,
+            );
+            if e.rank == Rank::Keeper {
+                line(
+                    &mut t,
+                    "Reinforcements",
+                    format!(
+                        "On Deadly or higher against a strong company, up to {} eligible escorts can join once at {}% HP or below.",
+                        rules.wave_size, rules.wave_health_percent
+                    ),
+                );
+            }
             line(&mut t, "Can call", self.links("enemies", &e.summon)?);
             line(
                 &mut t,
                 "Found in",
                 self.links(
                     "families",
-                    b.families
+                    locations
                         .iter()
-                        .filter(|f| f.boss == e.id || f.inhabitants.contains(&e.id))
-                        .map(|f| &f.id),
+                        .filter(|(_, members)| members.contains(&e.id))
+                        .map(|(family, _)| *family),
                 )?,
             );
             line(
@@ -459,7 +653,36 @@ impl Catalogue<'_> {
                         .map(|x| &x.id),
                 )?,
             );
+            if e.rank == Rank::Keeper {
+                line(
+                    &mut t,
+                    "Keeper of",
+                    self.links(
+                        "families",
+                        b.families.iter().filter(|f| f.boss == e.id).map(|f| &f.id),
+                    )?,
+                );
+                line(
+                    &mut t,
+                    "Keeper health",
+                    "Company size and levels also affect maximum HP.",
+                );
+            }
             let growth = &b.progression.difficulty;
+            let profile = match e.rank {
+                Rank::Minion => 0,
+                Rank::Standard => 1,
+                Rank::Elite => 2,
+                Rank::Keeper => 3,
+            };
+            line(
+                &mut t,
+                "HP per level above first",
+                format!(
+                    "{} (round the total gain down)",
+                    f32::from(growth.hp_tenths[profile]) / 10.0
+                ),
+            );
             line(
                 &mut t,
                 "Level scaling",
@@ -468,11 +691,20 @@ impl Catalogue<'_> {
                     growth.attack_levels, growth.damage_levels, growth.armor_levels
                 ),
             );
+            let journeys = join(
+                b.adventures
+                    .iter()
+                    .filter(|a| a.rooms.iter().any(|r| r.enemy.as_ref() == Some(&e.id)))
+                    .map(|a| &a.name),
+            );
+            if !journeys.is_empty() {
+                t.push_str(&format!("\n<details data-pagefind-ignore>\n<summary>Spoilers — campaign encounters</summary>\n\n[Expeditions](/termyra/world/locations/#dungeons-and-expedition-sites) with this opponent include {journeys}.\n\n</details>"));
+            }
             p.entry(
                 &format!("enemies/{}", e.id),
                 &e.name,
                 &format!("{:?}", e.rank),
-                format!("[How to read an intention](/termyra/interface/combat/)\n{t}"),
+                format!("[How to read an intention](/termyra/interface/combat/) · [Level and company size](/termyra/reference/rules/#reading-opposition)\n{t}"),
             )?;
         }
         Ok(())

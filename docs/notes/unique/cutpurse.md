@@ -1,0 +1,1 @@
+These grips combine two ways of handling trouble in the [Warrens](/termyra/reference/families/warren/). Compare the wearer’s total bonuses before deciding who should handle a delicate object or do the talking. Change the lead before trying an approach. Swapping afterwards won’t reopen it.

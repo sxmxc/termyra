@@ -1,0 +1,1 @@
+A Bard choosing a starting instrument can compare this lute with the [Bone Flute](/termyra/reference/equipment/bone-flute/). They occupy the same slot. Choose the lute for a performer and the flute for someone handling animals. You can still use [Cutting Note](/termyra/reference/abilities/bard/skill-1/) with either instrument or an empty back slot.

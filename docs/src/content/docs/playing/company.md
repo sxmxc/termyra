@@ -4,7 +4,13 @@ sidebar:
   order: 4
 ---
 
-Press **H** at the tavern to meet five private candidates. Use **S** for the read-only candidate sheet. Use Up and Down to compare kits and training. Enter reviews the fee and destination, Enter again confirms. Your first hire is free. Further hires cost eight gold each. Completing a contract refreshes the list. Rest and reconnect preserve candidates.
+## Hire a companion
+
+Think about the job you need done. A trained scout can lead a check or help someone else. A second front-rank fighter can keep an injured companion from having to hold the line alone.
+
+1. Press **H** at the inn. Your five candidates are private. Highlight a name and press **S** for a read-only sheet. Compare skills and starting kit.
+2. Press **Enter** to review the fee and whether the recruit will deploy or join the reserves. The first hire is free. Each later hire costs eight gold.
+3. Confirm with **Enter** or cancel with **Esc**. Completing a contract refreshes the list. Resting and reconnecting preserve it.
 
 [![Kemiel Cinder’s hiring confirmation with zero fee](/termyra/screens/hire.webp)](/termyra/screens/hire.webp)
 
@@ -14,15 +20,25 @@ Temperament describes a companion’s personality. It has no effect on rolls or 
 
 ## Change the lineup
 
-Press **G** at the tavern to open the Company tab. The header identifies the inspected member. Move the roster highlight with Up and Down and press **S** to inspect that member. Enter reviews deployment or reserve. Use **X**, select another member and press Enter to exchange positions. **R** changes a companion’s rank, **F** changes your rank and **D** reviews permanent dismissal. Esc cancels. Press **:** for commands such as `reserve Brunn` in Company or `hire Kelda` in Recruit.
+At the inn press **G** and highlight a companion. Check the name in the header. Your character takes one of four active places. Reserves stay behind and earn [reduced experience](/termyra/playing/characters/#level-up).
+
+| Change | Control |
+| --- | --- |
+| Review deployment or reserve | **Enter** |
+| Exchange positions | **X**, select the other member, then **Enter** |
+| Move between front and back | **R** for the companion or **F** for yourself |
+| Review dismissal | **D**. Dismissal is permanent. Check loans and pack space first. |
+| Enter a command | **:** then `reserve Brunn` in Company or `hire Kelda` in Recruit, using the name on screen |
+
+**Esc** cancels a review.
 
 [![Neris and Kemiel both in the front rank beside Kemiel’s details](/termyra/screens/formation.webp)](/termyra/screens/formation.webp)
 
 *The roster highlight selects Kemiel while the formation still shows both adventurers.*
 
-Use **S** to inspect a candidate or companion. From the roster, **G** compares gear from your pack with the selected adventurer’s equipment. Confirm to lend it. Removing or replacing a loan returns the same item to your pack. Make room before dismissal. Personal kit stays with its owner. Check the replacement list before confirming, especially when a weapon occupies both hands. Use **G** from another sheet tab to return to Company. Esc closes the sheet.
+Press **G** on a companion to [compare equipment or recover a loan](/termyra/playing/equipment/#lend-gear-and-recover-a-loan). From another sheet tab **G** returns to Company.
 
-Type `company` between fights. Choose a deployed companion and press **G** to compare, lend or remove equipment. Use **R** for their rank and **F** for yours. Recruit, deploy, advance and dismiss at the tavern. A find stays at risk even when lent. Check the journal for loose items and carried finds before returning.
+Between fights type `company` to change ranks or lend gear to deployed members. A loan found during this trip is still at risk. Recruit, deploy, advance and dismiss at the inn.
 
 ## Choose a lead
 

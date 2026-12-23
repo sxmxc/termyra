@@ -1,0 +1,1 @@
+The name can be misleading in a fight. Choose **Defend** to gain the protection. [Rescue](/termyra/playing/recovery/#when-someone-falls) spends the turn helping a fallen companion instead. The harness also suits a lead who needs to shift heavy obstacles.

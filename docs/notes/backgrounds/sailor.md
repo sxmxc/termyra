@@ -1,0 +1,1 @@
+A Sailor can show [Ysra](/termyra/characters/ysra/) how much loop to leave for a gloved hand. At [the echo vault](/termyra/quests/vault/) Linnet assumes a deckhand knows how far sound carries across water.

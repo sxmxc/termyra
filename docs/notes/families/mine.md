@@ -1,0 +1,3 @@
+Mining crews following ore in the [March](/termyra/world/march/) have broken into older workshops and water channels. A siding may end against Avarren masonry. In another working the hazards come from recent blasting. A lamp station, powder store, mule stable and sump ledge belong to different parts of that work. You may find only some on any visit.
+
+A shift journal or survey dial is worth examining before forcing a lift gate. Check the lead’s saves against gas and falling stone. [Orla](/termyra/characters/orla/) recommends deep caches for Mythril blades. A fixed route such as [the pump stairs](/termyra/quests/stairs/) has its own landmarks.

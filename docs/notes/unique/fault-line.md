@@ -1,0 +1,1 @@
+Look at who will carry the hammer between battles as well as who can swing it. A trained engineer can put it to work on the way to the Keeper. A caster who relies on magic should check the loss on the character sheet before committing to the swap.

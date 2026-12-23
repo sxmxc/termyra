@@ -1,0 +1,13 @@
+---
+title: Peoples and customs
+---
+
+Avarren was home to people of many ancestries. Across [Termyra](/termyra/world/termyra/) the same occupation can leave very different traces. [Human](/termyra/reference/races/human/) survey stones mark roads of a drowned empire. [Dwarf](/termyra/reference/races/dwarf/) halls record oaths in different veins of stone. [Tieflings](/termyra/reference/races/tiefling/) inherit an older pledge to guard the last gate of the burning court.
+
+## Work and travel
+
+[Gnome](/termyra/reference/races/gnome/) bellwrights listen for a slipping mechanism or fraying enchantment. [Goblin](/termyra/reference/races/goblin/) salvagers can see the makings of a bridge among broken siege engines. In [Dunwarren](/termyra/world/dunwarren/) repairs bring customers across several levels of the market.
+
+[Elf](/termyra/reference/races/elf/) growers tend orchards by starlight above a flooded nave. [Halfling](/termyra/reference/races/halfling/) ferrymen in the reed sea wait for a second wind. The endurance celebrated in [Orc](/termyra/reference/races/orc/) marching songs includes carrying wounded travellers across salt wastes.
+
+At the inn an individual’s [former trade](/termyra/reference/backgrounds/) often supplies the opening for a question. A Sailor can compare loops with Ysra and a Merchant can question Orla’s attribution of a punch. A visitor from another household may know [Cael’s verse](/termyra/characters/cael/) with a different ending.

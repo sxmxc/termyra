@@ -12,7 +12,7 @@ Press **G** at the Tavern. In exploration type `company`. [Recruitment, rank and
 *Two out of four active places are filled.*
 
 1. **Capacity.** Check the active count and available gold.
-2. **Formation.** Front and Back list deployed members. You marks your own position.
+2. **Formation.** Front and Back list deployed members. **You** marks your own position.
 3. **Roster.** Highlight a companion. Read their rank or reserve status before changing deployment.
 4. **Companion.** Review class, temperament, health, XP, training and kit. S inspects the highlighted member.
 5. **Changes.** Enter reviews deployment or reserve. X swaps, R changes a companion’s rank, F changes yours. D reviews permanent dismissal.

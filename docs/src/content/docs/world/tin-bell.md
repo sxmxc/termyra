@@ -1,9 +1,10 @@
 ---
-title: Lastbridge and the Tin Bell
+title: The Tin Bell
 ---
-The stone bridge over the ravine stood here before the first miners built their houses. It gave Lastbridge its name. A wagon crossing it today might carry ore down from the mountains and come back with flour, letters and a passenger who has paid for a seat on a sack.
 
-The town grew around the mining trade. The watch keeps order in the streets. For work beyond the town, people come to the Tin Bell, an old coaching inn and the home of many independent companies.
+The Tin Bell is an old coaching inn in [Lastbridge](/termyra/world/lastbridge/). A wagon crossing the ravine may be carrying a client, a crew for the mines or flour for tomorrow’s bread. At the inn they find a common room, a yard door for late arrivals and beds up a flight of stairs. Mind the third step. It tips. The fourth gives away anyone carrying breakfast.
+
+It’s the only playable town hub. Every realm has its own gathering of players here. Independent companies share the room and leave on private expeditions. The [illustrated Tavern guide](/termyra/interface/tavern/) shows how to move between Services and People.
 
 ## When the bell rings
 
@@ -13,16 +14,29 @@ People still ring it sometimes when a company comes back from a particularly dan
 
 ## People of the inn
 
-**Edric Vale** worked in the mines before he kept the inn. He knows which companies take the early coach and how many breakfasts to hold back for a late return. He keeps a collection of badly carved wooden horses on the mantel and admits to making the worst of them.
+**[Edric Vale](/termyra/characters/edric/)** worked in the mines before he kept the inn. He knows which companies take the early coach and how many breakfasts to hold back for a late return. He keeps a collection of badly carved wooden horses on the mantel and admits to making the worst of them.
 
-**Orla Reed** buys and sells equipment. An experienced appraiser, she’ll turn a fine scabbard over to look at the stitching before she draws the blade. She trades news of prices with merchants [across the March](/termyra/world/trade/) and saves interesting makers’ marks in a book of rubbings.
+**[Orla Reed](/termyra/characters/orla/)** buys and sells equipment. An experienced appraiser, she’ll turn a fine scabbard over to look at the stitching before she draws the blade. She trades news of prices with merchants [across the March](/termyra/world/trade/) and saves interesting makers’ marks in a book of rubbings.
 
-**Mara Venn** registers contracts, introduces clients and settles accounts. She likes a clear description of the work. A client who writes “recover the goods” can expect to spend a few minutes with Mara naming the goods.
+**[Mara Venn](/termyra/characters/mara/)** registers contracts, introduces clients and settles accounts. She likes a clear description of the work. A client who writes “recover the goods” can expect to spend a few minutes with Mara naming the goods.
 
-**Brother Cael** is a travelling priest. He helps companies bring their dead home and conducts funerals along his route. He takes care to learn the verses each family sings at a burial.
+**[Brother Cael](/termyra/characters/cael/)** is a travelling priest. He helps companies bring their dead home and conducts funerals along his route. He takes care to learn the verses each family sings at a burial.
 
-**Ysra Dain** retired after an expedition that cost the lives of everyone else in her company. She still mends packs for friends. She has strong opinions about which knots a person can undo with one cold hand.
+**[Ysra Dain](/termyra/characters/ysra/)** retired after an expedition that cost the lives of everyone else in her company. She still mends packs for friends. She has strong opinions about which knots a person can undo with one cold hand.
 
-**Nett** is a Goblin courier who carries letters between surface towns and underground trading communities. Nett also carries the results of a running game of draughts between distant opponents, one move at a time.
+**[Nett](/termyra/characters/nett/)** is a Goblin courier who carries letters between surface towns and underground trading communities. Nett also carries the results of a running game of draughts between distant opponents, one move at a time.
 
 For services available in play, see the [tavern guide](/termyra/playing/tavern/).
+
+## Visitors and the contracts
+
+A chair without papers on it is hard to find near Mara. People bring clients’ lists, letters and fragments of disputed goods to the same room where Edric’s father’s [breakfast song](/termyra/quests/breakfast/) can still be heard. [Orla’s](/termyra/characters/orla/) counter sometimes overflows into the yard, particularly when a load of leather arrives smelling of smoked fish.
+
+The [Grey Lanterns](/termyra/world/lanterns/) have a usual table. [Brin](/termyra/characters/brin/) likes room for her elbows. [Elian](/termyra/characters/elian/) can treat a patient on one stool and seat a supper guest on the other. Other [visitors](/termyra/characters/#campaign-characters) depend on your class and what you’ve done.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the night of the Lanterns’ supper</summary>
+
+Bowls slide along the table and the bell hits the wall. While Brin gets people away from the chimney Edric carries children through the door. By dawn a rider has reached the inn from [Harrowden](/termyra/world/harrowden/). Three nights after the company leaves, Elian sits in the captain’s chair. The inn becomes the starting point for [relief](/termyra/quests/relief/).
+
+</details>

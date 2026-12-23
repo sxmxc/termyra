@@ -1,0 +1,21 @@
+---
+title: Sella
+---
+
+Sella counts breaths against her own pulse. She’s the person to consult about work in the lower ward during [The People Below](/termyra/quests/people/). Her apron is wet and she has a stool to spare only briefly.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the letter and the ward</summary>
+
+Sella writes to any physician who will come and extracts a promise from [Elian](/termyra/characters/elian/) to keep the mine men away. With the main split and the fan stopped her fitters carry water while their children cough blood. Her nineteen-year-old eldest went into the fan house with Brin. She won’t divert the fitters on a mother’s fears alone. Hearing Brin’s reply with her cheek against a pipe is enough.
+
+If rationing wins she tips her own jug into the copper first. She’ll be first in the clerk’s book too if the lift opens, provided he spells her name correctly. Her youngest ties a better knot than she does and can help [Nett](/termyra/characters/nett/). With the sisters on watch she wants someone to sit on her if she gets up. Only then can two mothers leave the beds to [testify for Iven](/termyra/quests/levy/).
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the search</summary>
+
+Her son makes it out in every [windlass settlement](/termyra/quests/duct/). Whether he comes alone depends on how the rope and ladder are used.
+
+</details>

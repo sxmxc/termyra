@@ -1,0 +1,21 @@
+---
+title: An Empty Chair
+---
+
+Chapter I of [The Roads Below](/termyra/quests/roads/) begins over supper. Look for [Brin Tallow](/termyra/characters/brin/) and [Elian Voss](/termyra/characters/elian/) among the visitors at the inn. No expedition or skill check is needed to join them.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — joining the table</summary>
+
+Greet Elian first. Before asking Brin for supper, ask what she’s tapping. Practise the two short taps and long scrape now if you want to recognise the signal in Chapter II. You can continue without it.
+
+Offer the story about boot leather. Putting off the story leaves you at the table. When the earthquake strikes, pull the bench clear or hold the door open for Edric. Both let you stay with the Lanterns until dawn. A rider brings work from [Harrowden](/termyra/world/harrowden/). The company leaves on the first coach and your personal campaign can now begin.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — three nights later</summary>
+
+Elian returns alone. Ask where the others are to learn about the shaft collapse, or ask directly what the sick need. Elian saw the [silver coin](/termyra/world/coin/) struck herself. The letter in her hand asks for help with forty-six patients in thirty beds. Offer to help and ask whom to trust. This records her account and opens [the relief decision](/termyra/quests/relief/). Ask [Edric](/termyra/characters/edric/) about the empty seat before completing the ward report.
+
+</details>

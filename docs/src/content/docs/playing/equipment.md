@@ -4,37 +4,65 @@ sidebar:
   order: 7
 ---
 
-Press **I** in the Tavern or on your Character Sheet. In exploration type `inventory` or `i`. **Tab** changes category, **Up/Down** selects a row and **Enter** opens actions. **Left/Right** switches sheet tabs. **K** shows worn slots, **I** returns to the pack and **L** opens Advancement. Use **Q/E** to review the same item for another member when available. Select an eligible companion and confirm Equip to lend loose equipment. In the field type `loot` to list loose items here. **Esc** cancels. In a dialog, use **Page Up/Down** to read overflow. On the browser, select tabs and rows with the pointer. Scroll with the wheel.
+Press **I** at the inn or type `inventory` between fights. A worn item still appears in the pack and counts towards weight once. Check the **state** of the stack before you move it. A find from this expedition is still at risk, even on a companion.
+
+## Inspect and compare
+
+1. Use **Tab** to change category and **Up/Down** to highlight an item. **Enter** opens its actions. Check [the item’s own properties](/termyra/interface/inventory/) first.
+2. Use **Q/E** to choose a wearer, then **C** to compare. The new totals belong to that member. Comparing something already worn previews taking it off.
+3. Check which slot would change and what would come off. If blocked, check the required [proficiencies](/termyra/reference/proficiencies/) and whether both hands are free. **Esc** cancels.
 
 [![Steel Pit Helmet compared with an empty head slot](/termyra/screens/compare.webp)](/termyra/screens/compare.webp)
 
 *The green +1 belongs to armor class. The proposed attack stays the same.*
 
+## Equip or replace a piece
+
+Choose **Equip** and confirm with **Enter**. For a ring choose I or II with **Left/Right**. A two-handed weapon puts your shield back in the pack. To start from a slot, press **K**, select the worn piece and choose **Replace**. **I** returns to inventory.
+
+## Lend gear and recover a loan
+
+Select a loose item, switch to an eligible companion and confirm **Equip**. To get it back, open **Company**, select the borrower and press **G**. Remove or replace the loan. The same piece returns to your pack. Leave room before dismissing someone. A companion’s personal kit goes with them.
+
+In the field type `company` to reach a deployed borrower. Wait until the fight ends to change gear. In combat **B** lets you inspect the pack and **3** lets the acting member [drink a tonic](/termyra/playing/recovery/#treat-a-member).
+
 ## Inventory and loot
 
-- In the room cache press **:** or click **Command**. Type an item command, use **Tab** to complete it or **Up/Down** for history. **Enter** submits and **Esc** returns to selection. Details distinguish the item's own effects from your resulting totals. Starting implements occupy Back when worn. They give no extra bonus and your abilities work without them. In Equipment select a worn slot and choose Replace to compare items from your pack.
-- Type `loot` to check the current room. Inspect a find before taking it. Try `inspect gravebound blade`, `compare warhammer`, `get sword`, `take 2 iron`, `drop 2 iron`, `drink rowan` or `use healing tonic`. Partial names work. Choose between matches with arrows and Enter. Use Left/Right on take and drop confirmations to adjust the quantity. Drop only unworn items in a dungeon. Return to the room to retrieve them.
-- Use **C** to compare equipment. Try `wield sword`, `wear mail coat`, `equip ring`, `remove main hand` or `unequip shield`. A comparison of worn gear previews removal. Enter confirms the proposed change. Two-handed weapons return the shield to your pack. Choose Ring I or II with Left/Right. A blocked comparison explains missing training or an occupied hand. Equipment requirements follow your class training.
-- Weight includes worn items once. Your limit is 20 plus twice your Strength score. Each tonic weighs one. Materials and valuables share a tab with personal possessions. Keys weigh nothing. **Take all** takes available gold and collects what fits in saved room order, including parts of stacks. Manage your pack and retry for leftovers.
-- In tactical combat press **B** during a decision to inspect the pack. Gear changes and drops are locked. Use **3** for combat items or choose Drink in the pack. A tonic costs one quick action and targets the acting member. When a stack is mixed, drinking or dropping uses finds of that type first. Reconnecting keeps the action spent.
-- Worn finds remain at risk. Fleeing a fight keeps the expedition active. **R** in the pack reviews an available exit. Only carried finds and gold come home. Dropped items stay behind. Only the advertised assignment or an explicitly listed alternative earns the bounty. A party wipe followed by rescue or Normal revival loses expedition gold and finds, leaving slots empty where lost gear was worn. Secured items still carried survive. Hardcore death remains permanent. Run keys expire. At the tavern use **I** then **R** for the last receipt before departing again.
+Type `loot` to see what’s in the room. Press **:** in the cache to enter a command. **Tab** completes a name and **Up/Down** recalls previous commands. Short names work. If several things match, select one with the arrows and **Enter**.
+
+| Task | Example |
+| --- | --- |
+| Inspect or compare a find | `inspect gravebound blade`, `compare warhammer` |
+| Collect or put down a quantity | `take 2 iron`, `drop 2 iron`. Adjust with Left/Right before confirming. |
+| Change equipment | `wield sword`, `wear mail coat`, `equip ring`, `unequip shield`, `remove main hand` |
+| Review the exit and later the receipt | **R** in the pack, then **I** and **R** at the inn before the next departure |
+
+Capacity is 20 plus twice your Strength score. Each tonic weighs one. Keys weigh nothing and expire on return. **Take all** collects gold and what fits in room order, including partial stacks. Make space and try again for the rest.
+
+Only unworn items can be dropped in a dungeon. Return to that room to retrieve them before leaving. Drinking or dropping from a mixed stack uses finds first. [Check settlement](/termyra/playing/exploration/#journal-and-withdrawal) before giving up a trip. Rescue or Normal revival loses expedition gold and finds, leaving empty slots where those finds were worn.
 
 ## Tools and generated properties
 
-Compare a back-slot implement before changing it. A Spellbook adds one to Arcana, a Glass Focus to Investigation and a Travel Lute to Performance. A Lockpick, Field Journal or Herb Pouch works from the pack, adding one to Sleight of Hand, Investigation or Medicine respectively. Spare copies give no further bonus. Check item details before selling or storing a tool.
+Starting implements grant their skill bonus **while worn on the back**. A [Travel Lute](/termyra/reference/equipment/travel-lute/) adds one to Performance. A Spellbook aids Arcana and a Glass Focus aids Investigation. Your class abilities still work with the slot empty.
 
-Inspect a find to see its base, material and modifiers. A property can require a particular class, specialization or action. For example, a bonus on a single-target interrupt needs a successful interrupt. The base item can still work when that property is inactive. Compare another wearer before you sell. See [materials and properties](/termyra/reference/forge/).
+[Tools](/termyra/reference/equipment/#tools) work from the pack. A Lockpick adds one to Sleight of Hand, a Field Journal to Investigation and a Herb Pouch to Medicine. Spare tools for the same skill give no further bonus. Stored items have no effect.
+
+Inspect the full list of [materials and modifiers](/termyra/reference/forge/). A property may require a particular action, class or specialization. A bonus for interrupting one target needs a successful interrupt. Another wearer can still use the base item.
 
 ## Merchant and storage
 
-Press **M** in the tavern. **W** cycles the intended wearer through the company and back to your pack. Check training and Compare before purchase. You can buy incompatible gear for later. Purchases go to your pack. Use Left and Right to switch between Buy, Sell / Store, Buyback and Storage. Enter opens actions. Choose Compare to review equipment, or select a transaction and adjust quantity with Left and Right. Check gold and weight before pressing Enter to confirm. Esc cancels. Press **:** for commands such as `buy 2 rowan`, `sell silver`, `deposit sword`, `withdraw sword` or `buyback silver`.
+Press **M** at the inn. Switch tabs with **Left/Right**. **Enter** opens actions. Adjust quantity with **Left/Right**, check weight and the total price, then confirm with **Enter** or cancel with **Esc**. Press **:** to use the commands below.
+
+| Goal | Tab and procedure | Command |
+| --- | --- | --- |
+| Buy | **Buy**. Cycle wearers with **W** and compare first. You can buy gear you can’t wear yet. It goes to the pack. Cancel the equipment prompt to keep it loose. | `buy 2 rowan` |
+| Store | **Sell / Store**. Unequip and deposit to remove the weight without selling. | `deposit sword` |
+| Retrieve | **Storage**. Check your load before withdrawing. **U** reviews ten more slots beyond your current capacity, initially 30 stacks. | `withdraw sword` |
+| Sell | **Sell / Store**. Remove the item and clear Favorite first. Check the sale amount. | `sell silver` |
+| Recover a sale | **Buyback**. The last ten sales are available at the price paid. | `buyback silver` |
 
 [![Sell or Store tab with equipped and personal items](/termyra/screens/sell.webp)](/termyra/screens/sell.webp)
 
-*Check the state column before choosing a stack.*
-
-Unequip items before selling or depositing them. Favorite protects a stack from sale, deposit and dropping. Select Favorite again to remove protection. Buyback keeps the ten most recent sales at the price paid. Storage starts at 30 stacks. Press **U** to review buying ten more. Stored items have no carried weight or equipment effects.
-
-Purchases go to the player’s pack. Review the selected recipient, slot and displaced item before equipping or lending a purchase. Esc keeps it loose.
+*Favorite prevents sale, deposit and dropping. Choose Favorite again to remove protection.*
 
 [Inventory and Equipment screens](/termyra/interface/inventory/) · [Merchant and Storage screens](/termyra/interface/merchant/)

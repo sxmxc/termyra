@@ -1,0 +1,1 @@
+The sword favours another trip into a crypt. Its edge against the Widow is specific to that fight. The wearer’s Religion bonus can help earlier, provided the swordsman leads the [field check](/termyra/reference/rules/#checks-and-saves). Inspect the change in armor before putting the wielder in front.

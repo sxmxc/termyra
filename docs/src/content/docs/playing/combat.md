@@ -16,7 +16,20 @@ Watch actions, rolls, hits and conditions in order. **Space** speeds up the rema
 
 ## Select an action
 
-Use **1** for weapon attack, **2** for class actions, **3** for tonics, **4** for Defend and **5** for More. Left and Right change category. Up and Down or a click change the highlighted row. **Enter** opens the choice or commits a final target or confirmation. **Esc** backs out. For a two-target ability, both foes are selected when only two qualify. Otherwise use Space to mark targets and Enter to confirm. Each adventurer remembers their last ability during a fight. Finale targets every living foe. You can take one quick action before your main action.
+Decide on a quick action **before** your main action. If an enemy is about to channel Mend, compare the chance of interrupting it with the chance of finishing it outright. Against an ordinary attack a defensive action may protect you better.
+
+| Key | Choice |
+| --- | --- |
+| **1** | Attack with a weapon |
+| **2** | Browse class actions. Each member remembers their last selection in this fight. |
+| **3** | Drink a tonic |
+| **4** | Defend |
+| **5** | More actions, including Flee |
+| **H** | Rescue a fallen ally |
+
+Use **Left/Right** for categories and **Up/Down** or a click for rows. **Enter** opens a choice or commits a final selection. **Esc** backs out.
+
+For a pair attack you need two living foes. If only two qualify, both are selected. Otherwise mark them with **Space** and confirm with **Enter**. An all-foe ability such as Finale targets every living foe.
 
 Use a quick action to [drink a tonic](/termyra/playing/recovery/#treat-a-member). Healing needs missing HP. A resource tonic can restore missing points at full HP. Check stock separately from the gain. History keeps the tonic name across actor changes.
 
@@ -28,7 +41,15 @@ Use a quick action to [drink a tonic](/termyra/playing/recovery/#treat-a-member)
 
 Compare [starting techniques and resource costs](/termyra/reference/classes/) by class. Press **2** in combat to check the current cost for your character.
 
-Warriors and Paladins gain one point on a weapon attack, free class attack or Defend. Rage clears when leaving combat. Rangers regain one Focus and Rogues two Energy per main action. Bards recover one Inspiration per channel interrupted on hit. Each Warlock can recover one missing Pact charge per encounter when a direct attack kills a foe bearing their curse, even on a companion’s turn. Mana lasts until rest.
+## Recover class points
+
+| Class | Recovery |
+| --- | --- |
+| Warrior and Paladin | Gain one point on a weapon attack, free class attack or Defend. Rage clears after combat. |
+| Ranger and Rogue | Recover one Focus or two Energy respectively per main action. |
+| Bard | Gain one Inspiration per channel interrupted on hit. |
+| Warlock | Once per encounter for each Warlock, a direct attack killing a foe bearing their curse can restore one missing Pact charge, even on a companion’s turn. |
+| Mana users | Budget across fights until you rest. |
 
 ## Combat effects
 
@@ -40,6 +61,6 @@ Warriors and Paladins gain one point on a weapon attack, free class attack or De
 
 ## Leaving a fight
 
-**More → Flee** shows the destination and odds. Failure costs a turn. Escape keeps the expedition active. At zero HP, roll each death save manually. Three successes rescue you, three failures mean death. **Hardcore death is permanent.**
+**More → Flee** shows the destination and odds. Failure costs a turn. Escape keeps the expedition active. A member at zero HP can be rescued while an ally stands. Only a wiped company rolls death saves. **Hardcore death is permanent.**
 
 [Combat screen](/termyra/interface/combat/) · [Recovery and death saves](/termyra/playing/recovery/)

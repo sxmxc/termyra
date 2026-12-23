@@ -1,0 +1,1 @@
+The ordinary [Debt Collector](/termyra/reference/equipment/harpoon/) shares its name with this find. Inspect the properties before comparing prices. Look for the advantage against Clay Sentinels and check how much protection the wielder will give up. Sentinels can come as escorts even on a contract to clear the Archive.

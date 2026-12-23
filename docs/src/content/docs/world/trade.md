@@ -1,7 +1,7 @@
 ---
 title: Trade, magic and faith
 ---
-A load of grain from **Briarholt** can feed a mining crew in **Harrowden** for weeks. Getting it there in good condition keeps growers, millers, carters and practitioners of magic in work.
+A load of grain from [**Briarholt**](/termyra/world/briarholt/) can feed a mining crew in [**Harrowden**](/termyra/world/harrowden/) for weeks. Getting it there in good condition keeps growers, millers, carters and practitioners of magic in work.
 
 ## From field to furnace
 
@@ -11,12 +11,14 @@ In Harrowden, miners follow Mythril seams into the mountains. Enchanted lights l
 
 ## By river and road
 
-**Greywake** makes its living on the river. Boat crews carry bulk goods and salvage crews work the flooded ruins. A soaked bundle of deeds can be worth the cost of a boat if it settles who owns the landing.
+[**Greywake**](/termyra/world/greywake/) makes its living on the river. Boat crews carry bulk goods and salvage crews work the flooded ruins. A soaked bundle of deeds can be worth the cost of a boat if it settles who owns the landing.
 
-In **Dunwarren** the market extends underground. Many of the town’s people are Goblins. A trader can have a cart repaired on the surface and buy fittings from a workshop below. Couriers share the work of carrying news with practitioners who can send a message by magic. For a signed agreement, clients still want the paper.
+In [**Dunwarren**](/termyra/world/dunwarren/) the market extends underground. Many of the town’s people are Goblins. A trader can have a cart repaired on the surface and buy fittings from a workshop below. Couriers share the work of carrying news with practitioners who can send a message by magic. For a signed agreement, clients still want the paper.
 
 ## Pilgrims and healers
 
-At **Saint Orra’s Rest**, pilgrims share lodgings with families visiting the burial grounds. Religious houses train practitioners, care for the sick and keep local funerary customs alive. Priests who travel between settlements bring news of a death to relatives who could never afford the journey.
+At [**Saint Orra’s Rest**](/termyra/world/orra/), pilgrims share lodgings with families visiting the burial grounds. Religious houses train practitioners, care for the sick and keep local funerary customs alive. Priests who travel between settlements bring news of a death to relatives who could never afford the journey.
 
-Divine healing is familiar enough here. Ask two pilgrims where that power comes from and they may spend the whole road to [Lastbridge](/termyra/world/tin-bell/) in friendly disagreement.
+Divine healing is familiar enough here. Ask two pilgrims where that power comes from and they may spend the whole road to [Lastbridge](/termyra/world/lastbridge/) in friendly disagreement.
+
+Follow [the ore trade](/termyra/world/craft/) or [a travelling priest](/termyra/world/burial/) along these roads.

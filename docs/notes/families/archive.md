@@ -1,0 +1,3 @@
+Floodwater reached the courts and offices where [Avarren](/termyra/world/avarren/) kept debts, deeds and agreements. Salvagers from [Greywake](/termyra/world/greywake/) know a readable signature can decide who owns a landing. Drying lines, copy lofts and mould wards show the labour involved in keeping a record fit to consult.
+
+One job may take you past an appeal desk and witness box, another through a bindery. Look for a debt writ or a ferry bell and check what you can do with it. Grave fog can leave a caster short of points before a fight. The Notary is a recurring office on these contracts. Defeating one doesn’t settle the court record in [Washing day](/termyra/quests/washing/).

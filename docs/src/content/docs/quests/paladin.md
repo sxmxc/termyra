@@ -1,0 +1,18 @@
+---
+title: The Unbroken Oath
+---
+
+[Custodian Vera](/termyra/characters/custa/) carries an empty sword case. Tomorrow a novice must touch a ceremonial blade that a previous custodian had buried. A [Paladin](/termyra/reference/classes/paladin/) can take the commission after [supper](/termyra/quests/chair/). Ask to hear the words in use today before agreeing to search.
+
+Vera will accept the inscription if the sword stays where it lies. Visit [The door of asylum](/termyra/quests/asylum/) and return to her for a decision about admission.
+
+[Lia](/termyra/characters/lia/) will have to say the words tomorrow. Vera remembers her own hands shaking in the gloves. She’s used the current form more than a hundred times. Whoever has the right to admit a stranger has considerable power over the person swearing it.
+
+The return assignment is [The chapter house](/termyra/quests/house/).
+
+<details data-pagefind-ignore>
+<summary>Spoilers — The Unbroken Oath, outcomes</summary>
+
+The difference between shelter for every soul and shelter for those admitted comes down to three families at a gate. The old words give you the authority to act for Lia, even against the order. Taking responsibility for those outside keeps the house closed. Vera still has to explain the missing flour. Remember the gate when [Nell](/termyra/characters/nell/) asks where families can go.
+
+</details>

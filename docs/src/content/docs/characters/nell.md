@@ -1,0 +1,19 @@
+---
+title: Nell Vey
+---
+
+Nell keeps the toll road. She wears a boiled apron over her uniform and has the authority to lift the rope in [The red wash](/termyra/quests/wash/).
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the washers</summary>
+
+Her sister washed the sheets and remembers blisters before fever. Nell wants the tags checked and the sheds walked before she lets the carts through. For isolation she moves the post to pass soup over the wall. With a cordon she wants a name on the first cart in case the next watch turns it back. Moving households early leaves her ready to walk until morning for another pair of boots.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — letters to Linn</summary>
+
+After isolation the last washer can sit up. Under guard Nell sends a list every morning and sometimes the carts return empty. With early reception she boils water for two families per hearth. If the road then closes she counts the last child twice before Tern releases the brake.
+
+</details>

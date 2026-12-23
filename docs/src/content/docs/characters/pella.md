@@ -1,0 +1,12 @@
+---
+title: Pella Moss
+---
+
+Pella grows onions at [Briarholt](/termyra/world/briarholt/). She brings a split pear to the Tin Bell for a [Druid](/termyra/quests/druid/) to examine. White roots fill its core and turn towards a grave if cut nearby. Trying to lift one strand overturned the pigsty.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — her share</summary>
+
+Pella wants the land back. Recovering it brings a request to fill a school basket. Sharing the water sells out the pears by noon but leaves [Til](/termyra/characters/til/) asking for another shift. With barley established she can spare seed for a second field. If the crop goes to the children, she takes the cart down herself and rings the dinner bell.
+
+</details>

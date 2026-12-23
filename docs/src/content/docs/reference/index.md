@@ -1,20 +1,30 @@
 ---
-title: Game reference
-description: Look up class abilities, equipment, conditions, progression and opponents.
+title: Game Wiki
 ---
-Use the [rules and rolls](/termyra/reference/rules/) guide to read a check, save or attack. The tables follow the current game. An older realm or an adventure already in progress may use earlier values.
+
+Start at [the Tin Bell](/termyra/world/tin-bell/) with a seat by the mantel, trace the old roads beneath [the Blackward March](/termyra/world/march/), or look up a particular roll. Story solutions and later events are folded away under **Spoilers**. Open only the stage you want to read.
+
+## Explore Termyra
+
+| Browse | A place to begin |
+| --- | --- |
+| [Characters](/termyra/characters/) | Why [Edric](/termyra/characters/edric/) had to lay the same rail twice, and who [Nett](/termyra/characters/nett/) plays at draughts |
+| [Locations](/termyra/world/locations/) | From [Lastbridge](/termyra/world/lastbridge/) to the workshops of [Harrowden](/termyra/world/harrowden/) |
+| [Quests](/termyra/quests/) | [The Roads Below](/termyra/quests/roads/), [personal campaigns](/termyra/quests/#class-campaigns) and [errands at the inn](/termyra/quests/#other-quests) |
+| [World and lore](/termyra/world/) | [Avarren](/termyra/world/avarren/), [the Closing](/termyra/world/closing/) and the [customs of the March](/termyra/world/culture/) |
 
 ## Build a character
 
-- Compare [classes](/termyra/reference/classes/), their [specializations](/termyra/reference/specializations/) and [abilities](/termyra/reference/abilities/). Each technique lists its cost before and after mastery.
-- Look up [races](/termyra/reference/races/), [backgrounds](/termyra/reference/backgrounds/) and the trade-offs of [starting traits](/termyra/reference/traits/).
-- Check [skills](/termyra/reference/skills/) for field checks and [proficiencies](/termyra/reference/proficiencies/) for equipment requirements.
-- See [advancement](/termyra/reference/advancement/) for XP thresholds and level choices.
+Compare [races](/termyra/reference/races/), [classes](/termyra/reference/classes/), [backgrounds](/termyra/reference/backgrounds/) and [traits](/termyra/reference/traits/). [Skills](/termyra/reference/skills/) help with checks. [Proficiencies](/termyra/reference/proficiencies/) determine what you can equip.
+
+Follow a class into its [specializations](/termyra/reference/specializations/) or compare the cost and targeting of [abilities](/termyra/reference/abilities/) before choosing mastery. [Advancement](/termyra/reference/advancement/) lists XP and level choices.
 
 ## Pack for the road
 
-Find [weapons and armor](/termyra/reference/equipment/), [consumables](/termyra/reference/equipment/#consumables) and [treatments](/termyra/reference/conditions/). The [generated equipment tables](/termyra/reference/forge/) explain materials, conditional bonuses and unique pieces, including names of enemies.
+[Weapons, armour and accessories](/termyra/reference/equipment/) · [Unique equipment](/termyra/reference/unique/) · [Materials and modifiers](/termyra/reference/forge/) · [Items and quest possessions](/termyra/items/) · [Conditions and treatments](/termyra/reference/conditions/)
 
 ## Bestiary (spoilers)
 
-The [enemy list](/termyra/reference/enemies/) and [dungeon families](/termyra/reference/families/) reveal opponents, Keepers and hazards. To learn by exploring, start with [reading enemy intentions](/termyra/interface/combat/) instead.
+[Dungeon families](/termyra/reference/families/) list recurring hazards, inhabitants and finds. The [bestiary](/termyra/reference/enemies/) shows who can accompany or summon whom. For tactics without a list of opponents see [reading intentions](/termyra/interface/combat/).
+
+[Rules and rolls](/termyra/reference/rules/) explains checks, attacks and settlement. Tables follow the current game. Older realms and adventures in progress may use earlier values.

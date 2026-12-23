@@ -12,11 +12,25 @@ Choose **Q** for Quick creation or **C** for Custom. Both ask for a [race](/term
 
 *Left and Right switch between Overview, Training and Equipment.*
 
-Quick creation suggests a complete build. Custom lets you select a [background](/termyra/reference/backgrounds/), allocate attributes, resolve overlapping training, choose up to two compatible [traits](/termyra/reference/traits/) and compare starting equipment. See [attributes and training](/termyra/reference/rules/#attributes-and-training).
+Choose **Quick** for a complete suggestion. Use **Custom** if you want to make any of these decisions yourself.
 
-Use Tab for identity fields and actions. Suggestions do not reserve names. Choose Review. **Y** saves, Esc edits and X cancels. If the connection drops during confirmation, rejoin and check the roster. Unconfirmed drafts end on disconnect.
+1. Pick a [background](/termyra/reference/backgrounds/). Look at possessions as well as trained skills.
+2. Allocate [attributes](/termyra/reference/rules/#attributes-and-training). Compare your class’s primary score with the attribute your weapon uses.
+3. Resolve overlapping training. A repeated skill gives you a replacement. Choose up to two compatible [traits](/termyra/reference/traits/) if their drawbacks suit you.
+4. Compare kits. For example, a Bard choosing the sword kit starts with a [Travel Lute](/termyra/reference/equipment/travel-lute/).
 
-Use A to switch between active and archived characters, R to refresh, N for the next page, F to return to the first and Esc to return to realms. Enter selects an active character and I inspects without taking control. Open M to manage the highlighted character. Choose D to delete, T to retire or U to restore a recoverable archive. Review the consequences before confirming.
+Use **Tab** to move between identity fields and actions. Suggestions don’t reserve names. Choose **Review**, then **Y** to save, **Esc** to edit or **X** to cancel. If the connection drops during confirmation, rejoin and check the roster before trying again. An unconfirmed draft ends on disconnect.
+
+### Return to a character
+
+| Task | Roster control |
+| --- | --- |
+| Play or inspect | **Enter** selects an active character. **I** opens a read-only sheet. |
+| Find another character | **A** switches between active and archived. **R** refreshes. **N** goes to the next page and **F** to the first. |
+| Retire, delete or restore | **M** opens Manage for the highlighted character. Choose **T**, **D** or **U** respectively and review the consequences. Only recoverable archives can be restored. |
+| Choose a different realm | **Esc** |
+
+**Hardcore death is permanent.** Restoring an archive cannot bring a deceased Hardcore character back.
 
 ## Live character sheet
 
@@ -35,7 +49,9 @@ Use **Left/Right** for tabs and **Up/Down** for rows. **Enter** opens inspection
 
 When the company earns levels, choose a member to advance or leave it for later. At the Tin Bell press **L** to return. From Company, **A** selects the highlighted member’s Advancement tab. Check who you are developing with **Q/E**. Deployed members earn full expedition XP and reserves half, with a floor two earned levels behind you. New prospects start at that floor.
 
-Use Up and Down to follow the proposed levels. Compare alternatives with **[** and **]**. Changing an earlier choice restores the defaults for later levels. **R** restores all defaults. The first option is selected initially. Compare its effect with the other choices before committing. Use Page Up and Page Down for long descriptions. Space speeds up a reveal and **X** finishes it. Enter reviews the whole plan. Press Enter again to commit it for that member. Esc backs out.
+1. Move through earned levels with **Up/Down**. Use **[** and **]** to compare alternatives. The plan starts with the first choice at each step.
+2. Work from the earliest decision forward. Changing one restores defaults for later choices. **R** restores the whole plan. Use **Page Up/Down** to read longer descriptions.
+3. Press **Enter** to review every level for this member. **Esc** goes back. A second **Enter** commits the plan. **Space** speeds up the reveal and **X** finishes it.
 
 [![Level two raises Neris’s maximum HP to 15 and improves ability attacks](/termyra/screens/level.webp)](/termyra/screens/level.webp)
 
@@ -45,4 +61,12 @@ At five, compare all three paths. A second technique follows at ten, a choice at
 
 Promote a different trained skill to Expert at 7 and 13. Choose one for Master at 17. At +6 proficiency these ranks contribute +9 and +12. Compare Skills before choosing who leads. See [advancement](/termyra/reference/advancement/) for the full schedule.
 
-To reconsider a build, speak with Ysra Dain under People. Retrain from your original creation choices. The first change is free for each character. Later changes cost three gold per applied level. Retraining does not refill health or resources.
+## Retraining
+
+Retrain to revisit earned choices such as your specialization or a mastery that needs two targets. You keep your creation choices, class and background. A member needs an applied level with a choice. The first is the attribute decision at level four.
+
+1. At the inn open **People** and ask [Ysra Dain](/termyra/characters/ysra/) to go over the drills.
+2. Select the member with **Q/E**. Check the name and fee. The first retraining is free for each member. Later changes cost three gold per applied level, so a second plan at level six costs eighteen gold.
+3. Rebuild from the original scores through the member’s current level. Check later choices again after changing a path. Review and confirm as for a level up, or back out with **Esc**.
+
+Review any equipment that requires a particular path or technique afterwards. Retraining doesn’t refill HP or class points. Rest separately.

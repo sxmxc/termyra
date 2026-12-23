@@ -1,0 +1,12 @@
+---
+title: Til
+---
+
+Til tends the hot beds in [The borrowed orchard](/termyra/quests/orchard/) and weighs scraps before returning them to the soil. In the school kitchen there are two wooden spoons for every bowl.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — feeding the school</summary>
+
+The dead turn Til’s compost all night. Losing the roots means losing a harvest. Til asks for the windfalls to preserve, or offers [Pella](/termyra/characters/pella/) half the pears in exchange for water. With rain Til can grow barley on both banks. The second field lets six hands leave and the children help thresh in daylight.
+
+</details>

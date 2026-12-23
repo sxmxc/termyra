@@ -22,7 +22,7 @@ Select a person or reply with the arrows and Enter. In the browser you can click
 
 ## Campaigns and the Journal
 
-Visitors at the Tin Bell can introduce The Roads Below. Your character’s class determines which personal campaign you can follow. Companions may open other approaches. Ordinary work remains available between assignments, after a story ends and at level twenty.
+Visitors at the Tin Bell can introduce [The Roads Below](/termyra/quests/roads/). Your character’s class determines which personal campaign you can follow. Companions may open other approaches. Ordinary work remains available between assignments, after a story ends and at level twenty.
 
 Press **J** in the Tavern or type `journal` between fights. Read undertakings to recall what you promised, discoveries for what you learned and recent results for what happened. [See the Journal](/termyra/interface/conversations/).
 
@@ -30,8 +30,21 @@ People you help may send work to the board. A personal request can appear among 
 
 ## Social tavern
 
-Tab and Shift+Tab move between services, channels and adventurers. Press P to select a player, then Enter for Whisper, Inspect or Mute. A muted player remains available for Unmute after leaving. Public inspection shares character name, class and level.
+Use **Tab** or **Shift+Tab** to move between services, channels and adventurers. Press **P** and select a player, then **Enter** to whisper, inspect or mute. Public inspection shares name, class and level. Muted players remain available for Unmute after leaving.
 
-In exploration type `/` and press Enter to open chat. Elsewhere press / to write. On the tab strip use Left and Right, then Enter. While writing, Tab and Shift+Tab change channels, Up and Down switch whispers, and Left and Right edit the draft. Page Up and Page Down read history. Enter sends. Escape returns to the strip, then to play. A star marks unread messages. System is read-only. Chat closes with the character session.
+### Send a message
+
+1. Press **/** to write. At the exploration prompt type `/` and press **Enter**.
+2. Check the channel before sending. On the tab strip use **Left/Right** then **Enter**. A star means unread messages. System is read-only.
+3. Write your message. **Enter** sends it. **Esc** returns to the strip, then to play.
+
+| While writing | Control |
+| --- | --- |
+| Change channel | Tab or Shift+Tab |
+| Switch whisper recipient | Up/Down |
+| Edit the draft | Left/Right |
+| Read earlier messages | Page Up/Down |
+
+Chat closes with the character session.
 
 The board, exploration and combat support a chat overlay. Realm and Whisper remain available away from home. Tavern delivery ends on departure. Press / to chat in battle and Esc twice to resume your selection. Your expedition remains private even while you chat.

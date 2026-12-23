@@ -4,6 +4,12 @@ use engine::{
     combat::{Equipment, Trigger},
 };
 
+fn route(category: &str, name: &str) -> String {
+    format!("{category}/{}", name.to_lowercase().replace(' ', "-"))
+}
+pub(super) fn relic_link(r: &engine::adventure::Relic) -> String {
+    link(&route("unique", &r.name), &r.name)
+}
 fn slot(s: Slot) -> String {
     match s {
         Slot::Main => "Main hand".into(),
@@ -73,11 +79,83 @@ impl Catalogue<'_> {
                     Equipment::Heavy(n) => armor(&mut t, "Heavy", n),
                 },
                 None if tonic.is_some() => "Consumables",
+                None if b.adventures.iter().any(|a| {
+                    a.rooms
+                        .iter()
+                        .any(|r| r.unique.is_some() && r.item.as_ref() == Some(&g.id))
+                }) =>
+                {
+                    "Quest items"
+                }
                 None if g.slot.is_some() => "Accessories and implements",
                 None if g.skill.is_some() => "Tools",
                 None if listing.is_some_and(|l| l.stock == Stock::Valuable) => "Valuables",
                 None => "Possessions",
             };
+            line(&mut t, "Category", group);
+            for kit in self.d.packages.iter().filter(|k| k.items.contains(&g.id)) {
+                line(
+                    &mut t,
+                    &format!("Starting kit · {}", kit.display_name),
+                    self.links(
+                        "classes",
+                        self.d
+                            .classes
+                            .iter()
+                            .filter(|c| c.starting_packages.contains(&kit.id))
+                            .map(|c| &c.id),
+                    )?,
+                );
+            }
+            line(
+                &mut t,
+                "Background",
+                self.links(
+                    "backgrounds",
+                    self.d
+                        .backgrounds
+                        .iter()
+                        .filter(|a| a.starting_possessions.contains(&g.id))
+                        .map(|a| &a.id),
+                )?,
+            );
+            line(
+                &mut t,
+                "Possible loot",
+                self.links(
+                    "families",
+                    b.treasures
+                        .iter()
+                        .filter(|a| {
+                            [&a.common, &a.uncommon, &a.rare, &a.advanced]
+                                .iter()
+                                .any(|pool| pool.contains(&g.id))
+                        })
+                        .map(|a| &a.id),
+                )?,
+            );
+            line(
+                &mut t,
+                "Same slot and training",
+                self.links(
+                    "equipment",
+                    b.goods
+                        .iter()
+                        .filter(|other| {
+                            other.id != g.id
+                                && g.slot.is_some()
+                                && g.slot == other.slot
+                                && !g.requires.is_empty()
+                                && g.requires == other.requires
+                        })
+                        .map(|a| &a.id),
+                )?,
+            );
+            line(
+                &mut t,
+                "Unique form",
+                join(f.relics.iter().filter(|r| r.base == g.id).map(relic_link)),
+            );
             line(&mut t, "Weight", g.weight);
             if let Some(s) = g.slot {
                 line(
@@ -144,7 +222,7 @@ impl Catalogue<'_> {
                 } else {
                     line(
                         &mut t,
-                        "Base price",
+                        "[Orla Reed](/termyra/characters/orla/) · base price",
                         format!(
                             "{} gold{}",
                             l.price,
@@ -161,22 +239,46 @@ impl Catalogue<'_> {
                 }
             }
             if f.materials.iter().any(|m| m.bases.contains(&g.id)) {
-                line(&mut t, "Variants", link("forge", "Materials and modifiers"))
+                line(
+                    &mut t,
+                    "Materials",
+                    join(
+                        f.materials
+                            .iter()
+                            .filter(|m| m.bases.contains(&g.id))
+                            .map(|m| link(&route("materials", &m.name), &m.name)),
+                    ),
+                )
             }
+            let introduction = if tonic.is_some() {
+                "Outside combat, [give a dose](/termyra/playing/recovery/#treat-a-member) to a conscious deployed member. In battle the acting member drinks it as a quick action. At least one benefit must apply. Check the preview for the actual gain."
+            } else {
+                &g.description
+            };
             p.entry(
                 &format!("equipment/{}", g.id),
                 &g.name,
                 group,
-                if tonic.is_some() {format!("Use a quick action to [drink in combat](/termyra/playing/recovery/#treat-a-member).\n{t}")}else{format!("{}\n{t}", g.description)},
+                format!("{introduction}\n{t}"),
             )?;
         }
         let mut forge = String::from(
             "Inspect a find to see all its properties. The short name shows only one modifier. [Compare items for a wearer](/termyra/playing/equipment/).\n\n## Rarity\n\nCommon items have no rolled modifiers. Uncommon, Rare, Epic and Legendary pieces carry one through four respectively. Legendary gear also carries the Keeper’s bane. Unique pieces have fixed combinations.\n\n## Materials\n\n| Material | Weight change | Added value | Bases |\n|---|---|---|---|\n",
         );
         for m in &f.materials {
+            let path = route("materials", &m.name);
+            let mut details = table();
+            line(&mut details, "Weight change", format!("{:+}", m.weight));
+            line(&mut details, "Added value", m.value);
+            line(
+                &mut details,
+                "Compatible bases",
+                self.links("equipment", &m.bases)?,
+            );
+            p.entry(&path,&m.name,"",format!("The finished piece weighs at least one unit. Compare [materials and modifiers](/termyra/reference/forge/).\n{details}"))?;
             forge.push_str(&format!(
                 "| {} | {:+} | {} | {} |\n",
-                m.name,
+                link(&path, &m.name),
                 m.weight,
                 m.value,
                 self.links("equipment", &m.bases)?
@@ -199,9 +301,42 @@ impl Catalogue<'_> {
             "\n## Unique equipment\n\n| Name | Base | Family | Properties |\n|---|---|---|---|\n",
         );
         for r in &f.relics {
+            let mut details = table();
+            line(
+                &mut details,
+                "Family",
+                self.reference("families", &r.family)?,
+            );
+            line(
+                &mut details,
+                "Base equipment",
+                self.reference("equipment", &r.base)?,
+            );
+            let base = b.good(&r.base).map_err(|_| "missing relic base")?;
+            if let Some(position) = base.slot {
+                line(
+                    &mut details,
+                    "Slot",
+                    if base.two {
+                        "Two hands".into()
+                    } else {
+                        slot(position)
+                    },
+                );
+            }
+            line(
+                &mut details,
+                "Requires",
+                self.links("proficiencies", &base.requires)?,
+            );
+            for effect in &r.effects {
+                line(&mut details, "Property", self.property(effect, true)?);
+            }
+            let title = format!("{} (unique)", r.name);
+            p.entry(&route("unique",&r.name),&title,"",format!("Look for this form in Keeper loot, caches or assignment rewards. Its material can still change weight and resale value. [Compare unique finds](/termyra/reference/forge/#unique-equipment).\n{details}"))?;
             forge.push_str(&format!(
                 "| {} | {} | {} | {} |\n",
-                r.name,
+                relic_link(r),
                 self.reference("equipment", &r.base)?,
                 self.reference("families", &r.family)?,
                 join(
@@ -212,7 +347,7 @@ impl Catalogue<'_> {
                 )
             ))
         }
-        p.page("forge", "Generated equipment", &forge)?;
+        p.page("forge", "Materials and modifiers", &forge)?;
         let mut conditions = String::from(
             "Use `effects` in exploration or **C** in combat. Rest treats the whole roster. [Recovery and Hardcore](/termyra/playing/recovery/)\n",
         );

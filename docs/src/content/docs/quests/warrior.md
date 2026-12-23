@@ -1,0 +1,18 @@
+---
+title: The Missing Standard
+---
+
+[Ada Rill](/termyra/characters/ada/) has a professional interest in cloth and a personal interest in one particular length of wool. A rag dealer offered her regimental colours by the yard. She wants a [Warrior](/termyra/reference/classes/warrior/) to find where the cutting began.
+
+After [the supper at the Bell](/termyra/quests/chair/), ask Ada to show you the cut. Follow [The colours stair](/termyra/quests/colours/), then return to Ada. The account on her brother’s memorial is at stake.
+
+On the stair it matters who wielded a sword and which side of a door they stood on. At home the families have an account carved in stone. [Penn](/termyra/characters/penn/) can answer the first question. Ada wants to know whether to change the inscription.
+
+The return assignment is [The signature](/termyra/quests/signature/).
+
+<details data-pagefind-ignore>
+<summary>Spoilers — The Missing Standard, outcomes</summary>
+
+Taking the whole standard to a hearing exposes the survivors to questions but gives them a chance to correct the official account. A soldier willing to challenge orders also makes a useful witness for the ward delegates. With only the hem, the cloth can still pass to the families. The regiment keeps its version on the memorial.
+
+</details>

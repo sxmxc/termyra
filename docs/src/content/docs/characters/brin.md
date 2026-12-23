@@ -1,0 +1,29 @@
+---
+title: Brin Tallow
+---
+
+Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell](/termyra/world/tin-bell/) she likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). She warns guests against talking across Elian.
+
+## Work and supper
+
+Brin describes the division of labour succinctly. She takes the company down holes and Elian gets them out. [Mara](/termyra/characters/mara/) finds them ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
+
+Brin taps the table with the stump of a finger. Elian suggests asking why the wolf in Brin’s account of the injury had a hinge. The physician also claims they once tried exchanging duties during surgery and Brin kept fainting.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — An Empty Chair</summary>
+
+Ask about the tapping before [joining supper](/termyra/quests/chair/). Two short taps and a scrape ask whether anyone’s alive on the other side. Brin answers your attempt from beneath the table. Iron pipe carries the sound for some distance.
+
+When the floor heaves, Brin catches the pot between her boots and directs everyone away from the chimney. At dawn she takes the first coach to Harrowden. Her last request is for Edric to keep their seats.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the fan house and afterwards</summary>
+
+Brin goes in search of bad air with Sella’s eldest while Elian stays with the sick. The signal can bring fitters to the search. At [the windlass](/termyra/quests/duct/) Brin comes up with the boy if the cradle goes first or a second team can use the ladder. With the fan alone he says she pushed him ahead. Elian keeps asking about brass heels. There’s no confirmation of death.
+
+Back at the inn Brin disputes the debt of a pair of boots. Ask about the other side and she remembers men working the fan by hand beside a wheel turning on its own. A man said his father was in it. Brin thought he meant caught in the spokes. Later Linn can report porters practising the captain’s signal as they unload.
+
+</details>

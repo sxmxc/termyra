@@ -6,7 +6,7 @@ const base = import.meta.env.BASE_URL;
 <StarlightPage frontmatter={{
   title: 'Termyra',
   template: 'splash',
-  description: 'Player guide, game reference and hosting instructions for the terminal and browser RPG.',
+  description: 'Player guide, game wiki and hosting instructions for the terminal and browser RPG.',
   hero: {
     image: { html: `<a href="${base}interface/combat/"><img src="${base}screens/battle.webp" width="1280" height="698" alt="See how to read enemy intent in your first battle"></a>` },
     tagline: 'A turn-based RPG for terminals and browsers. Meet other players at the tavern, recruit companions and lead your company through private dungeons.',
@@ -18,7 +18,7 @@ const base = import.meta.env.BASE_URL;
 }}>
   <CardGrid>
     <LinkCard title="Your first adventure" href={base+'first-adventure/'} description="Choose a realm, create a character and take your first contract." />
-    <LinkCard title="Game Reference" href={base+'reference/'} description="Compare classes, look up a technique or treat a condition." />
+    <LinkCard title="Game Wiki" href={base+'reference/'} description="Meet the regulars, follow a quest or compare abilities and equipment." />
     <LinkCard title="Self-Hosting" href={base+'self-hosting/'} description="Install a server, manage realms and protect your backups." />
     <LinkCard title="Interface Guide" href={base+'interface/'} description="Read the map, follow the combat order and find your way around the Tin Bell." />
   </CardGrid>

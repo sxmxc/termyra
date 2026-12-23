@@ -1,0 +1,1 @@
+A bow lets its wielder attack from the rear without the melee penalty. The Chief is the particular reason to bring this one back to the Warrens. Elsewhere, weigh the gain in weapon power against the loss of magic if the archer also casts spells.

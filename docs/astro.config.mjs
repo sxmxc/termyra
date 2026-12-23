@@ -24,14 +24,17 @@ export default defineConfig({
       ] },
       { label: 'Interface Guide', collapsed: true, items: [{ autogenerate: { directory: 'interface' } }] },
       { label: 'Playing Termyra', collapsed: true, items: [{ autogenerate: { directory: 'playing' } }] },
-      { label: 'World', collapsed: true, items: [
-        'world/termyra', 'world/tin-bell', 'world/trade', 'world/avarren',
-      ] },
-      { label: 'Game Reference', collapsed: true, items: [
-        'reference', 'reference/rules', 'reference/classes', 'reference/specializations',
-        'reference/abilities', 'reference/races', 'reference/backgrounds', 'reference/traits',
-        'reference/skills', 'reference/proficiencies', 'reference/equipment', 'reference/forge',
-        'reference/conditions', 'reference/advancement', 'reference/enemies', 'reference/families',
+      { label: 'Game Wiki', collapsed: true, items: [
+        { label: 'Wiki Home', slug: 'reference' },
+        'characters', 'world/locations', 'quests', 'world',
+        { label: 'Character Development', collapsed: true, items: [
+          'reference/races', 'reference/classes', 'reference/specializations',
+          'reference/backgrounds', 'reference/traits', 'reference/skills',
+          'reference/proficiencies', 'reference/advancement',
+        ] },
+        'reference/abilities', 'reference/equipment', 'reference/unique',
+        'reference/forge', 'items', 'reference/families', 'reference/enemies',
+        'reference/conditions', { label: 'Game Mechanics', slug: 'reference/rules' },
       ] },
       { label: 'Self-Hosting', collapsed: true, items: [
         'self-hosting', 'configuration', 'networking', 'certificates', 'commands', 'updates', 'backups',

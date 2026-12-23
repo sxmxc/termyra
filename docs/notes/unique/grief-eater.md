@@ -1,0 +1,1 @@
+Check turn order before setting up the blade. A [Ranger’s Quarry](/termyra/reference/abilities/ranger/skill-2/) can prepare the target, but the next hit spends the Mark. Let the wielder strike before another ally takes it. The price of the extra damage is a little less protection against the rest of the room.

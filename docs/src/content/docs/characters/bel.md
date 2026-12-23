@@ -1,0 +1,12 @@
+---
+title: Bel
+---
+
+Bel grows barley and sleeps in the doorway with a bow across her knees. [Joss](/termyra/characters/joss/) wants to study the tracks. Bel has children to feed and needs either grain or meat. She waits at the grain store in [The salt lick](/termyra/quests/salt/).
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the leaders of the herd</summary>
+
+Once the company finds the ruined beds, Bel can turn the animals with a pan while the Ranger takes the pass. She warns about the little ones on the steep slope. If asked to cull the leaders, she waits for a clean shot, brings down two and asks for salt to keep the meat for weeks.
+
+</details>
