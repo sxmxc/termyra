@@ -281,10 +281,15 @@ def exercise_people(page, term, restart, reconnect):
             page.wait_for_timeout(70)
         capture(slug, title)
 
-    def settle(slug, advance=False):
-        resume()
+    def settle(slug, advance=False, conversation=True):
+        if conversation:
+            resume()
         command("return", "Return for")
         press(page,"y")
+        if slug == "crossing":
+            screen(page,"DUNGEON MASTER")
+            capture("closing", "Neris · The Second Closing")
+            web("x", "LEVEL UP · EARNED")
         if "LEVEL UP · EARNED" in page.locator("pre").text_content():
             timed("earned" if advance else "earned-" + slug, "Earned through settlement")
             if advance:
@@ -354,26 +359,73 @@ def exercise_people(page, term, restart, reconnect):
         ("north", "Return duct"), ("south", "Vane spindle"),
         ("east", "Hoist platform"), ("east", "Windlass"),
         ("talk to Hal Pike", "spare cable")], "brass heel")
+    def field(title, objective, entry, steps, slug):
+        web("Escape", "[Services]")
+        web("b", "ADVENTURE BOARD")
+        web("s", title)
+        web("Enter", objective)
+        web("d", entry)
+        for action, observation in steps:
+            command(action, observation)
+        settle(slug, conversation=False)
+
+    field("The Bread Gardens", "Cool the shutters", "Mirror wells", [
+        ("close brass shutters", "Steam clears"), ("east", "Hot terrace"),
+        ("open dark strip", "Little hooves"), ("south", "Shade bed"),
+        ("east", "Nursery"), ("pull nursery stop", "seed trays"), ("east", "Communal oven")], "bread")
+    field("The Long Descent", "Spend the timber", "Landing 17", [
+        ("east", "Bridge head"), ("pull rope bridge", "far end catches"),
+        ("north", "Rope bridge"), ("east", "Balcony 17"), ("east", "Landing 18"),
+        ("south", "Far landing"), ("secure survey line", "knot holds")], "descent")
+    field("The First Cart", "turning bay", "Turning bay", [
+        ("move hand loads", "porters form"), ("east", "Mine yard"),
+        ("move stranded wagon", "Neighbours chalk"), ("south", "Ward receiving"),
+        ("help unloading crew", "last ounce")], "cart")
     road("Washing day", "burial court", "daughters", "Orin", "Boat hook", [
         ("south", "Visiting stalls"), ("read tile", "Seven winters"),
         ("east", "Flooded court"), ("east", "Decrees arch"),
         ("read order", "All expired"), ("west", "Flooded court"),
         ("north", "Court ferry"), ("talk to Siv Fell", "mourners")], "dry loft")
+    field("The House of Rest", "Follow the hot", "Hired dining", [
+        ("east", "Steam laundry"), ("north", "Rinsing room"),
+        ("disarm rinse bell", "fall still"), ("east", "Press"),
+        ("disarm press bell", "exhausted hands"), ("east", "Release chamber"),
+        ("free laundry hand", "puts them on")], "funeral")
     road("The lifting house", "pump hand", "thousand kitchens", "Hear Orin", "Intake", [
         ("west", "Test valve"), ("read gauge", "Bypass holds"),
         ("south", "Header tank"), ("east", "Bucket walk"),
         ("south", "Tread wheel"), ("talk to Orin", "lift brought")], "outside")
+    field("The Silent District", "Prime the drive", "Empty cistern", [
+        ("east", "High bath"), ("open priming cock", "Air coughs"),
+        ("east", "Wooden drive"), ("help bath households", "carpenter brings")], "bath")
+    field("The Evacuation Road", "Remove a wagon", "Abandoned queue", [
+        ("east", "Examination couches"), ("move wagon wheel", "wagon sinks"),
+        ("pull wagon axle", "wood crumbles"), ("east", "Guard walk"),
+        ("north", "Drainage lip"), ("west", "Counting post"),
+        ("help return lane", "about the queue")], "queue")
     road("The noon muster", "gate records", "Betrayal", "sealed orders", "Clock tower", [
         ("north", "Muster stair"), ("read tally", "waiting on the lower"),
         ("west", "Outer guardroom"), ("read orders", "Close Lime"),
         ("east", "Muster stair"), ("east", "Examining room"),
         ("read returns", "All clear"), ("north", "Public benches"),
         ("talk to Marshal Olt", "sister says")], "protect them")
+    field("The Price of Witness", "Get the family", "Ferry stairs", [
+        ("east", "Riverside houses"), ("move decoy boat", "search party"),
+        ("north", "Chapel steps"), ("open chapel doors", "sound of a choir"),
+        ("west", "Ferry wharf")], "witness")
     road("The red wash", "toll road", "Two women", "laundry tags", "Upper toll", [
         ("south", "Rope sheds"), ("east", "Chapel yard"),
         ("north", "Boiling yard"), ("read tags", "Boil apart"),
         ("south", "Chapel yard"), ("east", "Cordon"),
         ("talk to Nell Vey", "sister washed")], "soup")
+    field("The Falling Ward", "Send the lift", "Lower flight", [
+        ("pull bed cradle", "Sella rides"), ("east", "Rail break"),
+        ("pull last rail", "pump crashes"), ("south", "Side bore"),
+        ("east", "Ward main"), ("repair flour mill", "mill turns")], "fall")
+    field("The Keeper of Vacancies", "Catch the counterweight", "Dispatch chains", [
+        ("repair counterweight", "chain stops"), ("east", "Keeper’s desk"),
+        ("north", "Vacant station"), ("help living shift", "gauge holds"),
+        ("south", "Keeper’s desk"), ("secure staggered relief", "Sen clears")], "keeper")
     road("The last shift", "last shift", "foundations", "brake settings", "Turnstile", [
         ("east", "Granary"), ("read board", "Nine days"),
         ("north", "Staging floor"), ("west", "Engine bed"),
@@ -383,9 +435,15 @@ def exercise_people(page, term, restart, reconnect):
     meet("Linn Vale", "Call the delegates")
     web("1", "half of the brake pin")
     web("1", "Send the pin back")
-    web("1", "The Second Closing")
-    capture("closing", "Neris · The Second Closing")
+    web("1", "the runner your word")
     web("Escape", "[People]")
+    field("The Crossing", "Secure the staging", "Staging floor", [
+        ("secure bearer position", "woman sets"), ("east", "Engine gallery"),
+        ("east", "Freight bend"), ("read half pin", "teeth mesh"),
+        ("west", "Engine gallery"), ("south", "Maintenance stair"),
+        ("free maintenance party", "fitter comes"), ("secure inner pins", "last coil"),
+        ("north", "Engine gallery"), ("east", "Freight bend"), ("east", "Dispatch junction"),
+        ("north", "Outer gate"), ("pull signal rope", "Tern pulls")], "crossing")
     web("Escape", "[Services]")
     web("b", "ADVENTURE BOARD")
     web("End", "Seal watch")
