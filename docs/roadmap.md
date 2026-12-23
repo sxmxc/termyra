@@ -103,7 +103,7 @@ Solo and company routes reach levels 16–20 without mandatory procedural work. 
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
-Play 27 is ready for owner review. P8-03 is the next planned implementation.
+The owner accepted and closed P8-02 after independent review of play 27. Acceptance covers procedural assignment and employer selection, fewer repeated encounter compositions, campaign-dependent opportunities, five additional inhabitants, equipment generation and optional exploration, rotating forged stock, personal campaign XP and personal adventure improvements. The review includes save compatibility and verification. P8-03 is in progress.
 
 Give players reasons to choose a particular employer, family or optional room during and after the campaign. Build on P8-01 decisions in later offers. Tune the existing Director, encounter generation and reusable content across all five families. New inhabitants and enemy combinations should change tactics. Renaming enemies or inflating health adds little variety.
 

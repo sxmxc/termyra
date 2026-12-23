@@ -374,20 +374,43 @@ fn measure_posting(mut g: Game, b: &Book, rank: usize, source: u32, out: &mut Ou
     }
 }
 
-// Compare full boards with a freight promise or a settled crossing.
-// Membership can overlap. Do not count these as ordinary departures.
+// Match the two mutually exclusive First Cart routes on the same board.
+// Keep the V31 synthetic overload separate for longitudinal comparisons.
 fn campaign_board(game: &Game, b: &Book, seed: u64, out: &mut Output) {
-    for settled in [false, true] {
+    for (label, route, settled) in [
+        ("freight", Some((4, "freight")), false),
+        ("landing", Some((1, "public_bay")), false),
+        ("settled", Some((4, "freight")), true),
+        ("stress freight", None, false),
+        ("stress settled", None, true),
+    ] {
         let mut g = game.clone();
-        g.story.finished.extend([404, 722]);
-        g.story
-            .decisions
-            .extend(["freight".into(), "public_bay".into(), "smuggle".into()]);
+        g.story.finished.insert(404);
+        if let Some((outcome, decision)) = route {
+            g.story.quests.insert(11, Some(outcome));
+            g.story.quests.insert(1404, Some(1));
+            g.story
+                .decisions
+                .extend([decision.into(), "delivered".into()]);
+        } else {
+            // Impossible combination, including a Rogue posting on a Mage.
+            g.story.finished.insert(722);
+            g.story
+                .decisions
+                .extend(["freight".into(), "public_bay".into(), "smuggle".into()]);
+        }
         if settled {
             g.story.quests.insert(46, Some(1 + (seed % 7) as u32));
         }
         let jobs = g.postings(b);
-        let label = if settled { "settled" } else { "freight" };
+        if let Some((outcome, _)) = route {
+            for (source, expected) in [(15, outcome == 4), (19, outcome == 1)] {
+                assert_eq!(
+                    jobs.iter().any(|job| job.spec.source == Some(source)),
+                    expected && !settled
+                );
+            }
+        }
         let mut seen = Vec::new();
         for entry in g.board().unwrap().iter().chain(&jobs) {
             let s = &entry.spec;

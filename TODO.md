@@ -10,7 +10,7 @@ Accepted and closed. See the [campaign scope](docs/roadmap.md#p8-01--campaign-ex
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
-Implemented for owner review. See [P8-02 acceptance](docs/roadmap.md#p8-02--procedural-variety-equipment-economy-and-balance), [diagnostic procedures](docs/testing/checks.md) and [verification limits](docs/handoff.md).
+Accepted and closed by the owner. See [P8-02 acceptance](docs/roadmap.md#p8-02--procedural-variety-equipment-economy-and-balance), [diagnostic procedures](docs/testing/checks.md) and [verification limits](docs/handoff.md).
 
 ### P8-03 — Player experience, accessibility and social safety
 
@@ -44,7 +44,7 @@ Implemented for owner review. See [P8-02 acceptance](docs/roadmap.md#p8-02--proc
 - [ ] Replace blind cycling with visible editable alternatives for specialization, mastery, training and other choices. Mark current selections and compare capabilities, costs, benefits and tradeoffs before one deliberate confirmation. Revalidate dependent choices after edits, retaining valid picks and explaining necessary replacements instead of resetting all later selections. Keep progression rules unchanged and all advancement in the shared sheet.
 - [ ] Check [P7 usability findings](docs/testing/checks.md#p7-independent-evaluation) against connected play. Surface the supper invitation, visitors and conversations without steering decisions. Shorten returns, restore selection and prevent queued or repeated input from choosing a response. Test reasonable names and actions for described scenery, interactable objects and loot. Streamline selling and storing unwanted gear while keeping wearer, quantity and conditional property triggers clear.
 - [ ] Compare routine steps before and after. Use [gallery captures](docs/testing/checks.md#termyra-reference-comparison) and connected native and browser journeys at 80×24 and larger sizes. Use extra space for comparisons and detail. Shrink or omit art first. Verify keyboard-only access, focus and scroll recovery, narrow resizing, browser zoom, readable announcements, contrast, ASCII, reduced color and monochrome. Support reduced motion and a separate artwork toggle. Check missing assets and ensure text alone conveys every essential fact and action.
-- [ ] Agree display identity, visibility defaults, channel rules, sanctions, escalation, retention and deletion with the owner. Implement and verify [reporting and moderation](docs/product/gameplay.md#optional-social-play) before wider release. Exercise blocking, private report handling, operator review, communication restrictions and enforcement across isolated accounts and realms.
+- [ ] Apply the agreed public username, channel, sanction, escalation, retention and deletion policies. Implement and verify [reporting and moderation](docs/product/gameplay.md#optional-social-play) before wider release. Exercise blocking, private report handling, operator review, communication restrictions and enforcement across isolated accounts and realms.
 
 ### P8-04 — Production hardening and release readiness
 
