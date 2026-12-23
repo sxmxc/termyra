@@ -71,7 +71,7 @@ These observations guide priorities. The reviews involved different characters a
 
 ### P8-01 — Campaign expansion and progression
 
-Deepen [The Roads Below](design/narrative/roads-below.md) from seven authored expeditions toward roughly 15–20 in total, counting meaningful alternatives. Preserve the [canon](design/narrative/README.md), identities, existing decisions, five chapters, five resolutions and supported combinations. Use the following P8 pacing estimates in place of the earlier chapter ranges for planning. Neither expedition count nor level determines access or acceptance.
+Deepen [The Roads Below](design/narrative/roads-below.md) from seven authored expeditions toward roughly 17–19 in total, counting meaningful alternatives. Preserve the [canon](design/narrative/README.md), identities, existing decisions, five chapters, five resolutions and supported combinations. Use the following P8 pacing estimates in place of the earlier chapter ranges for planning. Neither expedition count nor level determines access or acceptance.
 
 | Chapter | Approximate levels |
 | --- | --- |
@@ -83,9 +83,9 @@ Deepen [The Roads Below](design/narrative/roads-below.md) from seven authored ex
 
 Between existing events, let recurring characters and Tin Bell regulars respond to earlier promises, losses and discoveries. Change who helps, which routes open and what later decisions cost. Use existing dialogue, quests and adventures to reward exploration, skills, equipment, companion expertise and tactical combat.
 
-Each [personal campaign](design/narrative/class-campaigns.md) currently has one dedicated expedition. Carry its consequences through later levels, varying the rhythm and form of each story through existing class mechanics.
+Each [personal campaign](design/narrative/class-campaigns.md) currently has one dedicated expedition. Plan for roughly 23–27 across all nine, including those already playable. Carry its consequences through later levels, varying the rhythm and form of each story through existing class mechanics.
 
-| Founder | Creative direction |
+| Player class | Creative direction |
 | --- | --- |
 | Warrior | Whom to protect when command and military obligations conflict |
 | Paladin | Sanctuary, oaths and competing duties |
@@ -97,7 +97,7 @@ Each [personal campaign](design/narrative/class-campaigns.md) currently has one 
 | Mage | Experimentation, magical knowledge and responsibility for the results |
 | Warlock | Bargains for power, personal sacrifice and obligations that return |
 
-**Acceptance.** Show solo and company routes where main and personal play naturally approach levels 16–20 and advanced abilities and specializations matter before the conclusion. Optional adventures can accelerate or extend growth. Keep underleveled attempts possible without mandatory unrelated contracts, grinding, padded rooms or extra fights for length. Demonstrate distinct founder experiences, later consequences, every supported ending combination and continued play after settlement.
+**Acceptance.** Show solo and company routes where main and personal play naturally approach levels 16–20 and advanced abilities and specializations matter before the conclusion. Optional adventures can accelerate or extend growth. Keep underleveled attempts possible without mandatory unrelated contracts, grinding, padded rooms or extra fights for length. Demonstrate distinct class experiences, later consequences, every supported ending combination and continued play after settlement.
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
