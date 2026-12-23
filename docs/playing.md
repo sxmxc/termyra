@@ -140,7 +140,7 @@ If a completed expedition supplied a unique item needed for delivery, you can st
 
 Use `objective` to review the employer’s terms. Address the person, item or obstacle you see. Try `talk to <person>`, `read <object>`, `examine <target>` or `investigate <evidence>`. Other verbs include `help`, `calm`, `free`, `move`, `persuade`, `threaten`, `present`, `secure`, `disarm` and `take`. Use Tab for available targets. A failed approach may need new circumstances. A lead change alone won’t restore it.
 
-After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Deeper caches, locks and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. A Keeper draws from rare or advanced bases. Quality still varies.
+After meeting the terms you can return immediately. Look for indications of better salvage before risking another fight. Deeper caches, locks and elite patrols improve your odds. The Warrens offer bows, the Mine hammers, the Archive books and harpoons, the Crypt blades and the Garden specialized gloves. In the Mine, Archive and Crypt, some equipment can turn up in lighter Mythril. Check the property description for a required class, specialization or action before choosing a wearer. A Keeper draws from rare or advanced bases. Quality still varies.
 
 Actions change the site even when they’re optional. The company holds recovered subjects separately from your pack. When the assignment is complete, `return` shows field XP, completion XP, bonuses and bounty before you decide. Check the room cache before leaving. Open the journal with **J** in your pack.
 

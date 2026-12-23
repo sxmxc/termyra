@@ -105,7 +105,7 @@ Use the [game rules](mechanics.md) for advancement, specialization, retention an
 
 ## P7 — Campaigns, Class Identity and Company Progression
 
-Approved direction. The owner accepted the interface and story foundation for production authoring, the six Tin Bell regulars, the opening of The Roads Below and the first arc of The Inheritance. The owner also accepted procedural contracts, advancement through level twenty and retraining. The [narrative design](../design/narrative/README.md) owns the setting and story outcomes. The [current mechanics](mechanics.md) remain the reference for play.
+The owner accepted P7-01 through P7-07, including the completed campaigns, equipment and continued company play. The [narrative design](../design/narrative/README.md) owns the setting and story outcomes. The [current mechanics](mechanics.md) remain the reference for play.
 
 ### Conversations and company knowledge
 
@@ -133,7 +133,7 @@ A source commissions work. A family describes the site. Lastbridge, Harrowden, G
 
 Give players and companions the same advancement choices through level 20, including specialization, mastery, advanced skill training and retraining. Preserve original creation choices. First selection offers a skippable Dungeon Master introduction from race, background and class, available afterward in the Journal. See [advancement](mechanics.md#advancement).
 
-Extend the [forge](../../content/play/forge.json) across all nine classes and their paths. Distinguish universal bonuses, effects that need a particular mechanic and properties restricted to a class or specialization. Show whether the intended wearer can trigger a benefit. Support ability and resource interactions alongside general and skill modifiers. Define eligibility, materials, weights and modifiers in content over reusable triggers and effects. **Mythril Blade of the Assassin** illustrates a possible roll. Mythril is canonical and a future material. Keep named items and class-themed combinations out of Rust.
+The [forge](../../content/play/forge.json) generates equipment for all nine classes and their paths. Distinguish universal bonuses, effects that need a particular mechanic and properties restricted to a class or specialization. Show whether the intended wearer can trigger a benefit. Support ability and resource interactions alongside general and skill modifiers. Define eligibility, materials, weights and modifiers in content over reusable triggers and effects. Mythril is available on eligible generated bases in the Mine, Archive and Crypt. Material selection does not guarantee a particular modifier. Rare and better rolls can carry a [conditional property](mechanics.md#equipment-and-item-generation). Class and specialization requirements apply to that property. Keep named items and class-themed combinations out of Rust.
 
 Merchants, discoveries, sources and optional expedition opportunities should tell players where useful equipment might turn up. Preserve uncertain finds and surprises worth changing the party for. Give gold competing uses in training, specialist supplies, information, recruitment and trade. Review consumables at early, middle and late levels. Keep rest free. Exclude hunger, wear, salaries, arbitrary expenses and extra currencies.
 

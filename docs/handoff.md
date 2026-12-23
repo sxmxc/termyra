@@ -1,14 +1,14 @@
 # Engineering handoff
 
-The owner accepted the opening P6 mechanics at 38cab74. P6 is complete under conditional authorization after focused verification of the V20 corrections. Preserve the [prior approvals](../TODO.md#closed-work), independent P4 and P5 evaluations and owner reference packs.
+The owner accepted P7-01 through P7-07 and closed P7 after the [independent evaluation](testing/checks.md#p7-independent-evaluation) and V28 source review. Preserve the [prior approvals](../TODO.md#closed-work), independent playtest archives, owner reference packs and connected gallery at `artifacts/review/people/daylight-index.html`.
 
 ## Compatibility
 
-Pair source builds on gameplay 32, inspection 19 and inventory 25. Accounts remains 0.3.0. Use play 25, creation 1 and save 13. The development changes from play 24 require [separate fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) for this catalogue. Preserve matching backups and software. Remove retired starting_location settings.
+Pair source builds on gameplay 32, inspection 19 and inventory 25. Accounts remains 0.3.0. Use play 25, creation 1 and save 13. Existing play 25 realms take the [in-place update](deployment.md#independent-updates). The corrected crossing choice repins the catalogue on startup. Preserve the pre-update backup for rollback. The development changes from play 24 require [separate fresh realm data](deployment.md#fresh-initialization-for-incompatible-development-builds) for this catalogue. Preserve matching backups and software. Remove retired starting_location settings.
 
 ## Next work
 
-The owner accepted P7-01 through P7-04. [P7 implementation](../TODO.md#p7--campaigns-class-identity-and-company-progression) is complete through P7-07, including the V27 corrections. Independent evaluation and final owner acceptance remain pending. The local connected review gallery is at `artifacts/review/people/daylight-index.html`. Keep `just verify story` for the isolated workshop and crossing. Keep [campaign designs](design/narrative/README.md) outside Starlight.
+[P8](roadmap.md#p8--release-readiness) is next. Use [P13-01](../TODO.md#p8--content-expansion-hardening-and-release-preparation) for content, balance and usability, including connected evaluation through level 20. Keep [campaign designs](design/narrative/README.md) outside Starlight.
 
 ## Open verification
 

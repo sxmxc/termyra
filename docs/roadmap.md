@@ -12,7 +12,7 @@
 | P5 | [Dynamic adventures and itemization](product/gameplay.md#p5--dynamic-adventures-and-itemization) | Closed |
 | DIST-01 | Distribution and Self-Hosting | Engineering complete |
 | P6 | RPG Depth and Player Experience | Accepted under conditional authorization |
-| P7 | Campaigns, Class Identity and Company Progression | P7-01–04 accepted · P7-05–07 implemented · owner review pending |
+| P7 | Campaigns, Class Identity and Company Progression | P7-01–07 accepted and closed |
 | P8 | Content expansion, hardening and release preparation | P13-01, OPS-01, OPS-02 |
 
 Older task references map P10-01 to community, P12-01 to challenges and P13-01 to [release readiness](../TODO.md#release-prerequisites).
@@ -33,7 +33,7 @@ P6 is complete under the owner’s conditional authorization. Focused play on bo
 
 The shared sheet, private conversations and authored expeditions support five chapters, nine founder campaigns, conditional equipment and repeatable work after a resolution.
 
-Give the company a place in the world, authored stories worth pursuing, meaningful advancement, deliberate equipment goals and reasons to keep taking procedural work. Follow the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression), [canon](design/narrative/README.md) and [deliverables](../TODO.md#p7--campaigns-class-identity-and-company-progression).
+Give the company a place in the world, authored stories worth pursuing, meaningful advancement, deliberate equipment goals and reasons to keep taking procedural work. Follow the [approved requirements](product/requirements.md#p7--campaigns-class-identity-and-company-progression), [canon](design/narrative/README.md) and [owner acceptance](../TODO.md#closed-work).
 
 1. **Prove a playable sequence (P7-01–02).** Start at the Tin Bell. Play a main campaign sequence and one substantial founder arc through a consequential fork and a later event that plays differently. Support all nine founder classes in the design from the start. Verify both paths before expanding the story catalogue.
 2. **Connect the systems (P7-03–05).** Let discoveries bring new clients and ordinary jobs to the board. Establish progression and resource choices before tuning equipment that depends on them.
@@ -41,11 +41,11 @@ Give the company a place in the world, authored stories worth pursuing, meaningf
 
 ### Engineering acceptance
 
-Meet the [common guarantees](#acceptance-across-milestones) and each P7 backlog check. On both clients trace contrasting choices through settlement, interruption, restart and a later encounter. Verify that a different character at the same inn sees only their own results. Demonstrate a route through the main story for every founder, continued ordinary work at the cap and the correct Normal and Hardcore outcomes. Check each ending’s prerequisites and compatible combinations against saved facts. Keep versioned authoring examples and validation failures reproducible.
+The [common guarantees](#acceptance-across-milestones) apply across P7. On both clients trace contrasting choices through settlement, interruption, restart and a later encounter. Verify that a different character at the same inn sees only their own results. Demonstrate a route through the main story for every founder, continued ordinary work at the cap and the correct Normal and Hardcore outcomes. Check each ending’s prerequisites and compatible combinations against saved facts. Keep versioned authoring examples and validation failures reproducible.
 
 ### Independent evaluation
 
-Record what players understood, which consequences they noticed, what they sought or spent gold on and why they continued or stopped. Compare repetition and motivation with the [earlier findings](../TODO.md#closed-work). Report defects against the engineering checks and keep subjective findings for iteration and P8 balance. No entertainment score gates closure.
+The owner closed P7 after the [independent gameplay evaluation](testing/checks.md#p7-independent-evaluation) and V28 source review. The [P8 backlog](../TODO.md#p8--content-expansion-hardening-and-release-preparation) carries forward the findings on pacing, replay, spending and usability. No entertainment score gates closure.
 
 ## Deferred community and challenges
 

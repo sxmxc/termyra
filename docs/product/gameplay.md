@@ -6,7 +6,7 @@ The [current runtime](../architecture/system.md) supports private solo and compa
 
 Players should see actions and their effects in order, with the relevant health, resources and conditions visible at each step. Both clients offer local pacing, detail and accessibility settings. Reconnecting shows the current saved scene. Presentation never advances play. Use character names, distinguish speech from narration and keep mechanical costs, targets and consequences explicit. Identify the wearer and where replaced gear will go before a transfer.
 
-[P6](../roadmap.md#p6--rpg-depth-and-player-experience) is accepted under conditional authorization. [P7 requirements](requirements.md#p7--campaigns-class-identity-and-company-progression) extend private expedition memory with authored campaigns and company development. The shared sheet, contextual dialogue, private story facts and explicit expedition objectives are implemented. Production inhabitants and campaigns await owner direction.
+[P6](../roadmap.md#p6--rpg-depth-and-player-experience) is accepted under conditional authorization. [P7 requirements](requirements.md#p7--campaigns-class-identity-and-company-progression) extend private expedition memory with authored campaigns and company development. The shared sheet, contextual dialogue, private story facts and explicit expedition objectives are implemented. The owner accepted the production inhabitants and campaigns with P7.
 
 ## Entering play
 

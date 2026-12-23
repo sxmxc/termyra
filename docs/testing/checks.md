@@ -56,6 +56,14 @@ Never reproduce a suspected cleanup failure on live data. Reject inherited datab
 
 The default check script invocation does not launch either client, inspect visuals, test an upgrade from a prior schema or build Rust release artifacts. Use `cargo build --release --workspace --locked` for release verification. The broader Linux journey includes the following step.
 
+## P7 independent evaluation
+
+An independent AI evaluator played revision `5e2a9abdb6c5` on native and browser clients, including cross-client continuation. Across all five dungeon families the evaluator started 26 expeditions, completed 25 and had one rescue. Two distinct main campaign conclusions both came at level nine. Three personal campaigns reached conclusions. The roster failure prevented connected evaluation beyond level thirteen.
+
+Scores out of ten were entertainment 8, narrative 8, character identity 9, worldbuilding 9, player agency 8, combat 8, economy 5 and willingness to continue 6. These judgments describe that evaluator’s play. Automated [diagnostics](diagnostics.md) measure mechanical outcomes separately. Neither provides human playtest data. Preserve the original evidence under `artifacts/playtest/termyra-playtest-p7-final/`.
+
+For recovery checks use a disposable play 25 realm. Advance a Warlock, rest and leave with full charges. Compare roster, inspection and play after a fresh join on each client. Check 3/3 at levels 10 and 13 and 4/4 at 19. Compare saved state across server replacement. The server tests `roster_tracks_applied_growth_across_pages` and `play_25_harvest_correction_preserves_saved_decisions` exercise class growth, pagination, catalogue registration and reopening.
+
 ## Linux client lifecycle
 
 Use a Python 3.14 virtual environment. The local journeys use Playwright for Chromium, pyte for terminal screen assertions and websockets for controlled negotiation and close observation.

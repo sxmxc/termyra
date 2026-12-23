@@ -2,10 +2,6 @@
 
 See the [roadmap](docs/roadmap.md) for dependencies and acceptance gates.
 
-## P7 — Campaigns, Class Identity and Company Progression
-
-P7 implementation is complete through P7-07. Independent evaluation and final owner acceptance remain pending. See the [handoff](docs/handoff.md#next-work).
-
 ## Deferred work
 
 - [ ] P10-01 Review and extend [community features](docs/roadmap.md#deferred-community-and-challenges) with visibility, retention, isolation and delivery checks. Guilds need separate approval.
@@ -16,6 +12,7 @@ Independent player summons, persistent alternate forms and deeper companion rela
 ## P8 — Content expansion, hardening and release preparation
 
 - [ ] P13-01 Expand content and record playtests. Verify accessibility, native packaging, supported platforms, keyboard access, balance, security, performance, deployment, backup restore and release rollback in rehearsal. Close OPS-01 and OPS-02 before release. Track developer portability separately in DX-02.
+  - Compare campaign pacing with levels 1–20 and test levels 14–20 in connected play. Review repetitive post-campaign contracts, depth and repeated structures in personal campaigns, late-game reasons to spend gold and friction in inventory, advancement and conversations.
 
 ## Release prerequisites
 
@@ -27,6 +24,8 @@ Independent player summons, persistent alternate forms and deeper companion rela
 - [ ] External release work requires owner approval. Confirm licensing and GitHub permissions, verify macOS and Linux ARM64 native builds and both image platforms, compare cold and warm hosted build times and verify cache reuse, publish independently and check the [coordinated archive](docs/development.md#application-versions) using anonymous pulls.
 
 ## Closed work
+
+The owner accepted and closed P7-01 through P7-07 after the [independent evaluation](docs/testing/checks.md#p7-independent-evaluation) and V28 source review. This includes equipment, completed campaigns and continued company play.
 
 The owner accepted the P7 foundation, P7-01 (six permanent Tin Bell inhabitants) P7-02 (the opening of The Roads Below and the first Warlock arc, The Inheritance), P7-03 (contract sources and procedural work) and P7-04 at 54dbc33 (opening narration, advancement schedule, specialization, capstones, mastery, companion progression and retraining).
 
