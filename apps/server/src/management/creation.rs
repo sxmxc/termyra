@@ -54,6 +54,7 @@ fn context(
         Class => {
             let c = &d.classes[i];
             Context::Class {
+                class_id: c.id.clone(),
                 ability: world.and_then(|w| w.discipline(&c.id)).map(|d| {
                     protocol::creation::StartingAbility {
                         name: d.ability.clone(),
@@ -422,6 +423,7 @@ pub(super) fn profile(
         proficiencies.push(label!(d.proficiencies, *id))
     }
     Ok(Preview {
+        class_id: b.class.clone(),
         details: Some(Box::new(details)),
         race: label!(d.races, b.race),
         class: label!(d.classes, b.class),

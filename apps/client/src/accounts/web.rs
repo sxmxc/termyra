@@ -412,8 +412,17 @@ impl Client {
                 continue;
             }
             let mut line = String::new();
-            for cell in row {
-                line.push_str(cell.symbol())
+            for (x, cell) in row.iter().enumerate() {
+                if self
+                    .form
+                    .illustration
+                    .get()
+                    .is_some_and(|(area, art)| art.decorative(area, x, y, cell.symbol()))
+                {
+                    line.push(' ');
+                } else {
+                    line.push_str(cell.symbol())
+                }
             }
             lines.push(line.trim_end().to_string());
         }

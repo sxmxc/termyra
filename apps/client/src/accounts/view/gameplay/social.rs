@@ -10,10 +10,19 @@ use ratatui::{
 };
 fn regions(area: Rect) -> [Rect; 4] {
     let side = 29 + area.width.saturating_sub(76).saturating_mul(9) / 32;
+    let illustrated = area.width >= 128 && area.height >= 31;
+    let side = if illustrated { side.min(36) } else { side };
     let [left, right] = Layout::horizontal([Fill(1), Length(side)])
         .spacing(1)
         .areas(area);
-    let split = Layout::vertical([Fill(1), Fill(1)]);
+    let split = Layout::vertical([
+        if illustrated {
+            Length(19.max(area.height / 2))
+        } else {
+            Fill(1)
+        },
+        Fill(1),
+    ]);
     let [a, c] = split.areas(left);
     let [b, d] = split.areas(right);
     [a, b, c, d]
@@ -130,6 +139,7 @@ impl Play {
         let main = block.inner(services);
         f.render_widget(block, services);
         let [label, content] = Layout::vertical([Length(1), Fill(1)]).areas(main);
+        let content = Art::beside(f, t, "tavern", content, 31);
         let mut log = Vec::new();
         if home.rested {
             log.push(Line::styled("Rest complete. HP restored.", t.success))

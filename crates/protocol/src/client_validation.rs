@@ -65,7 +65,7 @@ fn character_choices_and_equipment() {
             ("/eligible", json!(false)),
         ],
     );
-    let build = json!({"race":"Human","class":"Mage","background":"Sage","package":"Staff",
+    let build = json!({"race":"Human","class_id":"mage","class":"Mage","background":"Sage","package":"Staff",
  "attributes":[10,12,10,14,17,8],"purchased":[10,12,10,13,15,8],"remaining":0,
  "modifiers":[0,1,0,2,3,-1],"bonuses":[0,0,0,1,2,0],"costs":[2,4,3,7,9,0],
  "skills":["Insight"],"choices":["Insight"],"traits":[],"items":["Lantern"],"proficiencies":[],"pending":[],

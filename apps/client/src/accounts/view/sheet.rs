@@ -220,6 +220,7 @@ impl<'a> Pane<'a> {
                 }
             }
             Some(Context::Class {
+                class_id: _,
                 ability,
                 training,
                 options,

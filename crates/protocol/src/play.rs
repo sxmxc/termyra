@@ -230,7 +230,7 @@ impl Scene {
                             .enumerate()
                             .all(|(i, s)| !t.services[..i].contains(s))
                         && board.destinations.iter().all(|d| {
-                            d.boss.as_ref().is_none_or(|s| label(s))
+                            d.family_id.as_ref().is_none_or(|s| label(s)) && d.boss.as_ref().is_none_or(|s| label(s))
                                 && [&d.objective, &d.family, &d.warning]
                                     .into_iter()
                                     .all(|s| label(s))
@@ -343,6 +343,7 @@ mod tests {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Destination {
+    pub family_id: Option<String>,
     pub objective: String,
     pub family: String,
     pub boss: Option<String>,
@@ -532,6 +533,7 @@ pub struct Combat {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Opponent {
+    pub species: String,
     pub ranged: bool,
     pub mend: u8,
     pub cover: u8,
@@ -693,6 +695,7 @@ impl Combat {
                     .iter()
                     .all(|n| (1..=10).contains(n))
                     && (1..=100).contains(&f.frenzy_percent)
+                    && safe(&f.species)
                     && safe(&f.name)
                     && (1..=20).contains(&f.level)
                     && (f.rank == Rank::Keeper) == (f.role == Role::Keeper)
@@ -758,6 +761,7 @@ pub struct StoryView {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dialogue {
+    pub person: u32,
     pub speaker: String,
     pub lines: Vec<Utterance>,
     pub roll: Option<(i16, i16, i16, bool)>,
@@ -814,7 +818,8 @@ impl StoryView {
                 | JournalEntry::Expedition(s) => text(s, 330),
             })
             && self.dialogue.as_ref().is_none_or(|d| {
-                text(&d.speaker, 110)
+                d.person > 0
+                    && text(&d.speaker, 110)
                     && Utterance::valid(&d.lines)
                     && d.roll.is_none_or(|(n, b, dc, _)| {
                         (1..=20).contains(&n) && (-100..=100).contains(&b) && (1..=30).contains(&dc)

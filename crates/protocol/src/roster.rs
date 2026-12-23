@@ -166,7 +166,7 @@ pub struct Readiness {
     pub expedition: bool,
 }
 /// V3 readers reject additional fields. Negotiate these two read operations independently.
-pub const ROSTER_VERSION: u16 = 9;
+pub const ROSTER_VERSION: u16 = 10;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Summary {

@@ -1,3 +1,5 @@
+pub(super) mod art;
+use art::Art;
 mod company;
 pub(super) mod dusk;
 mod editor;
@@ -301,10 +303,15 @@ impl Form {
         Ok(())
     }
     pub(super) fn render(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
+        #[cfg(target_arch = "wasm32")]
+        self.illustration.set(None);
         if let Some(draft) = self.preferences.draft {
             return self.draw_settings(frame, draft);
         }
-        self.background(frame, title, busy);
+        let theme = Theme::configured(self.preferences.saved);
+        self.background(frame, title, busy, &theme);
+        #[cfg(target_arch = "wasm32")]
+        self.illustration.set(theme.illustration.get());
         let Some(message) = &self.info else { return };
         let area = frame.area();
         if area.width < 32 || area.height < 14 {
@@ -436,8 +443,7 @@ impl Form {
         frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
         frame.render_widget(Paragraph::new(actions).style(t.title), footer);
     }
-    fn background(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool) {
-        let t = Theme::configured(self.preferences.saved);
+    fn background(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool, t: &Theme) {
         let area = frame.area();
         #[cfg(target_arch = "wasm32")]
         self.body.set(Rect::default());
@@ -459,16 +465,12 @@ impl Form {
             && p.scene.story.opening
         {
             p.social.targets.borrow_mut().clear();
-            p.opening(
-                frame,
-                frame.area(),
-                &Theme::configured(self.preferences.saved),
-            );
+            p.opening(frame, frame.area(), t);
             return;
         }
         if self.screen == Screen::Menu {
             if self.info.is_none() {
-                self.dusk(frame, title, busy, &t);
+                self.dusk(frame, title, busy, t);
             }
             return;
         }
@@ -477,7 +479,7 @@ impl Form {
         let full = usize::from(width);
         let menu = self.account;
         let directory = self.directory_open();
-        let head = Paragraph::new(self.header(title, full, &t)).wrap(Wrap { trim: false });
+        let head = Paragraph::new(self.header(title, full, t)).wrap(Wrap { trim: false });
         let top = head.line_count(width) as u16;
         let mut foot = vec![];
         if busy || !self.status.is_empty() {
@@ -503,7 +505,7 @@ impl Form {
             foot.push(Line::styled(format!("Server  {}", self.server), t.title));
         }
         foot.push(t.divider(full));
-        let mut commands = self.commands(&t, full, busy);
+        let mut commands = self.commands(t, full, busy);
         // The existing minimum footer sometimes leaves the last row empty.
         // Use it without changing the height or wrapping any shortcut.
         if area.height >= 24
@@ -552,7 +554,7 @@ impl Form {
         frame.render_widget(foot, Rect::new(inset, bottom, width, area.height - bottom));
         let workspace = Rect::new(inset, top, width, bottom.saturating_sub(top));
         if let Some(live) = self.roster.as_ref().and_then(|r| r.live.as_deref()) {
-            self.live(frame, workspace, &t, live);
+            self.live(frame, workspace, t, live);
             return;
         }
         if let Some(roster) = &self.roster
@@ -562,15 +564,15 @@ impl Form {
             let area = Rect::new(inset, top, width, bottom.saturating_sub(top));
             play.social.targets.borrow_mut().clear();
             if play.announcement.is_some() && play.playback.is_none() {
-                play.announcement_panel(frame, area, &t);
+                play.announcement_panel(frame, area, t);
                 return;
             }
             if play.playback.is_some() && (play.company.is_some() || play.pack.is_some()) {
-                let r = modal(frame, area, &t, 68, 14);
+                let r = modal(frame, area, t, 68, 14);
                 let body = panel(
                     frame,
                     r,
-                    &t,
+                    t,
                     if play.company.is_some() {
                         "COMPANY"
                     } else {
@@ -588,10 +590,10 @@ impl Form {
                 return;
             }
             if let Some(ui) = &play.company {
-                return self.company(frame, area, &t, play, ui);
+                return self.company(frame, area, t, play, ui);
             }
             if let Some(ui) = &play.pack {
-                return self.inventory(frame, area, &t, play, ui, row);
+                return self.inventory(frame, area, t, play, ui, row);
             }
             if let Some(b) = play.combat()
                 && play.mode == super::play::ScreenMode::Main
@@ -599,8 +601,8 @@ impl Form {
                 let a = Rect::new(inset, 1, width, frame.area().height - 1);
                 frame.render_widget(ratatui::widgets::Clear, a);
                 frame.render_widget(Block::default().style(t.base), a);
-                play.draw_battle(frame, a, &t, row, b);
-                play.overlay(frame, a, &t, false);
+                play.draw_battle(frame, a, t, row, b);
+                play.overlay(frame, a, t, false);
                 if busy || !roster.notice.is_empty() {
                     frame.render_widget(
                         Line::styled(
@@ -623,8 +625,8 @@ impl Form {
                     super::play::ScreenMode::Main | super::play::ScreenMode::Rest
                 )
                 && matches!(play.scene.state, protocol::play::PlayState::Tavern(_));
-            play.draw_game(frame, area, &t, row, &roster.scroll);
-            play.overlay(frame, area, &t, full);
+            play.draw_game(frame, area, t, row, &roster.scroll);
+            play.overlay(frame, area, t, full);
             return;
         }
         let auth = !menu && !directory && self.roster.is_none() && area.width >= 54 && room >= 17;
@@ -634,14 +636,14 @@ impl Form {
                     .inside
                     .and_then(|i| self.list.as_ref()?.get(i))
                     .is_some_and(|entry| entry.ruleset.permanent_death());
-                e.draw_editor(self, frame, workspace, &t, hard);
+                e.draw_editor(self, frame, workspace, t, hard);
             } else {
-                r.draw_roster(self, frame, workspace, &t);
+                r.draw_roster(self, frame, workspace, t);
             }
             return;
         }
         if directory {
-            self.directory(frame, workspace, &t);
+            self.directory(frame, workspace, t);
             return;
         }
         let w = full.min(if auth {
@@ -668,9 +670,9 @@ impl Form {
                 lines.push(Line::default())
             }
             if menu {
-                self.menu(&t, w, room, &mut lines)
+                self.menu(t, w, room, &mut lines)
             } else {
-                cursor = self.fields(&t, w, &mut lines)
+                cursor = self.fields(t, w, &mut lines)
             }
         }
         if lines.len() > room {
@@ -702,7 +704,7 @@ impl Form {
                 w as u16 + 6,
                 height as u16 + 2,
             );
-            panel(frame, outer, &t, &self.screen.name().to_uppercase(), true);
+            panel(frame, outer, t, &self.screen.name().to_uppercase(), true);
             outer.y + 1
         } else {
             top + 1
@@ -716,8 +718,8 @@ impl Form {
         #[cfg(target_arch = "wasm32")]
         self.body.set(Rect::new(x, y, w as u16, height as u16));
         if let Some(save) = self.consent {
-            let r = modal(frame, area, &t, 54, 13);
-            let body = panel(frame, r, &t, "REMEMBER THIS ACCOUNT?", true);
+            let r = modal(frame, area, t, 54, 13);
+            let body = panel(frame, r, t, "REMEMBER THIS ACCOUNT?", true);
             let button = |label, focus| {
                 Span::styled(label, if focus { t.selected } else { t.panel.fg(t.ink) })
             };

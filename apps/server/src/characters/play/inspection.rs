@@ -209,6 +209,7 @@ fn subject_report(
         .display_name
         .clone();
     let mut r = Report {
+        class_id: build.class.clone(),
         advancement: None,
         id: s.id.0.to_string(),
         revision: None,

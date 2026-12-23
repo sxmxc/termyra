@@ -36,6 +36,7 @@ Select **Settings** or press <kbd>P</kbd> at the opening menu, even offline. In 
 Use <kbd>Up</kbd> / <kbd>Down</kbd> to select a preference and <kbd>Left</kbd> / <kbd>Right</kbd> to change it. In the browser you can click a row. <kbd>Enter</kbd> applies changes, <kbd>Esc</kbd> cancels and <kbd>R</kbd> previews the defaults. Apply to keep them.
 
 - **Theme** previews colors immediately. Terminal follows the native background. Termyra uses the game palette and is the browser default. Monochrome keeps selection markers. Native **Color depth** offers Auto, ANSI, 256 colors and True color.
+- **Artwork** controls the opening landscape and illustrations in play. Smaller windows leave more room for text by hiding pictures.
 - **Reduced motion** keeps the opening landscape still and limits highlights during play. Auto follows your browser preference. On and Off override automatic detection. Timing is separate.
 - **Event speed** sets the usual pause between events. Choose Relaxed (0.9 seconds), Normal (0.55), Fast (0.25) or Instant. Longer field messages can stay longer.
 - **Detailed rolls** shows dice and modifiers by default. Turn it off for shorter combat and field checks. Trap saves report success or failure and the consequence. **Effect timers** adds durations to the combat log. Expanded combat history keeps the calculations.

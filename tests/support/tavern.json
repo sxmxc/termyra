@@ -63,19 +63,19 @@
       ],
       "destinations": [
         {
-          "family": "Crypt",
+          "family_id": "crypt", "family": "Crypt",
           "boss": "The Bell Widow",
           "objective": "Also payable for defeating the Keeper or map all but one room and reach the entrance.",
           "warning": "Bone needles / Grave curse"
         },
         {
-          "family": "Goblin Warrens",
+          "family_id": "warren", "family": "Goblin Warrens",
           "boss": "Scrapfang Chief",
           "objective": "A crew is cut off behind a rockfall. Get the people out alive.",
           "warning": "Tripwire spikes / Spring blade"
         },
         {
-          "family": "Abandoned Mine",
+          "family_id": "mine", "family": "Abandoned Mine",
           "boss": "The Deep Borer",
           "objective": "A crew is cut off behind a rockfall. Establish a cordon to keep people out.",
           "warning": "Loose shale / Choke gas"

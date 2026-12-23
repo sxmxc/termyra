@@ -53,13 +53,29 @@ impl Editor {
             f.render_widget("Character creation", area);
             return;
         }
+        let class = match &self.step {
+            Step::Options(Class, rows, _) => {
+                rows.get(self.focus).and_then(|row| match &row.context {
+                    Some(Context::Class { class_id, .. }) => Some(class_id),
+                    _ => None,
+                })
+            }
+            Step::Review(_) => self.build.as_ref().map(|b| &b.class_id),
+            _ => None,
+        };
+        let emblem = class.map(|id| format!("class/{id}"));
+        let stacked = matches!(&self.step,Step::Options(Class,rows,_) if area.height>=rows.len() as u16+22 && area.width>=96);
+        let area = emblem
+            .as_ref()
+            .filter(|_| !stacked)
+            .map_or(area, |key| Art::beside(f, t, key, area, 80));
         let [header, content] =
             Layout::vertical([Length(if area.height >= 18 { 2 } else { 1 }), Fill(1)]).areas(area);
         let w = usize::from(area.width);
         let wide = w >= 66;
         let (master, detail) = if wide {
             let left = if matches!(self.step, Step::Options(Class | Race, ..)) {
-                (area.width * 53 / 100).min(46)
+                (area.width * 53 / 100).min(if stacked { 52 } else { 46 })
             } else {
                 (area.width * 51 / 100).clamp(34, 54)
             };
@@ -285,7 +301,17 @@ impl Editor {
                 format!("Create {}?", self.fields[0])
             }
         };
-        let list = panel(f, master, t, &heading, true);
+        let mut list = panel(f, master, t, &heading, true);
+        if stacked
+            && let Some(key) = emblem
+            && let Step::Options(Class, rows, _) = &self.step
+        {
+            let [names, image] = Layout::vertical([Length(rows.len() as u16), Fill(1)]).areas(list);
+            if let Some(art) = Art::fit(t, &key, image, 0) {
+                list = names;
+                art.draw(f, image, t);
+            }
+        }
         let detail = panel(
             f,
             detail,

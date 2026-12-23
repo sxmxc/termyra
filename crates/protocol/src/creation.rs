@@ -1,6 +1,6 @@
 //! Indices are scoped to the immutable catalog of one admitted connection.
 use super::*;
-pub const CHARACTER_VERSION: u16 = 4;
+pub const CHARACTER_VERSION: u16 = 5;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartingAbility {
@@ -20,6 +20,7 @@ pub enum Context {
         extra: u8,
     },
     Class {
+        class_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         ability: Option<StartingAbility>,
         training: Vec<String>,
@@ -53,6 +54,7 @@ impl Context {
                 extra,
             } => text(lore) && labels(training) && *extra <= 1,
             Self::Class {
+                class_id,
                 ability,
                 training,
                 options,
@@ -61,9 +63,10 @@ impl Context {
                 recommended,
                 specialization_level,
             } => {
-                ability
-                    .as_ref()
-                    .is_none_or(|a| text(&a.name) && text(&a.resource) && text(&a.damage))
+                text(class_id)
+                    && ability
+                        .as_ref()
+                        .is_none_or(|a| text(&a.name) && text(&a.resource) && text(&a.damage))
                     && [training, options, proficiencies, packages]
                         .into_iter()
                         .all(|v| labels(v))
@@ -155,6 +158,7 @@ pub struct Choice {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Preview {
+    pub class_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<Box<Breakdown>>,
     pub race: String,
@@ -187,9 +191,15 @@ impl Choice {
 }
 impl Preview {
     pub fn valid(&self) -> bool {
-        [&self.race, &self.class, &self.background, &self.package]
-            .into_iter()
-            .all(|s| text(s))
+        [
+            &self.race,
+            &self.class_id,
+            &self.class,
+            &self.background,
+            &self.package,
+        ]
+        .into_iter()
+        .all(|s| text(s))
             && [
                 &self.skills,
                 &self.choices,

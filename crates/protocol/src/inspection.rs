@@ -2,10 +2,11 @@
 use crate::play::{Condition, OptionView};
 use serde::{Deserialize, Serialize};
 
-pub const VERSION: u16 = 19;
+pub const VERSION: u16 = 20;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Report {
+    pub class_id: String,
     pub advancement: Option<tactics::Advancement>,
     pub id: String,
     pub revision: Option<String>,
@@ -137,7 +138,8 @@ impl Report {
                             !v.is_empty() && v.len() <= 1024 && !v.chars().any(char::is_control)
                         })
                 })
-        }) && crate::roster::character_key(&self.id).is_some()
+        }) && safe(&self.class_id)
+            && crate::roster::character_key(&self.id).is_some()
             && (1..=20).contains(&self.level)
             && self
                 .revision
@@ -258,7 +260,7 @@ mod tests {
         let mut wire = serde_json::to_value(req).unwrap();
         assert_eq!(
             wire,
-            json!({"version":19,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
+            json!({"version":20,"request":17,"command":{"type":"character","id":"4","revision":"0"}})
         );
         let mut invalid = wire.clone();
         invalid["command"]["plan"] = json!({"retrain":true,"picks":vec![0;20]});

@@ -253,6 +253,7 @@ pub fn project(
                     let f = e.spec.definition(book).ok_or(Error::Unavailable)?;
                     let index = destinations.len();
                     destinations.push(wire::Destination {
+                        family_id: Some(f.id.clone()),
                         family: f.title.clone(),
                         objective: e.spec.brief(book).ok_or(Error::Unavailable)?,
                         boss: Some(if e.spec.followup {
@@ -306,6 +307,7 @@ pub fn project(
                 let destination =
                     u8::try_from(destinations.len()).map_err(|_| Error::Unavailable)?;
                 destinations.push(wire::Destination {
+                    family_id: None,
                     family: "Story".into(),
                     objective: a.description.clone(),
                     boss: None,
@@ -1205,6 +1207,7 @@ fn combat(
         }
         let d = &book.director;
         foes.push(wire::Opponent {
+            species: e.id.clone(),
             ranged: e.reach == engine::combat::Reach::Any,
             mend: e.mend.unwrap_or(d.mend),
             cover: d.cover,
@@ -1417,6 +1420,7 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
     }
     if let Some((p, n)) = game.conversation(book) {
         view.dialogue = Some(protocol::play::Dialogue {
+            person: p.id,
             speaker: name(p),
             lines: n
                 .variants

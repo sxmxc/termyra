@@ -7,6 +7,7 @@ use social::Focus;
 
 fn profile() -> Preview {
     Preview {
+        class_id: "mage".into(),
         race: "Human".into(),
         class: "Mage".into(),
         background: "Scholar".into(),
@@ -76,6 +77,7 @@ fn classes() -> Vec<Choice> {
             description: v["description"].as_str().unwrap().into(),
             effects: labels("specializations", &definitions(paths)),
             context: Some(Context::Class {
+                class_id: v["id"].as_str().unwrap().into(),
                 training: labels("trained_skills", &skills),
                 options: labels("skill_options", &skills),
                 packages: labels("starting_packages", &definitions(kits)),
@@ -264,6 +266,56 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     p
 }
 pub(super) fn fixture(name: &str) -> Form {
+    if let Some(id) = name.strip_prefix("emblem-") {
+        let mut form = fixture("class");
+        if let Mode::Create(editor) = &mut form.roster.as_mut().unwrap().mode
+            && let creation::Step::Options(_, choices, _) = &editor.step
+            && let Some(i) = choices.iter().position(
+                |c| matches!(&c.context,Some(Context::Class{class_id,..}) if class_id==id),
+            )
+        {
+            editor.focus = i;
+        }
+        return form;
+    }
+    if let Some(section) = name.strip_prefix("journal-") {
+        let mut form = fixture("tavern");
+        let p = form.play_mut().unwrap();
+        let quests: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../../../content/play/quests/roads.json"))
+                .unwrap();
+        for (i, q) in quests.iter().take(2).enumerate() {
+            p.scene.story.journal.push(JournalEntry::Quest {
+                title: q["title"].as_str().unwrap().into(),
+                chapter: Some(("The Roads Below".into(), "An Empty Chair".into())),
+                purpose: None,
+                resolution: (i == 0).then(|| q["outcomes"][0]["text"].as_str().unwrap().into()),
+                discoveries: if i == 0 {
+                    q["discoveries"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .take(2)
+                        .map(|d| d["text"].as_str().unwrap().into())
+                        .collect()
+                } else {
+                    vec![]
+                },
+            });
+        }
+        p.reading.section = match section {
+            "completed" => 1,
+            "discoveries" => 2,
+            _ => 0,
+        };
+        p.open_journal();
+        return form;
+    }
+    if name == "no-art" {
+        let mut f = fixture("fight-13");
+        f.preferences.saved.artwork = false;
+        return f;
+    }
     if let Some(n) = name.strip_prefix("company-").and_then(|s| s.parse().ok()) {
         return preview_company::fixture(n);
     }
@@ -1315,7 +1367,7 @@ mod tests {
         for (scene, finish) in [
             ("fight-16", "Glass Comet"),
             ("fight-20", "escaped"),
-            ("fight-21", "Death save 4"),
+            ("fight-21", "Death save  d20 4"),
         ] {
             let mut f = fixture(scene);
             let view = render(&f, 80, 24);

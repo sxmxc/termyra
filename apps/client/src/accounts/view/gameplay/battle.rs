@@ -157,13 +157,17 @@ impl Play {
         };
         let wide = area.height >= 29 && area.width >= 90;
         let narrow = area.width < 66;
+        let picture =
+            Art::fit(t, &format!("enemy/{}", foe.species), area, 81).filter(|_| area.height >= 35);
         let history = ui.popup == Some(Popup::History);
         let ended =
             ui.previous.is_some() || matches!(ui.popup, Some(Popup::Result(_) | Popup::Defeat));
         let inactive = ended || b.saves.is_some();
         let [head, actors, order, log, detail, strip, rule, foot] = Layout::vertical([
             Length(if area.height >= 23 { 3 } else { 1 }),
-            Length(if narrow {
+            Length(if picture.is_some() {
+                16
+            } else if narrow {
                 8
             } else if wide {
                 11
@@ -255,7 +259,13 @@ impl Play {
             .right_aligned(),
             top,
         );
-        let (left, right) = if narrow {
+        let (left, right) = if let Some(art) = picture {
+            let [left, image, right] = Layout::horizontal([Fill(1), Length(43), Length(32)])
+                .spacing(1)
+                .areas(actors);
+            art.draw(f, image, t);
+            (left, right)
+        } else if narrow {
             let [r, l] = Layout::vertical([Length(2), Fill(1)]).areas(actors);
             (l, r)
         } else {

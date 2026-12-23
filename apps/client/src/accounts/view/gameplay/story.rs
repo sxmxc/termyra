@@ -84,6 +84,7 @@ impl Play {
         let Some(paragraphs) = &self.scene.story.prologue else {
             return;
         };
+        let area = Art::beside(f, t, "lastbridge", area, 74);
         let width = area.width.saturating_sub(4).min(72);
         let height = area.height.saturating_sub(2).min(32);
         let area = Rect::new(
@@ -253,6 +254,7 @@ impl Play {
         let story = &self.scene.story;
         if let Some(d) = &story.dialogue {
             let area = panel(f, area, t, &d.speaker, true);
+            let area = Art::beside(f, t, &format!("npc/{}", d.person), area, 68);
             let selected = d.responses.get(self.reading.reply);
             let preview = Paragraph::new(match selected {
                 Some((_, text, Some(skill))) => format!("[{skill}] {text}"),

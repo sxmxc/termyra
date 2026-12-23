@@ -57,6 +57,7 @@ pub enum Detail {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
+    pub artwork: bool,
     pub theme: Palette,
     pub color_depth: ColorDepth,
     pub reduced_motion: Motion,
@@ -67,6 +68,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            artwork: true,
             theme: Palette::default(),
             color_depth: ColorDepth::Auto,
             reduced_motion: Motion::Auto,
@@ -194,6 +196,11 @@ impl Settings {
                 .into(),
                 "Show effect durations in the combat log.",
             ),
+            (
+                "Artwork",
+                if self.artwork { "On" } else { "Off" }.into(),
+                "Show illustrations when space permits.",
+            ),
         ]);
         let effective = self.effective();
         if effective.theme != self.theme {
@@ -243,6 +250,7 @@ impl Settings {
                 right,
             ),
             4 => self.detailed_rolls = !self.detailed_rolls,
+            6 => self.artwork = !self.artwork,
             _ => cycle(
                 &mut self.combat_detail,
                 &[Detail::Compact, Detail::Detailed],

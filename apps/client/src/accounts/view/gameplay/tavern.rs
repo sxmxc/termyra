@@ -296,8 +296,31 @@ impl Play {
         }
         if self.mode == ScreenMode::Prepare {
             let extra = home.party.len() as u16 + u16::from(s.fatal.is_some());
-            let r = modal(f, area, t, 68, 18 + extra);
+            let picture = d
+                .family_id
+                .as_ref()
+                .and_then(|id| Art::fit(t, &format!("family/{id}"), area, 70));
+            let r = modal(
+                f,
+                area,
+                t,
+                if picture.is_some() { 130 } else { 68 },
+                if picture.is_some() {
+                    (18 + extra).max(23)
+                } else {
+                    18 + extra
+                },
+            );
             let inner = panel(f, r, t, "PREPARE EXPEDITION", true);
+            let inner = if let Some(art) = picture {
+                let [text, image] = Layout::horizontal([Fill(1), Length(60)])
+                    .spacing(1)
+                    .areas(inner);
+                art.draw(f, image, t);
+                text
+            } else {
+                inner
+            };
             let compact = inner.height < 15 + extra || inner.width < 48;
             let [body, bars, notes, keys] = Layout::vertical([
                 Fill(1),

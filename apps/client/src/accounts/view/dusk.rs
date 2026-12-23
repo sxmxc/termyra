@@ -150,7 +150,7 @@ impl Art {
     }
 }
 
-fn shade(t: &Theme, c: Color, title: bool) -> Color {
+pub(super) fn shade(t: &Theme, c: Color, title: bool) -> Color {
     let Color::Rgb(r, g, b) = c else { return c };
     if t.light && title {
         return t.title;
@@ -283,7 +283,8 @@ impl Form {
             return false;
         }
         let t = Theme::configured(self.preferences.saved);
-        t.rule != "-"
+        t.artwork
+            && t.rule != "-"
             && match self.preferences.saved.effective().reduced_motion {
                 settings::Motion::Off => true,
                 settings::Motion::On => false,
@@ -309,7 +310,9 @@ impl Form {
         let buf = f.buffer_mut();
         buf.set_style(area, base);
         let branded = title == "Termyra" && matches!(self.abbreviation.as_str(), "" | "T");
-        let art = (t.rule != "-" && area.width >= 55).then(Art::get).flatten();
+        let art = (t.artwork && t.rule != "-" && area.width >= 55)
+            .then(Art::get)
+            .flatten();
         if let Some(art) = art {
             art.paint(buf, l, t, self.dusk_frame, branded);
         }

@@ -102,6 +102,8 @@ impl Registration {
 #[derive(Default)]
 struct Form {
     dusk_frame: usize,
+    #[cfg(target_arch = "wasm32")]
+    illustration: std::cell::Cell<Option<(ratatui::layout::Rect, &'static view::art::Art)>>,
     preferences: settings::Preferences,
     registration: Registration,
     server: String,

@@ -127,6 +127,7 @@ impl Form {
             };
             let inner = panel(f, body, t, &heading, true);
             let [content, footer] = Layout::vertical([Fill(1), Length(2)]).areas(inner);
+            let content = Art::beside(f, t, &format!("class/{}", d.class_id), content, 64);
             let mut text = vec![];
             if done {
                 text.push(Line::styled(format!("{} · {}", d.class, d.name), t.success));
@@ -464,6 +465,16 @@ fn status(f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
     if big && let Some(name) = &c.dungeon {
         lines.insert(lines.len() - 2, Line::styled(name.as_str(), t.title))
     }
+    let used = lines.len() as u16;
+    let space = Rect::new(
+        area.x,
+        area.y + used,
+        area.width,
+        area.height.saturating_sub(used),
+    );
+    if let Some(art) = Art::fit(t, &format!("class/{}", d.class_id), space, 0) {
+        art.draw(f, space, t);
+    }
     f.render_widget(Paragraph::new(lines), area);
     gameplay::draw_meters(
         f,
@@ -480,31 +491,6 @@ fn status(f: &mut Frame<'_>, area: Rect, t: &Theme, l: &Live) {
             c.capacity,
         ),
     );
-    if big
-        && area.width >= 36
-        && d.name.width() + 16 <= area.width as usize
-        && d.race.width() + d.class.width() + 12 <= area.width as usize
-        && d.background.width() + 9 <= area.width as usize
-        && d.pronouns
-            .as_ref()
-            .is_none_or(|s| s.width() + 9 <= area.width as usize)
-    {
-        let emblem = match c.menu.as_str() {
-            "Invocations" => ". + .\n< (o) >\n /|\\\n  V",
-            "Techniques" => "  /|\n / |\n===+\n   |",
-            "Oaths" => "[ + ]\n \\ /\n  V",
-            "Hunts" => " /)\n--|->\n \\)",
-            "Prayers" => "  +\n--+--\n  |",
-            "Wildcraft" => " /\\\n/ |)\n  |",
-            "Performances" => " /==/\n |  |\n o  o",
-            "Tricks" => " / /\n/ /\n+ +",
-            _ => "  *\n /|\\\n  |",
-        };
-        f.render_widget(
-            Paragraph::new(emblem).style(t.title),
-            Rect::new(area.right() - 8, area.y + 1, 8, 4),
-        )
-    }
 }
 fn inspect(f: &mut Frame<'_>, t: &Theme, l: &Live, row: &Entry) {
     let area = f.area();

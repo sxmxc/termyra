@@ -7,6 +7,9 @@ pub(super) enum Depth {
     Rgb,
 }
 pub(super) struct Theme {
+    pub(super) artwork: bool,
+    #[cfg(target_arch = "wasm32")]
+    pub(super) illustration: std::cell::Cell<Option<(Rect, &'static Art)>>,
     pub(super) depth: Depth,
     pub(super) light: bool,
     pub(super) danger: Color,
@@ -83,6 +86,9 @@ impl Theme {
             color(0x6be9e6, 81, Color::Cyan)
         };
         Self {
+            artwork: settings.artwork,
+            #[cfg(target_arch = "wasm32")]
+            illustration: Default::default(),
             depth,
             light,
             panel: if dark {
