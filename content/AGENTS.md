@@ -7,3 +7,5 @@ Preserve stable category-local IDs across moves and display edits. Reference IDs
 Keep presence in npcs, exchanges in dialogue, independent objectives in quests, chapter membership in campaigns and placements in adventures. Reference reusable features by ID. Keep one [Dramaturge YAML file](README.md#people-and-dialogue) per NPC, including every campaign. Append choices at the relevant named node. Declare decision keys where the decision occurs and journal discoveries with the owning quest or adventure. Test existing navigation alongside new choices.
 
 Validate the whole tree with cargo test --locked -p termyra-content. Verify affected creation combinations, current release validation and failure diagnostics. Document schema changes. Preserve current owned items. Never reissue grants on load. See README.md for authoring examples.
+
+For narrative edits apply the [editorial responsibilities](../AGENTS.md#narrative-work) and [scene guidance](../docs/design/narrative/writing.md). Treat proposed staging as direction for writing. Verify every playable claim against current conditions and effects.

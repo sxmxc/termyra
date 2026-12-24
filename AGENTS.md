@@ -174,3 +174,12 @@ Update the document that owns the behavior. Describe player-visible rules and op
 Review architecture, environment independence, security, data integrity, client parity, maintainability and failure recovery. Inspect the full diff, staged changes, new files and ignored outputs. Remove task-owned scratch. Update command help, [script reference](scripts/README.md), setup, development, deployment, configuration, design and player documentation with affected behavior. Run just check for links, formatting and recipe coverage. Update TODO and handoff under the documentation rule above. Report unverified requirements explicitly. Respect branch and commit instructions. Never push or deploy without authorization.
 
 Keep NPC dialogue in [native Dramaturge YAML](content/README.md#people-and-dialogue). Use its graph and runtime directly. Query game facts through host hooks and commit gameplay effects with the accepted command.
+
+## Narrative work
+
+Start in [narrative design](docs/design/narrative/README.md). Apply these responsibilities together or separately.
+
+- **Continuity.** Read the cast, history and relevant campaign alongside the playable route. Establish who is present, what each person witnessed and which commitments survive withdrawal or a different order.
+- **Writing.** Give each speaker a purpose and a voice. Ground the strange in familiar life. Separate appearance, action and speech. Make choices understandable, leave feelings to the player and allow follow-up or departure.
+- **Editing.** Read the whole exchange aloud with the selected questions. Repair missing introductions, evasions without motive, unfinished anecdotes and repeated phrasing. Keep differences of voice.
+- **Review.** Start with a newcomer’s knowledge. Take another route, leave and return, compare other witnesses and try the promised action. Cite the scene and preceding choice when reporting a break. Completion alone cannot establish narrative quality.

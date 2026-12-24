@@ -9,7 +9,7 @@
 | Document | Responsibility |
 | --- | --- |
 | [Product requirements](product/requirements.md) | Approved player experience and constraints |
-| [World canon](design/narrative/README.md) | Setting, [main story](design/narrative/roads-below.md) and [founder campaigns](design/narrative/class-campaigns.md) |
+| [Narrative design](design/narrative/README.md) | World history, cast, opening, dialogue, The Roads Below and personal campaigns |
 | [Game mechanics](product/mechanics.md) | Implemented rules, active specialization schedules and provisional tuning |
 | [System architecture](architecture/system.md) | Runtime behavior and planned boundaries |
 | [Shared Rust client](decisions/008-unified-client.md) | Ratatui targets, platform adapters and [evaluation findings](ratzilla.md) |
