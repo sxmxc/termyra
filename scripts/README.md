@@ -44,7 +44,7 @@ Run `node scripts/version.mjs` for the read-only source revision, application ve
 
 ### just bump client patch
 
-Use `just bump client,server minor --dry-run` to preview, then omit the flag to apply. Select client, server, accounts, a comma list or all. Choose patch, minor or major. See `node scripts/version.mjs --help` and the [release workflow](../docs/development.md#application-versions). Bumping requires Cargo with workspace dependencies cached. First use installs only cargo-edit 0.13.7 set-version with its locked dependencies under CARGO_HOME/termyra. Both modes stage changes privately. Only apply writes selected manifests and Cargo.lock. No automatic build, deployment or commit.
+Use `just bump client,server minor --dry-run` to preview, then omit the flag to apply. Select client, server, accounts, a comma list or all. Choose patch, minor or major on stable inputs. An exact version such as `just bump all 1.0.0-alpha.1` selects a new target. Use `prerelease` to increment the suffix, `beta` or `rc` to advance, and `stable` to promote without changing the numeric target. Every operation supports `--dry-run`. See `node scripts/version.mjs --help` and the [release workflow](../docs/development.md#application-versions). Bumping requires Cargo with workspace dependencies cached. First use installs only cargo-edit 0.13.7 set-version with its locked dependencies under CARGO_HOME/termyra. Both modes stage changes privately. Only apply writes selected manifests and Cargo.lock. No automatic build, deployment or commit.
 
 ### just release
 

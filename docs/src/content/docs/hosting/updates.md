@@ -5,6 +5,7 @@ slug: updates
 
 Choose the procedure for the change. A browser rebuild can leave established realm connections running. A migration can make the previous software unable to open a save.
 
+- If upgrading from the previous Compose service, start with the [Gateway transition](#gateway-transition).
 - For a published bundle, follow [packaged upgrades](#packaged-upgrades).
 - For one application, check [compatibility](#independent-updates) before replacing it.
 - For an older incompatible realm, preserve its data and matching software. [Fresh initialization](#fresh-initialization-for-incompatible-development-builds) is for separate data or disposable development characters.
@@ -28,7 +29,6 @@ Stop if the identity differs or a realm already uses the newly reserved slug `ga
 docker compose -p "$project" -f compose.yaml rm --stop --force caddy
 just db-backup
 just down
-umask 077
 snapshot=$(mktemp -d ../termyra-backup.XXXXXXXX)
 cp -a .env .runtime "$snapshot/"
 ```
@@ -52,7 +52,7 @@ docker compose -p "$project" -f compose.yaml ps gateway
 docker ps -a --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=caddy
 ```
 
-Expect healthy Gateway with the original ports and no old container rows. For internal TLS run `just ca` and compare `openssl x509 -in .runtime/gateway-root.crt -noout -fingerprint -sha256` against the recorded root before trusting it. Open PUBLIC_ORIGIN, sign in, check the realm list and enter a realm in the browser. Repeat from the native client with the same trusted origin. Confirm the expected characters and a working WSS session before reopening traffic. On failure keep traffic closed and restore the matching software, configuration and data together.
+Expect healthy Gateway with the original ports and no old container rows. For internal TLS run `just ca` and compare `openssl x509 -in .runtime/gateway-root.crt -noout -fingerprint -sha256` against the recorded root before trusting it. While public traffic stays closed, re-enable each previously enabled realm with `just realm enable SLUG`. Open PUBLIC_ORIGIN, sign in, check the realm list and enter a realm in the browser. Repeat from the native client with the same trusted origin. Confirm the expected characters and a working WSS session before reopening traffic. On failure keep traffic closed and restore the matching software, configuration and data together.
 
 ## Packaged upgrades
 
@@ -70,7 +70,7 @@ just down
 
 ```sh
 cd ..
-tar -xzf "$archive"
+(umask 022 && tar -xzf "$archive")
 cd termyra-server
 just setup
 just up
@@ -82,7 +82,7 @@ Extract over the existing operator files, keeping the directory and Docker proje
 
 ## Independent updates
 
-Pair matching realm and client sources for character 5, roster 10, gameplay 35, inspection 20 and inventory 25. Update the native executable and browser bundle together. Accounts needs no change. For play 28 or earlier follow [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds). Text corrections alone do not require a reset.
+Pair matching realm and client sources for character 5, roster 10, gameplay 35, inspection 20 and inventory 25. Update the native executable and browser bundle together. These gameplay contracts require no Accounts change. The [Gateway transition](#gateway-transition) requires updated Accounts. For play 28 or earlier follow [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds). Text corrections alone do not require a reset.
 
 Play 29 and save 14 require separate realm data. Migration 0018 rejects older snapshots. Previously registered play catalogues also fail comparison. Numeric check and reward receipts in older saves cannot be assigned safely to symbolic choices. There is no conversion. Keep the old installation, matching clients and populated backups together. Do not point a new build at it. Global accounts have no schema change.
 
@@ -94,6 +94,7 @@ Within play 29 an edited menu can resume at a retained exchange. A removed or un
 | --- | --- |
 | `just build` | Build one image per application without replacing services |
 | `just rebuild web` or `just rebuild accounts` | Replace just the named application |
+| `just rebuild gateway` | Recreate Gateway from the pinned Caddy image, keeping its CA volume |
 | `just rebuild realms` | Replace locally managed realms using the shared image |
 | `just rebuild` | Build and replace all applications |
 

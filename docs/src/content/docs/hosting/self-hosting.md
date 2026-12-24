@@ -24,16 +24,17 @@ For a published server package, follow the archive instructions below. From a so
 Start in the private download directory. Check that no file, directory or symlink named `termyra-server` is there. Replace the example filename with the downloaded name.
 
 ```sh
-umask 077
 archive=termyra-server-REVISION-HASH.tar.gz
 test ! -e termyra-server && test ! -L termyra-server &&
 sha256sum -c "$archive.sha256" &&
-tar -xzf "$archive" &&
+(umask 022 && tar -xzf "$archive") &&
 cd termyra-server &&
 test ! -e .env && test ! -L .env &&
-cp .env.example .env &&
+(umask 077 && cp .env.example .env) &&
 vi .env
 ```
+
+Keep the parent directory private. The container needs to read the packaged PostgreSQL access rules. The separate copy step restricts .env to its owner.
 
 ### Configure and start
 

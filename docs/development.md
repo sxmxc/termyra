@@ -125,7 +125,35 @@ Check the running versions and every realm before reopening access. Preserve the
 
 ## Application versions
 
-The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/) versions. Native and browser share client. Internal crates use the workspace default. Assess every shipped application affected by shared changes. Milestones, wire versions, content releases, saves and migrations have separate lifecycles. Compatible fixes including security and rendering take a patch. Features and pre-1.0 breaking changes take a minor. Stable breaking contracts require a major after 1.0. Only the owner can authorize 1.0. The baseline already covers A9.
+The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) versions. Native and browser share client. Internal crates use the workspace default. Assess every shipped application affected by shared changes. Milestones, wire versions, content releases, saves and migrations have separate lifecycles. Only the owner can authorize 1.0. The baseline already covers A9.
+
+| Stage | Release policy |
+| --- | --- |
+| Development (0.x) | Active development. Use patch for compatible fixes and minor for features or breaking changes. Document incompatibilities and recovery explicitly. |
+| Alpha | Early playable testing. Expect substantial adjustments. Disclose breaking changes and any incompatible development data. |
+| Beta | Intended feature scope complete. Focus on gameplay quality, stability, balance and defects. Preserve compatible progress wherever possible. Exceptional incompatibilities require explicit owner approval. |
+| Release candidate | Intended final release. Only release-blocking corrections, no new features. Verify installation, upgrades, recovery and distribution. |
+| Stable (1.0 onward) | Generally available and supported. Publish compatibility and upgrade expectations. Preserve supported player progress through the published upgrade paths. |
+
+Public commitments include documented client and server combinations, public API behavior for supported consumers, operator commands and configuration, and supported upgrades and recovery for accounts, realm identities, characters and saved progress. After 1.0 use patch for compatible corrections, minor for compatible features and content, and major for incompatible changes to those commitments. A coordinated internal protocol revision can preserve the supported upgrade contract. Assess that contract independently of protocol, save, content and migration numbers.
+
+Any major, minor or patch target can use any subset of alpha, beta and rc. Start a new target with an exact version. Prefer numbered identifiers starting at .1. Bare `-alpha`, `-beta` and `-rc` are valid. Use lowercase, no leading zeroes or build metadata. Registry tags allow 128 characters. Realm registration allows 48 characters including any development suffix, so leave room for `.dev+g0123456789ab-dirty` on development builds.
+
+```sh
+just bump all 1.0.0-alpha.1 --dry-run
+just bump all 1.0.0-alpha.1
+just bump all prerelease
+just bump all beta
+just bump all rc
+just bump all stable
+just bump all patch
+just bump all 1.1.0-alpha.1
+just bump all beta
+just bump all stable
+just bump server 1.1.1-rc.1
+```
+
+Each line illustrates a separate preparation decision. Preview any step with `--dry-run`. Relative steps preserve independent targets, including for `just bump client,server prerelease`. Use `prerelease` to increment the current channel, `beta` or `rc` to advance to .1, and `stable` to remove the suffix. Numeric increments require stable inputs. Exact targets can synchronize applications, skipping those already there. Downgrades, entirely unchanged selections or any invalid component reject the whole plan.
 
 1. Run `just version`, identify affected applications, verify changes and obtain required approvals. Preview with `just bump client,server minor --dry-run`. The first invocation installs the pinned [bump tool](../scripts/README.md#just-bump-client-patch) outside the repository. Even previews run against a temporary Cargo workspace.
 2. During authorized release preparation choose one increment, for example `just bump client patch`, `just bump client,server minor`, `just bump accounts patch` or `just bump all patch`. Review `git diff -- apps/*/Cargo.toml Cargo.lock` for selected versions only. Run `cargo metadata --locked --no-deps --format-version=1`. Commit the reviewed release preparation separately. The disposable tool checks run with `node --test tests/versions.test.mjs`.
@@ -133,7 +161,7 @@ The three application Cargo manifests own [SemVer 2.0.0](https://semver.org/) ve
 
 ### Distribution and publication
 
-Install the pinned cargo-dist 0.34.0. Only the client is distributed by dist. Use `dist generate` after config changes, repeat to verify stability, then `dist generate --check`, `dist plan` and `dist plan --tag termyra-client-v0.8.0`. Use `dist build --artifacts=local --target=x86_64-unknown-linux-gnu` on Linux x86_64. Preserve existing target/distrib outputs first. The generated termyra-client-release.yml belongs to dist. Keep tag-namespace set to termyra-client and review generated triggers on upgrades. Precise builds compile the client package. The optional workspace source tarball is disabled to exclude deployment inputs and owner artwork. GitHub can provide its own source snapshots.
+Install the pinned cargo-dist 0.34.0. Only the client is distributed by dist. Use `dist generate` after config changes, repeat to verify stability, then `dist generate --check`, `dist plan` and `dist plan --tag termyra-client-vVERSION`. Replace VERSION with the full client manifest version. Use `dist build --artifacts=local --target=x86_64-unknown-linux-gnu` on Linux x86_64. Preserve existing target/distrib outputs first. The generated termyra-client-release.yml belongs to dist. Keep tag-namespace set to termyra-client and review generated triggers on upgrades. Precise builds compile the client package. The optional workspace source tarball is disabled to exclude deployment inputs and owner artwork. GitHub can provide its own source snapshots.
 
 Before any public release confirm code and asset distribution rights, dependency notices, repository access, runner availability for all targets and permission for Actions to write Releases and GHCR packages with GITHUB_TOKEN. Protect main, workflow edits and release tag patterns. Review [GitHub package access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) and [multi-platform builds](https://docs.docker.com/build/ci/github-actions/multi-platform/). Check the selected revision is on origin/main. No publication occurs from bumping a version.
 
@@ -155,7 +183,7 @@ Local Docker builds start after the push and run independently of Actions. Each 
 
 Build jobs push by digest and pass their digest files to the publication job. It checks the complete Linux platform list before assigning the version tag and verifies the resulting index. If a job fails before publication, retry the failed jobs while digest artifacts are available or rerun the full workflow. If the version exists, inspect it before any further action. The workflow refuses to replace it.
 
-The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-v0.7.0` to preview the exact manifest match, Dockerfile and image. For prereleases prepare and lock the exact Cargo prerelease version, for example 0.7.1-rc.1, then use that full suffix in the tag. The numeric bump command only handles major, minor and patch. Do not add build metadata to registry tags.
+The client tag starts native distribution and the web image. The other tags each publish one service image. Use `node scripts/distribution.mjs image termyra-server-vVERSION` with the full server manifest version to preview the exact match, Dockerfile and image. Use namespaced tags such as `termyra-client-v1.0.0-alpha.1`, `termyra-server-v1.0.0-beta.2` and `termyra-accounts-v1.0.0-rc.1`. The generated native workflow uses cargo-dist’s prerelease flag. Pages selects only verified stable installer pairs. Image publication uses only the exact application version. The bundle workflow reads prerelease status from the validated versions in release.json and always disables latest. See [GitHub release behavior](https://docs.github.com/en/rest/releases/releases) and [OCI tag constraints](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-manifests).
 
 Wait for successful jobs. Link all packages to sxmxc/termyra, grant this repository Actions access and set each package public for anonymous pulls. Confirm both Linux architectures, source revision, labels and client checksums. Check compatibility including protocol versions, database migrations and matching content before selecting a bundle revision. Never reuse a tag for different bits. Retry only failed jobs on the original revision after transient failures. If an artifact exists, compare its digest and identity before proceeding. For any correction requiring different published contents, prepare a new affected version. Withhold the bundle until all components are available.
 

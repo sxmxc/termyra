@@ -7,7 +7,7 @@ def component($label; $app; $image):
 
 "## Self-hosting bundle",
 "",
-"[Download archive](\($download)/\($archive)) · [SHA-256 checksum](\($download)/\($archive).sha256) · [Installation guide](\($repo)/blob/\(.revision)/docs/deployment.md#self-hosting-archive)",
+"[Download archive](\($download)/\($archive)) · [SHA-256 checksum](\($download)/\($archive).sha256) · [Installation guide](\($repo)/blob/\(.revision)/docs/src/content/docs/hosting/self-hosting.md#self-hosting-archive)",
 "",
 "## Packaged versions",
 "",
