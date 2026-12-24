@@ -12,11 +12,11 @@ title: Elian Voss
   </dl>
 </aside>
 
-The [Grey Lanterns’](/termyra/world/lanterns/) physician stitches her coat at the supper table. Visitors can choose a stool according to whether they need stitches or supper. Elian will move the bloody linen off the dry one.
+The [Grey Lanterns’](/termyra/world/lanterns/) physician keeps a roll of linen handy at the long table. If you find her there before supper, she’ll pull up a dry stool for you.
 
 ## Working with Brin
 
-On the [coach road](/termyra/quests/culvert/), Elian notices dry boots by the drain and stops the captain’s hammer. At the table [Brin Tallow](/termyra/characters/brin/) handles the patient while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
+On the [coach road](/termyra/quests/culvert/), Elian notices dry boots by the drain and stops the captain’s hammer. On the road [Brin Tallow](/termyra/characters/brin/) holds the patient still while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
 
 ## Two winters of study
 

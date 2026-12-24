@@ -12,20 +12,20 @@ title: Brin Tallow
   </dl>
 </aside>
 
-Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell](/termyra/world/tin-bell/) she likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). She warns guests against talking across Elian.
+Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell](/termyra/world/tin-bell/) she likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). Either woman can introduce the other.
 
 <blockquote>
-  <p>“I take the Lanterns down holes. Elian gets us back.”</p>
-  <footer>— Brin Tallow, introducing the company</footer>
+  <p>“Sometimes all they want is somebody to walk home with them.”</p>
+  <footer>— Brin Tallow, on the work the Lanterns take</footer>
 </blockquote>
 
 ## Work and supper
 
 [Mara](/termyra/characters/mara/) finds them ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
 
-On [The Broken Culvert](/termyra/quests/culvert/) Brin holds the arch while Elian looks for signs of the missing worker. The pair have already done one job here. This time Mara is paying for a dry road.
+On [The Broken Culvert](/termyra/quests/culvert/) Brin holds the arch while Elian looks for signs of the missing worker. The pair have already done one job here. Mara wants the cause of the blockage found before a loaded coach comes through.
 
-Brin taps the table with the stump of a finger. Elian suggests asking why the wolf in Brin’s account of the injury had a hinge. The physician also claims they once tried exchanging duties during surgery and Brin kept fainting.
+Ask about Brin’s shortened finger and the pair will tell you about a wolf with a hinge. The physician also claims they once tried exchanging duties during surgery and Brin kept fainting.
 
 ## Lambing season
 
@@ -34,7 +34,7 @@ Brin, 38, grew up trailing a Whiteback drover between two farms. Her mother stil
 <details data-pagefind-ignore>
 <summary>Spoilers — An Empty Chair</summary>
 
-Ask about the tapping before [joining supper](/termyra/quests/chair/). Two short taps and a scrape ask whether anyone’s alive on the other side. Brin answers your attempt from beneath the table. Iron pipe carries the sound for some distance.
+Ask how to find someone buried in a fall before [joining supper](/termyra/quests/chair/). Two short taps and a scrape ask whether anyone’s alive on the other side. Elian answers under the table. If you try it, Brin answers on the table leg. Iron pipe carries the sound for some distance.
 
 When the floor heaves, Brin catches the pot between her boots and directs everyone away from the chimney. At dawn she takes the first coach to Harrowden. Her last request is for Edric to keep their seats.
 

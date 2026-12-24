@@ -6,7 +6,7 @@ sidebar:
 
 ## Create and manage characters
 
-Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for a [race](/termyra/reference/races/) and [class](/termyra/reference/classes/). A class sets your combat menu, training and personal story. A background tells you how you made a living before Lastbridge. **Class and background are permanent.**
+Choose <kbd>Q</kbd> for Quick creation or <kbd>C</kbd> for Custom. Both ask for a [race](/termyra/reference/races/) and [class](/termyra/reference/classes/). A class sets your combat menu, training and personal story. A background tells you how you made a living before seeking work at the Tin Bell. **Class and background are permanent.**
 
 [![Bard class profile and the class list](/termyra/screens/class.webp)](/termyra/screens/class.webp)
 

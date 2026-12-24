@@ -16,7 +16,7 @@ The Grey Lanterns are a veteran company at [the Tin Bell](/termyra/world/tin-bel
 
 [The Broken Culvert](/termyra/quests/culvert/) brings them back to the same stretch of coach road before the meal. Brin holds up the arch while Elian watches for anyone inside.
 
-At supper they charge a story about the worst meal a guest has had on the road. A company of one can join their table in [An Empty Chair](/termyra/quests/chair/). They remain an independent party.
+At supper they trade stories about the worst meal they’ve had on the road. You’re welcome to listen. A company of one can join their table in [An Empty Chair](/termyra/quests/chair/). They remain an independent party.
 
 ## The fog road
 

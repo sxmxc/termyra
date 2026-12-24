@@ -20,7 +20,7 @@ You can skip this expedition. Once you start it, finish before sitting down to s
 <summary>Spoilers — what stopped the hammer</summary>
 
 1. [Brin](/termyra/characters/brin/) holds the arch. [Elian](/termyra/characters/elian/) spots a pair of dry boots. Follow the muddy handprints east to the outfall.
-2. Fight through the rats or spill grain to draw them away. Check the crawl for a fitted stone lip. Water climbs a handspan here. A similar joint turns up at [Harrowden](/termyra/world/harrowden/).
+2. Fight through the rats or spill grain to draw them away. Check the covered throat south of the outfall for a fitted stone lip. Water climbs a handspan here. A similar joint turns up at [Harrowden](/termyra/world/harrowden/).
 3. Find the ditcher on the ledge. He’s been standing on one foot since dawn. Bring him down and return at the outfall.
 
 | Route | Who catches him | What to look for on the way out |

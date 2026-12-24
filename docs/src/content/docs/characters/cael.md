@@ -33,7 +33,7 @@ Cael, 51, was the youngest of five in a Whiteback shepherd's house. He entered t
 <details data-pagefind-ignore>
 <summary>Spoilers — the Harrowden letter</summary>
 
-Cael knows two sisters who nursed much of [Briarholt](/termyra/world/briarholt/) last winter. He remembers to send drinking water with them this time. He even thinks to reserve the inside bunk for the younger sister, who walks in her sleep. They’ll need a map and the patients’ names for their prayers. [Compare the arrangements](/termyra/quests/relief/).
+Cael knows two sisters who nursed much of [Briarholt](/termyra/world/briarholt/) last winter. He remembers to send drinking water with them this time. He even thinks to reserve the inside bunk for one of them, though he won’t say which one walks in her sleep. They’ll need a map and the patients’ names for their prayers. [Compare the arrangements](/termyra/quests/relief/).
 
 </details>
 

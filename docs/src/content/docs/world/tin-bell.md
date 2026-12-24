@@ -68,7 +68,7 @@ For services available in play, see the [tavern guide](/termyra/playing/tavern/)
 
 A chair without papers on it is hard to find near Mara. People bring clients’ lists, letters and fragments of disputed goods to the same room where Edric’s father’s [breakfast song](/termyra/quests/breakfast/) can still be heard. [Orla’s](/termyra/characters/orla/) counter sometimes overflows into the yard, particularly when a load of leather arrives smelling of smoked fish.
 
-The [Grey Lanterns](/termyra/world/lanterns/) have a usual table. [Brin](/termyra/characters/brin/) likes room for her elbows. [Elian](/termyra/characters/elian/) can treat a patient on one stool and seat a supper guest on the other. Other [visitors](/termyra/characters/#campaign-characters) depend on your class and what you’ve done.
+The [Grey Lanterns](/termyra/world/lanterns/) have a usual table. [Brin](/termyra/characters/brin/) likes room for her elbows. [Elian](/termyra/characters/elian/) can always find a dry stool for a supper guest. Other [visitors](/termyra/characters/#campaign-characters) depend on your class and what you’ve done.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — the night of the Lanterns’ supper</summary>
