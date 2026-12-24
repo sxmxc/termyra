@@ -12,6 +12,10 @@ title: Hal Pike
 
 Hal is the winding man at the far end of [the return duct](/termyra/quests/duct/). He holds a split drum steady with his knees. The rope through the floor carries sound as well as weight.
 
+## The wheel shop
+
+Hal, 47, grew up above a [Harrowden](/termyra/world/harrowden/) wheel shop. His first job was washing the grit out of the teeth of returned gears. He still has to be reminded that the towel in the kitchen is for hands. He and his older brother race pigeons from Lastbridge, each claiming that the other has taught the birds to stop for food. At the winding house he trains new hands in pairs so that somebody always has an eye on the line.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the windlass</summary>
 

@@ -11,7 +11,7 @@ title: The watch
   </dl>
 </aside>
 
-Return to the Tin Bell after [The salt lick](/termyra/quests/salt/) to finish [The Broken Migration](/termyra/quests/ranger/).
+Return to the Tin Bell after [The salt lick](/termyra/quests/salt/) to finish the opening commission in [The Broken Migration](/termyra/quests/ranger/).
 
 [Joss](/termyra/characters/joss/) has heard from Bel. Choose where to post the watch. You won’t need to make another trip to the pass.
 

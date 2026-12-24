@@ -12,6 +12,10 @@ title: Marshal Olt
 
 Olt is the royal officer at the [Lime Gate](/termyra/world/lime/) hearing. He takes off his sword to sit on the narrow bench between a sister of the infirmary and two delegates.
 
+## The ridge escort
+
+Olt, 55, the second son of a [Veyrhold](/termyra/world/veyrhold/) bargeman, carries the flat-nosed sword of the ridge escort. He won promotion bringing a column out of a burning pine valley. He thinks a crowded road becomes a battlefield the moment two captains claim it. He wants the crown to hold the only command. He sends his pay to a brother who keeps a school for boat children. He listens to [Nell](/termyra/characters/nell/) on illness and discounts her knowledge of frightened families.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — custody at the noon muster</summary>
 

@@ -12,6 +12,10 @@ title: Penn
 
 Penn wears his old coat inside out. He served in the last company to carry the colours [Ada Rill](/termyra/characters/ada/) recognises. Meet him beside the chipped names on the [muster wall](/termyra/quests/colours/).
 
+## Retirement
+
+Penn, 67, served on the rim until a bad hip retired him to a room above the drill yard. He still polishes the inside buttons. He has seen his sister lose one billet for contradicting an officer. He and Ada can disagree about which family needs the cloth more.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the order in the hem</summary>
 

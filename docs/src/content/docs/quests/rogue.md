@@ -19,6 +19,8 @@ The carrier reckons the return journey could earn a second customs charge. [Insp
 
 The return assignment is [The next run](/termyra/quests/run/).
 
+**Later fieldwork** · [The Bonded Loft](/termyra/quests/bonded-loft/) · [The Return Load](/termyra/quests/return-load/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The King’s Share, outcomes</summary>
 

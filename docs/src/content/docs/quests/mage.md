@@ -19,6 +19,8 @@ The bench under Eska’s instruments lifts before the needle moves. [Bryn Fold](
 
 The return assignment is [The survey](/termyra/quests/survey-report/).
 
+**Later fieldwork** · [The Hanging Sea](/termyra/quests/hanging-sea/) · [Two Weights](/termyra/quests/two-weights/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The Weight of Stone, outcomes</summary>
 

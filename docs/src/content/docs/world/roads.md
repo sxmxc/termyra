@@ -41,3 +41,5 @@ The company visits separate sites on expeditions from [the Bell](/termyra/world/
 | Gate works | [Sen](/termyra/characters/sen/) assigns empty posts. [Tern](/termyra/characters/tern/) tests the drives. The road can take a stretcher only if it clears the freight bend. |
 
 </details>
+
+Browse [all eight regions](/termyra/world/underground/) or follow [the old highways](/termyra/world/old-roads/).

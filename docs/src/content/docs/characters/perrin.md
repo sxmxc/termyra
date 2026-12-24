@@ -12,6 +12,10 @@ title: Perrin
 
 Perrin drives a cart on the Harrowden run. He measures the clearance above the rails at the split main in [The pump stairs](/termyra/quests/stairs/).
 
+## Teaching the next driver
+
+Perrin, 46, has a broad freckled head and a stripe of sunburn under a missing hatband. Born in the pass, he taught his daughters to back a loaded wagon by pushing a matchbox uphill. He understands hinges and people equally well until a frightened passenger delays the team. He is proud of never having tipped a patient out on a bend.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the driver’s instructions</summary>
 

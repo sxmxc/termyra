@@ -18,6 +18,16 @@ The Grey Lanterns are a veteran company at [the Tin Bell](/termyra/world/tin-bel
 
 At supper they charge a story about the worst meal a guest has had on the road. A company of one can join their table in [An Empty Chair](/termyra/quests/chair/). They remain an independent party.
 
+## The fog road
+
+The Lanterns came together nine years ago when fog stopped a pack train at a washout. Elian covered two coach lamps with grey linen to take the glare off a driver's broken leg. Brin walked them along the two edges of the sound ground and brought the next team through. By the time they reached the inn the carters had a name for the pair.
+
+They agree together on taking work. Brin directs the crew on the ground. Elian can stop the work for a casualty, a privilege the captain finds easier to accept when somebody else is bleeding. At the Bell the two take the long table between the fire and the foot of the stairs.
+
+## Other crews
+
+The Lanterns share a room with [Edric’s former track gang](/termyra/characters/edric/). [Ysra's former company](/termyra/characters/ysra/) had a different history. See [how companies earn a living](/termyra/world/companies/).
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the Harrowden expedition</summary>
 

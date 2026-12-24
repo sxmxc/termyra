@@ -21,6 +21,8 @@ Ask the price before taking the job. The grower counts pairs of ears. Joss is co
 
 The return assignment is [The watch](/termyra/quests/watch/).
 
+**Later fieldwork** · [Below the Lick](/termyra/quests/below-lick/) · [The Lead Doe](/termyra/quests/lead-doe/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The Broken Migration, outcomes</summary>
 

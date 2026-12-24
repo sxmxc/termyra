@@ -20,6 +20,8 @@ Sen bound herself for the evacuation during [the Closing](/termyra/world/closing
 
 The council gave her a winter. Employers have kept asking for another. At the [House of Rest](/termyra/world/house-of-rest/) her seal appears on an appointment with “temporary” stitched in gold.
 
+Sen, 41 at binding, was an apprentice miller before she became an evacuation officer. She kept her sister's children on a high landing during the first flood. She knew what each turn of the wheel cost her own shoulders. She knows precisely how to make six hours of suffering sound necessary. She no longer remembers which child liked the heel of the loaf. She still remembers their weights. Nel, a boat hand, and Aster, an infirmary porter, returned for infants. No present witness can inventory all the people they saved.
+
 </details>
 
 <details data-pagefind-ignore>

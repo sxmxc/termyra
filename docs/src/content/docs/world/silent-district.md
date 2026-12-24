@@ -6,6 +6,14 @@ The old high bath has blankets strung between the diving boards. In one street e
 
 Visit the district after [the lifting house](/termyra/quests/lifting/) in [Chapter III](/termyra/quests/names/).
 
+## Across the overflow
+
+The district faces the [lifting house](/termyra/quests/lifting/) across a spill of dark water. The bath used to be a warm place to meet after work. With the pipes cold, families have hung blankets from the boards to make sleeping compartments. The steps down from the bath and the line of the pipe both end in the flooded pit.
+
+The workshop stands on the drier side of the wheel. One way round takes a visitor past the furnace and the shop where the patterns are kept. The other is a narrow walk against the moving parts. Behind the shop two rows of houses stand open for different reasons. The first row burnt them to keep warm. In the second the neighbours left in such haste that the doors are still swinging.
+
+[Expedition walkthrough](/termyra/quests/silent-district/) · [Other campaign sites](/termyra/quests/fieldwork/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the wooden drive</summary>
 

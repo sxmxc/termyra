@@ -12,6 +12,10 @@ title: Sister Una
 
 Sister Una works with her sister. [Brother Cael](/termyra/characters/cael/) remembers their nursing in [Briarholt](/termyra/world/briarholt/) last winter. He knows one walks in her sleep, though he identifies her only as the younger sister.
 
+## On the pilgrim road
+
+Una, 36, keeps her hair tucked into a boiled scarf and has a laugh that makes a sick child look up. Una and her sister grew up in a boarding house on the pilgrim road. She prefers a clean tent to a fine dirty room. Her sister is a better arranger of bedding. They disagree about which of them snores.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the sisters’ watch</summary>
 

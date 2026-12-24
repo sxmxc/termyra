@@ -23,6 +23,16 @@ At the Bell, [Edric](/termyra/characters/edric/) can explain why even a perfectl
 
 One pear punch appears on both kitchen utensils and armour. [Orla](/termyra/characters/orla/) has rubbings and three conflicting attributions. She suspects a carrier’s mark. On the food side of the trade a load of [Briarholt grain](/termyra/world/briarholt/) can keep a crew for weeks.
 
+## Above the lodging houses
+
+Harrowden fills a hanging valley, roughly fifteen hundred people and a second population on short hires.
+
+A row of turf-roofed huts around a red prospecting cut became terraces of slate lodging houses. The low street gets an hour of winter sun. People dry wet sleeves on the warm wall of the assay furnace. Behind it a path rises to the cage house, the only building with a roof high enough to turn a timber upright. Lodging mothers choose a speaker who can stop a winding if the tally of beds and boots disagrees. A pit master can hire another crew. Their fiercest quarrel is over who counts the men sleeping rough. The shrine of the Cup receives the first clear dip from a new drain. The night cook makes pepper dumplings shaped like boots and serves them in pairs. A knock from inside the limestone was a dead man's good luck until men began following it into rotten ground.
+
+[Roads and travel times in the March](/termyra/world/march/)
+
+[Expedition walkthrough](/termyra/quests/workings/) · [Other campaign sites](/termyra/quests/fieldwork/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the workings and the ward</summary>
 

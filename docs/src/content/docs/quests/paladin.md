@@ -21,6 +21,8 @@ Vera will accept the inscription if the sword stays where it lies. Visit [The do
 
 The return assignment is [The chapter house](/termyra/quests/house/).
 
+**Later fieldwork** · [A Family at the Hatch](/termyra/quests/family-at-hatch/) · [The Spare Gloves](/termyra/quests/spare-gloves/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The Unbroken Oath, outcomes</summary>
 

@@ -6,6 +6,14 @@ Across a lift shaft two landings bear the number 17. A stair leads into a kitche
 
 The Long Descent is a survey of the empty flats during [The People Below](/termyra/quests/people/). The numbers on the far side are useful landmarks when crossing between buildings.
 
+## Between the landings
+
+The stair builders worked from opposite ends of the shaft. At the point where their counts disagree a whole household once lived on what became a public thoroughfare. The folding table let a porter get through without putting down a load. A faster way to the stack misses the pantry entirely.
+
+Beyond the bend in the crusher works a bridge reaches the balcony. The counterweight runs in a pit off the landing. From the balcony the company can look back into the flats and see how little of the walk lies on solid ground.
+
+[Expedition walkthrough](/termyra/quests/long-descent/) · [Other campaign sites](/termyra/quests/fieldwork/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — getting freight across</summary>
 

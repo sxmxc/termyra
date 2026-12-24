@@ -54,6 +54,10 @@ His father used to wake the household with a song, three pans and a copper lid. 
 
 Ask about his whistling to start [Edric’s breakfast song](/termyra/quests/breakfast/). The opening question disappears once you take the errand.
 
+## The inheritance
+
+Edric, 58, took over the inn from his mother's elder sister after a winter of repairing the roof in return for board. She left him the bell, three good pans and a debt to the maltster. It took six years to pay. He can read a tally upside down from the other side of the counter. His sister keeps the accounts because he forgets to charge people he enjoys talking to. He makes a broad-wheeled horse for each new child in her house. He thinks the Guest comes in the form of a troublesome customer and occasionally regrets saying so within earshot of [Orla](/termyra/characters/orla/).
+
 <details data-pagefind-ignore>
 <summary>Spoilers — An Empty Chair</summary>
 

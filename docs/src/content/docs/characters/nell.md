@@ -12,6 +12,10 @@ title: Nell Vey
 
 Nell keeps the toll road. She wears a boiled apron over her uniform and has the authority to lift the rope in [The red wash](/termyra/quests/wash/).
 
+## Carrying patients
+
+Nell, 39, has a chip in her right tusk and a pocket full of knotted counting strings. Her sister got her the toll job after a season carrying patients on the salt road. She likes a clever excuse for missing a fare. She does not laugh when a sick carter offers one.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the washers</summary>
 

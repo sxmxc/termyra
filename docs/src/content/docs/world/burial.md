@@ -10,6 +10,12 @@ Priests help with the first digging. Families tend most graves themselves. The e
 
 [Saint Orra’s Rest](/termyra/world/orra/) trains practitioners and receives pilgrims. The chapels and processional ways of a [Crypt](/termyra/reference/families/crypt/) can belong to a whole burial district.
 
+## The journey after death
+
+At death the family washes the body. A gravekeeper checks the ground for water, lines the grave and notes which way the head lies. A travelling priest asks the private question, waits and hears the last verse before filling in. Some believe the Guest guides the dead to a shore where everyone can understand everyone else. The Ridge dead go into water. At Greywake a second cup is poured into the river in case the dead turned back. A changed reply from the bier can bring the proceedings to a halt. Families frighten one another with stories of people buried in mid-sentence. A spirit can speak, a binding can keep someone present and a release can end that presence. No one can follow the released far enough to settle the quarrel.
+
+In the chalk country mourners leave by a covered walk past the laundry garden. At a mine a family may have only an empty coat to put in the ground. The [household gods](/termyra/world/faith/) have a place in both ceremonies. For the traditions of visiting, see [the burial courts](/termyra/world/burial-kingdoms/).
+
 <details data-pagefind-ignore>
 <summary>Spoilers — witnesses in the personal campaigns</summary>
 

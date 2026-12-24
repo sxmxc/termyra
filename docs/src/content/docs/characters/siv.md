@@ -12,6 +12,10 @@ title: Siv Fell
 
 Siv is a ferrywoman in the burial court. At [Washing day](/termyra/quests/washing/) she dries pages in the folds of her skirt while the register balances on two oars.
 
+## School on the water
+
+Siv, 32, comes from a boat household at Rusk. She learned letters upside down while rowing a schoolmaster. Her sister, a quiet dyer, hates the idea of a public list and keeps a space behind the drying racks. Siv can make passengers laugh by calling the old names of sunken streets like stops.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — from mourners to petitions</summary>
 

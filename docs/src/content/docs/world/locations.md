@@ -27,7 +27,7 @@ Only [the Tin Bell](/termyra/world/tin-bell/) in [Lastbridge](/termyra/world/las
 
 ## Dungeons and expedition sites
 
-Explore a changing [mine](/termyra/reference/families/mine/), [archive](/termyra/reference/families/archive/), [garden](/termyra/reference/families/glasshouse/), [crypt](/termyra/reference/families/crypt/) or [warren](/termyra/reference/families/warren/). For places with fixed routes the walkthrough and site description share one article.
+Explore a changing [mine](/termyra/reference/families/mine/), [archive](/termyra/reference/families/archive/), [garden](/termyra/reference/families/glasshouse/), [crypt](/termyra/reference/families/crypt/) or [warren](/termyra/reference/families/warren/). The [expedition index](/termyra/quests/fieldwork/) puts fixed sites in story order.
 
 | Ground | Fixed journeys |
 | --- | --- |
@@ -38,3 +38,7 @@ Explore a changing [mine](/termyra/reference/families/mine/), [archive](/termyra
 | Passage | [Muster offices](/termyra/quests/muster/), [toll road](/termyra/quests/wash/), [gate works](/termyra/quests/shift/), [guard post](/termyra/quests/colours/) |
 | Worship and performance | [Sanctuary](/termyra/quests/asylum/), [funeral nave](/termyra/quests/aisle/), [echo vault](/termyra/quests/vault/) |
 | Farms | [Salt lick](/termyra/quests/salt/), [borrowed orchard](/termyra/quests/orchard/) |
+
+## Regional atlas
+
+[Surface routes](/termyra/world/atlas/) · [The coach road culvert](/termyra/world/culvert/) · [Eight underground regions](/termyra/world/underground/) · [Later expeditions](/termyra/quests/fieldwork/)

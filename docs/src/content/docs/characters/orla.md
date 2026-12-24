@@ -27,3 +27,7 @@ Orla keeps a book of rubbings and insists on clean hands before she’ll show it
 ## Finding equipment
 
 Ask to see her stock to [buy, sell or store gear](/termyra/playing/equipment/#merchant-and-storage). Ask instead about equipment suited to a trade and she’ll pick up a wafer of [Mythril](/termyra/reference/materials/mythril/) on the end of her needle. She recommends deep caches and Keepers in [mines](/termyra/reference/families/mine/) for blades, including hollow grips favoured by Assassins. For rings she suggests crypts and flooded archives. Her examples depend on how the wearer fights. Compare the [effects triggered by particular actions](/termyra/reference/forge/#modifiers) before choosing who gets a find.
+
+## The sail loft
+
+Orla, 44, grew up above a [Greywake](/termyra/world/greywake/) sail loft. Her two brothers stayed on the water. She left after discovering that a week at the cutting bench made her happier than a season under sail. A widow on the quay taught her to marry two pieces of leather without a ridge. Orla still sends her difficult seams for a second opinion. She can tell the direction of a cut by touch. She badly wants the punch to be a carrier's because she once sold a piece on that understanding. She and [Edric](/termyra/characters/edric/) keep a running account of whose stock attracts more flies. She brings the first sound straps in a new load to [Ysra](/termyra/characters/ysra/).

@@ -17,6 +17,20 @@ The Tin Bell is an old coaching inn in [Lastbridge](/termyra/world/lastbridge/).
 
 It’s the only playable town hub. Every realm has its own gathering of players here. Independent companies share the room and leave on private expeditions. The [illustrated Tavern guide](/termyra/interface/tavern/) shows how to move between Services and People.
 
+## The silver sign
+
+The inn stands beside the burial ground. A wooden bell painted silver hangs from an iron bracket at the corner nearest the graves. Even the little drop underneath is carved. It represents the original cracked tin bell over the Adventure Board inside. The high iron gate by the tree leads to the graves. Coaches go round the chimney end of the house to the yard.
+
+## Around the hearth
+
+[![The Tin Bell hearth between the window table and the counter](/termyra/screens/tavern.webp)](/termyra/screens/tavern.webp)
+
+The mantel under the broad hood holds Edric's carved horses. A small table gets the best of the light from the leaded window. On the other side the counter turns along the back towards the high yard window. Stand on the counter and you can see the unloading step above a crowd of heads. A little girl once saw her mother coming home that way before anyone else did.
+
+The kitchen opens behind the counter. A covered well supplies the pots. Late passengers can knock at the wide yard door for something hot. A litter fits through the same opening and along the quiet end of the common room. The old coaching house gained its upper storey with the overnight service. Linen dries in the lofts under the dormers.
+
+The Grey Lanterns sit between the stair foot and the hearth. Brin has room at the end of the table to stretch her legs. The bench can get in the way of people turning towards the street door. Across from the hearth, Mara has a writing shelf within reach of the contracts. The bell pull hangs clear of it.
+
 ## When the bell rings
 
 The cracked tin bell above the contracts once marked the end of a shift. After a bad collapse, families gathered at the inn to wait for news. Each time another miner came home alive, the innkeeper rang the bell.

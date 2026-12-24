@@ -12,6 +12,10 @@ title: Iven Marr
 
 Iven is a young pump fitter with a canvas bag of spanners. He’s the person a [Warlock](/termyra/reference/classes/warlock/) needs to hear at the Harrowden pay desk in [The Inheritance](/termyra/quests/warlock/). He lays a spanner across the drawer and asks the visitor to read the brass plate first.
 
+## Learning the pumps
+
+Iven, 25, learned pumps from his mother in [Harrowden](/termyra/world/harrowden/). She used to wake him by knocking a spanner against a bed leg. He is very good at teaching a frightened apprentice.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the Marr household</summary>
 

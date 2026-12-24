@@ -11,7 +11,7 @@ title: The chapter house
   </dl>
 </aside>
 
-Return to the Tin Bell after [The door of asylum](/termyra/quests/asylum/) to finish [The Unbroken Oath](/termyra/quests/paladin/).
+Return to the Tin Bell after [The door of asylum](/termyra/quests/asylum/) to finish the opening commission in [The Unbroken Oath](/termyra/quests/paladin/).
 
 Speak with [Vera](/termyra/characters/custa/) about admission. You can promise care yourself even if the order won’t admit everyone. No further test of Religion is required.
 

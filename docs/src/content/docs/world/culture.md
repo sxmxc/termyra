@@ -4,6 +4,12 @@ title: Peoples and customs
 
 Avarren was home to people of many ancestries. Across [Termyra](/termyra/world/termyra/) the same occupation can leave very different traces. [Human](/termyra/reference/races/human/) survey stones mark roads of a drowned empire. [Dwarf](/termyra/reference/races/dwarf/) halls record oaths in different veins of stone. [Tieflings](/termyra/reference/races/tiefling/) inherit an older pledge to guard the last gate of the burning court.
 
+## Families of the March
+
+A person born to an Orc family in Greywake may be a subject of Veyr, speak the wharf dialect first, marry in a Halfling boat house and keep Orra's fast. The March tongue descends from road Avarric. Its counting words come from the west and much of its weather vocabulary came down with salt caravans. The hand signs of mule drivers travel farther than either.
+
+[Humans](/termyra/world/human/) · [Dwarves](/termyra/world/dwarf/) · [Elves](/termyra/world/elf/) · [Gnomes](/termyra/world/gnome/) · [Goblins](/termyra/world/goblin/) · [Halflings](/termyra/world/halfling/) · [Orcs](/termyra/world/orc/) · [Tieflings](/termyra/world/tiefling/)
+
 ## Work and travel
 
 [Gnome](/termyra/reference/races/gnome/) bellwrights listen for a slipping mechanism or fraying enchantment. [Goblin](/termyra/reference/races/goblin/) salvagers can see the makings of a bridge among broken siege engines. In [Dunwarren](/termyra/world/dunwarren/) repairs bring customers across several levels of the market.

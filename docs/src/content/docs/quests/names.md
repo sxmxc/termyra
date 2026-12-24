@@ -14,6 +14,8 @@ title: The Names of the Dead
 
 Chapter III of [The Roads Below](/termyra/quests/roads/) pairs a visit to a flooded court with a journey through the district water supply. Local [burial customs](/termyra/world/burial/) help explain why families keep careful records of visits.
 
+**Later fieldwork** · [The House of Rest](/termyra/quests/rest-house/) · [The Silent District](/termyra/quests/silent-district/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the family and the district</summary>
 

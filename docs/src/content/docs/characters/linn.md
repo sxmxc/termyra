@@ -12,6 +12,10 @@ title: Linn Vale
 
 Linn Vale is a baker who cuts a pot-baked loaf by weight. At [the Bell](/termyra/world/tin-bell/) she can cut a slice thin enough to see through. She becomes the company’s regular contact during [The Roads Below](/termyra/quests/roads/).
 
+## A neighbour’s share
+
+Linn, 49, inherited a travelling oven and the practice of saving a small heel from every baking for a sick neighbour. She and [Sella](/termyra/characters/sella/) have argued for years over who can give away the other's last supplies. Each has named the other to take in her children.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the errand for flour</summary>
 

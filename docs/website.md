@@ -30,7 +30,9 @@ Use one page per subject in [characters](src/content/docs/characters/), [world](
 
 Link the article from its subject index and from related people, places or objects. Link back in context. Keep existing slugs and useful headings stable. Reserve sidebar entries for browsing. Check links from the [wiki home](src/content/docs/reference/index.md) through to individual pages.
 
-Keep guides, introductions, headings, links outside disclosures, filenames and metadata safe for a first visit. Leave everyday life and public history visible. Put solutions, identities, later developments and endings behind separate neutral labels. Leave blank lines around the inner Markdown.
+Keep ordinary geography, appearance, culture, work, relationships and public history readable. Check the site against the [atlas](design/narrative/atlas.md), the [campaign routes](design/narrative/routes.md) and existing art. Explain what a visitor sees and which approaches connect. Keep writer directions out of the article.
+
+Use a neutral title and one labelled disclosure for an article devoted to a major discovery. In a longer walkthrough, group solutions, hidden identities, betrayals, deaths, consequential choices and endings by stage. Check filenames, metadata, search excerpts, incoming links and sidebar labels for leaks. Leave blank lines around the inner Markdown.
 
 ```html
 <details data-pagefind-ignore>

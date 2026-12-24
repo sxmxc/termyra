@@ -12,6 +12,10 @@ title: Sella
 
 Sella counts breaths against her own pulse. She’s the person to consult about work in the lower ward during [The People Below](/termyra/quests/people/). Her apron is wet and she has a stool to spare only briefly.
 
+## From the ovens to the ward
+
+Sella, 43, studied pulse and breathing at the Aven ovens where a faint could be heat or bad air. Her wife makes stools, the reason she has so many to borrow. Her sons know the rule about taking turns on a dangerous job.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the letter and the ward</summary>
 

@@ -12,6 +12,10 @@ title: Inspector Gant
 
 Gant checks his weights against old copper pennies at the weigh house in [The short weight](/termyra/quests/weight/). A lead seal holds the balance at an angle.
 
+## Fish weights
+
+Gant, 82, began by weighing his father's catch against stones on the quay. He knows exactly how a short measure hurts the poorest buyer and has never had to tell a guard where his own children sleep.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the customs office</summary>
 

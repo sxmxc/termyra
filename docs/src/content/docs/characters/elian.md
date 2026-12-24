@@ -18,6 +18,10 @@ The [Grey Lanterns’](/termyra/world/lanterns/) physician stitches her coat at 
 
 On the [coach road](/termyra/quests/culvert/), Elian notices dry boots by the drain and stops the captain’s hammer. At the table [Brin Tallow](/termyra/characters/brin/) handles the patient while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
 
+## Two winters of study
+
+Elian, 42, apprenticed to a [Greywake](/termyra/world/greywake/) bonesetter and studied at the Rest in two short winters. She writes the patient's favourite food on the outside of a folded case history so the cook can help without learning the rest. Her younger sister teaches letters in Lastbridge. Elian buys her a new slate every year because the children keep taking them home. She joined [Brin](/termyra/characters/brin/) on the fog road and stayed for the pleasure of having someone around who could be relied on to carry one end without argument. She cannot stand the risk Brin takes to be first through a breach.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — Elian’s account of Harrowden</summary>
 

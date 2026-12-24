@@ -26,6 +26,10 @@ At [Saint Orra’s Rest](/termyra/world/orra/) Cael learned a long last note. Th
 
 Some households want silence. One man asked to have his dogs named after him and his daughters remembered every name. A Gravekeeper can ask Cael about the [care of the ground](/termyra/world/burial/). At breakfast he has another use for his memory for music, to [Edric’s delight](/termyra/quests/breakfast/).
 
+## Hill songs
+
+Cael, 51, was the youngest of five in a Whiteback shepherd's house. He entered the Rest to learn how to set a leg and stayed because the dying wanted somebody who knew the hill songs. [Una](/termyra/characters/una/) was the first student to interrupt his account of a miracle to ask whether the water was clean. He now lends her his good flask. He believes the Guest comes for everyone and fears the Guest may arrive while he is still talking. [Edric](/termyra/characters/edric/) gets him to try a difficult line by singing it wrong.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the Harrowden letter</summary>
 

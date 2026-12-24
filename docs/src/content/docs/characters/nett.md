@@ -26,6 +26,10 @@ Half his letters to Dunwarren say “by the steps”. Nine flights lead down fro
 
 He reads letters only by invitation. A woman in [Greywake](/termyra/world/greywake/) insists he do the voices. At the Bell he can recognise [Edric](/termyra/characters/edric/) bringing breakfast two doors away. The third stair tips and the fourth sings.
 
+## A cart of his own
+
+Nett, 23, grew up at the chain bridge with two mothers and a changing household of foster cousins. One mother fits window catches and one teaches children letters from the discarded labels on tea chests. He can imitate every teacher he ever had. He is saving for a covered handcart, which would force him to give up his favourite shortcut. He likes the speed of the walk more than he admits. He considers getting someone's joke safely to the other end part of the postage. His one exception to keeping a letter dry is the page on which a customer asked him to bring home the smell of rain.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the courier’s route in Chapters I and II</summary>
 

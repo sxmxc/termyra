@@ -21,6 +21,8 @@ Keel keeps time on a silver case. [Linnet Shore](/termyra/characters/linnet/) co
 
 The return assignment is [The supper bill](/termyra/quests/bill/).
 
+**Later fieldwork** · [The Other Bank](/termyra/quests/other-bank/) · [The Hearing by Ear](/termyra/quests/hearing-by-ear/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The Eighth Verse, outcomes</summary>
 

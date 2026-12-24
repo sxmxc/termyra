@@ -12,6 +12,10 @@ title: Joss Reed
 
 Joss is the hunter who brings [The Broken Migration](/termyra/quests/ranger/) to a Ranger. A print drawn in spilled salt shows six toes. Joss has misgivings about [Bel’s](/termyra/characters/bel/) rate per pair of ears. It makes counting young animals difficult.
 
+## Life on the lake
+
+Joss, 74, left the lake after failing to graft even a hardy plum. He can draw a track from memory over supper and loses count of the spoons.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — following the young</summary>
 

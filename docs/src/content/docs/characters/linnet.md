@@ -12,6 +12,10 @@ title: Linnet Shore
 
 Linnet is a funeral singer who fastens mourning linen at her throat. Her mother sang for one boat at a time. In [the echo vault](/termyra/quests/vault/) she asks whether you’ve heard the answer to the march. With a Sailor she talks about how far voices carry over water.
 
+## A share in the ferry
+
+Linnet, 29, bought her own ferry share with funeral fees. Her mother taught her to take a breath as the oar comes out. She and [Keel](/termyra/characters/patra/) both want the veterans to hear the river. They differ about who gets to decide what goes home with the audience.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — an audience of veterans</summary>
 

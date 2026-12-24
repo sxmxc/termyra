@@ -12,6 +12,10 @@ title: Elset Moor
 
 Elset is a laundress with three burial cords tied to her belt. She seeks a Cleric for [A Name for Every Grave](/termyra/quests/cleric/). If you hesitate to promise a funeral, she’ll settle for a name. Her father still sets a place every evening.
 
+## Work at the chapel
+
+Elset, 34, learned fine laundry at the chapel and keeps the parish's cleanest cuffs. She cannot bear to eat at an empty place.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — spring at home</summary>
 

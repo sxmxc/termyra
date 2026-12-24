@@ -11,7 +11,7 @@ title: The next crop
   </dl>
 </aside>
 
-Return to the Tin Bell after [The borrowed orchard](/termyra/quests/orchard/) to finish [The Garden That Feeds the Dead](/termyra/quests/druid/).
+Return to the Tin Bell after [The borrowed orchard](/termyra/quests/orchard/) to finish the opening commission in [The Garden That Feeds the Dead](/termyra/quests/druid/).
 
 [Pella](/termyra/characters/pella/) has news of the harvest. There’s no need to carry grain back in your pack. She can tell you how much the land yielded and who has asked for it.
 

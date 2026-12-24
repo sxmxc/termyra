@@ -27,6 +27,10 @@ On [The Broken Culvert](/termyra/quests/culvert/) Brin holds the arch while Elia
 
 Brin taps the table with the stump of a finger. Elian suggests asking why the wolf in Brin’s account of the injury had a hinge. The physician also claims they once tried exchanging duties during surgery and Brin kept fainting.
 
+## Lambing season
+
+Brin, 38, grew up trailing a Whiteback drover between two farms. Her mother still expects her for lambing. She learned to set a prop before she learned to write. Her tally marks are in the old stock hand. She wants enough money to turn an old byre into winter quarters for injured animals. [Elian](/termyra/characters/elian/) suspects she would put the first homeless patient there instead.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — An Empty Chair</summary>
 

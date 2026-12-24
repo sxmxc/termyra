@@ -12,6 +12,10 @@ title: Wren Pike
 
 Wren is a carrier who turns a customs token under her thumb. In [The King’s Share](/termyra/quests/rogue/) she’s frank about selling the missing salt. Object to the risk of a customs charge and she counts a second for the return journey.
 
+## The spillway houses
+
+Wren, 30, grew up in the last of the spillway houses. She keeps a sewing kit in a tobacco tin and can make a seam look years old. She likes winning almost as much as she likes being useful.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the sixth door</summary>
 

@@ -22,3 +22,9 @@ At [**Saint Orra’s Rest**](/termyra/world/orra/), pilgrims share lodgings with
 Divine healing is familiar enough here. Ask two pilgrims where that power comes from and they may spend the whole road to [Lastbridge](/termyra/world/lastbridge/) in friendly disagreement.
 
 Follow [the ore trade](/termyra/world/craft/) or [a travelling priest](/termyra/world/burial/) along these roads.
+
+## What goes into a chest
+
+Gold pays a company. Copper pennies buy bread, silver moves between merchants and a mine can owe three weeks of wages in brass fittings. An old coin struck afresh deserves a second look at the edge. The common chest holds a winter blanket, linen shifts, a comb, a whetstone, a salt box and one cup worth carrying out of a fire. Wool goes east as blankets and comes back as felt under mail. Greywake tans hides with oak bark from Merewood. The smell of a cheaper cure follows Orla into the yard.
+
+River cargoes share the risk through [the Three Keels](/termyra/world/three-keels/). A personal letter can travel the same distance in [Nett’s bag](/termyra/characters/nett/).

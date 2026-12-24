@@ -13,6 +13,17 @@ Start at [the Tin Bell](/termyra/world/tin-bell/) with a seat by the mantel, tra
 | [Quests](/termyra/quests/) | [The Roads Below](/termyra/quests/roads/), [personal campaigns](/termyra/quests/#class-campaigns) and [errands at the inn](/termyra/quests/#other-quests) |
 | [World and lore](/termyra/world/) | [Avarren](/termyra/world/avarren/), [the Closing](/termyra/world/closing/) and the [customs of the March](/termyra/world/culture/) |
 
+## Atlas and field guides
+
+[Surface kingdoms](/termyra/world/atlas/) · [Eight underground regions](/termyra/world/underground/) · [Expeditions in order](/termyra/quests/fieldwork/)
+
+| Subject | Articles |
+| --- | --- |
+| People | [Peoples of the March](/termyra/world/culture/), [household gods](/termyra/world/faith/), [schools of magic](/termyra/world/schools/) |
+| Institutions | [Companies](/termyra/world/companies/), [White Gloves](/termyra/world/white-gloves/), [Three Keels](/termyra/world/three-keels/) |
+| The past | [History and calendars](/termyra/world/history/), [the Bright Fair](/termyra/world/bright-fair/), [Salt War](/termyra/world/salt-war/) |
+| Field guides | [Wildlife and Keepers](/termyra/world/wild/), [named equipment and heirlooms](/termyra/world/relics/) |
+
 ## Build a character
 
 Compare [races](/termyra/reference/races/), [classes](/termyra/reference/classes/), [backgrounds](/termyra/reference/backgrounds/) and [traits](/termyra/reference/traits/). [Skills](/termyra/reference/skills/) help with checks. [Proficiencies](/termyra/reference/proficiencies/) determine what you can equip.

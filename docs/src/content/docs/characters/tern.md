@@ -12,6 +12,10 @@ title: Tern Moss
 
 Tern keeps the brake at the gate works. The chain has polished his leather apron. He takes the company’s report during [The last shift](/termyra/quests/shift/).
 
+## Life at the brake
+
+Tern, 63, grew up near the waste gate with a parent on each watch. He reads a jumping chain as well as a singer reads a room. He plays at tossing spent washers over a peg and cheats by choosing his own washers. He wants the next child in his family to learn glasswork. The two young people he has trained for the brake still need someone to bring food. He trusts [Linn](/termyra/characters/linn/) to keep her half of a promise because she will argue over the weight first.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — operating the crossing</summary>
 

@@ -11,7 +11,7 @@ title: The next run
   </dl>
 </aside>
 
-Return to the Tin Bell after [The short weight](/termyra/quests/weight/) to finish [The King’s Share](/termyra/quests/rogue/).
+Return to the Tin Bell after [The short weight](/termyra/quests/weight/) to finish the opening commission in [The King’s Share](/termyra/quests/rogue/).
 
 Ask [Wren](/termyra/characters/wren/) how far she got with the last shipment before promising another one. Your agreement with customs determines how many people she can reach on the next run.
 

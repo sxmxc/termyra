@@ -32,6 +32,20 @@ The watch keeps order in the streets and brings jobs to [Mara Venn](/termyra/cha
 | Watch and neighbours | [Mara Venn](/termyra/characters/mara/) registers their contracts. |
 | [Grey Lanterns](/termyra/world/lanterns/) | Meet [Brin](/termyra/characters/brin/) and [Elian](/termyra/characters/elian/) at [supper](/termyra/quests/chair/). |
 
+## The bridge and the banks
+
+About three thousand people live here in winter. The hiring fairs draw many more. The stone bridge spans the Beck in one high arch between buttressed shoulders. Approached from the south along the ravine, the parapet cuts across an apparent continuous row of roofs and watch towers. The houses stand on the lips of the gorge. No cart has to pass through a building. Under the western approach a buried length of [Eren road](/termyra/world/eren/) runs under Doorstep Row. A child with a measuring string can trace it by the dressed stones in the sills.
+
+On the west bank come the sheep pens, the copper founders' yards, then the toll tower. On the east, Market Cross divides the coach road from the southern lane to the farms. Bakers sell from open shutters. The bellwrights test castings before noon by agreement with the school. North of the bridge a separate footway hangs on salvaged siege chains between the backs of houses. [Nett](/termyra/characters/nett/) can take it from the workshop road. A litter jams at the dogleg. The ropes are made downwind on the long flat south bank where the watch drills in wet weather under the sheds.
+
+A speaker chosen by each market street meets in the tower to choose a watch captain each spring. This year's captain, Heth, a former drover, pays children to report loose coping stones. She has yet to catch the thief who leaves apple cores in the tower slit. The old woman who sells apples outside knows it is a pine marten. The winter joke is to swear the beast in before Heth.
+
+At the chapel of the Open Hand the dead pass out by a garden door. The old burial strip runs uphill behind an iron fence to the inn frontage. The poor and rich share the ground but prosperous families buy carved headstones. On the first thaw children tie red wool to the tilted ones so the diggers can find them under the snow. There are newer plots beyond the farm lane. The rumour that the tilted stones face the next house to lose someone began when the drainage trench subsided.
+
+## The inn and its neighbours
+
+Across the fence from the graves the [Tin Bell](/termyra/world/tin-bell/) has its own entrance for coaches. The wide yard door takes a litter. A person on the front step can see the silver bell above the road, the gate of the graveyard and the tree just inside the railings. The bell people hear from the yard hangs indoors.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — Lastbridge after Chapter V</summary>
 

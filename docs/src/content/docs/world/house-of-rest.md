@@ -12,6 +12,18 @@ title: The House of Rest
 
 Hot pipes run from a hired dining room towards the bells of a laundry. Funeral whites hang above a tired garden. In the dining room a child picks cloves out of the ham while the meal goes cold.
 
+## The laundry court
+
+The house stands on a spur of the [Burial Kingdoms](/termyra/world/burial-kingdoms/). Water from the lifting line passes through furnace coils on its way to the steam hall. From there the workers can go up to the loft, through to the rinse or out onto the guarded floor. The rail brings the two sides of the building together. Someone sitting behind the screen can hear a voice between the bells without seeing who spoke.
+
+## The Quiet Seats
+
+Families rent rooms above the dining hall. Food from their tables pays the sitters who wait through one call after another to hear a relative speak. The sitters are known collectively as the Quiet Seats. They have few friends among the people waiting for clean sheets in the sickrooms.
+
+The attendants’ children say a widow counts everyone going home and comes down the rope to fetch the odd one. [Shroud moths](/termyra/reference/enemies/moth/) eat the wool in the pull. Even a sceptic sleeps clear of it.
+
+[Expedition walkthrough](/termyra/quests/rest-house/) · [Other campaign sites](/termyra/quests/fieldwork/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — why the family is waiting</summary>
 

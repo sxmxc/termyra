@@ -12,6 +12,10 @@ title: Your patron
 
 The other party to a [Warlock’s](/termyra/reference/classes/warlock/) pact speaks at a dark window in the Tin Bell. Your mouth closes. The reflection’s stays open. No personal name is given in [The Inheritance](/termyra/quests/warlock/).
 
+## A window at the inn
+
+The glass admits very little light. Look for the lag between a face and its reflection. In the March a clerk witnessing a signature usually sits beside the signer and keeps both hands in sight. Across the pane the patron can see the signer’s hand while offering only a face in return.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the commission and the seal</summary>
 

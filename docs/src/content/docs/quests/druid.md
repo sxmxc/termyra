@@ -21,6 +21,8 @@ Take [The borrowed orchard](/termyra/quests/orchard/) and return to Pella. Decid
 
 The return assignment is [The next crop](/termyra/quests/crop/).
 
+**Later fieldwork** · [The Underseason](/termyra/quests/underseason/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The Garden That Feeds the Dead, outcomes</summary>
 

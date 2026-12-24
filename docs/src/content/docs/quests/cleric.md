@@ -21,6 +21,8 @@ For Cael, a mark on a winding sheet means different things depending on who coul
 
 The return assignment is [The family’s answer](/termyra/quests/family/).
 
+**Later fieldwork** · [The Bishop’s Vigil](/termyra/quests/vigil/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — A Name for Every Grave, outcomes</summary>
 

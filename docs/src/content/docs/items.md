@@ -15,3 +15,7 @@ The pack holds supplies for the next fight, tools for field checks and belonging
 ## Quest items and discoveries
 
 The [Marr agreements](/termyra/reference/equipment/marr-agreements/) travel in the pack. [Avarren silver](/termyra/world/coin/) and [the Harrowden letter](/termyra/world/letter/) figure in conversation. Check the [Journal](/termyra/interface/conversations/) for discoveries even when nothing new appears in inventory.
+
+## Provenance
+
+Follow the [names and stories of unique equipment](/termyra/world/relics/) from a miner’s [Rescue Sling](/termyra/world/rescue-sling/) to the [mask of a court reader](/termyra/world/false-witness/). See [the Marr family papers](/termyra/world/marr/) for the history of the book.

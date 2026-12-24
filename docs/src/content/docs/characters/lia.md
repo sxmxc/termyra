@@ -12,6 +12,10 @@ title: Lia
 
 Lia is a novice preparing to take the watch. She’s copied her vows onto her wrist. At [the sanctuary door](/termyra/quests/asylum/) she wants to compare them with the words on Dame Rell’s blade.
 
+## A borrowed coat
+
+Lia, 22, wears her aunt's cut-down coat under the gloves. She learned the oath in the shelter queue as a child. She is ruthless about getting an answer from her elders and rather frightened they might give her charge of a room.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — two promises</summary>
 

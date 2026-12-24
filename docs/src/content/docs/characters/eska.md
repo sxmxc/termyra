@@ -12,6 +12,10 @@ title: Eska Lye
 
 Eska is a surveyor with two halves of a glass needle in separate envelopes. She thought her instrument had failed until she tried a spare. At the Tin Bell she can show a [Mage](/termyra/quests/mage/) how the bench lifts before the needle moves as the saw starts.
 
+## Training in Veyrhold
+
+Eska, 47, studied refraction in [Veyrhold](/termyra/world/veyrhold/). Ink stains the bridge of her nose from pushing up her spectacles with a quill. She fears her own eagerness to obtain a striking result.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — independent readings</summary>
 

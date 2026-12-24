@@ -12,6 +12,10 @@ title: Pella Moss
 
 Pella grows onions at [Briarholt](/termyra/world/briarholt/). She brings a split pear to the Tin Bell for a [Druid](/termyra/quests/druid/) to examine. White roots fill its core and turn towards a grave if cut nearby. Trying to lift one strand overturned the pigsty.
 
+## A life on the river
+
+Pella, 45, put down roots at [Briarholt](/termyra/world/briarholt/) after years of taking other people's seed downriver. She has the neatest patched smock at the mill.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — her share</summary>
 

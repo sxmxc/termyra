@@ -31,3 +31,9 @@ Look under People at [the Tin Bell](/termyra/world/tin-bell/) for the regulars a
 | [Rogue](/termyra/quests/rogue/) | [Wren Pike](/termyra/characters/wren/), [Inspector Gant](/termyra/characters/gant/) |
 | [Warlock](/termyra/quests/warlock/) | [Your patron](/termyra/characters/patron/), [Iven Marr](/termyra/characters/iven/), [the other bearer](/termyra/characters/bearer/) |
 | [Warrior](/termyra/quests/warrior/) | [Ada Rill](/termyra/characters/ada/), [Penn](/termyra/characters/penn/) |
+
+## Rulers and figures from history
+
+These figures belong to the history and politics of the setting. They have no conversation of their own on the People screen.
+
+[Queen Arra](/termyra/characters/arra/) · [King Osric](/termyra/characters/osric/) · [Queen Meret](/termyra/characters/meret/) · [Saint Orra](/termyra/characters/orra/) · [Dame Rell](/termyra/characters/rell/) · [Nel](/termyra/characters/nel/) · [Aster](/termyra/characters/aster/)

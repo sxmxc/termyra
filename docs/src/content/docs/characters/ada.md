@@ -12,6 +12,10 @@ title: Ada Rill
 
 Ada is a dyer at [the Bell](/termyra/world/tin-bell/) unpicking a black ribbon from a sleeve. Her brother used to lay his sword along folded cloth for a straight crease. She brings [The Missing Standard](/termyra/quests/warrior/) to a Warrior because another soldier might get an honest answer about his regiment.
 
+## The dye yard
+
+Ada, 37, runs a dye vat with two cousins near the western pens. Her brother taught her camp folds on washed tablecloths. She has a cracked laugh and can keep a joke going through a whole formal meal.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the memorial</summary>
 

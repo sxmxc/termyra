@@ -22,6 +22,10 @@ The line Mara is striking out in red reads “Recover the goods.” The client w
 
 Mara will take sides when she has the agreement to hand. She’s wary of extra tasks added on the road. A request to bring back a cart once involved hauling it up from over the edge. A second company got hired and both submitted bills. She likes a price beside every addition. Ask what’s going to open the [Adventure Board](/termyra/interface/board/).
 
+## A disputed horse
+
+Mara, 35, was raised by a wheelwright and a school usher on the west bank. She learned figures by costing rims, letters from copying plays. She likes ridiculous rhymes and insists they scan. A flooded cart once brought her two clients each claiming the same horse. She called the stable boy to lead it to its own stall. She has trusted a practical test ever since, sometimes long after a frightened witness needs her to stop. [Nett](/termyra/characters/nett/) trusts her with the price of a delivery. He stopped trusting her with the back of an envelope after she identified a client by the paper. She has since taken to handing him blank wrappers.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — relief arrangements in Chapter I</summary>
 

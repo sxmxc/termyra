@@ -15,6 +15,12 @@ The Bread Gardens use mirrors to bring light to growing beds. At the wells a gir
 
 This is a particular place on [the Roads Below](/termyra/world/roads/). A contract in a [Glass Garden](/termyra/reference/families/glasshouse/) can take you to quite different ground.
 
+## The hot shelf
+
+An eastward walk from the wells brings a visitor out above the trough. Reflectors keep the upper shelf hot enough for the snails to breed. The southern walk dips under the glass into cool air. Both paths reach the nursery, where one channel serves two beds and a child can turn the whole flow by leaning on the paddle. The ovens lie east of the split. A worker coming off the bellows gets the hot heel of the first loaf.
+
+[Expedition walkthrough](/termyra/quests/bread-gardens/) · [Other campaign sites](/termyra/quests/fieldwork/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the apprentice’s empty sack</summary>
 
@@ -25,3 +31,5 @@ A single channel feeds both beds. Save the seed trays and the ward eats bread an
 A [Druid](/termyra/quests/druid/) can follow the question of how to feed a school through another season. The company’s next shared task is finding a way to move a load through [the old flats](/termyra/world/descent/).
 
 </details>
+
+See [Glass Gardens](/termyra/world/glass-gardens/) for the lamps, shutters and seasonal chambers.

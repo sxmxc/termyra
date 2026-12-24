@@ -11,7 +11,7 @@ title: The signature
   </dl>
 </aside>
 
-Return to the Tin Bell after [The colours stair](/termyra/quests/colours/) to finish [The Missing Standard](/termyra/quests/warrior/).
+Return to the Tin Bell after [The colours stair](/termyra/quests/colours/) to finish the opening commission in [The Missing Standard](/termyra/quests/warrior/).
 
 [Ada](/termyra/characters/ada/) can tell you what the widows made of the cloth. The stone says her brother fell fighting beasts. Any change to that account will need someone willing to put a name to it.
 

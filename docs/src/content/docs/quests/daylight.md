@@ -14,6 +14,8 @@ title: The Price of Daylight
 
 The final chapter of [The Roads Below](/termyra/quests/roads/) includes work before and after [the last shift](/termyra/quests/shift/) in the field and [the delegates](/termyra/quests/delegates/) at the inn. Check the story board between assignments.
 
+**Later fieldwork** · [The Falling Ward](/termyra/quests/falling-ward/) · [The Keeper of Vacancies](/termyra/quests/vacancies/) · [The Crossing](/termyra/quests/crossing/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — planning the final expedition</summary>
 

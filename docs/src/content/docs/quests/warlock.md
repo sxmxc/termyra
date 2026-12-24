@@ -19,6 +19,8 @@ A [Warlock](/termyra/reference/classes/warlock/) has a second place to look for 
 
 This first chapter spans [The night book](/termyra/quests/book/) and [the night levy](/termyra/quests/levy/). The first is a short expedition. The second takes place at the inn. For the widest choice of witnesses, begin as soon as the [Lanterns’ supper](/termyra/quests/chair/) is over, before going down the pump stairs.
 
+**Later fieldwork** · [The Other Side of the Glass](/termyra/quests/other-side/) · [The First Signatory](/termyra/quests/first-signatory/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the book and the family</summary>
 

@@ -21,6 +21,8 @@ On the stair it matters who wielded a sword and which side of a door they stood 
 
 The return assignment is [The signature](/termyra/quests/signature/).
 
+**Later fieldwork** · [The Relief Column](/termyra/quests/relief-column/) · [Face About](/termyra/quests/face-about/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — The Missing Standard, outcomes</summary>
 

@@ -21,4 +21,6 @@ The view works both ways. She covered the glass to hide the hours her children s
 
 Teaching the other bearers is also one way to turn a call back on its sender in [the last expedition](/termyra/quests/warlock/).
 
+She earns her living piecing quilts. At 33 she knows how long it takes a child to go from contented play to climbing the furniture. It makes her a particularly exacting judge of any offer to take a shift.
+
 </details>

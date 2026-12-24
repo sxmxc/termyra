@@ -12,6 +12,14 @@ title: Lime Gate
 
 Three offices once kept time by a single clock at Lime Gate. Doors opened on opposite sides. Feet wore the lower stair into a slope. A green line still marks the route through the examining room for travellers cleared to pass. Visit during [the noon muster](/termyra/quests/muster/).
 
+## From the ferry
+
+On the landing the houses lie east and the barracks west. A path by the dye house goes round to the wharf. The southern lock is deep enough to hide a post under a handspan of water. Above the landing the old [evacuation road](/termyra/quests/evacuation-road/) runs past a drainage lip cut into the hillside. Someone standing there can count the spaces between wagons all the way back to the turn.
+
+Inside the gate a forked stair leads to the office, the surgery and a speaking well. Papers could pass from the office through the vault to the well while the people they concerned waited outside. The noon bell has a crack of its own. It has no connection with the tin shift bell in [Lastbridge](/termyra/world/tin-bell/).
+
+[Expedition walkthrough](/termyra/quests/evacuation-road/) · [Other campaign sites](/termyra/quests/fieldwork/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — noon at the gate</summary>
 

@@ -11,7 +11,7 @@ title: The supper bill
   </dl>
 </aside>
 
-After [The echo vault](/termyra/quests/vault/), report to the Tin Bell to finish [The Eighth Verse](/termyra/quests/bard/).
+After [The echo vault](/termyra/quests/vault/), report to the Tin Bell to finish the opening commission in [The Eighth Verse](/termyra/quests/bard/).
 
 [Keel](/termyra/characters/patra/) has the veterans’ reaction. Linnet’s mother has never been paid by the hall. The remaining question is who gets to ask for the song again.
 

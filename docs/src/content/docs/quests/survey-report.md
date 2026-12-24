@@ -11,7 +11,7 @@ title: The survey
   </dl>
 </aside>
 
-Return to the Tin Bell after [The light seam](/termyra/quests/seam/) to finish [The Weight of Stone](/termyra/quests/mage/).
+Return to the Tin Bell after [The light seam](/termyra/quests/seam/) to finish the opening commission in [The Weight of Stone](/termyra/quests/mage/).
 
 [Eska](/termyra/characters/eska/) is waiting for the results. Listen to her account of the needle before choosing what to publish. A warning to the district and a signature on the controls carry different responsibilities.
 

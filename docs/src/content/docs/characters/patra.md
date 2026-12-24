@@ -12,6 +12,10 @@ title: Dame Keel
 
 Keel taps seven measures on a silver case. As patron of a veterans’ dinner she knows how much of the song she wants performed. [The Eighth Verse](/termyra/quests/bard/) begins when a ferry singer questions what’s owed to her mother. Keel acknowledges the hall pays the players and the singer has never received a penny.
 
+## Fitting out the boats
+
+Keel, 59, inherited a sail loft and fitted out a boat for the wounded. She is losing the low notes in one ear. She can still hear if a room misses a beat.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — the commission</summary>
 

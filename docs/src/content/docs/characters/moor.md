@@ -19,4 +19,6 @@ Fen Moor stitched the first mark herself. She knows the prayer will release her 
 
 If the family rite goes ahead she asks someone to check on him that night. If she stays until spring her answer can change. In a private hearing with [Cael](/termyra/characters/cael/) she asks to leave and he waits while she says goodbye.
 
+Fen, 61 at death, kept furniture and doorways in her head from fitting houses with rush mats. The habits that made her a fine companion to a man losing his sight make it hard to leave him to blunder about alone.
+
 </details>

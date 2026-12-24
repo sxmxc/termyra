@@ -22,3 +22,7 @@ For the ground beneath the March, follow the [underground districts](/termyra/wo
 ## Culture and livelihoods
 
 Trace [trade routes](/termyra/world/trade/), the work of [miners and smiths](/termyra/world/craft/), [peoples and customs](/termyra/world/culture/), [magic](/termyra/world/magic/) and [religion and burial](/termyra/world/burial/).
+
+## Further reading
+
+[Atlas](/termyra/world/atlas/) · [Calendars and history](/termyra/world/history/) · [Companies and the watch](/termyra/world/companies/) · [White Gloves](/termyra/world/white-gloves/) · [Three Keels](/termyra/world/three-keels/) · [Belief](/termyra/world/faith/) · [Wildlife](/termyra/world/wild/) · [Underground regions](/termyra/world/underground/)

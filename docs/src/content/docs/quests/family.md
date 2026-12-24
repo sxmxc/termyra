@@ -11,7 +11,7 @@ title: The family’s answer
   </dl>
 </aside>
 
-Return to the Tin Bell after [The unclaimed aisle](/termyra/quests/aisle/) to finish [A Name for Every Grave](/termyra/quests/cleric/).
+Return to the Tin Bell after [The unclaimed aisle](/termyra/quests/aisle/) to finish the opening commission in [A Name for Every Grave](/termyra/quests/cleric/).
 
 When you speak to [Elset](/termyra/characters/kin/) again, listen for news of her father. The family have lived with the consequences of the rite through a winter. The choice here concerns who may speak for them next.
 

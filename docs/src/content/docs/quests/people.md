@@ -14,6 +14,8 @@ title: The People Below
 
 Chapter II takes the company back to [Harrowden](/termyra/world/harrowden/). The first rescue follows a separate trip in Chapter I. Finish [the pump stairs](/termyra/quests/stairs/) and return to the inn before [the return duct](/termyra/quests/duct/).
 
+**Later fieldwork** · [The Bread Gardens](/termyra/quests/bread-gardens/) · [The Long Descent](/termyra/quests/long-descent/) · [The First Cart](/termyra/quests/first-cart/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — planning both trips</summary>
 

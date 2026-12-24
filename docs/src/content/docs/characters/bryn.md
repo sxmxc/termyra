@@ -12,6 +12,10 @@ title: Bryn Fold
 
 Bryn operates the mine at [the light seam](/termyra/quests/seam/). He keeps a pay packet on a string around his neck and a boot on the vibrating pedal. He tells a Dwarf that his tutor in the mountain shops would have stopped a shift for less.
 
+## A family trade
+
+Bryn, 52, once ran the saw on piecework and taught his two sons to cut slate instead. He dislikes a lecturer until he finds one willing to stand beside the blade.
+
 <details data-pagefind-ignore>
 <summary>Spoilers — eighty day wages</summary>
 

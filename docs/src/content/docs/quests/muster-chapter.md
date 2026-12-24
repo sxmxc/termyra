@@ -14,6 +14,8 @@ title: The Roads Below, Chapter IV
 
 Three offices at [Lime Gate](/termyra/world/lime/) shared a clock. In the fourth chapter, times and signatures matter as much as the words of an order. Check the story board between [the noon muster](/termyra/quests/muster/) and [the red wash](/termyra/quests/wash/).
 
+**Later fieldwork** · [The Evacuation Road](/termyra/quests/evacuation-road/) · [The Price of Witness](/termyra/quests/price-of-witness/)
+
 <details data-pagefind-ignore>
 <summary>Spoilers — chapter title and testimony</summary>
 
