@@ -346,7 +346,7 @@ function paint() {
       width:
         Math.min(width * 10 * scale, root.clientWidth - (5 + x * 10) * scale) +
         "px",
-      height: 19 * scale + "px",
+      height: control.height * 19 * scale + "px",
       fontSize: 16 * scale + "px",
     });
   });

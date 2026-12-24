@@ -260,28 +260,41 @@ impl Play {
         }
     }
     fn choices(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, labels: Vec<String>, index: usize) {
-        let mut state = ListState::default().with_selected(Some(index));
-        f.render_stateful_widget(
-            List::new(labels.clone())
-                .highlight_symbol("> ")
-                .highlight_style(t.selected)
-                .style(t.ink),
-            area,
-            &mut state,
-        );
-        if self.social.focus == crate::accounts::social::Focus::Game {
-            for (i, label) in labels
-                .into_iter()
-                .enumerate()
-                .skip(state.offset())
-                .take(area.height.into())
-            {
-                self.social.targets.borrow_mut().push((
-                    Rect::new(area.x, area.y + (i - state.offset()) as u16, area.width, 1),
-                    label,
-                    format!("story:{i}"),
-                ));
+        let heights = labels
+            .iter()
+            .map(|s| choice_height(s, area.width))
+            .collect::<Vec<_>>();
+        let mut first = 0;
+        let mut used = heights.iter().take(index + 1).sum::<u16>();
+        while used > area.height && first < index && first < heights.len() {
+            used -= heights[first];
+            first += 1;
+        }
+        let mut y = area.y;
+        for (i, (label, height)) in labels.into_iter().zip(heights).enumerate().skip(first) {
+            if y + height > area.bottom() {
+                break;
             }
+            let row = Rect::new(area.x, y, area.width, height);
+            let style = if i == index { t.selected } else { t.ink.into() };
+            let [marker, body] = Layout::horizontal([Length(2), Fill(1)]).areas(row);
+            f.render_widget(
+                Paragraph::new(if i == index { "> " } else { "" }).style(style),
+                marker,
+            );
+            f.render_widget(
+                Paragraph::new(label.as_str())
+                    .wrap(Wrap { trim: true })
+                    .style(style),
+                body,
+            );
+            if self.social.focus == crate::accounts::social::Focus::Game {
+                self.social
+                    .targets
+                    .borrow_mut()
+                    .push((row, label, format!("story:{i}")));
+            }
+            y += height;
         }
     }
     pub(super) fn story_panel(&self, f: &mut Frame<'_>, area: Rect, t: &Theme) {
@@ -298,9 +311,22 @@ impl Play {
             .wrap(Wrap { trim: true })
             .style(t.title);
             let depth = preview.line_count(area.width) as u16;
+            let choices: Vec<_> = d
+                .responses
+                .iter()
+                .enumerate()
+                .map(|(i, (_, label, skill))| match skill {
+                    Some(skill) => format!("{}. [{skill}] {label}", i + 1),
+                    None => format!("{}. {label}", i + 1),
+                })
+                .collect();
+            let rows = choices
+                .iter()
+                .map(|s| choice_height(s, area.width))
+                .sum::<u16>();
             let [body, options, detail] = Layout::vertical([
                 Fill(1),
-                Length((d.responses.len() as u16).min(area.height / 3)),
+                Length(rows.min((area.height / 3).max(depth + 1))),
                 Length(depth.max(2).min(area.height / 2)),
             ])
             .areas(area);
@@ -357,25 +383,6 @@ impl Play {
                 ));
             }
             reading(f, body, lines, &self.reading.scroll, t);
-            let choices = d
-                .responses
-                .iter()
-                .enumerate()
-                .map(|(i, (_, label, skill))| {
-                    let prefix = format!("{}. ", i + 1);
-                    let Some(skill) = skill else {
-                        return format!("{prefix}{label}");
-                    };
-                    let full = format!("{prefix}[{skill}] {label}");
-                    if unicode_width::UnicodeWidthStr::width(full.as_str()) + 2
-                        > usize::from(options.width)
-                    {
-                        format!("{prefix}[*] {label}")
-                    } else {
-                        full
-                    }
-                })
-                .collect();
             self.choices(f, options, t, choices, self.reading.reply);
             f.render_widget(preview, detail);
         } else if self.reading.journal {
@@ -386,6 +393,12 @@ impl Play {
             self.contacts(f, area, t);
         }
     }
+}
+
+fn choice_height(label: &str, width: u16) -> u16 {
+    Paragraph::new(label)
+        .wrap(Wrap { trim: true })
+        .line_count(width.saturating_sub(2)) as u16
 }
 
 fn xp_bar(thresholds: &[u32; 20], xp: u64, width: usize, filling: bool) -> String {

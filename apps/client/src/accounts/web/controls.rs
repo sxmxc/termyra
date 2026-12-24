@@ -20,6 +20,7 @@ pub(super) struct Control {
     x: usize,
     y: usize,
     width: usize,
+    height: usize,
     pub(super) selected: bool,
     selectable: bool,
     kind: &'static str,
@@ -42,6 +43,7 @@ impl Control {
             x,
             y,
             width,
+            height: 1,
             selected,
             selectable: matches!(
                 target,
@@ -659,6 +661,9 @@ impl play::Play {
                 Target::Key(key.clone()),
                 false,
             );
+            if key.starts_with("story:") {
+                button.height = r.height.into();
+            }
             if key == "command" {
                 button.kind = "text";
                 button.target = Target::Input(101);
