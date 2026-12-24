@@ -238,6 +238,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     let c = &mut p.social;
     c.online = Some(2);
     c.players = vec![protocol::social::Player {
+        username: "rowan".into(),
         id: "2".into(),
         name: "Rowan".into(),
         class: "Warrior".into(),

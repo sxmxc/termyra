@@ -207,7 +207,7 @@ def realm_checks(cookie):
     # Disconnect after entry. A fresh ticket is required even after an unclean close.
     interrupted=ticket()
     with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as ws:
-        ws.send(json.dumps({"version":2,"ticket":interrupted}))
+        ws.send(json.dumps({"version":3,"ticket":interrupted}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
         # Leave an unconfirmed draft behind. Its token must die with the socket.
         for index,cmd in enumerate([{"type":"recommend","race":0,"class":0},
@@ -222,7 +222,7 @@ def realm_checks(cookie):
     assert enter("normal",interrupted)=="rejected"
     token=ticket()
     with connection("normal") as ws:
-        ws.send(json.dumps({"version":2,"ticket":token}))
+        ws.send(json.dumps({"version":3,"ticket":token}))
         assert json.loads(ws.recv(timeout=6))["type"]=="entered"
         for version,after,error in [(1,"","incompatible"),(9,"-1","invalid"),(9,"",None)]:
             ws.send(json.dumps(dict(version=version,request=42,command=dict(type="list",archive=False,after=after))))
@@ -249,7 +249,7 @@ def realm_checks(cookie):
         assert command(ws,"list",archive=False,after="")["page"]["used"]==1
         key=saved["id"]
         with connect(directory[0]["endpoint"],ssl=TLS,origin=ORIGIN,open_timeout=5) as other:
-            other.send(json.dumps(dict(version=2,ticket=ticket())))
+            other.send(json.dumps(dict(version=3,ticket=ticket())))
             assert json.loads(other.recv(timeout=6))["type"]=="entered"
             assert command(other,"confirm",token=review["token"])["code"]=="stale"
             pending=command(ws,"prepare",id=key,change="delete")

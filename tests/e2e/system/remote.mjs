@@ -52,7 +52,7 @@ for(const entry of directory){
   await new Promise((resolve,reject)=>{
     const socket=new WebSocket(entry.endpoint);
     const timer=setTimeout(()=>reject(Error("Admission timeout")),10000);
-    socket.onopen=()=>socket.send(JSON.stringify({version:2,ticket:secret}));
+    socket.onopen=()=>socket.send(JSON.stringify({version:3,ticket:secret}));
     socket.onerror=()=>reject(Error("WebSocket failure"));
     socket.onmessage=({data})=>{
       assert.deepEqual(JSON.parse(data),{type:"entered",realm:entry.id,ruleset:entry.ruleset});

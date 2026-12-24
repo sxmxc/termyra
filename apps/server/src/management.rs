@@ -12,6 +12,7 @@ use termyra_server::characters::{Change, Error, Review, Session, Status};
 
 #[derive(Default)]
 pub(super) struct Connection<'a> {
+    pub(super) username: String,
     pub(super) member: Option<crate::social::Membership>,
     player: Option<protocol::social::Player>,
     active: Option<Session<'a>>,
@@ -104,7 +105,10 @@ pub(super) async fn handle<'a>(
                             .lock(&mut tx)
                             .await
                             .map_err(|_| anyhow::anyhow!("character session ended"))?;
-                        connection.member = Some(authority.hub.join(player.clone(), at_tavern));
+                        let profile =
+                            crate::social::Profile::load(&mut tx, &app.realm.realm, owner).await?;
+                        connection.member =
+                            Some(authority.hub.join(player.clone(), at_tavern, profile));
                         tx.commit().await?;
                     }
                 }
@@ -400,6 +404,7 @@ pub(super) async fn handle<'a>(
                     .map(|c| c.display_name.clone())
                     .unwrap_or_else(|| data.draft.build.class.clone());
                 connection.player = Some(protocol::social::Player {
+                    username: connection.username.clone(),
                     id: sheet.id.clone(),
                     name: data.draft.name,
                     class,

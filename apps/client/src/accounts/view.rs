@@ -413,6 +413,7 @@ impl Form {
         let selected = self.preferences.row;
         let mut lines = vec![];
         let wide = inner.width >= 51;
+        let mut focus_line = 0;
         for (i, (name, value, _)) in rows.iter().enumerate() {
             if inner.height >= 14 && (i == 0 || *name == "Event speed") {
                 if i != 0 && inner.height >= 16 {
@@ -422,6 +423,9 @@ impl Form {
                     if i == 0 { "DISPLAY" } else { "GAMEPLAY" },
                     t.title,
                 ))
+            }
+            if selected == i {
+                focus_line = lines.len();
             }
             lines.push(t.row(
                 format!(
@@ -451,7 +455,16 @@ impl Form {
             ratatui::layout::Constraint::Length(if wide { 2 } else { 3 }),
         ])
         .areas(inner);
-        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
+        let above = Paragraph::new(lines[..focus_line].to_vec())
+            .wrap(Wrap { trim: false })
+            .line_count(body.width);
+        let offset = (above + 4).saturating_sub(usize::from(body.height));
+        frame.render_widget(
+            Paragraph::new(lines)
+                .wrap(Wrap { trim: false })
+                .scroll((offset as u16, 0)),
+            body,
+        );
         frame.render_widget(Paragraph::new(actions).style(t.title), footer);
     }
     fn background(&self, frame: &mut ratatui::Frame<'_>, title: &str, busy: bool, t: &Theme) {

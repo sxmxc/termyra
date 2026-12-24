@@ -9,7 +9,7 @@ pub mod social;
 use serde::{Deserialize, Serialize};
 
 pub const VERSION: u16 = 1;
-pub const ENTRY_VERSION: u16 = 2;
+pub const ENTRY_VERSION: u16 = 3;
 /// UTF-8 bytes per complete WebSocket message, including its JSON envelope.
 pub const MAX_CLIENT_MESSAGE_BYTES: usize = 8 * 1024;
 pub const MAX_SERVER_MESSAGE_BYTES: usize = 64 * 1024;
@@ -211,6 +211,7 @@ pub enum Admission {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lease {
+    pub username: String,
     pub account: i64,
     pub secret: String,
     pub seconds: u16,

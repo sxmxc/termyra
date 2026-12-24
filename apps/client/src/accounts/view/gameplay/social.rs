@@ -322,7 +322,7 @@ impl Play {
             .players
             .iter()
             .chain(
-                c.muted
+                c.blocked
                     .values()
                     .filter(|p| !c.players.iter().any(|q| q.id == p.id)),
             )
@@ -336,8 +336,8 @@ impl Play {
             let me = p.id == self.sheet.id;
             let role = if me {
                 "You".into()
-            } else if c.muted.contains_key(&p.id) {
-                "Muted".into()
+            } else if c.blocked.contains_key(&p.id) {
+                "Blocked".into()
             } else if r.width >= 30 {
                 format!("{} {}", p.level, p.class)
             } else {
@@ -346,7 +346,7 @@ impl Play {
             let w = (r.width as usize).saturating_sub(role.len() + 4);
             Line::from(vec![
                 Span::styled(if me { "@ " } else { "* " }, t.success),
-                Span::raw(format!("{:<w$.w$}", p.name)),
+                Span::raw(format!("{:<w$.w$}", c.display_name(p, self.settings))),
                 Span::styled(role, t.muted),
             ])
         }))
@@ -417,15 +417,11 @@ impl Play {
                 .lines
                 .iter()
                 .map(|line| {
-                    let text = if f.area().width < 100 && c.tab != 3 {
-                        line.get(6..).unwrap_or(line)
-                    } else {
-                        line
-                    };
+                    let text = line.show(c, self.settings, f.area().width < 100);
                     if let Some((who, msg)) = text.split_once("  ") {
                         Line::from(vec![
                             Span::styled(format!("{who}  "), t.magic),
-                            Span::styled(msg, t.ink),
+                            Span::styled(msg.to_owned(), t.ink),
                         ])
                     } else {
                         Line::styled(text, t.muted)
@@ -460,7 +456,7 @@ impl Play {
             2 => c
                 .contacts
                 .get(&c.peer)
-                .map(|p| format!("@{} ", p.name))
+                .map(|p| format!("{} ", c.display_name(p, self.settings)))
                 .unwrap_or_else(|| "Select a player to whisper".into()),
             _ if c.focus == Focus::Edit => "> ".into(),
             0 => "[/] Message tavern".into(),
@@ -471,8 +467,11 @@ impl Play {
             input,
         );
         if c.focus == Focus::Edit && c.tab != 3 && (c.tab != 2 || !c.peer.is_empty()) {
-            let [_, field] =
-                Layout::horizontal([Length(prompt.len() as u16), Fill(1)]).areas(input);
+            let [_, field] = Layout::horizontal([
+                Length(unicode_width::UnicodeWidthStr::width(prompt.as_str()) as u16),
+                Fill(1),
+            ])
+            .areas(input);
             let mut draft = c.history().map(|h| h.draft.clone()).unwrap_or_default();
             draft.set_cursor_line_style(t.selected);
             draft.set_style(t.selected);
@@ -522,7 +521,8 @@ impl Play {
             let [info, list] = Layout::vertical([Length(3), Fill(1)]).areas(inner);
             f.render_widget(
                 Paragraph::new(format!(
-                    "Level {}   /   {}\n{}",
+                    "@{}\nLevel {}   /   {}\n{}",
+                    p.username,
                     p.level,
                     p.class,
                     if c.players.iter().any(|x| x.id == p.id) {
@@ -537,10 +537,10 @@ impl Play {
                 let labels = [
                     "Whisper",
                     "Inspect character",
-                    if c.muted.contains_key(&p.id) {
-                        "Unmute"
+                    if c.blocked.contains_key(&p.id) {
+                        "Unblock"
                     } else {
-                        "Mute"
+                        "Block"
                     },
                 ];
                 let mut state = ListState::default().with_selected(Some(c.action));

@@ -195,7 +195,7 @@ pub async fn redeem(
     // can never outlive the parent session, including its idle deadline.
     const SQL:&str="UPDATE realm_grants g SET digest=$1,leased=true,
  expires_at=least(clock_timestamp()+interval '30 seconds',i.deadline,s.expires_at,s.last_used+interval '30 minutes')
- FROM sessions s JOIN credentials c USING(account_id)
+ FROM sessions s JOIN credentials c USING(account_id) JOIN accounts a ON a.id=s.account_id
  JOIN realm_registry r ON r.id=$2 AND r.fingerprint=$5 AND r.ruleset=$6
  JOIN realm_instances i ON i.realm=r.id AND i.instance=$7
  WHERE (r.status='enabled' OR ($4 AND r.status='draining'))
@@ -205,8 +205,8 @@ pub async fn redeem(
  AND g.expires_at>clock_timestamp() AND s.expires_at>clock_timestamp()+interval '1 second'
  AND s.last_used>clock_timestamp()-interval '1799 seconds'
  AND c.suspended_at IS NULL AND c.verified_at IS NOT NULL
- RETURNING s.account_id,floor(extract(epoch FROM g.expires_at-clock_timestamp()))::int";
-    let (account, seconds): (i64, i32) = sqlx::query_as(SQL)
+ RETURNING s.account_id,a.username,floor(extract(epoch FROM g.expires_at-clock_timestamp()))::int";
+    let (account, username, seconds): (i64, String, i32) = sqlx::query_as(SQL)
         .bind(digest(&next))
         .bind(id)
         .bind(digest(&secret))
@@ -219,6 +219,7 @@ pub async fn redeem(
         .map_err(|_| DOWN)?
         .ok_or(DENIED)?;
     Ok(Json(Lease {
+        username,
         account,
         secret: next,
         seconds: seconds.try_into().map_err(|_| DOWN)?,

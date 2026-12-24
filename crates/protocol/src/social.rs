@@ -4,6 +4,7 @@ use super::*;
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
+    pub username: String,
     pub id: String,
     pub name: String,
     pub class: String,
@@ -12,6 +13,7 @@ pub struct Player {
 impl Player {
     pub fn valid(&self) -> bool {
         roster::character_key(&self.id).is_some()
+            && public_username(&self.username)
             && valid_label(&self.name)
             && valid_label(&self.class)
             && self.level > 0
@@ -20,6 +22,9 @@ impl Player {
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Channel {
+    Preferences(Participation),
+    Block(String),
+    Unblock(String),
     Tavern,
     Realm,
     Whisper(String),
@@ -32,6 +37,29 @@ pub struct SendChat {
     pub channel: Channel,
     pub body: String,
 }
+pub fn public_username(s: &str) -> bool {
+    (3..=24).contains(&s.len())
+        && s.as_bytes()[0].is_ascii_alphabetic()
+        && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        && !s.ends_with('_')
+        && !s.contains("__")
+}
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Participation {
+    pub enabled: bool,
+    pub realm: bool,
+    pub whispers: bool,
+}
+impl Default for Participation {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            realm: true,
+            whispers: true,
+        }
+    }
+}
 pub fn safe(body: &str) -> bool {
     body.len() <= 320
         && !body.trim().is_empty()
@@ -42,6 +70,10 @@ pub fn safe(body: &str) -> bool {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "social", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Event {
+    Preferences {
+        settings: Participation,
+        blocked: Vec<Player>,
+    },
     Presence {
         online: u16,
         players: Vec<Player>,

@@ -35,7 +35,7 @@ The two tougher offers rise in threat at levels 10 and 15. Current contracts kee
 | Collect | `take key`, `get gold`, `take all` for loose supplies and safe open containers, `loot chest` or `loot compartment` for revealed contents, `drink` for a tonic. Keys expire with this run. |
 | Review | `company`, `inventory` or `i`, `equipment` or `eq`, `character`, `score`, `status`, `objective` or `objectives`, `help`, `?`, `help search`. |
 | Leave | `return`, `extract` or `abandon` as described in [withdrawal](#journal-and-withdrawal). <kbd>Y</kbd> confirms and <kbd>Esc</kbd> cancels. <kbd>Esc</kbd> then <kbd>L</kbd> from an empty prompt releases control and keeps the expedition. |
-| Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/mute Name`, `/unmute Name`. Away from home you see a realm count and can address known contacts. |
+| Communicate | `/realm message`, `/whisper Name message` or `/w`, `/reply message` or `/r`, `/who`, `/block Name`, `/unblock Name`. Away from home you see a realm count and can address known contacts. |
 
 <kbd>Up</kbd> and <kbd>Down</kbd> recall commands. Use <kbd>Left</kbd>, <kbd>Right</kbd>, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Delete</kbd> and <kbd>Backspace</kbd> to edit. <kbd>Page Up</kbd> and <kbd>Page Down</kbd> read recent outcomes. Slash messages stay out of command history.
 | Map | Symbols |

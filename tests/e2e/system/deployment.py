@@ -203,7 +203,7 @@ MAIL_UI_PORT={ui}
             token = response.read().decode()
         with connect("wss://"+origin[8:]+"/realms/normal/ws",ssl=registration.TLS,origin=origin,
                      open_timeout=5) as ws, ExitStack() as stack:
-            ws.send(json.dumps({"version":2,"ticket":token}))
+            ws.send(json.dumps({"version":3,"ticket":token}))
             assert json.loads(ws.recv(timeout=5))["type"]=="entered"
             compose("rm","-s","-f","web")
             # Reserve the former address to force a fresh Docker DNS lookup.

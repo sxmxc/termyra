@@ -31,6 +31,12 @@ impl Form {
     ) -> Option<(usize, usize)> {
         let mut cursor = None;
         let compact = w < 43;
+        if self.screen == Screen::Register {
+            lines.push(Line::styled(
+                "Public username across characters",
+                theme.title,
+            ));
+        }
         for i in self.range() {
             let label = match (self.screen, i) {
                 (Screen::Register, 3) => "Invitation",

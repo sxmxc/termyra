@@ -54,10 +54,21 @@ pub enum Detail {
     Compact,
     Detailed,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub enum Names {
+    #[default]
+    Character,
+    Username,
+    Both,
+}
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
     pub artwork: bool,
+    pub names: Names,
+    pub short: bool,
+    #[serde(skip)]
+    pub participation: Option<protocol::social::Participation>,
     pub theme: Palette,
     pub color_depth: ColorDepth,
     pub reduced_motion: Motion,
@@ -69,6 +80,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             artwork: true,
+            names: Names::Character,
+            short: false,
+            participation: None,
             theme: Palette::default(),
             color_depth: ColorDepth::Auto,
             reduced_motion: Motion::Auto,
@@ -202,6 +216,34 @@ impl Settings {
                 "Show illustrations when space permits.",
             ),
         ]);
+        rows.push((
+            "Display players as",
+            format!("{:?}", self.names),
+            "Only affects social names.",
+        ));
+        rows.push((
+            "Character name format",
+            if self.short { "Short" } else { "Full" }.into(),
+            "Inspect a player for their full name.",
+        ));
+        if let Some(s) = self.participation {
+            for (name, on) in [
+                ("Social participation", s.enabled),
+                ("Realm chat", s.realm),
+                ("Whispers", s.whispers),
+            ] {
+                rows.push((
+                    name,
+                    if on { "Enabled" } else { "Disabled" }.into(),
+                    "Applies to all your characters in this realm.",
+                ));
+            }
+            rows.push((
+                "Blocked players",
+                "Manage".into(),
+                "Enter to review blocked identities and unblock.",
+            ));
+        }
         let effective = self.effective();
         if effective.theme != self.theme {
             rows[0].2 = "Theme overridden by environment."
@@ -250,6 +292,22 @@ impl Settings {
                 right,
             ),
             4 => self.detailed_rolls = !self.detailed_rolls,
+            7 => cycle(
+                &mut self.names,
+                &[Names::Character, Names::Username, Names::Both],
+                right,
+            ),
+            8 => self.short = !self.short,
+            9..=11 => {
+                if let Some(s) = &mut self.participation {
+                    match row {
+                        9 => s.enabled = !s.enabled,
+                        10 => s.realm = !s.realm,
+                        _ => s.whispers = !s.whispers,
+                    }
+                }
+            }
+            12 => {}
             6 => self.artwork = !self.artwork,
             _ => cycle(
                 &mut self.combat_detail,
@@ -262,6 +320,7 @@ impl Settings {
 impl Form {
     pub fn settings_input(&mut self, key: KeyCode) -> bool {
         use KeyCode::*;
+        let participation = self.play_mut().and_then(|p| p.social.participation);
         let prefs = &mut self.preferences;
         let Some(mut draft) = prefs.draft else {
             let selected = self.screen == Screen::Menu && key == Enter && self.field == 2;
@@ -271,7 +330,13 @@ impl Form {
                         || self.account
                         || matches!(self.roster.as_ref(),Some(roster::Roster{mode:roster::Mode::Play(p),live:None,..}) if p.mode==play::ScreenMode::Menu || p.playback.is_some() && p.social.focus==social::Focus::Game && p.battle.popup.is_none()))
             {
-                prefs.draft = Some(prefs.saved);
+                prefs.draft = Some(Settings {
+                    participation,
+                    ..prefs.saved
+                });
+                prefs.row = prefs
+                    .row
+                    .min(prefs.draft.unwrap_or_default().rows().len() - 1);
                 return true;
             }
             return false;
@@ -282,6 +347,7 @@ impl Form {
                 return true;
             }
             Enter => {
+                draft.participation = None;
                 prefs.apply(draft);
                 prefs.draft = None;
                 if !prefs.warning.is_empty() {
@@ -290,7 +356,12 @@ impl Form {
                 self.sync_settings(false);
                 return true;
             }
-            Char('r' | 'R') => draft = Settings::default(),
+            Char('r' | 'R') => {
+                draft = Settings {
+                    participation: participation.map(|_| Default::default()),
+                    ..Default::default()
+                }
+            }
             Right | Left => draft.change(prefs.row, key == Right),
             _ => {
                 navigation::navigate(key, &mut prefs.row, draft.rows().len());

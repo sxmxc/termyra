@@ -15,5 +15,5 @@ The Tin Bell is a safe location. <kbd>Left</kbd> / <kbd>Right</kbd> switches bet
 2. **Services and People.** Use <kbd>Up</kbd> / <kbd>Down</kbd> to choose a service or [talk to someone](/termyra/interface/conversations/). The description changes with your selection.
 3. **Character.** Check HP, class resource, armor class (AC), gold, company and tonics before leaving.
 4. **Chat.** Press <kbd>/</kbd> to write. The bracketed channel shows who will hear you.
-5. **Adventurers.** Press <kbd>P</kbd> to select another player for a whisper, inspection or mute. **You** marks your own entry.
+5. **Adventurers.** Press <kbd>P</kbd> to select another player for a whisper, inspection or block. **You** marks your own entry.
 6. **Shortcuts.** <kbd>Tab</kbd> moves focus. <kbd>B</kbd> opens the [board](/termyra/interface/board/), <kbd>M</kbd> opens the shop and <kbd>Esc</kbd> opens the game menu.

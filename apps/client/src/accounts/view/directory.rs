@@ -20,8 +20,15 @@ impl Form {
         let entries = self.list.as_deref().unwrap_or_default();
         let wide = area.width >= 70 && area.height >= 12;
         let [header, body] =
-            Layout::vertical([Length(if wide { 2 } else { 1 }), Fill(1)]).areas(area);
-        f.render_widget(Line::styled("Choose a realm", t.title), header);
+            Layout::vertical([Length(if wide { 2 } else { 3 }), Fill(1)]).areas(area);
+        f.render_widget(
+            ratatui::widgets::Paragraph::new(
+                "Choose a realm\nYour username is public across characters in social play.",
+            )
+            .wrap(ratatui::widgets::Wrap { trim: true })
+            .style(t.title),
+            header,
+        );
         let Some(current) = entries.get(self.selected) else {
             return;
         };

@@ -117,6 +117,9 @@ impl Authority {
             return Err(Admission::Unavailable);
         }
         let lease: Lease = response.json().await.map_err(|_| Admission::Unavailable)?;
+        if !protocol::social::public_username(&lease.username) {
+            return Err(Admission::Unavailable);
+        }
         let deadline = start + Duration::from_secs(lease.seconds.into());
         if lease.account <= 0
             || lease.seconds > 30
@@ -173,6 +176,7 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
     )
     .await??;
     let mut connection = crate::management::Connection::default();
+    connection.username = lease.username.clone();
     let mut window = Deadline::now();
     let mut requests = 0;
     let mut chats = 0;
@@ -183,7 +187,7 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
             _ = sleep_until(deadline - Duration::from_secs(10)) => {
                 let renewal = authority.exchange(realm, "renew", lease.secret);
                 match tokio::time::timeout_at(deadline, renewal).await {
-                    Ok(Ok((next, until))) if next.account == owner && until > deadline => {
+                    Ok(Ok((next, until))) if next.account == owner && next.username==connection.username && until > deadline => {
                         lease = next;
                         deadline = until;
                         timeout(Duration::from_secs(5),connection.current(app)).await??;
@@ -227,7 +231,7 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
                 deadline.min(Deadline::now() + Duration::from_secs(3)),
                 async {
                     connection.current(app).await?;
-                    if chats > 3 || !member.route(chat) {
+                    if chats > 3 || !member.handle(app, owner, chat).await? {
                         socket
                             .send(transport::frame(serde_json::to_string(
                                 &protocol::social::Event::Failed { request },

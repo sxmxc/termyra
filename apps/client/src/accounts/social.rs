@@ -14,9 +14,37 @@ pub(super) enum Focus {
     Tabs,
     Edit,
 }
+#[derive(Clone)]
+pub(super) struct ChatLine {
+    pub sender: Option<Player>,
+    pub text: String,
+    pub minute: u16,
+}
+impl From<&str> for ChatLine {
+    fn from(s: &str) -> Self {
+        Self {
+            sender: None,
+            text: s.into(),
+            minute: 0,
+        }
+    }
+}
+impl ChatLine {
+    pub fn show(&self, c: &Social, s: settings::Settings, compact: bool) -> String {
+        let Some(p) = &self.sender else {
+            return self.text.clone();
+        };
+        let time = if compact {
+            String::new()
+        } else {
+            format!("{:02}:{:02} ", self.minute / 60, self.minute % 60)
+        };
+        format!("{time}{}  {}", c.display_name(p, s), self.text)
+    }
+}
 #[derive(Clone, Default)]
 pub(super) struct History {
-    pub lines: VecDeque<String>,
+    pub lines: VecDeque<ChatLine>,
     pub draft: TextArea<'static>,
     pub unread: bool,
     pub offset: std::cell::Cell<usize>,
@@ -26,6 +54,7 @@ pub(super) struct History {
 #[derive(Clone, Default)]
 pub(super) struct Social {
     pub version: bool,
+    pub participation: Option<protocol::social::Participation>,
     // Slash focuses chat without inserting a slash. Retain the prior draft
     // so a local command typed over it cannot send or erase private text.
     slash_focus: Option<(String, TextArea<'static>)>,
@@ -35,7 +64,7 @@ pub(super) struct Social {
     pub selected: String,
     me: String,
     pub action: usize,
-    pub muted: BTreeMap<String, Player>,
+    pub blocked: BTreeMap<String, Player>,
     pub contacts: BTreeMap<String, Player>,
     pub peer: String,
     pub tab: usize,
@@ -45,6 +74,65 @@ pub(super) struct Social {
     pub targets: std::cell::RefCell<Vec<(ratatui::layout::Rect, String, String)>>,
 }
 impl Social {
+    pub fn blocks(&mut self) -> Action {
+        if let Some(p) = self.blocked.values().next() {
+            self.selected = p.id.clone();
+            self.focus = Focus::Actions;
+            self.action = 2;
+        } else {
+            self.system("No blocked players.");
+            self.tab = 3;
+            self.focus = Focus::Tabs;
+        }
+        Action::Stay
+    }
+    pub fn control(&mut self, channel: Channel) -> Action {
+        self.serial = self.serial.wrapping_add(1).max(1);
+        Action::Chat(SendChat {
+            request: self.serial,
+            channel,
+            social_version: 1,
+            body: String::new(),
+        })
+    }
+    pub fn display_name(&self, p: &Player, s: settings::Settings) -> String {
+        use settings::Names;
+        let short = |name: &str| {
+            let mut parts = name.split_whitespace();
+            let first = parts.next().unwrap_or_default();
+            if let Some(initial) = parts.next_back().and_then(|v| v.chars().next()) {
+                format!("{first} {initial}.")
+            } else {
+                name.to_owned()
+            }
+        };
+        let name = if s.short {
+            short(&p.name)
+        } else {
+            p.name.clone()
+        };
+        let collision = self
+            .players
+            .iter()
+            .chain(self.contacts.values())
+            .any(|other| {
+                other.id != p.id
+                    && if s.names == Names::Username {
+                        other.username == p.username
+                    } else {
+                        s.short && short(&other.name) == name
+                    }
+            });
+        match s.names {
+            Names::Character if !collision => name,
+            Names::Username if !collision => format!("@{}", p.username),
+            _ => format!(
+                "{} (@{})",
+                if collision { &p.name } else { &name },
+                p.username
+            ),
+        }
+    }
     pub fn key(&self, tab: usize) -> String {
         match tab {
             0 => "tavern".into(),
@@ -63,19 +151,19 @@ impl Social {
         self.players
             .iter()
             .find(|p| p.id == self.selected)
-            .or_else(|| self.muted.get(&self.selected))
+            .or_else(|| self.blocked.get(&self.selected))
     }
-    fn append(&mut self, tab: usize, key: String, text: String) {
+    fn append(&mut self, tab: usize, key: String, text: ChatLine) {
         let reading = self.tab == tab
             && self.key(tab) == key
             && matches!(self.focus, Focus::Edit | Focus::Tabs);
+        let line = text.show(
+            self,
+            Default::default(),
+            self.histories.get(&key).is_some_and(|h| h.compact.get()),
+        );
         let h = self.histories.entry(key).or_default();
         if h.offset.get() > 0 {
-            let line = if h.compact.get() {
-                text.get(6..).unwrap_or(&text)
-            } else {
-                &text
-            };
             let rows = ratatui::widgets::Paragraph::new(line)
                 .wrap(ratatui::widgets::Wrap { trim: false })
                 .line_count(h.width.get().max(1));
@@ -132,6 +220,12 @@ impl Social {
                         .unwrap_or_default()
                 }
             }
+            Event::Preferences { settings, blocked }
+                if blocked.len() <= 128 && blocked.iter().all(Player::valid) =>
+            {
+                self.participation = Some(settings);
+                self.blocked = blocked.into_iter().map(|p| (p.id.clone(), p)).collect();
+            }
             Event::Message {
                 sender,
                 channel,
@@ -141,12 +235,13 @@ impl Social {
             } if sender.valid()
                 && safe(&body)
                 && minute < 1440
-                && !self.muted.contains_key(&sender.id) =>
+                && !self.blocked.contains_key(&sender.id) =>
             {
                 if sender.id != me && matches!(channel, Channel::Realm | Channel::Tavern) {
                     self.remember(sender.clone())
                 }
                 let (tab, key) = match channel {
+                    Channel::Preferences(_) | Channel::Block(_) | Channel::Unblock(_) => return,
                     Channel::Realm => (1, self.key(1)),
                     Channel::Tavern => (0, self.key(0)),
                     Channel::Whisper(id) => {
@@ -168,13 +263,11 @@ impl Social {
                 self.append(
                     tab,
                     key,
-                    format!(
-                        "{:02}:{:02} {}  {}",
-                        minute / 60,
-                        minute % 60,
-                        sender.name,
-                        body
-                    ),
+                    ChatLine {
+                        sender: Some(sender),
+                        text: body,
+                        minute,
+                    },
                 );
             }
             Event::Failed { request } => {
@@ -221,10 +314,13 @@ impl Social {
                             }
                             1 => self.focus = Inspect,
                             _ => {
-                                if self.muted.remove(&p.id).is_none() && self.muted.len() < 128 {
-                                    self.muted.insert(p.id.clone(), p);
-                                }
-                                self.focus = Players
+                                let channel = if self.blocked.contains_key(&p.id) {
+                                    Channel::Unblock(p.id)
+                                } else {
+                                    Channel::Block(p.id)
+                                };
+                                self.focus = Players;
+                                return Some(self.control(channel));
                             }
                         }
                     }
@@ -239,7 +335,7 @@ impl Social {
                         .iter()
                         .map(|p| &p.id)
                         .chain(
-                            self.muted
+                            self.blocked
                                 .keys()
                                 .filter(|id| !self.players.iter().any(|p| p.id == **id)),
                         )
@@ -315,6 +411,10 @@ impl Social {
                         self.focus = Game;
                         return Some(self.slash("/version"));
                     }
+                    if body.starts_with('/') {
+                        *self.draft() = TextArea::default();
+                        return Some(self.slash(&body));
+                    }
                     let channel = match self.tab {
                         0 if home => Channel::Tavern,
                         1 => Channel::Realm,
@@ -383,7 +483,29 @@ impl Form {
 }
 
 #[test]
-fn drafts_mute_and_shortcuts() {
+fn social_names_and_addresses_keep_full_identity() {
+    let mut c = Social::default();
+    let mut s = settings::Settings {
+        short: true,
+        ..Default::default()
+    };
+    let p = Player {
+        id: "2".into(),
+        name: "Brunn von Élan".into(),
+        username: "flint".into(),
+        class: "Mage".into(),
+        level: 2,
+    };
+    assert_eq!(c.display_name(&p, s), "Brunn É.");
+    s.names = settings::Names::Both;
+    assert_eq!(c.display_name(&p, s), "Brunn É. (@flint)");
+    assert!(
+        matches!(c.slash("/w @flint hello"),Action::Chat(m) if m.channel==Channel::Whisper("@flint".into())&&m.body=="hello")
+    );
+    assert!(matches!(c.slash("/w \"Brunn von Élan\" hello"),Action::Chat(m) if m.body=="hello"));
+}
+#[test]
+fn drafts_block_and_shortcuts() {
     let mut c = Social::default();
     c.input(KeyCode::Char('/'), true, true);
     for ch in "BRCID123".chars() {
@@ -399,13 +521,14 @@ fn drafts_mute_and_shortcuts() {
         matches!(c.input(KeyCode::Enter,true,true),Some(Action::Chat(msg)) if msg.body=="BRCID123")
     );
     let sender = Player {
+        username: "vale".into(),
         id: "2".into(),
         name: "Vale".into(),
         level: 1,
         class: "Mage".into(),
     };
     assert!(sender.valid());
-    c.muted.insert(sender.id.clone(), sender.clone());
+    c.blocked.insert(sender.id.clone(), sender.clone());
     c.receive(
         Event::Message {
             sender,
@@ -427,7 +550,7 @@ impl Social {
             .players
             .iter()
             .chain(self.contacts.values())
-            .chain(self.muted.values())
+            .chain(self.blocked.values())
             .filter(|p| {
                 p.id != self.me
                     && args
@@ -456,35 +579,42 @@ impl Social {
                 self.focus = Focus::Tabs;
                 return Action::Stay;
             }
-            "/mute" | "/unmute" => {
-                if let Some(p) = self
+            "/block" | "/unblock" => {
+                let remove = verb.eq_ignore_ascii_case("/unblock");
+                if args.is_empty() {
+                    return self.blocks();
+                }
+                let found = self
                     .players
                     .iter()
                     .chain(self.contacts.values())
-                    .chain(self.muted.values())
-                    .find(|p| p.id != self.me && p.name.eq_ignore_ascii_case(args))
-                    .cloned()
-                {
-                    if verb.eq_ignore_ascii_case("/unmute") {
-                        self.muted.remove(&p.id);
-                        self.system("Unmuted.")
-                    } else if self.muted.len() < 128 {
-                        self.muted.insert(p.id.clone(), p);
-                        self.system("Muted.")
+                    .chain(self.blocked.values())
+                    .find(|p| {
+                        p.id != self.me
+                            && (p.name.eq_ignore_ascii_case(args.trim_matches('"'))
+                                || args
+                                    .strip_prefix('@')
+                                    .is_some_and(|u| u.eq_ignore_ascii_case(&p.username)))
+                    });
+                if let Some(p) = found {
+                    return self.control(if remove {
+                        Channel::Unblock(p.id.clone())
                     } else {
-                        self.system("Mute list full.")
-                    }
-                } else {
-                    self.system("Unknown player.")
+                        Channel::Block(p.id.clone())
+                    });
                 }
-                self.tab = 3;
-                self.focus = Focus::Tabs;
-                return Action::Stay;
+                None
             }
             "/realm" => Some((Channel::Realm, args)),
             "/reply" | "/r" if !self.last_sender.is_empty() => {
                 Some((Channel::Whisper(self.last_sender.clone()), args))
             }
+            "/whisper" | "/w" if args.starts_with('@') => args
+                .split_once(' ')
+                .map(|(id, body)| (Channel::Whisper(id.into()), body.trim())),
+            "/whisper" | "/w" if args.starts_with('"') => args[1..]
+                .split_once("\" ")
+                .map(|(id, body)| (Channel::Whisper(format!("\"{id}\"")), body.trim())),
             "/whisper" | "/w" => player.map(|p| {
                 let body = args[p.name.len()..].trim();
                 (Channel::Whisper(p.id), body)
@@ -502,7 +632,7 @@ impl Social {
                 body: body.into(),
             });
         }
-        self.system("Check player and message. Use /realm, /w, /r, /who or /mute.");
+        self.system("Check player and message. Use /realm, /w, /r, /who or /block.");
         self.focus = Focus::Tabs;
         self.tab = 3;
         Action::Stay

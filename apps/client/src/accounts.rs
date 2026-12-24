@@ -274,7 +274,21 @@ impl Form {
             }
             return Action::Stay;
         }
+        let social = self.preferences.draft.and_then(|d| d.participation);
+        if key == KeyCode::Enter && social.is_some() && self.preferences.row == 12 {
+            self.preferences.draft = None;
+            if let Some(p) = self.play_mut() {
+                return p.social.blocks();
+            }
+        }
         if self.settings_input(key) {
+            if key == KeyCode::Enter
+                && let Some(s) = social
+                && let Some(p) = self.play_mut()
+                && p.social.participation != Some(s)
+            {
+                return p.social.control(protocol::social::Channel::Preferences(s));
+            }
             return Action::Stay;
         }
         let shortcut = self.screen == Screen::Menu

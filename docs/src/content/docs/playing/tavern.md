@@ -38,7 +38,9 @@ People you help may send work to the board. A personal request can appear among 
 
 ## Social tavern
 
-Use <kbd>Tab</kbd> or <kbd>Shift+Tab</kbd> to move between services, channels and adventurers. Press <kbd>P</kbd> and select a player, then <kbd>Enter</kbd> to whisper, inspect or mute. Public inspection shares name, class and level. Muted players remain available for Unmute after leaving.
+Use <kbd>Tab</kbd> or <kbd>Shift+Tab</kbd> to move between services, channels and adventurers. Press <kbd>P</kbd> and select a player, then <kbd>Enter</kbd> to whisper, inspect or block. Your username is public across characters. Settings lets you display character names, usernames or both. Short names affect only social views. Use full names for commands, such as `/w "Brunn Flint" Hello` or `/w @flint Hello`.
+
+Blocking hides both accounts from each other in this realm across characters and sessions. Manage blocks in Settings or use `/unblock Name`. Disabling social participation keeps your game private. Realm chat and whispers also have separate switches.
 
 ### Send a message
 
