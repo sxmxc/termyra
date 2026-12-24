@@ -8,6 +8,8 @@ Start with [Termyra](/termyra/world/termyra/) and the [settlements of the March]
 
 [Avarren](/termyra/world/avarren/) built [roads beneath the surface](/termyra/world/roads/). [The Closing](/termyra/world/closing/) cut them off. A traveller can still find evidence of the old kingdom in [silverwork](/termyra/world/coin/) and [written agreements](/termyra/world/service/).
 
+For the ground beneath the March, follow the [underground districts](/termyra/world/roads/) or look up a [particular expedition site](/termyra/world/locations/#dungeons-and-expedition-sites).
+
 ## Factions and organizations
 
 | Organization | Work in the March |

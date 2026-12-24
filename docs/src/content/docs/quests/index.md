@@ -8,7 +8,7 @@ Follow a story through the people who ask for help. Read the [Journal](/termyra/
 
 [The Roads Below](/termyra/quests/roads/) begins at the Grey Lanterns’ table. Browse by chapter.
 
-1. [An Empty Chair](/termyra/quests/chair/) and [the request](/termyra/quests/relief/)
+1. [The Broken Culvert](/termyra/quests/culvert/) (optional), [An Empty Chair](/termyra/quests/chair/) and [the request](/termyra/quests/relief/)
 2. [The People Below](/termyra/quests/people/)
 3. [The Names of the Dead](/termyra/quests/names/)
 4. [Chapter IV](/termyra/quests/muster-chapter/)
@@ -18,7 +18,7 @@ Follow a story through the people who ask for help. Read the [Journal](/termyra/
 
 After the opening supper, check People at the inn. Your own class selects one story. Hiring companions can give you other ways to solve a problem. It won’t add their campaigns.
 
-| Class | Campaign | Assignments |
+| Class | Campaign | Opening assignments |
 | --- | --- | --- |
 | [Bard](/termyra/reference/classes/bard/) | [The Eighth Verse](/termyra/quests/bard/) | [The echo vault](/termyra/quests/vault/), then [The supper bill](/termyra/quests/bill/) |
 | [Cleric](/termyra/reference/classes/cleric/) | [A Name for Every Grave](/termyra/quests/cleric/) | [The unclaimed aisle](/termyra/quests/aisle/), then [The family’s answer](/termyra/quests/family/) |

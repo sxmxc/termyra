@@ -27,3 +27,10 @@ The return assignment is [The signature](/termyra/quests/signature/).
 Taking the whole standard to a hearing exposes the survivors to questions but gives them a chance to correct the official account. A soldier willing to challenge orders also makes a useful witness for the ward delegates. With only the hem, the cloth can still pass to the families. The regiment keeps its version on the memorial.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the section and the stair</summary>
+
+After The Signature and [the return duct](/termyra/quests/duct/), take **The Relief Column**. Post shields, lift the wagon or send soldiers out in pairs to reach the wounded. In **Face About** the landing is splitting. Give up the stores to keep it open, defend the long way round or present the signed correction from The Signature to challenge the officers. Who stays in formation changes [Ada’s dinner](/termyra/characters/ada/).
+
+</details>

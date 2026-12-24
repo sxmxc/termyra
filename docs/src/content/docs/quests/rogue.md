@@ -25,3 +25,10 @@ The return assignment is [The next run](/termyra/quests/run/).
 A licensed route gives the watch an address for every bottle it allows through. An unrecorded route can keep a few people supplied even after the toll rope goes up. An open competition can leave the original customers out entirely. Wren will still take the six households on herself, but it takes official papers to get a whole cart through two posts.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the customs loft</summary>
+
+In **The Bonded Loft** get inside and swap the cases. Extra weight can cost you a quiet escape. If the watch has a description of you, [Wren](/termyra/characters/wren/) can drive on **The Return Load**. Prepare the drops before inspection to keep the route private. Splitting the load among porters costs the chance to expose both routes. A declared stop records each address. Taking a cut raises the toll.
+
+</details>

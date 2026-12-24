@@ -11,3 +11,14 @@ Avarren was home to people of many ancestries. Across [Termyra](/termyra/world/t
 [Elf](/termyra/reference/races/elf/) growers tend orchards by starlight above a flooded nave. [Halfling](/termyra/reference/races/halfling/) ferrymen in the reed sea wait for a second wind. The endurance celebrated in [Orc](/termyra/reference/races/orc/) marching songs includes carrying wounded travellers across salt wastes.
 
 At the inn an individual’s [former trade](/termyra/reference/backgrounds/) often supplies the opening for a question. A [Sailor](/termyra/reference/backgrounds/sailor/) can compare loops with [Ysra](/termyra/characters/ysra/) and a [Merchant](/termyra/reference/backgrounds/merchant/) can question [Orla’s](/termyra/characters/orla/) attribution of a punch. A visitor from another household may know [Cael’s verse](/termyra/characters/cael/) with a different ending.
+
+## Growing up in Lastbridge
+
+The opening story recalls a place or household custom associated with your [character’s upbringing](/termyra/playing/characters/). Two children living in [Lastbridge](/termyra/world/lastbridge/) might recognise the same street by quite different sounds.
+
+- In a Gnome bellwright’s yard a spoon laid across a bowl gives away the maker by the length of its dance. A cracked bell can send the spoon out of the bowl altogether.
+- Goblin families grease the siege chain that supports a footbridge each spring. A child astride a plank passes the pot with the ravine between their boots.
+- For an Orc child riding the salt road, the clatter of wheels on the stone bridge means home. The horses already know where to turn.
+- In a Tiefling household the longest night brings the story of the last gate. A child who slept through the watch can still see the wax on the floor next morning.
+
+Other memories travel with the family. A Halfling ferry curtain shows the coach landing in embroidery. In a Dwarf kitchen a marriage can leave a fresh cut in the stone beside the hearth.

@@ -19,6 +19,6 @@ Chapter III of [The Roads Below](/termyra/quests/roads/) pairs a visit to a floo
 
 After the duct, Linn recalls her daughters washing their grandfather’s face. They grew too tall for her shoulders and she had to take them by boat. In [Washing day](/termyra/quests/washing/) follow the record of another family from its visiting arrangements to the suspension of releases. Keeping the register private preserves witnesses for a later hearing. Public copies can support the ward at Lime Gate.
 
-Return to Linn before [the lifting house](/termyra/quests/lifting/). Orin’s family have asked twice for him to rest. His pump feeds a thousand kitchens. You can release him with or without replacement water, or leave him working. No decision about custody prevents you from repairing the supply.
+Visit [the House of Rest](/termyra/world/house-of-rest/) to see what happens when a term expires in the laundry. Return to Linn before [the lifting house](/termyra/quests/lifting/). Orin’s family have asked twice for him to rest. His pump feeds a thousand kitchens. You can release him with or without replacement water, or leave him working. No decision about custody prevents you from repairing the supply. In [the Silent District](/termyra/world/silent-district/) you can see the wear on a drive run without bound hands.
 
 </details>

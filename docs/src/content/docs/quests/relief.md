@@ -11,7 +11,7 @@ title: The Harrowden request
   </dl>
 </aside>
 
-The second undertaking in [An Empty Chair](/termyra/quests/chair/) takes place entirely at the inn. The people who work here have different ways of moving goods along the ore road.
+This undertaking in [An Empty Chair](/termyra/quests/chair/) takes place entirely at the inn. The people who work here have different ways of moving goods along the ore road.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — four ways to answer the letter</summary>

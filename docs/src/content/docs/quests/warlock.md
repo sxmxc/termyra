@@ -8,7 +8,7 @@ title: The Inheritance
     <dt>Class</dt><dd><a href="/termyra/reference/classes/warlock/">Warlock</a></dd>
     <dt>Contact</dt><dd><a href="/termyra/characters/patron/">Your patron</a></dd>
     <dt>Start</dt><dd><a href="/termyra/world/tin-bell/">The Tin Bell</a></dd>
-    <dt>Expedition</dt><dd><a href="/termyra/quests/book/">The night book</a></dd>
+    <dt>First expedition</dt><dd><a href="/termyra/quests/book/">The night book</a></dd>
     <dt>At the inn</dt><dd><a href="/termyra/quests/levy/">The night levy</a> · <a href="/termyra/quests/collection/">The next collection</a></dd>
   </dl>
 </aside>
@@ -36,5 +36,34 @@ Go back to Iven after settling the first night. [The next collection](/termyra/q
 <summary>Spoilers — whose obligations change</summary>
 
 One option protects your descendants alone. Broader alternatives depend on what you arranged. To secure hearings for every heir, stay the levy, share the watch or keep the burial register private. To replace inheritance with volunteers, pay for a substitute or take the whole night yourself. Either broader settlement supplies support for individual terms in [the final meeting](/termyra/quests/delegates/).
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — Chapter III and the watch house</summary>
+
+After reporting the new terms to Iven, look for **The Other Side of the Glass**. Calls are reaching the wrong kitchens. At the black panes a toll booth gives way to a bedroom.
+
+A path can reveal a distant brazier, a view of your own back or a dead hand still answering. A substitute or time spent on watch can help time the shutters. Investigation, a Rogue companion or a lens provides another way to compare the mechanism with its reflection. There’s also a maintenance passage where glass has grown over the guards’ eyes.
+
+At [the other bearer’s window](/termyra/characters/bearer/), ask about the shop. Then conceal her crossing, open every window for 20 gold or teach the households to close their own panes.
+
+</details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — Chapter IV and the first signature</summary>
+
+In **The First Signatory**, read the clerk’s undertaking. He promised to find relief. Someone added his household afterwards. At the desk examine the evidence from your earlier bargain. Reading the blotted margin takes Investigation 13. You can continue if it fails.
+
+At the sending wheel take a turn to hear the child. You can send the call back if you read the underlying writing, deciphered the shutters or taught the other bearers. At the pay window the earlier agreement stands whichever answer you give.
+
+| Answer | Consequence |
+| --- | --- |
+| Find relief | Find a willing successor for the clerk. Collect 15 gold. The next window answers. |
+| Take the paid office | Use evidence from the earlier agreement or send the call back first. Collect 25 gold for pursuing actual signers. The clerk is first. |
+| Reject the blank | The bearers keep the wheel turning through a hearing. |
+| Take stated nights | Only your name goes on the page. Iven marks supper nights in the almanac. |
+
+The last two choices can help you contest a child’s summons at [Sen’s desk](/termyra/characters/sen/) if you still have that trip ahead. Ask [Iven](/termyra/characters/iven/) about the wheel when you return.
 
 </details>

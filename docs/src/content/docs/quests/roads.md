@@ -16,7 +16,7 @@ The Grey Lanterns make a living going where other companies would rather stay ou
 
 ## Following the story
 
-Look for The Broken Culvert on the story board before supper. Start with [An Empty Chair](/termyra/quests/chair/). Read undertakings in the [Journal](/termyra/interface/conversations/) if you’ve been away. Story expeditions have fixed landmarks. The level beside a trip describes the opposition. You can take ordinary work between journeys, change your party and follow your [class campaign](/termyra/quests/#class-campaigns) alongside this one.
+Look for [The Broken Culvert](/termyra/quests/culvert/) on the story board before supper. Start with [An Empty Chair](/termyra/quests/chair/). Read undertakings in the [Journal](/termyra/interface/conversations/) if you’ve been away. Story expeditions have fixed landmarks. The level beside a trip describes the opposition. You can take ordinary work between journeys, change your party and follow your [class campaign](/termyra/quests/#class-campaigns) alongside this one.
 
 | Chapter | Overview and undertakings |
 | --- | --- |

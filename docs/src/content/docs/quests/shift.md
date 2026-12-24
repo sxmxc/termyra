@@ -16,7 +16,7 @@ A brass counter at the turnstile registers every person who enters the gate work
 <details data-pagefind-ignore>
 <summary>Spoilers — testing the works</summary>
 
-After the toll road ask Linn for the last shift. East from the turnstile, `read ration board` in the granary. Go north to visit the staging taps, then west to the engine bed and `read brake settings`. These three steps are essential.
+After The Falling Ward and [The Keeper of Vacancies](/termyra/characters/sen/) ask Linn for the last shift. East from the turnstile, `read ration board` in the granary. Go north to visit the staging taps, then west to the engine bed and `read brake settings`. These three steps are essential.
 
 Go north for the river governor, then back south and east to the taps. East again reaches the pin store. Moving the grille (Engineering 12, or force for one HP and one class point) makes both the pins and a route for water carts available.
 

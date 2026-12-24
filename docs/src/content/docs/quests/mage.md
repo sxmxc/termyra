@@ -25,3 +25,10 @@ The return assignment is [The survey](/termyra/quests/survey-report/).
 Company control keeps the saw running at a limit. The copy of the report that arrives at the inn leaves out the interval between the cut and the fracture. Halting the cut lets independent engineers put their names to the survey. A public warning can clear families from danger, but a certified brake is the result that helps [Tern](/termyra/characters/tern/) at the crossing.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the test chamber</summary>
+
+In **The Hanging Sea** shells move in suspended water. Prepare the gallery before applying the pulse. Bleeding the charge drops the water. Reaching the regulator gives you a chance to save the pool. In **Two Weights** shift the load between galleries and set the brakes. You can leave selective control to local engineers, hold the reading for [Bryn](/termyra/characters/bryn/) or drop the load to protect the fitters.
+
+</details>

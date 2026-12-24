@@ -18,3 +18,10 @@ Ada is a dyer at [the Bell](/termyra/world/tin-bell/) unpicking a black ribbon f
 The stone says her brother fell fighting beasts. After a dealer offers the colours as rags, Ada traces a piece back to the post. With [Penn’s](/termyra/characters/penn/) signature she can have the refusal recorded on stone. With the cloth kept private she plans to spread it at family meals so the boys can ask what it means.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — dinner invitations</summary>
+
+After [Face About](/termyra/quests/warrior/), ask who came to dinner. If the corporal brought her whole section, the boys had to go out for chairs. Otherwise Ada takes plates round to each of them. By the time she reaches Penn the gravy has set hard enough to eat with a knife. He wears a black ribbon inside his cap.
+
+</details>

@@ -16,7 +16,7 @@ The [Grey Lanterns’](/termyra/world/lanterns/) physician stitches her coat at 
 
 ## Working with Brin
 
-[Brin Tallow](/termyra/characters/brin/) handles the patient while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
+On the [coach road](/termyra/quests/culvert/), Elian notices dry boots by the drain and stops the captain’s hammer. At the table [Brin Tallow](/termyra/characters/brin/) handles the patient while Elian operates. According to Elian, reversing the arrangement meant coping with a fainting surgeon. For all their teasing, Brin makes a point of having guests greet Elian before they sit down. Meeting her opens the invitation to [supper](/termyra/quests/chair/).
 
 <details data-pagefind-ignore>
 <summary>Spoilers — Elian’s account of Harrowden</summary>

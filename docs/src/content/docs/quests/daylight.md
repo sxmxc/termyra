@@ -7,7 +7,7 @@ title: The Price of Daylight
   <dl>
     <dt>Campaign</dt><dd><a href="/termyra/quests/roads/">The Roads Below</a></dd>
     <dt>Chapter</dt><dd>V</dd>
-    <dt>First trip</dt><dd><a href="/termyra/quests/shift/">The last shift</a></dd>
+    <dt>At the brake</dt><dd><a href="/termyra/quests/shift/">The last shift</a></dd>
     <dt>Then</dt><dd><a href="/termyra/quests/delegates/">The delegates</a></dd>
   </dl>
 </aside>
@@ -16,6 +16,8 @@ The final chapter of [The Roads Below](/termyra/quests/roads/) includes work bef
 
 <details data-pagefind-ignore>
 <summary>Spoilers — planning the final expedition</summary>
+
+In The Falling Ward choose who gets the lift first. Saving the mill means a bucket queue at the cistern. Saving the water supply sends the bakers to the seed bins. Next, follow the dispatch chains to [Sen](/termyra/characters/sen/) in The Keeper of Vacancies. Take a shift with the volunteers, find local dispatchers or fight through to cut the drive.
 
 The foundations are slipping. The granary holds nine days of barley for one district and half that if it feeds the crossing too. Tern needs to know who can tend the engines, how the sick can travel and whether one drive can take the weight alone.
 

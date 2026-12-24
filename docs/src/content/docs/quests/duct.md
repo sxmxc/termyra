@@ -11,7 +11,7 @@ title: The return duct
   </dl>
 </aside>
 
-The second [Harrowden expedition](/termyra/quests/people/) follows a ventilation shaft from salt steps to a windlass. Level 4, Standard threat, twelve gold. The windlass has a single drum and two loads.
+This [Harrowden expedition](/termyra/quests/people/) follows a ventilation shaft from salt steps to a windlass. Level 4, Standard threat, twelve gold. The windlass has a single drum and two loads.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — reaching the windlass</summary>

@@ -15,13 +15,15 @@ title: Brin Tallow
 Brin Tallow captains the [Grey Lanterns](/termyra/world/lanterns/). At [the Bell](/termyra/world/tin-bell/) she likes elbow room, good stories about bad meals and a proper introduction for her physician [Elian Voss](/termyra/characters/elian/). She warns guests against talking across Elian.
 
 <blockquote>
-  <p>“I take the Grey Lanterns down holes for money. Elian there gets us back out.”</p>
+  <p>“I take the Lanterns down holes. Elian gets us back.”</p>
   <footer>— Brin Tallow, introducing the company</footer>
 </blockquote>
 
 ## Work and supper
 
 [Mara](/termyra/characters/mara/) finds them ugly jobs. A three-day stint shovelling a culvert earned them payment in onions, which accounts for the stew.
+
+On [The Broken Culvert](/termyra/quests/culvert/) Brin holds the arch while Elian looks for signs of the missing worker. The pair have already done one job here. This time Mara is paying for a dry road.
 
 Brin taps the table with the stump of a finger. Elian suggests asking why the wolf in Brin’s account of the injury had a hinge. The physician also claims they once tried exchanging duties during surgery and Brin kept fainting.
 
@@ -39,6 +41,6 @@ When the floor heaves, Brin catches the pot between her boots and directs everyo
 
 Brin goes in search of bad air with Sella’s eldest while Elian stays with the sick. The signal can bring fitters to the search. At [the windlass](/termyra/quests/duct/) Brin comes up with the boy if the cradle goes first or a second team can use the ladder. With the fan alone he says she pushed him ahead. Elian keeps asking about brass heels. There’s no confirmation of death.
 
-Back at the inn Brin disputes the debt of a pair of boots. Ask about the other side and she remembers men working the fan by hand beside a wheel turning on its own. A man said his father was in it. Brin thought he meant caught in the spokes. Later Linn can report porters practising the captain’s signal as they unload.
+Back at the inn Brin disputes the debt of a pair of boots. Ask about the other side and she remembers men working the fan by hand beside a wheel turning on its own. A man said his father was in it. Brin thought he meant caught in the spokes. If you learnt the signal before supper and Brin is back after [the crossing](/termyra/quests/delegates/), try it under the table while Elian is talking. Later Linn can report porters practising the captain’s signal as they unload.
 
 </details>

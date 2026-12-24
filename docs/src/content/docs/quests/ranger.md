@@ -27,3 +27,10 @@ The return assignment is [The watch](/termyra/quests/watch/).
 The old feeding ground explains why the herd has come so close to the farms. Guiding it around the barns lets a watcher learn something the scouts would miss by ringing bells at the pass. The herd senses a tremor early enough to clear people out. A cull still leaves work for the beaters and a chance to protect the next sowing.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the herd’s second climb</summary>
+
+In **Below the Lick** use hoofprints or the remains of a meal to find the lost forage. Float chaff to find the draught. Restoring the shelf floods a shortcut. Leave it dry and the herd must climb. In **The Lead Doe** watch which side she avoids. Mark a high route for stretchers, warn the farms or draw the herd away from the column. [Joss](/termyra/characters/joss/) has news of the doe afterwards.
+
+</details>

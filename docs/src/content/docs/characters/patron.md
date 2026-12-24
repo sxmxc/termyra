@@ -27,3 +27,10 @@ It will buy the book, demand service through closed shutters or accept a named s
 Asked whose seal is in force, the reflection can claim it has been yours since you touched the glass. Other answers mention a lower court recording burns, windows behind windows or names called up whenever hands are needed. None settles the patron’s identity for every path. It insists on cover for nights spent hearing appeals and a mark from each [volunteer](/termyra/quests/collection/).
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the watch house</summary>
+
+A covered pane sends calls to the wrong kitchens. [Another bearer](/termyra/characters/bearer/) can explain what she has seen through hers. In the final expedition the first signer denies ever meeting the patron. The offer at the pay window still stands. [Choosing a new job](/termyra/quests/warlock/) leaves the earlier agreement in force.
+
+</details>

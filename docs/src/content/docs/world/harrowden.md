@@ -24,7 +24,11 @@ At the Bell, [Edric](/termyra/characters/edric/) can explain why even a perfectl
 One pear punch appears on both kitchen utensils and armour. [Orla](/termyra/characters/orla/) has rubbings and three conflicting attributions. She suspects a carrier’s mark. On the food side of the trade a load of [Briarholt grain](/termyra/world/briarholt/) can keep a crew for weeks.
 
 <details data-pagefind-ignore>
-<summary>Spoilers — the workings in Chapter II</summary>
+<summary>Spoilers — the workings and the ward</summary>
+
+After [arranging help](/termyra/quests/relief/) you can take **The Harrowden Workings** before assigning Sella’s hands. Two miners are missing near the powder door. At the casualty tubs men are taking the brass runners for wages. Confiscate the runners to slide a miner clear, pay three gold to refit the tubs or haul by hand.
+
+Timber lies beyond the [iron beetles](/termyra/reference/enemies/beetle/). Wedging an ore cart under the roof saves the trip for timber but costs rails on [the Long Descent](/termyra/world/descent/). A hot pipe carries two taps and a scrape. The sump covers a polished stair and a joint like the one in [the culvert](/termyra/quests/culvert/).
 
 The seam opens on a street where people have hung out washing. The [pump stairs](/termyra/quests/stairs/) lead past a split main to Sella’s ward. A separate [return duct](/termyra/quests/duct/) reaches the fan and the rescue windlass. In [the pay office](/termyra/quests/book/) a Warlock can trace who owes the pump crews a night’s labour. These places have fixed approaches, unlike an ordinary [mine contract](/termyra/reference/families/mine/).
 

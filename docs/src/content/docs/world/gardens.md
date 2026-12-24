@@ -1,0 +1,27 @@
+---
+title: The Bread Gardens
+---
+
+<aside class="infobox" aria-labelledby="subject">
+  <strong id="subject">The Bread Gardens</strong>
+  <dl>
+    <dt>Ground</dt><dd>Terraces under glass</dd>
+    <dt>Visit</dt><dd><a href="/termyra/quests/people/">Chapter II</a></dd>
+    <dt>Landmarks</dt><dd>Mirror wells and communal oven</dd>
+  </dl>
+</aside>
+
+The Bread Gardens use mirrors to bring light to growing beds. At the wells a girl shades the crank for her grandfather. He can still spot a fruit thief three beds away. Below the hot terrace the earth under the glass is cold.
+
+This is a particular place on [the Roads Below](/termyra/world/roads/). A contract in a [Glass Garden](/termyra/reference/families/glasshouse/) can take you to quite different ground.
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the apprentice’s empty sack</summary>
+
+After [the return duct](/termyra/quests/duct/), [Linn’s](/termyra/characters/linn/) apprentice comes back without flour. Reflected light has boiled the snails in the trough. Douse the pivots to close the shutters. Giving the animals a strip of shade leaves less planting space. Keep it for grain and thorn runners wait at the trough.
+
+A single channel feeds both beds. Save the seed trays and the ward eats bread and onions. Save today’s greens and the water carries away next year’s seed. Take the loaf to the communal oven, where the apprentice cuts a hot heel for the people who worked the bellows.
+
+A [Druid](/termyra/quests/druid/) can follow the question of how to feed a school through another season. The company’s next shared task is finding a way to move a load through [the old flats](/termyra/world/descent/).
+
+</details>

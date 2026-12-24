@@ -59,4 +59,6 @@ Ask about his whistling to start [Edric’s breakfast song](/termyra/quests/brea
 
 During [An Empty Chair](/termyra/quests/chair/), when the inn shakes, Edric carries children clear. [Brin](/termyra/characters/brin/) asks him to save the [Grey Lanterns’](/termyra/world/lanterns/) seats before the first coach leaves. Ask after them before reporting on the ward. Edric has noticed [Elian](/termyra/characters/elian/) sitting in Brin’s place. He thinks she can bear sitting in it better than looking at it across the table.
 
+After [the crossing](/termyra/quests/delegates/) Edric gives [Linn](/termyra/characters/linn/) the quiet end of the table. His new horse has wheels wide enough to run on the tabletop. Keeping it there is another matter.
+
 </details>

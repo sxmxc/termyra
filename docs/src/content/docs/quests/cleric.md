@@ -27,3 +27,10 @@ The return assignment is [The family’s answer](/termyra/quests/family/).
 Knowing who lies at the bier does little to settle whose wishes take precedence. A household can refuse terms together even if one member might have wanted to stay. A private question allows Fen to answer for herself and to change her answer in spring. That second hearing matters to other families seeking a way out of [Avarren agreements](/termyra/world/service/).
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the mortuary chapel</summary>
+
+Once the family has answered and you’ve completed [Washing day](/termyra/quests/washing/), **The Bishop’s Vigil** takes you to the choir stalls. Stop the sustained note. Behind the screen you can wait in silence. Listen for the attendant’s own response. A private rehearing brings independent mourners to the screens. Refuse renewal and [Cael](/termyra/characters/cael/) takes a spade. Give the family the decision and the excluded attendants leave together.
+
+</details>

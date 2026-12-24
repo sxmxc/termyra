@@ -11,12 +11,12 @@ title: The red wash
   </dl>
 </aside>
 
-Six rope sheds stand apart along the toll road, each with a hearth and a rain butt. This second journey in [Chapter IV](/termyra/quests/muster-chapter/) pays 26 gold at level 14, Deadly threat.
+Six rope sheds stand apart along the toll road, each with a hearth and a rain butt. This journey in [Chapter IV](/termyra/quests/muster-chapter/) pays 26 gold at level 14, Deadly threat.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — inspecting the road</summary>
 
-1. After the hearing, take the toll road job from Linn.
+1. Finish The Price of Witness after the hearing, then take the toll road job from Linn.
 2. Walk east to the boiling yard and `read tags`. Blisters appeared at the toll house and two washers are sick.
 3. Walk south to the chapel yard, west to the sheds and east again. This covers the sites for both ordinary plans.
 4. Go east to [Nell](/termyra/characters/nell/) at the cordon. Ask about a safe early crossing before committing.

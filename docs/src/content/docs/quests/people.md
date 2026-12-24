@@ -12,13 +12,13 @@ title: The People Below
   </dl>
 </aside>
 
-Chapter II takes the company back to [Harrowden](/termyra/world/harrowden/). These are two separate journeys. Start with [the pump stairs](/termyra/quests/stairs/) and return to the inn before [the return duct](/termyra/quests/duct/).
+Chapter II takes the company back to [Harrowden](/termyra/world/harrowden/). The first rescue follows a separate trip in Chapter I. Finish [the pump stairs](/termyra/quests/stairs/) and return to the inn before [the return duct](/termyra/quests/duct/).
 
 <details data-pagefind-ignore>
 <summary>Spoilers — planning both trips</summary>
 
-Sella has enough hands for one urgent job. If you want the search party, you need Brin’s tapping lesson from [supper](/termyra/quests/chair/) and the lamp on the fan walk. Missing the lesson still leaves a rescue possible on the second trip. Nett’s drain, Engineering training or a Warrior companion can stand in for the search party at the ladder.
+Sella has enough hands for one urgent job. If you want the search party, you need Brin’s tapping lesson from [supper](/termyra/quests/chair/) and the lamp on the fan walk. Missing the lesson still leaves a rescue possible in the duct. Nett’s drain, Engineering training or a Warrior companion can stand in for the search party at the ladder.
 
-Report to Elian even if you plan to leave immediately. Her [medicine request](/termyra/quests/medicine/) is optional. Linn, the baker buying flour, takes over as your contact. Ask her to go down the duct, then ask her about the rescue when you return. Next look for the Bread Gardens on the board. Open a path through the Long Descent and bring the First Cart through before asking about the [burial court](/termyra/quests/names/).
+Report to Elian even if you plan to leave immediately. Her [medicine request](/termyra/quests/medicine/) is optional. Linn, the baker buying flour, takes over as your contact. Ask her to go down the duct, then ask her about the rescue when you return. Next look for the [Bread Gardens](/termyra/world/gardens/) on the board. Open a path through [the Long Descent](/termyra/world/descent/) and bring the First Cart through before asking about the [burial court](/termyra/quests/names/).
 
 </details>

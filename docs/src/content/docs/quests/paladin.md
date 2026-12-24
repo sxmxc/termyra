@@ -27,3 +27,10 @@ The return assignment is [The chapter house](/termyra/quests/house/).
 The difference between shelter for every soul and shelter for those admitted comes down to three families at a gate. The old words give you the authority to act for Lia, even against the order. Taking responsibility for those outside keeps the house closed. Vera still has to explain the missing flour. Remember the gate when [Nell](/termyra/characters/nell/) asks where families can go.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the next two households</summary>
+
+In **A Family at the Hatch** follow the water from the well. The dormitory, canvas and a personal watch offer different ways to separate the sick. Letting a second household in before the bedding is clean risks exposure. In **The Spare Gloves** stand a watch or teach a clean change. At the post you can change the admission rule, walk with those refused or protect the wagons under [Vera’s](/termyra/characters/custa/) list.
+
+</details>

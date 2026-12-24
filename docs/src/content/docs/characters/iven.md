@@ -38,3 +38,10 @@ With the original he can seek [a stay](/termyra/quests/levy/) and tell his mothe
 Iven now writes down every term. The [next collection](/termyra/quests/collection/) can leave him writing to the other families about a concession that helps only the Warlock. If every heir can demand a hearing his mother has her good boots ready to share the first watch. With a volunteer crew Iven strikes out the blank for the next child and lets his mother sleep through the bell.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — after the last call</summary>
+
+After [The First Signatory](/termyra/quests/warlock/) Iven is trying to leave messages on glass. So far he can manage a thumbprint. He may have a copy of every agreement in the flour tin or a little loaf drawn beside the nights you’ve promised to work. Ask to sit with him and he’ll share a warm heel of bread.
+
+</details>

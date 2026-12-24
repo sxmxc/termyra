@@ -27,3 +27,10 @@ The return assignment is [The next crop](/termyra/quests/crop/).
 The roots are taking water from the surface to grow food for a school. Restoring the onions empties the children’s baskets. Dividing the pears keeps people working after dark. Reaching the rain channel makes a change of crop possible. Only the barley can yield enough seed to feed a crew of living workers as well.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — the school nursery</summary>
+
+After The Next Crop, check the board again after completing the [Bread Gardens](/termyra/world/gardens/) or starting Washing Day. In **The Underseason** warm a single branch before opening the shutters. Lure the roses into the old pear house or fight through the beds. Mixed planting costs the growers saleable rows. A forced crop feeds the school at the expense of the beetles. Saving farm water sends [Pella](/termyra/characters/pella/) out to buy flour.
+
+</details>

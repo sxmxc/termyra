@@ -27,3 +27,10 @@ The return assignment is [The supper bill](/termyra/quests/bill/).
 A public credit can lead someone straight to the ferry. The anonymous answer lets veterans recognise the voices without identifying a boat. That gives Linnet the chance to invite families to speak on her terms. Keeping the song off future bills leaves any new commission to her, even if you gave the hall only the seven verses it asked for.
 
 </details>
+
+<details data-pagefind-ignore>
+<summary>Spoilers — where the tune travels</summary>
+
+On **The Other Bank** the oar gives you the timing of the reply. Leave half a beat for the names. Follow the song ashore to find it being used for recruitment. In **The Hearing by Ear** the march and the boat give you different ways to open. Hand the floor and receipts to willing witnesses, sell the performance or end the evening when someone refuses to sing. Ask [Dame Keel](/termyra/characters/patra/) what she heard.
+
+</details>

@@ -36,6 +36,15 @@ Ask [Linn](/termyra/characters/linn/) to call the delegates, then ask who is sti
 </details>
 
 <details data-pagefind-ignore>
+<summary>Spoilers — carrying out the decision</summary>
+
+Secure the bearers at the staging floor and follow the gallery east. The old guard post lies south, the burrowers north. At the freight bend match the pin to Tern’s cut. Follow the orders for your station before signalling at the outer gate.
+
+The same bend can be crowded for quite different reasons. On an open crossing the midwife’s case jams between posts. You can give up cargo space or open a second lane. If living crews are taking over at the same time, there’s a choice between leaving carts and surrendering tools to save the flour. On a closing after evacuation, check both lists against [Nell’s count](/termyra/characters/nell/) before pulling the bridge.
+
+</details>
+
+<details data-pagefind-ignore>
 <summary>Spoilers — news and contracts afterwards</summary>
 
 Ask Linn separately about Orin, the sick and the Lanterns. Keep playing with the same company. Both closures can bring a missing maintenance gang to the board. Both open crossings can bring a council survey. Royal control leads to an escort search, individual hearings to service inspections and release behind a seal to a search for intake workers. These are possible [board offers](/termyra/quests/postings/), with fresh routes.

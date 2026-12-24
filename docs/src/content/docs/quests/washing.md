@@ -16,7 +16,7 @@ The first assignment in [Chapter III](/termyra/quests/names/) takes its name fro
 <details data-pagefind-ignore>
 <summary>Spoilers — following a term through the burial court</summary>
 
-1. Accept Linn’s invitation after the duct.
+1. Finish [the First Cart](/termyra/world/descent/) after the duct, then accept Linn’s invitation.
 2. Go south from Boat hook to the visiting stalls and `read tile`. [Orin](/termyra/characters/orin/) agreed to seven winters from burial, with visits from his daughters on washing days.
 3. Go east through the court to the arch and `read order`. The council renewed every expired term and suspended release indefinitely.
 4. Double back west. A balcony south of the court holds sixteen gold and an [Iron Beetle](/termyra/reference/enemies/beetle/).

@@ -11,12 +11,12 @@ title: The noon muster
   </dl>
 </aside>
 
-[Chapter IV](/termyra/quests/muster-chapter/) opens at a clock tower with a cracked bell that strikes noon twice. The assignment carries a bounty of 26 gold at level 11, Deadly threat.
+This [Chapter IV](/termyra/quests/muster-chapter/) expedition opens at a clock tower with a cracked bell that strikes noon twice. The assignment carries a bounty of 26 gold at level 11, Deadly threat.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — matching all three records</summary>
 
-1. Take Linn’s brief after the waterworks.
+1. Take Linn’s brief after the Evacuation Road.
 2. Go north and `read tally`.
 3. Go west and `read orders`.
 4. Return east through the muster stair to the examining room and `read returns`. All 612 people on the lower stair were cleared for travel that morning. The order bearing the royal and infirmary seals required the gate shut from outside before the last muster.

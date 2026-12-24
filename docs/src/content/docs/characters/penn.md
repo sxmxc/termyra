@@ -17,4 +17,6 @@ Penn wears his old coat inside out. He served in the last company to carry the c
 
 Penn dates the sewn order eight centuries before his own service. His company received the same instruction to hold the stair against the same families. Some men turned their blades on the braces while their officers pushed the door shut. Penn offers to own the strike against the lock. Keeping the roll private means his sister can stay in barracks. Testimony can put his signature on a corrected memorial.
 
+On [Face About](/termyra/quests/warrior/) Penn’s signed correction gives the player a way to face the officers on a splitting landing. Afterwards he asks Ada to dye a sleeve and brings the entire coat. He pins one of her black ribbons inside his cap.
+
 </details>

@@ -11,7 +11,7 @@ title: An Empty Chair
   </dl>
 </aside>
 
-Chapter I of [The Roads Below](/termyra/quests/roads/) opens at the inn. Take The Broken Culvert from the story board for paid work before supper. If you start the job, finish it before joining the table. Look for [Brin Tallow](/termyra/characters/brin/) and [Elian Voss](/termyra/characters/elian/) among the visitors at the inn. No expedition or skill check is needed to join them.
+Chapter I of [The Roads Below](/termyra/quests/roads/) opens at the inn. Take [The Broken Culvert](/termyra/quests/culvert/) from the story board for paid work before supper. If you start the job, finish it before joining the table. Look for [Brin Tallow](/termyra/characters/brin/) and [Elian Voss](/termyra/characters/elian/) among the visitors at the inn. No expedition or skill check is needed to join them.
 
 <details data-pagefind-ignore>
 <summary>Spoilers — joining the table</summary>
