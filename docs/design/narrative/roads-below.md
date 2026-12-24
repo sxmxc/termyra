@@ -14,7 +14,7 @@ Brin braces a cracked arch and sends the player round to the outfall. Elian stop
 
 The dry crawl behind the sluice rewards a closer look. Water runs uphill for a few feet in a covered stone throat, then drops into a beautifully fitted drain under the crude brickwork. Remember the joint when the company has to open one at Harrowden. Brin takes Elian’s advice about the arch without argument. She makes a great show of inspecting her own boots before sitting down for stitches.
 
-**Supper and the letter · existing.** Give [Brin](../../../content/play/dialogue/brin.json) elbow room, the story about the onions and the chance to teach two taps and a scrape. Elian can explain why the wolf that took Brin’s finger had a hinge. The price of supper is a bad meal story. Keep the pot between Brin’s boots when the earthquake hits, the choice of helping at the bench or door and the request to save their seats. The Lanterns take the dawn coach alone. Three nights later [Elian](../../../content/play/dialogue/elian.json) sits in Brin’s chair.
+**Supper and the letter · existing.** Give [Brin](../../../content/play/dialogue/brin.yaml) elbow room, the story about the onions and the chance to teach two taps and a scrape. Elian can explain why the wolf that took Brin’s finger had a hinge. The price of supper is a bad meal story. Keep the pot between Brin’s boots when the earthquake hits, the choice of helping at the bench or door and the request to save their seats. The Lanterns take the dawn coach alone. Three nights later [Elian](../../../content/play/dialogue/elian.yaml) sits in Brin’s chair.
 
 Let the player feel the burr on yesterday’s Avarren silver before reading Sella’s request for salts, linen and hands. Thirty beds, forty-six sick. Elian promised to keep mine men away. Mara can register the letter, Cael can find two healers, Nett can slip a parcel through or the player can go ahead while Elian scours the laundries. Keep this choice **before** entering the mine. The company knows there are houses below, even if the shift boss thinks the physician delirious.
 
@@ -28,7 +28,7 @@ Two taps and a scrape travel along a pipe too hot to hold. Those who practised a
 
 ### The Pump Stairs · existing, expanded
 
-Keep the tool cage, split main, fan walk and [Sella’s choices](../../../content/play/dialogue/sella.json). Let the last flight open onto washing strung across a street. A seller weighs out soap and gives change in the same bright coin Elian brought home. A child collects the stools from a wedding meal for the sickroom. Help carry one in. Sella wants it back as soon as the visitor can stand.
+Keep the tool cage, split main, fan walk and [Sella’s choices](../../../content/play/dialogue/sella.yaml). Let the last flight open onto washing strung across a street. A seller weighs out soap and gives change in the same bright coin Elian brought home. A child collects the stools from a wedding meal for the sickroom. Help carry one in. Sella wants it back as soon as the visitor can stand.
 
 Meeting the driver, the sisters or Nett makes a particular use of their help possible. The mine clerk can ride the lift with the water, the sisters can relieve the families or Sella’s youngest can run a rope for Nett. The ward can instead ration household water for the fan. With the lamp and signal, send fitters after Brin and Sella’s nineteen-year-old eldest. Show who gets to sleep, who gives up a jug and who stays on watch. A registered letter stays registered even if the lift never runs.
 
@@ -38,7 +38,7 @@ Preserve the [report and referrals](../../../content/play/quests/roads.json). El
 
 ### The Return Duct · existing
 
-Linn Vale, a baker from the ward, has come to the Bell for flour and help. Keep this rescue close to the descent. The bad air is reaching the sleeping quarters. At [Hal’s windlass](../../../content/play/dialogue/hal.json) the rope has one hard pull left. Inspect the fan plate and follow the prints into the duct. Raising the cradle saves both people and leaves the ward pumping by hand. Turning the vanes brings Sella’s son out alone. Brin pushed him ahead and remains missing.
+Linn Vale, a baker from the ward, has come to the Bell for flour and help. Keep this rescue close to the descent. The bad air is reaching the sleeping quarters. At [Hal’s windlass](../../../content/play/dialogue/hal.yaml) the rope has one hard pull left. Inspect the fan plate and follow the prints into the duct. Raising the cradle saves both people and leaves the ward pumping by hand. Turning the vanes brings Sella’s son out alone. Brin pushed him ahead and remains missing.
 
 Show the ladder from underneath before asking for a decision. Clearing the beam gives the fitters a chance to bring both out while the fan turns if the search party or quiet route is in place, a Warrior companion can help or the player knows Engineering. Let manual relief cost the gardeners a shift. If Brin returns, give her the boots argument with Elian and the bewildering memory of a man whose father was in a wheel.
 
@@ -69,7 +69,7 @@ Go with the load. Play the journey from its most vulnerable end. The original co
 
 ### Washing Day · existing
 
-Go by boat with [Siv](../../../content/play/dialogue/siv.json). Let a family wash a face and argue over whose turn it is to dry the hair. Linn used to carry her daughters on her shoulders for visits. Trace Orin’s blue tile, seven winters of voluntary work and the compulsory extensions under the decrees arch. The families can hide the register in a dry loft and witness releases privately. Sending copies up on the ferry makes denial harder and exposes the signers. In the next district, someone already knows the family’s name if the copies sailed.
+Go by boat with [Siv](../../../content/play/dialogue/siv.yaml). Let a family wash a face and argue over whose turn it is to dry the hair. Linn used to carry her daughters on her shoulders for visits. Trace Orin’s blue tile, seven winters of voluntary work and the compulsory extensions under the decrees arch. The families can hide the register in a dry loft and witness releases privately. Sending copies up on the ferry makes denial harder and exposes the signers. In the next district, someone already knows the family’s name if the copies sailed.
 
 ### The House of Rest · new
 
@@ -81,7 +81,7 @@ Arrange relief and return the woman’s shoes to the family, stop the whole line
 
 ### The Lifting House · existing, expanded
 
-[Orin](../../../content/play/dialogue/orin.json) used to take the readings. He knows what a thousand kitchens will lose. Let him finish asking to go before a fitter offers solutions. Try carrying buckets up the walk and filling the header. At the test valve listen for the joint hammering under load. Give the player a chance to fetch the sleeve west of the header, consult a Mage companion or bring a warhammer. Engineering, the lift, the quiet road or Iven’s successful coach journey can also see the changeover through. Keep the test and visit to the header.
+[Orin](../../../content/play/dialogue/orin.yaml) used to take the readings. He knows what a thousand kitchens will lose. Let him finish asking to go before a fitter offers solutions. Try carrying buckets up the walk and filling the header. At the test valve listen for the joint hammering under load. Give the player a chance to fetch the sleeve west of the header, consult a Mage companion or bring a warhammer. Engineering, the lift, the quiet road or Iven’s successful coach journey can also see the changeover through. Keep the test and visit to the header.
 
 Run the supervised bypass and hear the wheel from outside with him. Free him immediately and walk back past taps sucking air, with carts to find. Or ask him to stay until the crossing and promise to return. Tell the sleepers in the morning as he asked. Bring his daughters’ reply back before committing the brake pin. Coming back to tell him there is still no relief is possible and painful.
 
@@ -105,7 +105,7 @@ A bound attendant is counting people out in groups small enough for the bridge. 
 
 Make a case the crowd can follow. Walk the distance from the examining room to the speaking well. Have someone argue that the people examined might have crossed before the seal fell. Let the player answer from the gate tally, the health return and the surface order together. All **612 at Lime Gate** were healthy and still there. Keep the reality of plague elsewhere and the responsibility of the institutions that ordered the closure.
 
-[Marshal Olt](../../../content/play/dialogue/olt.json) can hear all three read aloud, take the originals for an armed convoy or hear independent testimony for ward custody. Preserve the sister’s certified copy as a way to secure that testimony regardless of class. Earlier rescue, circulated extensions, historical training, Penn or the ferry singers can supply other grounds. Before publication let a witness ask who else can hear the names. The Crown gets the list even if the crowd cheers.
+[Marshal Olt](../../../content/play/dialogue/olt.yaml) can hear all three read aloud, take the originals for an armed convoy or hear independent testimony for ward custody. Preserve the sister’s certified copy as a way to secure that testimony regardless of class. Earlier rescue, circulated extensions, historical training, Penn or the ferry singers can supply other grounds. Before publication let a witness ask who else can hear the names. The Crown gets the list even if the crowd cheers.
 
 ### The Price of Witness · new
 
@@ -119,7 +119,7 @@ Carry the surviving escorts, occupied beds and people willing to speak into the 
 
 ### The Red Wash · existing, expanded
 
-Two women who wash for the toll house are ill. Trace the linen and see the blisters above ground. Help [Nell](../../../content/play/dialogue/nell.json) separate drinking water from the boiling yard. If the laundry stopped, cut up household sheets. If the chapel is full, move witnesses or tend them inside the isolation line. Put a cart of water beside a cart of patients and let the player decide what goes through the narrow turn first.
+Two women who wash for the toll house are ill. Trace the linen and see the blisters above ground. Help [Nell](../../../content/play/dialogue/nell.yaml) separate drinking water from the boiling yard. If the laundry stopped, cut up household sheets. If the chapel is full, move witnesses or tend them inside the isolation line. Put a cart of water beside a cart of patients and let the player decide what goes through the narrow turn first.
 
 Inspect the rope sheds. Visit the chapel yard to arrange isolation with the sisters, or hold the cordon and send flour and water under guard. For early evacuation, secure the culvert, draw on the sisters’ watch or Elian’s recovered medicine, or use established sanctuary or licensed transport. Let a failed attempt at the culvert lead to hands-on work making it safe. Show where the first families sleep. A child who has already crossed must still be there if the road later shuts.
 
@@ -145,7 +145,7 @@ Sen will help stagger relief if shown a working changeover. Accepting her help l
 
 ### The Last Shift · existing, expanded
 
-Take [Tern](../../../content/play/dialogue/tern.json) through the granary, brake settings and water points. If Sen still gives orders, her staggered relief keeps one gallery clear while the laundry waits. If the locals took over, let the player lead their first change of guard. If the drive was broken, take the pit approach or rig a line over the flooded steps. Move a cot round the bend. Test the river governor under load and see the second gate isolate the river district. The patrol in the chain pit has already driven off the maintenance crew. Offer a hard fight for the works and a chance to use the equipment recovered below. Allow other ways to staff the engines.
+Take [Tern](../../../content/play/dialogue/tern.yaml) through the granary, brake settings and water points. If Sen still gives orders, her staggered relief keeps one gallery clear while the laundry waits. If the locals took over, let the player lead their first change of guard. If the drive was broken, take the pit approach or rig a line over the flooded steps. Move a cot round the bend. Test the river governor under load and see the second gate isolate the river district. The patrol in the chain pit has already driven off the maintenance crew. Offer a hard fight for the works and a chance to use the equipment recovered below. Allow other ways to staff the engines.
 
 Keep the following distinctions visible **before pinning the brake**.
 
@@ -153,7 +153,7 @@ Keep the following distinctions visible **before pinning the brake**.
 - Provision a crossing with running water, the cordon, the supervised lift, licensed carriage or cart access through the grille. Orin still turning the wheel counts as running water. Then clear the grille, test the independent drive or use the Ranger’s surveyed passage or Mage’s certified controls to drill the ward crossing.
 - Securing the wheels for a seal remains possible. Handing the keys to royal engineers requires Olt’s convoy bargain. A uniformed escort seen elsewhere is insufficient.
 
-**Commitment at the Bell.** Today [Linn](../../../content/play/dialogue/linn.json) settles the story after the return from Tern. In P8 she still receives half the pin then. Have her lay out the feasible proposals and give the concrete reason for each missing alternative. Choose deliberately before departure. The following expedition carries the chosen mandate. Turning back preserves the promise and leaves the work unfinished. Resume it without another vote. Give the concluding narration only when the mandate has been carried out.
+**Commitment at the Bell.** Today [Linn](../../../content/play/dialogue/linn.yaml) settles the story after the return from Tern. In P8 she still receives half the pin then. Have her lay out the feasible proposals and give the concrete reason for each missing alternative. Choose deliberately before departure. The following expedition carries the chosen mandate. Turning back preserves the promise and leaves the work unfinished. Resume it without another vote. Give the concluding narration only when the mandate has been carried out.
 
 ### The Crossing · new
 

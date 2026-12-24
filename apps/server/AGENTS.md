@@ -24,3 +24,5 @@ Read [security and persistence](../../docs/engineering/security.md) before chang
 Run `cargo test --locked -p termyra-server closed_configuration` without a database or `node scripts/check.mjs --integration server` with the [test database prerequisites](../../docs/testing/checks.md). Use an isolated launcher for startup, probe and live-client changes. Check both clients after handshake changes. Test timeouts, resource release and rejection paths affected by the change.
 
 Keep social membership tied to the admitted owner, selected epoch and realm. Derive Tavern access from authorized home state, independently of display labels. Keep message bodies out of logs. Verify routing, replacement and departure using `cargo test -p termyra-server social` and the three-account journey.
+
+Project only the speakers, lines and available choices in the current exchange. Register compatible script additions and repin saved references in the same transaction. Check interrupted dialogue and duplicate grants against disposable PostgreSQL.

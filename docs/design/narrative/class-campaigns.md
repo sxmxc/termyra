@@ -98,7 +98,7 @@ With independent certification the player can entrust selective operation to loc
 
 ### The Night Book · playable
 
-After the shock, the [patron](../../../content/play/dialogue/patron.json) speaks from the window. Recover the book from the pay office. [Iven Marr](../../../content/play/dialogue/iven.json) oils the wheel to hear his mother over the squeal. She signed for one winter after death. The thumb used to sign for all the winters after it was gone before he was born. Comparing seals reveals the player’s liability for vacant watches. Keep the investigation of the handwriting and the chance to discover what the pact says about the player.
+After the shock, the [patron](../../../content/play/dialogue/patron.yaml) speaks from the window. Recover the book from the pay office. [Iven Marr](../../../content/play/dialogue/iven.yaml) oils the wheel to hear his mother over the squeal. She signed for one winter after death. The thumb used to sign for all the winters after it was gone before he was born. Comparing seals reveals the player’s liability for vacant watches. Keep the investigation of the handwriting and the chance to discover what the pact says about the player.
 
 | Who answers for the book | What can happen when the levy falls due |
 | --- | --- |

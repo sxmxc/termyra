@@ -37,9 +37,13 @@ Extract over the existing operator files, keeping the directory and Docker proje
 
 ## Independent updates
 
-Pair matching realm and client sources for character 5, roster 10, gameplay 33, inspection 20 and inventory 25. Update the native executable and browser bundle together. Accounts stays at 0.3.0. For play 24 or earlier follow [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds). Text corrections alone do not require a reset.
+Pair matching realm and client sources for character 5, roster 10, gameplay 34, inspection 20 and inventory 25. Update the native executable and browser bundle together. Accounts needs no change. For play 24 or earlier follow [fresh initialization](/termyra/updates/#fresh-initialization-for-incompatible-development-builds). Text corrections alone do not require a reset.
 
-The standard play 26 catalogue can update to play 27 in place with save 13. From play 25, first upgrade to the matching play 26 build. The new realm preserves the agreed bonus XP of an active story. Future departures use the new rewards. The realm checks both catalogues and repins saves in one transaction. Customized mechanics can prevent this update. Preserve the installation and investigate any rejection. Recorded outcomes and receipts stay intact. The previous build rejects the updated catalogue. Keep a matching pre-update backup and build for rollback. Restoring that snapshot would lose later progress.
+Play 28 replaces dialogue resources with YAML. Standard play 27 realms keep save 13, including current conversations, check results and rewards. First back up the populated installation and keep the exact previous build. For play 25 or 26, use the matching intermediate releases in order through play 27 before this upgrade.
+
+Use the coordinated procedure above with the shipped catalogue. Startup verifies the previous dialogue fingerprint and other mechanical definitions, then updates the release and saved conversation references in one transaction. Resume an existing conversation and check the journal before reopening access. Apply optional dialogue additions after this upgrade.
+
+If the pinned play 27 dialogue differs from the shipped version, even by wording, or other mechanics conflict, startup can reject the upgrade. Preserve the data and investigate on a restored copy. For rollback use the matching pre-upgrade backup and build together. Restoring that backup would lose later progress.
 
 ### Choose what to replace in a source checkout
 
@@ -80,7 +84,7 @@ The standard build passes revision and matching component tags without copying G
 
 ## Fresh initialization for incompatible development builds
 
-Pair these client and realm sources on gameplay 33, play release 27 and save 13. Migration 0014 rejects earlier snapshots. They lack per-caster recovery state and expedition findings. New material pools and supplies change seeded generation. Gameplay 33 replaces journal text pairs with structured undertakings and known discoveries. Clients and realms reject mismatched gameplay versions before play. Inspection 19 carries training rank and effective ability power. Inventory 25 permits signed mastery power comparisons that older validators reject. Keep those realms on their matching software with their backups. Use separate fresh realm data for incompatible builds. The account API is unchanged. Character creation, class browsing and inspection carry stable class identities. Changes to opening prose alone need no reset. Remove retired starting_location settings from custom realm files.
+Pair these client and realm sources on gameplay 34, play release 28 and save 13. Migration 0014 rejects earlier snapshots. They lack per-caster recovery state and expedition findings. New material pools and supplies change seeded generation. Gameplay 34 identifies additional speakers during a conversation. Clients and realms reject mismatched gameplay versions before play. Inspection 20 carries training rank and effective ability power. Inventory 25 permits signed mastery power comparisons that older validators reject. Keep those realms on their matching software with their backups. Use separate fresh realm data for incompatible builds. The account API is unchanged. Character creation, class browsing and inspection carry stable class identities. Changes to opening prose alone need no reset. Remove retired starting_location settings from custom realm files.
 
 For `compatible additions` within this release, back up, rebuild affected realms and restart normally. Startup checks the pinned digest and repins compatible saves atomically. An incompatible catalogue stops startup. Restore matching software and data together.
 

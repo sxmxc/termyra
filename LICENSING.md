@@ -8,6 +8,8 @@ Rights to original narrative prose, campaign writing, lore, artwork, logos and b
 
 Third-party components, generated third-party templates, assets and supplied reference materials retain their own terms. See Cargo.lock for Rust dependencies and docs/package-lock.json for website tooling.
 
+[Dramaturge 0.3.1](https://github.com/sunsided/dramaturge/tree/v0.3.1) and its model, runtime, syntax, serialization and authoring crates are available under EUPL-1.2 OR MIT OR Apache-2.0. Preserve the applicable upstream notices when distributing them.
+
 ## Matching source
 
 Use the [repository](https://github.com/sxmxc/termyra) at the exact revision. The native client prints its revision with `termyra --version`. Official native release tags follow `termyra-client-vX.Y.Z`. Images record org.opencontainers.image.revision. The server archive lists separate source links for the operator files and each image in SOURCE.txt. Check out the matching revision with Git to obtain the code, build scripts and lockfile. See docs/development.md there for build instructions.

@@ -172,3 +172,5 @@ Update the document that owns the behavior. Describe player-visible rules and op
 ## Completion
 
 Review architecture, environment independence, security, data integrity, client parity, maintainability and failure recovery. Inspect the full diff, staged changes, new files and ignored outputs. Remove task-owned scratch. Update command help, [script reference](scripts/README.md), setup, development, deployment, configuration, design and player documentation with affected behavior. Run just check for links, formatting and recipe coverage. Update TODO and handoff under the documentation rule above. Report unverified requirements explicitly. Respect branch and commit instructions. Never push or deploy without authorization.
+
+Keep NPC dialogue in [native Dramaturge YAML](content/README.md#people-and-dialogue). Use its graph and runtime directly. Query game facts through host hooks and commit gameplay effects with the accepted command.
