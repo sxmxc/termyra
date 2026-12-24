@@ -11,7 +11,7 @@ impl Form {
         }
         shortcut
             && matches!(&self.roster, Some(roster::Roster { live: None, mode: roster::Mode::Play(p), .. })
-            if p.mode == play::ScreenMode::Menu && p.social.focus == social::Focus::Game
+            if p.social.panel.is_none()&&p.mode == play::ScreenMode::Menu && p.social.focus == social::Focus::Game
             && p.playback.is_none() && p.pack.is_none() && p.company.is_none())
     }
 }
@@ -374,12 +374,16 @@ async fn visit(
         match action {
             Action::Stay | Action::Refresh => continue,
             Action::Submit => {}
-            Action::Chat(chat) => {
+            action @ (Action::Chat(_) | Action::Staff(_)) => {
                 let Some(ws) = socket.as_mut() else {
                     form.lost();
                     continue;
                 };
-                let text = serde_json::to_string(&chat)?;
+                let text = match action {
+                    Action::Chat(chat) => serde_json::to_string(&chat)?,
+                    Action::Staff(control) => serde_json::to_string(&control)?,
+                    _ => continue,
+                };
                 if text.len() > protocol::MAX_CLIENT_MESSAGE_BYTES
                     || !matches!(
                         timeout(Duration::from_secs(3), ws.send(Message::Text(text.into()))).await,

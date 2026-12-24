@@ -11,6 +11,7 @@ mod preview_pack;
 #[cfg(not(target_arch = "wasm32"))]
 mod realms;
 mod social;
+mod staff;
 use directory::Failure;
 mod roster;
 mod selection;
@@ -108,6 +109,8 @@ struct Form {
     registration: Registration,
     server: String,
     info: Option<String>,
+    restriction: Option<String>,
+    restriction_scroll: std::cell::Cell<usize>,
     profile_tab: usize,
     profile_scroll: [std::cell::Cell<usize>; 4],
     #[cfg(target_arch = "wasm32")]
@@ -160,6 +163,10 @@ impl Form {
             self.field = 0;
         }
         self.status = failure.message();
+        if let Failure::Restricted(message) = failure {
+            self.restriction = Some(message);
+            self.restriction_scroll.set(0);
+        }
     }
 
     fn range(&self) -> std::ops::Range<usize> {
@@ -251,6 +258,7 @@ impl Form {
 }
 
 enum Action {
+    Staff(protocol::social::StaffRequest),
     Chat(protocol::social::SendChat),
     Stay,
     Submit,
@@ -268,6 +276,19 @@ impl Form {
         self.realm()?.details.as_ref()?.software.as_ref()
     }
     fn dispatch(&mut self, key: KeyCode) -> Action {
+        if let Some(p) = self.play_mut()
+            && p.social.panel.is_some()
+        {
+            return p.social.staff_input(key);
+        }
+        if self.restriction.is_some() {
+            if matches!(key, KeyCode::Esc | KeyCode::Enter) {
+                self.restriction = None;
+            } else {
+                selection::scroll(key, &self.restriction_scroll);
+            }
+            return Action::Stay;
+        }
         if self.info.is_some() {
             if matches!(key, KeyCode::Esc | KeyCode::Enter) {
                 self.info = None;
@@ -289,6 +310,14 @@ impl Form {
             {
                 return p.social.control(protocol::social::Channel::Preferences(s));
             }
+            return Action::Stay;
+        }
+        if let Some(p) = self.play_mut()
+            && p.mode == play::ScreenMode::Menu
+            && matches!(key, KeyCode::Char('m' | 'M' | 'a' | 'A'))
+        {
+            p.social
+                .open_staff(matches!(key, KeyCode::Char('a' | 'A')), None);
             return Action::Stay;
         }
         let shortcut = self.screen == Screen::Menu

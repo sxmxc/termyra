@@ -6,6 +6,8 @@ use protocol::{Admission, Entry, Lease};
 use tokio::time::{Instant as Deadline, sleep_until};
 
 pub struct Authority {
+    pub(super) passwords: credentials::Passwords,
+    pub(super) updates: tokio::sync::broadcast::Sender<crate::staff::Notice>,
     pub(super) hub: crate::social::Hub,
     address: String,
     instance: String,
@@ -15,7 +17,7 @@ pub struct Authority {
     http: reqwest::Client,
 }
 impl Authority {
-    pub fn load(tls: &service_transport::Identity, content: u32) -> Result<Self> {
+    pub async fn load(tls: &service_transport::Identity, content: u32) -> Result<Self> {
         use rand::{TryRng, rngs::SysRng};
         let address = env::var("ACCOUNT_INTERNAL_URL")?;
         let url = url::Url::parse(&address)?;
@@ -30,6 +32,8 @@ impl Authority {
         let instance = format!("{:032x}", u128::from_be_bytes(bytes));
         let capacity = env::var("PLAYER_CAPACITY")?.parse::<std::num::NonZeroU16>()?;
         Ok(Self {
+            passwords: credentials::Passwords::new().await?,
+            updates: tokio::sync::broadcast::channel(128).0,
             hub: Default::default(),
             http: tls.client()?,
             address,
@@ -165,6 +169,14 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
         Err(error) => return reply(socket, error).await,
     };
     let owner = lease.account;
+    let mut changes = authority.updates.subscribe();
+    if !crate::staff::admitted(app, owner, &lease.username).await? {
+        if let Some(notice) = crate::staff::restriction(app, owner, false).await? {
+            return reply(socket, Admission::Restricted { notice }).await;
+        }
+        return reply(socket, Admission::Unavailable).await;
+    }
+    let mut staff = crate::staff::Session::default();
     tokio::time::timeout_at(
         deadline,
         reply(
@@ -183,42 +195,102 @@ pub async fn enter(socket: &mut WebSocket, app: &App, input: Entry) -> Result<()
     let mut chats = 0;
     loop {
         let raw = tokio::select! {
-            biased;
-            _ = sleep_until(deadline) => return Ok(()),
-            _ = sleep_until(deadline - Duration::from_secs(10)) => {
-                let renewal = authority.exchange(realm, "renew", lease.secret);
-                match tokio::time::timeout_at(deadline, renewal).await {
-                    Ok(Ok((next, until))) if next.account == owner && next.username==connection.username && until > deadline => {
-                        lease = next;
-                        deadline = until;
-                        timeout(Duration::from_secs(5),connection.current(app)).await??;
-                        continue;
-                    }
-                    Ok(Err(reason)) => return reply(socket, reason).await,
-                    _ => return Ok(()),
-                }
-            }
-            events=async{connection.member.as_mut()?.next().await},if connection.member.is_some()=>{
-                let Some(events)=events else{return Ok(())};
-                tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(5)),async{
-                connection.current(app).await?;
-                for event in events{socket.send(transport::frame(serde_json::to_string(&event)?)?).await?;}
-                Ok::<_,anyhow::Error>(())
-                }).await??;
-                continue
-            }
-            msg = socket.recv() => match msg.transpose()? {
-                Some(Message::Ping(_) | Message::Pong(_)) => continue,
-                Some(Message::Text(raw)) if raw.len()<=MAX_CLIENT_MESSAGE_BYTES=>raw,
-                _=>return Ok(())
-            },
-        };
+                   biased;
+                   notice=changes.recv()=>{
+        let Ok(notice)=notice else{return Ok(())};
+        if notice.subject.is_none_or(|id|id==owner){
+        if let Some(text)=notice.text{
+        let event=protocol::social::Event::Notice{text};
+        tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(3)),socket.send(transport::frame(serde_json::to_string(&event)?)?)).await??;
+        }
+        if notice.close{return Ok(())}
+        }
+        continue
+        }
+        _ = sleep_until(deadline) => return Ok(()),
+                   _ = sleep_until(deadline - Duration::from_secs(10)) => {
+                       let renewal = authority.exchange(realm, "renew", lease.secret);
+                       match tokio::time::timeout_at(deadline, renewal).await {
+                           Ok(Ok((next, until))) if next.account == owner && next.username==connection.username && until > deadline => {
+                               lease = next;
+                               deadline = until;
+                               timeout(Duration::from_secs(5),connection.current(app)).await??;
+                               continue;
+                           }
+                           Ok(Err(reason)) => return reply(socket, reason).await,
+                           _ => return Ok(()),
+                       }
+                   }
+                   events=async{connection.member.as_mut()?.next().await},if connection.member.is_some()=>{
+                       let Some(events)=events else{return Ok(())};
+                       tokio::time::timeout_at(deadline.min(Deadline::now()+Duration::from_secs(5)),async{
+                       connection.current(app).await?;
+                       for event in events{socket.send(transport::frame(serde_json::to_string(&event)?)?).await?;}
+                       Ok::<_,anyhow::Error>(())
+                       }).await??;
+                       continue
+                   }
+                   msg = socket.recv() => match msg.transpose()? {
+                       Some(Message::Ping(_) | Message::Pong(_)) => continue,
+                       Some(Message::Text(raw)) if raw.len()<=MAX_CLIENT_MESSAGE_BYTES=>raw,
+                       _=>return Ok(())
+                   },
+               };
         if window.elapsed() >= Duration::from_secs(1) {
             window = Deadline::now();
             chats = 0;
             requests = 0
         }
 
+        if let Ok(input) = serde_json::from_str::<protocol::social::StaffRequest>(&raw) {
+            requests += 1;
+            if requests > 8 || connection.member.is_none() {
+                return Ok(());
+            }
+            tokio::time::timeout_at(
+                deadline.min(Deadline::now() + Duration::from_secs(5)),
+                async {
+                    connection.current(app).await?;
+                    let response = match input {
+                        protocol::social::StaffRequest::Login { credential } => {
+                            staff
+                                .login(app, &authority.passwords, owner, credential)
+                                .await
+                        }
+                        protocol::social::StaffRequest::Command { line } => {
+                            let mut result = crate::staff::execute(
+                                &app.pool,
+                                &realm.realm,
+                                Some(owner),
+                                &mut staff,
+                                &line,
+                            )
+                            .await;
+                            if matches!(line.as_str(), "admin status" | "status")
+                                && let Ok(text) = &mut result
+                            {
+                                text.push_str(&format!(
+                                    " · {}/{} connected",
+                                    authority.capacity - authority.players.available_permits(),
+                                    authority.capacity
+                                ));
+                            }
+                            result
+                        }
+                    };
+                    let output = response.unwrap_or_else(|_| {
+                        "Operation unavailable. Check permissions, input and restrictions.".into()
+                    });
+                    let event = protocol::social::Event::Staff { output };
+                    socket
+                        .send(transport::frame(serde_json::to_string(&event)?)?)
+                        .await?;
+                    Ok::<_, anyhow::Error>(())
+                },
+            )
+            .await??;
+            continue;
+        }
         if let Ok(chat) = serde_json::from_str::<protocol::social::SendChat>(&raw) {
             let Some(member) = connection.member.as_ref() else {
                 return Ok(());

@@ -127,6 +127,11 @@ pub(super) async fn enter(api: &Api, cookie: &str, realm: &RealmInfo) -> Result<
             Ok(socket)
         }
         Ok(Admission::Incompatible { version }) => Err(Failure::entry(version)),
+        Ok(Admission::Restricted { notice })
+            if notice.len() <= 1024 && !notice.chars().any(char::is_control) =>
+        {
+            Err(Failure::Restricted(notice))
+        }
         Ok(Admission::Unavailable) => Err(Failure::Offline),
         _ => Err(Failure::Rejected),
     }

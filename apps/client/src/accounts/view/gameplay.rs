@@ -145,6 +145,12 @@ impl Play {
             (Menu, _) => {
                 a.text("Game menu", t.title);
                 a.title("[P] Settings");
+                if self.social.role != protocol::social::Role::Player {
+                    a.title("[M] Moderation");
+                }
+                if self.social.role == protocol::social::Role::Administrator {
+                    a.title("[A] Administration");
+                }
                 a.title("[L] Return to character roster");
                 a.text("Release control and keep the saved adventure.", t.ink);
                 #[cfg(not(target_arch = "wasm32"))]

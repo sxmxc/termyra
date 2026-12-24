@@ -133,6 +133,11 @@ async fn join(form: &mut Form, index: usize) -> Result<(), Failure> {
         Ok(Admission::Entered { realm: id, ruleset })
             if realm.id == id && realm.ruleset == ruleset => {}
         Ok(Admission::Incompatible { version }) => return Err(Failure::entry(version)),
+        Ok(Admission::Restricted { notice })
+            if notice.len() <= 1024 && !notice.chars().any(char::is_control) =>
+        {
+            return Err(Failure::Restricted(notice));
+        }
         Ok(Admission::Unavailable) => return Err(Failure::Offline),
         _ => return Err(Failure::Rejected),
     }
@@ -295,6 +300,13 @@ impl Client {
         };
         let form = &mut self.form;
         let result = match action {
+            Action::Staff(control) => {
+                if serde_json::to_string(&control).is_ok_and(|s| chat(&s)) {
+                    Ok(())
+                } else {
+                    Err(Failure::Offline)
+                }
+            }
             Action::Chat(input) => {
                 if serde_json::to_string(&input).is_ok_and(|s| chat(&s)) {
                     Ok(())
@@ -597,7 +609,7 @@ impl Client {
             if let Some(i) = key
                 .strip_prefix("action:")
                 .and_then(|s| s.parse::<usize>().ok())
-                .filter(|i| *i < 4)
+                .filter(|i| *i < 5)
                 && p.social.focus == Focus::Actions
             {
                 p.social.action = i;

@@ -41,7 +41,12 @@ impl ChatLine {
         } else {
             format!("{:02}:{:02} ", self.minute / 60, self.minute % 60)
         };
-        format!("{time}{}  {}", c.display_name(p, s), self.text)
+        format!(
+            "{time}{}{}  {}",
+            p.role.badge(),
+            c.display_name(p, s),
+            self.text
+        )
     }
 }
 #[derive(Clone, Default)]
@@ -55,6 +60,8 @@ pub(super) struct History {
 }
 #[derive(Clone, Default)]
 pub(super) struct Social {
+    pub role: protocol::social::Role,
+    pub panel: Option<staff::Panel>,
     pub report: Option<Report>,
     pub history_index: Option<usize>,
     pub version: bool,
@@ -294,9 +301,35 @@ impl Social {
                         .unwrap_or_default()
                 }
             }
-            Event::Preferences { settings, blocked }
-                if blocked.len() <= 128 && blocked.iter().all(Player::valid) =>
+            Event::Notice { text } if text.len() <= 1024 && !text.chars().any(char::is_control) => {
+                self.system(&format!("[SERVER] {text}"));
+                if self.focus == Focus::Game {
+                    self.tab = 3;
+                }
+            }
+            Event::Staff { output }
+                if output.len() <= 60000
+                    && !output.chars().any(|c| c.is_control() && c != '\n') =>
             {
+                if let Some(p) = &mut self.panel {
+                    p.output = output;
+                    p.scroll.set(0);
+                }
+            }
+            Event::Preferences {
+                role,
+                settings,
+                blocked,
+            } if blocked.len() <= 128 && blocked.iter().all(Player::valid) => {
+                if role != self.role {
+                    self.panel = None;
+                    self.role = role;
+                }
+                if self.focus == Focus::Players
+                    && let Some(new) = blocked.iter().find(|p| !self.blocked.contains_key(&p.id))
+                {
+                    self.selected = new.id.clone();
+                }
                 self.participation = Some(settings);
                 self.blocked = blocked.into_iter().map(|p| (p.id.clone(), p)).collect();
             }
@@ -394,6 +427,11 @@ impl Social {
                         index.saturating_sub(1)
                     });
                 }
+                Char('m' | 'M') if self.role != protocol::social::Role::Player => {
+                    if let Some(p) = self.selected_message().and_then(|m| m.sender.as_ref()) {
+                        self.open_staff(false, Some(p.username.clone()));
+                    }
+                }
                 Enter | Char('b' | 'B') => {
                     if let Some(line) = self.selected_message().cloned()
                         && let Some(p) = line.sender
@@ -438,7 +476,12 @@ impl Social {
                 (Actions, Esc) => self.focus = Players,
                 (_, Esc) => self.focus = Game,
                 (Actions, Up | Down) => {
-                    self.action = (self.action + if k == Up { 3 } else { 1 }) % 4
+                    let count = if self.role == protocol::social::Role::Player {
+                        4
+                    } else {
+                        5
+                    };
+                    self.action = (self.action + if k == Up { count - 1 } else { 1 }) % count
                 }
                 (Actions, Enter) => {
                     if let Some(p) = self.chosen().cloned() {
@@ -451,6 +494,7 @@ impl Social {
                             }
                             1 => self.focus = Inspect,
                             3 => self.start_report(p, None),
+                            4 => self.open_staff(false, Some(p.username)),
                             _ => {
                                 let channel = if self.blocked.contains_key(&p.id) {
                                     Channel::Unblock(p.id)
@@ -549,6 +593,16 @@ impl Social {
                         self.focus = Game;
                         return Some(self.slash("/version"));
                     }
+                    // The shortcut that opened an empty composer consumed the slash.
+                    // Keep staff input out of ordinary messages, even if unauthorized.
+                    if prior
+                        .as_ref()
+                        .is_some_and(|(_, draft)| draft.lines()[0].is_empty())
+                        && staff::command(&body)
+                    {
+                        *self.draft() = TextArea::default();
+                        return Some(self.staff_command(body.trim()));
+                    }
                     if body.starts_with('/') {
                         *self.draft() = TextArea::default();
                         return Some(self.slash(&body));
@@ -628,6 +682,7 @@ fn social_names_and_addresses_keep_full_identity() {
         ..Default::default()
     };
     let p = Player {
+        role: Default::default(),
         id: "2".into(),
         name: "Brunn von Élan".into(),
         username: "flint".into(),
@@ -642,6 +697,22 @@ fn social_names_and_addresses_keep_full_identity() {
     );
     assert!(matches!(c.slash("/w \"Brunn von Élan\" hello"),Action::Chat(m) if m.body=="hello"));
 }
+#[test]
+fn staff_shortcuts_never_broadcast_arguments() {
+    for command in ["admin login", "admin login extra", "/admin login extra"] {
+        let mut c = Social::default();
+        c.input(KeyCode::Char('/'), true, true);
+        for ch in command.chars() {
+            c.input(KeyCode::Char(ch), true, true);
+        }
+        assert!(matches!(
+            c.input(KeyCode::Enter, true, true),
+            Some(Action::Stay)
+        ));
+        assert!(c.draft().lines()[0].is_empty());
+    }
+}
+
 #[test]
 fn drafts_block_and_shortcuts() {
     let mut c = Social::default();
@@ -659,6 +730,7 @@ fn drafts_block_and_shortcuts() {
         matches!(c.input(KeyCode::Enter,true,true),Some(Action::Chat(msg)) if msg.body=="BRCID123")
     );
     let sender = Player {
+        role: Default::default(),
         username: "vale".into(),
         id: "2".into(),
         name: "Vale".into(),
@@ -700,6 +772,7 @@ impl Social {
             .max_by_key(|p| p.name.len())
             .cloned();
         let channel = match verb.to_ascii_lowercase().as_str() {
+            _ if staff::command(line) => return self.staff_command(line),
             "/version" => {
                 self.version = true;
                 return Action::Stay;

@@ -1,6 +1,7 @@
 mod entry;
 mod management;
 mod social;
+mod staff;
 mod transport;
 use anyhow::{Result, ensure};
 use axum::{
@@ -225,6 +226,11 @@ async fn main() -> Result<()> {
         .acquire_timeout(Duration::from_secs(3))
         .connect_with(service_transport::database(&env::var("DATABASE_URL")?)?)
         .await?;
+    if env::args().nth(1).as_deref() == Some("operator") {
+        return staff::operator(&pool, &cfg.realm).await.map_err(|_| {
+            anyhow::anyhow!("Operator request rejected. Check realm, role, target and arguments.")
+        });
+    }
     sqlx::migrate!("../../migrations").run(&pool).await.map_err(|e|anyhow::anyhow!("Realm schema initialization failed ({e}). For incompatible schemas restore matching software or initialize a fresh installation."))?;
     if env::args().nth(1).as_deref() == Some("migrate") {
         return Ok(());
@@ -264,7 +270,7 @@ async fn main() -> Result<()> {
     app.play = Some(world);
     app.characters = Some(characters);
     let tls = service_transport::Identity::load()?;
-    app.authority = Some(entry::Authority::load(&tls, content)?);
+    app.authority = Some(entry::Authority::load(&tls, content).await?);
     let app = Arc::new(app);
     let mut stopping = app.stopping.subscribe();
     let authority = app
@@ -278,6 +284,7 @@ async fn main() -> Result<()> {
     tokio::pin!(serving);
     tokio::select! {
         result = &mut serving => return result,
+        result=staff::monitor(&app,authority)=>result?,
         ()=authority.maintain(&app)=>anyhow::bail!("Registration stopped"),
         signal = tokio::signal::ctrl_c() => signal?,
     }

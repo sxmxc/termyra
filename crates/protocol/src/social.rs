@@ -4,6 +4,8 @@ use super::*;
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
+    #[serde(default)]
+    pub role: Role,
     pub username: String,
     pub id: String,
     pub name: String,
@@ -85,11 +87,18 @@ pub fn safe(body: &str) -> bool {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "social", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Event {
+    Notice {
+        text: String,
+    },
+    Staff {
+        output: String,
+    },
     Reported {
         reference: String,
         verified: bool,
     },
     Preferences {
+        role: Role,
         settings: Participation,
         blocked: Vec<Player>,
     },
@@ -124,4 +133,28 @@ fn no_spoofing_or_unsafe_text() {
     }
     assert!(safe(&"é".repeat(160)));
     assert!(!safe(&"é".repeat(161)));
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    #[default]
+    Player,
+    Moderator,
+    Administrator,
+}
+impl Role {
+    pub fn badge(self) -> &'static str {
+        match self {
+            Self::Player => "",
+            Self::Moderator => "[MOD] ",
+            Self::Administrator => "[ADMIN] ",
+        }
+    }
+}
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "staff", rename_all = "snake_case", deny_unknown_fields)]
+pub enum StaffRequest {
+    Login { credential: String },
+    Command { line: String },
 }

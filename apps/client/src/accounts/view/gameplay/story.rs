@@ -131,7 +131,18 @@ impl Play {
                 }
             })
             .collect::<Vec<_>>();
-        f.render_widget(Line::from(tabs_line), tabs);
+        let line = Line::from(tabs_line);
+        if line.width() > usize::from(tabs.width) {
+            f.render_widget(
+                Line::styled(
+                    format!("< {} / 5  [{}] >", section + 1, labels[section]),
+                    t.selected,
+                ),
+                tabs,
+            );
+        } else {
+            f.render_widget(line, tabs);
+        }
         let compact = body.width < 84;
         r.compact.set(compact);
         let Some(page) = pages.get(selected) else {
@@ -221,7 +232,7 @@ impl Play {
         });
         let [list, details] = Layout::vertical([
             Fill(1),
-            Length(if depth < area.height {
+            Length(if depth < area.height.saturating_sub(2) {
                 depth
             } else {
                 area.height / 2
@@ -232,7 +243,16 @@ impl Play {
             f,
             list,
             t,
-            people.iter().map(|p| p.1.clone()).collect(),
+            people
+                .iter()
+                .map(|p| {
+                    if self.scene.story.visitors.contains(&p.0) {
+                        format!("{} · Visiting", p.1)
+                    } else {
+                        p.1.clone()
+                    }
+                })
+                .collect(),
             self.reading.person,
         );
         if let Some(p) = people.get(self.reading.person) {

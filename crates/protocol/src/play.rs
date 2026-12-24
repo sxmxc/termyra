@@ -765,6 +765,9 @@ pub struct StoryView {
     pub prologue: Option<[String; 3]>,
     pub service: Option<Service>,
     pub people: Vec<(u32, String, String)>,
+    /// Present contacts whose availability depends on story state.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visitors: Vec<u32>,
     pub dialogue: Option<Dialogue>,
     pub journal: Vec<JournalEntry>,
 }
@@ -787,6 +790,10 @@ impl StoryView {
                 .prologue
                 .as_ref()
                 .is_none_or(|lines| lines.iter().all(|s| prose(s, 4096)))
+            && self.visitors.len() <= self.people.len()
+            && self.visitors.iter().enumerate().all(|(i, id)| {
+                self.people.iter().any(|p| p.0 == *id) && !self.visitors[..i].contains(id)
+            })
             && self.people.len() <= 32
             && self
                 .people

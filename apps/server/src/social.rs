@@ -11,6 +11,7 @@ use protocol::social::Participation;
 use sqlx::PgConnection;
 #[derive(Clone, Default)]
 pub(super) struct Profile {
+    role: protocol::social::Role,
     owner: i64,
     settings: Participation,
     blocked: BTreeMap<i64, Player>,
@@ -30,13 +31,14 @@ impl Profile {
         )
         .bind(realm)
         .bind(owner)
-        .fetch_all(db)
+        .fetch_all(&mut *db)
         .await?;
         let mut blocked = BTreeMap::new();
         for (id, s) in rows {
             blocked.insert(id, serde_json::from_str(&s)?);
         }
         Ok(Self {
+            role: super::staff::role(db, realm, owner).await?,
             owner,
             settings: Participation {
                 enabled,
@@ -58,6 +60,7 @@ type Members = BTreeMap<String, Peer>;
 pub(super) struct Hub(
     Arc<Mutex<Members>>,
     Arc<Mutex<std::collections::VecDeque<Evidence>>>,
+    Arc<Mutex<BTreeMap<i64, (std::time::Instant, u8)>>>,
 );
 struct Evidence {
     id: String,
@@ -68,6 +71,26 @@ struct Evidence {
     original: serde_json::Value,
 }
 impl Hub {
+    // The socket limiter alone resets when a player reconnects.
+    fn allow_send(&self, owner: i64) -> bool {
+        let mut windows = self.2.lock().expect("send windows");
+        if windows.len() >= 4096 {
+            windows.retain(|_, (start, _)| start.elapsed().as_secs() == 0);
+            if windows.len() >= 4096 && !windows.contains_key(&owner) {
+                return false;
+            }
+        }
+        let now = std::time::Instant::now();
+        let window = windows.entry(owner).or_insert((now, 0));
+        if window.0.elapsed().as_secs() > 0 {
+            *window = (now, 0);
+        }
+        if window.1 >= 3 {
+            return false;
+        }
+        window.1 += 1;
+        true
+    }
     pub fn expire(&self) {
         let mut queue = self.1.lock().expect("evidence");
         while queue
@@ -112,7 +135,8 @@ fn refresh(peers: &Members) {
     }
 }
 impl Hub {
-    pub fn join(&self, player: Player, at_tavern: bool, profile: Profile) -> Membership {
+    pub fn join(&self, mut player: Player, at_tavern: bool, profile: Profile) -> Membership {
+        player.role = profile.role;
         let (tx, rx) = mpsc::channel(32);
         let (changed, changes) = watch::channel(());
         let id = player.id.clone();
@@ -135,6 +159,13 @@ impl Hub {
             rx,
             changes,
         }
+    }
+    pub fn update_role(&self, owner: i64, role: protocol::social::Role) {
+        let mut peers = self.0.lock().expect("directory");
+        for p in peers.values_mut().filter(|p| p.profile.owner == owner) {
+            p.player.role = role;
+        }
+        refresh(&peers)
     }
     pub fn revoke(&self, id: &str) {
         let mut peers = self.0.lock().expect("directory");
@@ -178,7 +209,7 @@ impl Membership {
                let mut chunks=vec![];
                for (n,group) in players.chunks(12).enumerate(){chunks.push(Event::Presence{online,players:group.to_vec(),first:n==0})}
                if chunks.is_empty(){chunks.push(Event::Presence{online,players,first:true})}
-               chunks.push(Event::Preferences{settings:me.profile.settings,blocked:me.profile.blocked.values().cloned().collect()});
+               chunks.push(Event::Preferences{role:me.player.role,settings:me.profile.settings,blocked:me.profile.blocked.values().cloned().collect()});
         Some(chunks)
                }
                event=self.rx.recv()=>Some(vec![event?])
@@ -197,6 +228,13 @@ impl Membership {
             input.channel,
             Channel::Tavern | Channel::Realm | Channel::Whisper(_)
         ) {
+            if !self.hub.allow_send(owner) {
+                return Ok(false);
+            }
+            if let Some(text) = super::staff::restriction(app, owner, true).await? {
+                let _ = self.token.try_send(Event::Notice { text });
+                return Ok(false);
+            }
             return Ok(self.route(input));
         }
         if !input.body.is_empty()
@@ -447,8 +485,20 @@ impl Membership {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reconnect_keeps_the_account_send_window() {
+        let hub = Hub::default();
+        for _ in 0..3 {
+            assert!(hub.clone().allow_send(31));
+        }
+        assert!(!hub.allow_send(31));
+        assert!(hub.allow_send(32));
+        hub.2.lock().unwrap().get_mut(&31).unwrap().0 -= std::time::Duration::from_secs(1);
+        assert!(hub.allow_send(31));
+    }
     fn player(id: &str) -> Player {
         Player {
+            role: Default::default(),
             username: format!("user{id}"),
             id: id.into(),
             name: id.into(),
@@ -631,4 +681,105 @@ mod tests {
         assert!(!away.route(say(Channel::Realm)));
         assert!(!peer.route(say(Channel::Whisper("3".into()))));
     }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn blocks_reports_and_reconnect(pool: sqlx::PgPool) -> anyhow::Result<()> {
+    let cfg = super::Realm::parse(include_bytes!("../../../config/realms/normal.json"))?;
+    cfg.register(&pool).await?;
+    let app = super::App::new(pool.clone(), cfg, Vec::new());
+    let realm = &app.realm.realm;
+    let player = |id: &str| Player {
+        role: Default::default(),
+        id: id.into(),
+        username: format!("player{id}"),
+        name: format!("Name{id}"),
+        level: 1,
+        class: "Mage".into(),
+    };
+    let request = |channel, body: &str| SendChat {
+        social_version: 1,
+        request: 1,
+        channel,
+        body: body.into(),
+    };
+    let hub = Hub::default();
+    let a = hub.join(
+        player("1"),
+        true,
+        Profile {
+            owner: 1,
+            ..Default::default()
+        },
+    );
+    let mut b = hub.join(
+        player("2"),
+        true,
+        Profile {
+            owner: 2,
+            ..Default::default()
+        },
+    );
+    assert!(
+        a.handle(
+            &app,
+            1,
+            request(Channel::Whisper("@player2".into()), "selected message")
+        )
+        .await?
+    );
+    let Event::Message { id, .. } = b.rx.try_recv()? else {
+        panic!()
+    };
+    let report = || {
+        request(
+            Channel::Report {
+                character: "1".into(),
+                message: Some(id.clone()),
+                reason: 0,
+                block: true,
+            },
+            "explanation",
+        )
+    };
+    assert!(b.handle(&app, 2, report()).await?);
+    assert!(matches!(
+        b.rx.try_recv()?,
+        Event::Reported { verified: true, .. }
+    ));
+    assert!(!b.handle(&app, 2, report()).await?);
+    assert_eq!(
+        sqlx::query_scalar::<_, String>(
+            "SELECT evidence->'message'->>'body' FROM social_reports WHERE realm=$1"
+        )
+        .bind(realm)
+        .fetch_one(&pool)
+        .await?,
+        "selected message"
+    );
+    assert!(!a.route(request(Channel::Whisper("2".into()), "blocked")));
+    drop(hub);
+    drop(a);
+    drop(b);
+    let hub = Hub::default();
+    let mut db = pool.acquire().await?;
+    let a = hub.join(player("3"), true, Profile::load(&mut db, realm, 1).await?);
+    let b = hub.join(player("4"), true, Profile::load(&mut db, realm, 2).await?);
+    assert!(!b.route(request(Channel::Whisper("3".into()), "blocked")));
+    assert!(
+        b.handle(&app, 2, request(Channel::Unblock("1".into()), ""))
+            .await?
+    );
+    assert!(a.route(request(Channel::Whisper("4".into()), "available")));
+    let disabled = Participation {
+        enabled: false,
+        ..Default::default()
+    };
+    assert!(
+        a.handle(&app, 1, request(Channel::Preferences(disabled), ""))
+            .await?
+    );
+    assert!(!a.route(request(Channel::Realm, "hidden")));
+    assert_eq!(Profile::load(&mut db, realm, 1).await?.settings, disabled);
+    Ok(())
 }

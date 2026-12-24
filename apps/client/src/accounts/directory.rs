@@ -8,6 +8,7 @@ pub(super) enum Failure {
     Cancelled,
     Expired,
     Rejected,
+    Restricted(String),
     Offline,
 }
 impl Failure {
@@ -30,6 +31,7 @@ impl Failure {
             Self::OlderRealm => "Realm update required. Choose another realm.",
             Self::Cancelled => "Cancelled.",
             Self::Expired => "Session ended. Log in again.",
+            Self::Restricted(_) => "Access restricted in this realm.",
             Self::Rejected => "Entry rejected or expired. Select again.",
             Self::Offline => "Unavailable. Press R to refresh.",
         }

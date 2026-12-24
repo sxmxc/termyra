@@ -404,6 +404,7 @@ pub(super) async fn handle<'a>(
                     .map(|c| c.display_name.clone())
                     .unwrap_or_else(|| data.draft.build.class.clone());
                 connection.player = Some(protocol::social::Player {
+                    role: Default::default(),
                     username: connection.username.clone(),
                     id: sheet.id.clone(),
                     name: data.draft.name,

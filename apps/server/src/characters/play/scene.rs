@@ -1416,6 +1416,9 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
         } else {
             p.introduction.clone().unwrap_or_else(|| name(p))
         };
+        if !p.when.unconditional() {
+            view.visitors.push(p.id);
+        }
         view.people.push((p.id, label, p.description.clone()));
     }
     if let Some((p, n)) = game.conversation(book) {

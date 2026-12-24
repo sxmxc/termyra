@@ -81,6 +81,20 @@ impl Form {
         if self.roster.as_ref().is_some_and(|r| r.live.is_some()) {
             return false;
         }
+        if let Some(p) = self.play_mut()
+            && let Some(panel) = &mut p.social.panel
+        {
+            if i != 102
+                || panel.confirm
+                || (!panel.login && panel.edit.is_none())
+                || !panel.accepts(&value)
+                || value.chars().any(char::is_control)
+            {
+                return false;
+            }
+            panel.value = value;
+            return true;
+        }
         if (i == 100 || i == 101)
             && let Some(p) = self.play_mut()
         {
@@ -185,6 +199,32 @@ impl Form {
         }
     }
     pub(super) fn controls(&self, lines: &[String], out: &mut Vec<Control>, width: usize) {
+        if let Some(Mode::Play(play)) = self.roster.as_ref().map(|r| &r.mode)
+            && let Some(p) = &play.social.panel
+        {
+            if !p.confirm && (p.login || p.edit.is_some()) {
+                let mut control = Control::button(
+                    if p.login {
+                        "Administrator credential"
+                    } else {
+                        "Arguments"
+                    },
+                    1,
+                    lines
+                        .iter()
+                        .position(|l| l.contains("Input"))
+                        .unwrap_or_default(),
+                    width.saturating_sub(2),
+                    Target::Input(102),
+                    true,
+                );
+                control.kind = if p.login { "password" } else { "text" };
+                control.autocomplete = "off";
+                control.value = p.value.clone();
+                out.push(control);
+            }
+            return;
+        }
         if let Some(draft) = self.preferences.draft {
             for (i, (name, value, _)) in draft.rows().iter().enumerate() {
                 if let Some((y, line)) = lines
@@ -225,7 +265,7 @@ impl Form {
             }
             return;
         }
-        if self.info.is_some() {
+        if self.info.is_some() || self.restriction.is_some() {
             if let Some((y, x)) = lines
                 .iter()
                 .enumerate()

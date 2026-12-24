@@ -175,7 +175,20 @@ impl Play {
         } else {
             "[Services]   People "
         };
-        f.render_widget(Line::styled(text, t.title), label);
+        let hint = if s.story.visitors.is_empty() {
+            format!("  ({})", s.story.people.len())
+        } else if label.width >= 51 {
+            format!("  {} visiting · may leave", s.story.visitors.len())
+        } else {
+            format!("  {} visiting", s.story.visitors.len())
+        };
+        f.render_widget(
+            Line::from(vec![
+                Span::styled(text, t.title),
+                Span::styled(hint, t.title),
+            ]),
+            label,
+        );
         if chat.focus == Focus::Game {
             let (offset, name, key) = if self.reading.people {
                 (0, "Services", "ArrowLeft")
@@ -343,9 +356,16 @@ impl Play {
             } else {
                 p.class.clone()
             };
-            let w = (r.width as usize).saturating_sub(role.len() + 4);
+            let badge = if p.role != protocol::social::Role::Player {
+                p.role.badge()
+            } else if me {
+                "@ "
+            } else {
+                "* "
+            };
+            let w = usize::from(r.width).saturating_sub(role.len() + badge.len() + 2);
             Line::from(vec![
-                Span::styled(if me { "@ " } else { "* " }, t.success),
+                Span::styled(badge, t.success),
                 Span::raw(format!("{:<w$.w$}", c.display_name(p, self.settings))),
                 Span::styled(role, t.muted),
             ])
@@ -554,7 +574,12 @@ impl Play {
             let body = panel(f, r, t, "MESSAGE HISTORY", true);
             f.render_widget(
                 Paragraph::new(format!(
-                    "[Up/Down] Select  [Enter] Report  [B] Block  [Esc] Back\n\n{}",
+                    "[Up/Down] Select  [Enter] Report  [B] Block  [Esc] Back{}\n\n{}",
+                    if c.role == protocol::social::Role::Player {
+                        ""
+                    } else {
+                        "\n[M] Moderate sender"
+                    },
                     line.show(c, self.settings, false)
                 ))
                 .wrap(Wrap { trim: true }),
@@ -574,7 +599,7 @@ impl Play {
         } else {
             54
         };
-        let r = modal(f, area, t, width, 11);
+        let r = modal(f, area, t, width, 13);
         c.targets.borrow_mut().clear();
         if rest && let PlayState::Tavern(h) = &self.scene.state {
             let s = &self.scene;
@@ -602,7 +627,7 @@ impl Play {
                 info,
             );
             if c.focus == Focus::Actions {
-                let labels = [
+                let mut labels = vec![
                     "Whisper",
                     "Inspect character",
                     if c.blocked.contains_key(&p.id) {
@@ -612,9 +637,12 @@ impl Play {
                     },
                     "Report player",
                 ];
+                if c.role != protocol::social::Role::Player {
+                    labels.push("Moderate");
+                }
                 let mut state = ListState::default().with_selected(Some(c.action));
                 f.render_stateful_widget(
-                    List::new(labels)
+                    List::new(labels.iter().copied())
                         .highlight_symbol("> ")
                         .highlight_style(t.selected),
                     list,

@@ -182,11 +182,11 @@ def realm_checks(cookie):
     def connection(realm):
         return connect(f"wss://{ORIGIN[8:]}/realms/{realm}/ws", ssl=TLS, origin=ORIGIN, open_timeout=5)
 
-    def redeem(ws, secret, version=2):
+    def redeem(ws, secret, version=3):
         ws.send(json.dumps({"version": version, "ticket": secret}))
         return json.loads(ws.recv(timeout=6))["type"]
 
-    def enter(realm, secret, version=2):
+    def enter(realm, secret, version=3):
         with connection(realm) as ws:
             return redeem(ws, secret, version)
 

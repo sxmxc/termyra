@@ -320,9 +320,79 @@ impl Form {
             return self.draw_settings(frame, draft);
         }
         let theme = Theme::configured(self.preferences.saved);
+        if let Some(super::roster::Mode::Play(play)) = self.roster.as_ref().map(|r| &r.mode)
+            && let Some(p) = &play.social.panel
+        {
+            use ratatui::layout::{Constraint::*, Layout};
+            let t = &theme;
+            let area = frame.area();
+            frame.render_widget(ratatui::widgets::Block::default().style(t.base), area);
+            let r = modal(frame, area, t, 78, 24);
+            let inner = panel(
+                frame,
+                r,
+                t,
+                if p.admin {
+                    "ADMINISTRATION"
+                } else {
+                    "MODERATION"
+                },
+                true,
+            );
+            let [body, hints] = Layout::vertical([Fill(1), Length(2)]).areas(inner);
+            let mut lines = vec![];
+            let help = if !p.output.is_empty() {
+                lines.extend(p.output.lines().map(|s| Line::styled(s.to_owned(), t.ink)));
+                "[PgUp/Dn] Read   [Esc] Back"
+            } else if p.login {
+                lines.push(Line::styled("Separate administrator credential", t.title));
+                lines.push(Line::styled(
+                    format!("Input   {}", "*".repeat(p.value.chars().count().min(48))),
+                    t.ink,
+                ));
+                "[Enter] Authenticate    [Esc] Cancel"
+            } else if let Some(op) = &p.edit {
+                lines.push(Line::styled(op.clone(), t.title));
+                lines.push(Line::styled(p.usage(), t.muted));
+                lines.push(Line::styled(format!("Input   {}", p.value), t.ink));
+                if p.confirm {
+                    "[Enter] Confirm   [Esc] Edit"
+                } else {
+                    "[Enter] Review    [Esc] Cancel"
+                }
+            } else {
+                for (i, s) in p.items().iter().enumerate() {
+                    lines.push(t.row(
+                        format!("{} {s}", if i == p.index { ">" } else { " " }),
+                        i == p.index,
+                    ));
+                }
+                "[Up/Down] Select    [Enter] Open    [Esc] Close"
+            };
+            gameplay::reading(frame, body, lines, &p.scroll, t);
+            frame.render_widget(
+                Paragraph::new(help)
+                    .wrap(Wrap { trim: true })
+                    .style(t.title),
+                hints,
+            );
+            return;
+        }
         self.background(frame, title, busy, &theme);
         #[cfg(target_arch = "wasm32")]
         self.illustration.set(theme.illustration.get());
+        if let Some(notice) = &self.restriction {
+            let r = modal(frame, frame.area(), &theme, 74, 18);
+            let inner = panel(frame, r, &theme, "REALM ACCESS · PgUp/Dn · Esc", true);
+            gameplay::reading(
+                frame,
+                inner,
+                vec![Line::styled(notice.clone(), theme.ink)],
+                &self.restriction_scroll,
+                &theme,
+            );
+            return;
+        }
         let Some(message) = &self.info else { return };
         let area = frame.area();
         if area.width < 32 || area.height < 14 {

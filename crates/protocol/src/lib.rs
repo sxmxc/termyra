@@ -12,7 +12,9 @@ pub const VERSION: u16 = 1;
 pub const ENTRY_VERSION: u16 = 3;
 /// UTF-8 bytes per complete WebSocket message, including its JSON envelope.
 pub const MAX_CLIENT_MESSAGE_BYTES: usize = 8 * 1024;
-pub const MAX_SERVER_MESSAGE_BYTES: usize = 64 * 1024;
+/// A populated journal and the current scene travel together. Requests remain
+/// small even when the character has accumulated many paragraphs of prose.
+pub const MAX_SERVER_MESSAGE_BYTES: usize = 256 * 1024;
 /// Separate HTTP response ceiling for account and directory requests.
 pub const MAX_ACCOUNT_RESPONSE_BYTES: usize = 4096;
 
@@ -203,6 +205,7 @@ pub struct Entry {
 pub enum Admission {
     Entered { realm: String, ruleset: Ruleset },
     Rejected,
+    Restricted { notice: String },
     Unavailable,
     Incompatible { version: u16 },
 }
