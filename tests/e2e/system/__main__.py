@@ -113,6 +113,28 @@ https://{$ALTERNATE_HOST} {
         for fixture in ("conversation", "crossing"):
             shutil.copytree(Path("crates/content/tests/fixtures", fixture), catalogue / "play", dirs_exist_ok=True)
 
+        # Exercise editorial capacity in the workshop without modifying any source file.
+        def expand(resource, select, extra):
+            path = catalogue / "play" / (resource + ".json")
+            if path.is_symlink() or not path.resolve().is_relative_to(catalogue.resolve()):
+                raise RuntimeError("Unexpected workshop path")
+            data = json.loads(path.read_text())
+            row, key = select(data)
+            row[key] += "\n\n" + extra
+            path.write_text(json.dumps(data))
+
+        expand("npcs/printer", lambda v: (v[0], "description"),
+               "A silver thimble hangs by a thread from the printer’s apron. " * 8 + "The rim is split.")
+        expand("dialogue/printer", lambda v: (v["nodes"][0], "text"),
+               "I’ve checked each letter. The little copper sorts keep sliding left. " * 10 + "\n\nI need a hand.")
+        expand("quests/conversation", lambda v: (v[0]["discoveries"][0], "text"),
+               "The thread catches where the weight rests on the press. " * 6 + "A small burr marks the spot.")
+        expand("quests/conversation", lambda v: (v[0]["outcomes"][0], "text"),
+               "We took the screw out and set the type again. " * 7 + "The next sheet came out clean.")
+        expand("adventures/crossing", lambda v: (v[0]["rooms"][0], "description"),
+               "The reeds lean towards the current. A high line of leaves marks the last flood. " * 12 +
+               "\n\nThe far bank is quiet.")
+
     def start_realm(realm):
         addr = os.environ[realm.upper() + "_LISTEN"]
         dns = "realm-" + realm
@@ -167,7 +189,7 @@ https://{$ALTERNATE_HOST} {
         wait_normal()
         if journey == "social":
             from . import social
-            social.exercise(stack)
+            social.exercise(stack, servers["normal"])
         else:
             from . import characters
             characters.focused(stack, journey, restart_normal)

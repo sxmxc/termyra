@@ -63,18 +63,21 @@ def story_index(out, transcript):
 
     page = ["""<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Termyra · P7 review</title>
+    <title>Termyra · Workshop review</title>
     <style>
     body{margin:3vw auto;padding:0 20px;max-width:1280px;background:#080f17;color:#dae6ed;
          font:16px/1.5 system-ui,sans-serif}
     h1,h2{margin-bottom:4px}h2{font-size:1.2rem;color:#7ce4ea}
     p{margin-top:0;color:#abc1d3}figure{margin:0 0 36px;overflow:auto}
     img{display:block;max-width:100%;height:auto}pre{margin:0}
-    </style><main><h1>Termyra · P7 review</h1>
+    </style><main><h1>Termyra · Workshop review</h1>
     <p>Disposable fixtures on an isolated realm. Native views reconstruct monochrome
     terminal cells. Browser views show the live canvas. No production story content.</p>"""]
     for name, title, caption in [
         ("reserve", "Reserve advancement", "Native · 112×32 · The member selector keeps the current tab."),
+        ("long-dialogue", "Long conversation", "Native · 80×24 · Scroll while keeping responses available."),
+        ("bank", "Long room description", "Browser · The command prompt stays available."),
+        ("printer", "People", "Browser · The workshop printer after the first meeting."),
         ("native", "Workshop conversation", "Native · 80×24 · Earlier replies stay in the current session."),
         ("narrow", "Choose a response", "Browser · 360px · The selected check expands below the list."),
         ("check", "Resolve a skill check", "Browser · The same character continued from the terminal."),
@@ -86,7 +89,7 @@ def story_index(out, transcript):
         ("pier", "Speak in the field", "Browser · The same dialogue controls work inside an expedition."),
     ]:
         page.append(f"<h2>{title}</h2><p>{caption}</p><figure>")
-        if name in ("reserve", "native", "company"):
+        if name in ("reserve", "native", "company", "long-dialogue"):
             # Only embed the escaped, styled cells produced by terminal_html.
             cells = (out / f"{name}.html").read_text()
             page.append(cells)

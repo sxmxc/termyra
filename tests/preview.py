@@ -18,6 +18,9 @@ FIGHTS = [f"fight-{n:02}" for n in range(1,23)] + ["fight-four","fight-split","f
 STATES.extend(["settings","version", "sheet-fever", "sheet-initiative"])
 STATES.extend(["tavern-empty", "tavern-crowd", "tavern-return"])
 STATES.extend(FIGHTS)
+STATES.extend("no-art purchase training-auto journal-active journal-completed journal-discoveries journal-meeting journal-people journal-long journal-bestiary".split())
+STATES.extend("emblem-" + name for name in "bard cleric druid mage paladin ranger rogue warrior warlock".split())
+STATES.extend("social-" + name for name in "block report review admin login shutdown notice combined username short".split())
 SHEETS = [f"sheet-{n:02}" for n in range(1,17)]
 STATES.extend(SHEETS)
 PACKS = [f"inventory-{n:02}" for n in range(1,25)]
@@ -99,6 +102,13 @@ def check(scene, rows, width, height, reference):
     if scene == "settings":
         for marker in ["SETTINGS", "Event speed", "Detailed rolls", "[Enter] Apply", "[Esc] Cancel", "[R] Restore defaults"]:
             assert marker in "\n".join(rows), (scene, marker, rows)
+        return
+    if scene in ("social-login", "social-review", "social-admin", "social-shutdown"):
+        text = "\n".join(rows)
+        assert ("MODERATION" if scene == "social-review" else "ADMINISTRATION") in rows[0]
+        assert "[Esc]" in text
+        if scene == "social-login":
+            assert "Separate administrator credential" in text and "[Enter] Authenticate" in text
         return
     assert "TERMYRA" in rows[0] and "[" in "".join(rows[-4:]), (scene, rows)
     assert "More room needed" not in "".join(rows)

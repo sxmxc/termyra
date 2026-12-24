@@ -10,7 +10,7 @@ from .provisioning import quick, realm
 
 
 def exercise_story(page, term, restart):
-    out = Path("artifacts/review/p7")
+    out = Path("artifacts/review/story")
     for directory in (Path("artifacts"), out.parent, out):
         if directory.is_symlink():
             raise RuntimeError("Cannot capture in a symlinked directory")
@@ -64,6 +64,8 @@ def exercise_story(page, term, restart):
     time.sleep(1.1)
     native(b"\x1b[C", "Printer")
     native(b"\r", "The press is broken.")
+    native(b"\x1b[6~", "I need a hand.")
+    (out / "long-dialogue.html").write_text(terminal_html(term.screen))
     native(b"1", "Labels, mostly.")
     native(b"2", "Thank you.")
     (out / "native.html").write_text(terminal_html(term.screen))
@@ -93,7 +95,15 @@ def exercise_story(page, term, restart):
     screen(page, "Adventure board")
     press(page, "j")
     screen(page, "Diagnose the broken press")
+    screen(page, "Found the fault.")
+    screen(page, "The screw is bent.")
     page.screenshot(path=out / "journal.png")
+    press(page, "ArrowRight")
+    screen(page, "[Discoveries]")
+    press(page, "ArrowRight")
+    screen(page, "[People]")
+    screen(page, "A silver thimble")
+    page.screenshot(path=out / "printer.png")
     press(page, "Escape")
     press(page, "b")
     screen(page, "Channel survey")
@@ -103,6 +113,8 @@ def exercise_story(page, term, restart):
     page.screenshot(path=out / "departure.png")
     press(page, "d")
     screen(page, "Bank")
+    screen(page, "The reeds")
+    page.screenshot(path=out / "bank.png")
 
     def command(value):
         field = page.get_by_label("Command", exact=True)

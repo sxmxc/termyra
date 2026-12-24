@@ -15,7 +15,7 @@ def register():
     return name, password
 
 
-def exercise(stack):
+def exercise(stack, server):
     home = stack.enter_context(tempfile.TemporaryDirectory())
     trust_local_ca(home)
     pw = stack.enter_context(sync_playwright())
@@ -202,3 +202,65 @@ def exercise(stack):
     both("ArrowDown")
     both("Enter")
     pair(6,"points remaining")
+    staff_controls(observer, server)
+
+
+def staff_controls(page, server):
+    """Run the same private operator path used by a one-off realm container."""
+    import json
+    import secrets
+    import subprocess
+    from .private import identity, ROOT, sql
+
+    owner, username = sql("""SELECT i.owner,i.username FROM realm_identities i
+        JOIN characters c USING(realm,owner) WHERE c.name='Juniper'""", normal=True).split("|")
+    env = {k: v for k, v in os.environ.items() if not k.endswith(("_TEST_URL", "_SERVICE_KEY", "_DB_PASSWORD"))}
+    env.update(identity("realm-normal"), DATABASE_URL=os.environ["NORMAL_TEST_URL"],
+               LISTEN_ADDR=os.environ["NORMAL_LISTEN"], ALLOWED_ORIGINS=ORIGIN,
+               REALM_CONFIG=str(ROOT / "realms/normal/realm.json"))
+
+    def operate(operation, **fields):
+        request = dict(realm="local-normal", operation=operation, owner=owner, name=username, **fields)
+        subprocess.run(["target/debug/termyra-server", "operator"], env=env,
+                       input=json.dumps(request).encode(), check=True, timeout=15)
+
+    prior = sql("SELECT state FROM play_states ORDER BY state::text", normal=True)
+    operate("grant", rank="administrator")
+    secret = secrets.token_hex(16)
+    operate("admin-password", credential=secret)
+    screen(page, "[ADMIN]")
+    press(page, "Escape")
+    press(page, "Escape")
+    screen(page, "[A] Administration")
+    press(page, "a")
+    screen(page, "admin login")
+    press(page, "Enter")
+    field = page.get_by_label("Administrator credential", exact=True)
+    assert field.get_attribute("type") == "password"
+    field.fill(secret)
+    if secret in page.locator("pre").text_content():
+        raise AssertionError("Credential appeared in the frame")
+    press(page, "Enter")
+    screen(page, "Administrator access active")
+    press(page, "Escape")
+    press(page, "ArrowDown")
+    press(page, "ArrowDown")
+    press(page, "Enter")
+    screen(page, "connected")
+    operate("revoke", rank="administrator")
+    screen(page, "Game menu")
+    assert "Administration" not in page.locator("pre").text_content()
+    press(page, "Escape")
+    operate("announce Check the bell")
+    screen(page, "[SERVER]")
+    screen(page, "Check the bell")
+    operate("shutdown 15m Test countdown")
+    screen(page, "Test countdown")
+    operate("shutdown-cancel")
+    screen(page, "shutdown-cancel")
+    assert sql("SELECT state FROM play_states ORDER BY state::text", normal=True) == prior
+    operate("shutdown 3s Maintenance")
+    assert server.wait(timeout=20) == 0
+    assert sql("SELECT stopped FROM realm_maintenance", normal=True) == "t"
+    assert sql("SELECT state FROM play_states ORDER BY state::text", normal=True) == prior
+    print("Live administrator controls, revocation, cancellation and graceful stop preserved play", flush=True)

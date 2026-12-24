@@ -238,6 +238,7 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     let c = &mut p.social;
     c.online = Some(2);
     c.players = vec![protocol::social::Player {
+        role: Default::default(),
         username: "rowan".into(),
         id: "2".into(),
         name: "Rowan".into(),
@@ -267,6 +268,90 @@ fn adventure(name: &str, sheet: Sheet) -> Play {
     p
 }
 pub(super) fn fixture(name: &str) -> Form {
+    if name == "purchase" {
+        let mut f = preview_company::fixture(31);
+        f.play_mut()
+            .unwrap()
+            .pack
+            .as_mut()
+            .unwrap()
+            .resolve("buy shortbow");
+        return f;
+    }
+    if name == "training-auto" {
+        let mut f = preview_company::fixture(30);
+        let a = f
+            .roster
+            .as_mut()
+            .unwrap()
+            .live
+            .as_mut()
+            .unwrap()
+            .data
+            .advancement
+            .as_mut()
+            .unwrap();
+        a.steps.truncate(1);
+        a.steps[0].options.clear();
+        return f;
+    }
+    if let Some(case) = name.strip_prefix("social-") {
+        use protocol::social::{Event, Role};
+        let mut form = fixture("tavern");
+        form.preferences.saved.names = match case {
+            "username" => settings::Names::Username,
+            "combined" | "short" => settings::Names::Both,
+            _ => settings::Names::Character,
+        };
+        form.preferences.saved.short = case == "short";
+        form.sync_settings(false);
+        let c = &mut form.play_mut().unwrap().social;
+        c.players[0].name = "Rowan Ashford".into();
+        c.players[0].username = "lantern".into();
+        let sender = c.players[0].clone();
+        let h = c.histories.entry(c.key(0)).or_default();
+        h.lines.clear();
+        h.lines.push_back(social::ChatLine {
+            sender: Some(sender),
+            id: Some("1".into()),
+            text: "Ready for the board?".into(),
+            minute: 720,
+        });
+        match case {
+            "block" => {
+                c.focus = Focus::Actions;
+                c.action = 2;
+            }
+            "report" => {
+                c.history_index = Some(0);
+                c.input(KeyCode::Enter, true, true);
+            }
+            "review" | "admin" | "login" | "shutdown" => {
+                c.role = Role::Administrator;
+                c.open_staff(case != "review", None);
+                match case {
+                    "login" => {
+                        c.staff_command("admin login");
+                    }
+                    "shutdown" => {
+                        c.staff_command("shutdown 15m Scheduled maintenance");
+                    }
+                    "review" => {
+                        c.receive(Event::Staff{output:"#14  @lantern  open  Unwanted contact\nVerified · 12:00 UTC\nReady for the board?".into()},"1");
+                    }
+                    _ => {}
+                }
+            }
+            "notice" => c.receive(
+                Event::Notice {
+                    text: "Maintenance in 300s · Scheduled maintenance".into(),
+                },
+                "1",
+            ),
+            _ => {}
+        }
+        return form;
+    }
     if let Some(id) = name.strip_prefix("emblem-") {
         let mut form = fixture("class");
         if let Mode::Create(editor) = &mut form.roster.as_mut().unwrap().mode
@@ -353,6 +438,7 @@ pub(super) fn fixture(name: &str) -> Form {
     if name == "no-art" {
         let mut f = fixture("fight-13");
         f.preferences.saved.artwork = false;
+        f.sync_settings(false);
         return f;
     }
     if let Some(n) = name.strip_prefix("company-").and_then(|s| s.parse().ok()) {
