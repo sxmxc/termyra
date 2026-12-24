@@ -395,7 +395,9 @@ pub fn prose(s: &str, bytes: usize) -> bool {
     !s.is_empty()
         && s.len() <= bytes
         && s.trim() == s
-        && !s.chars().any(|c| c.is_control() && c != '\n')
+        && s.split("\n\n").all(|paragraph| {
+            !paragraph.trim().is_empty() && !paragraph.chars().any(char::is_control)
+        })
 }
 impl Utterance {
     pub fn text(&self) -> &str {

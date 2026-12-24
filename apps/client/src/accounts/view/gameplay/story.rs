@@ -153,9 +153,12 @@ impl Play {
         let [list, detail] = if compact {
             [body, body]
         } else {
-            Layout::horizontal([Percentage(38), Fill(1)])
-                .spacing(2)
-                .areas(body)
+            Layout::horizontal([
+                Percentage(if page.art.is_some() { 29 } else { 38 }),
+                Fill(1),
+            ])
+            .spacing(2)
+            .areas(body)
         };
         if !compact || !r.detail {
             let rows = pages.iter().enumerate().map(|(i, page)| {
