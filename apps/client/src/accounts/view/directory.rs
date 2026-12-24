@@ -8,7 +8,13 @@ pub(super) fn server_version(entry: &protocol::RealmInfo) -> Option<&str> {
         .as_ref()?
         .server
         .as_deref()?;
-    build.split(['-', '+']).next().filter(|s| !s.is_empty())
+    // Match the client manifest version, keeping the complete release channel.
+    let version = build.split('+').next()?;
+    let release = version
+        .strip_suffix("-dev")
+        .or_else(|| version.strip_suffix(".dev"))
+        .unwrap_or(version);
+    (!release.is_empty()).then_some(release)
 }
 
 impl Form {

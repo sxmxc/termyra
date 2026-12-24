@@ -339,23 +339,17 @@ function showVersions(core, records) {
     "accounts",
     version("accounts"),
   );
-  console.log(
-    "Running applications".padEnd(32),
-    "Version".padEnd(40),
-    "Revision",
-  );
-  for (const [name, project, service] of [
+  const builds = [
     ["Accounts", core, "accounts"],
     ["Web client", core, "web"],
     ...records.map((r) => [r.name, core + "-r-" + r.slug, "realm-" + r.slug]),
-  ]) {
-    const build = runningBuild(project, service);
-    console.log(
-      (name ?? service).padEnd(32),
-      build.version.padEnd(40),
-      build.revision,
-    );
-  }
+  ].map(([name, project, service]) => {
+    const { version, revision } = runningBuild(project, service);
+    return [name ?? service, version, revision];
+  });
+  const width = Math.max(40, ...builds.map(([, v]) => v.length));
+  for (const [name, v, revision] of [["Running applications", "Version", "Revision"], ...builds])
+    console.log(name.padEnd(32), v.padEnd(width), revision);
 }
 async function launch(core, records, settings) {
   buildImages(core, groups, true);

@@ -198,8 +198,9 @@ export function runningBuild(project, service, inspect = docker) {
     '[{{json (.Label "org.opencontainers.image.version")}},{{json (.Label "org.opencontainers.image.revision")}}]',
   ]).trim();
   const [version, revision] = row && !row.includes("\n") ? JSON.parse(row) : [];
+  // A 128-byte image tag plus .dev+g, a full revision and -dirty.
   const field = (value) =>
-    typeof value === "string" && /^[A-Za-z0-9.+-]{1,96}$/.test(value)
+    typeof value === "string" && /^[A-Za-z0-9.+-]{1,180}$/.test(value)
       ? value
       : "unknown";
   return { version: field(version), revision: field(revision) };

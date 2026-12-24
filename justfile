@@ -230,7 +230,7 @@ version:
 # Preview or apply component SemVer changes
 [group('development')]
 bump components step option='':
-    node scripts/version.mjs {{if components =~ '^[a-z,]+$' {components} else {error('Invalid components')}}} {{if step =~ '^(major|minor|patch)$' {step} else {error('Invalid increment')}}} {{if option =~ '^(--dry-run)?$' {option} else {error('Expected --dry-run')}}}
+    node scripts/version.mjs {{if components =~ '^[a-z,]+$' {components} else {error('Invalid components')}}} {{if step =~ '^[a-z0-9][a-z0-9.-]*$' {step} else {error('Invalid version or increment')}}} {{if option =~ '^(--dry-run)?$' {option} else {error('Expected --dry-run')}}}
 
 # Publish application tags from clean main and build the selected local images
 [group('development')]

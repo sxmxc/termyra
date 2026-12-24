@@ -1,11 +1,21 @@
 import { fileURLToPath } from 'node:url';
-import { version } from '../../../scripts/lib/versions.mjs';
+import { parseVersion, version } from '../../../scripts/lib/versions.mjs';
 
 export const sourceClient = version('client', fileURLToPath(new URL('../../../', import.meta.url)));
 
+function stableClient(tag) {
+  const prefix = 'termyra-client-v';
+  if (typeof tag !== 'string' || !tag.startsWith(prefix)) return false;
+  try {
+    return parseVersion(tag.slice(prefix.length)).channel === 'stable';
+  } catch {
+    return false;
+  }
+}
+
 export function availableClient(releases) {
   const verified = releases.filter(release =>
-    /^termyra-client-v\d+\.\d+\.\d+$/.test(release.tag_name) &&
+    stableClient(release.tag_name) &&
     !release.draft && !release.prerelease && release.published_at &&
     ['sh', 'ps1'].every(ext => release.assets.some(asset =>
       asset.name === 'termyra-client-installer.' + ext && asset.state === 'uploaded' && asset.size > 0

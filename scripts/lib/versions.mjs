@@ -23,21 +23,80 @@ export function image(core, name) {
   return ref;
 }
 export const manifest = (name) => `apps/${name}/Cargo.toml`;
-export function version(name, root = ".") {
-  if (bundle && root === ".") return bundle.versions[name];
-  const value = read(root + "/" + manifest(name)).match(
-    /^version\s*=\s*"([^"]+)"/m,
+// SemVer subset shared by Cargo manifests, release tags and OCI image tags.
+// Cargo uses u64 core fields. Prerelease counters can exceed JS safe integers.
+const channels = ["alpha", "beta", "rc", "stable"];
+export function parseVersion(value) {
+  const match =
+    typeof value === "string" &&
+    value.length <= 128 &&
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)(?:\.(0|[1-9]\d*))?)?$/.exec(
+      value,
+    );
+  if (!match)
+    throw Error(
+      "Expected X.Y.Z optionally followed by -alpha, -beta or -rc and an optional .N (128 characters maximum)",
+    );
+  const core = match.slice(1, 4).map(BigInt);
+  if (core.some((n) => n >= 2n ** 64n))
+    throw Error("Version exceeds Cargo's numeric range");
+  const channel = match[4] ?? "stable";
+  const counter = BigInt(match[5] ?? -1);
+  return { core, channel, counter };
+}
+
+export function nextVersion(value, step) {
+  const { core, channel, counter } = parseVersion(value);
+  const index = ["major", "minor", "patch"].indexOf(step);
+  let target = step;
+  if (index >= 0) {
+    if (channel !== "stable")
+      throw Error("Use stable to promote or specify an exact version");
+    target = core
+      .map((n, i) => (i < index ? n : i === index ? n + 1n : 0n))
+      .join(".");
+  } else if (step === "prerelease" || channels.includes(step)) {
+    if (channel === "stable")
+      throw Error("Already stable. Specify an exact version");
+    if (step === channel)
+      throw Error("Use prerelease to increment the current channel");
+    target = core.join(".");
+    if (step === "prerelease")
+      target += "-" + channel + "." + (counter < 0n ? 1n : counter + 1n);
+    else if (step !== "stable") target += "-" + step + ".1";
+  }
+  const next = parseVersion(target);
+  // An absent counter sorts before .0 and stable follows every prerelease.
+  const before = [...core, channels.indexOf(channel), counter];
+  const after = [...next.core, channels.indexOf(next.channel), next.counter];
+  const first = before.findIndex((n, i) => n !== after[i]);
+  if (first >= 0 && after[first] < before[first])
+    throw Error("Cannot downgrade " + value + " to " + target);
+  return target;
+}
+
+export function hasPrerelease(versions) {
+  return components.some(
+    (name) => parseVersion(versions[name]).channel !== "stable",
   );
+}
+
+export function version(name, root = ".") {
+  const value =
+    bundle && root === "."
+      ? bundle.versions[name]
+      : read(root + "/" + manifest(name)).match(
+          /^version\s*=\s*"([^"]+)"/m,
+        )?.[1];
   if (!value) throw Error("Missing application version for " + name);
-  return value[1];
+  releaseTag(name, value);
+  return value;
 }
 export function releaseTag(app, v) {
-  if (
-    !components.includes(app) ||
-    !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v) ||
-    v.length > 128
-  )
-    throw Error("Expected an OCI-compatible application version");
+  if (!components.includes(app)) throw Error("Unknown application");
+  parseVersion(v);
+  if (app === "server" && v.length > 48)
+    throw Error("Realm registry versions may contain at most 48 characters");
   return "termyra-" + app + "-v" + v;
 }
 export function source() {
@@ -109,11 +168,11 @@ export function buildArgs() {
     const tag = component + "-v" + declared;
     const release = tags.includes(tag) || tags.includes("termyra-" + tag);
     if (release) args.TERMYRA_TAGS += tag + " ";
-    const base = declared.split("+")[0];
+    const { channel } = parseVersion(declared);
     args["TERMYRA_" + component.toUpperCase() + "_BUILD"] = release
       ? declared
-      : base +
-        (base.includes("-") ? ".dev" : "-dev") +
+      : declared +
+        (channel === "stable" ? "-dev" : ".dev") +
         (revision === "unknown" ? "" : "+g" + revision);
   }
   return Object.entries(args).flatMap(([key, value]) => [

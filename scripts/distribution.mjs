@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   components,
+  hasPrerelease,
   imageNames as names,
   imageRegistry,
   releaseTag,
@@ -183,6 +184,7 @@ function assemble(local) {
     throw Error("Package from a clean Git revision");
   const manifest = {
     rehearsal: Boolean(local),
+    prerelease: hasPrerelease(versions),
     revision,
     versions,
     images,
@@ -214,7 +216,6 @@ function assemble(local) {
         put(file, compose);
       } else put(file, readFileSync(file));
     }
-    for (const [name, body] of operatorDocs()) put("docs/" + name, body);
     const generated = {
       justfile: recipes(),
       "SOURCE.txt": [
@@ -223,6 +224,7 @@ function assemble(local) {
       ].join("\n") + "\n",
       "release.json": JSON.stringify(manifest, null, 2) + "\n",
     };
+    for (const [name, body] of operatorDocs()) generated["docs/" + name] = body;
     for (const [file, data] of Object.entries(generated)) put(file, data);
     execFileSync("just", ["--summary"], { cwd: root });
     const archive = execFileSync("tar", [
