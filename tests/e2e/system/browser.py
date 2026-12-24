@@ -17,6 +17,6 @@ def button(page, label):
     return page.get_by_role("button", name=label, exact=True)
 
 
-def press(page, key):
-    page.keyboard.press(key)
+def press(page, key, *, delay_ms=0):
+    page.keyboard.press(key, delay=delay_ms)
     ready(page)

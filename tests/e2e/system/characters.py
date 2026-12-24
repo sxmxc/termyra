@@ -1,6 +1,7 @@
 """Shared-account journeys on the live, independently admitted clients."""
 
 from .browser import screen as visible, button, press
+from functools import partial
 import json
 import os
 from support.gallery import screenshot
@@ -415,6 +416,11 @@ def dungeon_message(screen):
 
 def expedition(page, term, character, capture, output):
     """Hand an unfinished encounter to the other client and explore by visible exits."""
+    # Pace the whole expedition, including departure and inventory. A key can
+    # trigger multiple requests, and capture-free runs have no screenshot delays.
+    from . import browser
+    press = partial(browser.press, delay_ms=100)
+
     page.get_by_role("button", name="Ashenfall · Available").press("Enter")
     page.get_by_role("button", name=character, exact=True).press("Enter")
     if not page.locator("pre").filter(has_text="The Tin Bell").count():
@@ -489,8 +495,6 @@ def expedition(page, term, character, capture, output):
     press(page,"Enter")
     visible(page,"Inventory updated.")
     press(page,"Escape")
-    # Stay below the realm request budget during automated input.
-    time.sleep(1.05)
     command("drop pit helmet")
     visible(page,"DROP ITEMS?")
     press(page,"Enter")
@@ -501,7 +505,6 @@ def expedition(page, term, character, capture, output):
     press(page,"Enter")
     visible(page,"Inventory updated.")
     press(page,"Escape")
-    time.sleep(1.05)
     command("equip helmet")
     visible(page,"COMPARE / HEAD")
     armor = next(line for line in frame().splitlines() if "Armor class" in line and "+1" in line)
@@ -669,9 +672,6 @@ def expedition(page, term, character, capture, output):
             else:
                 command(route.pop())
         expect(page.locator("pre")).not_to_have_text(view)
-        # Pace automated turns below the realm's 16 requests per second.
-        # Leave room for the roster and session requests after settlement.
-        time.sleep(0.1)
     else:
         raise AssertionError("expedition did not settle")
     press(page, "Escape")
