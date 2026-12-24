@@ -2,6 +2,7 @@
 from base64 import b64encode
 from html import escape
 import os
+import re
 import select
 from pathlib import Path
 import time
@@ -215,11 +216,11 @@ def exercise_people(page, term, restart, reconnect):
     page.set_viewport_size({"width": 360, "height": 600})
     web("PageUp", "PgUp/Dn")
     screen(page, "Once more?")
-    web("PageDown", "extra syllable")
+    web("PageDown", re.compile(r"extra[\s│║█]+syllable"))
     capture("song", "Cael · Bard response and earlier conversation")
     page.set_viewport_size({"width": 1440, "height": 900})
     web("Escape", "[People]")
-    button(page, "Nett · Goblin courier").click()
+    button(page, "Nett · Goblin courier · Visiting").click()
     screen(page, "elbows")
     web("4", "fourth one sings")
     capture("stair", "Nett · After meeting Edric")
@@ -340,7 +341,7 @@ def exercise_people(page, term, restart, reconnect):
 
     # Neris continues naturally from creation. No changes to saved state.
     def road(title, invitation, brief, objective, entry, steps, answer):
-        meet("Linn Vale", invitation)
+        meet("Linn Vale · Visiting", invitation)
         web("1", brief)
         web("Escape", "[People]")
         web("Escape", "[Services]")
@@ -432,7 +433,7 @@ def exercise_people(page, term, restart, reconnect):
         ("read settings", "One tooth"), ("east", "Staging floor"),
         ("east", "Pin store"), ("north", "Brake cabin"),
         ("talk to Tern Moss", "water points")], "inner pins")
-    meet("Linn Vale", "Call the delegates")
+    meet("Linn Vale · Visiting", "Call the delegates")
     web("1", "half of the brake pin")
     web("1", "Send the pin back")
     web("1", "the runner your word")
@@ -554,7 +555,7 @@ def exercise_people(page, term, restart, reconnect):
         web("ArrowRight", "[People]")
         meet("Elian Voss", "stitches")
         web("Escape", "[People]")
-        meet("Brin Tallow", "down holes")
+        meet("Brin Tallow · Visiting", "down holes")
         web("2", "worst thing")
         web("1", "chimney")
         web("1", "glass")
@@ -588,7 +589,7 @@ def exercise_people(page, term, restart, reconnect):
             page.set_viewport_size({"width": 1440, "height": 900})
             web("Escape", "[Services]")
             web("ArrowRight", "[People]")
-        meet("Your patron", "Fetch me")
+        meet("Your patron · Visiting", "Fetch me")
         web("2", "pay desk")
         web("Escape", "[People]")
         descend("The night book", "Read the brass", "Wage gate", "Pay desk")
@@ -607,10 +608,10 @@ def exercise_people(page, term, restart, reconnect):
         capture(hero.lower() + "-seal", hero + " · The seal")
         page.set_viewport_size({"width": 1440, "height": 900})
         settle(hero.lower(), advance=hero == "Tarin")
-        meet("Your patron", "surety")
+        meet("Your patron · Visiting", "surety")
         web(choice, outcome)
         web("Escape", "[People]")
-        meet("Iven Marr", cost)
+        meet("Iven Marr · Visiting", cost)
         capture(hero.lower() + "-demand", hero + " · The levy")
         web("1", result)
         capture(hero.lower() + "-watch", hero + " · Who pays")
