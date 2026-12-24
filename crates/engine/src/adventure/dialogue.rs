@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Person {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub journal: Vec<Note>,
     pub id: u32,
     pub name: String,
     pub title: Option<String>,
@@ -18,6 +20,21 @@ pub struct Person {
     #[serde(default)]
     pub tavern: bool,
     pub dialogue: String,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Note {
+    #[serde(default)]
+    pub when: Requirements,
+
+    pub source: NoteSource,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteSource {
+    Discovery(u32),
+    Outcome(u32, u32),
+    Text(String),
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -112,6 +129,8 @@ pub struct Knowledge {
     pub tutor: bool,
     pub finished: BTreeSet<u32>,
     pub met: BTreeSet<u32>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub enemies: BTreeMap<String, Vec<(tactics::Element, tactics::Affinity)>>,
     pub discoveries: BTreeSet<u32>,
     pub decisions: BTreeSet<String>,
     pub quests: BTreeMap<u32, Option<u32>>,
@@ -127,6 +146,7 @@ impl Knowledge {
             tutor: false,
             finished: BTreeSet::new(),
             met: BTreeSet::new(),
+            enemies: BTreeMap::new(),
             discoveries: BTreeSet::new(),
             decisions: BTreeSet::new(),
             quests: BTreeMap::new(),
@@ -417,6 +437,20 @@ impl Game {
         k.finished
             .iter()
             .all(|id| b.adventures.iter().any(|a| a.id == *id))
+            && k.enemies.iter().all(|(id, facts)| {
+                b.enemies.iter().any(|e| {
+                    e.id == *id
+                        && facts.iter().enumerate().all(|(i, &(el, a))| {
+                            !facts[..i].contains(&(el, a))
+                                && Some(el)
+                                    == match a {
+                                        tactics::Affinity::Weak => e.weak,
+                                        tactics::Affinity::Resist => e.resist,
+                                        tactics::Affinity::Immune => e.immune,
+                                    }
+                        })
+                })
+            })
             && k.met.iter().all(|id| b.npcs.iter().any(|p| p.id == *id))
             && k.decisions
                 .iter()

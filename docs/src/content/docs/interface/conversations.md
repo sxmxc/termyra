@@ -18,10 +18,12 @@ Choose **People** at the inn or type `talk to` followed by a visible name in the
 
 ## Journal
 
-Press <kbd>J</kbd> at the inn or type `journal` while exploring. The journal opens on the first view with entries. Use Left and Right to change views and Up and Down to select an entry.
+Press <kbd>J</kbd> at the inn or type `journal` while exploring. The journal returns to your last view when it still has entries. Use Left and Right to change views and Up and Down to select an entry.
 
 - **Active** groups your promises by campaign and shows your current expedition.
 - **Completed** keeps the outcome you reached, recent expedition summaries and memorials.
 - **Discoveries** keeps learned facts together with the undertakings you know about. Look here for your arrival story at the inn.
+- **People** remembers those you met, even after they leave. Their entries can change as you learn more.
+- **Bestiary** records opponents you encounter, including those you escape. It shows their role, reach and elemental traits you observed. Characters from earlier versions start recording creatures on their next encounters.
 
 On a compact screen press <kbd>Enter</kbd> to read the selection and <kbd>Esc</kbd> to return to the list. Scroll with Page Up and Page Down. For expedition records open Inventory and press <kbd>J</kbd>. Press <kbd>R</kbd> there for the latest itemized receipt before the next departure.

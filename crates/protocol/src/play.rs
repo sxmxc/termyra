@@ -205,10 +205,7 @@ impl Scene {
             && self.max_hp > 0
             && self.points <= self.capacity
             && self.capacity > 0
-            && [&self.location, &self.description, &self.resource]
-                .into_iter()
-                .chain(&self.log)
-                .all(|s| label(s))
+            && label(&self.location)&&label(&self.resource)&&prose(&self.description, 12288)&&self.log.iter().all(|s|prose(s,12288))
             && match &self.state {
                 PlayState::Combat(b) => b.valid() && (self.hp > 0 || b.saves.is_some()),
                 PlayState::Tavern(t) => {
@@ -231,7 +228,7 @@ impl Scene {
                             .all(|(i, s)| !t.services[..i].contains(s))
                         && board.destinations.iter().all(|d| {
                             d.family_id.as_ref().is_none_or(|s| label(s)) && d.boss.as_ref().is_none_or(|s| label(s))
-                                && [&d.objective, &d.family, &d.warning]
+                                && prose(&d.objective,4096)&& [&d.family, &d.warning]
                                     .into_iter()
                                     .all(|s| label(s))
                         })
@@ -280,7 +277,7 @@ impl Scene {
                         && map
                             .iter()
                             .all(|xy| xy.iter().all(|v| v.unsigned_abs() <= 128))
-                        && details.iter().all(|s| label(s))
+                        && details.iter().all(|s|prose(s,12288))
                         && choices.iter().enumerate().all(|(i, c)| {
                             !matches!(c.action, Move::Depart(_) | Move::Rest)
                                 && label(&c.label)
@@ -446,14 +443,14 @@ impl Exploration {
                         .is_some_and(|o| o.actions.contains(&Verb::Force))
             })
             && self.recent.len() <= 4
-            && self.recent.iter().all(safe)
+            && self.recent.iter().all(|s| prose(s, 4096))
             && self.terms.as_ref().is_none_or(safe)
             && safe(&self.dungeon)
-            && safe(&self.objective)
+            && prose(&self.objective, 2048)
             && self
                 .rooms
                 .iter()
-                .all(|(name, hint)| safe(name) && hint.as_ref().is_none_or(safe))
+                .all(|(name, hint)| safe(name) && hint.as_ref().is_none_or(|s| prose(s, 2048)))
             && self.keys.iter().all(safe)
             && self.objects.len() <= 20
             && self.objects.iter().filter(|o| o.person.is_none()).count() <= 8
@@ -462,12 +459,12 @@ impl Exploration {
                     && o.document
                         .is_none_or(|n| usize::from(n) < self.objects.len())
                     && o.key.as_ref().is_none_or(safe)
-                    && safe(&o.state)
-                    && o.detail.as_ref().is_none_or(safe)
+                    && prose(&o.state, 2048)
+                    && o.detail.as_ref().is_none_or(|s| prose(s, 4096))
                     && o.aliases.iter().all(safe)
                     && o.unavailable.len() <= 8
                     && o.unavailable.iter().enumerate().all(|(i, (v, why))| {
-                        safe(why)
+                        prose(why, 2048)
                             && !o.actions.contains(v)
                             && !o.unavailable[..i].iter().any(|(a, _)| a == v)
                     })
@@ -736,6 +733,19 @@ impl Combat {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum JournalEntry {
+    Person {
+        id: u32,
+        name: String,
+        description: String,
+        notes: Vec<String>,
+    },
+    Creature {
+        species: String,
+        name: String,
+        role: Role,
+        ranged: bool,
+        known: Vec<(Element, Affinity)>,
+    },
     Quest {
         title: String,
         chapter: Option<(String, String)>,
@@ -776,7 +786,7 @@ impl StoryView {
             && self
                 .prologue
                 .as_ref()
-                .is_none_or(|lines| lines.iter().all(|s| text(s, 600)))
+                .is_none_or(|lines| lines.iter().all(|s| prose(s, 4096)))
             && self.people.len() <= 32
             && self
                 .people
@@ -785,7 +795,7 @@ impl StoryView {
                 .all(|(i, (id, name, description))| {
                     *id > 0
                         && text(name, 110)
-                        && text(description, 160)
+                        && prose(description, 2048)
                         && !self.people[..i].iter().any(|p| p.0 == *id)
                 })
             && self
@@ -796,8 +806,26 @@ impl StoryView {
                     _ => 1,
                 })
                 .sum::<usize>()
-                <= 145
+                <= 313
             && self.journal.iter().all(|entry| match entry {
+                JournalEntry::Person {
+                    id,
+                    name,
+                    description,
+                    notes,
+                } => {
+                    *id > 0
+                        && text(name, 110)
+                        && prose(description, 2048)
+                        && notes.len() <= 12
+                        && notes.iter().all(|s| prose(s, 2048))
+                }
+                JournalEntry::Creature {
+                    species,
+                    name,
+                    known,
+                    ..
+                } => text(species, 64) && text(name, 80) && known.len() <= 3,
                 JournalEntry::Quest {
                     title,
                     chapter,
@@ -809,13 +837,12 @@ impl StoryView {
                         && chapter
                             .as_ref()
                             .is_none_or(|(c, ch)| text(c, 160) && text(ch, 160))
-                        && purpose.as_ref().is_none_or(|s| text(s, 600))
-                        && resolution.as_ref().is_none_or(|s| text(s, 330))
-                        && discoveries.iter().all(|s| text(s, 330))
+                        && purpose.as_ref().is_none_or(|s| prose(s, 4096))
+                        && resolution.as_ref().is_none_or(|s| prose(s, 2048))
+                        && discoveries.iter().all(|s| prose(s, 2048))
                 }
-                JournalEntry::Discovery(s)
-                | JournalEntry::Memorial(s)
-                | JournalEntry::Expedition(s) => text(s, 330),
+                JournalEntry::Discovery(s) => prose(s, 2048),
+                JournalEntry::Memorial(s) | JournalEntry::Expedition(s) => text(s, 330),
             })
             && self.dialogue.as_ref().is_none_or(|d| {
                 d.person > 0

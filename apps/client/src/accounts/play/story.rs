@@ -7,16 +7,18 @@ pub struct Reading {
     pub people: bool,
     pub journal: bool,
     pub section: usize,
-    pub entries: [usize; 3],
+    pub entries: [usize; 5],
     pub detail: bool,
     pub compact: std::cell::Cell<bool>,
-    pub offsets: [std::cell::Cell<usize>; 3],
+    pub offsets: [std::cell::Cell<usize>; 5],
     pub person: usize,
     pub reply: usize,
     pub history: Vec<String>,
     pub scroll: std::cell::Cell<usize>,
 }
 pub struct Page<'a> {
+    pub art: Option<String>,
+    pub facts: Vec<String>,
     pub title: &'a str,
     pub group: &'a str,
     pub chapter: Option<&'a str>,
@@ -32,6 +34,8 @@ impl Play {
             && let PlayState::Expedition { exploration, .. } = &self.scene.state
         {
             pages.push(Page {
+                art: None,
+                facts: vec![],
                 title: &exploration.dungeon,
                 group: "Expedition",
                 chapter: None,
@@ -40,6 +44,59 @@ impl Play {
         }
         for entry in &story.journal {
             match entry {
+                Person {
+                    id,
+                    name,
+                    description,
+                    notes,
+                } if section == 3 => {
+                    let mut body = vec![("First impressions", description.as_str())];
+                    body.extend(
+                        notes.iter().enumerate().map(|(i, n)| {
+                            (if i == 0 { "What you learned" } else { "" }, n.as_str())
+                        }),
+                    );
+                    pages.push(Page {
+                        art: Some(format!("npc/{id}")),
+                        facts: vec![],
+                        title: name,
+                        group: "People met",
+                        chapter: None,
+                        body,
+                    });
+                }
+                Creature {
+                    species,
+                    name,
+                    role,
+                    ranged,
+                    known,
+                } if section == 4 => {
+                    let mut facts = vec![
+                        format!("Role   {role:?}"),
+                        if *ranged {
+                            "Can target any rank."
+                        } else {
+                            "Attacks the front rank."
+                        }
+                        .into(),
+                    ];
+                    if known.is_empty() {
+                        facts.push("No elemental traits observed.".into());
+                    }
+                    for (element, affinity) in known {
+                        facts.push(format!("{affinity:?} · {element:?}"));
+                    }
+                    pages.push(Page {
+                        art: Some(format!("enemy/{species}")),
+                        facts,
+                        title: name,
+                        group: "Encountered",
+                        chapter: None,
+                        body: vec![],
+                    });
+                }
+
                 Quest {
                     title,
                     chapter,
@@ -74,6 +131,8 @@ impl Play {
                             (if i == 0 { "What you learned" } else { "" }, s.as_str())
                         }));
                         pages.push(Page {
+                            art: None,
+                            facts: vec![],
                             title,
                             group,
                             chapter,
@@ -82,18 +141,24 @@ impl Play {
                     }
                 }
                 Discovery(text) if section == 2 => pages.push(Page {
+                    art: None,
+                    facts: vec![],
                     title: text,
                     group: "Discoveries",
                     chapter: None,
                     body: vec![],
                 }),
                 Memorial(text) if section == 1 => pages.push(Page {
+                    art: None,
+                    facts: vec![],
                     title: text,
                     group: "In memoriam",
                     chapter: None,
                     body: vec![],
                 }),
                 Expedition(text) if section == 1 => pages.push(Page {
+                    art: None,
+                    facts: vec![],
                     title: text,
                     group: "Expeditions",
                     chapter: None,
@@ -106,6 +171,8 @@ impl Play {
             && let Some(lines) = &story.prologue
         {
             pages.push(Page {
+                art: None,
+                facts: vec![],
                 title: "Arrival",
                 group: "Dungeon Master",
                 chapter: None,
@@ -117,7 +184,7 @@ impl Play {
     pub fn open_journal(&mut self) {
         self.reading.journal = true;
         if self.pages(self.reading.section).is_empty() {
-            self.reading.section = (0..3)
+            self.reading.section = (0..5)
                 .find(|i| !self.pages(*i).is_empty())
                 .unwrap_or_default();
         }
@@ -129,6 +196,19 @@ impl Play {
             || self.reading.people && matches!(self.scene.state, PlayState::Expedition { .. })
     }
     pub fn continue_reading(&mut self, old: &Play) {
+        self.reading.section = old.reading.section;
+        for i in 0..5 {
+            let before = old.pages(i);
+            let after = self.pages(i);
+            if let Some(index) = before.get(old.reading.entries[i]).and_then(|p| {
+                after
+                    .iter()
+                    .position(|a| a.title == p.title && a.group == p.group)
+            }) {
+                self.reading.entries[i] = index;
+                self.reading.offsets[i].set(old.reading.offsets[i].get());
+            }
+        }
         if let Some(d) = &old.scene.story.dialogue
             && self.scene.story.dialogue.is_some()
         {
@@ -168,7 +248,7 @@ impl Play {
                 }
                 Enter if count > 0 => r.detail = true,
                 Left | Right | Tab | BackTab => {
-                    selection::navigate(key, &mut r.section, 3);
+                    selection::navigate(key, &mut r.section, 5);
                     r.detail = false;
                 }
                 PageUp | PageDown => {
@@ -211,7 +291,11 @@ impl Play {
                 return None;
             }
             if key != Enter {
+                let prior = self.reading.person;
                 selection::navigate(key, &mut self.reading.person, view.people.len().max(1));
+                if prior != self.reading.person {
+                    self.reading.scroll.set(0);
+                }
                 return None;
             }
             Move::Talk(view.people.get(self.reading.person)?.0)

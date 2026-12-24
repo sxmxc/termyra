@@ -1448,6 +1448,49 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
         })
     }
     use protocol::play::JournalEntry;
+    for p in book.npcs.iter().filter(|p| game.story.met.contains(&p.id)) {
+        let notes = p
+            .journal
+            .iter()
+            .filter(|n| n.when.allows(game))
+            .filter_map(|n| {
+                use dialogue::NoteSource::*;
+                match &n.source {
+                    Discovery(id) if game.story.discoveries.contains(id) => book
+                        .discoveries()
+                        .find(|d| d.id == *id)
+                        .map(|d| d.text.clone()),
+                    Outcome(id, end) if game.story.quests.get(id) == Some(&Some(*end)) => book
+                        .quests
+                        .iter()
+                        .find(|q| q.id == *id)?
+                        .outcomes
+                        .iter()
+                        .find(|o| o.id == *end)
+                        .map(|o| o.text.clone()),
+                    Text(s) => Some(s.clone()),
+                    _ => None,
+                }
+            })
+            .collect();
+        view.journal.push(JournalEntry::Person {
+            id: p.id,
+            name: name(p),
+            description: p.description.clone(),
+            notes,
+        });
+    }
+    for e in &book.enemies {
+        if let Some(known) = game.story.enemies.get(&e.id) {
+            view.journal.push(JournalEntry::Creature {
+                species: e.id.clone(),
+                name: e.name.clone(),
+                role: e.role,
+                ranged: e.reach == engine::combat::Reach::Any,
+                known: known.clone(),
+            });
+        }
+    }
     let known = |d: &&quest::Discovery| game.story.discoveries.contains(&d.id);
     // Traverse campaigns in chapter order, then independent undertakings.
     let campaigns = book
@@ -1543,6 +1586,35 @@ mod tests {
             .unwrap();
         game.story.quests.clear();
         game.story.discoveries.clear();
+        assert!(story_view(&game, &book, &[]).journal.is_empty());
+        let mut other = game.clone();
+        other.story.met.insert(11);
+        let notes = |g: &Game| {
+            story_view(g, &book, &[])
+                .journal
+                .into_iter()
+                .find_map(|e| {
+                    if let JournalEntry::Person { id: 11, notes, .. } = e {
+                        Some(notes)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap()
+        };
+        assert!(notes(&other).is_empty());
+        other.story.discoveries.insert(107);
+        assert_eq!(notes(&other).len(), 1);
+        other.story.discoveries.insert(100);
+        let person = book.npcs.iter().find(|p| p.id == 11).unwrap();
+        assert!(!other.present(&book, person));
+        assert_eq!(notes(&other).len(), 2);
+        for end in &book.quests.iter().find(|q| q.id == 40).unwrap().outcomes {
+            other.story.quests.insert(40, Some(end.id));
+            let learned = notes(&other);
+            assert_eq!(learned.len(), 3);
+            assert_eq!(learned[2], end.text);
+        }
         assert!(story_view(&game, &book, &[]).journal.is_empty());
         game.story.discoveries.insert(q.discoveries[0].id);
         assert!(

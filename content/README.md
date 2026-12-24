@@ -145,6 +145,10 @@ Use the [world guide](../docs/design/narrative/README.md) for the six permanent 
 
 ### People and dialogue
 
+A recorded meeting adds an entry even when the person leaves. Keep the name, title and description safe to reveal at first contact. An optional NPC `journal` array holds up to twelve notes. Each has an optional ordinary `when` and a `source` such as `{"discovery":107}`, `{"outcome":[40,2]}` or `{"text":"A newly learned detail."}`. References appear only after that discovery or exact outcome. Gate new information in literal notes with explicit conditions. See [Brin](play/npcs/brin.json). These notes never grant knowledge.
+
+Plain prose supports paragraph breaks with two escaped line feeds. UTF-8 byte ceilings are 8192 for authored room descriptions, 4096 for adventure briefings, 2048 for NPC descriptions, discoveries, outcomes and field results, and 1024 for objectives, hints and literal notes. Use up to twelve dialogue parts of at most 4096 bytes each and 8192 bytes combined. Keep quest titles to 160 printable bytes. The complete serialized scene still has a separate transport budget. Test crowded boards and late journals together.
+
 Add an independent person in [npcs](play/npcs/) with a stable positive ID, presence and a conversation key. For example, [Ysra](play/npcs/ysra.json) needs no quest. Use `tavern`, a world `entity` or the room’s `people` list. Optional `when` filters presence. Never reuse an ID for a different person. Names and titles can change.
 
 For example, copy the shape of [Ysra’s entry](play/npcs/ysra.json) with a fresh ID and key. Here is the independent [workshop contact](../crates/content/tests/fixtures/conversation/npcs/printer.json). The conversation key must match the `conversation` field in the dialogue file.

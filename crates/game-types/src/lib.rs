@@ -390,6 +390,13 @@ pub enum Utterance {
     PlayerSpeech(String),
     PlayerAction(String),
 }
+/// Plain narrative paragraphs. Only line feeds may interrupt printable text.
+pub fn prose(s: &str, bytes: usize) -> bool {
+    !s.is_empty()
+        && s.len() <= bytes
+        && s.trim() == s
+        && !s.chars().any(|c| c.is_control() && c != '\n')
+}
 impl Utterance {
     pub fn text(&self) -> &str {
         match self {
@@ -402,10 +409,10 @@ impl Utterance {
     }
     pub fn valid(lines: &[Self]) -> bool {
         (1..=12).contains(&lines.len())
-            && lines.iter().map(|l| l.text().len()).sum::<usize>() <= 1200
+            && lines.iter().map(|l| l.text().len()).sum::<usize>() <= 8192
             && lines.iter().all(|l| {
                 let s = l.text();
-                !s.is_empty() && s.len() <= 800 && s.trim() == s && !s.chars().any(char::is_control)
+                prose(s, 4096)
             })
     }
 }

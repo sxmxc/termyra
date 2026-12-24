@@ -119,7 +119,7 @@ impl Play {
         let pages = self.pages(section);
         let selected = r.entries[section];
         let [tabs, body] = Layout::vertical([Length(2), Fill(1)]).areas(area);
-        let labels = ["Active", "Completed", "Discoveries"];
+        let labels = ["Active", "Completed", "Discoveries", "People", "Bestiary"];
         let tabs_line = labels
             .iter()
             .enumerate()
@@ -141,6 +141,8 @@ impl Play {
                         "No current undertakings.",
                         "No completed work yet.",
                         "No discoveries yet.",
+                        "You have not met anyone yet.",
+                        "You have not encountered any creatures yet.",
                     ][section],
                     t.muted,
                 ),
@@ -177,6 +179,11 @@ impl Play {
                 return;
             }
         }
+        let detail = if let Some(id) = &page.art {
+            Art::beside(f, t, id, detail, 40)
+        } else {
+            detail
+        };
         let mut lines = vec![Line::styled(page.group.to_owned(), t.muted)];
         if let Some(ch) = page.chapter {
             lines.push(Line::styled(ch.to_owned(), t.title));
@@ -185,12 +192,15 @@ impl Play {
             page.title.to_owned(),
             if section == 0 { t.warning } else { t.ink },
         ));
+        for fact in &page.facts {
+            lines.push(Line::styled(fact.clone(), t.ink));
+        }
         for (label, text) in &page.body {
             lines.push(Line::default());
             if !label.is_empty() {
                 lines.push(Line::styled(*label, t.title));
             }
-            lines.push(Line::styled((*text).to_owned(), t.ink));
+            lines.extend(paragraphs(text, t.ink));
         }
         reading(f, detail, lines, &r.offsets[section], t);
     }
@@ -206,9 +216,15 @@ impl Play {
                 .wrap(Wrap { trim: true })
                 .line_count(area.width) as u16
         });
-        let [list, details] =
-            Layout::vertical([Fill(1), Length(depth.min(area.height.saturating_sub(1)))])
-                .areas(area);
+        let [list, details] = Layout::vertical([
+            Fill(1),
+            Length(if depth < area.height {
+                depth
+            } else {
+                area.height / 2
+            }),
+        ])
+        .areas(area);
         self.choices(
             f,
             list,
@@ -217,12 +233,7 @@ impl Play {
             self.reading.person,
         );
         if let Some(p) = people.get(self.reading.person) {
-            f.render_widget(
-                Paragraph::new(p.2.as_str())
-                    .style(t.ink)
-                    .wrap(Wrap { trim: true }),
-                details,
-            );
+            reading(f, details, paragraphs(&p.2, t.ink), &self.reading.scroll, t);
         }
     }
     fn choices(&self, f: &mut Frame<'_>, area: Rect, t: &Theme, labels: Vec<String>, index: usize) {
@@ -300,9 +311,9 @@ impl Play {
                     Action(_) | Narration(_) => t.muted,
                     PlayerAction(_) | PlayerSpeech(_) => t.title,
                 };
-                lines.push(Line::styled(
-                    match line {
-                        Speech(text) => text.clone(),
+                lines.extend(paragraphs(
+                    &match line {
+                        Speech(text) => format!("“{text}”"),
                         _ => crate::accounts::play::conversation_line(line, &d.speaker),
                     },
                     style,

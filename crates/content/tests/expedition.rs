@@ -640,6 +640,14 @@ fn escape_keeps_the_pending_round_and_never_grants_a_second_opening() {
         enter_guard(&mut g, &book);
         let r = dungeon(&g);
         let mut before = r.encounter.as_deref().unwrap().clone();
+        let seen = g.story.enemies.clone();
+        assert!(before.foes.iter().all(|f| seen.contains_key(&f.kind)));
+        assert!(
+            Game::new(hero.clone(), seed, &book)
+                .story
+                .enemies
+                .is_empty()
+        );
         let at = r.rooms[r.position].at;
         let dir = r
             .passages(before.exit)
@@ -662,11 +670,15 @@ fn escape_keeps_the_pending_round_and_never_grants_a_second_opening() {
             assert_eq!(r.position, before.exit);
             assert!(r.encounter.is_none());
             assert_eq!(r.escaped[0].foes, before.foes);
+            let saved = serde_json::to_string(&g).unwrap();
+            let resumed: Game = serde_json::from_str(&saved).unwrap();
+            assert_eq!(resumed.story.enemies, seen);
             before.pending.pop_front();
             assert_eq!(r.escaped[0].pending, before.pending);
             assert_eq!((g.gold, g.xp), (0, 0));
             g.apply(&book, Command::Walk(dir)).unwrap();
             let b = dungeon(&g).encounter.as_ref().unwrap();
+            assert_eq!(g.story.enemies, seen);
             assert_eq!(before.initiative, b.initiative);
             assert_eq!(b.foes[0].initiative, before.foes[0].initiative);
         } else {

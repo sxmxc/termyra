@@ -303,12 +303,50 @@ pub(super) fn fixture(name: &str) -> Form {
                 },
             });
         }
+        let brin: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../content/play/npcs/brin.json")).unwrap();
+        p.scene.story.journal.push(JournalEntry::Person {
+            id: 11,
+            name: brin[0]["name"].as_str().unwrap().into(),
+            description: brin[0]["description"].as_str().unwrap().into(),
+            notes: if section == "meeting" {
+                vec![]
+            } else {
+                vec![quests[0]["discoveries"][2]["text"].as_str().unwrap().into()]
+            },
+        });
+        if let PlayState::Combat(b) = &fixture("fight-13").play_mut().unwrap().scene.state {
+            for f in &b.foes {
+                p.scene.story.journal.push(JournalEntry::Creature {
+                    species: f.species.clone(),
+                    name: f.name.clone(),
+                    role: f.role,
+                    ranged: f.ranged,
+                    known: f.known.clone(),
+                });
+            }
+        }
         p.reading.section = match section {
+            "people" | "meeting" => 3,
+            "bestiary" => 4,
             "completed" => 1,
             "discoveries" => 2,
             _ => 0,
         };
+        if section == "long" {
+            p.reading.section = 3;
+            if let Some(JournalEntry::Person { description, .. }) = p
+                .scene
+                .story
+                .journal
+                .iter_mut()
+                .find(|e| matches!(e, JournalEntry::Person { .. }))
+            {
+                *description="Rain has darkened the shoulders of her coat. The sleeves have been taken up with two different colours of thread.\n\nShe rests one palm against the table. Between her fingers the grain of the wood runs in thin black lines.\n\nThere is a brass whistle on the cord at her neck. Its edge is worn almost flat.".into();
+            }
+        }
         p.open_journal();
+        p.reading.detail = true;
         return form;
     }
     if name == "no-art" {

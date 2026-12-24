@@ -186,7 +186,7 @@ impl Play {
         .spacing(1)
         .areas(details);
         let d = &board.destinations[usize::from(c.destination)];
-        let info = vec![
+        let mut info = vec![
             Line::styled(
                 format!(
                     "Lv {} · {} opposition / {}",
@@ -206,9 +206,9 @@ impl Play {
                 ),
                 t.warning,
             ),
-            Line::styled(d.objective.clone(), t.ink),
-            Line::styled(d.warning.clone(), t.muted),
         ];
+        info.extend(paragraphs(&d.objective, t.ink));
+        info.push(Line::styled(d.warning.clone(), t.muted));
         let warning = if !s.ailments.is_empty() {
             "Untreated conditions / rest [R]"
         } else if home.party.iter().any(|m| m.4 < m.5)

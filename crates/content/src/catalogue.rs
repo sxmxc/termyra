@@ -398,7 +398,7 @@ fn story_prose(s: &mut Value) -> Option<()> {
         }
     }
     for p in s["npcs"].as_array_mut()? {
-        for k in ["name", "introduction", "description", "title"] {
+        for k in ["name", "introduction", "description", "title", "journal"] {
             p.as_object_mut()?.remove(k);
         }
     }

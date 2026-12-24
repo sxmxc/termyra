@@ -521,6 +521,17 @@ impl Game {
             r.used = r.used.checked_add(1).ok_or(Error::Limit)?;
         }
         candidate.after_inventory(self, book, command)?;
+        // Observe only opponents shown in an encounter. The expedition still owns
+        // combat previews, so memories cannot change later attack calculations.
+        for state in [&self.context, &candidate.context] {
+            if let Context::Dungeon(run) = state
+                && let Some(battle) = &run.encounter
+            {
+                for foe in &battle.foes {
+                    candidate.story.enemies.entry(foe.kind.clone()).or_default();
+                }
+            }
+        }
         candidate.seconds = candidate.seconds.checked_add(elapsed).ok_or(Error::Limit)?;
         if events.is_empty() || !matches!(event, Event::Taken(0, None)) {
             events.push(event)
@@ -808,6 +819,14 @@ impl Game {
                         },
                     )?
                 };
+                for (id, element, affinity) in &run.knowledge {
+                    if b.foes.iter().any(|f| f.kind == *id) {
+                        let facts = self.story.enemies.entry(id.clone()).or_default();
+                        if !facts.contains(&(*element, *affinity)) {
+                            facts.push((*element, *affinity));
+                        }
+                    }
+                }
                 b.settle_curse(&mut self.hero, self.company.as_mut(), book)?;
                 if !b.quick_spent && result != Some(BattleResult::Escaped) {
                     b.advance(&mut self.hero, book, &mut run.combat, self.company.as_mut())?;

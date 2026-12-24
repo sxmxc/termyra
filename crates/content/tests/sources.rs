@@ -76,6 +76,40 @@ impl Tree {
         );
     }
 }
+#[test]
+fn long_narrative_is_editorial_and_bounded() {
+    let t = Tree::new();
+    let creation = load(&t.0).unwrap();
+    let read = || termyra_content::load_play(&t.0, creation.data());
+    let before = serde_json::to_value(read().unwrap()).unwrap();
+    let prose = "Fog over the quay.\n\nFootsteps on the stairs. "
+        .repeat(36)
+        .trim()
+        .to_string();
+    t.edit("play/npcs/brin.json", |v| {
+        v[0]["description"] = prose.clone().into();
+        v[0]["journal"] = serde_json::json!([]);
+    });
+    t.edit("play/adventures/daylight.json", |v| {
+        v[0]["description"] = prose.clone().into();
+        v[0]["rooms"][0]["description"] = prose.repeat(4).into();
+    });
+    t.edit("play/dialogue/brin.json", |v| {
+        v["nodes"][0]["text"] = prose.clone().into()
+    });
+    t.edit("play/quests/roads.json", |v| {
+        v[0]["outcomes"][0]["text"] = prose.clone().into();
+        v[0]["discoveries"][0]["text"] = prose.clone().into();
+    });
+    let after = serde_json::to_value(read().unwrap()).unwrap();
+    assert_eq!(termyra_content::compatible_play(before, after), Some(false));
+    for invalid in ["x".repeat(2049), "unsafe\x1b[2J".into()] {
+        t.edit("play/npcs/brin.json", |v| {
+            v[0]["description"] = invalid.into()
+        });
+        assert!(read().is_err());
+    }
+}
 impl Drop for Tree {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.0).unwrap();

@@ -3,6 +3,13 @@
     "id": 11,
     "name": "Brin Tallow",
     "description": "The Grey Lanterns’ captain taps her fingers against the table.",
+    "journal": [
+      { "source": { "discovery": 107 } },
+      { "source": { "discovery": 100 } },
+      { "source": { "outcome": [40, 1] } },
+      { "source": { "outcome": [40, 2] } },
+      { "source": { "outcome": [40, 3] } }
+    ],
     "tavern": true,
     "when": {
       "any": [

@@ -248,9 +248,9 @@ impl Play {
             if let Some(c) = e.outcome.as_ref().and_then(|o| o.check.as_ref()) {
                 lines.push(check_line(t, c, self.settings.detailed_rolls))
             }
-            lines.extend(s.log.iter().map(|v| {
-                Line::styled(
-                    v.clone(),
+            lines.extend(s.log.iter().flat_map(|v| {
+                paragraphs(
+                    v,
                     if e.outcome.as_ref().is_some_and(|o| o.damage > 0) {
                         t.danger
                     } else {

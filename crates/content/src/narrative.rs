@@ -270,7 +270,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         }) || a
             .return_lines
             .iter()
-            .any(|l| !ok(&l.when) || !text(&l.text, 160))
+            .any(|l| !ok(&l.when) || !engine::combat::prose(&l.text, 2048))
             || !a.return_lines.is_empty()
                 && (a.endings.is_empty()
                     || a.return_lines.len() < 2
@@ -282,13 +282,13 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                         .iter()
                         .map(|l| l.text.len() + 1)
                         .sum::<usize>()
-                        > 600)
+                        > 4096)
             || a.bonus_xp > 300
             || a.endings.len() > 16
             || a.endings.iter().any(|e| {
                 !local(&e.when)
                     || !outcome(e.quest, e.outcome)
-                    || !text(&e.text, 160)
+                    || !engine::combat::prose(&e.text, 2048)
                     || a.assignment != Some(e.quest) && !a.when.all.contains(&Fact::Active(e.quest))
             })
             || a.rooms.iter().any(|r| {
@@ -304,12 +304,12 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                                 shared(&c.failed)
                                     || !skill(&c.skill)
                                     || !(5..=30).contains(&c.dc)
-                                    || !text(&c.failure, 160)
+                                    || !engine::combat::prose(&c.failure, 2048)
                             })
                             || !local(&w.when)
                             || !text(&w.name, 40)
-                            || !text(&w.result, 160)
-                            || !text(&w.hint, 160)
+                            || !engine::combat::prose(&w.result, 2048)
+                            || !engine::combat::prose(&w.hint, 1024)
                             || matches!(
                                 w.verb,
                                 Verb::Examine | Verb::Talk | Verb::Force | Verb::Pray
@@ -331,8 +331,8 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             })
             || a.when.all.contains(&Fact::Completed(a.id))
             || !text(&a.name, 60)
-            || !text(&a.description, 160)
-            || !text(&a.objective, 120)
+            || !engine::combat::prose(&a.description, 4096)
+            || !engine::combat::prose(&a.objective, 1024)
             || !(1..=20).contains(&a.level)
             || a.threat > 5
             || !a.rooms.iter().all(|r| {
@@ -341,7 +341,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                     .is_none_or(|n| r.unique.is_some() && discovery(n))
                     && valid_key(&r.id)
                     && text(&r.name, 48)
-                    && text(&r.description, 90)
+                    && engine::combat::prose(&r.description, 8192)
                     && r.discovery
                         .as_ref()
                         .is_none_or(|n| r.at != engine::adventure::Place(0, 0) && discovery(n))
@@ -373,7 +373,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         }
     }
     for q in &b.quests {
-        if !text(&q.title, 80)
+        if !text(&q.title, 160)
             || !ok(&q.when)
             || q.when
                 .all
@@ -381,14 +381,14 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                 .any(|f| matches!(f,Fact::Resolved(id) | Fact::Active(id)|Fact::Outcome(id,_) if *id==q.id))
             || q.outcomes.is_empty()
             || unique(q.outcomes.iter().map(|o| o.id), 16).is_err()
-            || !q.outcomes.iter().all(|o| text(&o.text, 100))
+            || !q.outcomes.iter().all(|o| engine::combat::prose(&o.text, 2048))
         {
             return Err(format!("invalid quest {}", q.id));
         }
     }
     quest_dependencies(b)?;
     for x in b.discoveries() {
-        if !text(&x.text, 100) {
+        if !engine::combat::prose(&x.text, 2048) {
             return Err(format!("invalid discovery {}", x.id));
         }
     }
@@ -462,10 +462,19 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         if !owners.insert(&p.dialogue) {
             return Err(format!("duplicate conversation owner {}", p.dialogue));
         }
-        if !ok(&p.when)
+        if p.journal.len() > 12
+            || p.journal.iter().any(|n| {
+                !ok(&n.when)
+                    || !match &n.source {
+                        NoteSource::Discovery(id) => discovery(id),
+                        NoteSource::Outcome(id, n) => outcome(*id, *n),
+                        NoteSource::Text(s) => engine::combat::prose(s, 1024),
+                    }
+            })
+            || !ok(&p.when)
             || p.entity.as_ref().is_some_and(|id| !linked.insert(id))
             || !text(&p.name, 48)
-            || !text(&p.description, 160)
+            || !engine::combat::prose(&p.description, 2048)
             || p.title.as_ref().is_some_and(|v| !text(v, 48))
             || p.introduction.as_ref().is_some_and(|v| !text(v, 48))
             || !p.tavern && !placed(p)
