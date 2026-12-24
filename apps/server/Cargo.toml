@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+credentials.workspace = true
 service-transport.workspace = true
 engine.workspace = true
 game-content.workspace = true

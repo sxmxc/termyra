@@ -3605,14 +3605,13 @@ name = "termyra-accounts"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "argon2",
  "axum",
  "lettre",
- "rand 0.10.5",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "sqlx",
+ "termyra-credentials",
  "termyra-protocol",
  "termyra-transport",
  "tokio",
@@ -3659,6 +3658,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "termyra-credentials"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "axum",
+ "rand 0.10.5",
+ "sha2 0.11.3",
+ "termyra-protocol",
+ "tokio",
+]
+
+[[package]]
 name = "termyra-engine"
 version = "0.1.0"
 dependencies = [
@@ -3695,6 +3707,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "termyra-content",
+ "termyra-credentials",
  "termyra-engine",
  "termyra-protocol",
  "termyra-transport",
