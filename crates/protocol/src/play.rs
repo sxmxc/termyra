@@ -306,80 +306,6 @@ impl Scene {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn additional_speakers_are_explicit_and_bounded() {
-        let line: Utterance =
-            serde_json::from_str(r#"{"guest":{"speaker":"Guest","text":"Good morning."}}"#)
-                .unwrap();
-        assert!(Utterance::valid(&[line]));
-        for speaker in ["", "bad\nname", "bad\u{1b}"] {
-            assert!(!Utterance::valid(&[Utterance::Guest {
-                speaker: speaker.into(),
-                text: "Hello".into()
-            }]));
-        }
-    }
-    #[test]
-    fn explicit_ids_reject_ambiguous_data() {
-        let input = include_str!("../../../tests/support/tavern.json");
-        let scene: Scene = serde_json::from_str(input).unwrap();
-        assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 35);
-        let reply = Move::Reply("join_supper".into());
-        assert_eq!(
-            serde_json::to_string(&reply).unwrap(),
-            r#"{"reply":"join_supper"}"#
-        );
-        for key in [
-            serde_json::json!(1102),
-            serde_json::json!(""),
-            serde_json::json!("bad\n"),
-            serde_json::json!("a".repeat(49)),
-        ] {
-            assert!(serde_json::from_value::<Move>(serde_json::json!({"reply":key})).is_err());
-        }
-        assert_eq!(
-            serde_json::to_string(&Move::Depart(31)).unwrap(),
-            r#"{"depart":31}"#
-        );
-        for invalid in [
-            r#""depart0""#,
-            r#"{"depart":-1}"#,
-            r#"{"depart":0,"rest":null}"#,
-        ] {
-            assert!(serde_json::from_str::<Move>(invalid).is_err())
-        }
-        let mut raw = serde_json::to_value(&scene).unwrap();
-        let battles: serde_json::Value =
-            serde_json::from_str(include_str!("../../../tests/support/combat.json")).unwrap();
-        let mut elite = battles["fight-elite"].clone();
-        assert!(
-            serde_json::from_value::<Scene>(elite.clone())
-                .unwrap()
-                .valid()
-        );
-        for level in [0, 21] {
-            let mut board = raw.clone();
-            board["state"]["board"]["contracts"][0]["level"] = level.into();
-            elite["state"]["foes"][0]["level"] = level.into();
-            for invalid in [board, elite.clone()] {
-                assert!(!serde_json::from_value::<Scene>(invalid).unwrap().valid());
-            }
-        }
-        raw["state"]["board"]["contracts"][0]["id"] = 17.into();
-        assert!(
-            !serde_json::from_value::<Scene>(raw.clone())
-                .unwrap()
-                .valid()
-        );
-        raw["state"]["board"]["seed"] = 42.into();
-        assert!(serde_json::from_value::<Scene>(raw).is_err());
-    }
-}
-
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Destination {
@@ -912,5 +838,79 @@ impl StoryView {
                                 && !d.responses[..i].iter().any(|r| r.0 == *id)
                         })
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn additional_speakers_are_explicit_and_bounded() {
+        let line: Utterance =
+            serde_json::from_str(r#"{"guest":{"speaker":"Guest","text":"Good morning."}}"#)
+                .unwrap();
+        assert!(Utterance::valid(&[line]));
+        for speaker in ["", "bad\nname", "bad\u{1b}"] {
+            assert!(!Utterance::valid(&[Utterance::Guest {
+                speaker: speaker.into(),
+                text: "Hello".into()
+            }]));
+        }
+    }
+    #[test]
+    fn explicit_ids_reject_ambiguous_data() {
+        let input = include_str!("../../../tests/support/tavern.json");
+        let scene: Scene = serde_json::from_str(input).unwrap();
+        assert!(scene.valid());
+        assert_eq!(PLAY_VERSION, 35);
+        let reply = Move::Reply("join_supper".into());
+        assert_eq!(
+            serde_json::to_string(&reply).unwrap(),
+            r#"{"reply":"join_supper"}"#
+        );
+        for key in [
+            serde_json::json!(1102),
+            serde_json::json!(""),
+            serde_json::json!("bad\n"),
+            serde_json::json!("a".repeat(49)),
+        ] {
+            assert!(serde_json::from_value::<Move>(serde_json::json!({"reply":key})).is_err());
+        }
+        assert_eq!(
+            serde_json::to_string(&Move::Depart(31)).unwrap(),
+            r#"{"depart":31}"#
+        );
+        for invalid in [
+            r#""depart0""#,
+            r#"{"depart":-1}"#,
+            r#"{"depart":0,"rest":null}"#,
+        ] {
+            assert!(serde_json::from_str::<Move>(invalid).is_err())
+        }
+        let mut raw = serde_json::to_value(&scene).unwrap();
+        let battles: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/support/combat.json")).unwrap();
+        let mut elite = battles["fight-elite"].clone();
+        assert!(
+            serde_json::from_value::<Scene>(elite.clone())
+                .unwrap()
+                .valid()
+        );
+        for level in [0, 21] {
+            let mut board = raw.clone();
+            board["state"]["board"]["contracts"][0]["level"] = level.into();
+            elite["state"]["foes"][0]["level"] = level.into();
+            for invalid in [board, elite.clone()] {
+                assert!(!serde_json::from_value::<Scene>(invalid).unwrap().valid());
+            }
+        }
+        raw["state"]["board"]["contracts"][0]["id"] = 17.into();
+        assert!(
+            !serde_json::from_value::<Scene>(raw.clone())
+                .unwrap()
+                .valid()
+        );
+        raw["state"]["board"]["seed"] = 42.into();
+        assert!(serde_json::from_value::<Scene>(raw).is_err());
     }
 }

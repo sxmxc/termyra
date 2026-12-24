@@ -2,7 +2,9 @@
 
 Termyra is in pre-stable development. Breaking changes are permitted. Replace obsolete implementations directly. Backward compatibility, historical data migrations, deprecated aliases and compatibility adapters require an explicit product requirement or owner request. Current-version persistence, security, integrity and recovery remain mandatory. The owner will establish a supported migration and compatibility policy before stable release.
 
-From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24+, rustup, stable Rust with linker, rustfmt and Clippy, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](src/content/docs/hosting/self-hosting.md#secure-local-stack) for the smaller play-only installation.
+From the root run `just` for discovery and `just --show rebuild` to inspect a recipe. Install OpenSSL 3, Node 24+, rustup, a linker, Docker Compose with Linux containers and !reset, and just. See [browser-only setup](src/content/docs/hosting/self-hosting.md#secure-local-stack) for the smaller play-only installation.
+
+Run `rustup toolchain install --no-self-update` in the repository root. Local Cargo commands and CI use the Rust version, rustfmt and Clippy specified in [rust-toolchain.toml](../rust-toolchain.toml). This leaves your global default unchanged. Install the WASM target with `rustup target add wasm32-unknown-unknown` before linting. When updating the pin, run `just check` and `just lint` on the new toolchain.
 
 ## Container workflow
 

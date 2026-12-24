@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 24
       - uses: extractions/setup-just@v4
-      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: rustup toolchain install --no-self-update
       - run: node scripts/check.mjs --fast
       - id: scope
         name: Require full checks unless only prose changed on a verified base
@@ -63,8 +63,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: rustup toolchain install stable --profile minimal --component clippy
-      - run: rustup default stable
+      - run: rustup toolchain install --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.suite }}
