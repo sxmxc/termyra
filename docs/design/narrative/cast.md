@@ -118,3 +118,35 @@ These histories hold independently of which introductions a player gets. Ages ar
 - **Wren**, Human, 30, she, grew up in the last of the spillway houses. She keeps a sewing kit in a tobacco tin and can make a seam look years old. She likes winning almost as much as she likes being useful. **Gant**, Dwarf, 82, he, began by weighing his father's catch against stones on the quay. He knows exactly how a short measure hurts the poorest buyer and has never had to tell a guard where his own children sleep.
 - **Eska**, Gnome, 47, she, studied refraction in Veyrhold. Ink stains the bridge of her nose from pushing up her spectacles with a quill. She fears her own eagerness to obtain a striking result. **Bryn**, Human, 52, he, once ran the saw on piecework and taught his two sons to cut slate instead. He dislikes a lecturer until he finds one willing to stand beside the blade.
 - **Iven**, Human, 25, learned pumps from his mother in Harrowden. She lost the thumb before her first term. She used to wake him by knocking a spanner against a bed leg. He is very good at teaching a frightened apprentice and ashamed of wanting to catch the coach alone. The other bearer, a Human mother of 33, earns her living piecing quilts on the far side of a window. Her sense of how long a child can safely be alone informs every answer. The first clerk had buried six children. The patron tells that history to justify a choice and has no independent claim to be that clerk.
+
+## People remembered in the March
+
+The [history](history.md) places these figures in time. The living rulers act through orders and kin. A witness to the first winter has only their own view of events.
+
+**Queen Arra.** Arra came from the quarry towns of the upper Rill. A mason’s daughter, she learned to estimate the number of men in a column by counting the time between the first boots crossing a bridge and the last. As battle queen she sent a train of empty carts round the south spur while the quarry crews broke through to the springs from inside.
+
+Her wife, the daughter of a ferryman, taught her how many times a royal party could cross the river in a day before the market boats had to turn for home. Arra made the crossing part of the coronation. For centuries a ruler had to be seen on both sides of the mountain doors. Quarry effigies show her in a short working coat with a measuring cord round her waist. The crown was once a separate piece of painted wood. Very few survive.
+
+**King Osric.** Osric of Veyr can splice a line behind his back. He learned as a hostage in Osren where the other boys made him play the part of the prisoner even in games. At forty-six he still rubs the pale welt under his chin when a visitor brings up the islands. He split it on a boom the summer before he went home.
+
+Seventeen years into his reign he would like to send a marriage procession east. His sister would send the ridge horse first. They hear the same reports of captured horses at the stations of the pass. Osric knows the cost of guarding every mile of a grain road in winter. He has a much poorer idea of the time a relief wagon takes to climb from Lastbridge to the mines.
+
+**Queen Meret.** The people of the wells elected Meret after she kept three neighbouring towns supplied through a summer on a single spring. She is in her sixth dry year. On visits she still brings the long silver spoon with which she tasted the water at the bottom of the delivery jars. A little salt is easiest to hide in the first pour.
+
+Her father’s cousins have stock on both sides of Greycap. Her brother rides with the western escort while she gives shelter to men who steal horses from its tax stations. At a family wedding they took turns watching the gifts. Rain will end her term. Agreeing a marriage with the western house could bind the wells for generations.
+
+**Saint Orra.** Orra trained as a travelling healer while her family ran a string of pack animals on the chalk ridge. A small woman with a marked stoop, she carried taller patients in a sling with the knees drawn up. The first image at the spring shows the strap cutting into her shoulder. Later copies give her a band of gold in its place.
+
+She brought two sick people over the ridge on successive nights and died on the third journey. In the version told at the hospice she turned back for a patient who had refused to travel until someone fed his animals. The ministries disagree about the god she served. They still leave a bin of oats at the gate.
+
+**Dame Rell.** Dame Rell served on the first watch of an Avarren evacuation gate. The White Gloves keep her name on a gallery. A spare pair of gloves hangs at her post. Novices practise changing places in the width of the threshold without brushing the next guard’s sleeves.
+
+Rell had worked the lower hinge through two floods. She knew the weight of the bar and which side to lift first. The inscription on the blade records her execution for lifting it. The order teaches that she let fever in. The inscription gives her promise of shelter and says nothing about the health of the people outside. Lia has to decide which words to repeat.
+
+**Nel.** Nel worked a short ferry between the infirmary and the lower houses. A broad flat punt could take two beds laid across it. She knew the height of the arch under the landing to within a finger and had scraped most of the paint off the highest point of her own hat.
+
+During the first flood Nel went back for the infants with Aster. There was no room to stand and pole under the landing. They hauled the boat along by the tops of the door frames. Sen remembers that they returned for the children. Even she cannot give a complete count.
+
+**Aster.** Aster was a porter in the infirmary at the time of the evacuation. He knew which cots would fit through the narrow door to the landing. His sister had worked the same ward and taught him to pin the foot of a blanket to the head before moving a sleeping child.
+
+When the water came up through the nursery floor he and Nel went back for the infants. The habit of keeping a large pin at the foot of a cot survives in river households. Some families say they have one of Aster’s pins. A brass pin changes hands with every new baby and nobody keeps a tally.
