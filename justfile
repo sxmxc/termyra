@@ -129,10 +129,10 @@ test package='' filter='':
 test-integration package='' filter='':
     node scripts/check.mjs --integration {{if package =~ '^[a-z-]*$' { package } else { error('Invalid package') }}} {{if filter =~ '^([a-zA-Z0-9_][a-zA-Z0-9_:.-]*)?$' { filter } else { error('Invalid filter') }}}
 
-# Run tooling, WASM lint or a real journey. See just verify --help
+# Check changed files, tooling, WASM or a real journey. See just verify --help
 [group('verification')]
-verify scope='--help':
-    node scripts/check.mjs {{if scope == '--help' { '--help' } else if scope =~ '^(tools|wasm|story|people|gameplay|characters|social|auth|e2e|review|ci)$' { '--' + scope } else { error('Invalid verification selection') }}}
+verify scope='--help' option='' flag='':
+    node scripts/check.mjs {{if scope == '--help' { '--help' } else if scope =~ '^(changed|tools|wasm|story|people|gameplay|characters|social|auth|e2e|review|ci)$' { '--' + scope } else { error('Invalid verification selection') }}} {{if option =~ '^[a-zA-Z0-9_./@~-]*$' { option } else { error('Invalid comparison revision') }}} {{if flag =~ '^(--dry-run)?$' { flag } else { error('Expected --dry-run') }}}
 
 # Build isolated images and exercise remote outages
 [group('verification')]

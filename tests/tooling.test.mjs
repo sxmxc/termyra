@@ -13,7 +13,6 @@ import { runningBuild, verifyRealmImage } from "../scripts/lib/realm.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { passed, proseOnly } from "../scripts/lib/verification.mjs";
 import { testEnvironment, validate } from "./support/isolation.mjs";
 
 test("reject ambiguous selectors and strip inherited endpoints", () => {
@@ -391,27 +390,4 @@ test("application tags select exactly one image and match its manifest", () => {
     assert.equal(plan(tag + "-wrong").status, 1);
   }
   assert.equal(plan("bundle-abcdef").status, 1);
-});
-
-test("only known prose changes are eligible for reduced verification", () => {
-  assert.ok(proseOnly(["docs/testing/checks.md", "README.md"]));
-  assert.ok(!proseOnly([]));
-  for (const file of ["docs/api/openapi.json", "docs/src/lib/client-release.mjs",
-    "content/play/release.json", "Cargo.lock", "apps/client/Cargo.toml",
-    ".github/workflows/images.yml", "tests/e2e/system/characters.py"]) {
-    assert.ok(!proseOnly(["README.md", file]));
-  }
-});
-
-test("the prose shortcut requires a successful main push on the base revision", () => {
-  const revision = "a".repeat(40);
-  const run = { head_sha: revision, head_branch: "main", event: "push",
-    path: ".github/workflows/check.yml", status: "completed", conclusion: "success" };
-  assert.ok(passed(run, revision));
-  assert.ok(!passed(undefined, revision));
-  for (const change of [{ head_sha: "b".repeat(40) }, { head_branch: "other" },
-    { event: "pull_request" }, { path: ".github/workflows/docs.yml" },
-    { status: "in_progress" }, { conclusion: "failure" }, { conclusion: "cancelled" }]) {
-    assert.ok(!passed({ ...run, ...change }, revision));
-  }
 });

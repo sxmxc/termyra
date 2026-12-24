@@ -14,7 +14,8 @@ from .provisioning import quick, realm
 
 
 def exercise_people(page, term, restart, reconnect):
-    out = Path("artifacts/review/people")
+    root = Path(os.environ["XDG_DATA_HOME"]) if os.environ.get("TERMYRA_CAPTURE") == "temporary" else Path.cwd()
+    out = root / "artifacts/review/people"
     for directory in (out.parent.parent, out.parent, out):
         if directory.is_symlink():
             raise RuntimeError("Unsafe gallery path")

@@ -10,8 +10,9 @@ from .provisioning import quick, realm
 
 
 def exercise_story(page, term, restart):
-    out = Path("artifacts/review/story")
-    for directory in (Path("artifacts"), out.parent, out):
+    root = Path(os.environ["XDG_DATA_HOME"]) if os.environ.get("TERMYRA_CAPTURE") == "temporary" else Path.cwd()
+    out = root / "artifacts/review/story"
+    for directory in (out.parent.parent, out.parent, out):
         if directory.is_symlink():
             raise RuntimeError("Cannot capture in a symlinked directory")
         directory.mkdir(exist_ok=True)
