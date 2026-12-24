@@ -598,9 +598,10 @@ pub(super) async fn load(
                 }
                 return Ok(next);
             }
-            (CharacterCommand::Play { id, .. }, CharacterReply::Playing { request: n, scene })
-                if n == request && scene.valid() =>
-            {
+            (
+                CharacterCommand::Play { id, action, .. },
+                CharacterReply::Playing { request: n, scene },
+            ) if n == request && scene.valid() => {
                 let sheet = selected_sheet
                     .take()
                     .or_else(|| match &current?.mode {
@@ -622,7 +623,7 @@ pub(super) async fn load(
                         play.social = old.social.clone();
                         play.prompt = old.prompt.clone();
                         play.prompt.confirm = None;
-                        play.continue_reading(old);
+                        play.continue_reading(old, action.as_ref());
                         if old.reading.people
                             && matches!(play.scene.state, protocol::play::PlayState::Tavern(_))
                             && old.scene.story.dialogue.is_none()
@@ -858,6 +859,28 @@ mod gameplay_tests {
             notice: "",
             serial: 0,
         }
+    }
+
+    #[test]
+    fn backing_out_never_puts_the_highlighted_words_in_the_players_mouth() {
+        let Mode::Play(mut old) = tavern().mode else {
+            panic!()
+        };
+        old.scene.story.dialogue = Some(protocol::play::Dialogue {
+            person: 1,
+            speaker: "Guide".into(),
+            roll: None,
+            lines: vec![protocol::play::Utterance::Speech("Ready?".into())],
+            responses: vec![
+                ("yes".into(), "Yes.".into(), None),
+                ("no".into(), "No.".into(), None),
+            ],
+        });
+        let mut next = old.clone();
+        next.continue_reading(&old, Some(&Move::Leave));
+        assert_eq!(next.reading.history, ["Guide · Ready?"]);
+        next.continue_reading(&old, Some(&Move::Reply("no".into())));
+        assert_eq!(next.reading.history, ["Guide · Ready?", "> No."]);
     }
 
     #[test]

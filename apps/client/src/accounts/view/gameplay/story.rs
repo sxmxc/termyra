@@ -308,10 +308,23 @@ impl Play {
                 .reading
                 .history
                 .iter()
-                .map(|s| Line::styled(s.clone(), t.muted))
+                .flat_map(|s| paragraphs(s, t.muted))
                 .collect();
             if !lines.is_empty() {
                 lines.push(Line::styled("─", t.title));
+            }
+            // Begin at the first line of a long answer. Short replies still
+            // leave the selected question and earlier context in view.
+            if self.reading.scroll.get() == usize::MAX {
+                let rows = lines
+                    .iter()
+                    .map(|line| {
+                        Paragraph::new(line.clone())
+                            .wrap(Wrap { trim: true })
+                            .line_count(body.width)
+                    })
+                    .sum();
+                self.reading.scroll.set(rows);
             }
             if let Some((die, bonus, dc, ok)) = d.roll {
                 lines.push(check_line(
@@ -395,6 +408,68 @@ fn xp_bar(thresholds: &[u32; 20], xp: u64, width: usize, filling: bool) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_opening_can_be_read_on_a_compact_grid() {
+        use protocol::roster::Sheet;
+        use ratatui::{Terminal, backend::TestBackend};
+        let story = |directory: &str| {
+            std::fs::read_dir(format!("../../content/{directory}"))
+                .unwrap()
+                .map(|entry| {
+                    let mut path = entry.unwrap().path();
+                    if directory == "classes" {
+                        path.push("class.json");
+                    }
+                    let v: serde_json::Value =
+                        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+                    v["opening"].as_str().unwrap().to_owned()
+                })
+                .collect::<Vec<_>>()
+        };
+        let (races, jobs, classes) = (story("races"), story("backgrounds"), story("classes"));
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        let theme = Theme::detect();
+        let mut p = Play::new(
+            serde_json::from_str(include_str!("../../../../../../tests/support/tavern.json"))
+                .unwrap(),
+            Sheet {
+                profile: None,
+                id: "1".into(),
+                attributes: [10; 6],
+                pronouns: None,
+                items: 0,
+                trained: 0,
+            },
+        );
+        p.reading.revealed = 2;
+        p.scene.story.opening = true;
+        let mut count = 0;
+        for race in &races {
+            for job in &jobs {
+                for class in &classes {
+                    p.scene.story.prologue = Some([race.clone(), job.clone(), class.clone()]);
+                    assert!(p.scene.valid());
+                    p.reading.scroll.set(usize::MAX);
+                    let frame = terminal.draw(|f| p.opening(f, f.area(), &theme)).unwrap();
+                    let grid = frame
+                        .buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    let tail = class.split_whitespace().last().unwrap();
+                    assert!(
+                        grid.contains(tail) && grid.contains("Enter the Tin Bell"),
+                        "{grid}"
+                    );
+                    count += 1;
+                }
+            }
+        }
+        assert_eq!(count, 864);
+    }
+
     #[test]
     fn crossed_thresholds_fill_before_the_next_span() {
         let mut levels = std::array::from_fn(|i| i as u32 * 100);

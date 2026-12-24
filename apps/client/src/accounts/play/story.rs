@@ -195,7 +195,7 @@ impl Play {
             || self.reading.journal
             || self.reading.people && matches!(self.scene.state, PlayState::Expedition { .. })
     }
-    pub fn continue_reading(&mut self, old: &Play) {
+    pub fn continue_reading(&mut self, old: &Play, action: Option<&Move>) {
         self.reading.section = old.reading.section;
         for i in 0..5 {
             let before = old.pages(i);
@@ -216,7 +216,9 @@ impl Play {
             h.clone_from(&old.reading.history);
             h.extend(d.lines.iter().map(|l| conversation_line(l, &d.speaker)));
             self.reading.scroll.set(usize::MAX);
-            if let Some(r) = d.responses.get(old.reading.reply) {
+            if let Some(Move::Reply(key)) = action
+                && let Some(r) = d.responses.iter().find(|r| &r.0 == key)
+            {
                 h.push(format!("> {}", r.1));
             }
             h.drain(..h.len().saturating_sub(60));
