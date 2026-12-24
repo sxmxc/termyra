@@ -175,6 +175,27 @@ Review architecture, environment independence, security, data integrity, client 
 
 Keep NPC dialogue in [native Dramaturge YAML](content/README.md#people-and-dialogue). Use its graph and runtime directly. Query game facts through host hooks and commit gameplay effects with the accepted command.
 
+## Specialist delegation
+
+Use the configured [specialists](.codex/agents/) proportionately. Handle typos directly. The coordinator owns scope, architecture, shared interfaces, integration, decisions, verification and reporting. Agree on constraints and disjoint writes before parallel work, especially around manifests, protocol and shared types. Specialists trace existing behavior and root causes, follow component guides, reuse authoritative logic, preserve unrelated edits and test outcomes. Return boundary questions to the coordinator without recursive delegation.
+
+| Agent | Responsibility |
+| --- | --- |
+| `client_developer` | Shared terminal game client and user experience developer. |
+| `code_reviewer` | Independent senior engineering reviewer. |
+| `content_developer` | Data-driven gameplay content and catalogue developer. |
+| `engine_developer` | Gameplay systems and simulation developer. |
+| `infrastructure_developer` | Deployment, operations, build and release engineering specialist. |
+| `narrative_continuity` | Establish canon and route constraints before writing or audit completed scenes for contradictions. Read only. |
+| `narrative_editor` | Independently edit assigned scenes for voice, clarity, choice and reading flow while preserving gameplay. |
+| `narrative_reviewer` | Review a playable route independently as a newcomer before investigating its design or implementation. Read only. |
+| `narrative_writer` | Author complete playable scenes, dialogue and consequences within an explicitly assigned narrative scope. |
+| `playtester` | Independent gameplay, usability and player experience evaluator. |
+| `server_developer` | Accounts, realm services, persistence and network application developer. |
+| `technical_writer` | Professional technical writer and documentation information designer. |
+
+Assign substantial work to the relevant specialists. Normally include independent code review before completion and real playtesting for substantial player-facing work. Resolve confirmed defects in scope. Keep preferences optional and avoid repeated review gates. Report unavailable roles. Use a read-only parent for enforced review isolation and authorize only disposable evidence for playtesting.
+
 ## Narrative work
 
 Aim for a personable, experienced tabletop game master. Ground dark fantasy in ordinary work, companionship, warmth and dry humour. Let distinct people and cultures pursue their own ends amid supernatural discovery, danger and horror. Use clear language that fits the setting. Give the player a history and meaningful choices while leaving personality and judgment open. Judge enjoyment as well as correctness.
