@@ -1,0 +1,102 @@
+with: custa
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_63_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_63_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_63
+    say: ''
+    next: brief
+  offer:
+    say: Our new sister takes her oath tomorrow. Tradition says she must touch the old blade. The
+      last custodian had it buried with a traitor. Bring me its words if the iron won’t come free.
+    options:
+      - id: brief_6200
+        say: I’ll look for the blade.
+        then:
+          - accept: 62
+          - accept: 63
+        go: brief
+      - id: later_6290
+        say: I should hear the words we use now first.
+        go: later
+  later:
+    say: “Shelter those admitted by the order.” I’ve said it over a hundred young hands. Mine were
+      shaking the first time.
+    next: end
+  brief:
+    say: Follow the funeral path to the blade. Read the inscription before you advise Lia at the sanctuary
+      door.
+    next: end
+  return:
+    when: completed_620
+    say:
+      - Lia’s at the gate in her new gloves with three families. My superiors say I must dismiss her.
+      - when: outcome_62_2
+        replaces: true
+        text: They granted Lia six places. There are nine people outside. They’ll stay together or
+          go hungry together.
+    options:
+      - id: close1_6301
+        say: Open the chapter house on my authority.
+        when: outcome_62_1
+        then:
+          - finish:
+              - 63
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_6302
+        say: Put the families in my care outside the gate.
+        then:
+          - finish:
+              - 63
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: I’ve sent blankets. Lia has put the gloves away. She says you can’t wash a child in them.
+    next: end
+  close2:
+    say: We can feed them from the hatch. Tomorrow I’ll have to explain where the flour went.
+    next: end
+  supper_news:
+    when: completed_622
+    say: Lia’s washing those gloves in my soup kettle. You can tell her I did notice.
+    options:
+      - id: account_30622
+        say: What are you doing about the next wagon?
+        go: account
+      - id: company_32622
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - I’ll read the names myself. The worst of it is knowing precisely how many we could have taken
+        if I’d left the order’s trunks behind.
+      - when: decided_escort_out
+        replaces: true
+        text: I’m walking with Lia. If I have to tell a woman she can’t ride, I can carry one of her
+          bags.
+      - when: decided_reform
+        replaces: true
+        text: We’ve given the hatch keeper a copy. Last night a sergeant tried to pull rank. She asked
+          him to read his own signature aloud.
+    next: end
+  company:
+    speaker: action
+    say: Vera puts the lid back on the kettle. Together you watch steam rise through the little hole
+      in the handle.
+    next: end

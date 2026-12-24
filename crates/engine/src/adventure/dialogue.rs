@@ -1,6 +1,7 @@
-//! Private knowledge is independent of expedition receipts. Only explicit
-//! choices traverse edges. Opening a greeting never runs an effect.
+//! Dramaturge selects lines and options. Termyra resolves mechanical effects
+//! on the same transactional candidate as all other gameplay commands.
 use super::*;
+use dramaturge::serialization::dto::{IntoModel, TextProgressDto};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -36,92 +37,6 @@ pub enum NoteSource {
     Outcome(u32, u32),
     Text(String),
 }
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Dialogue {
-    #[serde(rename = "conversation")]
-    pub id: String,
-    pub greetings: Vec<Greeting>,
-    pub nodes: Vec<Node>,
-}
-impl Book {
-    pub fn conversation_for(&self, p: &Person) -> Option<&Dialogue> {
-        self.dialogue.iter().find(|d| d.id == p.dialogue)
-    }
-    pub(super) fn replies(&self) -> impl Iterator<Item = &Response> {
-        self.dialogue
-            .iter()
-            .flat_map(|d| &d.nodes)
-            .flat_map(|n| &n.responses)
-    }
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Greeting {
-    #[serde(default)]
-    pub when: Requirements,
-    pub next: String,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[serde(untagged)]
-pub enum PassageText {
-    Speech(String),
-    Sequence(Vec<tactics::Utterance>),
-}
-impl PassageText {
-    pub fn lines(&self) -> Vec<tactics::Utterance> {
-        match self {
-            Self::Speech(s) => vec![tactics::Utterance::Speech(s.clone())],
-            Self::Sequence(lines) => lines.clone(),
-        }
-    }
-    pub fn valid(&self) -> bool {
-        tactics::Utterance::valid(&self.lines())
-    }
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Node {
-    pub id: String,
-    pub text: PassageText,
-    #[serde(default)]
-    pub reuse: Option<String>,
-    #[serde(default)]
-    pub variants: Vec<Line>,
-    #[serde(default)]
-    pub responses: Vec<Response>,
-    #[serde(default)]
-    pub end: bool,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Line {
-    pub when: Requirements,
-    pub text: PassageText,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Response {
-    pub id: u32,
-    pub label: String,
-    #[serde(default)]
-    pub when: Requirements,
-    pub next: Option<String>,
-    pub service: Option<tactics::Service>,
-    pub check: Option<Test>,
-    #[serde(default)]
-    pub effects: Vec<ResponseEffect>,
-}
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Test {
-    pub skill: String,
-    pub dc: i16,
-    pub failure: String,
-    #[serde(default)]
-    pub assist: bool,
-}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Knowledge {
@@ -134,8 +49,14 @@ pub struct Knowledge {
     pub discoveries: BTreeSet<u32>,
     pub decisions: BTreeSet<String>,
     pub quests: BTreeMap<u32, Option<u32>>,
-    pub(super) used: BTreeSet<u32>,
+    /// Durable gameplay receipts, independent of conversational recollections.
+    #[serde(rename = "used")]
+    pub(super) claims: BTreeSet<u32>,
     attempts: BTreeMap<u32, bool>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    memories: BTreeMap<u32, BTreeSet<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    progress: BTreeMap<u32, TextProgressDto>,
     pub conversation: Option<(u32, String)>,
     checks: Stream,
 }
@@ -150,7 +71,9 @@ impl Knowledge {
             discoveries: BTreeSet::new(),
             decisions: BTreeSet::new(),
             quests: BTreeMap::new(),
-            used: BTreeSet::new(),
+            claims: BTreeSet::new(),
+            memories: BTreeMap::new(),
+            progress: BTreeMap::new(),
             attempts: BTreeMap::new(),
             conversation: None,
             checks: Stream::new(seed ^ 0x7734_7410_b73d_988a),
@@ -181,54 +104,326 @@ impl Game {
                 _ => false,
             }
     }
-    pub fn conversation<'a>(&self, b: &'a Book) -> Option<(&'a Person, &'a Node)> {
-        let (person, node) = self.story.conversation.as_ref()?;
-        let p = b.npcs.iter().find(|p| p.id == *person)?;
-        Some((
-            p,
-            b.conversation_for(p)?
+}
+
+use dramaturge::{
+    self as drama, DialogCursor, DialogText, DialogWorldState, DialogueOption, DialogueRuntime,
+    Outcome,
+};
+use tactics::Utterance;
+
+/// Only mechanical fingerprints and symbolic keys enter the realm catalogue.
+/// Dense ids belong to this particular load of the script.
+#[derive(Debug, Serialize)]
+pub struct Script {
+    pub id: String,
+    pub entries: Vec<String>,
+    pub pins: BTreeMap<String, (String, Vec<String>)>,
+    #[serde(skip)]
+    pub graph: drama::DialogueGraph<StoryEffect>,
+    #[serde(skip)]
+    pub symbols: drama::SymbolTable,
+}
+type Choice = DialogueOption<StoryEffect>;
+impl Script {
+    pub fn command(&self, o: &Choice) -> Option<u32> {
+        self.symbols
+            .option_key(o.id)?
+            .rsplit_once('_')?
+            .1
+            .parse()
+            .ok()
+    }
+    // Native progress is keyed by our symbolic line owner and the fragment
+    // key. Reject stale references before restoring a character.
+    fn valid_progress(&self, saved: &TextProgressDto) -> bool {
+        let fragments = |owner: &str| {
+            let (key, index) = owner.rsplit_once('.')?;
+            let node = self.graph.node(self.symbols.node(key)?)?;
+            let (_, DialogText::Fragments(parts)) = node.all_lines().nth(index.parse().ok()?)?
+            else {
+                return None;
+            };
+            Some(parts)
+        };
+        let mut owners = BTreeSet::new();
+        let mut keys = BTreeSet::new();
+        saved.named.is_empty()
+            && !saved.owners.is_empty()
+            && saved.owners.iter().all(|o| {
+                o.resolutions > 0
+                    && owners.insert(o.owner.as_str())
+                    && fragments(&o.owner).is_some()
+            })
+            && saved.fragments.iter().all(|f| {
+                let Some((owner, key)) = f.key.split_once('/') else {
+                    return false;
+                };
+                owners.contains(owner)
+                    && keys.insert(&f.key)
+                    && fragments(owner).is_some_and(|parts| {
+                        parts.iter().enumerate().any(|(i, part)| {
+                            part.key
+                                .as_deref()
+                                .map_or_else(|| key == i.to_string(), |k| k == key)
+                                && f.pick
+                                    .is_none_or(|idx| (idx as usize) < part.variants.len())
+                        })
+                    })
+            })
+    }
+    fn recall(&self, k: &Knowledge, id: u32) -> Option<DialogWorldState> {
+        let mut state = DialogWorldState::new();
+        for key in k.memories.get(&id).into_iter().flatten() {
+            state.add_memory(
+                self.symbols.entity(&self.id)?,
+                drama::Memory::new(self.symbols.memory(key)?)
+                    .with_subject(self.symbols.entity(drama::SymbolTable::PLAYER_KEY)?),
+            );
+        }
+        Some(state)
+    }
+}
+impl Book {
+    pub fn script(&self, p: &Person) -> Option<&Script> {
+        self.dialogue.iter().find(|s| s.id == p.dialogue)
+    }
+    pub fn options(&self) -> impl Iterator<Item = (u32, &Choice)> {
+        self.dialogue.iter().flat_map(|s| {
+            s.graph
                 .nodes
                 .iter()
-                .find(|n| n.id == *node)?,
-        ))
+                .flat_map(|n| &n.options)
+                .filter_map(|o| Some((s.command(o)?, o)))
+        })
     }
-    pub fn responses<'a>(&self, b: &'a Book) -> Vec<&'a Response> {
-        let Some((p, n)) = self.conversation(b) else {
-            return vec![];
-        };
-        if n.end || !self.present(b, p) {
-            return vec![];
-        }
-        let source = if let Some(key) = &n.reuse {
-            let Some(shared) = b
-                .conversation_for(p)
-                .and_then(|d| d.nodes.iter().find(|v| v.id == *key))
-            else {
-                return vec![];
-            };
-            shared
+}
+pub fn effects(o: &Choice) -> impl Iterator<Item = &StoryEffect> {
+    o.outcomes.iter().filter_map(|e| {
+        if let Outcome::Host(h) = e {
+            Some(h)
         } else {
-            n
-        };
-        source
-            .responses
-            .iter()
-            .filter(|r| self.can_reply(b, r))
-            .collect()
-    }
+            None
+        }
+    })
+}
+fn check(o: &Choice) -> Option<(&str, i16, bool)> {
+    effects(o).find_map(|e| {
+        if let StoryEffect::Check { skill, dc, assist } = e {
+            Some((skill.as_str(), *dc, *assist))
+        } else {
+            None
+        }
+    })
+}
+fn grants(o: &Choice) -> bool {
+    effects(o).any(|e| !matches!(e, StoryEffect::Check { .. } | StoryEffect::Service(_)))
+}
 
-    fn can_reply(&self, b: &Book, r: &Response) -> bool {
-        use ResponseEffect::*;
-        if self.story.used.contains(&r.id) || !r.when.allows(self) {
+/// A gameplay leaf of a native condition. Boolean composition stays in Dramaturge.
+pub fn requirement(key: &str) -> Option<quest::Fact> {
+    use quest::Fact::*;
+    if key == "tavern" {
+        return Some(Tavern(true));
+    }
+    let (k, v) = key.split_once('_')?;
+    let id = || v.parse().ok();
+    Some(match k {
+        "adventure" => Adventure(id()?),
+        "visited" => Visited(v.into()),
+        "cleared" => Cleared(v.into()),
+        "examined" => Examined(v.into()),
+        "read" => Read(v.into()),
+        "disabled" => Disabled(v.into()),
+        "moved" => Moved(v.into()),
+        "possession" => Possession(id()?),
+        "completed" => Completed(id()?),
+        "met" => Met(id()?),
+        "discovered" => Discovered(id()?),
+        "undiscovered" => Undiscovered(id()?),
+        "decided" => Decided(v.into()),
+        "active" => Active(id()?),
+        "resolved" => Resolved(id()?),
+        "outcome" => {
+            let (q, n) = v.split_once('_')?;
+            Outcome(q.parse().ok()?, n.parse().ok()?)
+        }
+        "class" => Class(v.into()),
+        "race" => Race(v.into()),
+        "background" => Background(v.into()),
+        "trait" => Trait(v.into()),
+        "path" => Path(v.into()),
+        "level" => Level(v.parse().ok()?),
+        "trained" => Trained(v.into()),
+        "item" => Item(v.into()),
+        "companion" => CompanionClass(v.into()),
+        "member" => MemberClass(v.into()),
+        _ => return None,
+    })
+}
+pub fn attempt(key: &str) -> Option<u32> {
+    key.strip_prefix("passed_")?.parse().ok()
+}
+
+struct Rules<'a>(&'a Game);
+impl drama::CustomHandler<DialogWorldState> for Rules<'_> {
+    fn condition(&self, key: &str, _: &[drama::FactValue], _: &DialogWorldState) -> bool {
+        if let Some(id) = attempt(key) {
+            return self.0.story.attempts.get(&id) == Some(&true);
+        }
+        requirement(key).is_some_and(|f| f.holds(self.0))
+    }
+}
+/// The host hook cannot return an error. Stage the ordered operations and
+/// resolve them on Game's transactional candidate before committing memory.
+#[derive(Default)]
+struct Pending(Vec<StoryEffect>);
+impl drama::CustomHandler<DialogWorldState> for Pending {}
+impl drama::HostHandler<StoryEffect, DialogWorldState> for Pending {
+    fn host_outcome(&mut self, h: &StoryEffect, _: &mut DialogWorldState) {
+        self.0.push(h.clone())
+    }
+}
+
+pub struct Exchange<'a> {
+    pub person: &'a Person,
+    pub lines: Vec<Utterance>,
+    pub choices: Vec<(u32, String, Option<String>)>,
+}
+impl Game {
+    fn runtime(
+        &self,
+    ) -> drama::DefaultRuntime<
+        drama::DefaultConditionEvaluator<Rules<'_>>,
+        drama::DefaultOutcomeApplier<Pending>,
+    > {
+        drama::DefaultRuntime::with_parts(
+            drama::DefaultConditionEvaluator::with_custom(Rules(self)),
+            drama::DefaultOutcomeApplier::with_custom(Pending::default()),
+        )
+    }
+    // The save points to the first line of the exchange. Automatic steps
+    // are pure, so a restored screen can resolve them without repeating effects.
+    fn exchange<'a>(
+        &self,
+        b: &'a Book,
+    ) -> Option<(&'a Person, &'a Script, drama::Advance, DialogWorldState)> {
+        let (id, key) = self.story.conversation.as_ref()?;
+        let p = b.npcs.iter().find(|p| p.id == *id)?;
+        let s = b.script(p)?;
+        let mut state = s.recall(&self.story, *id)?;
+        let mut cursor = DialogCursor::new(s.symbols.node(key)?);
+        let a = self.runtime().advance(&s.graph, &mut cursor, &mut state);
+        matches!(a.stop, drama::AdvanceStop::Choice | drama::AdvanceStop::End)
+            .then_some((p, s, a, state))
+    }
+    pub fn conversation<'a>(&self, b: &'a Book) -> Option<Exchange<'a>> {
+        let (p, s, a, state) = self.exchange(b)?;
+        let runtime = self.runtime();
+        let lines = self.lines(b, p, s, &a, &state)?.0;
+        if !Utterance::valid(&lines) {
+            return None;
+        }
+        let mut choices = vec![];
+        if self.present(b, p) {
+            let node = s.graph.node(*a.entered.last()?)?;
+            for o in runtime.available_options(node, &state) {
+                let id = s.command(o)?;
+                if !self.eligible(b, id, o) {
+                    continue;
+                }
+                let DialogText::Inline(label) = &o.text else {
+                    return None;
+                };
+                choices.push((id, label.clone(), check(o).map(|v| v.0.to_owned())));
+            }
+        }
+        Some(Exchange {
+            person: p,
+            lines,
+            choices,
+        })
+    }
+    // Resolve a preview. Progress is committed only on an accepted choice
+    // or departure, never on redraw, reconnect or a rejected command.
+    fn lines(
+        &self,
+        b: &Book,
+        p: &Person,
+        s: &Script,
+        a: &drama::Advance,
+        state: &DialogWorldState,
+    ) -> Option<(Vec<Utterance>, drama::TextProgress)> {
+        let runtime = self.runtime();
+        let mut progress = self
+            .story
+            .progress
+            .get(&p.id)
+            .cloned()
+            .unwrap_or_default()
+            .into_model();
+        let mut lines = vec![];
+        for id in &a.entered {
+            let n = s.graph.node(*id)?;
+            for (index, (speaker, text)) in n.all_lines().enumerate() {
+                let role = s.symbols.entity_key(speaker.0)?;
+                let owner = format!("{}.{index}", s.symbols.node_key(*id)?);
+                let track = matches!(text,DialogText::Fragments(v) if v.iter().any(|f|!matches!(f.mode,drama::FragmentMode::Always)));
+                let mut transient = drama::TextProgress::new();
+                let record = if track { &mut progress } else { &mut transient };
+                let mut cosmetic = drama::SplitMix64::new(u64::from(record.resolutions(&owner)));
+                for piece in drama::resolve_text(
+                    text,
+                    &owner,
+                    state,
+                    &runtime.evaluator,
+                    record,
+                    &mut cosmetic,
+                ) {
+                    let t = piece.text.as_str()?;
+                    if t.is_empty() {
+                        continue;
+                    }
+                    lines.push(match role {
+                        "action" => Utterance::Action(t.into()),
+                        "narration" => Utterance::Narration(t.into()),
+                        "player_action" => Utterance::PlayerAction(t.into()),
+                        drama::SymbolTable::PLAYER_KEY => Utterance::PlayerSpeech(t.into()),
+                        who if who == s.id => Utterance::Speech(t.into()),
+                        who => Utterance::Guest {
+                            speaker: b.npcs.iter().find(|p| p.dialogue == who)?.name.clone(),
+                            text: t.into(),
+                        },
+                    });
+                }
+            }
+        }
+        Some((lines, progress))
+    }
+    fn record_reading(&mut self, b: &Book) -> Result<(), Error> {
+        let (p, s, a, state) = self.exchange(b).ok_or(Error::InvalidDefinition)?;
+        let (_, progress) = self
+            .lines(b, p, s, &a, &state)
+            .ok_or(Error::InvalidDefinition)?;
+        if progress.owners().next().is_some() {
+            self.story
+                .progress
+                .insert(p.id, TextProgressDto::from(&progress));
+        }
+        Ok(())
+    }
+    fn eligible(&self, b: &Book, id: u32, o: &Choice) -> bool {
+        if self.story.claims.contains(&id) {
             return false;
         }
-        if let Some(service) = r.service {
-            return service == tactics::Service::Retrain && self.context == Context::Home
-                || self.services().contains(&service);
-        }
+        use StoryEffect::*;
         let mut exchange = false;
-        for effect in &r.effects {
-            match effect {
+        for e in effects(o) {
+            match e {
+                Service(service) => {
+                    return *service == tactics::Service::Retrain && self.context == Context::Home
+                        || self.services().contains(service);
+                }
                 Accept(id) => {
                     if self.story.quests.contains_key(id)
                         || !b.quests.iter().any(|q| q.id == *id && q.when.allows(self))
@@ -238,13 +433,52 @@ impl Game {
                     }
                 }
                 Finish(id, _) if self.story.quests.get(id) != Some(&None) => return false,
-                Finish(..) | Discover(_) | Decide(_) => (),
                 Take(_) | Deliver(_) | Give(_) | Gold(_) | Xp(_) => exchange = true,
+                Finish(..) | Discover(_) | Decide(_) | Check { .. } => (),
             }
         }
-        // Only home exchanges can fail after the conditions above. Reuse execution
-        // so earlier quantities, capacity and overflow affect subsequent operations.
-        !exchange || self.context == Context::Home && self.clone().apply_response(b, r).is_ok()
+        !exchange
+            || self.context == Context::Home && self.clone().apply_effects(b, effects(o)).is_ok()
+    }
+    fn dialogue_check(
+        &mut self,
+        b: &Book,
+        id: u32,
+        o: &Choice,
+    ) -> Result<(bool, Option<Roll>), Error> {
+        let Some((skill, dc, assist)) = check(o) else {
+            return Ok((true, None));
+        };
+        if let Some(previous) = self.story.attempts.get(&id) {
+            return Ok((*previous, None));
+        }
+        let index = *b
+            .guide
+            .attributes
+            .get(skill)
+            .ok_or(Error::InvalidDefinition)?;
+        let score = |h: &Hero| {
+            h.origin.check(
+                h,
+                skill,
+                h.attributes[index],
+                match &self.context {
+                    Context::Dungeon(r) => r.trail.len(),
+                    _ => 0,
+                },
+            )
+        };
+        let mut bonus = score(&self.hero);
+        if assist && let Some(t) = &self.company {
+            for m in t.active().filter(|m| m.hero.hp > 0) {
+                bonus = bonus.max(score(&m.hero));
+            }
+        }
+        let roll = Edge::default().check(&mut self.story.checks, bonus, dc);
+        let success = roll.kept + roll.bonus >= roll.target;
+        self.story.attempts.insert(id, success);
+
+        Ok((success, Some(roll)))
     }
     pub(super) fn speak(&mut self, b: &Book, cmd: Command) -> Result<Event, Error> {
         let mut result = None;
@@ -255,116 +489,135 @@ impl Game {
                     .iter()
                     .find(|p| p.id == id && self.present(b, p))
                     .ok_or(Error::Unavailable)?;
-                let first = b
-                    .conversation_for(p)
-                    .ok_or(Error::InvalidDefinition)?
-                    .greetings
-                    .iter()
-                    .find(|g| g.when.allows(self))
+                let s = b.script(p).ok_or(Error::InvalidDefinition)?;
+                let mut state = s.recall(&self.story, id).ok_or(Error::InvalidDefinition)?;
+                let first = self
+                    .runtime()
+                    .select_entry(&s.graph, &state)
                     .ok_or(Error::InvalidDefinition)?;
-                self.story.conversation = Some((id, first.next.clone()));
+                // Entry predicates see the previous visit. Resume at the first
+                // spoken node, after any silent entry guard, once met is true.
+                let a = self
+                    .runtime()
+                    .advance(&s.graph, &mut DialogCursor::new(first), &mut state);
+                let first = a
+                    .entered
+                    .into_iter()
+                    .find(|id| {
+                        s.graph.node(*id).is_some_and(|n| {
+                            !matches!(&n.text,DialogText::Inline(v) if v.is_empty())
+                                || !n.lines.is_empty()
+                        })
+                    })
+                    .ok_or(Error::InvalidDefinition)?;
+                self.story.conversation = Some((
+                    id,
+                    s.symbols
+                        .node_key(first)
+                        .ok_or(Error::InvalidDefinition)?
+                        .to_owned(),
+                ));
                 self.story.met.insert(id);
             }
-            Command::Leave if self.story.conversation.is_some() => self.story.conversation = None,
+            Command::Leave if self.story.conversation.is_some() => {
+                self.record_reading(b)?;
+                self.story.conversation = None
+            }
             Command::Reply(id) => {
-                let person = self
-                    .story
-                    .conversation
-                    .as_ref()
-                    .ok_or(Error::Unavailable)?
-                    .0;
-                let r = self
-                    .responses(b)
-                    .into_iter()
-                    .find(|r| r.id == id)
+                let (p, s, a, mut state) = self.exchange(b).ok_or(Error::Unavailable)?;
+                if !self.present(b, p) {
+                    return Err(Error::Unavailable);
+                }
+                let mut cursor =
+                    DialogCursor::new(*a.entered.last().ok_or(Error::InvalidDefinition)?);
+                let node = s
+                    .graph
+                    .node(cursor.current)
+                    .ok_or(Error::InvalidDefinition)?;
+                let mut runtime = self.runtime();
+                let o = runtime
+                    .available_options(node, &state)
+                    .find(|o| s.command(o) == Some(id) && self.eligible(b, id, o))
+                    .cloned()
                     .ok_or(Error::Unavailable)?;
-                if let Some(service) = r.service {
+                let target = runtime.choose_option(&o, &mut state);
+                let pending = runtime.applier.custom.0;
+                self.record_reading(b)?;
+                if let [StoryEffect::Service(service)] = pending.as_slice() {
                     self.story.conversation = None;
-                    self.story.tutor = service == tactics::Service::Retrain;
-                    return Ok(Event::Open(service));
+                    self.story.tutor = *service == tactics::Service::Retrain;
+                    return Ok(Event::Open(*service));
                 }
-                if !r.effects.is_empty() {
-                    self.story.used.insert(id);
-                }
-                let mut next = r.next.clone().ok_or(Error::InvalidDefinition)?;
-                let mut success = true;
-                if let Some(test) = &r.check {
-                    if let Some(&success) = self.story.attempts.get(&id) {
-                        self.story.conversation =
-                            Some((person, if success { next } else { test.failure.clone() }));
-                        return Ok(Event::Dialogue(None));
-                    }
-                    let index = *b
-                        .guide
-                        .attributes
-                        .get(&test.skill)
-                        .ok_or(Error::InvalidDefinition)?;
-                    let score = |h: &Hero| {
-                        h.origin.check(
-                            h,
-                            &test.skill,
-                            h.attributes[index],
-                            match &self.context {
-                                Context::Dungeon(r) => r.trail.len(),
-                                _ => 0,
-                            },
-                        )
-                    };
-                    let mut bonus = score(&self.hero);
-                    if test.assist
-                        && let Some(t) = &self.company
-                    {
-                        for m in t.active().filter(|m| m.hero.hp > 0) {
-                            bonus = bonus.max(score(&m.hero));
-                        }
-                    }
-                    let roll = Edge::default().check(&mut self.story.checks, bonus, test.dc);
-                    success = roll.kept + roll.bonus >= roll.target;
-                    self.story.attempts.insert(id, success);
-                    if !success {
-                        next.clone_from(&test.failure);
-                    }
-                    result = Some(roll);
+                let success;
+                (success, result) = self.dialogue_check(b, id, &o)?;
+                if grants(&o) {
+                    self.story.claims.insert(id);
                 }
                 if success {
-                    self.apply_response(b, r)?;
+                    self.apply_effects(b, pending.iter())?;
                 }
-                self.story.conversation = Some((person, next));
+                for (_, m) in state.memories() {
+                    self.story.memories.entry(p.id).or_default().insert(
+                        s.symbols
+                            .memory_key(m.id)
+                            .ok_or(Error::InvalidDefinition)?
+                            .to_owned(),
+                    );
+                }
+                self.story.conversation = match cursor.follow(&target) {
+                    Some(node) => Some((
+                        p.id,
+                        s.symbols
+                            .node_key(node)
+                            .ok_or(Error::InvalidDefinition)?
+                            .to_owned(),
+                    )),
+                    None => None,
+                };
             }
             _ => return Err(Error::Unavailable),
         }
+        if self.story.conversation.is_some() && self.conversation(b).is_none() {
+            return Err(Error::InvalidDefinition);
+        }
         Ok(Event::Dialogue(result))
     }
-    fn apply_response(&mut self, b: &Book, r: &Response) -> Result<(), Error> {
-        for effect in &r.effects {
-            self.story_effect(b, effect)?;
-        }
-        if r.effects.iter().any(|e| {
-            matches!(
+    fn apply_effects<'a>(
+        &mut self,
+        b: &Book,
+        ops: impl Iterator<Item = &'a StoryEffect>,
+    ) -> Result<(), Error> {
+        let mut inventory = false;
+        for e in ops {
+            inventory |= matches!(
                 e,
-                ResponseEffect::Take(_) | ResponseEffect::Give(_) | ResponseEffect::Deliver(_)
-            )
-        }) {
+                StoryEffect::Take(_) | StoryEffect::Deliver(_) | StoryEffect::Give(_)
+            );
+            self.story_effect(b, e)?;
+        }
+        if inventory {
             self.inventory.apply(b, &mut self.hero)?;
         }
         Ok(())
     }
-    fn story_effect(&mut self, b: &Book, e: &ResponseEffect) -> Result<(), Error> {
+    fn story_effect(&mut self, b: &Book, e: &StoryEffect) -> Result<(), Error> {
         match e {
-            ResponseEffect::Discover(id) => {
+            StoryEffect::Check { .. } => (),
+            StoryEffect::Service(_) => return Err(Error::InvalidDefinition),
+            StoryEffect::Discover(id) => {
                 if self.story.discoveries.insert(*id)
                     && let Context::Dungeon(run) = &mut self.context
                 {
                     run.findings.push(b.discovery_text(*id)?);
                 }
             }
-            ResponseEffect::Decide(id) => {
+            StoryEffect::Decide(id) => {
                 self.story.decisions.insert(id.clone());
             }
-            ResponseEffect::Accept(id) => {
+            StoryEffect::Accept(id) => {
                 self.story.quests.insert(*id, None);
             }
-            ResponseEffect::Finish(id, n) => {
+            StoryEffect::Finish(id, n) => {
                 self.story.finish(*id, *n)?;
                 if let Context::Dungeon(run) = &mut self.context {
                     let ending = b
@@ -376,18 +629,18 @@ impl Game {
                     run.findings.push(ending.text.clone());
                 }
             }
-            ResponseEffect::Xp(n) => {
+            StoryEffect::Xp(n) => {
                 self.xp = self.xp.checked_add(u64::from(*n)).ok_or(Error::Limit)?
             }
-            ResponseEffect::Gold(n) => {
+            StoryEffect::Gold(n) => {
                 self.gold = self.gold.checked_add(u64::from(*n)).ok_or(Error::Limit)?
             }
-            ResponseEffect::Take(_) | ResponseEffect::Deliver(_) => {
+            StoryEffect::Take(_) | StoryEffect::Deliver(_) => {
                 let key = match e {
-                    ResponseEffect::Take(item) => self
+                    StoryEffect::Take(item) => self
                         .inventory
                         .exchange_key(|s| s.unique.is_none() && &s.item == item),
-                    ResponseEffect::Deliver(id) => {
+                    StoryEffect::Deliver(id) => {
                         self.inventory.exchange_key(|s| s.unique == Some(*id))
                     }
                     _ => None,
@@ -395,7 +648,7 @@ impl Game {
                 .ok_or(Error::Unavailable)?;
                 self.inventory.remove_for_exchange(key, 1)?;
             }
-            ResponseEffect::Give(id) => {
+            StoryEffect::Give(id) => {
                 self.inventory.insert(
                     b,
                     Stack {
@@ -464,16 +717,31 @@ impl Game {
                 })
             })
             && k.attempts.keys().all(|id| {
-                b.replies().any(|r| {
-                    r.id == *id && r.check.is_some() && k.used.contains(id) != r.effects.is_empty()
+                b.options().any(|(key, o)| {
+                    key == *id && check(o).is_some() && grants(o) == k.claims.contains(id)
                 })
             })
-            && k.used.iter().all(|id| {
-                b.replies().any(|r| {
-                    r.id == *id
-                        && !r.effects.is_empty()
-                        && (r.check.is_none() || k.attempts.contains_key(id))
+            && k.claims.iter().all(|id| {
+                b.options().any(|(key, o)| {
+                    key == *id && grants(o) && (check(o).is_none() || k.attempts.contains_key(id))
                 })
+            })
+            && k.progress.iter().all(|(id, progress)| {
+                k.met.contains(id)
+                    && b.npcs
+                        .iter()
+                        .find(|p| p.id == *id)
+                        .and_then(|p| b.script(p))
+                        .is_some_and(|s| s.valid_progress(progress))
+            })
+            && k.memories.keys().all(|id| {
+                k.met.contains(id)
+                    && b.npcs
+                        .iter()
+                        .find(|p| p.id == *id)
+                        .and_then(|p| b.script(p))
+                        .and_then(|s| s.recall(k, *id))
+                        .is_some()
             })
             && k.conversation.as_ref().is_none_or(|(id, _)| {
                 k.met.contains(id)

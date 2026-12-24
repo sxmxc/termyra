@@ -1,0 +1,223 @@
+with: elian
+start:
+  - packed
+  - greet_need
+  - report
+  - waiting
+  - directions
+  - greet_contacts
+  - coin
+  - return
+  - welcome
+nodes:
+  greet_need:
+    when: active_31
+    say: ''
+    next: need
+  greet_contacts:
+    when: active_11
+    say: ''
+    next: contacts
+  welcome:
+    speaker: action
+    say: Elian pulls the thread taut with her teeth.
+    lines:
+      - speaker: elian
+        say: If you’re here for stitches, have a seat. If you’re here for supper, have the other seat.
+      - speaker: action
+        say: She lifts a bloody roll of linen off the first stool.
+      - speaker: elian
+        say: That one’s dry.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: surgeon_1001
+        say: Which of you is the surgeon?
+        when: not (discovered_100)
+        go: surgeon
+      - id: finger_1002
+        say: How did Brin lose that finger?
+        when: not (discovered_100)
+        go: finger
+      - id: alone_1003
+        say: Show me where to go. I’ll go ahead alone.
+        when: active_11
+        then:
+          - finish:
+              - 11
+              - 4
+          - accept: 12
+          - discover: 105
+        go: alone
+      - id: contacts_1004
+        say: Who could get supplies down there?
+        when: active_11
+        go: contacts
+  return:
+    when: met_10
+    say: Back for your supper? Brin’s been saving you the skin off the top.
+    next: topics_welcome
+  surgeon:
+    say: I am. Brin holds you down. We used to do it the other way round, but she kept fainting.
+    next: topics_welcome
+  finger:
+    say: She’ll tell you a wolf took it. Ask her why the wolf had a hinge.
+    next: topics_welcome
+  coin:
+    when: discovered_100
+    speaker: action
+    say: Elian sits in Brin’s chair. She has worn both heels through.
+    lines:
+      - speaker: elian
+        say: There’s a street under the mine. Houses with washing out. Brin went on to find the bad
+          air. I stayed with the sick.
+      - speaker: action
+        say: She presses a coin into your palm. The burr round its edge catches your skin.
+      - speaker: elian
+        say: Avarren silver. I watched them strike it yesterday. They wanted to pay me.
+    options:
+      - id: shaft_1005
+        say: Where are the others?
+        go: shaft
+      - id: letter_1006
+        say: What do the sick need?
+        go: letter
+  shaft:
+    say: Beyond the fan house. The shaft came down between us. We heard picks for a while. Then the
+      coughing got so bad I couldn’t hear anything else.
+    options:
+      - id: letter_1007
+        say: What can I do?
+        go: letter
+  letter:
+    speaker: action
+    say: She unfolds a letter. A thumb has blurred the ink beside the names.
+    lines:
+      - speaker: elian
+        say: “To any physician. Send salts, clean linen and another pair of hands. We have thirty
+          beds and forty-six sick.”
+      - speaker: elian
+        say: Sella wrote it. She made me swear I wouldn’t bring the mine men to her door. I can’t
+          promise that and take their carts.
+    options:
+      - id: contacts_1008
+        say: Let me help. Who can we trust?
+        then:
+          - finish:
+              - 10
+              - 1
+          - accept: 11
+          - discover: 101
+        go: contacts
+  contacts:
+    say: Mara can fill a cart if she files the letter. Cael knows healers, but they’ll ask who’s ill.
+      Nett can get a parcel past a gate without waking the dog. Or go yourself. I’ll keep finding
+      linen.
+    next: topics_welcome
+  alone:
+    say: Take the pump stairs. I’ll go round the laundries. Even the good ones put sheets aside when
+      the middle wears thin.
+    next: end
+  directions:
+    when: active_12
+    say: The old pump stairs at Harrowden lead to the ward. Ask for Sella. And if you hear Brin, tell
+      her she owes me half a pair of boots.
+    next: end
+  report:
+    when: completed_100 and active_12
+    say: Sit down first. You’ve still got grit in your eyelashes. What did Sella decide?
+    options:
+      - id: clerk_1021
+        say: The lift is running. The owners have a clerk on it.
+        when: discovered_108
+        then:
+          - finish:
+              - 12
+              - 1
+        go: clerk
+      - id: sisters_1022
+        say: Your healers are on watch.
+        when: discovered_109
+        then:
+          - finish:
+              - 12
+              - 2
+        go: sisters
+      - id: parcel_1023
+        say: Nett found a way round the gate.
+        when: discovered_110
+        then:
+          - finish:
+              - 12
+              - 3
+        go: parcel
+      - id: rations_1024
+        say: They’re rationing water for the sick.
+        when: discovered_111
+        then:
+          - finish:
+              - 12
+              - 4
+        go: rations
+      - id: rescue_1025
+        say: Two fitters went after Brin.
+        when: discovered_112
+        then:
+          - finish:
+              - 12
+              - 5
+        go: rescue
+  waiting:
+    when: resolved_12
+    say:
+      - Every time that coach pulls up I count the boots coming down the steps. I know hers by the
+        brass heels.
+      - when: completed_401 and (outcome_40_1 or outcome_40_3)
+        replaces: true
+        text: She’s asleep upstairs between meals. I put a chair across the door to stop her taking
+          another job. She climbed over it.
+    options:
+      - id: stores_1030
+        say: How are you fixed for medicine?
+        go: stores
+  clerk:
+    say: Then I’ll go down on the next cart. Sella deserves to hear from me why I broke my word.
+    next: end
+  sisters:
+    say: Good. One of them snores like a sawmill. It’ll do Sella good to hear somebody asleep.
+    next: end
+  parcel:
+    say: That little bag of his. I once saw him get three live hens out of it. I’ll cut the sheets
+      to fit.
+    next: end
+  rations:
+    say: I washed my hands in half a cup down there and felt extravagant. We’ll need barrels.
+    next: end
+  rescue:
+    say: She’d give me hell for sending fitters away from a broken fan. I’m glad you did.
+    next: end
+  stores:
+    say: Down to the last bottle. The infirmary has lost a shipment. They’ll let me keep half if we
+      get it back. Will you take the job for Sella?
+    options:
+      - id: need_1031
+        say: Yes. Put the particulars on the board.
+        then:
+          - accept: 31
+        go: need
+      - id: no_1032
+        say: I can’t promise you that.
+        go: 'no'
+  need:
+    say: Look for my name on the board. If you have to turn back, I’ll keep asking after the next
+      load. I need you home alive.
+    next: end
+  'no':
+    say: Then I’ll ask Edric to send the next company my way.
+    next: end
+  packed:
+    when: resolved_31
+    say: Here, hold that corner. Two sheets round each bottle. Even if the cart loses a wheel, Sella
+      gets her medicine.
+    next: end

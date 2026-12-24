@@ -330,12 +330,13 @@ impl Play {
             for line in &d.lines {
                 use protocol::play::Utterance::*;
                 let style = match line {
-                    Speech(_) => t.ink,
+                    Speech(_) | Guest { .. } => t.ink,
                     Action(_) | Narration(_) => t.muted,
                     PlayerAction(_) | PlayerSpeech(_) => t.title,
                 };
                 lines.extend(paragraphs(
                     &match line {
+                        Guest { speaker, text } => format!("{speaker} · “{text}”"),
                         Speech(text) => format!("“{text}”"),
                         _ => crate::accounts::play::conversation_line(line, &d.speaker),
                     },

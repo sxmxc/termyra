@@ -13,3 +13,9 @@ engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11.3"
+
+dramaturge = { workspace = true, features = ["yaml", "syntax"] }
+dramaturge-authoring.workspace = true
+
+[dev-dependencies]
+serde-saphyr = "=2.2.0"

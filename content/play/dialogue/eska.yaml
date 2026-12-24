@@ -1,0 +1,102 @@
+with: eska
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_75_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_75_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_75
+    say: ''
+    next: brief
+  offer:
+    say: The stone is losing weight. I thought my instrument was broken until the spare did this.
+      There’s a recorder down by the seam. Can you read it while they cut?
+    options:
+      - id: brief_7400
+        say: I’ll take a reading.
+        then:
+          - accept: 74
+          - accept: 75
+        go: brief
+      - id: later_7490
+        say: Let me see what happens to the spare.
+        go: later
+  later:
+    say: Watch the needle. When the saw starts again you’ll feel the bench lift before it moves.
+    next: end
+  brief:
+    say: Compare the pressure dial with the extraction slate. The operator is at the clutch. Check
+      the governor if you can.
+    next: end
+  return:
+    when: completed_740
+    say:
+      - The needle is steady. Bryn says the union will lend us two engineers if we put their names
+        on the survey.
+      - when: outcome_74_2
+        replaces: true
+        text: The office sent me a clean copy. The twelve minutes after the night cut have disappeared.
+    options:
+      - id: close1_7501
+        say: Sign a joint survey and secure the branch controls.
+        when: outcome_74_1
+        then:
+          - finish:
+              - 75
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_7502
+        say: Give the district a public warning without certifying the drive.
+        then:
+          - finish:
+              - 75
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: We put a separate brake on the branch. I tried it with Bryn standing under the counterweight.
+      His idea.
+    next: end
+  close2:
+    say: The night men got their families out. Nobody will sign off on the branch now.
+    next: end
+  supper_news:
+    when: completed_742
+    say: A shell on my mantelpiece has learnt the noise Bryn makes when he sits down. I’m trying to
+      teach it a nicer one.
+    options:
+      - id: account_30742
+        say: What have you done with the river drive?
+        go: account
+      - id: company_32742
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - Bryn hung his hat on the lever. Nobody’s got the nerve to move it. I’ve had my best week’s
+        sleep in years.
+      - when: decided_commercial
+        replaces: true
+        text: Bryn keeps the big wheel running. I get a watch and the loan of a very small one. He
+          insists I sign for it every morning.
+      - when: decided_selective
+        replaces: true
+        text: Stopped the mine wheel with a cup balanced on the other governor. The cup stayed put.
+          The tea climbed out.
+    next: end
+  company:
+    speaker: action
+    say: Eska brushes a pale line of salt off the table. It forms again as the fiddle starts up.
+    next: end

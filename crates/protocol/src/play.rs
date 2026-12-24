@@ -1,10 +1,10 @@
-//! Gameplay v32 carries room interactions, scoped risks and settlement XP.
+//! Gameplay v34 identifies additional speakers in scripted exchanges.
 fn initial_level() -> u8 {
     1
 }
 use super::*;
 pub use tactics::Utterance;
-pub const PLAY_VERSION: u16 = 33;
+pub const PLAY_VERSION: u16 = 34;
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Move {
@@ -293,11 +293,24 @@ impl Scene {
 mod tests {
     use super::*;
     #[test]
+    fn additional_speakers_are_explicit_and_bounded() {
+        let line: Utterance =
+            serde_json::from_str(r#"{"guest":{"speaker":"Guest","text":"Good morning."}}"#)
+                .unwrap();
+        assert!(Utterance::valid(&[line]));
+        for speaker in ["", "bad\nname", "bad\u{1b}"] {
+            assert!(!Utterance::valid(&[Utterance::Guest {
+                speaker: speaker.into(),
+                text: "Hello".into()
+            }]));
+        }
+    }
+    #[test]
     fn explicit_ids_reject_ambiguous_data() {
         let input = include_str!("../../../tests/support/tavern.json");
         let scene: Scene = serde_json::from_str(input).unwrap();
         assert!(scene.valid());
-        assert_eq!(PLAY_VERSION, 33);
+        assert_eq!(PLAY_VERSION, 34);
         assert_eq!(
             serde_json::to_string(&Move::Depart(31)).unwrap(),
             r#"{"depart":31}"#

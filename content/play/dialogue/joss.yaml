@@ -1,0 +1,101 @@
+with: joss
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_65_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_65_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_65
+    say: ''
+    next: brief
+  offer:
+    say: Six toes. They come up by the hundreds now. The grower will pay for skins. I’d rather know
+      why they’ve left good cover for open ground.
+    options:
+      - id: brief_6400
+        say: I’ll walk the trail.
+        then:
+          - accept: 64
+          - accept: 65
+        go: brief
+      - id: later_6490
+        say: What do you pay for a skin?
+        go: later
+  later:
+    say: I don’t buy them. The grower does, by the pair of ears. Makes it hard to count the young.
+    next: end
+  brief:
+    say: Check the upland tracks and the old feeding ground. Talk to Bel by the grain store before
+      the hunt.
+    next: end
+  return:
+    when: completed_640
+    say:
+      - The young are taking the pass by themselves. The scouts want to put little bells along it.
+      - when: outcome_64_2
+        replaces: true
+        text: Bel sent meat. The rest of the herd is scattering into the cuts. Where do we send the
+          beaters?
+    options:
+      - id: close1_6501
+        say: Keep the pass quiet and post a watcher.
+        when: outcome_64_1
+        then:
+          - finish:
+              - 65
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_6502
+        say: Guard the barns until the new grass comes.
+        then:
+          - finish:
+              - 65
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: She saw them turn twelve minutes before the next tremor. That’s time enough to get folk out.
+    next: end
+  close2:
+    say: Bel’s paying in barley. I put a sack aside for the ward.
+    next: end
+  supper_news:
+    when: completed_642
+    say: Bel sent me a length of salt crust with six little holes punched through it. I thought it
+      was a flute. Go on, have your laugh.
+    options:
+      - id: account_30642
+        say: Has anyone seen the doe since?
+        go: account
+      - id: company_32642
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - She walked the whole column round the break, then came back for a mouthful of seed. Bel reckons
+        we’ve taught her to charge a toll.
+      - when: decided_high_road
+        replaces: true
+        text: She’s been using your stretcher marks as scratching posts. We’ll have to cut them higher
+          next time.
+      - when: decided_barns
+        replaces: true
+        text: In the barley, of course. Every farmer had time to get out. Half of them went straight
+          back for their dogs.
+    next: end
+  company:
+    speaker: action
+    say: Joss blows experimentally across the holes. A white dusting settles on the stew.
+    next: end

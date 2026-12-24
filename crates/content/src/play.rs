@@ -108,7 +108,12 @@ pub fn load_play(root: impl AsRef<Path>, creation: &Definitions) -> Result<Book,
         a.connections.sort();
     }
     let mut book = Book {
-        npcs: definitions(&root, "npcs", 40, |p: &dialogue::Person| p.id)?,
+        npcs: definitions(
+            &root,
+            "npcs",
+            40,
+            |p: &engine::adventure::dialogue::Person| p.id,
+        )?,
         dialogue: crate::narrative::conversations(&root)?,
         quests: definitions(&root, "quests", 64, |q: &quest::Quest| q.id)?,
         campaigns: definitions(&root, "campaigns", 16, |c: &quest::Campaign| c.id)?,
@@ -192,7 +197,7 @@ fn validate(book: &Book, creation: &Definitions) -> Result<(), String> {
     }
     if !(1..=Release::MAX_OFFERS as usize).contains(&r.board_tiers.len())
         || r.board_tiers.iter().any(|t| *t > 3)
-        || r.version != 27
+        || r.version != 28
         || r.sizes.len() != 3
         || r.sizes.iter().any(|[a, b]| *a < 5 || a > b || *b > 22)
         || book.families.is_empty()

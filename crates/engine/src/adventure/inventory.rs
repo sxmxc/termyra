@@ -771,11 +771,10 @@ impl dialogue::Knowledge {
         b.adventures
             .iter()
             .any(|a| self.finished.contains(&a.id) && a.rooms.iter().any(|r| r.unique == Some(id)))
-            && b.replies().any(|r| {
-                !self.used.contains(&r.id)
-                    && r.effects
-                        .iter()
-                        .any(|e| matches!(e, ResponseEffect::Deliver(k) if *k == id))
+            && b.options().any(|(choice, option)| {
+                !self.claims.contains(&choice)
+                    && dialogue::effects(option)
+                        .any(|e| matches!(e, StoryEffect::Deliver(k) if *k == id))
             })
     }
 }

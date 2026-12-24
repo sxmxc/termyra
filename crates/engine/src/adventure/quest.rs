@@ -36,10 +36,18 @@ pub enum Fact {
     Trained(String),
     Item(String),
     CompanionClass(String),
+    MemberClass(String),
 }
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ResponseEffect {
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum StoryEffect {
+    Service(tactics::Service),
+    Check {
+        skill: String,
+        dc: i16,
+        #[serde(default)]
+        assist: bool,
+    },
     Discover(u32),
     Decide(String),
     Accept(u32),
@@ -95,6 +103,14 @@ impl Requirements {
         self.all.is_empty() && self.any.is_empty() && self.none.is_empty()
     }
     pub fn allows(&self, g: &Game) -> bool {
+        let has = |f: &Fact| f.holds(g);
+        self.all.iter().all(has)
+            && (self.any.is_empty() || self.any.iter().any(has))
+            && !self.none.iter().any(has)
+    }
+}
+impl Fact {
+    pub fn holds(&self, g: &Game) -> bool {
         let run = match &g.context {
             Context::Dungeon(r) => Some(r),
             _ => None,
@@ -106,7 +122,7 @@ impl Requirements {
                 .flat_map(|r| &r.objects)
                 .find(|o| o.id == *key)
         };
-        let has = |f: &Fact| match f {
+        match self {
             Fact::Tavern(home) => matches!(
                 (&g.context, home),
                 (Context::Home, true) | (Context::Dungeon(_), false)
@@ -118,7 +134,7 @@ impl Requirements {
                 r.rooms.iter().any(|room| {
                     room.archetype == *key
                         && room.visited
-                        && (matches!(f, Fact::Visited(_)) || room.enemy.is_none())
+                        && (matches!(self, Fact::Visited(_)) || room.enemy.is_none())
                 })
             }),
             Fact::Examined(key) => entity(key).is_some_and(|o| o.examined),
@@ -152,14 +168,15 @@ impl Requirements {
                 .stacks
                 .iter()
                 .any(|s| s.room.is_none() && s.item == *v),
+            Fact::MemberClass(v) => g
+                .company
+                .as_ref()
+                .is_some_and(|t| t.members.iter().any(|m| m.hero.class == *v)),
             Fact::CompanionClass(v) => g
                 .company
                 .as_ref()
                 .is_some_and(|t| t.active().any(|m| m.hero.class == *v)),
-        };
-        self.all.iter().all(has)
-            && (self.any.is_empty() || self.any.iter().any(has))
-            && !self.none.iter().any(has)
+        }
     }
 }
 
@@ -190,10 +207,10 @@ impl Book {
                     }))
             })
             .chain(
-                self.replies()
-                    .flat_map(|r| &r.effects)
+                self.options()
+                    .flat_map(|(_, o)| dialogue::effects(o))
                     .filter_map(|e| match e {
-                        ResponseEffect::Decide(k) => Some(k),
+                        StoryEffect::Decide(k) => Some(k),
                         _ => None,
                     }),
             )

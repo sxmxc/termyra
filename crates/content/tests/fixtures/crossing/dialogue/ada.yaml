@@ -1,0 +1,34 @@
+with: ada
+start:
+  - tide
+  - rope
+nodes:
+  tide:
+    when: tavern
+    say:
+      - The tide is turning.
+      - when: decided_rope_confirmed
+        replaces: true
+        text: The crossing is marked.
+    next: topics_tide
+  topics_tide:
+    say: ''
+    options:
+      - id: merchant_546
+        say: Show me your wares.
+        when: tavern
+        then:
+          - service: merchant
+        go: end
+  rope:
+    say: Did you see the rope?
+    options:
+      - id: cross_540
+        say: Yes.
+        when: discovered_510
+        then:
+          - decide: rope_confirmed
+        go: cross
+  cross:
+    say: Then we can cross.
+    next: topics_tide

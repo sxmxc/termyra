@@ -1,0 +1,17 @@
+with: bearer
+start:
+  - window
+nodes:
+  window:
+    say: I know you. You pass the shop on the corner most mornings. I used to watch for you when the
+      little one kept me up.
+    options:
+      - id: shop_4801
+        say: The one with the red shutters?
+        then:
+          - decide: gutter
+        go: shop
+  shop:
+    say: Blue. The red was a petticoat somebody hung over the sill. Did they ever mend that gutter?
+      I used to see you duck.
+    next: end

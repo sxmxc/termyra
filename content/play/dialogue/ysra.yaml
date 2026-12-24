@@ -1,0 +1,127 @@
+with: ysra
+start:
+  - return
+  - welcome
+nodes:
+  welcome:
+    say: Ysra Dain. Hold that buckle for me, would you? Just till I get the end through.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: buckle_501
+        say: Will that strap hold?
+        go: buckle
+      - id: formation_502
+        say: How do you choose who goes first?
+        go: formation
+      - id: loss_503
+        say: Why did you retire?
+        go: loss
+      - id: recruit_504
+        say: Who’s looking for a company?
+        when: tavern
+        then:
+          - service: recruit
+        go: end
+      - id: retrain_599
+        say: The guild sent me for retraining. Can you go over our drills?
+        when: tavern
+        then:
+          - service: retrain
+        go: end
+  return:
+    when: met_5
+    say:
+      - Mind the awl. It rolls.
+      - when: (companion_warrior or companion_paladin)
+        replaces: true
+        text: Bring your friend over too. I could use a strong arm to pull this strap tight.
+      - when: resolved_46
+        replaces: true
+        text: Try undoing that buckle one-handed. Good. Now tell me who walked at the back. Take your
+          time.
+    next: topics_welcome
+  buckle:
+    say: It’ll hold. Now see if you can get it off. One hand. Pretend the other one’s pinned.
+    options:
+      - id: stitches_505
+        say: I can’t get a finger under it.
+        go: stitches
+      - id: reach_506
+        say: I’d cut it.
+        go: reach
+      - id: length_507
+        say: On a boat we’d leave a long loop.
+        when: background_sailor
+        go: length
+  stitches:
+    speaker: action
+    say: She unpicks two stitches.
+    lines:
+      - speaker: ysra
+        say: Right. I’ve made it too tight. Cold hands would have no chance at all.
+    next: topics_welcome
+  reach:
+    say: With which hand? Try reaching your knife from that side.
+    next: topics_welcome
+  formation:
+    say: Depends what’s ahead. In a strange passage I want somebody who’ll stop and listen when the
+      last person in line calls out.
+    options:
+      - id: counting_508
+        say: I’d take the front myself.
+        go: counting
+      - id: rear_509
+        say: What does the last person see?
+        go: rear
+      - id: sight_510
+        say: I’m trained to guard a line. I’d stay back.
+        when: path_guardian
+        go: sight
+  counting:
+    say: Good. Who’s counting heads at the back?
+    options:
+      - id: rear_511
+        say: I hadn’t thought that far.
+        go: rear
+      - id: ask_512
+        say: I’d ask our scout.
+        when: (companion_rogue or companion_ranger)
+        go: ask
+  rear:
+    say: Put somebody there who’ll notice people dropping behind. A limp getting worse. You can lose
+      somebody on a straight stretch of road if you’re all watching the bend ahead.
+    next: topics_welcome
+  sight:
+    say: Can you see past the others from there? Sometimes you need to be halfway up the line to hear
+      both ends.
+    next: topics_welcome
+  loss:
+    speaker: action
+    say: The awl rests in her lap.
+    lines:
+      - speaker: ysra
+        say: I came back alone. The rest of my company died on our last job together. I’ve had enough
+          of going out.
+    options:
+      - id: thanks_513
+        say: I’m sorry, Ysra.
+        go: thanks
+      - id: flat_514
+        say: Shall I hold the buckle?
+        go: flat
+  thanks:
+    say: Thank you. I’d like to leave it there.
+    next: topics_welcome
+  length:
+    say: Show me how long. I want a gloved hand to fit through it without catching on every branch
+      on the road.
+    next: topics_welcome
+  ask:
+    say: Ask before you set out. Scouts get very put out if they’re halfway up a hill when you decide
+      you want them at the bottom.
+    next: topics_welcome
+  flat:
+    say: Yes, please. Flat against the leather.
+    next: topics_welcome

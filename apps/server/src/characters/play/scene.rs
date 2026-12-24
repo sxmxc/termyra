@@ -1421,27 +1421,12 @@ fn story_view(game: &Game, book: &Book, events: &[Event]) -> protocol::play::Sto
         }
         view.people.push((p.id, label, p.description.clone()));
     }
-    if let Some((p, n)) = game.conversation(book) {
+    if let Some(exchange) = game.conversation(book) {
         view.dialogue = Some(protocol::play::Dialogue {
-            person: p.id,
-            speaker: name(p),
-            lines: n
-                .variants
-                .iter()
-                .find(|v| v.when.allows(game))
-                .map_or(&n.text, |v| &v.text)
-                .lines(),
-            responses: game
-                .responses(book)
-                .into_iter()
-                .map(|r| {
-                    (
-                        r.id,
-                        r.label.clone(),
-                        r.check.as_ref().map(|c| c.skill.clone()),
-                    )
-                })
-                .collect(),
+            person: exchange.person.id,
+            speaker: name(exchange.person),
+            lines: exchange.lines,
+            responses: exchange.choices,
             roll: events.iter().find_map(|e| match e {
                 Event::Dialogue(Some(r)) => {
                     Some((r.kept, r.bonus, r.target, r.kept + r.bonus >= r.target))
@@ -1858,7 +1843,12 @@ mod tests {
         run.rooms[room].visited = true;
         book.npcs = serde_json::from_value(serde_json::json!([{"id":1,"entity":run.rooms[room].objects[slot].id,"name":"Ada Grey","title":"Guide",
                 "introduction":"A traveller","description":"Wet sleeves.","dialogue":"witness"}])).unwrap();
-        book.dialogue=serde_json::from_value(serde_json::json!([{"conversation":"witness","greetings":[{"next":"hello"}],"nodes":[{"id":"hello","text":"Hello.","end":true}]}])).unwrap();
+        book.dialogue = vec![
+            game_content::load_dialogue(
+                "with: witness\nstart: [hello]\nnodes: {hello: {say: Hello., next: end}}",
+            )
+            .unwrap(),
+        ];
         let ask = Move::Interact(slot as u8, Verb::Talk);
         for (met, heard) in [(false, false), (true, false), (true, true)] {
             let view = project(&book, &game, 1, &[], false).unwrap();

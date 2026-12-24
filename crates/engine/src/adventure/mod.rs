@@ -11,7 +11,7 @@ mod save;
 mod settlement;
 pub use company::*;
 pub use progression::*;
-use quest::{Campaign, Discovery, Quest, Requirements, ResponseEffect};
+use quest::{Campaign, Discovery, Quest, Requirements, StoryEffect};
 pub use recovery::{Affliction, Exposure, Health};
 use settlement::Exit;
 pub use settlement::{ExpeditionRecord, Receipt};
@@ -63,11 +63,10 @@ pub struct Tonic {
     pub name: String,
     pub healing: u8,
 }
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Serialize)]
 pub struct Book {
     pub npcs: Vec<dialogue::Person>,
-    pub dialogue: Vec<dialogue::Dialogue>,
+    pub dialogue: Vec<dialogue::Script>,
     pub quests: Vec<Quest>,
     pub campaigns: Vec<Campaign>,
     pub adventures: Vec<Adventure>,

@@ -1,0 +1,98 @@
+with: ada
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_61_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_61_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_61
+    say: ''
+    next: brief
+  offer:
+    say: My brother’s stone says he fell fighting beasts. Last week a rag dealer offered me our company
+      colours by the yard. Will you see where he cut them? A soldier might get a straight answer.
+    options:
+      - id: brief_6000
+        say: Show me the cut.
+        then:
+          - accept: 60
+          - accept: 61
+        go: brief
+      - id: later_6090
+        say: I won’t put a name to that cloth yet.
+        go: later
+  later:
+    say: I’ll keep it folded. My brother used to lay his sword along the crease to get it straight.
+    next: end
+  brief:
+    say: The rag came from an old guard post. Read the hem. A veteran named Penn is waiting by the
+      muster wall.
+    next: end
+  return:
+    when: completed_600
+    say:
+      - Penn stood up. Two widows walked out when they heard his name. They want a correction on the
+        stone.
+      - when: outcome_60_2
+        replaces: true
+        text: The widows stitched a black band over the names. The colonel calls the fragment a forgery.
+    options:
+      - id: close1_6101
+        say: Ask Penn to sign for the whole company.
+        when: outcome_60_1
+        then:
+          - finish:
+              - 61
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_6102
+        say: Give the families the cloth and leave the stone alone.
+        then:
+          - finish:
+              - 61
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: He signed. The mason left room under “refused the order” for anyone else who comes forward.
+    next: end
+  close2:
+    say: We’ll lay it across the table when we eat together. The boys can ask us what it means.
+    next: end
+  supper_news:
+    when: completed_602
+    say: Penn wants me to dye a sleeve for him. He brought me the whole coat. The other sleeve’s a
+      better colour, he says.
+    options:
+      - id: account_30602
+        say: Who came to dinner?
+        go: account
+      - id: company_32602
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - I took a plate round to each of them. By the time I got to Penn the gravy had set. He ate
+        it with a knife.
+      - when: decided_section
+        replaces: true
+        text: The corporal brought her whole section. I had to send the boys round for chairs. She
+          asked if they could come again next week.
+    next: end
+  company:
+    speaker: action
+    say: Ada pushes a basket of black ribbons under the bench. Penn has pinned one to the inside of
+      his cap.
+    next: end

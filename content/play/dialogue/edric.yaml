@@ -1,0 +1,151 @@
+with: edric
+start:
+  - greet_return
+  - welcome
+nodes:
+  greet_return:
+    when: met_1
+    say: ''
+    next: return
+  welcome:
+    say: Come round this end. I can hear you better. Edric Vale. If you’re staying, mind the third
+      stair. It tips.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: frost_101
+        say: What cracked the bell?
+        go: frost
+      - id: brown_horse_102
+        say: Which of those horses is yours?
+        go: brown_horse
+      - id: rail_103
+        say: Did you ever work down the pit?
+        go: rail
+      - id: rest_104
+        say: I could use a bed.
+        when: tavern
+        then:
+          - service: rest
+        go: end
+      - id: yard_112
+        say: What if we get back after the kitchen shuts?
+        go: yard
+      - id: empty_chair_1231
+        say: Have you heard from the Lanterns?
+        when: discovered_100 and not (resolved_12)
+        go: empty_chair
+      - id: whistle_3001
+        say: What’s that tune you keep whistling?
+        when: not (active_30 or resolved_30)
+        go: whistle
+      - id: pans_3003
+        say: “And mind the cat that stirs the fat.”
+        when: decided_learned_breakfast_line
+        then:
+          - finish:
+              - 30
+              - 1
+        go: pans
+  return:
+    say:
+      - There you are. Shift that basket and you can have the end seat.
+      - when: resolved_46
+        replaces: true
+        text: I’ve given Linn the quiet end. Can you pass that horse down? I made the wheels wide
+          enough for this table and now the little devil won’t stay put.
+    next: topics_welcome
+  frost:
+    say: Could’ve been the frost. Could’ve been somebody taking a poker to it when the rope came off.
+      I’ve heard both from the same man.
+    options:
+      - id: shift_105
+        say: What did you use it for?
+        go: shift
+      - id: bell_106
+        say: I’d put my money on the poker.
+        go: bell
+  shift:
+    say: End of shift. Then we had that fall. The families waited here and the keeper gave it a pull
+      for every miner who walked in. You’d hear it out in the yard and run in to see who it was.
+    options:
+      - id: drinks_107
+        say: Who gets to ring it now?
+        go: drinks
+  bell:
+    say: So would I. There’s a dent just the width of the one we keep by the fire.
+    next: topics_welcome
+  brown_horse:
+    say: The brown one up on the left. Go on, you can say it.
+    options:
+      - id: saddle_108
+        say: It’s a very good dog.
+        go: saddle
+      - id: shoes_109
+        say: I like the ears.
+        go: shoes
+  saddle:
+    speaker: action
+    say: Edric gives the little horse a scratch behind one ear.
+    lines:
+      - speaker: edric
+        say: Thank you. Took me three evenings to get the saddle on him.
+    next: topics_welcome
+  shoes:
+    say: Aye, they’re new. The first pair came off in the dusting.
+    next: topics_welcome
+  rail:
+    say: I used to lay rail down there. You’d get a stretch running sweet as cream and the floor would
+      start to heave. Back you’d go with the same six lads and the same six bars.
+    options:
+      - id: crew_110
+        say: Do you miss the lads?
+        go: crew
+      - id: sleepers_111
+        say: Did you leave room for the floor to rise?
+        when: trained_engineering
+        go: sleepers
+  drinks:
+    say: That depends on who’s been waiting. I let a little girl stand on the counter once. She saw
+      her mum through the window before any of us did.
+    next: topics_welcome
+  crew:
+    say: Four of them drink here. One’s in Harrowden. And I’ve been trying to get the sixth to come
+      and fix that stair since spring.
+    next: topics_welcome
+  sleepers:
+    say: We packed the sleepers up on waste stone so we could dig a bit out. Worked till the wet came
+      in. Then we spent a week fishing our packing out of the sump.
+    next: topics_welcome
+  yard:
+    say: Knock on the yard door. I leave a pot there for the late coach. If you’ve got somebody on
+      a litter, shout first so I can get the trestles out of the way.
+    next: topics_welcome
+  empty_chair:
+    say: Just Elian. She keeps sitting in Brin’s seat. That way she doesn’t have to look at it.
+    next: topics_welcome
+  whistle:
+    say: My dad’s song for getting us out of bed. “Up, my lads” and then what? One line’s gone clean
+      out of my head. Cael knew it last night, only he sang it into his pot. Will you ask him? He
+      thinks I’m after the pot.
+    options:
+      - id: promise_3004
+        say: I’ll ask Cael.
+        then:
+          - accept: 30
+        go: promise
+      - id: return_3005
+        say: You’ll have to whistle the rest for now.
+        go: return
+  pans:
+    speaker: action
+    say: Edric tries it twice, beating time with a ladle.
+    lines:
+      - speaker: edric
+        say: There! Dad could do the whole thing on three pans and a copper lid. I’ve got two till
+          the tinker comes. You’ll have to do the high bit.
+    next: topics_welcome
+  promise:
+    say: Don’t let him sing it into the pot this time.
+    next: end

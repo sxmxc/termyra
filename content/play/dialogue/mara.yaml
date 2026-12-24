@@ -1,0 +1,119 @@
+with: mara
+start:
+  - return
+  - welcome
+nodes:
+  welcome:
+    say: Mara Venn. You’re welcome to sit if you can find a chair without papers on it. Are you looking
+      for work?
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: clients_301
+        say: Who brings you work?
+        go: clients
+      - id: goods_302
+        say: What did you cross out?
+        go: goods
+      - id: dispute_303
+        say: Do you take sides in a dispute?
+        go: dispute
+      - id: board_304
+        say: What work is going?
+        when: tavern
+        then:
+          - service: board
+        go: end
+      - id: register_1201
+        say: Show Mara the letter from Harrowden.
+        when: active_11
+        then:
+          - decide: mara_read_letter
+        go: register
+      - id: register_1202
+        say: About that relief convoy…
+        when: active_11 and decided_mara_read_letter
+        go: register
+  return:
+    when: met_3
+    say:
+      - Give me a moment. I’ve just put yesterday’s date on three copies.
+      - when: resolved_46
+        replaces: true
+        text: Two bills for one cart. Would you mind sitting on that stool till both drivers get here?
+          I’d like a witness.
+    next: topics_welcome
+  clients:
+    say: The watch, traders, families. Once I had eleven neighbours in here over a single blocked
+      drain. Eleven signatures and a penny each. They paid on the nail.
+    next: topics_welcome
+  goods:
+    say: ‘Recover the goods.’ I asked him which goods. He said the ones he’d lost.
+    options:
+      - id: linen_305
+        say: Did you ever get a list?
+        go: linen
+      - id: journey_306
+        say: I’d have sent him home.
+        go: journey
+  linen:
+    say: Six rolls of undyed linen. We got there in the end. Then I asked how a company was to tell
+      his linen from the rest of the cargo.
+    next: topics_welcome
+  journey:
+    say: He’d walked here from Greywake. I gave him a pen and got on with something else.
+    next: topics_welcome
+  dispute:
+    say: I do when I’ve got the agreement in front of me. Harder when somebody adds a little job on
+      the way out of town.
+    options:
+      - id: additional_work_307
+        say: What sort of little job?
+        go: additional_work
+      - id: price_308
+        say: I’d want that in writing too.
+        go: price
+  additional_work:
+    say: ‘While you’re there, bring back the cart.’ It had gone over the edge of the road. They hired
+      a second company to haul it up and both sent a bill.
+    next: topics_welcome
+  price:
+    say: Yes. And a price beside it. Leave a gap there and I’ll have the pair of you in these chairs
+      till supper.
+    next: topics_welcome
+  register:
+    speaker: action
+    say: Mara takes a clean sheet, then stops.
+    lines:
+      - speaker: mara
+        say: If I put down “hospital sundries”, the owners have to furnish a cart and driver. They
+          also get the address. Once I sand this page I can’t rub it out.
+      - speaker: mara
+        say: I can forget what I read if you take it away now.
+    options:
+      - id: convoy_1203
+        say: Give her the route. File the request.
+        then:
+          - finish:
+              - 11
+              - 1
+          - accept: 12
+          - discover: 102
+        go: convoy
+      - id: sums_1204
+        say: Take back the letter.
+        go: sums
+  convoy:
+    speaker: action
+    say: She rules a line under the address and signs across it.
+    lines:
+      - speaker: mara
+        say: I’ve put our driver’s name on both copies. If the owners want to climb on his cart they’ll
+          have to walk beside it.
+      - speaker: narration
+        say: Two carts of linen and barrels of clean water leave for Harrowden before dark.
+    next: end
+  sums:
+    say: I’ll use this sheet for sums.
+    next: topics_welcome

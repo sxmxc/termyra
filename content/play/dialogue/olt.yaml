@@ -1,0 +1,71 @@
+with: olt
+start:
+  - settled
+  - start
+nodes:
+  start:
+    say: The sister says her founders would never have sealed a healthy district. The delegates want
+      the originals. I can requisition wagons if you put them in my hands. Bring me the tally, the
+      orders and the fever returns.
+    next: topics_start
+  topics_start:
+    say: ''
+    options:
+      - id: answer_1_4301
+        say: Read all three aloud. Let the crowd hear the witnesses.
+        when: read_gate_tally and read_clear_list and read_close_order
+        then:
+          - finish:
+              - 43
+              - 1
+        go: answer_1
+      - id: answer_2_4302
+        say: Trade the originals for a royal convoy.
+        when: read_gate_tally and read_clear_list and read_close_order
+        then:
+          - finish:
+              - 43
+              - 2
+        go: answer_2
+      - id: answer_3_4303
+        say: Entrust the proof to the ward delegates with independent testimony.
+        when: read_gate_tally and read_clear_list and read_close_order and (outcome_40_3 or outcome_41_2
+          or outcome_60_1 or outcome_70_1 or trained_history or decided_oath_copy or outcome_61_1
+          or outcome_71_1)
+        then:
+          - finish:
+              - 43
+              - 3
+        go: answer_3
+      - id: copy_4390
+        say: Have the sister certify a copy for the ward.
+        when: read_gate_tally and read_clear_list and read_close_order
+        then:
+          - decide: oath_copy
+          - discover: 431
+        go: copy
+  answer_1:
+    speaker: action
+    say: The sister reads the number twice. Someone in the gallery begins taking down names.
+    lines:
+      - speaker: olt
+        say: I can’t protect them all now.
+    next: end
+  answer_2:
+    say: You’ll have the wagons by dawn. When the inquiry sits, my office will decide which papers
+      it sees.
+    next: end
+  answer_3:
+    say: Then the ward gets a seat at the hearing. I’ll have the gallery cleared while they go out.
+    next: end
+  copy:
+    speaker: action
+    say: She writes “612 examined, 612 sound” below the order and signs across the fold.
+    lines:
+      - speaker: olt
+        say: She’ll lose her place for that.
+    next: topics_start
+  settled:
+    when: resolved_43
+    say: I have to sit here until the last petitioner goes home. You can take word to the baker.
+    next: end

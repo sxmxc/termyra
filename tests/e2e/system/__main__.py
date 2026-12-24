@@ -125,8 +125,14 @@ https://{$ALTERNATE_HOST} {
 
         expand("npcs/printer", lambda v: (v[0], "description"),
                "A silver thimble hangs by a thread from the printer’s apron. " * 8 + "The rim is split.")
-        expand("dialogue/printer", lambda v: (v["nodes"][0], "text"),
-               "I’ve checked each letter. The little copper sorts keep sliding left. " * 10 + "\n\nI need a hand.")
+        script = catalogue / "play/dialogue/printer.yaml"
+        if script.is_symlink() or not script.resolve().is_relative_to(catalogue.resolve()):
+            raise RuntimeError("Unexpected workshop path")
+        opening = "The press is broken."
+        extra = "I’ve checked each letter. The little copper sorts keep sliding left. " * 10
+        text = script.read_text(encoding="utf-8")
+        assert text.count(opening) == 1
+        script.write_text(text.replace(opening, json.dumps(opening + "\n\n" + extra + "\n\nI need a hand.")), encoding="utf-8")
         expand("quests/conversation", lambda v: (v[0]["discoveries"][0], "text"),
                "The thread catches where the weight rests on the press. " * 6 + "A small burr marks the spot.")
         expand("quests/conversation", lambda v: (v[0]["outcomes"][0], "text"),

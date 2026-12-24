@@ -83,7 +83,7 @@ fn route_avoiding(
 #[test]
 fn editorial_changes_preserve_generation_and_streams() {
     let (book, hero) = setup();
-    let mut edited: Book = serde_json::from_value(serde_json::to_value(&book).unwrap()).unwrap();
+    let (mut edited, _) = setup();
     for family in &mut edited.families {
         for room in &mut family.rooms {
             room.description = "A revised room.".into();
@@ -2681,7 +2681,12 @@ fn an_investigation_does_not_pay_for_unrelated_victories() {
     let run = dungeon(&game);
     let entity = &run.rooms[run.position].objects[witness as usize].id;
     book.npcs = serde_json::from_value(serde_json::json!([{"id":1,"entity":entity,"name":"Reeve","description":"A witness.","dialogue":"witness"}])).unwrap();
-    book.dialogue=serde_json::from_value(serde_json::json!([{"conversation":"witness","greetings":[{"next":"hello"}],"nodes":[{"id":"hello","text":"Good morning.","end":true}]}])).unwrap();
+    book.dialogue = vec![
+        termyra_content::load_dialogue(
+            "with: witness\nstart: [hello]\nnodes: {hello: {say: Good morning., next: end}}",
+        )
+        .unwrap(),
+    ];
     let prior = game.context.clone();
     game.apply(&book, Command::Talk(1)).unwrap();
     assert_eq!(game.story.conversation, Some((1, "hello".into())));

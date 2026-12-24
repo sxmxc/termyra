@@ -1,0 +1,238 @@
+with: patron
+start:
+  - due
+  - levy
+  - greet_terms
+  - greet_commission
+  - window
+nodes:
+  greet_terms:
+    when: completed_200
+    say: ''
+    next: terms
+  greet_commission:
+    when: active_20
+    say: ''
+    next: commission
+  window:
+    speaker: narration
+    say: You close your mouth. The one in the window stays open.
+    lines:
+      - speaker: patron
+        say: The shock at Harrowden has opened a pay office I thought lost. Fetch me the agreements.
+          A family has missed its watch.
+      - speaker: action
+        say: Your reflection turns up a palm. A small, familiar seal puckers the skin.
+      - speaker: patron
+        say: You know how faithfully I keep my half of a bargain.
+    options:
+      - id: marr_2001
+        say: Whose watch?
+        go: marr
+      - id: commission_2002
+        say: I’ll bring the book up. I promise nothing more.
+        then:
+          - accept: 20
+          - discover: 200
+        go: commission
+  marr:
+    say: Marr. One member of the house attends the pumps at night. The dead do the turning. The living
+      grease the bearings. You may have drunk the water yourself.
+    options:
+      - id: commission_2003
+        say: I’ll find the agreements.
+        then:
+          - accept: 20
+          - discover: 200
+        go: commission
+  commission:
+    say: Look under the pay desk for the family book. Read the index before you put your hand to anything.
+      You have a habit of signing in haste.
+    next: end
+  terms:
+    say: Give me the book and I’ll strike the surety from your pact. Iven will keep the watch. You’ll
+      be paid.
+    lines:
+      - speaker: narration
+        say: Your hand begins to ache.
+      - speaker: patron
+        say: Or keep his family out of it. I will accept your mark in place of theirs. A night of
+          service, whenever I call.
+    options:
+      - id: paid_2004
+        say: Hand over the signed agreements. Collect the fee and clear my surety.
+        when: completed_200
+        then:
+          - deliver: 200
+          - finish:
+              - 20
+              - 1
+          - accept: 21
+          - gold: 8
+          - discover: 205
+        go: paid
+      - id: concealed_2005
+        say: Close the shutters and give Iven the original to contest.
+        when: completed_200
+        then:
+          - deliver: 200
+          - finish:
+              - 20
+              - 2
+          - accept: 21
+          - discover: 205
+        go: concealed
+      - id: substitute_2006
+        say: Strike the descendants. I’ll answer for the watch myself.
+        when: completed_200
+        then:
+          - deliver: 200
+          - finish:
+              - 20
+              - 3
+          - accept: 21
+          - discover: 205
+        go: substitute
+      - id: clerk_2007
+        say: I found the first release clause. Who changed it?
+        when: discovered_202
+        go: clerk
+      - id: price_2008
+        say: Examine the price of substitution.
+        when: path_infernal
+        go: price
+      - id: wheel_2009
+        say: Listen through the mark for the person at the wheel.
+        when: path_necromancer
+        go: wheel
+      - id: windows_2010
+        say: Look past the reflection for the other bearers.
+        when: path_eldritch
+        go: windows
+  clerk:
+    say: A clerk who had buried six children before the pumps turned again. You want to try his decision?
+      Find someone willing to stand a night in that room.
+    options:
+      - id: terms_2011
+        say: Consider the terms.
+        go: terms
+  price:
+    say: Quite right. Count the hours. One watch from dusk to dawn. No claim on your children if you
+      substitute by name.
+    options:
+      - id: terms_2012
+        say: Back to the book.
+        go: terms
+  wheel:
+    speaker: narration
+    say: Through the iron comes a woman’s voice, counting turns in batches of a hundred. At ninety
+      she starts again.
+    lines:
+      - speaker: patron
+        say: She used to sing.
+    options:
+      - id: terms_2013
+        say: Withdraw my hand.
+        go: terms
+  windows:
+    say: Mind the glass. Every light you can see is another window like this one. Some of them can
+      see you too.
+    options:
+      - id: terms_2014
+        say: Turn back.
+        go: terms
+  paid:
+    speaker: action
+    say: The reflection takes the book. Eight coins settle in the empty cover.
+    lines:
+      - speaker: patron
+        say: Paid in full.
+      - speaker: narration
+        say: At dusk Iven comes to the door with a strip of brass round his wrist.
+    next: end
+  concealed:
+    speaker: player_action
+    say: You close the shutters and slip the book into Iven’s bag.
+    lines:
+      - speaker: narration
+        say: At dusk the latch lifts. Your own voice comes through the crack.
+      - speaker: patron
+        say: A missing record does not excuse a missing watch. Send the boy or come yourself.
+    next: end
+  substitute:
+    say: Your name alone, then.
+    lines:
+      - speaker: narration
+        say: The book snaps shut on your hand. When you pull free there is a black line under each
+          nail.
+      - speaker: patron
+        say: I call the first watch tonight. Tell Iven he can sleep.
+    next: end
+  levy:
+    when: active_21
+    say: The shift starts at dusk. Settle it with Iven.
+    next: end
+  due:
+    when: resolved_21
+    say: We still have business. For tonight, I’ve had my due.
+    next: topics_due
+  topics_due:
+    say: ''
+    options:
+      - id: bond_court_2201
+        say: Let every heir contest the levy. Take my nights during the hearings.
+        when: active_22 and (outcome_21_3 or outcome_41_1 or outcome_21_5) and not (decided_bond_court
+          or decided_bond_alone or decided_bond_crew)
+        then:
+          - decide: bond_court
+        go: bond_court
+      - id: bond_alone_2202
+        say: Strike my descendants from the agreement. Leave the other terms.
+        when: active_22 and not (decided_bond_court or decided_bond_alone or decided_bond_crew)
+        then:
+          - decide: bond_alone
+        go: bond_alone
+      - id: bond_crew_2203
+        say: Accept volunteers from the coach crew in place of inheritance.
+        when: active_22 and (outcome_21_2 or outcome_21_4) and not (decided_bond_court or decided_bond_alone
+          or decided_bond_crew)
+        then:
+          - decide: bond_crew
+        go: bond_crew
+      - id: seal_2207
+        say: Whose seal am I bargaining with?
+        when: active_22
+        go: seal
+  bond_court:
+    say: Agreed. The wheel cannot stand idle while you argue. Give the fitter this summons.
+    next: end
+  bond_alone:
+    speaker: action
+    say: A warm line travels across the glass.
+    lines:
+      - speaker: patron
+        say: Your name ends the column. Tell the boy what the rest of the page says.
+    next: end
+  bond_crew:
+    say: A crew can be held to its word. Take this back to Marr. I’ll want the mark of every volunteer.
+    next: end
+  seal:
+    speaker: action
+    say:
+      - when: path_infernal
+        text: A coal drops down the far side of the pane.
+    lines:
+      - speaker: patron
+        say:
+          - Yours, from the moment you put your hand to the glass.
+          - when: path_necromancer
+            replaces: true
+            text: You know our names. You call us up whenever you need hands.
+          - when: path_eldritch
+            replaces: true
+            text: Look at the window behind me. Now the one behind that. Tell me when you find the
+              last.
+          - when: path_infernal
+            replaces: true
+            text: The lower court keeps a copy of every burn.
+    next: topics_due

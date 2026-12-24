@@ -1318,7 +1318,13 @@ async fn story_recovery_and_duplicate_settlement(pool: PgPool) {
         book.npcs = fixture!("npcs/ada");
         let rigger: Vec<_> = fixture!("npcs/rigger");
         book.npcs.extend(rigger);
-        book.dialogue = vec![fixture!("dialogue/ada"), fixture!("dialogue/rigger")];
+        book.dialogue = [
+            include_str!("../../../crates/content/tests/fixtures/crossing/dialogue/ada.yaml"),
+            include_str!("../../../crates/content/tests/fixtures/crossing/dialogue/rigger.yaml"),
+        ]
+        .into_iter()
+        .map(|yaml| game_content::load_dialogue(yaml).unwrap())
+        .collect();
         book.adventures = fixture!("adventures/crossing");
         book.quests.clear();
         book.campaigns.clear();
@@ -1401,27 +1407,22 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
             .fetch_all(&pool)
     };
     let before = snapshot().await.unwrap();
-    let extend = || {
+    let extend = |destination: &str| {
         let mut b = load();
         b.sites.iter_mut().find(|s|s.id=="survey").unwrap().employers.push(
             serde_json::from_str(r#"{"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","goals":[{"change":"Investigate","targets":["trace"]}]}"#).unwrap()
         );
-        b.dialogue
-            .iter_mut()
-            .find(|d| d.id == "edric")
-            .unwrap()
-            .nodes
-            .iter_mut()
-            .find(|n| n.id == "welcome")
-            .unwrap()
-            .responses
-            .push(
-                serde_json::from_str(r#"{"id":99001,"label":"Another round?","next":"welcome"}"#)
-                    .unwrap(),
-            );
+        let yaml = include_str!("../../../content/play/dialogue/edric.yaml").replace(
+            "  return:\n",
+            &format!(
+                "      - {{id: round_99001, say: 'Another round?', go: {destination}}}\n  return:\n"
+            ),
+        );
+        *b.dialogue.iter_mut().find(|d| d.id == "edric").unwrap() =
+            game_content::load_dialogue(&yaml).unwrap();
         b
     };
-    let updated = World::load(&pool, "west", extend()).await.unwrap();
+    let updated = World::load(&pool, "west", extend("welcome")).await.unwrap();
     for id in [first, second] {
         let session = (if id == first { &roster } else { &other })
             .enter(id)
@@ -1453,15 +1454,7 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
         }
     }
     assert_eq!(before, snapshot().await.unwrap());
-    let mut invalid = extend();
-    invalid
-        .dialogue
-        .iter_mut()
-        .flat_map(|d| &mut d.nodes)
-        .flat_map(|n| &mut n.responses)
-        .find(|r| r.id == 99001)
-        .unwrap()
-        .next = Some("return".into());
+    let invalid = extend("return");
     assert!(matches!(
         World::load(&pool, "west", invalid).await,
         Err(Error::Content(_))
@@ -1660,26 +1653,23 @@ async fn roster_tracks_applied_growth_across_pages(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
-    use engine::adventure::{Verb, quest::Fact};
+async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool) {
+    use engine::adventure::Verb;
     use protocol::play::Move::*;
     use termyra_server::characters::play::World;
     let s = store_with_slots(&pool, "west", 5).await;
-    let catalogue = |requirement| {
+    let catalogue = |requirement: &str, expanded: bool| {
         let mut b = game_content::load_play("../../content", s.catalog()).unwrap();
-        b.release.version = 25;
-        let gate = b
-            .dialogue
-            .iter_mut()
-            .flat_map(|d| &mut d.nodes)
-            .flat_map(|n| &mut n.responses)
-            .find(|r| r.id == 4590)
-            .unwrap();
-        assert_eq!(gate.when.any[1], Fact::Outcome(69, 1));
-        gate.when.any[1] = requirement;
+        let yaml = include_str!("../../../content/play/dialogue/tern.yaml")
+            .replace("outcome_69_1", requirement);
+        if expanded {
+            b.sites.iter_mut().find(|s|s.id=="survey").unwrap().employers.push(serde_json::from_str(r#"{"source":88,"npc":6,"when":{"all":[{"met":6}]},"request":"The carriers ask for a survey.","goals":[{"change":"Investigate","targets":["trace"]}]}"#).unwrap());
+        }
+        *b.dialogue.iter_mut().find(|d| d.id == "tern").unwrap() =
+            game_content::load_dialogue(&yaml).unwrap();
         b
     };
-    let old = World::load(&pool, "west", catalogue(Fact::Outcome(68, 1)))
+    let old = World::load(&pool, "west", catalogue("outcome_69_1", false))
         .await
         .unwrap();
     let roster = s.for_account(1).unwrap();
@@ -1733,13 +1723,13 @@ async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
                 Leave,
                 Extract,
                 Talk(68),
-                Reply(if i == 3 { 6901 } else { 6902 }),
+                Reply(if i == 4 { 6901 } else { 6902 }),
                 Leave,
             ]);
         }
         if i == 4 {
-            // The old book let a school harvest qualify without a bypass or
-            // cleared pit. A resolution already earned this way must survive.
+            // The ration harvest qualifies for the rota. Preserve that decision
+            // across an additive update and rejected changes to the gate.
             path.extend([
                 Talk(3),
                 Reply(1201),
@@ -1913,13 +1903,13 @@ async fn play_25_harvest_correction_preserves_saved_decisions(pool: PgPool) {
         .fetch_all(&pool)
     };
     let before = snapshot().await.unwrap();
-    let updated = World::load(&pool, "west", catalogue(Fact::Outcome(69, 1)))
+    let updated = World::load(&pool, "west", catalogue("outcome_69_1", true))
         .await
         .unwrap();
     assert_eq!(before, snapshot().await.unwrap());
-    for incompatible in [Fact::Outcome(68, 1), Fact::Outcome(69, 2)] {
+    for incompatible in ["outcome_68_1", "outcome_69_2"] {
         assert!(matches!(
-            World::load(&pool, "west", catalogue(incompatible)).await,
+            World::load(&pool, "west", catalogue(incompatible, true)).await,
             Err(Error::Content(_))
         ));
     }

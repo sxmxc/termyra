@@ -1,0 +1,16 @@
+with: listener
+start:
+  - listen
+nodes:
+  length:
+    say: Three minutes.
+    next: topics_length
+  topics_length:
+    say: ''
+    options:
+      - id: length_105
+        say: How long is the piece?
+        go: length
+  listen:
+    say: Listen to the beat.
+    next: topics_length

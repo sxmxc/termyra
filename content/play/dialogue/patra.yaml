@@ -1,0 +1,104 @@
+with: patra
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_71_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_71_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_71
+    say: ''
+    next: brief
+  offer:
+    say: I want the old song for the veterans’ dinner. Seven verses. A singer from the ferry says
+      I owe her mother an eighth. Find out what she means before we fill the hall.
+    options:
+      - id: brief_7000
+        say: I’ll learn it from her.
+        then:
+          - accept: 70
+          - accept: 71
+        go: brief
+      - id: later_7090
+        say: I won’t take a commission until I know who gets paid.
+        go: later
+  later:
+    say: Fair. The hall pays the players. The woman at the ferry has never had a penny.
+    next: end
+  brief:
+    say: Read the drummer’s stave. Hear the reply in the ferry vault and ask Linnet which words she
+      can bear to hear in public.
+    next: end
+  return:
+    when: completed_700
+    say:
+      - Three old soldiers came to breakfast singing the reply. They want to hear the families speak.
+      - when: outcome_70_3
+        replaces: true
+        text: The hall wants an encore. Linnet has asked me to leave the ferry out of it.
+      - when: outcome_70_2
+        replaces: true
+        text: Someone broke a window on the ferry. Linnet sent the glass to me in my silver case.
+    options:
+      - id: close1_7101
+        say: Give Linnet the stage and let her invite witnesses.
+        when: outcome_70_1
+        then:
+          - finish:
+              - 71
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_7102
+        say: Keep the lament on the water. End the commission.
+        then:
+          - finish:
+              - 71
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: She put the chairs in a circle. We ran out of chairs.
+    next: end
+  close2:
+    say: I’ll cross the song off the supper bill. If they want another verse, they can ask Linnet
+      themselves.
+    next: end
+  supper_news:
+    when: completed_702
+    say: The veterans have voted to pay the boat singer. Mind you, they voted to pay her out of my
+      purse.
+    options:
+      - id: account_30702
+        say: What did you hear from the back of the hall?
+        go: account
+      - id: company_32702
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - The door latch. Somebody let Linnet out very quietly. I thought the song was still going until
+        I realised I was humming it myself.
+      - when: decided_fee
+        replaces: true
+        text: My own march, beautifully sung. By the time I got outside every witness had gone. I
+          hope they paid you in good silver.
+      - when: decided_audience
+        replaces: true
+        text: A woman on the stair said a name I’d never heard. The man beside me took his hat off.
+          He’d been wearing it indoors for thirty years.
+    next: end
+  company:
+    speaker: action
+    say: Keel taps a bar against the lip of her mug. This time she leaves the gap.
+    next: end

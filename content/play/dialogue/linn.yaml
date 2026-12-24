@@ -1,0 +1,351 @@
+with: linn
+start:
+  - after
+  - table
+nodes:
+  table:
+    speaker: action
+    say:
+      - when: not ((active_46 and (decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or
+          decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)) or (completed_451)
+          or (completed_441) or (completed_431) or (completed_421) or (completed_411) or (completed_401))
+        text: Linn cuts a slice thin enough to see the light through.
+    lines:
+      - speaker: linn
+        say:
+          - We sent the letter with Elian. I came up to buy flour and find somebody willing to go
+            after the rest of her company. We can hear a knocking beyond the fan.
+          - when: completed_401
+            replaces: true
+            text: They’re taking the boats into the burial court today. Do you know what a term of
+              service is?
+          - when: completed_411
+            replaces: true
+            text: A man at the pumps wants to stop. I’ve been putting off his family all week.
+          - when: completed_421
+            replaces: true
+            text: A clerk from Lime Gate came to see me. Two sets of seals on the same order, he said.
+          - when: completed_431
+            replaces: true
+            text: The toll road is shut. They’re burning the bedding up there.
+          - when: completed_441
+            replaces: true
+            text: The foundations have gone at the east end. We need to test the crossing now.
+          - when: completed_451
+            replaces: true
+            text: Tern is waiting at the brake. Everybody here wants to be the one who tells him what
+              to do.
+          - when: active_46 and (decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or decided_mandate_4
+              or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+            replaces: true
+            text: Your half of the pin is here. The Crossing is on the board. They’re waiting for
+              you.
+    next: topics_table
+  topics_table:
+    say: ''
+    options:
+      - id: brief_40_4040
+        say: I’ll go down the return duct.
+        when: completed_100 and tavern
+        then:
+          - accept: 40
+        go: brief_40
+      - id: brief_41_4041
+        say: Take me to the burial court.
+        when: completed_401 and tavern and completed_404
+        then:
+          - accept: 41
+        go: brief_41
+      - id: brief_42_4042
+        say: I’ll hear the pump hand.
+        when: completed_411 and tavern and completed_412
+        then:
+          - accept: 42
+        go: brief_42
+      - id: brief_43_4043
+        say: I’ll put the gate records before the hearing.
+        when: completed_421 and tavern and completed_423
+        then:
+          - accept: 43
+        go: brief_43
+      - id: brief_44_4044
+        say: I’ll go to the toll road.
+        when: completed_431 and tavern and completed_432
+        then:
+          - accept: 44
+        go: brief_44
+      - id: brief_45_4045
+        say: Let me take the last shift.
+        when: completed_441 and tavern and completed_443
+        then:
+          - accept: 45
+        go: brief_45
+      - id: brief_46_4046
+        say: Call the delegates. We have to settle the crossing.
+        when: completed_451 and tavern
+        then:
+          - accept: 46
+        go: brief_46
+      - id: settle_4090
+        say: Who is still at the wheel? Let me see our choices.
+        when: active_46 and not (decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or decided_mandate_4
+          or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        go: settle
+      - id: boots_4091
+        say: How did the rescue end?
+        when: completed_401
+        go: boots
+  boots:
+    say:
+      - The searchers brought Sella’s boy out alone. Elian still counts the boots at the coach.
+      - when: (outcome_40_1 or outcome_40_3)
+        replaces: true
+        text: Brin came up leaning on the boy. Elian took one look at her feet and fetched the cobbler.
+          Two brass heels to replace.
+    next: topics_table
+  settle:
+    say:
+      - You can only turn the pin the way you drilled it. Royal keys belong to the convoy. A release
+        needs six drilled crews. Hearings need private witnesses and civilian control. If families
+        crossed early, count them before sealing. The vote stands even if you turn back.
+      - when: outcome_42_3
+        replaces: true
+        text: Orin is still pumping. You promised him an answer. A new term would let him refuse.
+          Freeing the crews together would let him leave tonight.
+    options:
+      - id: promised_4601
+        say: Send the pin back in the sealing position.
+        when: active_46 and outcome_45_1 and not (outcome_44_3 or decided_mandate_1 or decided_mandate_2
+          or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_1
+        go: promised
+      - id: promised_4602
+        say: Give the pin to the ward delegates. Open the road.
+        when: active_46 and outcome_45_2 and not (decided_mandate_1 or decided_mandate_2 or decided_mandate_3
+          or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_2
+        go: promised
+      - id: promised_4603
+        say: Hand the crossings to the royal engineers.
+        when: active_46 and outcome_45_3 and not (decided_mandate_1 or decided_mandate_2 or decided_mandate_3
+          or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_3
+        go: promised
+      - id: promised_4604
+        say: Give each worker a private hearing and a term they can refuse.
+        when: active_46 and (outcome_41_1 or outcome_22_1 or outcome_67_1 or outcome_22_3) and not
+          (outcome_45_3 or decided_mandate_1 or decided_mandate_2 or decided_mandate_3 or decided_mandate_4
+          or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_4
+        go: promised
+      - id: promised_4605
+        say: Free the crews. Keep the seal set while living crews take over.
+        when: active_46 and outcome_45_1 and decided_relief_crews and not (decided_mandate_1 or decided_mandate_2
+          or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_5
+        go: promised
+      - id: promised_4606
+        say: Open the road and release the crews together.
+        when: active_46 and outcome_45_2 and decided_relief_crews and not (decided_mandate_1 or decided_mandate_2
+          or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_6
+        go: promised
+      - id: promised_4607
+        say: Count the families in the sheds, then seal behind them.
+        when: active_46 and outcome_45_1 and outcome_44_3 and not (decided_mandate_1 or decided_mandate_2
+          or decided_mandate_3 or decided_mandate_4 or decided_mandate_5 or decided_mandate_6 or decided_mandate_7)
+        then:
+          - decide: mandate_7
+        go: promised
+  after:
+    when: resolved_46
+    say: I’ve been getting letters. Whose news do you want?
+    next: topics_after
+  topics_after:
+    say: ''
+    options:
+      - id: orin_4092
+        say: What happened to Orin?
+        go: orin
+      - id: sick_4093
+        say: How are the sick?
+        go: sick
+      - id: lanterns_4094
+        say: And the Lanterns?
+        go: lanterns
+      - id: ending_1_47001
+        say: Read the letter from the gate.
+        when: outcome_46_1
+        go: ending_1
+      - id: ending_2_47002
+        say: Read the letter from the gate.
+        when: outcome_46_2
+        go: ending_2
+      - id: ending_3_47003
+        say: Read the letter from the gate.
+        when: outcome_46_3
+        go: ending_3
+      - id: ending_4_47004
+        say: Read the letter from the gate.
+        when: outcome_46_4
+        go: ending_4
+      - id: ending_5_47005
+        say: Read the letter from the gate.
+        when: outcome_46_5
+        go: ending_5
+      - id: ending_6_47006
+        say: Read the letter from the gate.
+        when: outcome_46_6
+        go: ending_6
+      - id: ending_7_47007
+        say: Read the letter from the gate.
+        when: outcome_46_7
+        go: ending_7
+  orin:
+    say:
+      - His daughters took down the blue tile. One of them keeps it on her windowsill.
+      - when: outcome_42_3 and (outcome_46_4 or outcome_46_5 or outcome_46_6)
+        replaces: true
+        text: He left the instant they took the iron off. His daughters heard him singing halfway
+          up the stair.
+      - when: outcome_42_3 and not (outcome_46_4 or outcome_46_5 or outcome_46_6)
+        replaces: true
+        text: A note from the wheel. Just two words in wet charcoal. “Still here.”
+    next: topics_after
+  sick:
+    say:
+      - Nell is boiling water in the rope sheds. Two families to a hearth and nobody goes out alone.
+      - when: outcome_44_2
+        replaces: true
+        text: Nell sends a list of the sick across the cordon each morning. Some days the carts come
+          back empty.
+      - when: outcome_44_1
+        replaces: true
+        text: The sisters put their own beds in the chapel. Nell says the last washer is sitting up.
+    next: topics_after
+  lanterns:
+    say:
+      - Elian still asks the carters to look for brass heels. No word yet.
+      - when: (outcome_40_1 or outcome_40_3)
+        replaces: true
+        text: Brin teaches the porters her signal now. I hear it every time the coach unloads.
+    next: topics_after
+  brief_40:
+    say: Hal winds the rescue line. He can haul a cradle or turn the vanes, but he has only one drum.
+      Check the plate and the prints before you spend his strength.
+    next: topics_table
+  brief_41:
+    say: My daughters used to wash their grandfather’s face there every week. When they got too tall
+      to sit on my shoulders we had to take a boat. Look for a blue tile and the order across the
+      water. Then ask Siv who still gets a funeral.
+    next: topics_table
+  brief_42:
+    say: Orin feeds a thousand kitchens. His family have asked me twice to let him rest. See whether
+      the bypass will hold before you go down to the wheel. If the test is good, look west of the
+      header for a spare.
+    next: topics_table
+  brief_43:
+    say: My great-grandmother used to call it the Betrayal. I want to know if the people who shut
+      the gates knew how many were still alive. Count them. Take both offices apart if you have to.
+      Marshal Olt has agreed to hear you.
+    next: topics_table
+  brief_44:
+    say: Two women who wash for the toll house are ill. Nell won’t let the carts cross until she knows
+      what’s on the sheets. Look at the sheds too. We may need them.
+    next: topics_table
+  brief_45:
+    say: The stone has started to give. Tern needs someone on the staging floor to test the water
+      and check the grain and the brakes. There are pins behind the grille. His crew can rig a crossing
+      or set the seal. Find out who will take the next shift.
+    next: topics_table
+  brief_46:
+    say: Tern sent up his half of the brake pin. He won’t move until he gets it back. Ask about the
+      people you’ll be leaving at the wheel before you give it to anyone.
+    next: topics_table
+  ending_1:
+    speaker: narration
+    say: The Second Closing
+    lines:
+      - speaker: narration
+        say: The gate shuts on a sound like a cart of coal tipping. Tern sends one last signal through
+          the stone. The ward has nine days of barley before it must live on its own beds again. The
+          mine has lost the road. The people below have lost daylight.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  ending_2:
+    speaker: narration
+    say: The Open Road
+    lines:
+      - speaker: narration
+        say: By dusk the rope walk is a street. A midwife puts out her sign on a packing case. Tern
+          counts people out in batches while the bound crews keep the chain moving. The ward council
+          holds the keys. Lastbridge has to find another winter’s food.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  ending_3:
+    speaker: narration
+    say: The Crown Below
+    lines:
+      - speaker: narration
+        say: Olt sends flour under guard and puts a sentry outside every bakehouse. The first convoy
+          gets through intact. On the second day Linn needs a signed pass to see her own neighbours.
+          The crown takes over the crews’ terms along with the engines.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  ending_4:
+    speaker: narration
+    say: The Last Service
+    lines:
+      - speaker: narration
+        say: Siv sets two chairs behind a screen. Each worker may call a witness and walk away. Those
+          who stay name their last day. Families keep the release keys. By nightfall half the engines
+          are standing idle and the living have put their names down for double shifts.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  ending_5:
+    speaker: narration
+    say: The Unbinding
+    lines:
+      - speaker: narration
+        say: The first thing we hear after the chains stop is coughing. Six shifts of living workers
+          go down with oil and bread. The dead leave their tools where they fall. Tern shuts the outer
+          gate and abandons the high streets to keep the low cisterns running.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  ending_6:
+    speaker: narration
+    say: The Open Road and the Unbinding
+    lines:
+      - speaker: narration
+        say: The living take the strain while the dead let go, one pair of hands at a time. Tern comes
+          through last with a basket of empty work shoes. The ward elects its own gate crew. By morning
+          Lastbridge has given up its schoolrooms for beds.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  ending_7:
+    speaker: narration
+    say: The Second Closing
+    lines:
+      - speaker: narration
+        say: Nell counts the last child twice. Only then does Tern let the brake go. The rope makers
+          lend their sheds for a winter. Behind the stone the remaining households must feed the pump
+          crews without another cart from above.
+      - speaker: linn
+        say: I’ll keep the table. People are going to come looking for names.
+    next: topics_after
+  promised:
+    say: I’ve given the runner your word. Take the pin down to the Crossing. If you turn back, I’ll
+      keep it here for you.
+    next: end

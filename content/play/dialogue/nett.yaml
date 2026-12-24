@@ -1,0 +1,164 @@
+with: nett
+start:
+  - drain
+  - bard
+  - greet_goblin
+  - return
+  - welcome
+nodes:
+  welcome:
+    say: Nett. I carry letters. If you’ve got one for me, give me a minute. I’ve just lost a king.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: miller_601
+        say: Are you playing both sides?
+        go: miller
+      - id: route_602
+        say: How do you find people in Dunwarren?
+        go: route
+      - id: reading_603
+        say: Do you ever read the letters?
+        go: reading
+      - id: stair_604
+        say: Edric says the third stair tips.
+        when: met_1
+        go: stair
+      - id: parcel_1221
+        say: Could you carry medicine past the mine office?
+        when: active_11
+        go: parcel
+  return:
+    when: met_6
+    say:
+      - Oh, good. Somebody who knows to keep their elbows off the board.
+      - when: resolved_46
+        replaces: true
+        text: I’ve carried a draughts move all the way from Briarholt. Come with me. You’ll want to
+          see the wheelwright’s face.
+    next: topics_welcome
+  miller:
+    say: Neither. A miller in Briarholt’s playing a wheelwright in Dunwarren. I carry a move each
+      way. That’s the miller there, in bone.
+    options:
+      - id: winters_605
+        say: How long have they been playing?
+        go: winters
+      - id: wheelwright_606
+        say: Your miller’s in trouble.
+        go: wheelwright
+      - id: rate_607
+        say: What do they pay you?
+        go: rate
+      - id: both_sides_613
+        say: I could remember a whole game of moves.
+        when: trait_iron_memory
+        go: both_sides
+  winters:
+    say: Two winters, counting the month they spent arguing over whether you have to take a jump.
+    next: topics_welcome
+  wheelwright:
+    say: You see it too? The wheelwright hasn’t spotted it yet. I’ve had to sit on my hands twice.
+    options:
+      - id: saddle_608
+        say: You could give a hint.
+        go: saddle
+      - id: spoil_609
+        say: I wouldn’t spoil it either.
+        go: spoil
+  rate:
+    say: Letter rate. The miller fills up the rest of the page with news of his ducks.
+    next: topics_welcome
+  saddle:
+    say: I did once. They made me carry an apology all the way back. At my own expense.
+    next: topics_welcome
+  route:
+    say: I start at the market and ask who’s seen them. Half my letters say ‘by the steps’. There
+      are nine flights down from the market alone.
+    options:
+      - id: hard_part_610
+        say: What’s it like carrying letters underground?
+        go: hard_part
+      - id: elbows_611
+        say: Ever get sent to the wrong level?
+        when: race_goblin
+        go: elbows
+  hard_part:
+    say: The hard part is finding the right level. You can hear a hammer through a floor and spend
+      half the morning looking for the door to the forge.
+    next: topics_welcome
+  reading:
+    say: Only if I’m asked to read one aloud. There’s a woman in Greywake who makes me do the voices.
+    next: topics_welcome
+  spoil:
+    say: Oh, I’d love to spoil it. I want to see them start another game.
+    next: topics_welcome
+  stair:
+    say: It does. The fourth one sings. I can tell when he’s bringing up breakfast from two doors
+      away.
+    next: topics_welcome
+  elbows:
+    say: Yes, and you’d think two Goblins could agree on what ‘downstairs’ means. I went down three
+      flights once before I realised I’d been standing on the cellar hatch.
+    next: topics_welcome
+  bard:
+    when: met_6 and companion_bard
+    say: You’ve brought a bard! Do you think they’d know a song about draughts? I’ve got a very long
+      walk ahead of me.
+    next: topics_welcome
+  greet_goblin:
+    when: race_goblin and not (met_6)
+    say: ''
+    next: goblin
+  goblin:
+    say: If you’re here for a letter, I’m Nett. If you’re here to tell me a king’s missing, I know.
+      Check your sleeve, will you?
+    next: topics_welcome
+  both_sides:
+    say: Both sides? In order? You’d save me a fortune in paper. Mind you, I’d still want the moves
+      signed.
+    next: topics_welcome
+  drain:
+    when: adventure_100
+    say: The salts got here dry. More than I can say for the courier. Found a drain that runs right
+      under the weighbridge.
+    options:
+      - id: rope_1330
+        say: Could you make another trip?
+        then:
+          - decide: courier_engaged
+        go: rope
+  rope:
+    say: If somebody minds this end with a rope. Ask at the ward. Somebody light, please. I might
+      have to pull them out.
+    next: end
+  parcel:
+    say: Depends how ill they are. I can take salts. I can take a little lint. If you want a barrel,
+      you’ll have to teach it to crawl.
+    options:
+      - id: sent_1222
+        say: Tell Nett the route. Keep the letter here.
+        then:
+          - finish:
+              - 11
+              - 3
+          - accept: 12
+          - discover: 104
+        go: sent
+      - id: barrel_1223
+        say: We may need the barrel.
+        go: barrel
+  sent:
+    speaker: action
+    say: Nett empties a pocketful of draughtsmen onto the table and packs the salts in their place.
+    lines:
+      - speaker: nett
+        say: If I’m late, tell Edric the black man on the corner is a king. He knows perfectly well
+          it is.
+      - speaker: narration
+        say: He knots the parcel to his belt and checks the yard door.
+    next: end
+  barrel:
+    say: Teach it to hold its breath, too.
+    next: topics_welcome

@@ -1,0 +1,20 @@
+with: rigger
+start:
+  - tools
+nodes:
+  tools:
+    say: Need a tool?
+    next: topics_tools
+  topics_tools:
+    say: ''
+    options:
+      - id: trade_545
+        say: Trade the dirk for a spear.
+        when: tavern and possession_555 and completed_550
+        then:
+          - deliver: 555
+          - give: spear
+        go: trade
+  trade:
+    say: Here you go.
+    next: topics_tools

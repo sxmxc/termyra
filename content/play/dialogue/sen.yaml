@@ -1,0 +1,38 @@
+with: sen
+start:
+  - desk
+nodes:
+  desk:
+    say: I bound myself for the duration of the evacuation. We expected six weeks. Which vacancy have
+      you come about?
+    next: topics_desk
+  topics_desk:
+    say: ''
+    options:
+      - id: winter_4701
+        say: Who took the first empty shift?
+        go: winter
+      - id: mill_4702
+        say: Let the mill family show you their ticket.
+        when: visited_volunteers
+        go: mill
+      - id: child_4703
+        say: Whose signature put a child on this board?
+        go: child
+  winter:
+    say: I kept the first release dates. Nobody came for the night shift. By morning the water was
+      through the nursery floor. Nel and Aster went back for the babies. I took the wheel myself.
+    next: topics_desk
+  mill:
+    speaker: action
+    say: A woman smooths the ticket against the desk. “He trained six men for your wheel. You sent
+      them to grind flour.”
+    lines:
+      - speaker: sen
+        say: Yes. We had the wheel and the flour. When the bins were full I still signed the extensions.
+          I knew who had refused. They came here to tell me.
+    next: topics_desk
+  child:
+    say: Mine. The council gave me one winter. Every employer in this district has asked me for another
+      since. If you take my seals, get somebody down to the floodgate before you go.
+    next: topics_desk

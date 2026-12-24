@@ -1,0 +1,70 @@
+with: printer
+start:
+  - return
+  - welcome
+nodes:
+  welcome:
+    say: The press is broken.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: labels_20
+        say: What do you print?
+        go: labels
+      - id: thanks_21
+        say: I can help.
+        then:
+          - accept: 2
+        go: thanks
+      - id: fault_22
+        say: Show me the press.
+        when: active_2
+        then:
+          - check:
+              skill: investigation
+              dc: 13
+        go: fault
+      - id: open_23
+        say: How is the repair going?
+        when: discovered_3
+        go: open
+  return:
+    when: met_5
+    say: Back again?
+    next: topics_welcome
+  labels:
+    say: Labels, mostly.
+    next: topics_welcome
+  thanks:
+    say: Thank you.
+    next: topics_welcome
+  fault:
+    say:
+      - What did you find?
+      - when: not passed_22
+        replaces: true
+        text: Any ideas?
+    options:
+      - id: open_24
+        say: The screw is bent.
+        when: passed_22
+        then:
+          - discover: 3
+          - finish:
+              - 2
+              - 1
+          - gold: 2
+        go: open
+      - id: open_25
+        say: Let's call a mechanic.
+        when: not passed_22
+        then:
+          - decide: printer_helped
+          - finish:
+              - 2
+              - 2
+        go: open
+  open:
+    say: The shop will open tomorrow.
+    next: topics_welcome

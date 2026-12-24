@@ -384,6 +384,11 @@ pub enum Service {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Utterance {
+    /// Another named speaker participating in this exchange.
+    Guest {
+        speaker: String,
+        text: String,
+    },
     Speech(String),
     Action(String),
     Narration(String),
@@ -402,7 +407,8 @@ pub fn prose(s: &str, bytes: usize) -> bool {
 impl Utterance {
     pub fn text(&self) -> &str {
         match self {
-            Self::Speech(s)
+            Self::Guest { text: s, .. }
+            | Self::Speech(s)
             | Self::Action(s)
             | Self::Narration(s)
             | Self::PlayerSpeech(s)
@@ -413,6 +419,11 @@ impl Utterance {
         (1..=12).contains(&lines.len())
             && lines.iter().map(|l| l.text().len()).sum::<usize>() <= 8192
             && lines.iter().all(|l| {
+                if let Self::Guest { speaker, .. } = l
+                    && (!prose(speaker, 48) || speaker.contains('\n'))
+                {
+                    return false;
+                }
                 let s = l.text();
                 prose(s, 4096)
             })

@@ -1,0 +1,105 @@
+with: pella
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_69_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_69_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_69
+    say: ''
+    next: brief
+  offer:
+    say: I planted onions. There’s a whole row of these where the sets should be. If you cut one open
+      near a grave the roots turn towards it. I want my land back.
+    options:
+      - id: brief_6800
+        say: Keep one for seed. I’ll follow the roots.
+        then:
+          - accept: 68
+          - accept: 69
+        go: brief
+      - id: later_6890
+        say: Have you tried digging them up?
+        go: later
+  later:
+    say: We lifted one strand between us. It tipped the pigsty over.
+    next: end
+  brief:
+    say: Trace the root fans down to the hot beds and meet the keeper. The upper fields are losing
+      their water.
+    next: end
+  return:
+    when: completed_680
+    say:
+      - The barley took. Til sent a sack twice the size of our youngest. Can we spare seed for a second
+        field?
+      - when: outcome_68_3
+        replaces: true
+        text: The pears sold before noon. Til wants us to pay for another shift of hands.
+      - when: outcome_68_2
+        replaces: true
+        text: We have onions again. The school sent a basket back with a note asking what it would
+          cost to fill it.
+    options:
+      - id: close1_6901
+        say: Sow the second field for the living pump crews.
+        when: outcome_68_1
+        then:
+          - finish:
+              - 69
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_6902
+        say: Give the next crop to the school kitchen.
+        then:
+          - finish:
+              - 69
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: The children helped thresh. Nobody worked after dark. Til has let the first six hands go.
+    next: end
+  close2:
+    say: I took the cart down myself. Til let me ring the dinner bell.
+    next: end
+  supper_news:
+    when: completed_681
+    say: Someone’s taught the schoolchildren to graft. I’ve got a plum tree with four kinds of pear
+      on it and a label that says “guess”.
+    options:
+      - id: account_30681
+        say: How are you feeding the school?
+        go: account
+      - id: company_32681
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - Flour by the sack. Til’s trying to make dumplings. He keeps lifting the lid to see if they’re
+        done.
+      - when: decided_forced_crop
+        replaces: true
+        text: Every bowl was full. Now the little ones are out with spoons picking mould off the roots.
+          I miss those beetles.
+      - when: decided_mixed
+        replaces: true
+        text: We give a bed a winter while the other two work. The children keep a chart of when to
+          move the beetles. Twice now they’ve caught me on the wrong day.
+    next: end
+  company:
+    speaker: action
+    say: Pella cuts a pear into uneven quarters and takes the bruised one.
+    next: end

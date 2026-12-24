@@ -271,11 +271,19 @@ fn inheritance(g: &Game, b: &Book) -> u32 {
             Reply(2105),
         ],
     );
-    let next = match game.story.conversation.as_ref().unwrap().1.as_str() {
-        "handwriting" => 2106,
-        "damp" => 2107,
-        _ => panic!(),
+    let exchange = game.conversation(b).unwrap();
+    let next = if game.story.discoveries.contains(&202) {
+        2106
+    } else {
+        2107
     };
+    assert_eq!(exchange.choices.len(), 1);
+    assert_eq!(exchange.choices[0].0, next);
+    assert!(exchange.lines[0].text().starts_with(if next == 2106 {
+        "See how"
+    } else {
+        "The damp"
+    }));
     play(&mut game, b, &[Reply(next), Leave, Extract, Talk(20)]);
     let before = game.gold;
     for (choice, options) in [
@@ -293,7 +301,13 @@ fn inheritance(g: &Game, b: &Book) -> u32 {
                 .iter()
                 .any(|s| s.unique == Some(200))
         );
-        let ids: BTreeSet<_> = branch.responses(b).iter().map(|r| r.id).collect();
+        let ids: BTreeSet<_> = branch
+            .conversation(b)
+            .unwrap()
+            .choices
+            .iter()
+            .map(|r| r.0)
+            .collect();
         assert_eq!(ids.contains(&2112), choice == 2005 && next == 2106);
         for id in [2110, 2114, 2115, 2116] {
             assert_eq!(ids.contains(&id), options.contains(&id));
@@ -1095,8 +1109,7 @@ fn founders_revisit_their_own_witnesses() {
                 assert_eq!(alternate.story.quests[&q], Some(choice));
                 assert_eq!(alternate.story.quests[&(q + 1)], Some(2));
                 if q == 70 {
-                    let (_, node) = alternate.conversation(&b).unwrap();
-                    let text = node.text.lines();
+                    let text = alternate.conversation(&b).unwrap().lines;
                     assert!(text[0].text().contains("Linnet"));
                     assert!(!text[0].text().contains("glazier"));
                 }
@@ -1195,7 +1208,7 @@ fn start_personal(g: &mut Game, b: &Book) {
                 Reply(2105),
             ],
         );
-        let reply = if g.story.conversation.as_ref().unwrap().1 == "handwriting" {
+        let reply = if g.story.discoveries.contains(&202) {
             2106
         } else {
             2107

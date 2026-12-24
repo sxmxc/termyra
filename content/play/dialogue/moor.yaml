@@ -1,0 +1,49 @@
+with: moor
+start:
+  - greet_word1
+  - greet_word2
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_66_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_66_2
+    say: ''
+    next: word2
+  talk:
+    say:
+      - Stop. I stitched the first mark myself. I know what that prayer does. I want to stay till
+        my husband can find his way about the house. He’s losing his sight.
+      - when: background_gravekeeper
+        replaces: true
+        text: You’ve tied a shroud before. Undo the knot at my feet, please. I want to stay until
+          my husband can find his way round the house. He’s losing his sight.
+    options:
+      - id: word1_6601
+        say: Ask Fen alone and set her next hearing for spring.
+        when: read_rite and visited_marks
+        then:
+          - finish:
+              - 66
+              - 1
+        go: word1
+      - id: word2_6602
+        say: Complete the family rite and release Fen today.
+        when: visited_marks and visited_niche
+        then:
+          - finish:
+              - 66
+              - 2
+        go: word2
+  word1:
+    say: Tell Elset her father moved the table again. I’ll need her to put it back.
+    next: end
+  word2:
+    speaker: action
+    say: The last note hangs in the rafters.
+    lines:
+      - speaker: moor
+        say: Then somebody go and see him tonight.
+    next: end

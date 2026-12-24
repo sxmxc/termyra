@@ -1,0 +1,61 @@
+with: til
+start:
+  - greet_word1
+  - greet_word2
+  - greet_word3
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_68_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_68_2
+    say: ''
+    next: word2
+  greet_word3:
+    when: outcome_68_3
+    say: ''
+    next: word3
+  talk:
+    say:
+      - The dead keep those roots moving all night. The children eat what comes off them. I can plant
+        barley if you can get rain down here. Otherwise cutting the roots costs us a harvest.
+      - when: companion_ranger
+        replaces: true
+        text: Ask your scout about the rain channel. We could grow barley and send the dead home if
+          you got the water through. Cut the roots without that and we lose a harvest.
+    options:
+      - id: word1_6801
+        say: Redirect the roots into the cleared rain channel.
+        when: visited_graft and visited_heat and moved_beam
+        then:
+          - finish:
+              - 68
+              - 1
+        go: word1
+      - id: word2_6802
+        say: Cut the roots below the field. Send the fruit down while it lasts.
+        when: visited_graft and visited_heat
+        then:
+          - finish:
+              - 68
+              - 2
+        go: word2
+      - id: word3_6803
+        say: Leave the rows in place for a share of the pears.
+        when: visited_graft and visited_heat
+        then:
+          - finish:
+              - 68
+              - 3
+        go: word3
+  word1:
+    say: I’ll plant both banks. If the grain comes up I can send the night shift home.
+    next: end
+  word2:
+    say: Leave me the windfalls too. I can bottle them for the children.
+    next: end
+  word3:
+    say: Half the yield to the woman who owns the water. She can collect at the school.
+    next: end

@@ -1,0 +1,83 @@
+with: orin
+start:
+  - settled
+  - start
+nodes:
+  start:
+    speaker: action
+    say:
+      - when: not (((outcome_21_2 or outcome_21_4)) or (outcome_12_1) or (outcome_12_3))
+        text: For one beat the wheel stands still.
+    lines:
+      - speaker: orin
+        say:
+          - I want to go. They told me how many would go thirsty. I know. I used to take the readings
+            myself. Check the gauge and the header if you’ve come to mend it.
+          - when: outcome_12_3
+            replaces: true
+            text: Your courier knows the bucket crews. They can fill the header by hand. Check it
+              and the gauge. Please. I want to leave.
+          - when: outcome_12_1
+            replaces: true
+            text: The lift brought a sleeve. Check the gauge and the header. I’d like to go home today.
+          - when: (outcome_21_2 or outcome_21_4)
+            replaces: true
+            text: I want to go. Iven made the coach. His fitters can hold the joint for you if you
+              read the gauge and visit the header. I used to take the readings. A thousand kitchens
+              depend on us.
+    next: topics_start
+  topics_start:
+    say: ''
+    options:
+      - id: answer_1_4201
+        say: Change over to the tested bypass. I’ll hold the joint.
+        when: read_head_test and visited_header and (moved_grille or outcome_12_1 or outcome_12_3
+          or outcome_21_2 or companion_mage or trained_engineering or item_warhammer or outcome_21_4)
+        then:
+          - finish:
+              - 42
+              - 1
+        go: answer_1
+      - id: answer_2_4202
+        say: Leave now. I’ll find water carts.
+        then:
+          - finish:
+              - 42
+              - 2
+        go: answer_2
+      - id: answer_3_4203
+        say: Stay until the crossing. I’ll come back with an answer.
+        then:
+          - finish:
+              - 42
+              - 3
+        go: answer_3
+      - id: means_4290
+        say: How can we make the change without drowning the crew?
+        go: means
+  answer_1:
+    speaker: action
+    say: The fitters pack the joint. The other line shudders, then runs clear.
+    lines:
+      - speaker: orin
+        say: I’d forgotten the sound of it from outside.
+    next: end
+  answer_2:
+    speaker: action
+    say: The steps revolve once under their own weight. A pipe knocks itself empty.
+    lines:
+      - speaker: orin
+        say: Thank you.
+    next: end
+  answer_3:
+    say: I’ll do it because the people above me are sleeping. Tell them in the morning what it costs.
+    next: end
+  settled:
+    when: resolved_42
+    say: Tell Linn the sound the wheel makes. I tried to put it in a letter once. All I could draw
+      was a circle.
+    next: end
+  means:
+    say: There’s a sleeve behind the grille west of the header. A hammer would let the fitters peen
+      the old joint shut. If you know engines you could pack it yourself.
+    next: topics_start

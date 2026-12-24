@@ -1,0 +1,60 @@
+with: lia
+start:
+  - greet_word1
+  - greet_word2
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_62_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_62_2
+    say: ''
+    next: word2
+  talk:
+    say: They told us Rell let the fever in. She tried to open an evacuation gate. My oath says “those
+      admitted by the order”. What did hers say?
+    next: topics_talk
+  topics_talk:
+    say: ''
+    options:
+      - id: word1_6201
+        say: Swear the first oath. I’ll defend you before Vera.
+        when: read_blade_oath
+        then:
+          - finish:
+              - 62
+              - 1
+        go: word1
+      - id: word2_6202
+        say: Keep the present wording and ask the order to widen admission.
+        when: read_blade_oath
+        then:
+          - finish:
+              - 62
+              - 2
+        go: word2
+      - id: detail_6298
+        say: Recite the answer to the old oath.
+        then:
+          - check:
+              skill: religion
+              dc: 13
+              assist: true
+        go: detail
+  word1:
+    say: Every soul. I can fit that in the space if I wash my wrist.
+    next: end
+  word2:
+    say: My aunt died nursing the last arrivals. I want a say in how we do it.
+    next: end
+  detail:
+    say:
+      - “And let the last through take my place.” That’s why we wear the gloves in pairs. I wondered
+        what the spare pair was for.
+      - when: not passed_6298
+        replaces: true
+        text: That’s the answer they teach us now. I want to know what Rell promised. Have you read
+          the blade?
+    next: topics_talk

@@ -1,0 +1,62 @@
+with: nell
+start:
+  - settled
+  - start
+nodes:
+  start:
+    say: My sister washed those sheets. She says the blisters came before the fever. Look at the tags
+      and walk the sheds before you ask me to lift this rope.
+    next: topics_start
+  topics_start:
+    say: ''
+    options:
+      - id: answer_1_4401
+        say: Use the chapel yard for isolation. Give the sisters the well.
+        when: visited_sheds and read_linen and visited_isolation
+        then:
+          - finish:
+              - 44
+              - 1
+        go: answer_1
+      - id: answer_2_4402
+        say: Keep the cordon. Pass supplies under guard.
+        when: visited_sheds and read_linen
+        then:
+          - finish:
+              - 44
+              - 2
+        go: answer_2
+      - id: answer_3_4403
+        say: Move families into the sheds under watch before the ground gives.
+        when: visited_sheds and read_linen and (disabled_charge or outcome_12_2 or outcome_31_1 or
+          outcome_62_1 or outcome_72_1 or outcome_63_1 or outcome_73_1)
+        then:
+          - finish:
+              - 44
+              - 3
+        go: answer_3
+      - id: drain_4490
+        say: What would make an early crossing safe?
+        when: read_linen
+        then:
+          - discover: 441
+        go: drain
+  answer_1:
+    say: I’ll move the toll post to the far wall. We can pass soup over it. The sisters will need
+      every bowl you have.
+    next: end
+  answer_2:
+    say: Put your mark on the first cart. If the next watch turns it back I want a name to shout.
+    next: end
+  answer_3:
+    say: The first six families are in. Give me another pair of boots and I’ll walk the line till
+      morning.
+    next: end
+  drain:
+    say: Healers, medicine or a safe way past the toll post. Someone has rigged a charge in the culvert
+      south of the chapel. If we could use that lane I could separate the sick.
+    next: topics_start
+  settled:
+    when: resolved_44
+    say: Wash your hands again before you go back to the Bell. Up to the elbows.
+    next: end

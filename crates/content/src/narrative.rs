@@ -3,17 +3,18 @@ use super::*;
 use engine::adventure::{Book, dialogue::*, quest::*};
 
 fn files(root: &Path, category: &str) -> Result<Vec<PathBuf>, String> {
+    let ext = if category == "dialogue" {
+        "yaml"
+    } else {
+        "json"
+    };
     let dir = root.join(category);
     if !dir.try_exists().map_err(|e| e.to_string())? {
         return Ok(vec![]);
     }
     let paths = entries(&dir)?;
-    if paths.len() > 128
-        || paths
-            .iter()
-            .any(|p| p.extension().is_none_or(|s| s != "json"))
-    {
-        return Err(format!("{}: expected up to 128 JSON files", dir.display()));
+    if paths.len() > 128 || paths.iter().any(|p| p.extension().is_none_or(|s| s != ext)) {
+        return Err(format!("{}: expected up to 128 {ext} files", dir.display()));
     }
     Ok(paths)
 }
@@ -39,31 +40,27 @@ pub(super) fn definitions<T: DeserializeOwned>(
         .map_err(|id| format!("play/{category}: duplicate or invalid ID {id}"))?;
     Ok(rows)
 }
-pub(super) fn conversations(root: &Path) -> Result<Vec<Dialogue>, String> {
-    let mut conversations = BTreeMap::new();
+pub(super) fn conversations(root: &Path) -> Result<Vec<Script>, String> {
+    let mut scripts = BTreeMap::new();
     let mut count = 0;
     for file in files(root, "dialogue")? {
-        let mut d: Dialogue = read(&file)?;
-        count += d.nodes.len();
-        if !valid_key(&d.id) || count > 2048 || d.nodes.is_empty() {
+        let load = || {
+            let meta = fs::symlink_metadata(&file).map_err(|e| e.to_string())?;
+            if !meta.is_file() || meta.len() > 1024 * 1024 {
+                return Err("expected regular file up to 1 MiB".to_owned());
+            }
+            load_dialogue(&fs::read_to_string(&file).map_err(|e| e.to_string())?)
+        };
+        let s = load().map_err(|e| format!("{}: {e}", file.display()))?;
+        count += s.graph.nodes.len();
+        if count > 2048 || scripts.insert(s.id.clone(), s).is_some() {
             return Err(format!(
-                "{}: invalid conversation or node count",
+                "{}: duplicate conversation or too many nodes",
                 file.display()
             ));
         }
-        d.nodes.sort_by(|a, b| a.id.cmp(&b.id));
-        if let Some(pair) = d.nodes.windows(2).find(|pair| pair[0].id == pair[1].id) {
-            return Err(format!(
-                "{}: duplicate dialogue node {}",
-                file.display(),
-                pair[0].id
-            ));
-        }
-        if conversations.insert(d.id.clone(), d).is_some() {
-            return Err(format!("{}: duplicate conversation", file.display()));
-        }
     }
-    Ok(conversations.into_values().collect())
+    Ok(scripts.into_values().collect())
 }
 fn unique(ids: impl Iterator<Item = u32>, limit: usize) -> Result<(), u32> {
     let mut seen = BTreeSet::new();
@@ -185,7 +182,9 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
         Fact::Decided(id) => keys.contains_key(id.as_str()),
         Fact::Resolved(id) | Fact::Active(id) => quest(*id).is_some(),
         Fact::Outcome(id, n) => outcome(*id, *n),
-        Fact::Class(k) | Fact::CompanionClass(k) => d.classes.iter().any(|v| v.id == *k),
+        Fact::Class(k) | Fact::MemberClass(k) | Fact::CompanionClass(k) => {
+            d.classes.iter().any(|v| v.id == *k)
+        }
         Fact::Race(k) => d.races.iter().any(|v| v.id == *k),
         Fact::Trait(k) => d.traits.iter().any(|v| v.id == *k),
         Fact::Background(k) => d.backgrounds.iter().any(|v| v.id == *k),
@@ -392,72 +391,12 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             return Err(format!("invalid discovery {}", x.id));
         }
     }
-    let destination = |id: &str, p: &Person| {
-        b.conversation_for(p)
-            .is_some_and(|d| d.nodes.iter().any(|n| n.id == id))
-    };
     let mut ids = BTreeSet::new();
-    let mut choices =
-        |p: &Person, rows: &[Response]| -> Result<(), String> {
-            if rows.len() > 12 {
-                return Err(format!("too many choices for {}", p.id));
-            }
-            for r in rows {
-                let mut updates = BTreeSet::new();
-                let home = p.tavern
-                    && (!placed(p) || r.when.all.contains(&Fact::Tavern(true)))
-                    && !r.when.all.contains(&Fact::Tavern(false))
-                    && !r.when.none.contains(&Fact::Tavern(true));
-                if r.id == 0
-                    || !ids.insert(r.id)
-                    || !text(&r.label, 120)
-                    || !ok(&r.when)
-                    || match (r.service, &r.next) {
-                        (Some(_), None) => !home || r.check.is_some() || !r.effects.is_empty(),
-                        (None, Some(id)) => !destination(id, p),
-                        _ => true,
-                    }
-                    || r.check.as_ref().is_some_and(|c| {
-                        !skill(&c.skill)
-                            || !(1..=30).contains(&c.dc)
-                            || Some(&c.failure) == r.next.as_ref()
-                            || !destination(&c.failure, p)
-                    })
-                    || r.effects.len() > 8
-                    || !r.effects.iter().all(|e| match e {
-                        ResponseEffect::Accept(id) => quest(*id).is_some() && updates.insert(*id),
-                        ResponseEffect::Finish(id, n) => {
-                            outcome(*id, *n)
-                                && updates.insert(*id)
-                                && !r.when.none.contains(&Fact::Active(*id))
-                                && !r.when.all.iter().any(
-                                    |f| matches!(f,Fact::Resolved(q)|Fact::Outcome(q,_) if q==id),
-                                )
-                        }
-                        ResponseEffect::Discover(id) => discovery(id),
-                        ResponseEffect::Decide(id) => valid_key(id),
-                        ResponseEffect::Deliver(id) => {
-                            home && b.adventures.iter().any(|a| {
-                                a.rooms.iter().any(|c| c.unique == Some(*id))
-                                    && r.when.all.contains(&Fact::Completed(a.id))
-                            })
-                        }
-                        ResponseEffect::Take(k) | ResponseEffect::Give(k) => {
-                            home && b.good(k).is_ok() && !b.tonics.iter().any(|t| t.id == *k)
-                        }
-                        ResponseEffect::Gold(n) | ResponseEffect::Xp(n) => home && *n > 0,
-                    })
-                {
-                    return Err(format!("invalid response {} for person {}", r.id, p.id));
-                }
-            }
-            Ok(())
-        };
     let mut linked = BTreeSet::new();
     let mut owners = BTreeSet::new();
     for p in &b.npcs {
         let dialogue = b
-            .conversation_for(p)
+            .script(p)
             .ok_or_else(|| format!("missing dialogue for {}", p.name))?;
         if !owners.insert(&p.dialogue) {
             return Err(format!("duplicate conversation owner {}", p.dialogue));
@@ -481,35 +420,11 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             || p.entity
                 .as_ref()
                 .is_some_and(|k| !b.entities.iter().any(|e| e.id == *k))
-            || !(1..=16).contains(&dialogue.greetings.len())
-            || !dialogue.greetings.iter().enumerate().all(|(i, g)| {
-                ok(&g.when)
-                    && destination(&g.next, p)
-                    && g.when.unconditional() == (i + 1 == dialogue.greetings.len())
-            })
         {
-            return Err(format!("invalid person or greeting {}", p.id));
+            return Err(format!("invalid person {}", p.id));
         }
-        for n in &dialogue.nodes {
-            let paths = usize::from(n.end)
-                + usize::from(!n.responses.is_empty())
-                + usize::from(n.reuse.is_some());
-            if !valid_key(&n.id)
-                || !n.text.valid()
-                || paths != 1
-                || n.reuse.as_ref().is_some_and(|key| {
-                    !dialogue
-                        .nodes
-                        .iter()
-                        .any(|other| other.id == *key && !other.responses.is_empty())
-                })
-                || n.variants.len() > 16
-                || !n.variants.iter().all(|v| ok(&v.when) && v.text.valid())
-            {
-                return Err(format!("invalid dialogue node {} / {}", dialogue.id, n.id));
-            }
-            choices(p, &n.responses)?;
-        }
+        crate::dialogue::validate(b, p, dialogue, &mut ids, &fact, &skill, placed(p))
+            .map_err(|e| format!("play/dialogue/{}.yaml: {e}", dialogue.id))?;
     }
     if owners.len() != b.dialogue.len() {
         return Err("dialogue has no NPC".into());

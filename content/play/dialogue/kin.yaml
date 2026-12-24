@@ -1,0 +1,101 @@
+with: kin
+start:
+  - supper_news
+  - greet_close1
+  - greet_close2
+  - return
+  - greet_brief
+  - offer
+nodes:
+  greet_close1:
+    when: outcome_67_1
+    say: ''
+    next: close1
+  greet_close2:
+    when: outcome_67_2
+    say: ''
+    next: close2
+  greet_brief:
+    when: active_67
+    say: ''
+    next: brief
+  offer:
+    say: Brother Cael has three bodies and two names. Our family is waiting to bury the last. They
+      said a Cleric could tell who still answered.
+    options:
+      - id: brief_6600
+        say: I’ll ask at the bier.
+        then:
+          - accept: 66
+          - accept: 67
+        go: brief
+      - id: later_6690
+        say: I can’t promise a burial.
+        go: later
+  later:
+    say: I’d settle for a name. Father’s been setting a place for her every night.
+    next: end
+  brief:
+    say: Read the old rite and look at the burial marks. Speak with the one who answers at the bier.
+    next: end
+  return:
+    when: completed_660
+    say:
+      - Father walks to market on his own now. It’s spring in the garden. Cael asked who should put
+        the question this time.
+      - when: outcome_66_2
+        replaces: true
+        text: Father broke his wrist that winter. Now the bishop wants his mark on a term of service.
+          Cael brought us the form.
+    options:
+      - id: close1_6701
+        say: Give Cael the old rubric. Ask in private.
+        when: outcome_66_1
+        then:
+          - finish:
+              - 67
+              - 1
+          - xp: 80
+        go: close1
+      - id: close2_6702
+        say: Have the family refuse further terms together.
+        then:
+          - finish:
+              - 67
+              - 2
+          - xp: 80
+        go: close2
+  close1:
+    say: Mother said yes to leaving this time. Cael waited until she’d finished saying goodbye.
+    next: end
+  close2:
+    say: We all signed. The bishop took us off the burial fund. We’ll dig for each other.
+    next: end
+  supper_news:
+    when: completed_661
+    say: My aunt wants to know whether a bishop’s boots cost more than a burial. I think she means
+      to find out.
+    options:
+      - id: account_30661
+        say: What did the family make of the vigil?
+        go: account
+      - id: company_32661
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - The ones the bishop left outside have started taking turns at the door. They ask people going
+        in to say exactly who sent them.
+      - when: decided_bury
+        replaces: true
+        text: Cael blistered both hands. Mother could have told him to turn the spade round. I did
+          eventually.
+      - when: decided_rehear
+        replaces: true
+        text: They asked us to come in one at a time. I had my answer all ready. Then they asked what
+          I’d heard. It took me quite a while.
+    next: end
+  company:
+    speaker: action
+    say: Elset makes a little space between two cousins. Nobody asks you to say grace.
+    next: end

@@ -1,0 +1,49 @@
+with: bryn
+start:
+  - greet_word1
+  - greet_word2
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_74_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_74_2
+    say: ''
+    next: word2
+  talk:
+    say:
+      - Stop the saw and I send eighty men home. Keep it running and I can pay for a new governor.
+        Tell me how long we have.
+      - when: race_dwarf
+        replaces: true
+        text: See where the drill jumps? My old tutor in the mountain shops used to stop a shift for
+          less. There are eighty men here on day wages. What does the recorder say?
+    options:
+      - id: word1_7401
+        say: Stop now. Isolate the branch and publish the readings.
+        when: read_output and read_readout and visited_governor
+        then:
+          - finish:
+              - 74
+              - 1
+        go: word1
+      - id: word2_7402
+        say: Limit the cut and give the company first use of the readings.
+        when: read_output and read_readout
+        then:
+          - finish:
+              - 74
+              - 2
+        go: word2
+  word1:
+    speaker: action
+    say: Bryn takes his boot off the pedal. The silence takes a long time to reach the face.
+    lines:
+      - speaker: bryn
+        say: You can tell the night men yourself.
+    next: end
+  word2:
+    say: Half shifts from now on. I’ll lock the recorder in the cage.
+    next: end

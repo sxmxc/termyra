@@ -1,0 +1,49 @@
+with: siv
+start:
+  - settled
+  - start
+nodes:
+  start:
+    say: They paid me to row mourners. Now they pay me to row petitions. Read the blue tile and the
+      order under the arch. You’ll see why nobody brings flowers any more.
+    next: topics_start
+  topics_start:
+    say: ''
+    options:
+      - id: answer_1_4101
+        say: Give the register to the families under seal.
+        when: read_term_tile and read_extension
+        then:
+          - finish:
+              - 41
+              - 1
+        go: answer_1
+      - id: answer_2_4102
+        say: Hang copies on the ferry. Let every passenger read the extensions.
+        when: read_term_tile and read_extension
+        then:
+          - finish:
+              - 41
+              - 2
+        go: answer_2
+      - id: terms_4190
+        say: How long has Orin been here?
+        when: read_term_tile and read_extension
+        then:
+          - discover: 411
+        go: terms
+  answer_1:
+    say: My sister has the dry loft over the ovens. We’ll take turns sitting with it. Bring anyone
+      who wants a witness.
+    next: end
+  answer_2:
+    say: Then help me write large. My father’s name goes at the top, where the foreman can see it.
+    next: end
+  terms:
+    say: Seven winters was the bargain. My grandmother remembered him asking to leave when she was
+      a little girl.
+    next: topics_start
+  settled:
+    when: resolved_41
+    say: Keep your thumb on the page till the ink dries. I’ve lost three names to this river.
+    next: end

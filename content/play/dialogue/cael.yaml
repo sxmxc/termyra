@@ -1,0 +1,167 @@
+with: cael
+start:
+  - return
+  - welcome
+nodes:
+  welcome:
+    say: Brother Cael. Forgive the noise. I’m trying to get a tune straight before I go out.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: verse_401
+        say: What are you singing?
+        go: verse
+      - id: road_402
+        say: Where does your road take you?
+        go: road
+      - id: missing_403
+        say: What if we can’t bring someone home?
+        go: missing
+      - id: graves_404
+        say: I’ve tended graves. Who sees to the ground here?
+        when: background_gravekeeper
+        go: graves
+      - id: names_1211
+        say: Let Cael read the names of the sick.
+        when: active_11
+        then:
+          - decide: cael_read_names
+        go: names
+      - id: names_1212
+        say: Can the healers leave today?
+        when: active_11 and decided_cael_read_names
+        go: names
+      - id: cat_3002
+        say: How does Edric’s breakfast song go after “up, my lads”?
+        when: active_30
+        then:
+          - decide: learned_breakfast_line
+        go: cat
+      - id: register_3010
+        say: Iven Marr needs a witness. Did anyone record his mother’s release?
+        when: active_21 and outcome_20_2 and not (discovered_202)
+        then:
+          - discover: 206
+        go: register
+      - id: moor_6691
+        say: Who can answer for the unnamed body?
+        when: active_66
+        go: moor
+  return:
+    when: met_4
+    say:
+      - Come and sit. I’ve got a little while before I’m needed.
+      - when: resolved_46
+        replaces: true
+        text: They asked for the short ending. I sang it in one breath. I wish I knew how much she
+          heard.
+    next: topics_welcome
+  verse:
+    say: A burial verse. I learnt it at Saint Orra’s Rest with a long last note. The family here come
+      in with the next line while I’m still holding it.
+    options:
+      - id: sing_405
+        say: Could you sing it their way?
+        go: sing
+      - id: harmony_406
+        say: I could take the lower part.
+        when: (class_bard or trained_performance)
+        go: harmony
+      - id: silence_407
+        say: Do you always sing?
+        go: silence
+  sing:
+    say: I shall try. Their youngest has agreed to stand beside me and give my sleeve a tug.
+    next: topics_welcome
+  harmony:
+    speaker: action
+    say: He taps out a slow four on the table.
+    lines:
+      - speaker: cael
+        say: Would you? Just the first two lines. Then keep going when I hold the note. I want to
+          hear where we meet.
+    options:
+      - id: river_408
+        say: Once more?
+        go: river
+  silence:
+    say: Some families like silence. One old man asked for the names of all his dogs to be read after
+      his own. His daughters knew every one.
+    next: topics_welcome
+  road:
+    say: Up to Harrowden, then down again with the ore wagons. I visit the lodging houses. When a
+      miner dies away from home there’s often a friend there who knows where to send word.
+    next: topics_welcome
+  missing:
+    say: If you can, mark where they lie. Bring a good account of the place. And tell me what you’ve
+      already said to the family.
+    options:
+      - id: search_409
+        say: I wouldn’t know what to say.
+        go: search
+      - id: prayers_410
+        say: I can give the rites myself.
+        when: (class_cleric or class_paladin)
+        go: prayers
+  search:
+    say: You can start with the last time you saw them. Take someone along who knew them too. Between
+      you, you may be able to answer a few questions.
+    next: topics_welcome
+  graves:
+    say: The families do most of it. We help with the first digging. You’ll know what it’s like when
+      the ground settles and somebody comes running to say the grave’s fallen in.
+    next: topics_welcome
+  river:
+    say: Please. A little slower this time. There’s a whole extra syllable in the way they sing ‘river’.
+    next: topics_welcome
+  prayers:
+    say: Then write down which prayers you used. It’s often the first thing another priest will ask
+      me. I like to be able to answer.
+    next: topics_welcome
+  names:
+    say: I know two sisters who nursed half of Briarholt last winter. They’ll want these names for
+      the prayers and someone to show them the way. The younger one walks in her sleep. Give her the
+      inside bunk.
+    options:
+      - id: sisters_1213
+        say: Draw a map for the sisters. They can keep the list.
+        then:
+          - finish:
+              - 11
+              - 2
+          - accept: 12
+          - discover: 103
+        go: sisters
+      - id: whole_street_1214
+        say: Leave the names out of the prayers for now.
+        go: whole_street
+  sisters:
+    speaker: action
+    say: Cael folds the list into his book.
+    lines:
+      - speaker: cael
+        say: I’ve asked them to bring their own drinking water. I wish someone had thought of that
+          at Briarholt.
+      - speaker: narration
+        say: The sisters leave on the flour wagon with a kettle and two rolls of instruments.
+    next: end
+  whole_street:
+    say: Of course. I’ll pray for the whole street. Saves a deal of breath.
+    next: topics_welcome
+  cat:
+    say: “And mind the cat that stirs the fat.” He used to sing it at first light. I’d hoped for another
+      week of peace.
+    next: topics_welcome
+  register:
+    speaker: action
+    say: Cael thumbs back through a little book of burials.
+    lines:
+      - speaker: cael
+        say: Here. Her priest made an entry at the thaw. See the cross beside her name? That means
+          he went down to receive her. I’ll take this to the hearing myself.
+    next: topics_welcome
+  moor:
+    say: Look inside the shroud for the laundry mark. A family marks the outside when it comes to
+      collect. The person who prepared it may have left a name within.
+    next: topics_welcome

@@ -1,0 +1,61 @@
+with: penn
+start:
+  - greet_word1
+  - greet_word2
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_60_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_60_2
+    say: ''
+    next: word2
+  talk:
+    say: I served in the last company to carry that cloth. The order sewn inside is eight centuries
+      older. We were told to hold the same stair against the same families. Some of us turned our
+      swords round. Read it before you name us.
+    next: topics_talk
+  topics_talk:
+    say: ''
+    options:
+      - id: word1_6001
+        say: Bring the whole cloth to a hearing with your testimony.
+        when: read_hem and visited_drill
+        then:
+          - finish:
+              - 60
+              - 1
+        go: word1
+      - id: word2_6002
+        say: Return the hem without the roll of names.
+        when: read_hem
+        then:
+          - finish:
+              - 60
+              - 2
+        go: word2
+      - id: detail_6098
+        say: Reconstruct the line of defence from the cuts.
+        then:
+          - check:
+              skill: investigation
+              dc: 13
+              assist: true
+        go: detail
+  word1:
+    say: I’ll go first. When they ask who struck the lock, say I did.
+    next: end
+  word2:
+    say: My sister still lives in barracks. I’ll tell her she can stay.
+    next: end
+  detail:
+    say:
+      - We cut the braces while the officers pushed the door shut. Walk the drill floor north of the
+        rail. You’ll see where I stood.
+      - when: not passed_6098
+        replaces: true
+        text: Hard to tell one cut from another on wet oak. Walk the drill floor. You can tell which
+          way the men were facing from the side they struck.
+    next: topics_talk

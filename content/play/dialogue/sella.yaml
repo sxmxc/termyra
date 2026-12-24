@@ -1,0 +1,120 @@
+with: sella
+start:
+  - settled
+  - ward
+nodes:
+  ward:
+    speaker: action
+    say: Sella pulls up a stool with her foot.
+    lines:
+      - speaker: sella
+        say: I wrote the letter. Did Elian get through?
+      - speaker: player
+        say: She did. What happened to the air?
+      - speaker: sella
+        say: Fan stopped when the ground shook. Then the main split. My fitters are carrying water
+          by hand while their children cough blood. I can spare them for one job.
+    options:
+      - id: lift_1301
+        say: Put the fitters on the lift. Let the clerk keep his tally.
+        when: decided_driver_engaged
+        then:
+          - discover: 108
+        go: lift
+      - id: rest_1302
+        say: Give the sisters the watch. Send the families home to rest.
+        when: decided_sisters_engaged
+        then:
+          - discover: 109
+        go: rest
+      - id: rope_1303
+        say: Put someone on the drain with a rope for Nett.
+        when: decided_courier_engaged
+        then:
+          - discover: 110
+        go: rope
+      - id: signal_1304
+        say: I saw a lamp. Listen for Brin’s signal before you commit anyone.
+        when: discovered_106 and discovered_107
+        go: signal
+      - id: ration_1305
+        say: Can the houses spare water until the fan turns again?
+        go: ration
+      - id: eldest_1306
+        say: Where did the Grey Lanterns go?
+        go: eldest
+  ration:
+    say: One jug per house for the whole night. They’ll give it. I’d hoped I wouldn’t have to ask.
+    options:
+      - id: copper_1307
+        say: Ask them. Put the fitters on the fan.
+        then:
+          - discover: 111
+        go: copper
+      - id: ward_1308
+        say: Wait. There may be another way.
+        go: ward
+  eldest:
+    say: Through the fan house with my eldest. He’s nineteen. If I send men after him while these
+      beds are full, I need more to go on than a mother’s bad feeling.
+    options:
+      - id: ward_1309
+        say: Back to the ward.
+        go: ward
+  signal:
+    speaker: player_action
+    say: You tap twice and scrape a buckle along the supply pipe.
+    lines:
+      - speaker: narration
+        say: Two knocks. A long rasp. Then two more.
+      - speaker: sella
+        say: Do it again.
+      - speaker: action
+        say: This time Sella presses her cheek to the pipe.
+      - speaker: sella
+        say: Oh, thank you. I can send the fitters that way if the fan waits.
+    options:
+      - id: fitters_1311
+        say: Send them after the Lanterns.
+        then:
+          - discover: 112
+        go: fitters
+      - id: ward_1312
+        say: Let the fitters stay.
+        go: ward
+  lift:
+    say: I’ll be first in his book. He can spell my name right or we’ll sit there till he does.
+    next: end
+  rest:
+    say: Send me to bed too. If I try to come back, tell the sisters to sit on me.
+    next: topics_rest
+  topics_rest:
+    say: ''
+    options:
+      - id: witnesses_1335
+        say: Did anyone here see the terms Iven’s mother signed?
+        when: discovered_109 and discovered_203 and outcome_20_2 and active_21 and not (discovered_207)
+        then:
+          - discover: 207
+        go: witnesses
+  rope:
+    say: My youngest ties a better knot than I do. He’ll be glad of a job outside this room.
+    next: end
+  copper:
+    speaker: action
+    say: Sella tips her own jug into the copper.
+    lines:
+      - speaker: sella
+        say: There. Now I can ask the neighbours.
+    next: end
+  fitters:
+    say: Take word to Elian. I’ll keep a hand on that pipe until they come back.
+    next: end
+  settled:
+    when: (discovered_108 or discovered_109 or discovered_110 or discovered_111 or discovered_112)
+    say: Go on up. Tell Elian what we’ve done. I need that stool back.
+    next: topics_rest
+  witnesses:
+    say: Two of the mothers here stood beside her. One winter, it said. With the sisters on watch
+      they can leave the beds. Tell Iven they’ll swear to it.
+    next: end

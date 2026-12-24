@@ -1,7 +1,9 @@
 //! Load one deterministic release before accepting connections. No runtime file reads.
 mod catalogue;
 pub use catalogue::compatible_play;
+mod dialogue;
 mod narrative;
+pub use dialogue::load_dialogue;
 mod play;
 pub use play::load_play;
 mod validate;

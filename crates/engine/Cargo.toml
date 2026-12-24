@@ -11,3 +11,4 @@ workspace = true
 [dependencies]
 tactics.workspace = true
 serde.workspace = true
+dramaturge = { workspace = true, features = ["serde"] }

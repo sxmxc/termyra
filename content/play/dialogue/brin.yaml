@@ -1,0 +1,132 @@
+with: brin
+start:
+  - after_return
+  - greet_return
+  - welcome
+nodes:
+  greet_return:
+    when: met_11
+    say: ''
+    next: return
+  welcome:
+    say: Brin Tallow. I take the Lanterns down holes. Elian gets us back. Mara’s paying for a look
+      at the culvert before supper. Meet Elian first. She hates being talked across.
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: tapping_1101
+        say: What’s that rhythm?
+        then:
+          - discover: 107
+        go: tapping
+      - id: supper_1102
+        say: Join the Lanterns for supper. The Broken Culvert closes tonight.
+        when: met_10 and not (active_1101)
+        go: supper
+      - id: work_1103
+        say: Where do you take your work?
+        go: work
+  return:
+    say:
+      - Take the end by the wall. I like room for my elbows.
+      - when: completed_101
+        replaces: true
+        text: Save me the end by the wall. My stitches are pulling. I’ll tell you what we got paid
+          for that culvert if you promise to keep a straight face.
+    next: topics_welcome
+  tapping:
+    speaker: action
+    say: Brin raps twice with the stump of her finger and draws a spoon along the grain.
+    lines:
+      - speaker: brin
+        say: That’s me asking if anyone’s alive the other side. Now you.
+      - speaker: player_action
+        say: You tap twice and scrape.
+      - speaker: action
+        say: From under the table comes a perfect answer. Brin grins.
+      - speaker: brin
+        say: Travels a long way down an iron pipe.
+    next: topics_welcome
+  work:
+    say: Mara finds us the ugly ones. Last week we spent three days shovelling out a culvert for a
+      man who paid in onions. Hence the stew.
+    next: topics_welcome
+  supper:
+    say: Mara needs that culvert cleared before we eat. If you want the job, go to the board now.
+      Staying? Tell us the worst thing you’ve had to eat on the road.
+    options:
+      - id: earthquake_1104
+        say: Boot leather. The stew was thin and the sole came loose.
+        go: earthquake
+      - id: return_1105
+        say: I’ll spare you till after supper.
+        go: return
+  earthquake:
+    say: Edric! A little more gravy for this one.
+    lines:
+      - speaker: narration
+        say: Halfway through the story the floor bucks. Bowls slide the length of the table. The bell
+          strikes the wall.
+      - speaker: action
+        say: Brin braces the pot between her boots.
+      - speaker: brin
+        say: Earthquake. Get clear of the chimney!
+    options:
+      - id: bench_1106
+        say: Pull the bench clear. Make room for the people coming down.
+        go: bench
+      - id: door_1107
+        say: Get the door open before the frame twists.
+        go: door
+  bench:
+    say: Good. Sit them here. Elian, there’s glass in this one’s hair.
+    next: topics_bench
+  topics_bench:
+    say: ''
+    options:
+      - id: departure_1108
+        say: Stay with the Lanterns until dawn.
+        then:
+          - accept: 10
+          - discover: 100
+        go: departure
+  door:
+    say: Hold it there! Edric’s got both arms full of children.
+    next: topics_bench
+  departure:
+    speaker: narration
+    say: By dawn a rider from Harrowden has brought a job. A seam has split open under the mine. The
+      Grey Lanterns take the first coach.
+    lines:
+      - speaker: brin
+        say: Tell Edric to save our seats.
+      - speaker: narration
+        say: Three nights pass. Then Elian comes through the door alone.
+    next: end
+  after_return:
+    when: completed_401
+    speaker: action
+    say: Brin taps twice on the table and lets the third stroke ring.
+    lines:
+      - speaker: brin
+        say: Elian says I owe her a pair of boots. I say she should have seen what was inside them.
+    next: topics_back
+  topics_back:
+    say: ''
+    options:
+      - id: shaft_1190
+        say: What did you see on the other side?
+        go: shaft
+      - id: answer_tap_1198
+        say: Tap twice and scrape under the table.
+        when: resolved_46 and discovered_107
+        go: answer_tap
+  shaft:
+    say: Men winding the fan by hand beside a wheel that turned by itself. One of them said his father
+      was in it. I thought he meant caught in the spokes.
+    next: topics_back
+  answer_tap:
+    speaker: action
+    say: Two taps and a scrape come back from the far end. Elian carries on with her story.
+    next: end

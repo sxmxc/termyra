@@ -1,0 +1,17 @@
+with: perrin
+start:
+  - clearance
+nodes:
+  clearance:
+    say: There’s a mine clerk up top counting the barrels. I could bring both carts down on the lift,
+      but he’s got orders to ride with me.
+    options:
+      - id: tally_1310
+        say: Find out what he wants.
+        then:
+          - decide: driver_engaged
+        go: tally
+  tally:
+    say: Names going in and out. Tell Sella she can have her water in ten minutes if she can stomach
+      that.
+    next: end

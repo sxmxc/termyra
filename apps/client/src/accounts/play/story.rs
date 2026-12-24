@@ -311,6 +311,7 @@ impl Play {
 pub(crate) fn conversation_line(line: &protocol::play::Utterance, speaker: &str) -> String {
     use protocol::play::Utterance::*;
     match line {
+        Guest { speaker, text } => format!("{speaker} · {text}"),
         Speech(s) => format!("{speaker} · {s}"),
         Action(s) => format!("* {s}"),
         Narration(s) => format!("— {s}"),

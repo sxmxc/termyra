@@ -1,0 +1,49 @@
+with: usher
+start:
+  - welcome
+nodes:
+  welcome:
+    say:
+      - Welcome.
+      - when: class_bard
+        replaces: true
+        text: Do you perform?
+    next: topics_welcome
+  topics_welcome:
+    say: ''
+    options:
+      - id: seat_101
+        say: Save me a seat.
+        then:
+          - accept: 81
+        go: seat
+      - id: seat_102
+        say: I can lead.
+        when: not (outcome_81_2)
+        then:
+          - accept: 80
+        go: seat
+      - id: final_103
+        say: In the stalls.
+        when: not (active_80)
+        then:
+          - finish:
+              - 81
+              - 2
+        go: final
+      - id: final_104
+        say: On stage.
+        then:
+          - finish:
+              - 80
+              - 1
+          - finish:
+              - 81
+              - 3
+        go: final
+  seat:
+    say: Where?
+    next: topics_welcome
+  final:
+    say: Enjoy the music.
+    next: end

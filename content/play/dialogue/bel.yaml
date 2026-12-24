@@ -1,0 +1,45 @@
+with: bel
+start:
+  - greet_word1
+  - greet_word2
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_64_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_64_2
+    say: ''
+    next: word2
+  talk:
+    say: You’ve seen them? My children can live on barley or meat. They can’t live on tracks. Find
+      where the herd came from before you ask me to put this down.
+    options:
+      - id: word1_6401
+        say: Clear a corridor past the farms. I’ll walk the first herd.
+        when: visited_tracks and visited_beds and (moved_beam or trained_survival or path_hunter)
+        then:
+          - finish:
+              - 64
+              - 1
+        go: word1
+      - id: word2_6402
+        say: Cull the leaders at the store. Leave the young a way out.
+        when: visited_tracks and visited_beds
+        then:
+          - finish:
+              - 64
+              - 2
+        go: word2
+  word1:
+    say: I can beat a pan to turn them. You take the pass. Mind the little ones when the slope gets
+      steep.
+    next: end
+  word2:
+    speaker: action
+    say: Bel waits for a clean shot. Two animals fall and the rest bolt.
+    lines:
+      - speaker: bel
+        say: Bring salt if you come back. We’ll have meat for weeks.
+    next: end

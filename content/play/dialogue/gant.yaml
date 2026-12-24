@@ -1,0 +1,76 @@
+with: gant
+start:
+  - greet_word1
+  - greet_word2
+  - greet_word3
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_72_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_72_2
+    say: ''
+    next: word2
+  greet_word3:
+    when: outcome_72_3
+    say: ''
+    next: word3
+  talk:
+    say: Half my men are on her payroll. I can license a medicine cart if she names her stops. Or
+      give me the whole book and I’ll put the line out to tender.
+    next: topics_talk
+  topics_talk:
+    say: ''
+    options:
+      - id: word1_7201
+        say: License the medicine route and declare each stop.
+        when: read_manifest and visited_spillway
+        then:
+          - finish:
+              - 72
+              - 1
+        go: word1
+      - id: word2_7202
+        say: Leave the carriers off the return and use the side culvert.
+        when: visited_spillway and moved_grille
+        then:
+          - finish:
+              - 72
+              - 2
+        go: word2
+      - id: word3_7203
+        say: Surrender the accounts for a public tender.
+        when: read_manifest
+        then:
+          - finish:
+              - 72
+              - 3
+        go: word3
+      - id: detail_7298
+        say: Work out what the duty would buy at the old rate.
+        then:
+          - check:
+              skill: investigation
+              dc: 13
+              assist: true
+        go: detail
+  word1:
+    say: Six stops. I’m keeping the names. You can have the seal.
+    next: end
+  word2:
+    say: Then the next time somebody takes a cut, don’t bring it to me.
+    next: end
+  word3:
+    say: The first bond will pay the unpaid duty. I can’t promise who wins the tender.
+    next: end
+  detail:
+    say:
+      - Two carts a month, even after paying the drivers. You can see why the office would rather
+        put it out to tender.
+      - when: not passed_7298
+        replaces: true
+        text: You’re counting the same salt going both ways. Look at the stops on the spillway. That’s
+          where you’ll see what the money bought.
+    next: topics_talk

@@ -1,0 +1,306 @@
+with: iven
+start:
+  - supper_news
+  - greet_waiting
+  - greet_drawer
+  - return
+  - ticket
+  - hearing
+  - wrist
+  - kin
+  - waiting
+nodes:
+  greet_waiting:
+    when: adventure_200 and discovered_203
+    say: ''
+    next: waiting
+  greet_drawer:
+    when: adventure_200
+    say: ''
+    next: drawer
+  drawer:
+    speaker: action
+    say: Iven sets a spanner across the open drawer.
+    lines:
+      - speaker: iven
+        say: Come for the Marr book? I’ll save you the trouble of finding me. I’m the last one. I
+          want you to read what they’ve got on that plate before you tell me I owe them anything.
+    options:
+      - id: mark_2101
+        say: I read it. Who signed?
+        when: read_indentures
+        go: mark
+      - id: oil_2102
+        say: Why are you still here?
+        go: oil
+  oil:
+    say: I can leave by the wage gate. Mother can’t. She’s been turning a wheel in the dark for eleven
+      years. I come down to oil it so I can hear her over the squeal.
+    options:
+      - id: drawer_2103
+        say: Tell me about the book.
+        go: drawer
+  mark:
+    say: Mother signed for a winter after death. They call it the Last Service. At the thaw I came
+      with the priest. The overseer showed us a second mark. “And all winters to follow.”
+    lines:
+      - speaker: action
+        say: He lays his thumb over the mark. It fits twice inside it.
+      - speaker: iven
+        say: She’d lost that thumb before I was born. Now they want me every night, and my children
+          after me.
+    options:
+      - id: seal_2104
+        say: Compare the seal with my pact.
+        then:
+          - discover: 201
+          - discover: 203
+        go: seal
+      - id: handwriting_2105
+        say: Look for a change of hand in the margin.
+        then:
+          - check:
+              skill: investigation
+              dc: 14
+              assist: true
+          - discover: 202
+        go: handwriting
+  handwriting:
+    say:
+      - See how he makes his tails curl up? Same hand as the order refusing her release. Take a rubbing
+        of both.
+      - when: not passed_2105
+        replaces: true
+        text: The damp’s had it. Try the night window if you want another copy. Or look at that seal.
+          It’s left a dent clear through the board.
+    options:
+      - id: seal_2106
+        say: Compare the seals.
+        when: passed_2105
+        then:
+          - discover: 201
+          - discover: 203
+        go: seal
+      - id: seal_2107
+        say: Feel the impression against my own mark.
+        when: not passed_2105
+        then:
+          - discover: 201
+          - discover: 203
+        go: seal
+  seal:
+    speaker: narration
+    say: The two halves meet. Under your own signature a line rises like a welt. “Bearer to answer
+      for every vacant watch.”
+    lines:
+      - speaker: iven
+        say: You didn’t know either.
+      - speaker: action
+        say: Iven pockets the spanner.
+      - speaker: iven
+        say: I’ve a seat on the Harrowden coach. I’ll wait at the Tin Bell. Bring the book up before
+          you decide who owns it.
+    next: end
+  waiting:
+    say: I’ll wait at the inn.
+    next: end
+  kin:
+    when: completed_200
+    say: If you’re giving up the book, at least ask what happens to your own kin. You saw how they
+      did it to mine.
+    next: end
+  ticket:
+    when: active_21 and outcome_20_1
+    say: They’ve put me on tonight. I had a place on the coach to a fitting job. If I miss it, they’ll
+      hire another man. I can get a substitute for a plain dirk. A spare from your pack, unworn and
+      unmarked as a favourite.
+    options:
+      - id: coach_2110
+        say: Let him miss the coach.
+        then:
+          - finish:
+              - 21
+              - 1
+        go: coach
+      - id: knife_2111
+        say: Give him a spare dirk to pay the substitute.
+        when: tavern
+        then:
+          - take: dirk
+          - finish:
+              - 21
+              - 2
+        go: knife
+  hearing:
+    when: active_21 and outcome_20_2
+    say: I’ve got Mother’s mark and a hearing in the morning. I need somebody to swear they saw the
+      old terms. If nobody will, I’ll have to go back tonight.
+    options:
+      - id: stay_2112
+        say: Submit the old wording and contest the levy together.
+        when: discovered_202
+        then:
+          - finish:
+              - 21
+              - 3
+        go: stay
+      - id: stay_2113
+        say: Bring the families from the ward to the hearing.
+        when: discovered_207
+        then:
+          - finish:
+              - 21
+              - 3
+          - discover: 204
+        go: stay
+      - id: bread_2114
+        say: Split the shift. I’ll take the first half.
+        then:
+          - finish:
+              - 21
+              - 5
+        go: bread
+      - id: stay_2117
+        say: Call Cael to testify from the register.
+        when: discovered_206
+        then:
+          - finish:
+              - 21
+              - 3
+        go: stay
+  wrist:
+    when: active_21 and outcome_20_3
+    say: It’s gone. That pull in the wrist. I’d got so used to it I thought it was the weight of my
+      hand. Are you sure you want to go alone?
+    options:
+      - id: dawn_2115
+        say: Keep your place on the coach. I’ll stand the watch.
+        then:
+          - finish:
+              - 21
+              - 4
+        go: dawn
+      - id: bread_2116
+        say: Teach me how to oil the wheel. Stay for half a shift.
+        then:
+          - finish:
+              - 21
+              - 5
+        go: bread
+  coach:
+    speaker: action
+    say: Iven cuts the ticket in half and tucks it into his boot.
+    lines:
+      - speaker: iven
+        say: I’ll tell her the coach was full. She was so pleased about that job.
+    next: end
+  knife:
+    say: I’ll get you a better one out of my first pay. Don’t buy one in the meantime.
+    next: end
+  stay:
+    say: They’ve stayed the levy till we’re heard. I’m going to tell her before anyone else does.
+      Will you keep the place in the queue?
+    next: end
+  dawn:
+    speaker: narration
+    say: At dawn you wake with grease in the creases of both hands. Iven has left a cup of tea on
+      the sill.
+    lines:
+      - speaker: iven
+        say: She said you did well for a first night.
+    next: end
+  bread:
+    say: I’ll bring the oil. Bring bread. If you break the crust close to the wheel she can still
+      smell it.
+    next: end
+  return:
+    when: resolved_21
+    say: I’ve written everything down. If they change another line, we’ll know.
+    options:
+      - id: again_2200
+        say: What did they change when the next levy came?
+        then:
+          - accept: 22
+        go: again
+      - id: court_2204
+        say: I put my own nights up for every heir’s hearing.
+        when: decided_bond_court
+        then:
+          - finish:
+              - 22
+              - 1
+        go: court
+      - id: alone_2205
+        say: They’ll leave my children alone. I couldn’t get the rest.
+        when: decided_bond_alone
+        then:
+          - finish:
+              - 22
+              - 2
+        go: alone
+      - id: crew_2206
+        say: The crew can sign together. No names by descent.
+        when: decided_bond_crew
+        then:
+          - finish:
+              - 22
+              - 3
+        go: crew
+  again:
+    say:
+      - They’ve sent another demand. This time there’s a blank for the next child. Ask at your window
+        what it would take to strike that line out.
+      - when: outcome_21_3
+        replaces: true
+        text: The mothers stood up again today. Ask your patron if it dares make every heir come to
+          a hearing with witnesses.
+      - when: outcome_21_2
+        replaces: true
+        text: The coach crew have offered to split the watches. Ask at the window if they can sign
+          as a crew. Mother says to ask what happens when the youngest has a child.
+    next: end
+  court:
+    say: Mother says she’ll take the first night with you. She’s got her good boots on already.
+    next: end
+  alone:
+    say: I’d have taken that offer too. Would you sit with me while I write to the other families?
+    next: end
+  crew:
+    speaker: action
+    say: Iven draws a line through the blank and hands you the pen.
+    lines:
+      - speaker: iven
+        say: I’ve never seen her sleep through the bell before. I let her.
+    next: end
+  supper_news:
+    when: completed_202
+    say: I’ve been trying to leave a message on the glass the way Mother taught me. So far all I can
+      leave is a thumbprint.
+    options:
+      - id: account_30202
+        say: What happens when the wheel calls?
+        go: account
+      - id: company_32202
+        say: Can I sit with you a while?
+        go: company
+  account:
+    say:
+      - Another window lights. I used to think there was only ours. Someone taps back now if I put
+        a candle up.
+      - when: decided_own_watch
+        replaces: true
+        text: I’ve marked your nights in the almanac. If you see a little loaf in the margin, that
+          means I’m bringing supper.
+      - when: decided_deny
+        replaces: true
+        text: They have to bring a name to the hearing. A blank won’t do. I’m practising saying “whose?”
+          without smiling.
+      - when: decided_enforce
+        replaces: true
+        text: The old clerk answers to his own name. I keep a copy of every agreement in the flour
+          tin now.
+    next: end
+  company:
+    speaker: action
+    say: Iven slides a warm heel of bread across the table. His hands smell of lamp oil.
+    next: end

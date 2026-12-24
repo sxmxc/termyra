@@ -1,0 +1,69 @@
+with: hal
+start:
+  - settled
+  - start
+nodes:
+  start:
+    say:
+      - The rope will take one hard pull. The vanes or the cradle. Read the plate and check the return
+        duct. If you want the ladder too, get that beam off it.
+      - when: outcome_12_1
+        replaces: true
+        text: Mine men took the spare cable. Check that plate and the return duct. We’ll have to do
+          this on one drum.
+      - when: outcome_12_5
+        replaces: true
+        text: Sella sent her fitters. Clear the beam and they can use the ladder. Check the duct and
+          the plate before we pull.
+    options:
+      - id: answer_1_4001
+        say: Haul the cradle first. We’ll work the bellows by hand.
+        when: read_fan_plate and visited_duct
+        then:
+          - finish:
+              - 40
+              - 1
+        go: answer_1
+      - id: answer_2_4002
+        say: Turn the vanes. The ward needs air.
+        when: read_fan_plate and visited_duct
+        then:
+          - finish:
+              - 40
+              - 2
+        go: answer_2
+      - id: answer_3_4003
+        say: Send the fitters down the cleared ladder while the drum turns the fan.
+        when: read_fan_plate and visited_duct and moved_beam and (outcome_12_5 or outcome_12_3 or
+          companion_warrior or trained_engineering)
+        then:
+          - finish:
+              - 40
+              - 3
+        go: answer_3
+  answer_1:
+    speaker: action
+    say: Hal locks the drum. A brass heel bangs the rim of the shaft.
+    lines:
+      - speaker: hal
+        say: That’s two of them. Easy now, captain. Let the lad breathe.
+    next: end
+  answer_2:
+    speaker: action
+    say: Dust lifts in a single sheet. A young man crawls out of the duct alone.
+    lines:
+      - speaker: hal
+        say: Sella’s lad. He says the captain pushed him ahead. I can’t see her.
+    next: end
+  answer_3:
+    speaker: action
+    say: A pair of boots hits the landing. Brin comes up backwards, dragging Sella’s boy.
+    lines:
+      - speaker: hal
+        say: Keep your fingers out of that drum, captain. We’ve just got it turning.
+    next: end
+  settled:
+    when: resolved_40
+    say: No more turns on that drum. I can put two fingers through the split now. Tell Linn who came
+      up.
+    next: end

@@ -1,0 +1,69 @@
+with: linnet
+start:
+  - greet_word1
+  - greet_word2
+  - greet_word3
+  - talk
+nodes:
+  greet_word1:
+    when: outcome_70_1
+    say: ''
+    next: word1
+  greet_word2:
+    when: outcome_70_2
+    say: ''
+    next: word2
+  greet_word3:
+    when: outcome_70_3
+    say: ''
+    next: word3
+  talk:
+    say:
+      - Mother sang those words for one boat at a time. You sing them here and people will ask whose
+        mother, which boat, where she landed. Have you heard the answer?
+      - when: background_sailor
+        replaces: true
+        text: You’ve worked a deck. You know how far a voice will carry over water. Sing that answer
+          here and somebody will tell them which boat it came from.
+    options:
+      - id: word1_7001
+        say: Sing the reply from behind the curtain. Leave the singer unnamed.
+        when: read_drum and visited_answer
+        then:
+          - finish:
+              - 70
+              - 1
+        go: word1
+      - id: word2_7002
+        say: Give the family credit on stage.
+        when: visited_answer
+        then:
+          - finish:
+              - 70
+              - 2
+        go: word2
+      - id: word3_7003
+        say: Play the seven verses Keel paid for.
+        when: read_drum
+        then:
+          - finish:
+              - 70
+              - 3
+        go: word3
+  word1:
+    speaker: action
+    say: The spoons stop halfway to the mouths of the diners. Three voices join the last line.
+    lines:
+      - speaker: linnet
+        say: I knew one of those voices.
+    next: end
+  word2:
+    speaker: action
+    say: Someone calls out the name of the ferry. Linnet loosens the cloth at her throat.
+    lines:
+      - speaker: linnet
+        say: I suppose they’ll be waiting for me when I go home.
+    next: end
+  word3:
+    say: The veterans know when to clap. I’ll be down at the water when you want the rest.
+    next: end
