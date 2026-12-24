@@ -36,7 +36,7 @@ Remove the configured containers and network. Named database and CA volumes and 
 
 ### just restart
 
-Restart the core and registered local deployments and wait for readiness. This interrupts connections and reuses the existing images and container configuration. Use `just status` to check readiness afterwards.
+Use `just restart gateway` for one core service. With no argument restart the core and registered local deployments and wait for readiness. This interrupts connections and reuses the existing images and container configuration. Use `just status` to check readiness afterwards.
 
 ### just version
 
@@ -94,7 +94,7 @@ The recipe takes no arguments. For explicit flags use `node scripts/dev.mjs cli 
 
 ### just ca
 
-With bundled Caddy running, export its public root to `.runtime/caddy-root.crt`. Previous exports remain valid for saved paths. Verify the fingerprint before trusting it. This leaves system trust settings alone.
+With bundled Caddy running, export its public root to `.runtime/gateway-root.crt`. Previous exports remain valid for saved paths. Verify the fingerprint before trusting it. This leaves system trust settings alone.
 
 ### just dev
 
@@ -120,7 +120,7 @@ Build and tag all application images in the configured Docker context. Realms sh
 
 ### just rebuild
 
-`just rebuild [scope]` builds and replaces selected application containers, waits for readiness and verifies their image IDs. Start dependencies first. Choose `web`, `accounts` or `realms`, or omit the scope for all applications. `just rebuild realms` requires vacant realms and forces replacement even when the platform image is unchanged. It leaves the database and ingress running. Ordinary startup can reuse an equivalent container. If image IDs differ, the running platform manifest must match the one selected from the rebuilt index.
+`just rebuild gateway` recreates only the pinned Caddy container and waits for health. It interrupts active sockets. For application changes, `just rebuild [scope]` builds and replaces selected application containers, waits for readiness and verifies their image IDs. Start dependencies first. Choose `web`, `accounts` or `realms`, or omit the scope for all applications. `just rebuild realms` requires vacant realms and forces replacement even when the platform image is unchanged. It leaves the database and ingress running. Ordinary startup can reuse an equivalent container. If image IDs differ, the running platform manifest must match the one selected from the rebuilt index.
 
 ## Database
 
@@ -226,7 +226,7 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/setup.mjs · operator | setup | Node and Docker. Reconcile .env with protected backups and provision database roles, schemas and selected mail service. |
 | scripts/lib/operator-docs.mjs · packaging | internal | Prepare the public hosting articles for offline reading in the archive. |
 | scripts/distribution.mjs · maintainer | image TAG, package | Validate an exact image tag or verify public manifests and assemble the runtime archive. See [publication](../docs/development.md#application-versions). |
-| scripts/lib/caddy.mjs | internal | Verify and export the gateway public root. |
+| scripts/lib/gateway.mjs | internal | Verify and export the gateway public root. |
 | scripts/release.mjs · maintainer | release | Preview or push application tags and verify local release images. See [just release](#just-release). |
 | scripts/version.mjs · developer | version, bump | Read source or stage release increments with Cargo and pinned cargo-edit. |
 | scripts/lib/versions.mjs | internal | Read manifests, source metadata and validated component build arguments. |
@@ -247,14 +247,14 @@ Use Node to remove only `target/debug/incremental` and `target/release/increment
 | scripts/lib/renew.mjs | internal | Coordinate private identity renewal and service reload. |
 | scripts/lib/route.mjs | internal | Check public reachability and socket upgrades. |
 | scripts/lib/runtime.mjs | internal | Load trusted runtime bindings and materialize operator configuration. |
-| config/docker/edge.sh · ingress | container entry point | Private sh inside Caddy. Derives SNI and CSP from deployment settings. |
+| config/docker/gateway.sh · ingress | container entry point | Private sh inside Caddy. Derives SNI and CSP from deployment settings. |
 | apps/server/build.rs, apps/accounts/build.rs, apps/client/build.rs and apps/build_info.rs · Cargo | automatic | Embed build identity and track service migrations. No manual invocation. |
 
 `scripts/setup.mjs` supports read-only validation with `--check`. The same .env determines mail delivery and port publication for setup, startup and rebuilds.
 
 See [daily operations](../docs/development.md) for stack examples.
 
-`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/caddy-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all configured databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
+`node scripts/dev.mjs [COMMAND]` defaults to cli. cli accepts --server HTTPS, --ca PEM and --save-server. ca copies .runtime/gateway-root.crt. accounts or a directory slug runs a service. Append migrate to exit after migration. --realm SERVICE restricts selection to realms. migrate alone migrates all configured databases. web launches a private static preview and proxy runs native Caddy. Example `just dev-realm hardcore`. Use Ctrl+C to end foreground sessions.
 
 `node scripts/check.mjs` defaults to check-full. See `just verify --help` and [verification](#verification). Unset Docker, Compose and database selectors for stateful tests. The [workflow](../.github/workflows/check.yml) supplies Linux dependencies.
 

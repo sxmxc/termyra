@@ -28,7 +28,7 @@ test("preserve credentials and comments, validate without writes", (t) => {
       .join("\n");
     const old =
       secrets +
-      "\n# Keep me\nPUBLIC_ORIGIN=https://game.lan:9443\nEDGE_BIND=192.0.2.1\n";
+      "\n# Keep me\nPUBLIC_ORIGIN=https://game.lan:9443\nGATEWAY_BIND=192.0.2.1\n";
     writeFileSync(".env", old);
     assert.throws(() => reconcile({ check: true }), /Reconcile/);
     assert.deepEqual(readdirSync("."), [".env"]);
@@ -49,14 +49,14 @@ test("preserve credentials and comments, validate without writes", (t) => {
     assert.ok(configured === readFileSync(".env", "utf8"));
     writeFileSync(
       ".env",
-      configured + "\nEDGE_HTTPS_PORT=8443\nEDGE_TRUSTED_PROXIES=192.0.2.10/32\n",
+      configured + "\nGATEWAY_HTTPS_PORT=8443\nGATEWAY_TRUSTED_PROXIES=192.0.2.10/32\n",
     );
     const original = readFileSync(".env", "utf8");
     reconcile({ check: true });
     assert.equal(readFileSync(".env", "utf8"), original);
     reconcile({});
     const secured = readFileSync(".env", "utf8");
-    assert.equal(parse(secured).EDGE_HTTPS_PORT, "8443");
+    assert.equal(parse(secured).GATEWAY_HTTPS_PORT, "8443");
     assert.equal(secured, original);
     reconcile({ check: true });
     reconcile({});
@@ -69,7 +69,7 @@ test("preserve credentials and comments, validate without writes", (t) => {
       "GAME_ABBR=BAD!",
       "NORMAL_PUBLIC_URL=ws://normal/ws",
       "NORMAL_PUBLIC_URL=wss://web/ws",
-      "HARDCORE_PUBLIC_URL=wss://caddy/ws",
+      "HARDCORE_PUBLIC_URL=wss://gateway/ws",
       "SMTP_MODE=local",
     ]) {
       assert.throws(() => plan(configured + invalid));
@@ -132,7 +132,8 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
     () => provisionFiles("north-pass", "hardcore_v1"),
     /Conflicting/,
   );
-  for (const name of ["accounts", "normal/../db", "north_pass", "a-", "A", "-"])
+  for (const name of ["edge", "caddy"]) assert.equal(checkSlug(name), name);
+  for (const name of ["accounts", "gateway", "normal/../db", "north_pass", "a-", "A", "-"])
     assert.throws(() => checkSlug(name));
   assert.equal(
     readFileSync(".runtime/realms/north-pass/password", "utf8"),
@@ -146,12 +147,12 @@ test("dynamic provisioning preserves the pin, original credentials and conflicti
 
 test("gateway publication and trust are independent of the advertised port", () => {
   const base =
-    "PUBLIC_ORIGIN=https://termyra.voidmoose.net\nEDGE_BIND=192.0.2.50\nEDGE_HTTPS_PORT=8443\nHTTP_PORT=off\n";
+    "PUBLIC_ORIGIN=https://termyra.voidmoose.net\nGATEWAY_BIND=192.0.2.50\nGATEWAY_HTTPS_PORT=8443\nHTTP_PORT=off\n";
   const { values, missing } = plan(
-    base + "EDGE_TRUSTED_PROXIES='192.0.2.10/32 2001:db8::/64'",
+    base + "GATEWAY_TRUSTED_PROXIES='192.0.2.10/32 2001:db8::/64'",
   );
   assert.equal(values.HTTPS_PORT, "443");
-  assert.equal(values.EDGE_HTTPS_PORT, "8443");
+  assert.equal(values.GATEWAY_HTTPS_PORT, "8443");
   assert.equal(values.HTTP_PORT, "off");
   assert.deepEqual(missing, ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"]);
   for (const invalid of [
@@ -163,8 +164,8 @@ test("gateway publication and trust are independent of the advertised port", () 
     "192.0.2.1/1/2",
   ])
     assert.throws(
-      () => plan(base + "EDGE_TRUSTED_PROXIES=" + invalid),
-      /EDGE_TRUSTED_PROXIES/,
+      () => plan(base + "GATEWAY_TRUSTED_PROXIES=" + invalid),
+      /GATEWAY_TRUSTED_PROXIES/,
     );
   assert.throws(() => plan(base.replace("8443", "65536")), /ports/);
 });

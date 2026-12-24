@@ -1,14 +1,14 @@
 {
 	admin off
-	{$EDGE_REDIRECT_POLICY}
+	{$GATEWAY_REDIRECT_POLICY}
 	skip_install_trust
-	default_sni {$EDGE_SNI:localhost}
-	http_port {$EDGE_HTTP_PORT:8088}
+	default_sni {$GATEWAY_SNI:localhost}
+	http_port {$GATEWAY_HTTP_PORT:8088}
 	log {
 		exclude http.log.error
 	}
 	servers {
-		trusted_proxies static {$EDGE_TRUSTED_PROXIES}
+		trusted_proxies static {$GATEWAY_TRUSTED_PROXIES}
 		trusted_proxies_strict
 		client_ip_headers X-Forwarded-For
 		timeouts {
@@ -30,7 +30,7 @@
 }
 
 {$PUBLIC_ORIGIN:https://localhost:8443} {
-	bind {$EDGE_LISTEN:127.0.0.1}
+	bind {$GATEWAY_LISTEN:127.0.0.1}
 	tls {$TLS_ISSUER:internal}
 	header {
 		X-Content-Type-Options nosniff
@@ -72,7 +72,7 @@
 	}
 }
 
-http://127.0.0.1:{$EDGE_HEALTH_PORT:2018} {
+http://127.0.0.1:{$GATEWAY_HEALTH_PORT:2018} {
 	bind 127.0.0.1
 	respond /health 200
 }

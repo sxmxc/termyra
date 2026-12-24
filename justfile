@@ -3,7 +3,7 @@ set windows-shell := ["cmd.exe", "/D", "/C"]
 [private]
 default:
     @echo "Start    setup   doctor   up   status   logs   down"
-    @echo "Manage   build   rebuild [web|accounts|realms]   restart   cli   db-backup"
+    @echo "Manage   build   rebuild [web|accounts|realms|gateway]   restart   cli   db-backup"
     @echo "Develop  dev   check   test   docs   docs-build   clean"
     @echo "Review   preview SCENE   capture SCENE   review"
     @echo "Release  version   bump   release --dry-run"
@@ -31,8 +31,8 @@ down:
 
 # Restart existing containers without rebuilding
 [group('environment')]
-restart:
-    node scripts/stack.mjs restart
+restart service='':
+    node scripts/stack.mjs restart {{if service =~ '^[a-z]*$' { service } else { error('Invalid service') }}}
 
 # Compare configured and published ports, health and application versions
 [group('environment')]
@@ -64,7 +64,7 @@ dev-accounts:
 cli:
     node scripts/dev.mjs cli
 
-# Export the bundled Caddy public root to .runtime/caddy-root.crt
+# Export the bundled Caddy public root to .runtime/gateway-root.crt
 [group('environment')]
 ca:
     node scripts/stack.mjs ca
@@ -79,7 +79,7 @@ dev-realm service:
 build:
     node scripts/stack.mjs build
 
-# Update all apps or web, accounts or realms and verify image IDs
+# Update application images or recreate gateway from its pinned image
 [group('images')]
 rebuild scope='':
     node scripts/stack.mjs rebuild {{if scope =~ '^[a-zA-Z0-9_:.-]*$' { scope } else { error('Invalid scope') }}}

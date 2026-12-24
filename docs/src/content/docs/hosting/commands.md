@@ -11,6 +11,7 @@ Run commands in the installation directory with the same Docker context and proj
 | --- | --- | --- |
 | Follow output | `just logs accounts` or `just realm logs normal` | Ctrl+C ends the stream. Services keep running. |
 | Apply settings | `just setup` then `just up` | Validates configuration and starts the selected services. Migrations may run. |
+| Gateway (Caddy) | `just logs gateway` or `just restart gateway` | Restart disconnects sockets. In a source checkout, `just rebuild gateway` recreates only this service from the pinned image. |
 | Restart | `just restart` | Interrupts connections and keeps existing settings and images. |
 | Stop the installation | `just down` | Removes containers and networks. Database and CA volumes survive. Treat Mailpit messages as disposable. |
 

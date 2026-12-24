@@ -20,10 +20,10 @@ For a new server start with [installation](/termyra/self-hosting/). On an existi
 | --- | --- |
 | Secrets | `POSTGRES_PASSWORD` and `ACCOUNTS_DB_PASSWORD` are generated once. Setup pins `INTERNAL_CA_SHA256`. Preserve the private .runtime directory and .env together. |
 | Public address | `PUBLIC_ORIGIN` defaults to `https://localhost:8443` without a trailing slash. Match `HTTPS_PORT` (8443, use 443 for a default HTTPS origin). |
-| Listener | `EDGE_BIND` defaults to `127.0.0.1`. `EDGE_HTTPS_PORT` defaults to `HTTPS_PORT`. `HTTP_PORT` defaults to 8088. Set `HTTP_PORT=off` to omit HTTP publication. |
+| Listener | `GATEWAY_BIND` defaults to `127.0.0.1`. `GATEWAY_HTTPS_PORT` defaults to `HTTPS_PORT`. `HTTP_PORT` defaults to 8088. Set `HTTP_PORT=off` to omit HTTP publication. |
 | Issuer | `TLS_ISSUER` defaults to internal. |
 | Title | `GAME_TITLE` is an optional runtime label served through `/api/v1/title` and used by the local CLI launcher. |
-| Gateway | `EDGE_TRUSTED_PROXIES` defaults to empty and accepts up to 32 space-separated IPs or CIDRs with nonzero prefixes. Caddy alone resolves forwarded addresses from configured peers. See [one upstream](/termyra/networking/#one-upstream-behind-a-public-proxy). |
+| Gateway | `GATEWAY_TRUSTED_PROXIES` defaults to empty and accepts up to 32 space-separated IPs or CIDRs with nonzero prefixes. Caddy alone resolves forwarded addresses from configured peers. See [one upstream](/termyra/networking/#one-upstream-behind-a-public-proxy). |
 | Directory | The account database owns the permanent registry and process leases. `config/directory.json` supplies initial realms. |
 | Registration | `REGISTRATION_MODE` defaults to open. invite requires an invitation. closed blocks creation only. |
 | `SMTP_MODE=starttls` | `SMTP_HOST`, `SMTP_FROM`, `SMTP_USERNAME` and `SMTP_PASSWORD` required. `SMTP_PORT` defaults to 587. The default `SMTP_MODE=mailpit` uses mailpit:1025. |

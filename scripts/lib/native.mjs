@@ -21,7 +21,7 @@ export function listener(slug) {
 
 // Native development lacks Compose DNS. Expand the same route policy against
 // individual loopback listeners and retain the service's authenticated DNS name.
-export function nativeEdge() {
+export function nativeGateway() {
   const template = readFileSync("Caddyfile", "utf8");
   const from = template.indexOf("\t@realm {");
   const to = template.indexOf("\thandle /realms/*");

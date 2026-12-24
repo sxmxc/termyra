@@ -1,4 +1,4 @@
-import { exportRoot } from "./lib/caddy.mjs";
+import { exportRoot } from "./lib/gateway.mjs";
 import { source, version, image, bundle } from "./lib/versions.mjs";
 import { workspace } from "./lib/workspace.mjs";
 import { bindings, checkSlug, prepare, runtimeEnv } from "./lib/runtime.mjs";
@@ -32,18 +32,18 @@ import {
 } from "./lib/environment.mjs";
 import { buildImages, run } from "./lib/run.mjs";
 
-const usage = `Usage: node scripts/stack.mjs ca|invite|revoke ID|doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
+const usage = `Usage: node scripts/stack.mjs ca|invite|revoke ID|doctor|up|down|start SERVICE|stop SERVICE|restart [SERVICE]|status|logs [service]|build|rebuild [web|accounts|realms|gateway]|db-status|db-backup|clean|clean-build|clean-review|disk-usage|hygiene
 Manage Termyra on the selected Docker context and COMPOSE_PROJECT_NAME.
 Node 24+, Compose with reset support, use just setup before startup.
 up waits, down preserves volumes, logs follows last 100.
 invite prints a one-use secret. revoke takes its numeric ID. ca exports the public gateway root.
 status lists container health, source versions and running image versions by service.
-PUBLIC_ORIGIN sets the advertised origin. EDGE_HTTPS_PORT overrides host publication. HTTP_PORT=off omits HTTP. EDGE_TRUSTED_PROXIES lists trusted IPs or CIDRs.
+PUBLIC_ORIGIN sets the advertised origin. GATEWAY_HTTPS_PORT overrides host publication. HTTP_PORT=off omits HTTP. GATEWAY_TRUSTED_PROXIES lists trusted IPs or CIDRs.
 build tags all application images. rebuild forces replacement of selected apps (default all) and verifies running images.
 db-backup writes private backups/ SQL. clean removes only Cargo incremental caches.
 Example: node scripts/stack.mjs rebuild realms`;
 const [action, selected, ...rest] = process.argv.slice(2);
-const names = ["db", "web", "accounts", "mailpit", "caddy"];
+const names = ["db", "web", "accounts", "mailpit", "gateway"];
 const groups = ["web", "accounts", "realms"];
 const valid = [
   "ca",
@@ -84,7 +84,7 @@ if (
       (["logs", "start", "stop", "restart"].includes(action) &&
         names.includes(selected)) ||
       (action === "revoke" && /^[1-9][0-9]*$/.test(selected)) ||
-      (action === "rebuild" && groups.includes(selected))
+      (action === "rebuild" && (groups.includes(selected) || selected === "gateway"))
     ))
 )
   throw Error(usage);
@@ -121,7 +121,7 @@ function gatewayStatus(core) {
     "--filter",
     "label=com.docker.compose.project=" + core,
     "--filter",
-    "label=com.docker.compose.service=caddy",
+    "label=com.docker.compose.service=gateway",
     "--format",
     "{{.Ports}}",
   )
@@ -135,16 +135,16 @@ function gatewayStatus(core) {
     console.log("Configured origin  ", origin.origin);
     const { published } = gateway(settings);
     if (
-      !isIPv4(settings.EDGE_BIND) ||
+      !isIPv4(settings.GATEWAY_BIND) ||
       !/^\d+$/.test(published) ||
       !/^(off|\d+)$/.test(settings.HTTP_PORT)
     )
       throw Error();
-    const https = settings.EDGE_BIND + ":" + published;
+    const https = settings.GATEWAY_BIND + ":" + published;
     const http =
       settings.HTTP_PORT === "off"
         ? "off"
-        : settings.EDGE_BIND + ":" + settings.HTTP_PORT;
+        : settings.GATEWAY_BIND + ":" + settings.HTTP_PORT;
     console.log("Configured gateway ", https, "HTTPS, HTTP", http);
     if (
       !actual.includes(https + "->" + (origin.port || "443") + "/tcp") ||
@@ -238,14 +238,14 @@ async function doctor() {
     "compose.mailpit.yaml",
     "compose.http.yaml",
     "Caddyfile",
-    "config/docker/edge.sh",
+    "config/docker/gateway.sh",
     ".env.example",
     ".env",
   ])
     report(file, existsSync(file));
   for (const key of Object.keys(process.env))
     if (
-      /^(COMPOSE_|DOCKER_|DATABASE_URL|ACCOUNT_|PUBLIC_|.*_PUBLIC_URL|PGPASSWORD|SMTP_|.*_SERVICE_KEY|.*_DB_PASSWORD|POSTGRES_|EDGE_|MAIL_|DB_PORT)/.test(
+      /^(COMPOSE_|DOCKER_|DATABASE_URL|ACCOUNT_|PUBLIC_|.*_PUBLIC_URL|PGPASSWORD|SMTP_|.*_SERVICE_KEY|.*_DB_PASSWORD|POSTGRES_|GATEWAY_|MAIL_|DB_PORT)/.test(
         key,
       )
     )
@@ -261,14 +261,14 @@ async function doctor() {
     for (const [service, ports] of [
       ["db", ["DB_PORT"]],
       ["mailpit", ["MAIL_UI_PORT", "MAIL_SMTP_PORT"]],
-      ["caddy", ["EDGE_HTTPS_PORT", "HTTP_PORT"]],
+      ["gateway", ["GATEWAY_HTTPS_PORT", "HTTP_PORT"]],
     ]) {
       for (const key of ports) {
         if (service === "mailpit" && externalMail(settings)) continue;
-        const bind = service === "caddy" ? settings.EDGE_BIND : "127.0.0.1";
+        const bind = service === "gateway" ? settings.GATEWAY_BIND : "127.0.0.1";
         if (settings[key] === "off") continue;
         const port = Number(
-          key === "EDGE_HTTPS_PORT"
+          key === "GATEWAY_HTTPS_PORT"
             ? gateway(settings).published
             : settings[key],
         );
@@ -315,7 +315,7 @@ async function doctor() {
             "--filter",
             "label=com.docker.compose.project=" + project(),
             "--filter",
-            "label=com.docker.compose.service=caddy",
+            "label=com.docker.compose.service=gateway",
           ),
           "test",
           "-s",
@@ -456,7 +456,7 @@ else if (action === "clean") {
         existing("stop", "accounts");
         existing("restart", "--no-deps", "db");
         existing("start", "--wait", "db");
-        const apps = ["accounts", "web", "caddy"];
+        const apps = ["accounts", "web", "gateway"];
         if (
           read(
             "ps",
@@ -508,7 +508,7 @@ else if (action === "clean") {
       const targets = selected ? [selected] : groups;
       if (action === "rebuild" && targets.includes("realms"))
         for (const r of records) requireVacant(r);
-      buildImages(core, targets);
+      if (selected !== "gateway") buildImages(core, targets);
       if (targets.includes("realms")) checkRunningRealms(core, records);
 
       for (const target of targets) {
@@ -525,7 +525,7 @@ else if (action === "clean") {
           "--wait",
           target,
         );
-        verifyImage(core, target, image(core, target));
+        if (target !== "gateway") verifyImage(core, target, image(core, target));
       }
   }
 }

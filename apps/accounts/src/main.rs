@@ -37,7 +37,7 @@ struct App {
 }
 
 // Trust a single address from the immediate gateway only. Resolve for each
-// public write so a replaced Caddy container cannot leave a trusted IP behind.
+// public write so a replaced Gateway container cannot leave a trusted IP behind.
 async fn gateway_peer(
     peer: Option<axum::extract::ConnectInfo<service_transport::Peer>>,
     bridge: bool,
@@ -50,7 +50,7 @@ async fn gateway_peer(
     }
     let Ok(Ok(mut addresses)) = tokio::time::timeout(
         Duration::from_secs(2),
-        tokio::net::lookup_host(("caddy", 443)),
+        tokio::net::lookup_host(("gateway", 443)),
     )
     .await
     else {
@@ -168,7 +168,7 @@ fn origin(value: &str) -> Result<HeaderValue> {
             && url.port() != Some(0)
             && !matches!(
                 url.host_str(),
-                Some("0.0.0.0" | "[::]" | "db" | "edge" | "web" | "caddy" | "mailpit" | "accounts")
+                Some("0.0.0.0" | "[::]" | "db" | "web" | "gateway" | "mailpit" | "accounts")
             )
             && url.origin().ascii_serialization() == value,
         "Expected canonical HTTPS origin"

@@ -24,7 +24,7 @@ export function testEnvironment(source) {
   return Object.fromEntries(
     Object.entries(source).filter(
       ([key]) =>
-        !/^(ACCOUNT_|SERVER_|PUBLIC_|NORMAL_|HARDCORE_|REALM_|EDGE_|WEB_|GAME_|SMTP_|MAIL_|DB_|POSTGRES_|PRIVATE_BRIDGE|TLS_|HTTPS?_PORT|LISTEN_ADDR|ALLOWED_ORIGINS|BROWSER_ORIGIN|.*_SERVICE_KEY|.*_DB_PASSWORD|.*_PROXY|PYTHONOPTIMIZE)/i.test(
+        !/^(ACCOUNT_|SERVER_|PUBLIC_|NORMAL_|HARDCORE_|REALM_|GATEWAY_|WEB_|GAME_|SMTP_|MAIL_|DB_|POSTGRES_|PRIVATE_BRIDGE|TLS_|HTTPS?_PORT|LISTEN_ADDR|ALLOWED_ORIGINS|BROWSER_ORIGIN|.*_SERVICE_KEY|.*_DB_PASSWORD|.*_PROXY|PYTHONOPTIMIZE)/i.test(
           key,
         ),
     ),
@@ -73,9 +73,9 @@ export function validate(model, project, dir) {
       if (v.type === "volume" && Object.hasOwn(model.volumes, v.source))
         continue;
       const mounts = {
-        caddy: {
+        gateway: {
           "./Caddyfile": "/etc/caddy/Caddyfile",
-          "config/docker/edge.sh": "/etc/caddy/edge.sh",
+          "config/docker/gateway.sh": "/etc/caddy/gateway.sh",
         },
         db: {
           "config/docker/postgres.sh": "/etc/postgresql/secure.sh",
@@ -85,7 +85,7 @@ export function validate(model, project, dir) {
         web: {},
       };
       if (Object.hasOwn(mounts, name)) {
-        if (name !== "caddy")
+        if (name !== "gateway")
           mounts[name][".runtime/services/" + name] = "/identity";
         mounts[name][".runtime/pki/trust"] = "/trust";
         if (

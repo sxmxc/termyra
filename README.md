@@ -22,7 +22,7 @@ Termyra is a keyboard-first online RPG for terminals and browsers. Meet other pl
 
 ## Self-host
 
-Start with [installation and recovery](docs/deployment.md). The server archive includes the same operator guides in Markdown. Keep your databases, installation settings and trust material together when changing versions.
+Gateway (Caddy) routes HTTPS and realm WebSockets. Existing operators should [transition to Gateway](docs/src/content/docs/hosting/updates.md#gateway-transition) before updating. Start with [installation and recovery](docs/deployment.md). The server archive includes the same operator guides in Markdown. Keep your databases, installation settings and trust material together when changing versions.
 
 ## First checkout
 

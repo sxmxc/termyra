@@ -62,8 +62,8 @@ export function parse(text) {
       throw new Error("Conflicting exported setting for " + name);
   }
   for (const name of [
-    "EDGE_TRUSTED_PROXIES",
-    "EDGE_HTTPS_PORT",
+    "GATEWAY_TRUSTED_PROXIES",
+    "GATEWAY_HTTPS_PORT",
     "SMTP_MODE",
     "REGISTRATION_MODE",
   ])

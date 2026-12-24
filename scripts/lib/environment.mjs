@@ -34,9 +34,8 @@ export function endpoint(text, scheme, name) {
       ![
         "0.0.0.0",
         "db",
-        "edge",
         "web",
-        "caddy",
+        "gateway",
         "mailpit",
         ...services,
       ].includes(url.hostname) &&
@@ -48,8 +47,8 @@ export function endpoint(text, scheme, name) {
 
 export function gateway(values) {
   const port = new URL(values.PUBLIC_ORIGIN).port || "443";
-  const published = values.EDGE_HTTPS_PORT ?? port;
-  const proxies = values.EDGE_TRUSTED_PROXIES || "";
+  const published = values.GATEWAY_HTTPS_PORT ?? port;
+  const proxies = values.GATEWAY_TRUSTED_PROXIES || "";
   const ranges = proxies ? proxies.split(" ") : [];
   requireSetting(
     ranges.length <= 32 &&
@@ -65,7 +64,7 @@ export function gateway(values) {
               Number(prefix) <= (family === 4 ? 32 : 128)))
         );
       }),
-    "EDGE_TRUSTED_PROXIES expects up to 32 space-separated IPs or CIDRs with nonzero prefixes",
+    "GATEWAY_TRUSTED_PROXIES expects up to 32 space-separated IPs or CIDRs with nonzero prefixes",
   );
   return { published, proxies, indirect: !!proxies || published !== port };
 }
@@ -98,7 +97,7 @@ export function plan(text) {
   const origin = endpoint(values.PUBLIC_ORIGIN, "https", "PUBLIC_ORIGIN");
   set("HTTPS_PORT", origin.port || "443");
   for (const [k, v] of Object.entries({
-    EDGE_BIND: "127.0.0.1",
+    GATEWAY_BIND: "127.0.0.1",
     HTTP_PORT: "8088",
     TLS_ISSUER: "internal",
     DB_PORT: "55432",
@@ -107,8 +106,8 @@ export function plan(text) {
   }))
     if (!(k in values)) set(k, v);
   requireSetting(
-    isIPv4(values.EDGE_BIND),
-    "EDGE_BIND must be a host IPv4 address",
+    isIPv4(values.GATEWAY_BIND),
+    "GATEWAY_BIND must be a host IPv4 address",
   );
   const { published } = gateway(values);
   const ports = [
@@ -187,15 +186,15 @@ export function plan(text) {
     );
   const allowed = new Set([
     "INTERNAL_CA_SHA256",
-    "EDGE_HTTPS_PORT",
-    "EDGE_TRUSTED_PROXIES",
+    "GATEWAY_HTTPS_PORT",
+    "GATEWAY_TRUSTED_PROXIES",
     ...credentials,
     ...Object.keys(updates),
     "PUBLIC_ORIGIN",
     "SUPPORT_CONTACT",
     "HTTPS_PORT",
     "HTTP_PORT",
-    "EDGE_BIND",
+    "GATEWAY_BIND",
     "TLS_ISSUER",
     "REGISTRATION_MODE",
     "GAME_TITLE",

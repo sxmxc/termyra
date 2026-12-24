@@ -9,6 +9,51 @@ Choose the procedure for the change. A browser rebuild can leave established rea
 - For one application, check [compatibility](#independent-updates) before replacing it.
 - For an older incompatible realm, preserve its data and matching software. [Fresh initialization](#fresh-initialization-for-incompatible-development-builds) is for separate data or disposable development characters.
 
+## Gateway transition
+
+If your current Compose service is `caddy`, perform this once **before replacing the operator files**. Schedule maintenance, close traffic and drain realms. Keep the same shell, project, Docker context, directory and public addresses throughout. With the old files, inspect the installation and confirm the project and the named volume mounted at /data.
+
+```sh
+docker context show
+just status
+just realm list
+project=$(node --input-type=module -e 'import {project} from "./scripts/lib/provision.mjs"; console.log(project())')
+docker compose -p "$project" -f compose.yaml ps -a caddy
+docker inspect --format '{{range .Mounts}}{{.Name}} {{.Destination}}{{println}}{{end}}' "$(docker compose -p "$project" -f compose.yaml ps -q caddy)"
+```
+
+Stop if the identity differs or a realm already uses the newly reserved slug `gateway`. Resolve the collision with the operator before upgrading. For internal TLS run `just ca` and record `openssl x509 -in .runtime/caddy-root.crt -noout -fingerprint -sha256`. Keep that export for saved client paths. After confirming zero players, release the old ports, back up and stop the installation.
+
+```sh
+docker compose -p "$project" -f compose.yaml rm --stop --force caddy
+just db-backup
+just down
+umask 077
+snapshot=$(mktemp -d ../termyra-backup.XXXXXXXX)
+cp -a .env .runtime "$snapshot/"
+```
+
+Verify the [offline backup](/termyra/backups/#preserve-the-rest-of-the-installation), including both named volumes and the old software. Keep the `ca` volume intact. Install the compatible source or verified archive in place. In .env and any exported settings rename only existing keys, keeping values unchanged.
+
+| Old | New |
+| --- | --- |
+| EDGE_BIND | GATEWAY_BIND |
+| EDGE_HTTPS_PORT | GATEWAY_HTTPS_PORT |
+| EDGE_TRUSTED_PROXIES | GATEWAY_TRUSTED_PROXIES |
+
+Keep HTTPS_PORT, HTTP_PORT and PUBLIC_ORIGIN. Check for duplicate assignments. **Source installs must run `just build` now.** The updated Accounts image trusts the new service DNS name. Archive installs use the matching bundled images. Continue with
+
+```sh
+just setup
+just up
+just status
+just realm list
+docker compose -p "$project" -f compose.yaml ps gateway
+docker ps -a --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=caddy
+```
+
+Expect healthy Gateway with the original ports and no old container rows. For internal TLS run `just ca` and compare `openssl x509 -in .runtime/gateway-root.crt -noout -fingerprint -sha256` against the recorded root before trusting it. Open PUBLIC_ORIGIN, sign in, check the realm list and enter a realm in the browser. Repeat from the native client with the same trusted origin. Confirm the expected characters and a working WSS session before reopening traffic. On failure keep traffic closed and restore the matching software, configuration and data together.
+
 ## Packaged upgrades
 
 For compatible releases only, check the next release notes and verify the new checksum before stopping services. Keep traffic closed during the change. Drain enabled realms where needed, wait for zero players and record which realms to re-enable. Preserve the previous archive, image digests, .env, .runtime, backups and both Docker volumes. From the existing termyra-server directory, with the next file in its parent, run each step only after the preceding step succeeds.

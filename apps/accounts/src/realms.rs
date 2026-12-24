@@ -68,7 +68,7 @@ pub async fn list(
             || url.fragment().is_some()
             || matches!(
                 url.host_str(),
-                None | Some("0.0.0.0" | "[::]" | "accounts" | "db" | "caddy" | "web" | "mailpit")
+                None | Some("0.0.0.0" | "[::]" | "accounts" | "db" | "gateway" | "web" | "mailpit")
             )
         {
             return Err(DOWN);

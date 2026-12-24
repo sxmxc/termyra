@@ -24,7 +24,7 @@ export async function verifyRoute(r) {
   ) {
     const compose = ["compose", "-f", "compose.yaml"];
     if (
-      execFileSync("docker", [...compose, "ps", "-q", "caddy"], {
+      execFileSync("docker", [...compose, "ps", "-q", "gateway"], {
         encoding: "utf8",
       }).trim()
     )
@@ -32,7 +32,7 @@ export async function verifyRoute(r) {
         ...compose,
         "exec",
         "-T",
-        "caddy",
+        "gateway",
         "cat",
         "/data/caddy/pki/authorities/local/root.crt",
       ]);
@@ -49,9 +49,9 @@ export async function verifyRoute(r) {
       ...(ca && gateway(settings).indirect
         ? {
             hostname:
-              settings.EDGE_BIND === "0.0.0.0"
+              settings.GATEWAY_BIND === "0.0.0.0"
                 ? "127.0.0.1"
-                : settings.EDGE_BIND,
+                : settings.GATEWAY_BIND,
             port: gateway(settings).published,
             servername: url.hostname,
           }

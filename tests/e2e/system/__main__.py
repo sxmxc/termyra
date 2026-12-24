@@ -17,8 +17,8 @@ with ExitStack() as stack:
     ports = set()
     while len(ports) < 8:
         ports.add(free_port())
-    os.environ["EDGE_HTTP_PORT"] = str(ports.pop())
-    os.environ["EDGE_HEALTH_PORT"] = str(ports.pop())
+    os.environ["GATEWAY_HTTP_PORT"] = str(ports.pop())
+    os.environ["GATEWAY_HEALTH_PORT"] = str(ports.pop())
     os.environ["ACCOUNT_ORIGIN"] = "https://localhost:" + str(ports.pop())
     for service in ("NORMAL", "HARDCORE", "ACCOUNT"):
         os.environ[service + "_LISTEN"] = "127.0.0.1:" + str(ports.pop())
@@ -47,13 +47,13 @@ with ExitStack() as stack:
             "node",
             "--input-type=module",
             "-e",
-            'import {nativeEdge} from "./scripts/lib/native.mjs";nativeEdge()',
+            'import {nativeGateway} from "./scripts/lib/native.mjs";nativeGateway()',
         ],
         cwd=ROOT.parent,
         check=True,
     )
-    edge = Path(directory, "Caddyfile")
-    edge.write_text(
+    route_file = Path(directory, "Caddyfile")
+    route_file.write_text(
         (ROOT.parent / ".runtime/development.Caddyfile").read_text()
         + """
 https://{$ALTERNATE_HOST} {
@@ -72,9 +72,9 @@ https://{$ALTERNATE_HOST} {
     )
     caddy = stack.enter_context(
         process(
-            ["caddy", "run", "--config", str(edge)],
+            ["caddy", "run", "--config", str(route_file)],
             XDG_DATA_HOME=directory,
-            EDGE_SNI="127.0.0.1",
+            GATEWAY_SNI="127.0.0.1",
             ALTERNATE_HOST=alternate,
         )
     )

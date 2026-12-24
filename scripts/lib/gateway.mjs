@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
 import { mkdirSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 
-export function exportRoot(file = ".runtime/caddy-root.crt") {
+export function exportRoot(file = ".runtime/gateway-root.crt") {
   mkdirSync(".runtime", { recursive: true, mode: 0o700 });
   if (!lstatSync(".runtime").isDirectory())
     throw Error("Expected a private .runtime directory");
@@ -12,7 +12,7 @@ export function exportRoot(file = ".runtime/caddy-root.crt") {
     "compose.yaml",
     "exec",
     "-T",
-    "caddy",
+    "gateway",
     "cat",
     "/data/caddy/pki/authorities/local/root.crt",
   ]);

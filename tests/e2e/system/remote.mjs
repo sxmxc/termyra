@@ -1,4 +1,4 @@
-// Run in a separate network with only Caddy DNS and the public CA.
+// Run in a separate network with only Gateway DNS and the public CA.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const {origin,identifier,password,down}=JSON.parse(readFileSync(0,"utf8"));

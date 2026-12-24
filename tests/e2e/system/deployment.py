@@ -1,4 +1,4 @@
-"""Disposable Linux Compose project. Only the caddy joins the client network."""
+"""Disposable Linux Compose project. Only the gateway joins the client network."""
 import json
 import os
 from pathlib import Path
@@ -13,13 +13,13 @@ NODE = "node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8
 
 
 def validate(services, dev):
-    expected = {"caddy", "web", "accounts", "db"}
+    expected = {"gateway", "web", "accounts", "db"}
     assert set(services) == (expected | {"mailpit"} if dev else expected)
     for name, service in services.items():
         assert "network_mode" not in service and "default" in service["networks"]
         assert set(service.get("depends_on", {})) <= {"db"}
         for port in service.get("ports", []):
-            if name != "caddy":
+            if name != "gateway":
                 assert dev and name in {"db", "mailpit"} and port["host_ip"] == "127.0.0.1"
         env = service.get("environment", {})
         if name != "db":
@@ -27,9 +27,9 @@ def validate(services, dev):
         assert not any(k.endswith("_SERVICE_KEY") for k in env)
         if name=="accounts":
             assert env["SERVICE_DNS"]=="accounts" and env["INTERNAL_CA"]=="/trust/ca.crt"
-    assert "build" not in services["caddy"]
+    assert "build" not in services["gateway"]
     assert not services["web"].get("environment")
-    assert services["caddy"]["environment"]["WEB_UPSTREAM"] == "web:8080"
+    assert services["gateway"]["environment"]["WEB_UPSTREAM"] == "web:8080"
     assert services["accounts"]["environment"]["SMTP_MODE"] == ("mailpit" if dev else "starttls")
 
 
@@ -46,6 +46,10 @@ def exercise(tmp):
         shutil.copy(name,tmp)
     for name in ("scripts","config"):
         shutil.copytree(name,tmp/name)
+    for app in ("accounts", "client", "server"):
+        manifest = Path("apps", app, "Cargo.toml")
+        (tmp/manifest.parent).mkdir(parents=True)
+        shutil.copy(manifest, tmp/manifest)
     settings = tmp/".env"
     settings.write_text(f"""POSTGRES_PASSWORD={secrets.token_hex(32)}
 ACCOUNTS_DB_PASSWORD='{secrets.token_hex(18)}:@/?#%+'
@@ -67,7 +71,7 @@ MAIL_UI_PORT={ui}
         files = [] if base else ["-f","compose.mailpit.yaml","-f","compose.db.yaml"]
         return run("docker","compose","--env-file",settings,"-f","compose.yaml",*files,"-f","compose.http.yaml",*args,cwd=tmp,**kwargs)
 
-    ca = tmp/".runtime/caddy-root.crt"
+    ca = tmp/".runtime/gateway-root.crt"
     network = project+"-client"
     os.environ["XDG_CONFIG_HOME"]=str(tmp)
     os.environ["MAIL_UI_PORT"]=str(ui)
@@ -89,7 +93,7 @@ MAIL_UI_PORT={ui}
                 if key in ("accounts","web"):
                     assert item["image"]==f"{project}-{key}:infra"
                 for mount in item.get("volumes",[]):
-                    allowed = {"caddy":["Caddyfile","config/docker/edge.sh",".runtime/pki/trust"],
+                    allowed = {"gateway":["Caddyfile","config/docker/gateway.sh",".runtime/pki/trust"],
                                "web":[".runtime/services/web",".runtime/pki/trust"],"db":[".runtime/services/db",".runtime/pki/trust",
                                "config/docker/postgres.sh","config/docker/realm-hba.conf"],
                                "accounts":[".runtime/services/accounts",".runtime/pki/trust"]}
@@ -103,7 +107,7 @@ MAIL_UI_PORT={ui}
         # Recovery must work with a pending configuration and no app images.
         configured=settings.read_bytes()
         try:
-            settings.write_bytes(configured+b"\nSMTP_MODE=starttls\nEDGE_BIND=invalid\n")
+            settings.write_bytes(configured+b"\nSMTP_MODE=starttls\nGATEWAY_BIND=invalid\n")
             tool("stack","db-status")
             tool("stack","db-backup")
             dump,=(tmp/"backups").iterdir()
@@ -129,9 +133,25 @@ MAIL_UI_PORT={ui}
         configured=settings.read_bytes()
         tool("setup")
         assert settings.read_bytes()==configured
+        # Rehearse the outgoing service on the same project, port and CA volume.
+        outgoing = tmp/"outgoing.yaml"
+        outgoing.write_text((tmp/"compose.yaml").read_text().replace("  gateway:", "  caddy:"))
+        def old(*args, **kwargs):
+            return run("docker","compose","-f",outgoing,*args,cwd=tmp,**kwargs)
+        try:
+            old("up","-d","--wait","--no-deps","caddy")
+            original = old("exec","-T","caddy","cat","/data/caddy/pki/authorities/local/root.crt",
+                           stdout=subprocess.PIPE).encode()
+        finally:
+            old("rm","--stop","--force","caddy")
+        assert not old("ps","-aq","caddy",stdout=subprocess.PIPE).strip()
         tool("stack","up")
+        run("just","restart","gateway",cwd=tmp)
+        run("just","rebuild","gateway",cwd=tmp)
+        status = run("just","status",cwd=tmp,stdout=subprocess.PIPE)
+        assert project+"-gateway-1" in status and "publication pending" not in status
         tool("dev","ca")
-        original=ca.read_bytes()
+        assert ca.read_bytes()==original
         previous=ca.with_name("development-root.crt")
         ca.rename(previous)
         tool("dev","ca")
@@ -188,7 +208,7 @@ MAIL_UI_PORT={ui}
             return run("docker","inspect","-f","{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
                        container("web"),stdout=subprocess.PIPE).strip()
 
-        # A private backend that is not Caddy cannot manufacture a client IP.
+        # A private backend that is not Gateway cannot manufacture a client IP.
         raw = ("POST /api/v1/auth/refresh HTTP/1.1\r\nHost: accounts\r\n"
                "Connection: close\r\nContent-Length: 0\r\nX-Account-Request: 1\r\n"
                "X-Forwarded-For: 192.0.2.1\r\n\r\n")
@@ -196,7 +216,7 @@ MAIL_UI_PORT={ui}
                       "-verify_return_error","-verify_hostname","accounts","-CAfile","/trust/ca.crt",
                       input=raw,stdout=subprocess.PIPE,timeout=10)
         assert reply.startswith("HTTP/1.1 403")
-        proxy, previous = container("caddy"), address()
+        proxy, previous = container("gateway"), address()
         request = Request(origin+"/api/v1/realms/local-normal/ticket",data=b"",
                           headers={"Cookie":login(name,password),"X-Account-Request":"1"})
         with urlopen(request, context=registration.TLS, timeout=10) as response:
@@ -235,7 +255,7 @@ MAIL_UI_PORT={ui}
             ws.send(json.dumps(dict(version=9,request=1,command=dict(type="list",archive=False,after=""))))
             assert json.loads(ws.recv(timeout=5))["page"]["rows"]==[]
             tool("stack","start","web")
-            assert container("caddy")==proxy and address()!=previous
+            assert container("gateway")==proxy and address()!=previous
             with urlopen(origin,context=registration.TLS,timeout=5) as page:
                 assert page.status==200
             assert ws.ping().wait(5)
@@ -259,7 +279,7 @@ MAIL_UI_PORT={ui}
         os.environ["TERMYRA_CAPTURE"]="0"
         from . import provisioning
         def snapshot():
-            names=[project+"-"+service+"-1" for service in ("accounts","db","web","caddy","mailpit")]
+            names=[project+"-"+service+"-1" for service in ("accounts","db","web","gateway","mailpit")]
             names.extend(project+"-r-"+label+"-realm-"+label+"-1" for label in ("normal","hardcore"))
             return run("docker","inspect","-f","{{.Id}} {{.State.StartedAt}}",*names,stdout=subprocess.PIPE)
         provisioning.exercise(tool,snapshot,tmp)
@@ -270,8 +290,8 @@ MAIL_UI_PORT={ui}
         tool("dev","ca")
         assert ca.read_bytes()==original
         def attach():
-            caddy=compose("ps","-q","caddy",stdout=subprocess.PIPE).strip()
-            run("docker","network","connect","--alias","game.test",network,caddy)
+            gateway=compose("ps","-q","gateway",stdout=subprocess.PIPE).strip()
+            run("docker","network","connect","--alias","game.test",network,gateway)
 
         def probe(down=None):
             run("docker","run","--rm","-i","--network",network,
@@ -289,8 +309,8 @@ MAIL_UI_PORT={ui}
             if service=="accounts":compose("stop",service)
             else:run("docker","stop",project+"-r-"+service+"-realm-"+service+"-1")
             if service=="normal":
-                compose("rm", "-s", "-f", "caddy")
-                tool("stack", "start", "caddy")
+                compose("rm", "-s", "-f", "gateway")
+                tool("stack", "start", "gateway")
                 attach()
             probe(service)
             if service=="accounts":tool("stack","start",service)
@@ -300,7 +320,12 @@ MAIL_UI_PORT={ui}
         # Remove only tags owned by this run, including after partial builds.
         try:
             if (tmp/".runtime/initialized").exists():tool("stack","down")
-            compose("down","--volumes")
+            compose("down")
+            for volume in ("ca", "data"):
+                name = project+"_"+volume
+                if name in run("docker","volume","ls","-q","--filter",
+                               "label=com.docker.compose.project="+project,stdout=subprocess.PIPE).splitlines():
+                    run("docker","volume","rm",name)
             tags = {realm_image, f"{project}-accounts:infra", f"{project}-web:infra"}
             images = run("docker","image","ls","--format","{{.Repository}}:{{.Tag}}",
                          stdout=subprocess.PIPE)

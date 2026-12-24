@@ -114,8 +114,8 @@ def exercise(stack):
     import tempfile
     secure={address:free_port(),f"{HOST}:{other}":free_port()}
     directory=stack.enter_context(tempfile.TemporaryDirectory())
-    edge=os.path.join(directory,"Caddyfile")
-    with open(edge,"w") as file:
+    route_file=os.path.join(directory,"Caddyfile")
+    with open(route_file,"w") as file:
         file.write("{\n admin off\n}\n")
         for addr,realm in zip(secure,("normal","hardcore")):
             file.write(f"""http://{addr} {{
@@ -131,7 +131,7 @@ def exercise(stack):
  }}
 }}
 """)
-    gateway=stack.enter_context(process(["caddy","run","--config",edge],XDG_DATA_HOME=directory))
+    gateway=stack.enter_context(process(["caddy","run","--config",route_file],XDG_DATA_HOME=directory))
 
     def start(addr, realm):
         inner=f"{HOST}:{secure[addr]}"

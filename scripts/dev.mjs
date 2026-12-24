@@ -2,7 +2,7 @@ import { gateway } from "./lib/environment.mjs";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { bindings, readRealm, realmPath, runtimeEnv } from "./lib/runtime.mjs";
-import { listener, nativeEdge } from "./lib/native.mjs";
+import { listener, nativeGateway } from "./lib/native.mjs";
 import { register } from "./lib/realm.mjs";
 const records =
   !["cli", "ca", "--help", undefined].includes(process.argv[2]) &&
@@ -14,7 +14,7 @@ const services = records.length
   : initial;
 runtimeEnv();
 // Launch one native service or the terminal with only the selected credentials.
-import { exportRoot } from "./lib/caddy.mjs";
+import { exportRoot } from "./lib/gateway.mjs";
 import {
   cleanEnvironment,
   databaseUrl,
@@ -28,10 +28,10 @@ const name = realmOnly ? process.argv[3] : (process.argv[2] ?? "cli");
 const env = process.env;
 const args = process.argv.slice(realmOnly ? 4 : 3);
 const usage = `Usage: node scripts/dev.mjs [cli [--server HTTPS] [--ca PEM] [--save-server] | ca | accounts | ${services.slice(1).join(" | ")} | proxy | web | migrate | --realm SERVICE]
-Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to .runtime/caddy-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
+Run one foreground process from the root. Default cli uses .env and copies the public Compose CA to .runtime/gateway-root.crt unless ACCOUNT_ORIGIN or explicit options select a server.
 Set TERMYRA_CREDENTIAL_STORE to auto, system, file (Linux with consent) or disabled for native login. TERMYRA_REDUCED_MOTION=1 skips combat highlights.
 ca copies only that public certificate. Rust services require setup and migrate on startup. Append migrate to a service for migration only.
-proxy runs Caddy 2.11 with PUBLIC_ORIGIN, EDGE_BIND and configured upstreams. web runs private static HTTPS on WEB_UPSTREAM (127.0.0.1:8091).
+proxy runs Caddy 2.11 with PUBLIC_ORIGIN, GATEWAY_BIND and configured upstreams. web runs private static HTTPS on WEB_UPSTREAM (127.0.0.1:8091).
 Requires Node 24+, Cargo for native programs, Docker for ca, node scripts/web.mjs setup for web.
 Example: node scripts/dev.mjs normal migrate`;
 if (
@@ -88,12 +88,12 @@ if (name === "web" || name === "proxy") {
     Object.assign(env, {
       PUBLIC_ORIGIN:
         "https://" + origin.hostname + ":" + gateway(settings).published,
-      EDGE_TRUSTED_PROXIES: gateway(settings).proxies,
-      EDGE_REDIRECT_POLICY:
+      GATEWAY_TRUSTED_PROXIES: gateway(settings).proxies,
+      GATEWAY_REDIRECT_POLICY:
         settings.HTTP_PORT === "off" ? "auto_https disable_redirects" : "",
-      EDGE_SNI: origin.hostname,
-      EDGE_LISTEN: settings.EDGE_BIND,
-      EDGE_HTTP_PORT: settings.HTTP_PORT === "off" ? "80" : settings.HTTP_PORT,
+      GATEWAY_SNI: origin.hostname,
+      GATEWAY_LISTEN: settings.GATEWAY_BIND,
+      GATEWAY_HTTP_PORT: settings.HTTP_PORT === "off" ? "80" : settings.HTTP_PORT,
       TLS_ISSUER: settings.TLS_ISSUER,
       WEB_UPSTREAM: address,
       ACCOUNT_UPSTREAM:
@@ -103,13 +103,13 @@ if (name === "web" || name === "proxy") {
         .map((r) => new URL(r.endpoint).origin)
         .join(" "),
     });
-    run("caddy", "run", "--adapter", "caddyfile", "--config", nativeEdge());
+    run("caddy", "run", "--adapter", "caddyfile", "--config", nativeGateway());
   }
   process.exit(0);
 }
 if (["cli", "ca"].includes(name)) {
   cleanEnvironment();
-  const file = ".runtime/caddy-root.crt";
+  const file = ".runtime/gateway-root.crt";
   const local = !args.length && !env.ACCOUNT_ORIGIN;
   if (
     name === "ca" ||

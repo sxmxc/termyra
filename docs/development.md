@@ -53,7 +53,7 @@ Generate only where indicated. Commands below use just unless prefixed with anot
 | New realm | provision a binding, then restart the native proxy | realm create SLUG RULESET | check registry, verified upgrade and both clients |
 | Existing identity | restore the original binding or plan an explicit migration | drain and back up before changes | verify account registry, database ownership and saved ruleset |
 | Ordered migrations | db-backup then db-migrate, restart owner | rebuild owner after upgrade rehearsal | test-integration on clean and current schemas |
-| Caddyfile or edge.sh | restart native proxy for Caddyfile | just up | status, TLS and WSS |
+| Caddyfile or gateway.sh | restart native proxy for Caddyfile | just up | status, TLS and WSS |
 | .env | setup --check via Node, relaunch consumers | up recreates changed environment | doctor and relevant origin or credential checks |
 | Dockerfile | no native update | rebuild affected scope | status, image check and relevant deployment probes |
 | Compose | review resolved names privately | up, rebuild for build inputs | status, affected isolation or outage probes |
