@@ -17,13 +17,29 @@ import {
   inventory,
   provisionRealm,
   start,
+  staff,
+  prepareStart,
   state,
 } from "./lib/realm.mjs";
-const [action, slug, ruleset, ...extra] = process.argv.slice(2);
+const [action, slug, ...args] = process.argv.slice(2);
+const options = args.join(" ").trim();
+const [ruleset, ...extra] = options ? options.split(/\s+/) : [];
+const staffActions = new Set([
+  "roles", "grant", "revoke", "admin-password",
+  "reports", "report", "restrictions", "history", "resolve", "dismiss",
+  "silence", "unsilence", "ban", "unban", "warn", "kick",
+  "announce", "shutdown", "shutdown-cancel", "cleanup",
+]);
 const usage =
-  "Usage: node scripts/realm.mjs list | create SLUG normal_v1|hardcore_v1 | start|stop|restart|status|logs|drain|enable|disable|backup|upgrade SLUG";
+  "Usage: node scripts/realm.mjs list | create SLUG normal_v1|hardcore_v1 | start|stop|restart|status|logs|drain|enable|disable|backup|upgrade SLUG\nStaff: roles|reports|restrictions|history|cleanup SLUG · grant|revoke SLUG USER moderator|administrator · admin-password SLUG USER · report SLUG NUMBER · resolve|dismiss SLUG NUMBER REASON · ban|silence SLUG USER DURATION REASON · warn|unban|unsilence|kick SLUG USER [REASON] · announce SLUG MESSAGE · shutdown SLUG DURATION REASON · shutdown-cancel SLUG";
 if ((action === "--help" && !slug) || (slug === "--help" && !ruleset)) {
   console.log(usage);
+  process.exit(0);
+}
+if (staffActions.has(action)) {
+  runtimeEnv();
+  checkAuthority();
+  await staff(readRealm(checkSlug(slug)), action, options);
   process.exit(0);
 }
 if (
@@ -77,6 +93,7 @@ if (action === "create") {
     case "drain":
     case "enable":
     case "disable":
+      if (action === "enable") prepareStart(r, true);
       state(
         slug,
         { drain: "draining", enable: "enabled", disable: "disabled" }[action],
@@ -87,6 +104,7 @@ if (action === "create") {
       break;
     case "start":
       checkRunningRealms(project(), [r]);
+      prepareStart(r);
       await start(r);
       break;
     case "restart":

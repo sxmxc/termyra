@@ -107,3 +107,7 @@ The accounts service reads `SMTP_MODE`, `SMTP_FROM`, `SMTP_HOST` and `SMTP_PORT`
 ## Consumption and precedence
 
 Setup validates the root settings and preserves original credentials. Compose derives application URLs and mounts only service-specific leaf material. Per-realm credentials in .runtime are used by both native and container launchers. Rebuild images after code changes and run up to apply configuration changes. See [operations](/termyra/self-hosting/).
+
+## Public support contact
+
+Set `SUPPORT_CONTACT` in `.env` to an optional public help address for realm enforcement notices. Use up to 120 printable ASCII characters without a dollar sign. Leave it empty to omit contact information. Apply through the usual realm deployment workflow. Never include private credentials.

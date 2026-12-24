@@ -192,6 +192,7 @@ export function plan(text) {
     ...credentials,
     ...Object.keys(updates),
     "PUBLIC_ORIGIN",
+    "SUPPORT_CONTACT",
     "HTTPS_PORT",
     "HTTP_PORT",
     "EDGE_BIND",
@@ -212,6 +213,8 @@ export function plan(text) {
   ]);
   for (const k of Object.keys(values))
     requireSetting(allowed.has(k), "Unknown or deprecated .env setting " + k);
+  if (values.SUPPORT_CONTACT)
+    requireSetting(/^[ -~]{1,120}$/.test(values.SUPPORT_CONTACT) && !values.SUPPORT_CONTACT.includes("$"), "Invalid public SUPPORT_CONTACT");
   const missing = ["POSTGRES_PASSWORD", "ACCOUNTS_DB_PASSWORD"].filter(
     (k) => !(k in values),
   );

@@ -184,8 +184,8 @@ stop name:
 
 # Independent realm operations. Run without arguments for help
 [group('realm')]
-realm action='--help' slug='' ruleset='':
-    node scripts/realm.mjs {{if action =~ '^[a-z-]+$' { action } else { error('Invalid action') }}} {{if slug =~ '^([a-z][a-z0-9-]*)?$' { slug } else { error('Invalid slug') }}} {{if ruleset =~ '^(normal_v1|hardcore_v1)?$' { ruleset } else { error('Invalid ruleset') }}}
+realm action='--help' slug='' *options:
+    node scripts/realm.mjs {{if action =~ '^[a-z-]+$' { action } else { error('Invalid action') }}} {{if slug =~ '^([a-z][a-z0-9-]*)?$' { slug } else { error('Invalid slug') }}} {{quote(options)}}
 
 [group('artifacts')]
 build-web:

@@ -70,6 +70,7 @@ function realmService(r, core) {
           SERVICE_DNS: service,
           INTERNAL_CA: "/trust/ca.crt",
           PLAYER_CAPACITY: String(r.capacity),
+          SUPPORT_CONTACT: config().SUPPORT_CONTACT || "",
         },
         volumes: [
           [join(dir, "realm.json"), "/binding.json"],
@@ -302,4 +303,98 @@ export function provisionRealm(r) {
     )
   )
     throw Error("Existing database belongs to a different realm or ruleset");
+}
+
+// A scheduled stop survives a container restart. Only the installation's
+// explicit start or enable command clears the durable stop.
+export function prepareStart(r, enable = false) {
+  if (!sql(r.db, "SELECT to_regclass('public.realm_maintenance')")) return;
+  sql(r.db, `UPDATE realm_maintenance SET stopped=false,
+    shutdown_at=CASE WHEN stopped THEN NULL ELSE shutdown_at END,
+    reason=CASE WHEN stopped THEN NULL ELSE reason END
+    ${enable ? ",draining=false" : ""}
+    WHERE realm=${quote(r.id)} AND (stopped OR ${enable ? "true" : "false"})`);
+}
+
+async function maskedCredential() {
+  const input = process.stdin;
+  if (!input.isTTY || !process.stderr.isTTY)
+    throw Error("A private terminal is required for administrator credentials");
+  const { emitKeypressEvents } = await import("node:readline");
+  emitKeypressEvents(input);
+  const read = (prompt) => new Promise((resolve, reject) => {
+    let value = "";
+    process.stderr.write(prompt);
+    function keypress(ch, key) {
+      if (key?.ctrl || key?.name === "escape" || key?.name === "return") {
+        input.off("keypress", keypress);
+        process.stderr.write("\n");
+        if (key?.name === "return") resolve(value);
+        else reject(Error("Cancelled"));
+      } else if (key?.name === "backspace" && value) {
+        value = [...value].slice(0, -1).join("");
+        process.stderr.write("\b \b");
+      } else if (ch && !/\p{Cc}/u.test(ch) && [...value].length < 129) {
+        value += ch;
+        process.stderr.write("*");
+      }
+    }
+    input.on("keypress", keypress);
+  });
+  const raw = input.isRaw;
+  input.setRawMode(true);
+  input.resume();
+  try {
+    const first = await read("Administrator credential (15–128 characters) ");
+    if ([...first].length < 15 || [...first].length > 128 ||
+        first !== await read("Repeat credential "))
+      throw Error("Invalid credential or mismatch");
+    return first;
+  } finally {
+    input.setRawMode(raw);
+    input.pause();
+  }
+}
+
+export async function staff(r, action, options) {
+  const core = project();
+  const directory = realmPath(r.slug);
+  const file = join(directory, "compose.json");
+  if (!existsSync(file)) throw Error("Start this realm once to initialize it");
+  const request = { realm: r.id, operation: action };
+  if (["grant", "revoke", "admin-password"].includes(action)) {
+    const [user, rank, ...extra] = options.split(/\s+/);
+    const credential = action === "admin-password";
+    if (
+      !/^[A-Za-z][A-Za-z0-9_]{2,23}$/.test(user) ||
+      extra.length ||
+      (credential ? rank !== undefined : !["moderator", "administrator"].includes(rank))
+    )
+      throw Error("Supply a username and, only for grant or revoke, a role");
+    const [owner, name] = query(
+      `SELECT id,username FROM accounts WHERE username_key=lower(${quote(user)})`,
+    ).split("|");
+    if (!owner || !name) throw Error("Unknown account");
+    Object.assign(request, { owner, name, rank });
+    if (credential) request.credential = await maskedCredential();
+  } else {
+    const target = ["silence", "unsilence", "warn", "ban", "unban", "kick"].includes(action);
+    const args = target && !/^[@#"]/.test(options) ? "@" + options : options;
+    request.operation = [action, args].join(" ").trim();
+  }
+  const env = {
+    ...process.env,
+    REALM_DATABASE_PASSWORD: readFileSync(join(directory, "password"), "utf8"),
+  };
+  try {
+    docker(
+      [
+        "compose", "--env-file", devNull, "-p", core + "-r-" + r.slug, "-f", file,
+        "run", "--rm", "--no-deps", "-T", "realm-" + r.slug, "operator",
+      ],
+      { env, input: JSON.stringify(request), stdio: ["pipe", "inherit", "inherit"] },
+    );
+  } catch {
+    throw Error("Realm operation failed");
+  }
 }
