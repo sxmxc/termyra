@@ -1475,6 +1475,55 @@ async fn additive_dialogue_preserves_two_companies(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn reconnect_preserves_the_meal_quake_and_return(pool: PgPool) {
+    use protocol::play::Move::*;
+    use termyra_server::characters::play::World;
+    let s = store(&pool, "west").await;
+    let book = game_content::load_play("../../content", s.catalog()).unwrap();
+    let world = World::load(&pool, "west", book).await.unwrap();
+    let roster = s.for_account(1).unwrap();
+    let id = roster.create(key(1), &draft(&s, "Sable")).await.unwrap();
+    let mut session = roster.enter(id).await.unwrap();
+    let mut scene = play(&session, &world, id, None).await.unwrap();
+    for action in [
+        Arrive,
+        Talk(10),
+        Leave,
+        Talk(11),
+        Reply("join_supper".into()),
+        Reply("sit_down".into()),
+        Reply("earthquake".into()),
+        Leave,
+        Reply("bench".into()),
+        Reply("departure".into()),
+        Leave,
+        Talk(10),
+        Reply("letter".into()),
+        Reply("ask_trust".into()),
+    ] {
+        let revision = scene.revision.parse().unwrap();
+        scene = play(&session, &world, id, Some((revision, action.clone())))
+            .await
+            .unwrap();
+        session.leave().await.unwrap();
+        session = roster.enter(id).await.unwrap();
+        let resumed = play(&session, &world, id, None).await.unwrap();
+        assert_eq!(resumed.revision, scene.revision);
+        assert_eq!(
+            serde_json::to_value(&resumed.story).unwrap(),
+            serde_json::to_value(&scene.story).unwrap()
+        );
+        // An exact retry returns the committed revision without applying it again.
+        let before = load_expedition(&pool).await;
+        let retry = play(&session, &world, id, Some((revision, action)))
+            .await
+            .unwrap();
+        assert_eq!(retry.revision, scene.revision);
+        assert_eq!(load_expedition(&pool).await, before);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(pool: PgPool) {
     use protocol::play::{Move::*, PlayState};
     use termyra_server::characters::play::World;
@@ -1490,6 +1539,7 @@ async fn promised_contract_survives_concurrent_departure_and_catalogue_addition(
         Leave,
         Talk(11),
         Reply("join_supper".into()),
+        Reply("sit_down".into()),
         Reply("earthquake".into()),
         Reply("door".into()),
         Reply("departure".into()),
@@ -1706,7 +1756,9 @@ async fn harvest_gate_and_additive_upgrade_preserve_saved_decisions(pool: PgPool
                 Leave,
                 Talk(11),
                 Reply("tapping".into()),
+                Reply("back".into()),
                 Reply("join_supper".into()),
+                Reply("sit_down".into()),
                 Reply("earthquake".into()),
                 Reply("bench".into()),
                 Reply("departure".into()),

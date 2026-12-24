@@ -102,6 +102,12 @@ https://{$ALTERNATE_HOST} {
         catalogue = shutil.copytree("content", Path(directory, "content"), symlinks=True,
                                     ignore=lambda path, _: categories if Path(path) == Path("content/play") else [])
         # The workshop replaces the production cast and their postings.
+        tavern = catalogue / "play/tavern.json"
+        if tavern.is_symlink() or not tavern.resolve().is_relative_to(catalogue.resolve()):
+            raise RuntimeError("Unexpected fixture tavern path")
+        home = json.loads(tavern.read_text())
+        home.pop("descriptions", None)
+        tavern.write_text(json.dumps(home))
         sites = catalogue / "play/sites/locations.json"
         if sites.is_symlink() or not sites.resolve().is_relative_to(catalogue.resolve()):
             raise RuntimeError("Unexpected fixture site path")

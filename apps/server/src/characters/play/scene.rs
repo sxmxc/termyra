@@ -330,7 +330,11 @@ pub fn project(
                 .board()
                 .and_then(|entries| entries.iter().find(|e| e.spec.followup))
                 .map_or_else(
-                    || home.description.clone(),
+                    || {
+                        ConditionalText::select(&home.descriptions, game)
+                            .unwrap_or(&home.description)
+                            .to_owned()
+                    },
                     |e| {
                         format!(
                             "Ally referral to {}. No keeper. {} takes {} g off specials.",
@@ -524,12 +528,15 @@ pub fn project(
                     }
                 }
             }
-            let (name, description) = if matches!(run.spec, Mission::Story { .. }) {
-                let (name, desc) = run
-                    .spec
-                    .room(book, &room.archetype)
+            let (name, description) = if let Some(a) = run.spec.adventure(book) {
+                let chamber = a
+                    .rooms
+                    .iter()
+                    .find(|c| c.id == room.archetype)
                     .ok_or(Error::Unavailable)?;
-                (name.to_owned(), desc.to_owned())
+                let desc = ConditionalText::select(&chamber.descriptions, game)
+                    .unwrap_or(&chamber.description);
+                (chamber.name.clone(), desc.to_owned())
             } else {
                 let f = run.spec.definition(book).ok_or(Error::Unavailable)?;
                 let r = f
@@ -1590,18 +1597,19 @@ mod tests {
                 })
                 .unwrap()
         };
-        assert!(notes(&other).is_empty());
-        other.story.discoveries.insert(107);
         assert_eq!(notes(&other).len(), 1);
+        other.story.discoveries.insert(107);
+        assert_eq!(notes(&other).len(), 2);
+        assert!(notes(&other)[1].contains("scrape"));
         other.story.discoveries.insert(100);
         let person = book.npcs.iter().find(|p| p.id == 11).unwrap();
         assert!(!other.present(&book, person));
-        assert_eq!(notes(&other).len(), 2);
+        assert_eq!(notes(&other).len(), 3);
         for end in &book.quests.iter().find(|q| q.id == 40).unwrap().outcomes {
             other.story.quests.insert(40, Some(end.id));
             let learned = notes(&other);
-            assert_eq!(learned.len(), 3);
-            assert_eq!(learned[2], end.text);
+            assert_eq!(learned.len(), 4);
+            assert_eq!(learned[3], end.text);
         }
         assert!(story_view(&game, &book, &[]).journal.is_empty());
         game.story.discoveries.insert(q.discoveries[0].id);

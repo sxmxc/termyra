@@ -1,86 +1,512 @@
 with: brin
 start:
   - after_return
+  - pause_night
+  - pause_shock
+  - pause_meal
   - greet_return
+  - field
+  - introduced
   - welcome
 nodes:
+  pause_night:
+    when: leaving_bench or leaving_door or leaving_night_watch
+    say: ''
+    next: night_watch
+  pause_shock:
+    when: leaving_boot or leaving_onions or leaving_goat or leaving_sea or leaving_quiet or leaving_earthquake or leaving_aftermath
+    say: ''
+    next: aftermath
+  pause_meal:
+    when: leaving_pot or leaving_still_eating
+    say: ''
+    next: still_eating
   greet_return:
     when: met_11
     say: ''
     next: return
+  field:
+    when: active_1101 or completed_101
+    say: You’re a sight easier to hear in here than you are over that brook. Here, plenty of room by me.
+    lines:
+      - speaker: elian
+        say: There will be when you take your elbows off the table.
+    next: business
+  introduced:
+    when: met_10
+    say: I see you’ve got past Elian. Come round this end. You can hear better when the kitchen door’s shut.
+    next: business
   welcome:
-    say: Brin Tallow. I take the Lanterns down holes. Elian gets us back. Mara’s paying for a look
-      at the culvert before supper. Meet Elian first. She hates being talked across.
+    speaker: action
+    say: At the foot of the stairs a woman in a high collar has got a table knife under a splinter in her palm. Her neighbour takes it away.
+    lines:
+      - speaker: brin
+        say: I nearly had that.
+      - speaker: elian
+        say: I know. I saw it duck.
+      - speaker: brin
+        say: Here, catch hold of the bread before she takes that too. Brin Tallow, captain of the Grey Lanterns. This is Elian Voss, our physician.
+      - speaker: elian
+        say: Take the stool on this side. I’ll have my light back and you’ll have somewhere to sit.
+    next: business
+  return:
+    say:
+      - Come and put your feet up. You can have my half of the bench.
+      - when: remembers(brin, wolf)
+        replaces: true
+        text: Shut the door gently, would you? It knows me.
+      - when: remembers(brin, later)
+        replaces: true
+        text: I put your stool against the wall. Here, give us a hand with it.
+    next: business
+  business:
+    say:
+      - when: not met_10
+        text: Have a word with Elian before we eat. She likes to get a good look at the company I invite to supper.
+      - when: met_10
+        text: Stay for supper if you like.
+      - when: active_1101
+        replaces: true
+        text: Let’s get back to that drain before we think about supper. You’ll find the job on the board.
+      - when: active_1101 and (decided_plank or decided_arch)
+        replaces: true
+        text: At least he’s safe. We’ve still to report back at the outfall before we get paid. Take the job up again at the board.
+      - when: outcome_1101_1
+        text: I’ll be picking oats out of my socks for a week. Good thinking with that plank.
+      - when: outcome_1101_2
+        text: You got him along the shelf and I got six stitches. Elian says the last two are for luck.
     next: topics_welcome
   topics_welcome:
     say: ''
     options:
       - id: tapping
-        say: What’s that rhythm?
+        say: How do you find somebody buried in a fall?
         then:
           - discover: 107
         go: tapping
       - id: join_supper
-        say: Join the Lanterns for supper. The Broken Culvert closes tonight.
+        say: What’s for supper?
         when: met_10 and not (active_1101)
         go: supper
       - id: work
-        say: Where do you take your work?
+        say: What sort of work do the Grey Lanterns take?
         go: work
-  return:
-    say:
-      - Take the end by the wall. I like room for my elbows.
-      - when: completed_101
-        replaces: true
-        text: Save me the end by the wall. My stitches are pulling. I’ll tell you what we got paid
-          for that culvert if you promise to keep a straight face.
-    next: topics_welcome
-  tapping:
+      - id: finger
+        say: What happened to your finger?
+        when: not remembers(brin, wolf)
+        remember: [wolf]
+        go: finger
+      - id: fog
+        say: How did you two meet?
+        go: fog
+      - id: current
+        say: Tell me about the trouble on the Harrowden road.
+        when: not completed_101
+        go: current
+      - id: grain
+        say: What became of those oats we spread out to dry?
+        when: decided_oats
+        go: grain
+      - id: repeat
+        say: Let’s try that signal again.
+        when: discovered_107
+        go: practice
+      - id: goodbye
+        say: I’ll leave you to it.
+        go: goodbye
+  finger:
     speaker: action
-    say: Brin raps twice with the stump of her finger and draws a spoon along the grain.
+    say: Brin holds up the short finger and turns it this way and that.
     lines:
       - speaker: brin
-        say: That’s me asking if anyone’s alive the other side. Now you.
-      - speaker: player_action
-        say: You tap twice and scrape.
+        say: Wolf.
+    options:
+      - id: wolf
+        say: A wolf?
+        go: wolf
+      - id: fight
+        say: Did you get it?
+        go: fight
+      - id: private
+        say: Sorry. That’s your business.
+        go: private
+  wolf:
+    say: Big brute. All I could see of it in the dark was the teeth.
+    lines:
+      - speaker: elian
+        say: You could hear it coming, though. Squeak of the hinge.
+    next: teeth
+  fight:
+    say: Got it good and proper. Took it clean off its hinges.
+    lines:
+      - speaker: elian
+        say: Brin, that’s my bit.
+    next: teeth
+  teeth:
+    say: ''
+    options:
+      - id: door_wolf
+        say: You’re describing a door.
+        go: door_wolf
+      - id: private_wolf
+        say: I can take a hint.
+        go: private
+  door_wolf:
+    say: That’s how they get you. You take hold of the knob and in you go, up to the wrist.
+    lines:
       - speaker: action
-        say: From under the table comes a perfect answer. Brin grins.
+        say: Elian moves the butter knife a little further down the table.
+    next: topics_welcome
+  private:
+    say: Thanks. Now if it’s Elian’s first patient you want to hear about, that’s everybody’s business.
+    lines:
+      - speaker: elian
+        say: My first patient was a spaniel with wind. You can have that one for free.
+    next: topics_welcome
+  fog:
+    say: Nine years ago, up on the pack road. Fog so thick I was walking along feeling for the edge of the road with a stick. I found a foot.
+    lines:
+      - speaker: elian
+        say: The driver had come off his box. I was setting his leg. She very kindly stopped poking it.
+    options:
+      - id: driver
+        say: How did you get him home?
+        go: driver
+      - id: lights
+        say: Is that where the name came from?
+        go: lights
+  driver:
+    say: Had to get the next team stopped first. Brook had washed out half the road. I could hear the harness jingling.
+    next: lights
+  lights:
+    say: Fog was throwing the lamplight right back in our faces. Elian wrapped the lamps in grey linen to cut the glare. I took one in each hand and walked the next team past the hole in the road. We got the driver into the back.
+    lines:
+      - speaker: elian
+        say: Everybody else was standing round telling me how to lift him. I said to her, “Will you take that end?” And she did.
       - speaker: brin
-        say: Travels a long way down an iron pipe.
+        say: Been taking that end ever since. Folks up there still call for the Grey Lanterns when a wheel goes over the edge.
     next: topics_welcome
   work:
-    say: Mara finds us the ugly ones. Last week we spent three days shovelling out a culvert for a
-      man who paid in onions. Hence the stew.
+    say: We’ll pull a coach out of a ditch. Get a fallen roof off a man’s back. Sometimes all they want is somebody to walk home with them.
+    lines:
+      - speaker: elian
+        say: Twice a year we go up to help her mother with the sheep. They won’t walk home with just anybody.
+      - speaker: brin
+        say: And last week we spent three days on our knees shovelling muck out from under the coach road.
+    options:
+      - id: pay
+        say: Did it pay well?
+        go: pay
+      - id: sheep
+        say: You go home for lambing?
+        go: sheep
+      - id: second
+        say: The same stretch that’s giving trouble again?
+        when: not completed_101
+        go: current
+      - id: mara
+        say: Does Mara find all your work?
+        go: mara
+  sheep:
+    say: Aye, and again for shearing. There’s an old cow shed up there I mean to put a roof on. Give the lame ones a winter indoors.
+    lines:
+      - speaker: elian
+        say: I give it a week before someone moves in with a bad leg and starts asking what time we serve breakfast.
+    next: topics_welcome
+  pay:
+    speaker: action
+    say: Brin looks at Elian. Elian looks towards the kitchen.
+    lines:
+      - speaker: brin
+        say: Three sacks of onions.
+      - speaker: elian
+        say: Four. You left one on the coach.
+    options:
+      - id: how
+        say: What possessed you to take onions?
+        go: how
+      - id: paid
+        say: Will Mara pay in coin?
+        when: not completed_101
+        go: pay_today
+      - id: kitchen
+        say: I think I know where the other three went.
+        go: kitchen
+  how:
+    say: The farmer said we could have the pick of his crop. We were standing in an apple orchard at the time.
+    next: kitchen
+  kitchen:
+    say: Edric bought the lot off us. We get our suppers here till they run out.
+    lines:
+      - speaker: elian
+        say: You’d be doing us a kindness if you had seconds.
+    next: topics_welcome
+  mara:
+    say: She puts us up for jobs where it matters who you get. If I say I can do it, she’ll ask Elian too.
+    lines:
+      - speaker: elian
+        say: She’s seen what Brin considers a safe place to stand.
+    next: topics_welcome
+  current:
+    say: Follow the coach road uphill towards Harrowden and you’ll come to a low stone arch under the road. That’s the culvert. The brook runs through it on its way down to the Beck.
+    lines:
+      - speaker: elian
+        say: When it’s running properly. Water’s coming over the road now. The next loaded coach could go straight through.
+    options:
+      - id: twice
+        say: What happened to last week’s shovelling?
+        go: twice
+      - id: duty
+        say: What would you need me to do?
+        go: duty
+      - id: gold
+        say: What’s the pay?
+        go: pay_today
+      - id: refuse
+        say: I’ll pass.
+        go: refuse
+  twice:
+    say: I’d like to know that myself. We cleared it right through. I walked the whole length bent double to make sure.
+    next: duty
+  pay_today:
+    say: Six gold from Mara, when the job’s done.
+    next: duty
+  duty:
+    say:
+      - We’ll take the weight of the arch. You go down the steps to the mouth and find out what’s choking it. Mara’s put the job on the board.
+      - when: active_1101
+        replaces: true
+        text: Find the ditcher and get him back to the mouth. We’ll be there to catch him.
+      - when: active_1101 and (decided_arch or decided_plank)
+        replaces: true
+        text: Just go back to the outfall and report in. The ditcher’s out. That’s what matters.
+    next: topics_welcome
+  refuse:
+    say: Fair enough. There’s no shortage of other work on that wall.
+    next: topics_welcome
+  grain:
+    say: In a bin upstairs. Edric’s got a hen in the yard who thinks we did the whole thing for her benefit.
+    next: topics_welcome
+  goodbye:
+    say: Mind the bench on your way out.
+    next: end
+  tapping:
+    say: Quiet first. Put your ear to a pipe if there’s one handy. Listen for this.
+    lines:
+      - speaker: action
+        say: Brin taps twice with the handle of a spoon and scrapes it along the table. Two taps and a scrape come back from underneath.
+      - speaker: action
+        say: Elian brings her hand out from under the table. There’s a streak of old candle grease down one nail.
+      - speaker: brin
+        say: Means somebody’s alive on the other side.
+      - speaker: elian
+        say: And would very much like you to stop swinging a hammer at them.
+    next: lesson
+  lesson:
+    say: ''
+    options:
+      - id: try
+        say: Let me try.
+        go: practice
+      - id: locate
+        say: How do you know where they are?
+        go: locate
+      - id: back
+        say: I’ll remember that.
+        go: return
+  practice:
+    speaker: player_action
+    say: You tap twice and scrape.
+    lines:
+      - speaker: action
+        say: Brin answers with two taps and a scrape on the leg of the table. You feel it through the soles of your feet.
+      - speaker: brin
+        say: That’ll do. Carries a lovely long way down iron.
+    next: topics_welcome
+  locate:
+    say: You can be a long way out. Every joint in a pipe sets the next one singing. Move along it. Try again. Get a second ear on the job if you can.
+    lines:
+      - speaker: elian
+        say: And listen between taps. Once we heard a man telling us in great detail what he thought of us, down a pipe we thought was full of water.
     next: topics_welcome
   supper:
-    say: Mara needs that culvert cleared before we eat. If you want the job, go to the board now.
-      Staying? Tell us the worst thing you’ve had to eat on the road.
+    say: I can smell butter and I can smell onions. Beyond that you’ll have to take your chances.
+    lines:
+      - speaker: narration
+        say:
+          - Sitting down keeps you at the inn until dawn. The Broken Culvert will close if you leave it unstarted.
+          - when: completed_101
+            replaces: true
+            text: Sitting down keeps you at the inn until dawn.
+    options:
+      - id: sit_down
+        say: Pull up a stool and join them.
+        go: pot
+      - id: return
+        say: Save me a place. I’ve still got things to do.
+        remember: [later]
+        go: saved
+  saved:
+    say: I’ll put your stool over by the wall.
+    next: topics_welcome
+  pot:
+    speaker: narration
+    say: Edric comes through from the kitchen with a cloth wrapped round each handle of a black iron pot.
+    lines:
+      - speaker: brin
+        say: Edric, tell me that’s something besides onion stew.
+      - speaker: edric
+        say: Of course it is.
+      - speaker: action
+        say: He sets it down. Brin waits. Edric goes back to the kitchen.
+      - speaker: elian
+        say: Well, you did ask him to tell you.
+      - speaker: action
+        say: Brin lifts the lid. A very small piece of meat rises to the surface.
+      - speaker: brin
+        say: Right. Before anybody complains, I should explain we’ve got a tradition. Worst thing you’ve ever eaten on the road. Everybody tells one.
+      - speaker: elian
+        say: She made it up while we were waiting for the bread.
+    next: table
+  still_eating:
+    say: Come on, I’ve kept your bowl warm. We’re telling stories about bad meals on the road.
+    next: table
+  table:
+    say: ''
     options:
       - id: earthquake
         say: Boot leather. The stew was thin and the sole came loose.
-        go: earthquake
-      - id: return
-        say: I’ll spare you till after supper.
-        go: return
-  earthquake:
+        go: boot
+      - id: onions
+        say: Anybody here got a story about onions?
+        remember: [told_onions]
+        go: onions
+      - id: first
+        say: You first, Brin.
+        go: goat
+      - id: quiet
+        say: I’d sooner just sit and eat, if you don’t mind.
+        go: quiet
+      - id: sea
+        say: Ship’s biscuit. You tapped it first to get the live ones out.
+        when: background_sailor
+        go: sea
+  boot:
     say: Edric! A little more gravy for this one.
     lines:
-      - speaker: narration
-        say: Halfway through the story the floor bucks. Bowls slide the length of the table. The bell
-          strikes the wall.
+      - speaker: elian
+        say: Keep the gravy away from my boots. I’ve only just got them greased to my liking.
       - speaker: action
-        say: Brin braces the pot between her boots.
+        say: She stretches out a pair of very fine brown boots. Brin leans down to inspect them.
+    next: serving
+  onions:
+    say: We had four sacks in payment for clearing a drain last week. Three made it to the kitchen here.
+    lines:
+      - speaker: elian
+        say: The fourth went on to Harrowden by coach. Sometimes I wish I’d gone with it.
+    next: serving
+  sea:
+    say: You didn’t eat the live ones?
+    lines:
+      - speaker: elian
+        say: It’s a perfectly reasonable question. I’ve seen her chase a prawn across a kitchen floor.
+    next: serving
+  quiet:
+    say: That suits me. Pass your bowl over.
+    lines:
+      - speaker: action
+        say: Elian nudges the butter along to you. For a while the only sound from your end of the table is the scrape of spoons.
+    next: serving
+  goat:
+    say: Cold porridge. Down to the bottom of the pot before I found the red stocking.
+    lines:
+      - speaker: elian
+        say: A goat had pulled down the washing line. I thought she’d put berries in the porridge, it was such a lovely pink.
+    next: serving
+  serving:
+    speaker: action
+    say: Brin fishes out the little bit of meat and slips it into Elian’s bowl. Elian cuts it in half and puts half back.
+    lines:
       - speaker: brin
-        say: Earthquake. Get clear of the chimney!
+        say:
+          - There’s worse than this, mind. We did a job last week for four sacks of onions. Could’ve been turnips.
+          - when: remembers(brin, told_onions)
+            replaces: true
+            text: Next time I’ll ask for turnips.
+          - when: outcome_1101_1
+            replaces: true
+            text: I keep thinking about that poor devil on the plank. He sailed out of there like the king in his barge.
+          - when: outcome_1101_2
+            replaces: true
+            text: Did you see what he did when he got off that shelf? Tried to give Elian a hand up while she was still holding him.
+      - speaker: elian
+        say:
+          - I rather like turnips.
+          - when: completed_101
+            replaces: true
+            text: Next time you decide to hold up an arch on your own, Brin, would you give me a little warning?
+      - speaker: brin
+        say:
+          - Go on, then. A sack apiece next time.
+          - when: completed_101
+            replaces: true
+            text: Aye, love. Next time I’ll shout before I get under it.
+    next: earthquake
+  earthquake:
+    speaker: narration
+    say: The spoons begin to rattle. Everybody looks towards the kitchen. Then the floor moves.
+    lines:
+      - speaker: action
+        say: A bowl slides the length of the table. The leaded window bursts inwards. Brin catches the pot between her boots. Above the contracts the cracked bell hits the wall hard enough to ring.
+      - speaker: brin
+        say: Away from the chimney! Get out into the street!
+      - speaker: narration
+        say: People are coming down the stairs too fast. The loose bench blocks the turn. Edric has a child in each arm and the street door is swinging shut.
+    next: help
+  aftermath:
+    say: Give them a clear way out!
+    lines:
+      - speaker: narration
+        say: The floor is still moving. There’s a crush at the foot of the stairs and Edric can’t reach the door with both arms full.
+    next: help
+  help:
+    say: ''
     options:
       - id: bench
-        say: Pull the bench clear. Make room for the people coming down.
+        say: Pull the bench clear of the stairs.
+        remember: [cleared]
         go: bench
       - id: door
-        say: Get the door open before the frame twists.
+        say: Get the street door open before the frame twists.
         go: door
   bench:
-    say: Good. Sit them here. Elian, there’s glass in this one’s hair.
+    speaker: player_action
+    say: You drag the bench out of the way. The first man off the stairs stumbles, finds his feet and gets the door open for Edric. The rest pour out after them.
+    next: night
+  door:
+    speaker: player_action
+    say: You get a shoulder to the door and hold it wide. Edric ducks through with both children. Behind him Brin kicks the bench clear and waves the lodgers after him.
+    next: night
+  night:
+    speaker: action
+    say: Elian kneels beside a carter with glass in his hair.
+    lines:
+      - speaker: elian
+        say: Stay where you are. Can you feel my hand on your foot? Good. Now the other one.
+      - speaker: narration
+        say: The shaking stops. Across the road a gable has fallen into a baker’s yard. By the time the carter can sit up, two neighbours have come to fetch Elian.
+      - speaker: brin
+        say: I’ll go with you. Edric, clear a space under the stairs. We’ll bring the hurt ones here.
+    next: topics_bench
+  night_watch:
+    say:
+      - Thanks for getting that door open. Those two are asleep on their dad’s coat now.
+      - when: remembers(brin, cleared)
+        replaces: true
+        text: Good work with that bench. Everybody on the stairs got out.
+    lines:
+      - speaker: action
+        say: Brin sets a jug of water beside a woman on a litter under the stairs.
     next: topics_bench
   topics_bench:
     say: ''
@@ -91,23 +517,33 @@ nodes:
           - accept: 10
           - discover: 100
         go: departure
-  door:
-    say: Hold it there! Edric’s got both arms full of children.
-    next: topics_bench
   departure:
     speaker: narration
-    say: By dawn a rider from Harrowden has brought a job. A seam has split open under the mine. The
-      Grey Lanterns take the first coach.
+    say: You spend the night at the yard door taking the other end of Brin’s litter. By the third trip you’ve learned to lift your end first to get the feet over the sill. At first light, as Elian ties off the last bandage, a rider from Harrowden comes looking for them.
     lines:
-      - speaker: brin
-        say: Tell Edric to save our seats.
       - speaker: narration
-        say: Three nights pass. Then Elian comes through the door alone.
+        say: The earthquake split a seam in the mine. Men are coming up hurt in the winding cage. The mine needs a physician and somebody who knows how to shore up a roof.
+      - speaker: elian
+        say: Can you get us both on that coach?
+      - speaker: brin
+        say: If we go now. Only two places left, both up beside the driver.
+      - speaker: action
+        say: Brin gets one arm into her coat and twists, fishing for the other sleeve.
+      - speaker: brin
+        say: Give us a hand. And tell Edric to save our seats.
+      - speaker: narration
+        say: The coach rattles away uphill. Three nights pass.
+      - speaker: narration
+        say: Then Elian comes back to the Tin Bell alone. Edric reaches for a second cup out of habit and leaves it on the shelf.
+      - speaker: action
+        say: She sits down in Brin’s chair. Both heels of her boots are worn through. A split in the leather shows blood on her stocking.
+      - speaker: elian
+        say: Have you got a minute?
     next: end
   after_return:
-    when: completed_401
+    when: outcome_40_1 or outcome_40_3
     speaker: action
-    say: Brin taps twice on the table and lets the third stroke ring.
+    say: Brin taps twice on the table and scrapes a spoon along the grain.
     lines:
       - speaker: brin
         say: Elian says I owe her a pair of boots. I say she should have seen what was inside them.

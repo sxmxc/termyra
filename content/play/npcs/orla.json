@@ -3,7 +3,11 @@
     "id": 2,
     "name": "Orla Reed",
     "title": "Merchant",
-    "description": "Orla turns a scabbard over in her lap.",
+    "description": "Orla is in her forties. She wears her hair swept back from a narrow face. She has a leather guard on one finger and a belt with twice as many holes as it needs.",
+    "journal": [
+      { "source": { "text": "Orla buys and sells equipment at the Bell and keeps spare gear in storage." } },
+      { "source": { "discovery": 490 } }
+    ],
     "tavern": true,
     "dialogue": "orla"
   }

@@ -3,7 +3,12 @@
     "id": 6,
     "name": "Nett",
     "title": "Goblin courier",
-    "description": "Nett plays draughts with coat buttons.",
+    "description": "A young Goblin with long ears and prominent lower teeth. His flat bag fits snugly against his ribs. Every other button is missing from his coat.",
+    "journal": [
+      { "source": { "text": "Nett carries letters. The buttons from his coat do duty as draughtsmen." } },
+      { "source": { "discovery": 104 } },
+      { "when": { "all": [{ "decided": "courier_engaged" }] }, "source": { "text": "Nett can get through the drain again with somebody light on the end of a rope." } }
+    ],
     "tavern": true,
     "when": {
       "any": [

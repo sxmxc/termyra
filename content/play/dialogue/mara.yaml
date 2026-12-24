@@ -1,11 +1,21 @@
 with: mara
-start:
-  - return
-  - welcome
+start: [return, welcome]
 nodes:
   welcome:
-    say: Mara Venn. You’re welcome to sit if you can find a chair without papers on it. Are you looking
-      for work?
+    say: Mara Venn. You’re welcome to sit. Just put those papers on the floor.
+    lines:
+      - speaker: action
+        say:
+          - At the shelf beside the contracts, Mara draws a red line through three words. The pen goes straight through the paper.
+          - when: discovered_100
+            replaces: true
+            text: Mara crosses out three words in red. A long brown stain runs down the page.
+      - speaker: mara
+        say:
+          - I find work for companies. Sometimes it takes a bit of digging. Are you looking?
+          - when: discovered_100
+            replaces: true
+            text: Lost a whole pot of tea over the contracts in the earthquake. If you’re here for work I can read most of them.
     next: topics_welcome
   topics_welcome:
     say: ''
@@ -14,42 +24,87 @@ nodes:
         say: Who brings you work?
         go: clients
       - id: goods
-        say: What did you cross out?
+        say: What’s under that red line?
         go: goods
       - id: dispute
         say: Do you take sides in a dispute?
         go: dispute
       - id: board
-        say: What work is going?
+        say: Can I see the work on the board?
         when: tavern
-        then:
-          - service: board
+        then: [{service: board}]
         go: end
       - id: register
         say: Show Mara the letter from Harrowden.
         when: active_11
-        then:
-          - decide: mara_read_letter
+        then: [{decide: mara_read_letter}]
         go: register
       - id: resume_convoy
         say: About that relief convoy…
         when: active_11 and decided_mara_read_letter
         go: register
+      - id: drain
+        say: What’s gone wrong on the coach road?
+        when: not (discovered_100 or active_1101 or completed_101)
+        go: drain
+      - id: pending
+        say: I’ve come back from the culvert without the pay.
+        when: active_1101
+        go: pending
+      - id: settlement
+        say: What did you hear about the ditcher?
+        when: completed_101
+        go: settlement
+      - id: worry
+        say: Did you arrange the Lanterns’ trip to Harrowden?
+        when: discovered_100 and not resolved_12
+        go: worry
+      - id: terms
+        say: How do I get paid?
+        go: terms
   return:
     when: met_3
     say:
       - Give me a moment. I’ve just put yesterday’s date on three copies.
+      - when: remembers(mara, refused) and not (active_1101 or completed_101 or discovered_100)
+        replaces: true
+        text: I’ve left the road job up if you change your mind. There’s other work beside it.
+      - when: active_1101
+        replaces: true
+        text: Back from the brook? I’ve kept your place. Come on, sit down.
       - when: resolved_46
         replaces: true
-        text: Two bills for one cart. Would you mind sitting on that stool till both drivers get here?
-          I’d like a witness.
+        text: Two bills for one cart. Would you mind sitting on that stool till both drivers get here? I’d like a witness.
     next: topics_welcome
   clients:
-    say: The watch, traders, families. Once I had eleven neighbours in here over a single blocked
-      drain. Eleven signatures and a penny each. They paid on the nail.
+    say: The watch, traders, families. If there’s nothing in the morning post I take a walk along the market stalls. Once I brought eleven neighbours back here over one blocked drain.
+    options:
+      - id: cost
+        say: Which of them paid?
+        go: cost
+      - id: meeting
+        say: How did you get eleven people to agree?
+        go: meeting
+  meeting:
+    say: I got them to stand where I was standing. The water had just reached the baker’s flour.
+    next: cost
+  cost:
+    say: Eleven signatures and a penny each. Paid on the nail, every one. I’d take them over some of the clients who come in here with their own servants.
+    next: terms
+  terms:
+    say: Finish what’s on the notice and you get the bounty on your return. You can come home early, of course. The bounty stays here till the work’s done.
+    options:
+      - id: more
+        say: What if they want something extra?
+        go: dispute
+      - id: fair
+        say: Fair enough. I’ll have a look.
+        go: fair
+  fair:
+    say: See anything you like, take it straight off the board.
     next: topics_welcome
   goods:
-    say: ‘Recover the goods.’ I asked him which goods. He said the ones he’d lost.
+    say: “Recover the goods.” I asked him which goods. He said the ones he’d lost.
     options:
       - id: linen
         say: Did you ever get a list?
@@ -57,16 +112,26 @@ nodes:
       - id: journey
         say: I’d have sent him home.
         go: journey
-  linen:
-    say: Six rolls of undyed linen. We got there in the end. Then I asked how a company was to tell
-      his linen from the rest of the cargo.
-    next: topics_welcome
   journey:
     say: He’d walked here from Greywake. I gave him a pen and got on with something else.
+    next: linen
+  linen:
+    say: Six rolls of undyed linen. Then I asked how you were going to tell his linen from the rest of the cargo.
+    options:
+      - id: marking
+        say: No mark on it?
+        go: marking
+      - id: thief
+        say: Are you sure it’s his?
+        go: thief
+  marking:
+    say: He says his wife sewed a red cross on each roll. Which is odd, because when he first came in he said she didn’t know he’d bought it.
+    next: thief
+  thief:
+    say: I’ll ask his wife. She’s coming up on the next coach. Till then, that job stays off my board.
     next: topics_welcome
   dispute:
-    say: I do when I’ve got the agreement in front of me. Harder when somebody adds a little job on
-      the way out of town.
+    say: I can settle most things if I’ve got the agreement in front of me. Harder when somebody adds a little job on the way out of town.
     options:
       - id: additional_work
         say: What sort of little job?
@@ -74,46 +139,114 @@ nodes:
       - id: price
         say: I’d want that in writing too.
         go: price
+      - id: family
+        say: Where did you learn to do all this?
+        go: family
   additional_work:
-    say: ‘While you’re there, bring back the cart.’ It had gone over the edge of the road. They hired
-      a second company to haul it up and both sent a bill.
+    say: “While you’re there, bring back the cart.” Where was the cart when they found it? Over the edge of the road. They hired a second company to haul it up and both sent a bill.
+    options:
+      - id: bill
+        say: Who paid?
+        go: bill
+  bill:
+    say: The man who sent them. We got as far as “Did you ask for the cart?” and he got his purse out.
     next: topics_welcome
   price:
-    say: Yes. And a price beside it. Leave a gap there and I’ll have the pair of you in these chairs
-      till supper.
+    say: Yes. And a price beside it. Leave a gap there and I’ll have the pair of you in these chairs till supper.
+    next: topics_welcome
+  family:
+    say: West bank, in a wheelwright’s yard. I could cost a rim before I could spell it. My other schoolroom was the kitchen, copying plays for the usher.
+    options:
+      - id: drama
+        say: Ever get up on the stage?
+        go: drama
+  drama:
+    say: Once. I was the hind end of a horse. I knew both parts.
+    next: topics_welcome
+  drain:
+    say: The brook’s coming over the Harrowden road. There’s a low arch to take it underneath. That’s the culvert. Something’s blocking it and there’s a loaded coach due.
+    lines:
+      - speaker: mara
+        say: Brin Tallow and Elian Voss, the Grey Lanterns, cleared it last week. I want another company to go with them and see what’s happened. Six gold this time.
+    options:
+      - id: onions
+        say: What did they get last time?
+        go: onions
+      - id: refused
+        say: Find somebody else for that one.
+        remember: [refused]
+        go: refused
+      - id: location
+        say: How far up the road?
+        go: location
+  onions:
+    say: Onions. Three days’ digging for a winter’s supply. Brin took one look at the sacks and asked if I could find her a job at a butcher’s.
+    next: location
+  location:
+    say: An easy walk uphill. Look for the steps down to the brook. Take The Broken Culvert off the board if you’re going.
+    next: topics_welcome
+  refused:
+    say: All right. Have a look at the others while you’re here.
+    next: topics_welcome
+  pending:
+    say:
+      - You can still take the job back up. Start from the road again. I’ll settle with you once the ditcher’s safe and you’ve reported back from the outfall.
+      - when: decided_plank or decided_arch
+        replaces: true
+        text: I know, you’ve got him out. Go back to the outfall where the water comes through. We still need your report from there before I can pay you.
+    next: topics_welcome
+  settlement:
+    say:
+      - He’s home. Elian says she had more trouble getting Brin to sit still for stitches than she had getting him off that ledge.
+      - when: outcome_1101_1
+        replaces: true
+        text: Home safe. I’ve had the bill for the oats you soaked letting that water through. First thing Brin asked was how much of the weight was water.
+      - when: outcome_1101_1 and decided_oats
+        replaces: true
+        text: Home safe. The grower’s sent a smaller bill for the oats since you helped dry them. Brin wanted to tell him what she thought of the price. I suggested she sleep on it.
+    next: topics_welcome
+  worry:
+    say: No. A rider came straight for them. I’d have asked how they were getting back.
+    lines:
+      - speaker: action
+        say: Her pen has left a red spot on her sleeve.
+      - speaker: mara
+        say: I used to think the hardest thing about hiring those two was getting Brin to come in and collect her pay. I’d be glad to go and fetch her now.
     next: topics_welcome
   register:
     speaker: action
-    say: Mara takes a clean sheet, then stops.
+    say: Mara lays a clean sheet over the open mine register.
     lines:
       - speaker: mara
-        say: If I put down “hospital sundries”, the owners have to furnish a cart and driver. They
-          also get the address. Once I sand this page I can’t rub it out.
+        say: If I put down “hospital sundries”, the mine owners have to furnish a cart and driver. I can find a second cart for water. But the owners get a copy of the request, with the way to the ward on it.
       - speaker: mara
-        say: I can forget what I read if you take it away now.
+        say: I can forget what I read if you take it away now. Once I sand the page I can’t rub it out.
+    next: filing
+  filing:
+    say: ''
     options:
       - id: convoy
         say: Give her the route. File the request.
-        then:
-          - finish:
-              - 11
-              - 1
-          - accept: 12
-          - discover: 102
+        then: [{finish: [11, 1]}, {accept: 12}, {discover: 102}]
         go: convoy
       - id: sums
         say: Take back the letter.
         go: sums
+      - id: hide
+        say: Can’t the driver keep the way to himself?
+        go: hide
+  hide:
+    say: He has to account for every mile. I can keep the owners off his cart, but I can’t stop them following it.
+    next: filing
   convoy:
     speaker: action
-    say: She rules a line under the address and signs across it.
+    say: She copies the directions into the book and signs across the line.
     lines:
       - speaker: mara
-        say: I’ve put our driver’s name on both copies. If the owners want to climb on his cart they’ll
-          have to walk beside it.
+        say: I’ve put our driver’s name on both copies. If the owners want to come too, they’ll have to walk.
       - speaker: narration
-        say: Two carts of linen and barrels of clean water leave for Harrowden before dark.
+        say: Before dark two carts leave for Harrowden. Barrels on the first, clean linen on the second.
     next: end
   sums:
-    say: I’ll use this sheet for sums.
+    say: I’ll use this sheet for sums. Come back if you need the carts.
     next: topics_welcome

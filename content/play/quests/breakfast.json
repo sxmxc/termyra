@@ -1,7 +1,7 @@
 [
   {
     "id": 30,
-    "title": "Ask Cael for the missing line of Edric’s breakfast song.",
+    "title": "Ask Brother Cael for the line after “Up, my lads” and sing it back to Edric.",
     "when": {
       "all": [
         {
@@ -12,7 +12,7 @@
     "outcomes": [
       {
         "id": 1,
-        "text": "Edric can sing the whole song again. The pans are in danger."
+        "text": "Edric has his father’s whole breakfast song again, right down to the cat that stirs the fat. He’s practising with a ladle."
       }
     ]
   }

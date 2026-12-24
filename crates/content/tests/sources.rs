@@ -40,6 +40,9 @@ impl Tree {
         copy(Path::new("../../content"), &dir, production);
         let tree = Self(dir);
         if !production {
+            tree.edit("play/tavern.json", |v| {
+                v.as_object_mut().unwrap().remove("descriptions");
+            });
             tree.edit("play/sites/locations.json", |sites| {
                 for site in sites.as_array_mut().unwrap() {
                     if let Some(rows) = site.get_mut("employers").and_then(Value::as_array_mut) {
@@ -106,6 +109,13 @@ fn long_narrative_is_editorial_and_bounded() {
     t.edit("play/quests/roads.json", |v| {
         v[0]["outcomes"][0]["text"] = prose.clone().into();
         v[0]["discoveries"][0]["text"] = prose.clone().into();
+    });
+    t.edit("play/tavern.json", |v| {
+        v["descriptions"] = serde_json::json!([]);
+    });
+    t.edit("play/adventures/relief.json", |v| {
+        v[0]["rooms"][1]["descriptions"] = serde_json::json!([]);
+        v[0]["unfinished"] = serde_json::json!([]);
     });
     let after = serde_json::to_value(read().unwrap()).unwrap();
     assert_eq!(termyra_content::compatible_play(before, after), Some(false));

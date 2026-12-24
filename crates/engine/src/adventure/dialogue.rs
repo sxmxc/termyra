@@ -271,6 +271,14 @@ pub fn attempt(key: &str) -> Option<&str> {
 struct Rules<'a>(&'a Game, &'a Script);
 impl drama::CustomHandler<DialogWorldState> for Rules<'_> {
     fn condition(&self, key: &str, _: &[drama::FactValue], _: &DialogWorldState) -> bool {
+        if let Some(node) = key.strip_prefix("leaving_") {
+            return self
+                .0
+                .story
+                .conversation
+                .as_ref()
+                .is_some_and(|(_, current)| current == node);
+        }
         if let Some(id) = attempt(key) {
             return self.0.story.attempts.get(&self.1.receipt(id)) == Some(&true);
         }
@@ -408,7 +416,10 @@ impl Game {
         }
         Some((lines, progress))
     }
-    fn record_reading(&mut self, b: &Book) -> Result<(), Error> {
+    fn record_reading<'a>(
+        &mut self,
+        b: &'a Book,
+    ) -> Result<(&'a Person, &'a Script, DialogWorldState), Error> {
         let (p, s, a, state) = self.exchange(b).ok_or(Error::InvalidDefinition)?;
         let (_, progress) = self
             .lines(b, p, s, &a, &state)
@@ -418,7 +429,7 @@ impl Game {
                 .progress
                 .insert(p.id, TextProgressDto::from(&progress));
         }
-        Ok(())
+        Ok((p, s, state))
     }
     fn eligible(&self, b: &Book, id: &str, o: &Choice) -> bool {
         if self.story.claims.contains(id) {
@@ -528,8 +539,24 @@ impl Game {
                 self.story.met.insert(id);
             }
             Command::Leave if self.story.conversation.is_some() => {
-                self.record_reading(b)?;
-                self.story.conversation = None
+                let (person, script, state) = self.record_reading(b)?;
+                // Only an entry selected specifically by the outgoing cursor
+                // can keep a committed scene in progress. Never choose a reply.
+                let entry = self.runtime(script).select_entry(&script.graph, &state);
+                self.story.conversation = None;
+                if entry != self.runtime(script).select_entry(&script.graph, &state) {
+                    let node = entry
+                        .and_then(|id| script.graph.node(id))
+                        .ok_or(Error::InvalidDefinition)?;
+                    let Some(drama::DialogTarget::Node(next)) = node.next else {
+                        return Err(Error::InvalidDefinition);
+                    };
+                    let key = script
+                        .symbols
+                        .node_key(next)
+                        .ok_or(Error::InvalidDefinition)?;
+                    self.story.conversation = Some((person.id, key.into()));
+                }
             }
             Command::Reply(id) => {
                 let (p, s, a, mut state) = self.exchange(b).ok_or(Error::Unavailable)?;

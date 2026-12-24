@@ -12,6 +12,8 @@ pub struct Adventure {
     pub name: String,
     pub description: String,
     pub objective: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unfinished: Vec<ConditionalText>,
     #[serde(default)]
     pub requires: Requirements,
     #[serde(default)]
@@ -27,7 +29,7 @@ pub struct Adventure {
     /// Accept this quest on departure, retaining it through withdrawal.
     pub assignment: Option<u32>,
     #[serde(default)]
-    pub return_lines: Vec<ReturnLine>,
+    pub return_lines: Vec<ConditionalText>,
     pub destination: String,
     pub rooms: Vec<Chamber>,
     pub connections: Vec<[String; 2]>,
@@ -42,6 +44,8 @@ pub struct Chamber {
     pub name: String,
     pub description: String,
     pub at: Place,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub descriptions: Vec<ConditionalText>,
     #[serde(default)]
     pub access: Requirements,
     #[serde(default)]
@@ -371,9 +375,19 @@ pub struct FieldCheck {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ReturnLine {
+pub struct ConditionalText {
     pub when: Requirements,
     pub text: String,
+}
+
+impl ConditionalText {
+    /// First matching passage wins. Reading never consumes a fact.
+    pub fn select<'a>(options: &'a [Self], game: &Game) -> Option<&'a str> {
+        options
+            .iter()
+            .find(|v| v.when.allows(game))
+            .map(|v| v.text.as_str())
+    }
 }
 
 impl Game {

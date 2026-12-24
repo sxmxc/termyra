@@ -1,47 +1,47 @@
 [
   {
     "id": 10,
-    "title": "Find out what became of the Grey Lanterns at Harrowden.",
+    "title": "Ask Elian why she came back from Harrowden alone.",
     "outcomes": [
       {
         "id": 1,
-        "text": "Elian came back alone with a request for medicine."
+        "text": "A fall cut Brin and Sella’s son off beyond the fan house. Elian heard picks through the rubble. She couldn’t see who was digging."
       }
     ],
     "discoveries": [
       {
         "id": 100,
-        "text": "The Grey Lanterns went to Harrowden after the earthquake. Edric is keeping their table."
+        "text": "A rider brought news of earthquake damage at Harrowden. The Grey Lanterns went to help at dawn. Three nights later Elian came back alone. Edric is keeping their seats."
       },
       {
         "id": 101,
-        "text": "Elian showed me a new Avarren coin. The people below ask for salts, linen and a physician."
+        "text": "Elian watched them strike a new Avarren coin under the mine. Sella has forty-six patients for thirty beds. She needs salts, linen and another physician. Elian promised to keep the mine men away."
       },
       {
         "id": 107,
-        "text": "Brin answers two short taps and a long one. She taught me on the Tin Bell table."
+        "text": "Two short taps and a scrape. Brin taught the rescue signal at the Tin Bell. Listen for an answer along an iron pipe before swinging a hammer."
       }
     ]
   },
   {
     "id": 11,
-    "title": "Arrange help for the sick or go ahead of the supplies.",
+    "title": "Arrange relief with Mara, Cael or Nett, or ask Elian for the way and go ahead.",
     "outcomes": [
       {
         "id": 1,
-        "text": "Mara registered a relief convoy."
+        "text": "Mara sent two carts with linen and water. The mine office has a copy of the letter and the route."
       },
       {
         "id": 2,
-        "text": "Cael found two healers."
+        "text": "Cael found two healers. They know the patients’ names and the way in."
       },
       {
         "id": 3,
-        "text": "Nett took a small parcel down."
+        "text": "Nett took a small parcel by a quiet route. Elian kept the letter."
       },
       {
         "id": 4,
-        "text": "Elian stayed to gather supplies."
+        "text": "The company is going ahead without a delivery. Elian is gathering linen in Lastbridge."
       }
     ],
     "discoveries": [
@@ -59,7 +59,7 @@
       },
       {
         "id": 105,
-        "text": "Only Elian and I know the way in. She is buying what she can."
+        "text": "Elian gave directions to the pump stairs. No one else in Lastbridge had to see Sella’s letter."
       }
     ]
   },

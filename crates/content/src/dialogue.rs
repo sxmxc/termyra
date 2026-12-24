@@ -237,6 +237,21 @@ pub(super) fn validate(
             return Err(format!("invalid node {key}"));
         }
         for c in &n.conditions {
+            // An interruption guard is a silent entry pointing to a normal
+            // exchange. Only positive tests of existing node keys are allowed.
+            let leaving = |test: &Condition| {
+                matches!(test, Condition::Custom {key, ..}
+                if key.strip_prefix("leaving_").is_some_and(|k| s.symbols.node(k).is_some()))
+            };
+            if (leaving(c)
+                || matches!(c, Condition::Any(v) if !v.is_empty() && v.iter().all(leaving)))
+                && s.graph.entries().any(|e| e.id == n.id)
+                && matches!(&n.text,DialogText::Inline(text) if text.is_empty())
+                && n.lines.is_empty()
+                && matches!(n.next, Some(d::DialogTarget::Node(_)))
+            {
+                continue;
+            }
             verify(c).map_err(|e| format!("{key}: {e}"))?
         }
         validate_exchange(s, n).map_err(|e| format!("{key}: {e}"))?;

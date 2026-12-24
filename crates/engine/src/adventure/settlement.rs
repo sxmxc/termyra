@@ -48,8 +48,9 @@ pub(super) enum Exit {
 impl Game {
     pub(super) fn settle(&mut self, b: &Book, exit: Exit) -> Result<Event, Error> {
         let route = self.route(b);
-        let ending = if route.is_some()
-            && matches!(exit, Exit::Extract)
+        let lost = !matches!(exit, Exit::Extract);
+        let completed = !lost && route.is_some();
+        let ending = if completed
             && let Context::Dungeon(run) = &self.context
             && let Some(a) = run.spec.adventure(b).filter(|a| !a.endings.is_empty())
         {
@@ -62,12 +63,18 @@ impl Game {
         } else {
             None
         };
+        let unfinished = match &self.context {
+            Context::Dungeon(run) if !completed && !matches!(exit, Exit::Defeat(Fate::Died, _)) => {
+                run.spec
+                    .adventure(b)
+                    .and_then(|a| ConditionalText::select(&a.unfinished, self))
+            }
+            _ => None,
+        };
         let Context::Dungeon(old) = std::mem::replace(&mut self.context, Context::Fallen) else {
             return Err(Error::Unavailable);
         };
 
-        let lost = !matches!(exit, Exit::Extract);
-        let completed = !lost && route.is_some();
         let abandoned = matches!(exit, Exit::Abandon);
         let result = match exit {
             Exit::Extract if completed => "Complete",
@@ -183,7 +190,11 @@ impl Game {
             if !lost && let Some(n) = &a.returned {
                 self.story.decisions.insert(n.clone());
             }
-            (vec![a.objective.clone(), result.into()], false)
+            let mut story = vec![a.objective.clone(), result.into()];
+            if let Some(text) = unfinished {
+                story.push(text.to_owned());
+            }
+            (story, false)
         };
         if let Some(e) = ending {
             self.story.finish(e.quest, e.outcome)?;

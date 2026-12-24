@@ -1,101 +1,198 @@
 with: orla
-start:
-  - return
-  - welcome
+start: [return, welcome]
 nodes:
   welcome:
-    say: Orla Reed. Have you brought something to sell? Give me a moment to get this needle out of
-      the way.
+    say: Orla Reed. Have you brought something to sell? Give me a moment. I put a needle down.
+    lines:
+      - speaker: action
+        say:
+          - Orla lifts a scabbard off a book of rubbings. The needle’s standing straight up in the cover.
+          - when: discovered_100
+            replaces: true
+            text: Orla lifts a scabbard off a book of rubbings. A flake of plaster comes off the cover with the needle.
+      - speaker: orla
+        say:
+          - There. You can lean on the counter now.
+          - when: discovered_100
+            replaces: true
+            text: Still getting bits of ceiling in everything. There’s a clear patch here for your gear.
     next: topics_welcome
   topics_welcome:
     say: ''
     options:
       - id: leak
-        say: What’s wrong with that scabbard?
+        say: Can I see that scabbard?
         go: leak
       - id: rubbings
         say: May I look through your book?
         go: rubbings
       - id: greywake
-        say: Where do you buy your leather?
+        say: Where do you get your leather?
         go: greywake
       - id: merchant
-        say: Let me see your stock.
+        say: Show me your stock and storage.
         when: tavern
-        then:
-          - service: merchant
+        then: [{service: merchant}]
         go: end
       - id: pursuit
-        say: Where would you look for gear that suits a particular trade?
-        then:
-          - discover: 490
+        say: Where would you look for gear made for a particular trade?
+        then: [{discover: 490}]
         go: pursuit
+      - id: store
+        say: Can I leave some things with you?
+        go: store
   return:
     when: met_2
     say:
-      - You can put your things here. I’ve cleared you a bit of counter.
+      - You’ve got this bit of counter. Leave me room to open my book and we’ll get on.
+      - when: remembers(orla, wager)
+        replaces: true
+        text: Any pears? I’ve cleared a bit of counter here in case you’ve brought me a whole fleece.
       - when: resolved_46
         replaces: true
-        text: Twelve waterproof bags by market day. Before I cut one, get the owner of this seam in
-          here. I want her to see where the water gets through.
+        text: Twelve waterproof bags by market day. Before I cut one, get the owner of this seam in here. I want her to see where the water gets through.
     next: topics_welcome
   leak:
-    say: The owner says it leaks. Beautiful work on the front. Here, turn it over. What do you make
-      of that seam?
+    speaker: action
+    say: Orla settles the scabbard across her knees. A vine climbs the length of it, every little leaf veined. She turns it face down.
+    lines:
+      - speaker: orla
+        say: The owner says it leaks. What do you make of that seam?
     options:
       - id: stitching
         say: Looks sound to me.
         go: stitching
       - id: repair
-        say: Two different threads. A repair?
+        say: Two weights of thread here. Has it been mended?
         when: (background_artisan or trained_perception)
         go: repair
       - id: compliment
         say: You’ve got better eyes than I have.
-        go: repair
+        go: feel
   stitching:
-    say: That’s what I thought till I pulled it sideways. See the holes opening up? Someone’s gone
-      over the old stitching with a much finer thread.
-    next: topics_welcome
+    say: So I thought. Pull across it. Harder. See the holes opening up?
+    next: repair
+  feel:
+    say: Shut yours. Run a nail along the seam. Feel where it changes?
+    next: repair
   repair:
-    say: There’s been a repair here. See how thick they’ve waxed the thread to fill the old holes?
-      First hot day, the wax ran out.
+    say: Someone’s gone over the old holes with much finer thread. Used wax to fill the gaps. First hot day it all ran out.
+    options:
+      - id: fix
+        say: Can you save the carving?
+        go: fix
+      - id: lesson
+        say: Have you ever sold something that let the rain in?
+        go: lesson
+  fix:
+    say: Yes. I can take a sliver off the back and start fresh. Here, feel that little ridge? If I do it right there won’t be one.
+    options:
+      - id: school
+        say: Where did you learn to do that?
+        go: school
+  lesson:
+    say: A pair of boots. He came back in them and stood here till he’d made a puddle. He got his money back.
+    lines:
+      - speaker: action
+        say: Orla puts the scabbard down on the worn boards of the counter.
+      - speaker: orla
+        say: I sent both boots to my old teacher. Cost me a week’s takings to find out what I’d done.
+    options:
+      - id: boots
+        say: What did you do?
+        go: boots
+  boots:
+    say: Left a ridge inside the heel. Every step rubbed a bit more off the stitches. She sent one back mended and told me to do the other.
+    next: school
+  school:
+    say: There’s a widow on Greywake quay who can join two hides and you’d swear they’d come off the same cow. I grew up above the sail loft there. Spent a week at her bench and never went to sea again.
     next: topics_welcome
   rubbings:
-    say: Clean hands? Good. These are punches from Harrowden. That little pear turns up on everything
-      from ladles to breastplates.
+    say: Clean hands? Good. Hold that corner down for me.
+    lines:
+      - speaker: action
+        say: There’s a little black pear on the page. Orla turns back a dozen leaves. Another pear, with the same nick out of the stalk.
+      - speaker: orla
+        say: That’s a ladle from Harrowden. This one’s a breastplate.
     options:
       - id: dealers
         say: One smith makes all that?
         go: dealers
       - id: maker
-        say: I’ve seen merchants stamp their own goods.
+        say: Merchants stamp things too. I’ve done it myself.
         when: background_merchant
         go: maker
+      - id: mark
+        say: Why does it matter whose mark it is?
+        go: mark
   dealers:
-    say: I doubt it. I asked three dealers and got three different names. I’m beginning to think the
-      pear belongs to the fellow who owns the cart.
-    next: topics_welcome
+    say: I asked three dealers and got three different names. I think it’s the fellow who owns the cart. I’d give a good deal to see that pear on a bale of wool.
+    options:
+      - id: proof
+        say: That would rule out the smith. I’ll keep an eye out.
+        remember: [wager]
+        go: mark
+      - id: doubt
+        say: Might be the buyer’s mark.
+        go: buyer
   maker:
-    say: Exactly. If I ever find a pear on a bale of wool I’ll be able to put this one to bed.
+    say: You have? Then I might be right about the fellow who carts these goods up from Harrowden. All I need is a bale of wool with his pear on it.
+    next: mark
+  buyer:
+    speaker: action
+    say: Orla draws a line through something in the margin.
+    lines:
+      - speaker: orla
+        say: Might be. I wish you hadn’t thought of that.
+    next: mark
+  mark:
+    say: Sold a fine bit of plate once. The buyer asked who made it and I told her the only thing that punch could tell us was who brought it here.
+    lines:
+      - speaker: orla
+        say: I’d quite like to have been right.
     next: topics_welcome
   greywake:
-    say: Greywake, usually. Last lot smelt so strongly of smoked fish that Edric made me unpack in
-      the yard. The price was very good.
+    say: Greywake. My brothers still sail out of there. Last lot came up with a load of smoked fish. Edric made me unpack in the yard.
     options:
       - id: trade
         say: Did the smell come out?
         go: trade
+      - id: best
+        say: Who gets first pick?
+        go: best
   trade:
     say: Mostly. Why? Are you in the market for a belt?
+    options:
+      - id: flies
+        say: Does it come with flies?
+        go: flies
+      - id: price
+        say: I hope you got a good price.
+        go: price
+  flies:
+    say: Take as many as you like. Edric and I counted yesterday and his pies are still ahead by two.
+    next: topics_welcome
+  price:
+    say: A very good price. That’s the advantage of being the only buyer who grew up with the smell.
+    next: topics_welcome
+  best:
+    say: Ysra Dain takes the first sound straps. By the time she’s had a pull at them I know whether to buy any more.
+    next: topics_welcome
+  store:
+    say: Of course. Tell me what’s for sale and what you want put away. I can make more room for a fee if you fill your share.
     next: topics_welcome
   pursuit:
     speaker: action
-    say: Orla lifts a wafer of bluish metal with the point of her needle.
+    say: Orla lifts a wafer of blue metal on the point of her needle.
     lines:
       - speaker: orla
-        say: Mythril. The mine crews used it for blades, even the hollow grips the Assassins favour.
-          Try a mine Keeper or a deep cache. The crypts and flooded archives turn up rings too. I’ve
-          seen one give a shield when you defend, another steady your hand after you break a spell.
-          Take somebody who can use it.
+        say: Mythril. Light enough for the hollow grips the Assassins like. I’d try the deep caches in the mines for a blade, if you can get past the beasts. Sometimes the Keeper itself has one.
+      - speaker: orla
+        say: For rings, the crypts and flooded archives. Seen one throw up a shield when you defend. Another steadied your hand after you broke a spell.
+    options:
+      - id: wear
+        say: How would you tell the two apart?
+        go: wear
+  wear:
+    say: By what sets them off. Check the enchantment before you choose who gets it. A ring can sit quietly on the wrong hand for years.
     next: topics_welcome

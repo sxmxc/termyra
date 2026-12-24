@@ -2,8 +2,11 @@
   {
     "id": 11,
     "name": "Brin Tallow",
-    "description": "The Grey Lanterns’ captain taps her fingers against the table.",
+    "description": "A woman in her late thirties with a strong jaw and hair drawn back from her temples. Her coat has a high collar, her boots have brass heels and one finger is short by a joint.",
     "journal": [
+      { "source": { "text": "Brin captains the Grey Lanterns. Her usual seat is at the stair end of the long table." } },
+      { "source": { "outcome": [1101, 1] } },
+      { "source": { "outcome": [1101, 2] } },
       { "source": { "discovery": 107 } },
       { "source": { "discovery": 100 } },
       { "source": { "outcome": [40, 1] } },

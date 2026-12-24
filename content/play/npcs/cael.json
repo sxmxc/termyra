@@ -3,7 +3,14 @@
     "id": 4,
     "name": "Brother Cael",
     "title": "Travelling priest",
-    "description": "Cael hums a verse, then tries it lower.",
+    "description": "Cael is about fifty, with a neatly rounded beard and a patched hood. A string of prayer beads hangs at his belt. The hem of his robe is pale with road dust.",
+    "journal": [
+      { "source": { "text": "Brother Cael is a travelling priest with a good ear for a tune." } },
+      { "when": { "all": [{ "decided": "learned_breakfast_line" }] }, "source": { "text": "Cael supplied the missing line of Edric’s song. “And mind the cat that stirs the fat.”" } },
+      { "when": { "all": [{ "active": 11 }, { "decided": "cael_read_names" }] }, "source": { "text": "He’s read the names. Two sisters could nurse the sick if they had a map and the list." } },
+      { "source": { "discovery": 103 } },
+      { "source": { "discovery": 206 } }
+    ],
     "tavern": true,
     "dialogue": "cael"
   }

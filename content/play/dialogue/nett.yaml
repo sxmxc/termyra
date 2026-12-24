@@ -1,13 +1,23 @@
 with: nett
-start:
-  - drain
-  - bard
-  - greet_goblin
-  - return
-  - welcome
+start: [drain, bard, greet_goblin, return, welcome]
 nodes:
   welcome:
-    say: Nett. I carry letters. If you’ve got one for me, give me a minute. I’ve just lost a king.
+    say: Nett. I carry letters. Would you mind lifting your sleeve? I’m one king short.
+    next: table
+  table:
+    speaker: action
+    say:
+      - A black button rolls out of the crease in the table. Nett sets it on a square of his draughts board.
+      - when: discovered_100
+        replaces: true
+        text: Nett finds a black button wedged in the boards and fits it on top of another. The edge of his draughts board is chipped.
+    lines:
+      - speaker: nett
+        say:
+          - Good. I was going to have to take another one off my coat.
+          - when: discovered_100
+            replaces: true
+            text: That’s the last one. You should’ve seen them jump when the floor went. One went straight down Edric’s neck.
     next: topics_welcome
   topics_welcome:
     say: ''
@@ -22,25 +32,32 @@ nodes:
         say: Do you ever read the letters?
         go: reading
       - id: stair
-        say: Edric says the third stair tips.
+        say: Does that third stair really tip?
         when: met_1
         go: stair
       - id: parcel
         say: Could you carry medicine past the mine office?
         when: active_11
         go: parcel
+      - id: circuit
+        say: How far do you walk in a day?
+        go: circuit
   return:
     when: met_6
     say:
-      - Oh, good. Somebody who knows to keep their elbows off the board.
+      - Oh, good. Somebody who knows to keep their elbows off the board. Sit there, I can see the door over your shoulder.
+      - when: remembers(nett, interfered)
+        replaces: true
+        text: No advice this time. Both elbows on my knees, hands over my mouth. Like this.
       - when: resolved_46
         replaces: true
-        text: I’ve carried a draughts move all the way from Briarholt. Come with me. You’ll want to
-          see the wheelwright’s face.
+        text: I’ve carried a draughts move all the way from Briarholt. I wish you could come to Dunwarren and see the wheelwright’s face.
     next: topics_welcome
   miller:
-    say: Neither. A miller in Briarholt’s playing a wheelwright in Dunwarren. I carry a move each
-      way. That’s the miller there, in bone.
+    say: Neither. A miller over in Briarholt’s playing a wheelwright in Dunwarren. I carry a move each way. Bone buttons for the miller. He’s playing up the board.
+    lines:
+      - speaker: action
+        say: One black button could take two of the miller’s in a single move. Nett tucks his hands under his thighs.
     options:
       - id: winters
         say: How long have they been playing?
@@ -50,6 +67,7 @@ nodes:
         go: wheelwright
       - id: rate
         say: What do they pay you?
+        remember: [ducks]
         go: rate
       - id: both_sides
         say: I could remember a whole game of moves.
@@ -57,108 +75,180 @@ nodes:
         go: both_sides
   winters:
     say: Two winters, counting the month they spent arguing over whether you have to take a jump.
-    next: topics_welcome
+    options:
+      - id: rules
+        say: Well, do you?
+        go: rules
+      - id: ducks
+        say: Two winters’ postage for a game?
+        remember: [ducks]
+        go: rate
+  rules:
+    say: You do. If you see it. You won’t catch me saying whether somebody’s seen it.
+    options:
+      - id: jump
+        say: Like that jump over the miller’s two buttons?
+        go: wheelwright
   wheelwright:
-    say: You see it too? The wheelwright hasn’t spotted it yet. I’ve had to sit on my hands twice.
+    say: You see it too? I’ve been practising my face for when I get to the wheelwright’s.
+    lines:
+      - speaker: action
+        say: Nett gives you an expression of profound indifference. His eyes stray towards the two buttons.
     options:
       - id: saddle
         say: You could give a hint.
+        remember: [interfered]
         go: saddle
       - id: spoil
         say: I wouldn’t spoil it either.
         go: spoil
   rate:
-    say: Letter rate. The miller fills up the rest of the page with news of his ducks.
+    say: Letter rate. The miller fills up the rest of the page with news of his ducks. On a good day I’ve got a move, a pen full of ducklings and an invitation to dinner.
+    options:
+      - id: invitation
+        say: Who’s invited?
+        go: invitation
+  invitation:
+    say: The wheelwright. All I ever get by way of an invitation is “Come round the back.”
     next: topics_welcome
   saddle:
-    say: I did once. They made me carry an apology all the way back. At my own expense.
+    say: I did once. I had to write an apology and walk it all the way back at my own expense.
+    options:
+      - id: advice
+        say: Was it good advice?
+        go: advice
+  advice:
+    say: Won him a king. Cost me a pair of soles.
+    next: topics_welcome
+  spoil:
+    say: Oh, I’d love to spoil it. I want to see them start another game.
     next: topics_welcome
   route:
-    say: I start at the market and ask who’s seen them. Half my letters say ‘by the steps’. There
-      are nine flights down from the market alone.
+    say: Start at the market. Ask who’s seen them. Half my letters say “by the steps”. There are nine flights down from the market alone.
     options:
       - id: hard_part
-        say: What’s it like carrying letters underground?
+        say: Can’t you follow the noise to the workshops?
         go: hard_part
       - id: elbows
         say: Ever get sent to the wrong level?
         when: race_goblin
         go: elbows
   hard_part:
-    say: The hard part is finding the right level. You can hear a hammer through a floor and spend
-      half the morning looking for the door to the forge.
-    next: topics_welcome
-  reading:
-    say: Only if I’m asked to read one aloud. There’s a woman in Greywake who makes me do the voices.
-    next: topics_welcome
-  spoil:
-    say: Oh, I’d love to spoil it. I want to see them start another game.
-    next: topics_welcome
-  stair:
-    say: It does. The fourth one sings. I can tell when he’s bringing up breakfast from two doors
-      away.
+    say: You can hear a hammer through a floor. I once spent half the morning looking for the door to a forge. Found it by following a boy with a bucket of coal.
     next: topics_welcome
   elbows:
-    say: Yes, and you’d think two Goblins could agree on what ‘downstairs’ means. I went down three
-      flights once before I realised I’d been standing on the cellar hatch.
+    say: Yes, and you’d think two Goblins could agree on what “downstairs” means. I went down three flights once before I realised I’d been standing on the cellar hatch.
+    next: topics_welcome
+  reading:
+    say: When I’m asked to read one aloud. There’s a woman in Greywake who makes me do the voices.
+    options:
+      - id: voices
+        say: All of them?
+        go: voices
+      - id: privacy
+        say: Could you keep an address to yourself?
+        go: privacy
+      - id: news
+        say: Then how do you know about the ducks?
+        when: remembers(nett, ducks)
+        go: news
+  voices:
+    say: Every last aunt. I started with my teachers. One of my mums teaches letters off the labels on old tea chests. I can do her from the other end of the house.
+    lines:
+      - speaker: action
+        say: He sits up very straight.
+      - speaker: nett
+        say: All together now. “Keep dry. This way up.”
+    next: topics_welcome
+  privacy:
+    say: Yes. I take the wrapper off before I go in to settle the postage with Mara. She knew a customer once just by the paper. Gives me plain wrappers now.
+    next: topics_welcome
+  news:
+    say: Because I read the miller’s letters aloud to the wheelwright. Every hatch, every egg. I’ve had to learn to quack.
+    next: topics_welcome
+  stair:
+    say: It does. The fourth one sings. I can tell when Edric’s bringing up breakfast from two doors away.
+    options:
+      - id: steps
+        say: How do you know it’s him?
+        go: steps
+  steps:
+    say: He stops on the fourth to shift the tray. Everybody else stops on the third to swear.
+    next: topics_welcome
+  circuit:
+    say: I can get from here to Briarholt in a day. Allow two to Dunwarren from Lastbridge. Longer once I get my handcart.
+    options:
+      - id: cart
+        say: You’re saving up to go slower?
+        go: cart
+      - id: wet
+        say: How do you keep the letters dry?
+        go: wet
+  cart:
+    say: I want one with a cover. Trouble is, I take the chain bridge north of here. A cart won’t get round the bend. I grew up just there and I like to wave to my mothers on the way by.
+    options:
+      - id: speed
+        say: You could stop in and see them.
+        go: speed
+  speed:
+    say: They’d feed me. There goes the morning. Then we’d have to get a ball off the roof for one of my cousins and there goes the afternoon.
+    next: topics_welcome
+  wet:
+    say: Oiled bag under the coat. I’ve only ever delivered one wet letter, and that was on purpose. A woman asked me to bring her son the smell of rain.
     next: topics_welcome
   bard:
     when: met_6 and companion_bard
-    say: You’ve brought a bard! Do you think they’d know a song about draughts? I’ve got a very long
-      walk ahead of me.
+    say: You’ve brought a bard! Would they know a song about draughts? I’ve a long walk ahead of me.
     next: topics_welcome
   greet_goblin:
     when: race_goblin and not (met_6)
     say: ''
     next: goblin
   goblin:
-    say: If you’re here for a letter, I’m Nett. If you’re here to tell me a king’s missing, I know.
-      Check your sleeve, will you?
-    next: topics_welcome
+    say: Nett. I carry letters up to Dunwarren. If you’ve come to tell me a king’s missing, I know. Check your sleeve, will you?
+    next: table
   both_sides:
-    say: Both sides? In order? You’d save me a fortune in paper. Mind you, I’d still want the moves
-      signed.
+    say: Both sides? In order? You’d save me a fortune in paper. Mind you, I’d still want the moves signed.
     next: topics_welcome
   drain:
     when: adventure_100
-    say: The salts got here dry. More than I can say for the courier. Found a drain that runs right
-      under the weighbridge.
+    say: The salts got here dry. More than I can say for the courier. Found a drain that runs right under the weighbridge.
     options:
       - id: rope
         say: Could you make another trip?
-        then:
-          - decide: courier_engaged
+        then: [{decide: courier_engaged}]
         go: rope
   rope:
-    say: If somebody minds this end with a rope. Ask at the ward. Somebody light, please. I might
-      have to pull them out.
+    say: If somebody minds this end with a rope. Ask at the ward. Somebody light, please. I might have to pull them out.
     next: end
   parcel:
-    say: Depends how ill they are. I can take salts. I can take a little lint. If you want a barrel,
-      you’ll have to teach it to crawl.
+    say: Salts and a little lint will fit in the bag. I’ll need the way in. You can keep the letter. If you want a barrel of water down there, you’ll have to teach it to crawl.
+    next: delivery
+  delivery:
+    say: ''
     options:
       - id: sent
         say: Tell Nett the route. Keep the letter here.
-        then:
-          - finish:
-              - 11
-              - 3
-          - accept: 12
-          - discover: 104
+        then: [{finish: [11, 3]}, {accept: 12}, {discover: 104}]
         go: sent
       - id: barrel
         say: We may need the barrel.
         go: barrel
+      - id: office
+        say: What if the clerk stops you?
+        go: office
+  office:
+    say: Then I take the long way round and look for a gap. There’s usually water running out somewhere. I can’t promise how much will get through.
+    next: delivery
   sent:
     speaker: action
-    say: Nett empties a pocketful of draughtsmen onto the table and packs the salts in their place.
+    say: Nett turns his pocket out on the table. Buttons scatter as he tucks the salts and lint inside.
     lines:
       - speaker: nett
-        say: If I’m late, tell Edric the black man on the corner is a king. He knows perfectly well
-          it is.
+        say: If I’m late, tell Edric the black button on the corner’s a king. He knows perfectly well it is.
       - speaker: narration
-        say: He knots the parcel to his belt and checks the yard door.
+        say: He buttons the pocket and heads for the yard.
     next: end
   barrel:
-    say: Teach it to hold its breath, too.
+    say: Then ask Mara about a cart. I’ll keep the space in my bag for now.
     next: topics_welcome

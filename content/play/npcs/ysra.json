@@ -3,7 +3,12 @@
     "id": 5,
     "name": "Ysra Dain",
     "title": "Retired adventurer",
-    "description": "Ysra mends a pack with a bent awl.",
+    "description": "A woman in her late forties with close-cut hair and a level gaze. A short travelling cape just covers her broad shoulders. A narrow tool sheath hangs at her hip.",
+    "journal": [
+      { "source": { "text": "Ysra introduces recruits and takes companies through the guild drills." } },
+      { "when": { "any": [{ "companion_class": "rogue" }, { "companion_class": "ranger" }] }, "source": { "text": "Ask Ysra how a scout can help keep count at the back of the line." } },
+      { "when": { "any": [{ "companion_class": "warrior" }, { "companion_class": "paladin" }] }, "source": { "text": "Ysra could use a strong arm to help test a pack strap." } }
+    ],
     "tavern": true,
     "dialogue": "ysra"
   }

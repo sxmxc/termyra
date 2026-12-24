@@ -1,41 +1,57 @@
 with: edric
-start:
-  - greet_return
-  - welcome
+start: [greet_return, welcome]
 nodes:
   greet_return:
     when: met_1
     say: ''
     next: return
   welcome:
-    say: Come round this end. I can hear you better. Edric Vale. If you’re staying, mind the third
-      stair. It tips.
+    say: Come round this end. I can hear you better. Edric Vale. I keep the place.
+    lines:
+      - speaker: action
+        say:
+          - Edric brushes a curl of wood from his apron. The collar above it has been turned twice. On the mantel a row of little horses faces the cracked bell above the contracts.
+          - when: discovered_100
+            replaces: true
+            text: Edric sets a wooden horse back on the mantel. Across the room the cracked bell hangs above the contracts.
+      - speaker: edric
+        say:
+          - If you’re staying, mind the third stair. It tips.
+          - when: discovered_100
+            replaces: true
+            text: If you’re staying, mind the third stair. It tips. Did it long before the earthquake, whatever my sister tells you.
     next: topics_welcome
   topics_welcome:
     say: ''
     options:
       - id: frost
-        say: What cracked the bell?
+        say: What cracked that bell?
         go: frost
       - id: brown_horse
-        say: Which of those horses is yours?
+        say: Did you carve those horses?
         go: brown_horse
       - id: rail
         say: Did you ever work down the pit?
         go: rail
       - id: rest
-        say: I could use a bed.
+        say: Could I see about a bed upstairs?
         when: tavern
-        then:
-          - service: rest
+        then: [{service: rest}]
         go: end
       - id: yard
         say: What if we get back after the kitchen shuts?
         go: yard
       - id: empty_chair
-        say: Have you heard from the Lanterns?
+        say: Any word of Brin?
         when: discovered_100 and not (resolved_12)
         go: empty_chair
+      - id: lanterns
+        say: Who usually sits at the long table?
+        when: not discovered_100
+        go: lanterns
+      - id: work
+        say: I heard there was work going.
+        go: work
       - id: whistle
         say: What’s that tune you keep whistling?
         when: not (active_30 or resolved_30)
@@ -43,61 +59,193 @@ nodes:
       - id: pans
         say: “And mind the cat that stirs the fat.”
         when: decided_learned_breakfast_line
-        then:
-          - finish:
-              - 30
-              - 1
+        then: [{finish: [30, 1]}]
         go: pans
+      - id: house
+        say: How long have you had the Bell?
+        go: house
   return:
     say:
-      - There you are. Shift that basket and you can have the end seat.
+      - There you are. Shift that basket and the end seat’s yours. There’s bread under the cloth.
+      - when: remembers(edric, dog)
+        replaces: true
+        text: Mind that basket. I’ve got a litter of foals in there. At least, I think they’re foals.
       - when: resolved_46
         replaces: true
-        text: I’ve given Linn the quiet end. Can you pass that horse down? I made the wheels wide
-          enough for this table and now the little devil won’t stay put.
+        text: I’ve given Linn the quiet end. Can you pass that horse down? I made the wheels wide enough for this table and now the little devil won’t stay put.
     next: topics_welcome
   frost:
-    say: Could’ve been the frost. Could’ve been somebody taking a poker to it when the rope came off.
-      I’ve heard both from the same man.
+    say: Old chap from the pit told me the frost got it. Next time I asked, he said the rope came off and somebody went at it with a poker.
+    lines:
+      - speaker: edric
+        say: Same chap, you understand. I’d bought him a drink the second time.
     options:
       - id: shift
-        say: What did you use it for?
+        say: What did they ring it for at the pit?
         go: shift
       - id: bell
         say: I’d put my money on the poker.
         go: bell
+      - id: sign
+        say: So that’s the bell on the sign?
+        go: sign
+  bell:
+    say: So would I. See the dent? Just the width of the poker we keep by the fire. I tried it once when my aunt was out.
+    next: past
+  sign:
+    say: Aye. That one outside’s wood all through. We have to give it another coat of silver every year or so. Even the little drop underneath.
+    next: past
+  past:
+    say: ''
+    options:
+      - id: brought
+        say: How did the real one get here?
+        go: shift
   shift:
-    say: End of shift. Then we had that fall. The families waited here and the keeper gave it a pull
-      for every miner who walked in. You’d hear it out in the yard and run in to see who it was.
+    say: End of shift, they’d ring it. Then there was a fall up at the mine. My aunt kept this house then. She had families waiting all through the house and out in the yard.
+    lines:
+      - speaker: action
+        say: Edric rests his forearms on the counter.
+      - speaker: edric
+        say: Every time that door opened there’d be a rush. So they brought the bell down here. Aunt would ring once for every miner they brought in alive. You could take the children outside and still hear.
     options:
       - id: drinks
-        say: Who gets to ring it now?
+        say: Who rings it now?
         go: drinks
-  bell:
-    say: So would I. There’s a dent just the width of the one we keep by the fire.
+      - id: witness
+        say: Were you here?
+        go: witness
+      - id: survived
+        say: Did everybody get home?
+        go: survived
+  witness:
+    say: Aye, out in the yard. I was fetching hot water. Slopped half of it down my front the first time she pulled that rope.
+    next: custom
+  survived:
+    say: No. There were families still here when the men came down to tell them they’d stopped digging.
+    lines:
+      - speaker: action
+        say: For a while Edric watches the yard through the high window.
+    next: custom
+  custom:
+    say: ''
+    options:
+      - id: ringing
+        say: Who rings it these days?
+        go: drinks
+      - id: leave_it
+        say: Thanks for telling me.
+        go: quiet
+  quiet:
+    say: Aye. You’re welcome.
     next: topics_welcome
+  drinks:
+    say: I like to let whoever’s been waiting do it. I learnt that the day of the fall. There was a little girl here, waiting for her mum. I stood her up on the counter here.
+    lines:
+      - speaker: action
+        say: Edric points to the yard window. Over a row of heads you can just see the top of a driver’s hat.
+      - speaker: edric
+        say: From up there she could see clear across to the unloading step. Spots her mum getting down. Off the counter she comes, under everybody’s elbows and straight for the rope.
+    options:
+      - id: reach
+        say: Could she reach it?
+        go: reach
+      - id: tally
+        say: One ring for her mother?
+        go: reach
+  reach:
+    say: With a bit of a lift from me. “Once for your mum,” I said. Well, her mum was still out there helping somebody down. Hadn’t heard a thing as far as the little one could tell.
+    lines:
+      - speaker: edric
+        say: So she rang it till her mum came in. By then half the yard was in here asking how many had come back. I couldn’t put her down. She had both feet hooked round me.
+    options:
+      - id: mother
+        say: What did her mother say?
+        go: mother
+      - id: enough
+        say: I expect she heard that.
+        go: mother
+  mother:
+    say: “I heard you the first time, love.” Then she had to give the rope a pull herself. To show her how it ought to be done.
+    options:
+      - id: yard_families
+        say: Did all those families get someone back?
+        go: survived
+      - id: leave_bell
+        say: Thank you for the story.
+        go: quiet
   brown_horse:
-    say: The brown one up on the left. Go on, you can say it.
+    say: Aye. That brown one at the left took the longest.
+    lines:
+      - speaker: action
+        say: Edric fetches it down. The legs are short even allowing for the wheels. The ears hang well below its chin.
+      - speaker: edric
+        say: Go on.
     options:
       - id: saddle
         say: It’s a very good dog.
+        remember: [dog]
         go: saddle
       - id: shoes
         say: I like the ears.
         go: shoes
+      - id: sell
+        say: How much?
+        go: sell
   saddle:
     speaker: action
-    say: Edric gives the little horse a scratch behind one ear.
+    say: Edric scratches the horse behind one ear.
     lines:
       - speaker: edric
         say: Thank you. Took me three evenings to get the saddle on him.
-    next: topics_welcome
+    next: family
   shoes:
-    say: Aye, they’re new. The first pair came off in the dusting.
+    say: Second pair. Lost the first in the dusting. I’ve left enough on these to put a pin through.
+    next: family
+  sell:
+    say: I couldn’t. I’d be taking it out of a child’s mouth. Literally, in the case of the youngest.
+    next: family
+  family:
+    say: They belong to my sister’s children. I make one for each new arrival. These are back in for repairs.
+    options:
+      - id: racers
+        say: What do the children do to them?
+        go: racers
+      - id: stable
+        say: Does your sister help out here?
+        go: stable
+      - id: pup
+        say: Can you teach him to fetch?
+        when: remembers(edric, dog)
+        go: pup
+  racers:
+    say: Race them down the stairs. Last time, Orla had half her stock out at the bottom. We had to buy a helmet to get the winner back.
+    next: topics_welcome
+  pup:
+    say: Hush. If he learns that I’ll have to pay him.
+    next: topics_welcome
+  house:
+    say: Long enough to have mended the roof twice. First time was for my aunt, Mum’s elder sister. She fed me all winter for it. Come spring I got the house, three good pans and a bill from the maltster.
+    options:
+      - id: malt
+        say: Did it take you long to pay him?
+        go: malt
+      - id: books
+        say: Who keeps the books these days?
+        go: stable
+  malt:
+    say: Six years it took to pay him. Mind, I was still buying malt.
+    next: stable
+  stable:
+    say: My sister does the sums. She says I get talking and forget to charge people.
+    lines:
+      - speaker: action
+        say: He glances along the counter and calls after a departing carter.
+      - speaker: edric
+        say: Two pence, Bill!
     next: topics_welcome
   rail:
-    say: I used to lay rail down there. You’d get a stretch running sweet as cream and the floor would
-      start to heave. Back you’d go with the same six lads and the same six bars.
+    say: I laid rail. You’d get a stretch running sweet as cream and the floor would start to heave. Back you’d go with the same six lads and the same six bars.
     options:
       - id: crew
         say: Do you miss the lads?
@@ -106,46 +254,87 @@ nodes:
         say: Did you leave room for the floor to rise?
         when: trained_engineering
         go: sleepers
-  drinks:
-    say: That depends on who’s been waiting. I let a little girl stand on the counter once. She saw
-      her mum through the window before any of us did.
-    next: topics_welcome
-  crew:
-    say: Four of them drink here. One’s in Harrowden. And I’ve been trying to get the sixth to come
-      and fix that stair since spring.
-    next: topics_welcome
   sleepers:
-    say: We packed the sleepers up on waste stone so we could dig a bit out. Worked till the wet came
-      in. Then we spent a week fishing our packing out of the sump.
+    say: Packed the sleepers up on waste stone so we could dig a bit out. Worked till the wet came in. Spent a week fishing our packing out of the sump.
+    options:
+      - id: together
+        say: Do you still see the others?
+        go: crew
+  crew:
+    say: Four of them drink here. One’s in Harrowden. And I’ve been trying to get the sixth to come and fix that stair since spring. Him I miss terribly.
     next: topics_welcome
   yard:
-    say: Knock on the yard door. I leave a pot there for the late coach. If you’ve got somebody on
-      a litter, shout first so I can get the trestles out of the way.
+    say: Knock on the wide yard door. I leave a pot there for the late coach. If somebody’s on a litter, shout first. I’ll shift the trestles so you can get them in under the stairs.
+    next: topics_welcome
+  lanterns:
+    say: The Grey Lanterns. Brin Tallow, the captain, gets the end by the stair. Elian Voss gets the light off the window for her sewing. Now and again it’s somebody’s coat.
+    options:
+      - id: sewing
+        say: What else does she sew?
+        go: sewing
+      - id: seat
+        say: Is there room for one more?
+        go: seat
+  sewing:
+    say: Anybody who comes in bleeding. She’s a physician. When those two first came here I had to show her where I kept the clean linen before she’d look at a bed.
+    next: seat
+  seat:
+    say: Pull up a stool. Say hello to Elian and ask Brin about supper. I’ll put a bit more in the pot.
     next: topics_welcome
   empty_chair:
-    say: Just Elian. She keeps sitting in Brin’s seat. That way she doesn’t have to look at it.
+    say: Nothing since Elian got back. Brin asked me to save their seats. Elian’s gone and sat in Brin’s.
+    lines:
+      - speaker: edric
+        say: Well, I suppose if you sit in it you don’t have to look at it.
+    options:
+      - id: shock
+        say: How are the children you carried out?
+        go: shock
+      - id: litter
+        say: Can we get a litter in here?
+        go: yard
+  shock:
+    say: Fine. One of them wants another ride. We’ve been round the yard twice and I’ve had to call a halt.
+    next: topics_welcome
+  work:
+    say: Under the bell, across from the fire. Mara Venn puts the work up there. If you’re a hand short, ask Ysra who’s looking for a place.
     next: topics_welcome
   whistle:
-    say: My dad’s song for getting us out of bed. “Up, my lads” and then what? One line’s gone clean
-      out of my head. Cael knew it last night, only he sang it into his pot. Will you ask him? He
-      thinks I’m after the pot.
+    say: Dad used to wake us with it. “Up, my lads,” and then there’s something about the fat in the pan. Gone clean out of my head.
+    lines:
+      - speaker: edric
+        say: Brother Cael sang it into his pot last night. Will you ask him how it goes? He won’t sing it for me. He knows what time I get up.
     options:
       - id: promise
         say: I’ll ask Cael.
-        then:
-          - accept: 30
+        then: [{accept: 30}]
         go: promise
       - id: return
-        say: You’ll have to whistle the rest for now.
-        go: return
-  pans:
-    speaker: action
-    say: Edric tries it twice, beating time with a ladle.
-    lines:
-      - speaker: edric
-        say: There! Dad could do the whole thing on three pans and a copper lid. I’ve got two till
-          the tinker comes. You’ll have to do the high bit.
+        say: I’d rather sleep in.
+        go: decline_song
+  decline_song:
+    say: Fair enough. I’ll whistle the rest.
     next: topics_welcome
   promise:
-    say: Don’t let him sing it into the pot this time.
+    say: Try singing it wrong. He can’t abide that.
     next: end
+  pans:
+    speaker: action
+    say: Edric tries the line twice, beating time with a ladle.
+    lines:
+      - speaker: edric
+        say: There! Dad could do the whole thing on three pans and a copper lid. I’ve only got the one pan till the tinker comes.
+    options:
+      - id: high
+        say: Give me the lid. I’ll take the high part.
+        go: high
+      - id: mercy
+        say: Please spare the early coach.
+        go: mercy
+  high:
+    speaker: action
+    say: By the third time through, someone upstairs has joined in with a boot.
+    next: topics_welcome
+  mercy:
+    say: Oh, they’ll be gone by then. It’s the late coach that suffers.
+    next: topics_welcome

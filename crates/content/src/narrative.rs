@@ -204,6 +204,17 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             && w.all.iter().all(|f| !excluded(f))
             && (w.any.is_empty() || w.any.iter().any(|f| !excluded(f)))
     };
+    let passages = |lines: &[engine::adventure::ConditionalText],
+                    limit,
+                    valid: &dyn Fn(&Requirements) -> bool| {
+        lines.len() <= 12
+            && lines
+                .iter()
+                .all(|l| valid(&l.when) && engine::combat::prose(&l.text, limit))
+    };
+    if !passages(&b.tavern.descriptions, 120, &ok) {
+        return Err("invalid tavern descriptions".into());
+    }
     for (id, e) in b.postings() {
         if !ok(&e.when)
             || e.npc.is_some_and(|n| person(n).is_none())
@@ -282,6 +293,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
                         .map(|l| l.text.len() + 1)
                         .sum::<usize>()
                         > 4096)
+            || !passages(&a.unfinished, 1024, &local)
             || a.bonus_xp > 300
             || a.endings.len() > 16
             || a.endings.iter().any(|e| {
@@ -292,6 +304,7 @@ pub(super) fn validate(b: &Book, d: &Definitions) -> Result<(), String> {
             })
             || a.rooms.iter().any(|r| {
                 !local(&r.access)
+                    || !passages(&r.descriptions, 8192, &local)
                     || r.at == engine::adventure::Place(0, 0) && !r.access.unconditional()
                     || r.victory
                         .as_ref()

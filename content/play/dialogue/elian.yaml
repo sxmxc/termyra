@@ -1,13 +1,16 @@
 with: elian
 start:
-  - packed
-  - greet_need
   - report
   - waiting
+  - medicine_news
+  - packed
+  - greet_need
   - directions
   - greet_contacts
   - coin
   - return
+  - field
+  - introduced
   - welcome
 nodes:
   greet_need:
@@ -18,30 +21,303 @@ nodes:
     when: active_11
     say: ''
     next: contacts
+  field:
+    when: active_1101 or completed_101
+    say: Good to see you in here. How are your feet? Any cuts, even little ones, I’d like a look at. There’s a lot besides water in that brook.
+    next: stool
+  introduced:
+    when: met_11
+    say: Did Brin give you any bread? She’s quite capable of offering you some and then eating it herself.
+    next: stool
   welcome:
     speaker: action
-    say: Elian pulls the thread taut with her teeth.
+    say: There are two women at the long table. One has her foot up on a stool. The other has both hands round the heel of her boot.
     lines:
       - speaker: elian
-        say: If you’re here for stitches, have a seat. If you’re here for supper, have the other seat.
-      - speaker: action
-        say: She lifts a bloody roll of linen off the first stool.
+        say: Bend your knee, Brin. You’re going to have me over backwards.
+      - speaker: narration
+        say: The boot comes off with a pop. A plum stone drops out.
+      - speaker: brin
+        say: There. I said I could feel a lump.
       - speaker: elian
-        say: That one’s dry.
+        say: That’s Brin Tallow, captain of the Grey Lanterns. I’m Elian Voss. I travel with her as physician.
+    next: stool
+  stool:
+    speaker: action
+    say: Elian puts a roll of damp linen on one stool and draws another up beside you.
+    lines:
+      - speaker: elian
+        say:
+          - That one’s dry. If you’re staying for supper, tell Brin. She’ll make sure you get fed.
+          - when: active_1101
+            replaces: true
+            text: That one’s dry. We’ll have a proper meal once we’ve finished at the culvert.
+    next: topics_welcome
+  return:
+    when: met_10
+    say:
+      - Pull up a stool. What can I do for you?
+      - when: remembers(elian, carrots)
+        replaces: true
+        text: Edric’s promised to butter the carrots for me himself. Now, what can I do for you?
+      - when: outcome_1101_1
+        replaces: true
+        text: That was quite a ride you gave him on the plank. I had to tip the water out of his ears.
+      - when: outcome_1101_2
+        replaces: true
+        text: The stitches are holding. Next time let’s get the timber in place before Brin puts her shoulder under the arch.
+      - when: active_1101
+        replaces: true
+        text: Leave the wet things with Edric. They’ll steam nicely till you go back to the culvert.
     next: topics_welcome
   topics_welcome:
     say: ''
     options:
       - id: surgeon
-        say: Which of you is the surgeon?
-        when: not (discovered_100)
+        say: How do you manage surgery on the road?
         go: surgeon
       - id: finger
-        say: How did Brin lose that finger?
-        when: not (discovered_100)
+        say: How did Brin lose the end of that finger?
         go: finger
+      - id: case
+        say: How do you keep track of all your patients?
+        remember: [carrots]
+        go: case
+      - id: local
+        say: What brings you back to Lastbridge?
+        go: local
+      - id: share
+        say: I can help carry the injured if you ever need a hand.
+        when: companion_warrior or trained_athletics
+        go: share
+      - id: meal
+        say: When do we eat?
+        go: meal
+  surgeon:
+    say: I do the cutting and Brin holds people still. We tried it the other way round once.
+    lines:
+      - speaker: brin
+        say: I did a very neat job.
+      - speaker: elian
+        say: You fainted.
+      - speaker: brin
+        say: Once.
+      - speaker: elian
+        say: Three times. Although the last two were quite close together.
+    options:
+      - id: patient
+        say: What happened to the patient?
+        go: patient
+      - id: training
+        say: Where did you learn to do it?
+        go: training
+  patient:
+    say: You’re looking at her. I’d caught a fishhook in my scalp. Brin cut it out beautifully. Then she saw the blood.
+    lines:
+      - speaker: brin
+        say: I woke up with a fish laid across my forehead.
+      - speaker: elian
+        say: Coldest thing to hand.
+    next: topics_welcome
+  training:
+    say: I worked for a bonesetter down at Greywake. Two winters at Saint Orra’s Rest after that. I learned to set a leg by watching, but for getting somebody down three flights of stairs I recommend practice.
+    next: topics_welcome
+  share:
+    say: Can you walk backwards down a hill? That’s the trick of it. Try it with a friend and a full cup of water on the stretcher.
+    lines:
+      - speaker: brin
+        say: She used to put me on the stretcher with the water. Right on my belly.
+    next: topics_welcome
+  finger:
+    say: If you ask her she’ll tell you a wolf took it. Ask her how often you have to oil a wolf to stop it squeaking.
+    lines:
+      - speaker: brin
+        say: Once every spring. Same as any hinge.
+    next: topics_welcome
+  case:
+    speaker: action
+    say: Elian takes a folded sheet from her pocket and shows you the two words on the outside. “Buttered carrots.”
+    lines:
+      - speaker: elian
+        say: Inside is what’s ailing him. Outside’s what I need the cook to know.
+    options:
+      - id: appetite
+        say: Do carrots help?
+        go: appetite
+      - id: brin_food
+        say: What’s on the outside of Brin’s?
+        go: brin_food
+  appetite:
+    say: He hasn’t wanted a bite in four days. His sister says he’ll steal buttered carrots off her plate. I’d like to see him do it.
+    next: topics_welcome
+  brin_food:
+    say: Seconds.
+    lines:
+      - speaker: action
+        say: Brin holds out her plate.
+    next: topics_welcome
+  local:
+    say: My little sister teaches letters here. I come to hear her read me the children’s excuses for taking their slates home.
+    lines:
+      - speaker: brin
+        say:
+          - And Mara Venn keeps us in work. Ask me about the coach road if you’re looking.
+          - when: completed_101 or active_1101
+            replaces: true
+            text: And there’s always something for us to do on that coach road, as you know.
+    options:
+      - id: excuses
+        say: What’s the best excuse so far?
+        go: excuses
+      - id: danger
+        say: Is the road dangerous?
+        go: danger
+  excuses:
+    say: One lad’s mother needed to draw the shape of his father’s foot for the cobbler. He brought it back with all five toes on. Beautiful work.
+    next: topics_welcome
+  danger:
+    say:
+      - Water’s backed up under the coach road to Harrowden. Brin wants a look before a wheel goes through. I want somebody there to make sure she comes out.
+      - when: active_1101
+        replaces: true
+        text: I’d take care going back down those steps. Keep a hand free for the wall.
+      - when: completed_101
+        replaces: true
+        text: I’ve seen enough broken wrists from that bend alone. A team comes down fast and there’s nowhere to step aside.
+    next: topics_welcome
+  meal:
+    say:
+      - As soon as you tell Brin you’re ready. She’s got some idea for a game. You’re welcome to sit next to me if you want to be left alone.
+      - when: active_1101
+        replaces: true
+        text: Once we’re done at the culvert. You can go back out from the board.
+    next: end
+  coin:
+    when: discovered_100
+    speaker: action
+    say: Elian sits in Brin’s chair with both hands round her cup. There’s a little heap of sugar on the table where she missed the rim.
+    lines:
+      - speaker: elian
+        say: I came back for help. Brin’s still down there. Under Harrowden.
+      - speaker: elian
+        say: The seam opened onto a stair. We went down looking for miners and came out in a street. Houses either side. A woman up a ladder taking in her washing.
+      - speaker: action
+        say: Elian presses a silver coin into your palm. The burr round the edge catches your skin.
+      - speaker: elian
+        say: Avarren silver. I watched them strike it yesterday. They wanted to pay me for looking after the sick.
+    next: questions
+  questions:
+    say: ''
+    options:
+      - id: shaft
+        say: Where’s Brin? Who’s with her?
+        remember: [asked_shaft]
+        go: shaft
+      - id: letter
+        say: What do you need?
+        go: letter
+      - id: hurt
+        say: Are you hurt?
+        go: hurt
+      - id: home
+        say: How did you get back?
+        go: home
+      - id: people
+        say: People live down there? In Avarren?
+        go: people
+  people:
+    say: I was taught they all died when the gates were sealed. Well, one of them asked me to mind her baby while she fetched water. He’s cutting his first tooth.
+    next: questions
+  hurt:
+    say: Blisters. I cut the leather to let my feet swell. There’s a pair of slippers upstairs if Edric hasn’t given them to the cat again.
+    next: questions
+  home:
+    say: Up the old pump stairs. At the mine I told the shift boss there were houses under his feet and he tried to put me to bed. I walked the rest of the way.
+    next: questions
+  shaft:
+    say: I saw her go through the fan house with a lad of nineteen. His mother, Sella, runs the sick ward. They went to find out why the air was so bad. Then the shaft came down between us.
+    options:
+      - id: hear
+        say: Any sign of life?
+        remember: [asked_picks]
+        go: hear
+      - id: left
+        say: Why did you leave her there?
+        go: left
+      - id: offer_help
+        say: What can I do?
+        go: letter
+  hear:
+    say: Picks, for a while. Then the coughing got so bad I couldn’t hear. Someone was digging. I couldn’t see who.
+    lines:
+      - speaker: elian
+        say:
+          - when: discovered_107
+            text: I tried the two taps and the scrape. I couldn’t make out an answer.
+    next: questions
+  left:
+    say: I stayed with the patients till we ran out of clean cloth. Sella was tearing up her own shift. We needed somebody to go for help who could find the way back.
+    lines:
+      - speaker: action
+        say: She rubs a thumb over the chip in her cup.
+      - speaker: elian
+        say: I’d have liked it to be me that went looking for Brin.
+    next: questions
+  letter:
+    speaker: action
+    say: She unfolds a letter. A thumb has blurred the ink beside the names.
+    lines:
+      - speaker: elian
+        say: “To any physician. Send salts, clean linen and another pair of hands. We have thirty beds and forty-six sick.”
+      - speaker: elian
+        say:
+          - Sella wrote it. She runs the sick ward. Her eldest boy’s nineteen. He went through the fan house with Brin to see why the air was so bad. They’ve both been missing since the shaft fell in.
+          - when: remembers(elian, asked_shaft)
+            replaces: true
+            text: That’s Sella’s hand. Her boy’s the one who went with Brin. He’s her eldest.
+      - speaker: elian
+        say:
+          - I stayed with the sick. I heard picks behind the fall, but I never saw who was digging.
+          - when: remembers(elian, asked_picks)
+            replaces: true
+            text: I stayed with those patients till I could do no more for them empty-handed.
+          - I need you to get to Sella and find out what’s become of Brin and the lad.
+      - speaker: action
+        say: Elian keeps hold of one corner of the letter.
+      - speaker: elian
+        say: I promised her I’d keep the mine men away from her door. If I ask for their carts they’ll want this. Names and all.
+    next: letter_help
+  letter_help:
+    say: ''
+    options:
+      - id: ask_trust
+        say: Let’s see who can help before we decide.
+        then:
+          - finish:
+              - 10
+              - 1
+          - accept: 11
+          - discover: 101
+        go: contacts
+      - id: promise
+        say: Why doesn’t she want the mine men there?
+        go: promise
+  promise:
+    say: The first question the shift boss asked me about that street was how wide it was. He was wondering whether he could run a cart through it. Sella’s got beds out there.
+    next: letter_help
+  contacts:
+    say: Mara can put two carts on the road if she registers the letter with the mine. Brother Cael can find two healers. They’ll ask for the patients’ names. Nett can slip a parcel through, just what he can carry.
+    lines:
+      - speaker: elian
+        say: Go and ask what they’d need. You can hear them all out before you choose.
+      - speaker: elian
+        say: Or you can go ahead of the supplies. I won’t have to give out directions, but Sella has to make do till I can get more linen.
+    next: routes
+  routes:
+    say: ''
+    options:
       - id: alone
-        say: Show me where to go. I’ll go ahead alone.
+        say: Show me the way. I’ll go ahead without the supplies.
         when: active_11
         then:
           - finish:
@@ -51,78 +327,34 @@ nodes:
           - discover: 105
         go: alone
       - id: contacts
-        say: Who could get supplies down there?
+        say: Run through those choices again, would you?
         when: active_11
         go: contacts
-  return:
-    when: met_10
-    say: Back for your supper? Brin’s been saving you the skin off the top.
-    next: topics_welcome
-  surgeon:
-    say: I am. Brin holds you down. We used to do it the other way round, but she kept fainting.
-    next: topics_welcome
-  finger:
-    say: She’ll tell you a wolf took it. Ask her why the wolf had a hinge.
-    next: topics_welcome
-  coin:
-    when: discovered_100
-    speaker: action
-    say: Elian sits in Brin’s chair. She has worn both heels through.
-    lines:
-      - speaker: elian
-        say: There’s a street under the mine. Houses with washing out. Brin went on to find the bad
-          air. I stayed with the sick.
-      - speaker: action
-        say: She presses a coin into your palm. The burr round its edge catches your skin.
-      - speaker: elian
-        say: Avarren silver. I watched them strike it yesterday. They wanted to pay me.
-    options:
-      - id: shaft
-        say: Where are the others?
-        go: shaft
-      - id: letter
-        say: What do the sick need?
-        go: letter
-  shaft:
-    say: Beyond the fan house. The shaft came down between us. We heard picks for a while. Then the
-      coughing got so bad I couldn’t hear anything else.
-    options:
-      - id: offer_help
-        say: What can I do?
-        go: letter
-  letter:
-    speaker: action
-    say: She unfolds a letter. A thumb has blurred the ink beside the names.
-    lines:
-      - speaker: elian
-        say: “To any physician. Send salts, clean linen and another pair of hands. We have thirty
-          beds and forty-six sick.”
-      - speaker: elian
-        say: Sella wrote it. She made me swear I wouldn’t bring the mine men to her door. I can’t
-          promise that and take their carts.
-    options:
-      - id: ask_trust
-        say: Let me help. Who can we trust?
-        then:
-          - finish:
-              - 10
-              - 1
-          - accept: 11
-          - discover: 101
-        go: contacts
-  contacts:
-    say: Mara can fill a cart if she files the letter. Cael knows healers, but they’ll ask who’s ill.
-      Nett can get a parcel past a gate without waking the dog. Or go yourself. I’ll keep finding
-      linen.
-    next: topics_welcome
-  alone:
-    say: Take the pump stairs. I’ll go round the laundries. Even the good ones put sheets aside when
-      the middle wears thin.
+      - id: consult
+        say: I’ll ask around first.
+        go: consult
+  consult:
+    say: Good. I’ll be here.
     next: end
+  alone:
+    say: I’ll go round the laundries. Even the good ones put sheets aside when the middle wears thin.
+    next: way
   directions:
     when: active_12
-    say: The old pump stairs at Harrowden lead to the ward. Ask for Sella. And if you hear Brin, tell
-      her she owes me half a pair of boots.
+    say: Take word to Sella and come back to me as soon as you can.
+    next: way
+  way:
+    say:
+      - Look for the Harrowden jobs on the board. You can help at the Workings first or go straight down the old pump stairs to the ward. Ask for Sella.
+      - when: active_1102
+        replaces: true
+        text: Finish up at the Workings first. Then take the old pump stairs down to the ward. Ask for Sella.
+      - when: completed_102
+        replaces: true
+        text: Take the old pump stairs down to the ward. Ask for Sella.
+    lines:
+      - speaker: elian
+        say: And if you hear Brin, tell her she owes me half a pair of boots.
     next: end
   report:
     when: completed_100 and active_12
@@ -169,7 +401,7 @@ nodes:
               - 5
         go: rescue
   waiting:
-    when: resolved_12
+    when: resolved_12 and not (active_31 or resolved_31)
     say:
       - Every time that coach pulls up I count the boots coming down the steps. I know hers by the
         brass heels.
@@ -215,6 +447,21 @@ nodes:
     next: end
   'no':
     say: Then I’ll ask Edric to send the next company my way.
+    next: end
+  medicine_news:
+    when: (active_31 or resolved_31) and resolved_40
+    say:
+      - I still look for those brass heels every time a coach comes in. The boy made it home. I wish I knew where to look for her.
+      - when: outcome_40_1 or outcome_40_3
+        replaces: true
+        text: Brin’s supposed to be resting. I put a chair across the door to stop her taking another job. She climbed over it.
+    lines:
+      - speaker: elian
+        say:
+          - Have a look at the board when you’re ready to go after the medicine.
+          - when: resolved_31
+            replaces: true
+            text: The medicine you brought back is packed in two thicknesses of sheet. It’ll stand a bad road.
     next: end
   packed:
     when: resolved_31

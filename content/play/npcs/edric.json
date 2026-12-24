@@ -3,7 +3,14 @@
     "id": 1,
     "name": "Edric Vale",
     "title": "Innkeeper",
-    "description": "Wooden horses crowd Edric’s mantel.",
+    "description": "Thick moustache, spotless apron.",
+    "journal": [
+      { "source": { "text": "Edric keeps the Tin Bell. He has beds upstairs. Mind the third step." } },
+      { "when": { "all": [{ "active": 30 }], "none": [{ "decided": "learned_breakfast_line" }] }, "source": { "text": "Brother Cael knows the missing line of Edric’s breakfast song." } },
+      { "when": { "all": [{ "active": 30 }, { "decided": "learned_breakfast_line" }] }, "source": { "text": "Sing “And mind the cat that stirs the fat” back to Edric." } },
+      { "source": { "outcome": [30, 1] } },
+      { "source": { "discovery": 100 } }
+    ],
     "tavern": true,
     "dialogue": "edric"
   }

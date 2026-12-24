@@ -3,7 +3,15 @@
     "id": 3,
     "name": "Mara Venn",
     "title": "Contract registrar",
-    "description": "Mara strikes out a line in red ink.",
+    "description": "A woman in her thirties with straight dark hair pinned clear of her jaw. The middle finger of her writing hand is stained red to the first knuckle.",
+    "journal": [
+      { "source": { "text": "Mara arranges paid work at the board beneath the bell." } },
+      { "when": { "all": [{ "active": 1101 }] }, "source": { "text": "Mara pays for the job on the Harrowden road once the ditcher is safe and the company reports back from the outfall." } },
+      { "source": { "outcome": [1101, 1] } },
+      { "source": { "outcome": [1101, 2] } },
+      { "when": { "all": [{ "active": 11 }, { "decided": "mara_read_letter" }] }, "source": { "text": "She’s seen the letter. Filing it will get the carts but give the mine owners the route." } },
+      { "source": { "discovery": 102 } }
+    ],
     "tavern": true,
     "dialogue": "mara"
   }

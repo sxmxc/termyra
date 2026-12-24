@@ -1,19 +1,29 @@
 with: cael
-start:
-  - return
-  - welcome
+start: [return, welcome]
 nodes:
   welcome:
-    say: Brother Cael. Forgive the noise. I’m trying to get a tune straight before I go out.
+    speaker: action
+    say:
+      - The man in the patched hood tries the end of a verse again, a little lower. At the last note he runs out of breath.
+      - when: discovered_100
+        replaces: true
+        text: The man in the patched hood tests a chair with a foot before offering it to you.
+    lines:
+      - speaker: cael
+        say:
+          - Brother Cael. Forgive the noise. It goes up again at the end and I’ve got very little left to go up with.
+          - when: discovered_100
+            replaces: true
+            text: Brother Cael. Forgive the noise. I’ve been singing to see if the children upstairs will sleep. They’ve been coming down to ask for another.
     next: topics_welcome
   topics_welcome:
     say: ''
     options:
       - id: verse
-        say: What are you singing?
+        say: What are you singing these days?
         go: verse
       - id: road
-        say: Where does your road take you?
+        say: Which parishes do you visit?
         go: road
       - id: missing
         say: What if we can’t bring someone home?
@@ -25,77 +35,131 @@ nodes:
       - id: names
         say: Let Cael read the names of the sick.
         when: active_11
-        then:
-          - decide: cael_read_names
+        then: [{decide: cael_read_names}]
         go: names
       - id: ask_healers
-        say: Can the healers leave today?
+        say: Could those two healers go?
         when: active_11 and decided_cael_read_names
         go: names
       - id: cat
-        say: How does Edric’s breakfast song go after “up, my lads”?
+        say: How does Edric’s breakfast song go after “Up, my lads”?
         when: active_30
-        then:
-          - decide: learned_breakfast_line
+        then: [{decide: learned_breakfast_line}]
         go: cat
       - id: register
         say: Iven Marr needs a witness. Did anyone record his mother’s release?
         when: active_21 and outcome_20_2 and not (discovered_202)
-        then:
-          - discover: 206
+        then: [{discover: 206}]
         go: register
       - id: moor
         say: Who can answer for the unnamed body?
         when: active_66
         go: moor
+      - id: hill
+        say: Have you always sung?
+        go: hill
   return:
     when: met_4
     say:
-      - Come and sit. I’ve got a little while before I’m needed.
+      - Come and sit. I’ve a little while before I’m needed. Shall we split this apple?
+      - when: resolved_30
+        replaces: true
+        text: Come and sit. I’ve borrowed a second pillow from Edric. One to sleep on and one to clap over my ears at breakfast.
       - when: resolved_46
         replaces: true
-        text: They asked for the short ending. I sang it in one breath. I wish I knew how much she
-          heard.
+        text: They asked for the short ending. I sang it in one breath. I wish I knew how much she heard.
     next: topics_welcome
   verse:
-    say: A burial verse. I learnt it at Saint Orra’s Rest with a long last note. The family here come
-      in with the next line while I’m still holding it.
+    say: A burial verse I’m practising for tomorrow. At Saint Orra’s Rest they taught us to hold the last note till it died away. The family I’m visiting come in with the next line while I’ve still got quite a lot of it left.
     options:
       - id: sing
-        say: Could you sing it their way?
+        say: Can you sing it their way?
         go: sing
       - id: harmony
         say: I could take the lower part.
         when: (class_bard or trained_performance)
         go: harmony
       - id: silence
-        say: Do you always sing?
+        say: Does everyone want singing?
         go: silence
   sing:
-    say: I shall try. Their youngest has agreed to stand beside me and give my sleeve a tug.
+    say: Their youngest girl is going to stand beside me and give my sleeve a tug. We had a practice yesterday. I’ve had to stitch the cuff back on.
+    options:
+      - id: why
+        say: Does it matter how long the note is?
+        go: why
+  why:
+    say: Her father used to take the lower part with her. Tomorrow she’ll have to come in alone. I’d like her to be able to hear herself.
     next: topics_welcome
   harmony:
-    speaker: action
-    say: He taps out a slow four on the table.
+    say: Would you? Just the first two lines. Come in under me as soon as you hear the word “river”.
     lines:
-      - speaker: cael
-        say: Would you? Just the first two lines. Then keep going when I hold the note. I want to
-          hear where we meet.
+      - speaker: action
+        say: He counts you in. Halfway through the second line he breaks off and listens to you finish.
     options:
       - id: river
         say: Once more?
         go: river
+      - id: listen
+        say: Did you hear where we parted?
+        go: river
+  river:
+    say: Yes. There’s an extra syllable in the way they sing “river”. Let’s give it room.
+    lines:
+      - speaker: action
+        say: This time the two voices finish together. Cael takes a long breath through his nose and grins.
+    next: topics_welcome
   silence:
-    say: Some families like silence. One old man asked for the names of all his dogs to be read after
-      his own. His daughters knew every one.
+    say: Some like silence. One shepherd wanted the names of all his dogs read out after his. His daughters knew every one.
+    options:
+      - id: dogs
+        say: How many dogs?
+        go: dogs
+      - id: guest
+        say: Who’s listening, do you think?
+        go: guest
+  dogs:
+    say: We got as far as the third Patch and I lost count. I grew up with sheep. There’s only so many names you can shout into the wind.
+    next: topics_welcome
+  guest:
+    say: I believe the Guest comes for every one of us. Some say there’s a shore where we’ll all understand each other.
+    lines:
+      - speaker: cael
+        say: I hope so. I’ve a few things I’d like to try saying again.
+    next: topics_welcome
+  hill:
+    say: Youngest of five in a shepherd’s house. We sang all winter in the Whiteback. Went to Saint Orra’s Rest to learn to set a leg and stayed on to sing.
+    options:
+      - id: stay
+        say: Was there much call for hill songs there?
+        go: stay
+      - id: food
+        say: Do you know anything cheerful?
+        go: food
+  stay:
+    say: There was a drover dying there. He wanted to hear the song the women sing when they’re walking the lambs down. Somebody fetched me from the kitchen. After that they kept fetching me.
+    next: topics_welcome
+  food:
+    say: I know one about a ram and a bishop. I’ll have to wait till the children are well out of earshot. They know it too.
     next: topics_welcome
   road:
-    say: Up to Harrowden, then down again with the ore wagons. I visit the lodging houses. When a
-      miner dies away from home there’s often a friend there who knows where to send word.
+    say: The ones up the ore road to Harrowden. I ride back with the wagons and sleep here. Most of my calls are at the lodging houses these days.
+    options:
+      - id: lodge
+        say: Why the lodging houses?
+        go: lodge
+      - id: danger
+        say: Have you had word from the mine since the earthquake?
+        when: discovered_100 and not resolved_12
+        go: danger
+  lodge:
+    say: When someone dies away from home, the man in the next bed often knows where to send word. Sometimes he needs a little help writing it.
+    next: topics_welcome
+  danger:
+    say: Only what’s come down to the inn. I’ve asked the drivers to check on the lodgings. Clean water, dry bedding, somebody you know in the next bed. That’s where I’d start.
     next: topics_welcome
   missing:
-    say: If you can, mark where they lie. Bring a good account of the place. And tell me what you’ve
-      already said to the family.
+    say: Mark the place if you can. Bring back a good account of where they lie. And tell me what you’ve already said to the family.
     options:
       - id: search
         say: I wouldn’t know what to say.
@@ -104,64 +168,113 @@ nodes:
         say: I can give the rites myself.
         when: (class_cleric or class_paladin)
         go: prayers
+      - id: absent
+        say: Can you hold a funeral without a body?
+        go: absent
   search:
-    say: You can start with the last time you saw them. Take someone along who knew them too. Between
-      you, you may be able to answer a few questions.
+    say: Start with the last time you saw them. Take somebody along who knew them too. You’ll remember different things.
     next: topics_welcome
-  graves:
-    say: The families do most of it. We help with the first digging. You’ll know what it’s like when
-      the ground settles and somebody comes running to say the grave’s fallen in.
-    next: topics_welcome
-  river:
-    say: Please. A little slower this time. There’s a whole extra syllable in the way they sing ‘river’.
+  absent:
+    say: Yes, if that’s what the family wants. We can walk out by the garden door at the chapel and have the last verse in the open air.
     next: topics_welcome
   prayers:
-    say: Then write down which prayers you used. It’s often the first thing another priest will ask
-      me. I like to be able to answer.
+    say: Then write down which prayers you used. It’s often the first thing another priest will ask me. I like to be able to answer.
+    next: topics_welcome
+  graves:
+    say: The families mostly. I help with the first digging. You’ll have seen the tilted stones up by the iron fence. What do you make of them?
+    options:
+      - id: water
+        say: I’d look at the drainage.
+        go: water
+      - id: rumour
+        say: People say they point towards the next house to lose someone.
+        go: rumour
+      - id: unknown
+        say: What do you do for the ones with no family? We used to get them out of the river.
+        go: unknown
+  water:
+    say: You’d find a whole length of trench sunk in. We mark the stones with red wool at the thaw so nobody puts a spade through one.
+    next: topics_welcome
+  rumour:
+    say: One of them points straight at my bed. I went out with a lantern to have a look.
+    next: water
+  unknown:
+    say: I wash them. Then I ask them a question, just the two of us, and wait awhile for an answer. Someone from the chapel stays to help me fill the grave.
+    options:
+      - id: question
+        say: What do you ask?
+        go: question
+  question:
+    say: Something I’d say to that one person if we were alone. I think I owe them the privacy, even then.
     next: topics_welcome
   names:
-    say: I know two sisters who nursed half of Briarholt last winter. They’ll want these names for
-      the prayers and someone to show them the way. The younger one walks in her sleep. Give her the
-      inside bunk.
+    say: I know two sisters who nursed half of Briarholt last winter. They can leave today. They’ll need a map to the ward and they’ll take these names with them for their prayers.
+    lines:
+      - speaker: cael
+        say: That means letting two more people know who’s down there. Shall I send for them?
     options:
       - id: sisters
         say: Draw a map for the sisters. They can keep the list.
-        then:
-          - finish:
-              - 11
-              - 2
-          - accept: 12
-          - discover: 103
+        then: [{finish: [11, 2]}, {accept: 12}, {discover: 103}]
         go: sisters
       - id: whole_street
-        say: Leave the names out of the prayers for now.
+        say: Give me back the names for now.
+        go: whole_street
+      - id: clean
+        say: Can they manage the journey?
+        go: clean
+  clean:
+    say: Oh yes. One of them walks in her sleep, so I always ask for an inside bunk. They’ll carry their own water. Una won’t so much as wash a cup till she knows where the water came from.
+    next: send
+  send:
+    say: ''
+    options:
+      - id: revisit
+        say: Remind me what they’ll need.
+        go: names
+      - id: wait
+        say: Let me think about it.
         go: whole_street
   sisters:
     speaker: action
     say: Cael folds the list into his book.
     lines:
       - speaker: cael
-        say: I’ve asked them to bring their own drinking water. I wish someone had thought of that
-          at Briarholt.
+        say: I’ll fill my good flask for Una. Last time nobody thought to send drinking water to Briarholt.
       - speaker: narration
         say: The sisters leave on the flour wagon with a kettle and two rolls of instruments.
     next: end
   whole_street:
-    say: Of course. I’ll pray for the whole street. Saves a deal of breath.
+    say: Here you are. I’ll pray for the whole street. Saves a deal of breath.
     next: topics_welcome
   cat:
-    say: “And mind the cat that stirs the fat.” He used to sing it at first light. I’d hoped for another
-      week of peace.
+    say: “And mind the cat that stirs the fat.” Oh, I do like that line.
+    lines:
+      - speaker: action
+        say: He catches sight of Edric across the room.
+      - speaker: cael
+        say: I’d hoped for another week of peace. You’ll have to sing it back to him now, I suppose.
+    options:
+      - id: rhythm
+        say: I’d give the cat the beat. That’s where the pan comes in, isn’t it?
+        when: class_bard or trained_performance
+        go: rhythm
+      - id: pot
+        say: Couldn’t you just tell him yourself?
+        go: pot
+  rhythm:
+    say: Exactly. Watch which pan he hits. If it’s the big one on “cat”, you’ve got him.
+    next: topics_welcome
+  pot:
+    say: Last time I did, he gave me a lid and a spoon and told me I was due downstairs at first light.
     next: topics_welcome
   register:
     speaker: action
     say: Cael thumbs back through a little book of burials.
     lines:
       - speaker: cael
-        say: Here. Her priest made an entry at the thaw. See the cross beside her name? That means
-          he went down to receive her. I’ll take this to the hearing myself.
+        say: Here. Her priest made an entry at the thaw. The cross means he went down to receive her. I can vouch for that much. I’ll take this to the hearing myself.
     next: topics_welcome
   moor:
-    say: Look inside the shroud for the laundry mark. A family marks the outside when it comes to
-      collect. The person who prepared it may have left a name within.
+    say: Look inside the shroud for the laundry mark. A family marks the outside when it comes to collect. The person who prepared it may have left a name within.
     next: topics_welcome

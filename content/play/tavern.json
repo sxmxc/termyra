@@ -1,5 +1,32 @@
 {
   "id": "tin_bell",
   "name": "The Tin Bell",
-  "description": "The innkeeper pins fresh contracts beneath a cracked bell. A bunk upstairs is yours for the asking."
+  "description": "Wooden horses line the mantel. A bunk upstairs, a hot pot by the yard door and paid work beneath the cracked tin bell.",
+  "descriptions": [
+    {
+      "when": {
+        "all": [
+          {
+            "active": 10
+          }
+        ]
+      },
+      "text": "The bench is against the wall. At the foot of the stairs Elian sits in Brin’s chair. Her own stool stands empty."
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "discovered": 100
+          }
+        ],
+        "none": [
+          {
+            "resolved": 40
+          }
+        ]
+      },
+      "text": "Fresh putty rims the hearth window. Edric keeps two places clear at the long table."
+    }
+  ]
 }

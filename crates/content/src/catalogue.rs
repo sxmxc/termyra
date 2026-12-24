@@ -84,6 +84,7 @@ fn mechanical(mut book: Value) -> Option<Value> {
     let tavern = book["tavern"].as_object_mut()?;
     tavern.remove("name");
     tavern.remove("description");
+    tavern.remove("descriptions");
     for class in book["classes"].as_array_mut()? {
         class.as_object_mut()?.remove("menu");
         class.as_object_mut()?.remove("ability");
@@ -235,7 +236,7 @@ fn extend_narrative(old: &Value, new: &mut Value) -> Option<bool> {
 /// definition shapes, never requirements, checks, effects or future fields.
 fn story_prose(s: &mut Value) -> Option<()> {
     for a in s["adventures"].as_array_mut()? {
-        for k in ["name", "description", "objective"] {
+        for k in ["name", "description", "objective", "unfinished"] {
             a.as_object_mut()?.remove(k);
         }
         if let Some(lines) = a.get_mut("return_lines").and_then(Value::as_array_mut) {
@@ -259,6 +260,7 @@ fn story_prose(s: &mut Value) -> Option<()> {
                 }
             }
             room.as_object_mut()?.remove("name");
+            room.as_object_mut()?.remove("descriptions");
             room.as_object_mut()?.remove("description");
         }
     }

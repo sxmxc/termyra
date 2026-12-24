@@ -13,8 +13,8 @@
         }
       ]
     },
-    "description": "Before supper with Brin, Mara pays for a dry road. The Grey Lanterns took last week’s fee in onions. Brin wants to know who owes a second shovelling.",
-    "objective": "Follow the handprints. Bring the ditcher down from the ledge and back to the outfall.",
+    "description": "Extra hands wanted on the Harrowden coach road, a short walk uphill. The brook is running across the wheel ruts again. Find out what’s choking the culvert, the stone drain under the road, before a loaded coach goes through the bank. Work with the Grey Lanterns. Pay in coin this time. — Mara Venn",
+    "objective": "Check the drain with the Lanterns. Get everyone safely back to the outfall at the foot of the steps.",
     "destination": "outfall",
     "requires": {
       "any": [
@@ -30,16 +30,50 @@
       {
         "id": "road",
         "name": "Coach road",
-        "description": "Brin shoulders the arch. Elian spots dry boots and stays her hammer. Prints lead east.",
+        "description": "The brook comes down from the east. Most of it is standing in a field of young oats. Across the road, barely a trickle runs on towards the Black Beck.\n\nDown the steps to the east, Brin Tallow, captain of the Grey Lanterns, has a shoulder under the low arch. She raises her hammer.\n\n“Wait.” Elian Voss, the company physician, points to a pair of dry boots. “Those belong to the fellow who clears the ditch.”\n\nBrin puts the hammer down. A whistle comes from under the road. “Find him,” she says. “I’ll hold this end.”",
         "at": [
           0,
           0
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "any": [
+                {
+                  "decided": "arch"
+                },
+                {
+                  "decided": "plank"
+                }
+              ]
+            },
+            "text": "The road is roped off above the drain. The ditcher’s boots have gone from the steps. Take the steps east to the outfall to settle up."
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "visited": "outfall"
+                },
+                {
+                  "decided": "bait"
+                },
+                {
+                  "decided": "joint"
+                },
+                {
+                  "decided": "defeated_nest"
+                }
+              ]
+            },
+            "text": "The carters are turning their teams on the verge. East, down the steps, the Lanterns are holding the arch for the missing ditcher."
+          }
         ]
       },
       {
         "id": "outfall",
         "name": "Outfall",
-        "description": "Rats guard the east boards. Spill grain to draw them away and open the south crawl.",
+        "description": "“Up there,” says Elian. Bare toes have left a print in the clay. Higher up, a muddy hand has gripped the wall.\n\nSacks and broken packing choke the channel under the east boards. Rock rats drag strips of leather into a nest on top of the heap. One lifts its nose towards a split grain sack on the bank. The channel bends south under a low roof.",
         "at": [
           1,
           0
@@ -49,15 +83,15 @@
             "id": "bait",
             "verb": "open",
             "name": "grain sack",
-            "hint": "Spill grain down the drain to draw the rats off the ledge.",
-            "result": "The first rat dives nose first. The rest follow in a long wet tumble."
+            "hint": "A few kernels trickle out at a time. A good spill would keep the rats busy on the boards.",
+            "result": "You pull the seam apart. From a dry hole in the south channel more rats pour onto the boards after the grain. There’s room to crawl through now."
           },
           {
             "id": "oats",
             "verb": "help",
             "name": "wet oats",
-            "hint": "Spread the salvage on the road to dry.",
-            "result": "Brin tips a last handful into her hat. “That’s breakfast. Who’s bringing the onions?”",
+            "hint": "The grain will sprout in the sacks. There’s dry ground up on the road.",
+            "result": "You slit the sacks and rake the oats thin across the warm road. Brin holds out her hat to catch the last handful. “That’s breakfast. Who’s bringing the onions?”",
             "when": {
               "all": [
                 {
@@ -66,12 +100,64 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "oats"
+                }
+              ]
+            },
+            "text": "Oats lie drying on the road above. The ditcher sits on a step, trying to tie his boots without bending his knees. You can finish the job here."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "plank"
+                }
+              ]
+            },
+            "text": "The ditcher has both boots on and a blanket over his shoulders. Wet oats cover the bank. There’s time to save some before you settle up here."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "arch"
+                }
+              ]
+            },
+            "text": "Brin has six neat stitches in her arm. The ditcher sits beside her. Elian makes them both promise to stay out of the water. You can settle up here."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "bait"
+                }
+              ]
+            },
+            "text": "A seething carpet of rats covers the east boards. The way round them leads south through the covered channel. A whistle carries over the squealing."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_nest"
+                }
+              ]
+            },
+            "text": "The boards east are clear. The ditcher whistles again, two notes this time. A stone channel runs south under the road."
+          }
         ]
       },
       {
         "id": "nest",
         "name": "Nest under the boards",
-        "description": "A ditcher whistles through his teeth above the nest.",
+        "description": "Under the boards, the rats have lined a hollow with boot leather and little twists of hair. Something big pushes up through the middle of it.",
         "at": [
           2,
           0
@@ -84,12 +170,24 @@
           ]
         },
         "enemy": "rat",
-        "victory": "defeated_nest"
+        "victory": "defeated_nest",
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "defeated_nest"
+                }
+              ]
+            },
+            "text": "The nest lies in shreds. Deep scratches run up the posts to the higher boards east. A hole to the south is too tight a squeeze from here."
+          }
+        ]
       },
       {
         "id": "drain",
         "name": "Covered throat",
-        "description": "Water climbs a handspan under a beautifully fitted stone lip.",
+        "description": "At the southern bend the brick gives way to smooth stone. Water wells up a handspan under a projecting lip. The blocks fit so closely that a strand of weed caught between two of them stands straight out.",
         "at": [
           1,
           1
@@ -99,15 +197,27 @@
             "id": "joint",
             "verb": "investigate",
             "name": "rising water",
-            "hint": "Feel for a joint behind the lip.",
-            "result": "The tongue slides sideways under your thumb. Water dives into a much older drain."
+            "hint": "The weed trembles when you put a hand on the lip. Feel along the joint.",
+            "result": "A tongue of stone slides sideways under your thumb. Water dives into a deeper drain, exposing a perfect arch of fitted blocks. The bricklayers built their channel right on top of it."
+          }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "joint"
+                }
+              ]
+            },
+            "text": "The water has dropped below the stone lip. A thin stream pours into the deep drain. Behind the wall the sound goes on for a long way."
           }
         ]
       },
       {
         "id": "crawl",
         "name": "Dry crawl",
-        "description": "The last rat vanishes round the bend. The ledge is east.",
+        "description": "You have to turn your head sideways to get past the first bend. Beyond it, the light off a pool ripples on the roof. A shelf of rock runs along its eastern edge.",
         "at": [
           2,
           1
@@ -123,7 +233,7 @@
       {
         "id": "ledge",
         "name": "Ditcher’s ledge",
-        "description": "He lets you take his weight. He has been standing on one foot since dawn.",
+        "description": "Above the pool a barefoot man balances on a shelf just wide enough for one foot. A broken board hangs by a nail below him.\n\n“Since dawn,” he says. “Could you get me down before I have to change feet again?”\n\nThe shelf runs back along the cracked arch. A loose plank floats beside a wooden gate. Behind it a side channel is full to the brim.",
         "at": [
           3,
           1
@@ -133,8 +243,8 @@
             "id": "arch",
             "verb": "brace",
             "name": "cracked arch",
-            "hint": "Lead him across while Brin holds the arch.",
-            "result": "He slides the last yard into Elian’s arms. Brin inspects her boots before she lets Elian stitch her.",
+            "hint": "Brace the arch from inside and guide him along the shelf. Brin is holding the other end.",
+            "result": "You wedge a timber under the split. With your arm to lean on, the ditcher shuffles sideways along the shelf. He slides the last yard into Elian’s arms.\n\nA sliver of stone breaks off as Brin lets go. She looks down at her boots. Blood is dripping on them from her forearm. “How many stitches, Elian?”\n\n“Come here and I’ll count as I go,” Elian says.",
             "when": {
               "none": [
                 {
@@ -147,8 +257,8 @@
             "id": "plank",
             "verb": "open",
             "name": "side sluice",
-            "hint": "Float him out on a plank. Water will reach the grain.",
-            "result": "He steers with one boot. Brin catches him at the mouth amid a brown froth of oats.",
+            "hint": "Float him down the main channel on the plank. Opening the sluice will soak the grain at the outfall.",
+            "result": "He lies flat on the plank and takes hold of the edges. You heave up the gate. For a moment he goes nowhere. Then the water picks him up and shoots him under the arch. Brin catches him in a great brown froth of oats.",
             "when": {
               "none": [
                 {
@@ -157,12 +267,34 @@
               ]
             }
           }
+        ],
+        "descriptions": [
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "arch"
+                }
+              ]
+            },
+            "text": "The shelf is empty. Your brace still holds the arch. Retrace your steps to the outfall where Elian has the ditcher."
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "decided": "plank"
+                }
+              ]
+            },
+            "text": "The side pool has emptied through the open sluice. A trickle of water drips off the empty shelf. Follow your way back to the outfall."
+          }
         ]
       },
       {
         "id": "boards",
         "name": "Upper boards",
-        "description": "Muddy fingers have drawn a ladder down the wall.",
+        "description": "Each board tips a little before it takes your weight. At the far end a ladder of muddy handprints runs up the wall and round the corner to the south.",
         "at": [
           3,
           0
@@ -222,7 +354,7 @@
             }
           ]
         },
-        "text": "He steers with one boot. Brin catches him at the mouth amid a brown froth of oats."
+        "text": "The ditcher rode a plank through the arch into Brin’s arms. The rush of water soaked the oats at the outfall."
       },
       {
         "quest": 1101,
@@ -234,7 +366,26 @@
             }
           ]
         },
-        "text": "He slides the last yard into Elian’s arms. Brin inspects her boots before she lets Elian stitch her."
+        "text": "The ditcher came down along the braced arch. Elian caught him and put six stitches in Brin’s arm."
+      }
+    ],
+    "unfinished": [
+      {
+        "when": {
+          "any": [
+            {
+              "decided": "arch"
+            },
+            {
+              "decided": "plank"
+            }
+          ]
+        },
+        "text": "The ditcher is safe. Return to the outfall to finish the job and collect the pay."
+      },
+      {
+        "when": {},
+        "text": "The road is still closed. The Lanterns need help reaching the missing ditcher. Pick up the job again at the board."
       }
     ]
   },

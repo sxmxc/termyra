@@ -2,7 +2,17 @@
   {
     "id": 10,
     "name": "Elian Voss",
-    "description": "The physician of the Grey Lanterns is stitching a split in her coat.",
+    "description": "Lean and about forty, with long fingers callused where a needle rests. A seam has come apart in her coat. A roll of linen fits snugly in one pocket.",
+    "journal": [
+      { "source": { "text": "Elian travels with Brin as physician to the Grey Lanterns." } },
+      { "when": { "all": [{ "active": 10 }] }, "source": { "text": "She came back alone three nights after the Lanterns left. She wants a word at their table." } },
+      { "source": { "discovery": 101 } },
+      { "source": { "outcome": [11, 1] } },
+      { "source": { "outcome": [11, 2] } },
+      { "source": { "outcome": [11, 3] } },
+      { "source": { "outcome": [11, 4] } },
+      { "source": { "outcome": [31, 1] } }
+    ],
     "tavern": true,
     "dialogue": "elian"
   }

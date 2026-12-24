@@ -42,7 +42,9 @@ fn opening(g: &mut Game, b: &Book) {
             Leave,
             Talk(11),
             Reply("tapping".into()),
+            Reply("back".into()),
             Reply("join_supper".into()),
+            Reply("sit_down".into()),
             Reply("earthquake".into()),
             Reply("bench".into()),
             Reply("departure".into()),
@@ -1636,4 +1638,176 @@ fn permission_and_investigation_open_noncombat_routes() {
         }
     }
     assert_eq!(results.len(), 2);
+}
+
+/// Exercise the actual entry predicates, selected responses and save transitions.
+/// Run with --nocapture to read the three routes in player order.
+#[test]
+fn lastbridge_visits_and_interruptions() {
+    use engine::combat::Utterance::*;
+    let registry = termyra_content::load(ROOT).unwrap();
+    let data = registry.data();
+    let b = termyra_content::load_play(ROOT, data).unwrap();
+    for (race, class, background, job) in [
+        ("halfling", "warlock", "gravekeeper", Some("plank")),
+        ("goblin", "cleric", "soldier", Some("arch")),
+        ("human", "warrior", "acolyte", None),
+    ] {
+        let build = data.recommend(race, class, Some(background)).unwrap();
+        let (actor, grants) = data.resolve(&build).unwrap();
+        let kit = b.classes.iter().find(|k| k.id == class).unwrap();
+        let mut h = Hero::initialize(&actor, &grants, 1, kit, &b.gear).unwrap();
+        h.origin = b.guide.background(&build);
+        let mut g = Game::new(h, 31, &b);
+        g.initialize_inventory(
+            &b,
+            &grants.iter().map(|i| i.item.clone()).collect::<Vec<_>>(),
+        )
+        .unwrap();
+        g.story.opening = true;
+        println!(
+            "# {race} · {background} · {class}\n\n{}\n",
+            b.guide.opening(&g.hero).unwrap().join("\n\n")
+        );
+        play(&mut g, &b, &[Arrive]);
+        let visit = |g: &mut Game, id, keys: &str| {
+            play(g, &b, &[Talk(id)]);
+            println!("## {}\n", g.conversation(&b).unwrap().person.name);
+            let mut replies = keys.split_whitespace();
+            loop {
+                let x = g.conversation(&b).unwrap();
+                for line in &x.lines {
+                    match line {
+                        Speech(t) => println!("**{}**  {t}\n", x.person.name),
+                        Guest { speaker, text } => println!("**{speaker}**  {text}\n"),
+                        PlayerSpeech(t) => println!("**You**  {t}\n"),
+                        Narration(t) | PlayerAction(t) | Action(t) => println!("_{t}_\n"),
+                    }
+                }
+                let Some(key) = replies.next() else { break };
+                let choice = x
+                    .choices
+                    .iter()
+                    .find(|v| v.0 == key)
+                    .unwrap_or_else(|| panic!("{key} at {:?}", g.story.conversation));
+                println!("> {}\n", choice.1);
+                play(g, &b, &[Reply(key.into())]);
+            }
+            play(g, &b, &[Leave]);
+        };
+        if class == "warlock" {
+            visit(
+                &mut g,
+                1,
+                "brown_horse saddle racers frost shift witness ringing reach mother yard_families leave_it whistle promise",
+            );
+            visit(&mut g, 4, "graves unknown question");
+            visit(&mut g, 4, "cat");
+            visit(&mut g, 1, "pans");
+            visit(&mut g, 11, "fog driver");
+            visit(&mut g, 10, "surgeon patient case appetite finger");
+            visit(
+                &mut g,
+                11,
+                "finger wolf door_wolf tapping try join_supper return",
+            );
+        }
+        if let Some(route) = job {
+            let a = b.adventures.iter().find(|a| a.id == 101).unwrap();
+            assert!(a.available(&g, &b));
+            println!("## {}\n\n{}\n", a.name, a.description);
+            play(&mut g, &b, &[Story(101)]);
+            for step in ["E", "bait", "S", "joint", "E", "E", route, "W", "W", "N"] {
+                let Context::Dungeon(run) = &g.context else {
+                    panic!()
+                };
+                let room = a
+                    .rooms
+                    .iter()
+                    .find(|r| r.at == run.rooms[run.position].at)
+                    .unwrap();
+                println!(
+                    "**{}**  {}\n",
+                    room.name,
+                    ConditionalText::select(&room.descriptions, &g).unwrap_or(&room.description)
+                );
+                match step {
+                    "E" => play(&mut g, &b, &[Walk(East)]),
+                    "W" => play(&mut g, &b, &[Walk(West)]),
+                    "S" => play(&mut g, &b, &[Walk(South)]),
+                    "N" => play(&mut g, &b, &[Walk(North)]),
+                    _ => {
+                        let w = g.field_actions(&b).find(|w| w.id == step).unwrap();
+                        println!("> {:?} {}\n\n{}\n", w.verb, w.name, w.result);
+                        work(&mut g, &b, step);
+                    }
+                }
+            }
+            if route == "plank" {
+                let w = g.field_actions(&b).find(|w| w.id == "oats").unwrap();
+                println!("> Help {}\n\n{}\n", w.name, w.result);
+                work(&mut g, &b, "oats");
+            }
+            play(&mut g, &b, &[Extract]);
+            println!(
+                "{}\n",
+                g.record.receipt.as_ref().unwrap().story.join("\n\n")
+            );
+            assert_eq!(
+                g.story.quests[&1101],
+                Some(if route == "plank" { 1 } else { 2 })
+            );
+        }
+        if class != "warlock" {
+            assert!(g.story.met.is_empty());
+            visit(&mut g, 10, "meal");
+        }
+        let mut interrupted = g.clone();
+        play(
+            &mut interrupted,
+            &b,
+            &[
+                Talk(11),
+                Reply("join_supper".into()),
+                Reply("sit_down".into()),
+            ],
+        );
+        for key in ["quiet", "door", "departure"] {
+            play(&mut interrupted, &b, &[Leave, Leave]);
+            reject(&mut interrupted, &b, Talk(10));
+            reject(&mut interrupted, &b, Story(101));
+            reject(&mut interrupted, &b, Reply("join_supper".into()));
+            if key != "quiet" {
+                reject(&mut interrupted, &b, Reply("earthquake".into()));
+            }
+            play(&mut interrupted, &b, &[Reply(key.into())]);
+        }
+        assert!(interrupted.story.discoveries.contains(&100));
+        visit(
+            &mut g,
+            11,
+            if job.is_some() {
+                "join_supper sit_down earthquake bench departure"
+            } else {
+                "join_supper sit_down quiet door departure"
+            },
+        );
+        assert_eq!(g.story.discoveries.contains(&107), class == "warlock");
+        reject(&mut g, &b, Story(101));
+        if job.is_none() {
+            visit(&mut g, 1, "house malt");
+            visit(&mut g, 2, "leak stitching");
+            visit(&mut g, 3, "goods linen marking");
+            visit(&mut g, 4, "verse sing why");
+            visit(&mut g, 5, "retired loss flat");
+            visit(&mut g, 6, "miller wheelwright saddle");
+        }
+        visit(
+            &mut g,
+            10,
+            "shaft hear home hurt people letter promise ask_trust alone",
+        );
+        assert_eq!(g.story.quests[&11], Some(4));
+        play(&mut g, &b, &[Story(102)]);
+    }
 }
