@@ -2,22 +2,27 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['**']
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: verify-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: verify-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
+# One required job shares the checkout, target directory and built clients.
+# Only the scheduled no-change case and empty diffs skip execution.
 jobs:
-  static:
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      full: ${{ steps.scope.outputs.full }}
+    timeout-minutes: 150
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,71 +31,49 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: extractions/setup-just@v4
-      - run: rustup toolchain install --no-self-update
-      - run: node scripts/check.mjs --fast
-      - id: scope
-        name: Require full checks unless only prose changed on a verified base
+      - id: plan
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
-          import { changedPaths, proseOnly, verified } from "./scripts/lib/verification.mjs";
-          const { BASE, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
-          const skip = proseOnly(changedPaths(BASE)) &&
-            await verified(BASE, GITHUB_REPOSITORY, GH_TOKEN).catch(() => false);
-          console.log("full=" + !skip);
-          JS
-      - run: node scripts/check.mjs --tools
-        if: steps.scope.outputs.full == 'true'
-
-  verify:
-    needs: static
-    if: needs.static.outputs.full == 'true'
-    env:
-      CARGO_INCREMENTAL: '0'
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [lint, ci-system]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
+        run: node scripts/check.mjs --plan
+      - uses: extractions/setup-just@v4
+        if: steps.plan.outputs.checks != '[]'
       - run: rustup toolchain install --no-self-update
+        if: steps.plan.outputs.checks != '[]'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.plan.outputs.rust == 'true'
         with:
-          key: ${{ matrix.suite }}
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - if: matrix.suite == 'lint'
-        run: rustup target add wasm32-unknown-unknown
-      - if: matrix.suite == 'ci-system'
-        uses: actions/cache@v6
+      - uses: actions/cache@v6
+        if: contains(steps.plan.outputs.checks, 'ci') || contains(steps.plan.outputs.checks, 'versions')
         with:
-          path: ~/.cargo/termyra
-          key: wasm-bindgen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/web.mjs') }}
-      - if: matrix.suite == 'ci-system'
-        run: node scripts/web.mjs setup
-      - run: node scripts/check.mjs --${{ matrix.suite }}
-
-  check:
-    needs: [static, verify]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - name: Require every selected suite
-        env:
-          STATIC: ${{ needs.static.result }}
-          FULL: ${{ needs.static.outputs.full }}
-          SUITES: ${{ needs.verify.result }}
+          path: ~/.cargo/termyra/cargo-edit-*
+          key: cargo-edit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/version.mjs', 'rust-toolchain.toml') }}
+      - uses: actions/cache@v6
+        if: contains(steps.plan.outputs.checks, 'ci') || contains(steps.plan.outputs.checks, 'client')
+        with:
+          path: ~/.cargo/termyra/[0-9]*
+          key: wasm-bindgen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/web.mjs', 'Cargo.lock') }}
+      - run: node scripts/web.mjs setup
+        if: contains(steps.plan.outputs.checks, 'ci') || contains(steps.plan.outputs.checks, 'client')
+      - run: npm ci --prefix docs
+        if: contains(steps.plan.outputs.checks, 'docs')
+      - name: Prepare disposable journeys
+        if: contains(steps.plan.outputs.checks, 'e2e') || contains(steps.plan.outputs.checks, 'deployment')
         run: |
-          test "$STATIC" = success
-          [[ "$FULL:$SUITES" == true:success || "$FULL:$SUITES" == false:skipped ]]
+          python3 -m venv "$RUNNER_TEMP/clients"
+          source "$RUNNER_TEMP/clients/bin/activate"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+          python3 -m pip install -r tests/requirements.txt
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get install -y libnss3-tools
+          image=$(awk '/image: caddy:/{print $2}' compose.yaml)
+          id=$(docker create "$image")
+          trap 'docker rm -v "$id"' EXIT
+          docker cp "$id:/usr/bin/caddy" "$VIRTUAL_ENV/bin/caddy"
+      - name: Run selected checks
+        if: steps.plan.outputs.checks != '[]'
+        env:
+          CHECKS: ${{ steps.plan.outputs.checks }}
+        run: node scripts/check.mjs --selected "$CHECKS"

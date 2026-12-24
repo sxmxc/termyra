@@ -2,17 +2,22 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: &inputs
-      - 'docs/**'
+    paths:
+      - 'docs/src/**'
+      - 'docs/public/**'
+      - 'docs/*.mjs'
+      - 'docs/*.json'
       - 'content/**'
-      - 'apps/client/Cargo.toml'
       - 'scripts/lib/versions.mjs'
-      - 'crates/**'
+      - 'crates/content/**'
+      - 'crates/engine/**'
+      - 'crates/game-types/**'
+      - 'crates/*/Cargo.toml'
+      - 'apps/*/Cargo.toml'
       - 'Cargo.*'
       - 'rust-toolchain*'
       - '.github/workflows/docs.yml'
-  pull_request:
-    paths: *inputs
+      - '!**/AGENTS.md'
   workflow_dispatch:
   workflow_run:
     workflows: [Release]
@@ -23,7 +28,6 @@ permissions:
 
 concurrency:
   group: docs-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -41,7 +45,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.sha }}
       - name: Resolve public client installers
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -61,7 +65,7 @@ jobs:
           node-version: 24
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
