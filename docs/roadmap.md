@@ -103,7 +103,7 @@ Solo and company routes reach levels 16–20 without mandatory procedural work. 
 
 ### P8-02 — Procedural variety, equipment, economy and balance
 
-The owner accepted and closed P8-02 after independent review of play 27. Acceptance covers procedural assignment and employer selection, fewer repeated encounter compositions, campaign-dependent opportunities, five additional inhabitants, equipment generation and optional exploration, rotating forged stock, personal campaign XP and personal adventure improvements. The review includes save compatibility and verification. P8-03 awaits owner review.
+The owner accepted and closed P8-02 after independent review of play 27. Acceptance covers procedural assignment and employer selection, fewer repeated encounter compositions, campaign-dependent opportunities, five additional inhabitants, equipment generation and optional exploration, rotating forged stock, personal campaign XP and personal adventure improvements. The review includes save compatibility and verification.
 
 Give players reasons to choose a particular employer, family or optional room during and after the campaign. Build on P8-01 decisions in later offers. Tune the existing Director, encounter generation and reusable content across all five families. New inhabitants and enemy combinations should change tactics. Renaming enemies or inflating health adds little variety.
 
@@ -112,6 +112,8 @@ Make desirable equipment easier to pursue while preserving surprise. Explain sou
 **Acceptance.** Compare complete boards and played expeditions with the baseline. Show more varied assignments and encounters, useful discoveries for different builds and real purchasing trade-offs. Demonstrate multiple viable tactics, resource choices and worthwhile high-threat play at levels 14–20, including advanced specializations, mastery, capstones and fully developed companies, without requiring a grind.
 
 ### P8-03 — Player experience, accessibility and social safety
+
+The owner accepted and closed P8-03. See [remaining operational verification](handoff.md).
 
 Carry the visual style of the [Dusk menu](engineering/interface.md#signed-out-menu) into play with original terminal illustrations and a consistent visual language for rolls, combat and comparisons. Extend the [shared interface](design/gameplay/README.md) on both clients so players can follow P8-01 stories in a journal of what they know, judge P8-02 equipment and advance a company without repeated confirmations. Keep recruitment at the tavern, company management in the sheet and storage with the merchant.
 

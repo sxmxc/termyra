@@ -14,7 +14,7 @@ Accepted and closed by the owner. See [P8-02 acceptance](docs/roadmap.md#p8-02--
 
 ### P8-03 — Player experience, accessibility and social safety
 
-- [ ] Review the [shared presentation](docs/engineering/interface.md), five journal views, advancement and equipment workflows on both clients against the [acceptance criteria](docs/roadmap.md#p8-03--player-experience-accessibility-and-social-safety). See [remaining verification](docs/handoff.md) for social and operational coverage. Owner visual and gameplay acceptance remains open.
+Accepted and closed by the owner. See [P8-03](docs/roadmap.md#p8-03--player-experience-accessibility-and-social-safety) and [remaining operational verification](docs/handoff.md).
 
 ### P8-04 — Production hardening and release readiness
 
